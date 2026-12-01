@@ -84,43 +84,39 @@ export function walkClear(
 /*
  * Companion check of walkClear.
  */
-export namespace walkClear {
-  /*
-   * Refuses a place to stand by a person when something solid lies between the
-   * two: a walker escorting, following or meeting someone ends on their side of
-   * a wall, not across it.
-   * Parameter context: The action's context.
-   * Parameter place: Where the walker would stand, world metres.
-   * Parameter person: Where the person is, world metres.
-   * A `reach` refusal on `path` naming the obstacle
-   * between them.
-   */
-  export function between(
-    context: IAutoMovieMotionHumanActionContext<object>,
-    place: IAutoMovieVector3,
-    person: IAutoMovieVector3,
-  ): void {
-    const block: IAutoMovieMotionHumanObstacle.IBlock | null =
-      HumanObstacle.blocking(context.obstacles(), place, person, {
-        breadth: context.body.measure.chestBreadth,
-        height: context.body.measure.stature,
-      });
-    if (block !== null)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: "path",
-        value: block.subject,
-        feasible: null,
-        reason: `${block.subject} stands between the place to stop at and the person, ${block.distance.toFixed(2)} m from that place`,
-        fix: "stop on the person's own side of it: name another side of them or another gap",
-      });
-  }
+
+interface IWalkClearContext {
+  to: IAutoMovieVector3;
+  via?: IAutoMovieVector3[];
 }
 
 /*
- * The record of `IWalkClearContext`'s site.
+ * Refuses a place to stand by a person when something solid lies between the
+ * two: a walker escorting, following or meeting someone ends on their side of
+ * a wall, not across it.
+ * Parameter context: The action's context.
+ * Parameter place: Where the walker would stand, world metres.
+ * Parameter person: Where the person is, world metres.
+ * A `reach` refusal on `path` naming the obstacle
+ * between them.
  */
-type IWalkClearContext = {
-  to: IAutoMovieVector3;
-  via?: IAutoMovieVector3[];
-};
+export function walkClearBetween(
+  context: IAutoMovieMotionHumanActionContext<object>,
+  place: IAutoMovieVector3,
+  person: IAutoMovieVector3,
+): void {
+  const block: IAutoMovieMotionHumanObstacle.IBlock | null =
+    HumanObstacle.blocking(context.obstacles(), place, person, {
+      breadth: context.body.measure.chestBreadth,
+      height: context.body.measure.stature,
+    });
+  if (block !== null)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "path",
+      value: block.subject,
+      feasible: null,
+      reason: `${block.subject} stands between the place to stop at and the person, ${block.distance.toFixed(2)} m from that place`,
+      fix: "stop on the person's own side of it: name another side of them or another gap",
+    });
+}

@@ -10,8 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanSlot } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanSlot";
 import { seated } from "../../../../../packages/motions/src/everyday/internal/seated";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -19,6 +17,7 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * `AutoMovieMotionHumanSlot` states a person's occupancy of a site and places
@@ -37,7 +36,7 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_slot(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = stand.posture(
+  const rest: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,

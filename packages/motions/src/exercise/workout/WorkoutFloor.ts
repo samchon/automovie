@@ -5,13 +5,12 @@ import type {
   IAutoMovieMotionHumanWorkoutFloor,
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { ExerciseKey } from "../internal/ExerciseKey";
 import { prepareWorkoutKeyFrames } from "../internal/prepareWorkoutKeyFrames";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutFloorData } from "./internal/WorkoutFloorData";
+import { standAbduction } from "../../compose/locomotion/stand";
 
 /*
  * The exercises of the workout law done on the hands and the toes or feet : the
@@ -371,7 +370,7 @@ export namespace WorkoutFloor {
    */
   function top(
     body: IAutoMovieMotionHumanBody,
-    raise: number = stand.abduction(body),
+    raise: number = standAbduction(body),
   ): IAutoMovieMotionHumanExerciseKey.IKey {
     return pitched(
       body,
@@ -393,7 +392,7 @@ export namespace WorkoutFloor {
    */
   function bottom(
     body: IAutoMovieMotionHumanBody,
-    raise: number = stand.abduction(body),
+    raise: number = standAbduction(body),
   ): IAutoMovieMotionHumanExerciseKey.IKey {
     return pitched(
       body,

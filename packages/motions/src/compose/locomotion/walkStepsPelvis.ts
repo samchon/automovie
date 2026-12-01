@@ -11,10 +11,13 @@ import type {
 import type { WalkPace } from "./WalkPace";
 import type { WalkPath } from "./WalkPath";
 import type { runStance } from "./runStance";
-import { walkFootStance } from "./walkFootStance";
 import { walkRoot } from "./walkRoot";
 import { walkStepFoot } from "./walkStepFoot";
-import { walkStride } from "./walkStride";
+import { walkStepFootPushed } from "./walkStepFoot";
+import { walkFootStanceLanding } from "./walkFootStance";
+import { walkStepFootSchedule } from "./walkStepFoot";
+import { walkStrideFlying } from "./walkStride";
+import { walkStepFootRockers } from "./walkStepFoot";
 
 /*
  * A walk's feet and pelvis (`walkSteps.plan`): each footfall's straight push,
@@ -63,7 +66,7 @@ export function walkStepsPelvis(
   )!.heelStrike;
   // A flight gait's straight push is its stance's own (`runStance`).
   if (!inPlace)
-    walkStepFoot.pushed(
+    walkStepFootPushed(
       steps,
       start,
       yawAt,
@@ -81,7 +84,7 @@ export function walkStepsPelvis(
   const typical: number = 2 * T - swing;
   // A raised gait's closing stance lands heel first, a walking stance's
   // rockers at the gait's period (`walkFootStance.landing`).
-  const landing: number = walkFootStance.landing(T);
+  const landing: number = walkFootStanceLanding(T);
   const own: Record<AutoMovieHumanSide, walkStepFoot.IStep[]> = {
     left: steps.filter((s: walkStepFoot.IStep): boolean => s.side === "left"),
     right: steps.filter((s: walkStepFoot.IStep): boolean => s.side === "right"),
@@ -90,7 +93,7 @@ export function walkStepsPelvis(
   function scheduled(
     side: AutoMovieHumanSide,
   ): (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled {
-    return walkStepFoot.schedule(
+    return walkStepFootSchedule(
       body,
       side,
       start[side],
@@ -98,7 +101,7 @@ export function walkStepsPelvis(
       typical,
       raised,
       inPlace,
-      walkStride.flying(input.entry, side, doubleFlight),
+      walkStrideFlying(input.entry, side, doubleFlight),
       landing,
     );
   }
@@ -112,7 +115,7 @@ export function walkStepsPelvis(
   ): IAutoMovieMotionHumanWalkFoot.IScheduled {
     return schedules[side](t);
   }
-  const { root, amount }: Pick<IAutoMovieMotionHumanWalkSteps.IPlan, Plan2> =
+  const { root, amount }: Pick<IAutoMovieMotionHumanWalkSteps.IPlan, "root" | "amount"> =
     inPlace
       ? {
           root: (): IAutoMovieVector3 => ({ ...placement }),
@@ -144,8 +147,8 @@ export function walkStepsPelvis(
 
   // Each foot's rocker hand-overs, the knots its stance pitch is solved at.
   const rockers: Record<AutoMovieHumanSide, number[]> = {
-    left: walkStepFoot.rockers(own.left, typical, raised, inPlace, landing),
-    right: walkStepFoot.rockers(own.right, typical, raised, inPlace, landing),
+    left: walkStepFootRockers(own.left, typical, raised, inPlace, landing),
+    right: walkStepFootRockers(own.right, typical, raised, inPlace, landing),
   };
   return { firstLeft, own, foot, root, amount, rockers };
 }
@@ -320,12 +323,4 @@ export namespace walkStepsPelvis {
   }
 }
 
-/*
- * The alternatives of `Plan2`'s site.
- */
-type Plan2 = "root" | "amount";
-
-/*
- * The record of `IPlanGaitBob`'s site.
- */
-type IPlanGaitBob = { mean: number; amplitude: number };
+interface IPlanGaitBob { mean: number; amplitude: number }

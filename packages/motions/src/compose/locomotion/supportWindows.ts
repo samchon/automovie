@@ -6,7 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
-import { supportContact } from "./supportContact";
+import { supportContactId } from "./supportContact";
+import { supportContactWindow } from "./supportContact";
 
 /*
  * Windows on the target's actual support frame.
@@ -27,7 +28,7 @@ export function supportWindows(
   keys: readonly supportWindows.IKey[],
   duration: number,
   observe?: supportWindows.Observe,
-  socket?: (contact: IAutoMovieMotionHumanSupport.IContact) => OfSocket,
+  socket?: (contact: IAutoMovieMotionHumanSupport.IContact) => "heel" | "ball" | undefined,
 ): IAutoMovieMotionHumanContactWindow[] {
   // An interval carries exactly the contacts common to its two solved keys.
   // A newly placed contact starts on the arriving key. A lifted contact
@@ -39,7 +40,7 @@ export function supportWindows(
     const share: number = key.seconds / duration;
     const held: Set<string> = new Set();
     for (const contact of key.contacts) {
-      const id: string = supportContact.id(contact);
+      const id: string = supportContactId(contact);
       held.add(id);
       const existing: IAutoMovieMotionHumanContactWindow | undefined =
         open.get(id);
@@ -47,10 +48,10 @@ export function supportWindows(
         existing.to = share;
         continue;
       }
-      const identity: ReturnType<typeof supportWindows.bearing> =
-        supportWindows.bearing(context, contact);
+      const identity: ReturnType<typeof supportWindowsBearing> =
+        supportWindowsBearing(context, contact);
       if (identity === undefined) continue;
-      const holds: OfHolds = socket?.(contact);
+      const holds: "heel" | "ball" | undefined = socket?.(contact);
       const window: IAutoMovieMotionHumanContactWindow = {
         ...identity,
         from: share,
@@ -70,52 +71,6 @@ export function supportWindows(
  * belongs to. The contact identity keeps separate placements and targets.
  */
 export namespace supportWindows {
-  /*
-   * Describe how and where a stance contact bears.
-   */
-  export function bearing(
-    context: Pick<
-      IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
-      ContextField
-    >,
-    contact: IAutoMovieMotionHumanSupport.IContact,
-  ): Pick<IAutoMovieMotionHumanContactWindow, BearingResult> | undefined {
-    const name: string = supportContact.window(contact.part);
-    const part: IAutoMovieMotionHumanContactWindow["part"] | undefined =
-      HumanContactWindow.PARTS.find(
-        (candidate: IAutoMovieMotionHumanContactWindow["part"]): boolean =>
-          candidate === name,
-      );
-    if (part === undefined) return undefined;
-    const target: IAutoMovieMotionTarget | undefined =
-      contact.target === "on" ? context.params.on : contact.target;
-    const support: IAutoMovieMotionHumanContactWindow.ISupport =
-      target?.kind === "prop"
-        ? { kind: "prop", subject: target.subject, point: target.point }
-        : target?.kind === "person"
-          ? { kind: "person", subject: target.subject, region: target.region }
-          : target?.kind === "self"
-            ? {
-                kind: "person",
-                subject: context.subject,
-                region: target.region,
-              }
-            : { kind: "ground" };
-    return {
-      part,
-      kind:
-        contact.kind === "grip"
-          ? "grip"
-          : part === "seat"
-            ? "seat"
-            : part === "back"
-              ? "lie"
-              : part === "head" || part === "chest"
-                ? "bear"
-                : "plant",
-      support,
-    };
-  }
 
   /*
    * A solved instant of the support sequence.
@@ -147,16 +102,48 @@ export namespace supportWindows {
 type ContextField = "subject" | "params";
 
 /*
- * The alternatives of `OfHolds`'s site.
+ * Describe how and where a stance contact bears.
  */
-type OfHolds = "heel" | "ball" | undefined;
-
-/*
- * The alternatives of `OfSocket`'s site.
- */
-type OfSocket = "heel" | "ball" | undefined;
-
-/*
- * The alternatives of `BearingResult`'s site.
- */
-type BearingResult = "part" | "kind" | "support";
+export function supportWindowsBearing(
+  context: Pick<
+    IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
+    ContextField
+  >,
+  contact: IAutoMovieMotionHumanSupport.IContact,
+): Pick<IAutoMovieMotionHumanContactWindow, "part" | "kind" | "support"> | undefined {
+  const name: string = supportContactWindow(contact.part);
+  const part: IAutoMovieMotionHumanContactWindow["part"] | undefined =
+    HumanContactWindow.PARTS.find(
+      (candidate: IAutoMovieMotionHumanContactWindow["part"]): boolean =>
+        candidate === name,
+    );
+  if (part === undefined) return undefined;
+  const target: IAutoMovieMotionTarget | undefined =
+    contact.target === "on" ? context.params.on : contact.target;
+  const support: IAutoMovieMotionHumanContactWindow.ISupport =
+    target?.kind === "prop"
+      ? { kind: "prop", subject: target.subject, point: target.point }
+      : target?.kind === "person"
+        ? { kind: "person", subject: target.subject, region: target.region }
+        : target?.kind === "self"
+          ? {
+              kind: "person",
+              subject: context.subject,
+              region: target.region,
+            }
+          : { kind: "ground" };
+  return {
+    part,
+    kind:
+      contact.kind === "grip"
+        ? "grip"
+        : part === "seat"
+          ? "seat"
+          : part === "back"
+            ? "lie"
+            : part === "head" || part === "chest"
+              ? "bear"
+              : "plant",
+    support,
+  };
+}

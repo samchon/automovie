@@ -13,14 +13,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { walkReach } from "../../compose/locomotion/walkReach";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import type { StaggerFeet } from "./StaggerFeet";
 import { staggerKnots } from "./staggerKnots";
 import type { staggerRecover } from "./staggerRecover";
+import { walkReachWeight } from "../../compose/locomotion/walkReach";
 
 /*
  * Write the recovery's feet, knee poles and trunk on the pose that follows the
@@ -88,7 +87,7 @@ export function staggerRocking(
       );
       const bearing: boolean = scheduled[side].swing === undefined;
       const socket: IAutoMovieVector3 = settled.contacts[side];
-      const proximity: number = walkReach.weight(scheduled[side]);
+      const proximity: number = walkReachWeight(scheduled[side]);
       const goal: IAutoMovieHumanLimbGoal = {
         point: reached[side].ankle,
         bend:

@@ -202,7 +202,7 @@ export function prepareStand(
         ? { still: [settle, duration] as const }
         : {}),
       contacts: (["leftFoot", "rightFoot"] as const).map(
-        (part: PrepareStandPart): IAutoMovieMotionHumanContactWindow => ({
+        (part: "leftFoot" | "rightFoot"): IAutoMovieMotionHumanContactWindow => ({
           part,
           kind: "plant",
           from: 0,
@@ -258,11 +258,6 @@ export function prepareStand(
     return plan;
   };
 }
-
-/*
- * The alternatives of `PrepareStandPart`'s site.
- */
-type PrepareStandPart = "leftFoot" | "rightFoot";
 
 /*
  * Both arms, which a settling stand keeps clear of its moving thighs.

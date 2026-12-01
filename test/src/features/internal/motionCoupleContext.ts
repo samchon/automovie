@@ -8,10 +8,9 @@ import type {
   IAutoMovieMotionMeetingRole,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../../../packages/motions/src/compose/locomotion/stand";
 import { motionActionContext } from "./motionActionContext";
 import { syntheticHumanPlan } from "./synthetic/syntheticHumanPlan";
+import { standPosture } from "../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * A typed synthetic context for one performer of a cast whose members each
@@ -36,7 +35,7 @@ export function motionCoupleContext<P extends object>(
   params: P = {} as P,
 ): IAutoMovieMotionHumanActionContext<P> {
   const standing = (who: string): IAutoMovieMotionHumanPosture =>
-    stand.posture(cast[who]!.body, cast[who]!.at, cast[who]!.yaw ?? 0);
+    standPosture(cast[who]!.body, cast[who]!.at, cast[who]!.yaw ?? 0);
   return motionActionContext(cast[subject]!.body, params, {
     subject,
     at: cast[subject]!.at,

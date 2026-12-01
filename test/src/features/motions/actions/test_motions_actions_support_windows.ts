@@ -8,6 +8,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import { supportWindowsBearing } from "../../../../../packages/motions/src/compose/locomotion/supportWindows";
 
 /** Two binary64 rounding units for dividing integral seconds into shares. */
 const ROUNDING: number = 2 * Number.EPSILON;
@@ -100,7 +101,7 @@ export function test_motions_actions_support_windows(): void {
   );
   TestValidator.equals(
     "self-support follows the actor's named region",
-    supportWindows.bearing(
+    supportWindowsBearing(
       { subject: "lead", params: { stances: [] } },
       {
         part: "front",

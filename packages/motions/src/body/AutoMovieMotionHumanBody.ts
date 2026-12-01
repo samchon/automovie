@@ -22,14 +22,14 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../compose/locomotion/stand";
-import { standRelaxed } from "../compose/locomotion/standRelaxed";
-import { standUpright } from "../compose/locomotion/standUpright";
 import { AutoMovieMotionHumanAuditTangleModel } from "../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanBend } from "../authoring/AutoMovieMotionHumanBend";
 import { bendFloorThumb } from "../everyday/internal/bendFloorThumb";
 import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
 import { humanLimbReads } from "../posture/internal/humanLimbReads";
 import { humanSettledJoints } from "../posture/internal/humanSettledJoints";
+import { standUprightAlign } from "../compose/locomotion/standUpright";
+import { standRelaxedSolve } from "../compose/locomotion/standRelaxed";
 
 /** Prepare the rig data shared by a performer's motion laws. */
 export namespace AutoMovieMotionHumanBody {
@@ -174,10 +174,10 @@ export namespace AutoMovieMotionHumanBody {
       left: AutoMovieMotionHumanBend.hanging(unhung, "left"),
       right: AutoMovieMotionHumanBend.hanging(unhung, "right"),
     };
-    const upright: IAutoMovieMotionHumanBody["upright"] = standUpright.align(
+    const upright: IAutoMovieMotionHumanBody["upright"] = standUprightAlign(
       record({ ...unsolved, hanging }),
     );
-    const relaxed: IAutoMovieMotionHumanBody["relaxed"] = standRelaxed.solve(
+    const relaxed: IAutoMovieMotionHumanBody["relaxed"] = standRelaxedSolve(
       record({ ...unsolved, hanging, upright }),
     );
     const tangle: IAutoMovieMotionHumanBody["tangle"] =

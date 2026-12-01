@@ -11,8 +11,6 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanGrapple,
 } from "@automovie/interface";
-
-import { support } from "../../compose/locomotion/support";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -21,6 +19,7 @@ import { grappleFront } from "./grappleFront";
 import { grappleMatRoll } from "./grappleMatRoll";
 import { grappleStances } from "./grappleStances";
 import { grappleSumo } from "./grappleSumo";
+import { planSupport } from "../../compose/locomotion/support";
 
 /*
  * One role of a scripted judo, wrestling or mat grappling scene. The actors
@@ -139,7 +138,7 @@ export namespace grapple {
       return grappleStances.keys(p, duration, context.body, partnerBody, pitch);
     }
     let keys: ReturnType<typeof grappleStances.keys> = stancesAt();
-    let supportPlan: IAutoMovieMotionHumanActionPlan = support.plan({
+    let supportPlan: IAutoMovieMotionHumanActionPlan = planSupport({
       ...context,
       params: { stances: keys },
     });
@@ -153,7 +152,7 @@ export namespace grapple {
       ).pitch;
       if (fitted !== undefined) {
         keys = stancesAt(fitted);
-        supportPlan = support.plan({ ...context, params: { stances: keys } });
+        supportPlan = planSupport({ ...context, params: { stances: keys } });
       }
     }
     const shoulder: boolean = p.kind === "seoiNage" && p.outcome !== "denied";

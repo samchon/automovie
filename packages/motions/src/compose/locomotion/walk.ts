@@ -90,45 +90,11 @@ export namespace walk {
   };
 
   /*
-   * The walking gait of a Froude number: a step of `1.2 l Fr^0.25`, at most
-   * `longestStep()` hip heights, 40 % of the stride in swing, a mid-swing lift
-   * of `LIFT` hip heights, and arms swinging `SHOULDER` degrees about the
-   * shoulder with the elbow bent `ELBOW` and swinging `ELBOW_SWING` about it.
-   */
-  export function walking(froude: number): IAutoMovieMotionHumanWalkGait {
-    return {
-      froude,
-      step: (fr: number): number =>
-        Math.min(longestStep(), 1.2 * Math.sqrt(Math.sqrt(fr))),
-      swing: 0.8,
-      lift: LIFT,
-      arms: { shoulder: SHOULDER, elbow: ELBOW, swing: ELBOW_SWING },
-      lean: LEAN,
-    };
-  }
-
-  /*
    * The hip's flexion at initial contact, degrees: about 20° (Perry and
    * Burnfield's normal sagittal hip kinematics, read through Perry-based
    * summaries; reported from 20 to 30°, 20 the most consistent).
    */
   export const CONTACT_FLEXION: number = 20;
-
-  /*
-   * The longest walking step, hip heights: the trailing leg at the thigh's
-   * largest extension (`walkReach.EXTENSION`, the hip's range less its margin)
-   * and the leading leg at its flexion at initial contact (`CONTACT_FLEXION`),
-   * both straight from one hip over the floor, put the ankles `sin(EXTENSION) +
-   * sin(CONTACT_FLEXION)` hip heights apart; a longer step would ask the
-   * trailing hip past its range at toe-off.
-   * Returns: Hip heights, about 0.81.
-   */
-  export function longestStep(): number {
-    return (
-      Math.sin((walkReach.EXTENSION * Math.PI) / 180) +
-      Math.sin((CONTACT_FLEXION * Math.PI) / 180)
-    );
-  }
 
   /*
    * The ankle's lift above its standing height at the middle of the swing, hip
@@ -204,27 +170,6 @@ export namespace walk {
   export const LEAN: number = 3;
 
   /**
-   * Prepares a walk to a floor point in whole steps, ending at rest.
-   *
-   * The default pace is `normal`. The pace sets speed from hip height in metres
-   * by Froude similarity. The destination and any passed waypoints are world
-   * floor points in metres. A support given by `on` carries the route. Authored
-   * stride, facing and arm swing reach the shared gait planner along with the
-   * performer's skill and independent timing draws.
-   *
-   * @param context The occurrence, its entry and the walk parameters.
-   * @returns The walk with its foot events, contact windows and posture.
-   */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    return AutoMovieMotionHumanStep.gait(context, {
-      gait: walking(FROUDE[context.params.pace ?? "normal"]),
-      ...(context.params.on === undefined ? {} : { on: context.params.on }),
-    });
-  }
-
-  /**
    * Prepares a gait over fixed ground, with its feet, posture and events.
    *
    * @param context The route and its entering stance.
@@ -241,17 +186,63 @@ export namespace walk {
   }
 }
 
-/*
- * The record of `IELBOWSRANGEItem`'s site.
- */
-type IELBOWSRANGEItem = { minimum: number; maximum: number };
+interface IELBOWSRANGEItem { minimum: number; maximum: number }
+
+interface IARMSWINGRANGEItem { minimum: number; maximum: number }
+
+interface ISTRIDERANGEItem { minimum: number; maximum: number }
 
 /*
- * The record of `IARMSWINGRANGEItem`'s site.
+ * The walking gait of a Froude number: a step of `1.2 l Fr^0.25`, at most
+ * `longestStep()` hip heights, 40 % of the stride in swing, a mid-swing lift
+ * of `LIFT` hip heights, and arms swinging `SHOULDER` degrees about the
+ * shoulder with the elbow bent `ELBOW` and swinging `ELBOW_SWING` about it.
  */
-type IARMSWINGRANGEItem = { minimum: number; maximum: number };
+export function walkWalking(froude: number): IAutoMovieMotionHumanWalkGait {
+  return {
+    froude,
+    step: (fr: number): number =>
+      Math.min(walkLongestStep(), 1.2 * Math.sqrt(Math.sqrt(fr))),
+    swing: 0.8,
+    lift: walk.LIFT,
+    arms: { shoulder: walk.SHOULDER, elbow: walk.ELBOW, swing: walk.ELBOW_SWING },
+    lean: walk.LEAN,
+  };
+}
 
 /*
- * The record of `ISTRIDERANGEItem`'s site.
+ * The longest walking step, hip heights: the trailing leg at the thigh's
+ * largest extension (`walkReach.EXTENSION`, the hip's range less its margin)
+ * and the leading leg at its flexion at initial contact (`CONTACT_FLEXION`),
+ * both straight from one hip over the floor, put the ankles `sin(EXTENSION) +
+ * sin(CONTACT_FLEXION)` hip heights apart; a longer step would ask the
+ * trailing hip past its range at toe-off.
+ * Returns: Hip heights, about 0.81.
  */
-type ISTRIDERANGEItem = { minimum: number; maximum: number };
+export function walkLongestStep(): number {
+  return (
+    Math.sin((walkReach.EXTENSION * Math.PI) / 180) +
+    Math.sin((walk.CONTACT_FLEXION * Math.PI) / 180)
+  );
+}
+
+/*
+ * Prepares a walk to a floor point in whole steps, ending at rest.
+ *
+ * The default pace is `normal`. The pace sets speed from hip height in metres
+ * by Froude similarity. The destination and any passed waypoints are world
+ * floor points in metres. A support given by `on` carries the route. Authored
+ * stride, facing and arm swing reach the shared gait planner along with the
+ * performer's skill and independent timing draws.
+ *
+ * @param context The occurrence, its entry and the walk parameters.
+ * @returns The walk with its foot events, contact windows and posture.
+ */
+export function planWalk(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
+): IAutoMovieMotionHumanActionPlan {
+  return AutoMovieMotionHumanStep.gait(context, {
+    gait: walkWalking(walk.FROUDE[context.params.pace ?? "normal"]),
+    ...(context.params.on === undefined ? {} : { on: context.params.on }),
+  });
+}

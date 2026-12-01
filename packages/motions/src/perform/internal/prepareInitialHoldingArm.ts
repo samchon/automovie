@@ -17,6 +17,7 @@ import { stand } from "../../compose/locomotion/stand";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { standPosture } from "../../compose/locomotion/stand";
 
 /*
  * The upper arm of an arm that holds a prop from the film's start, its elbow
@@ -55,7 +56,7 @@ export function prepareInitialHoldingArm(
   const relaxed: readonly [number, number, number] = stand.relaxed(body)[
     upper
   ] ?? [0, 0, 0];
-  const standing: IAutoMovieMotionHumanPosture = stand.posture(
+  const standing: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
@@ -78,7 +79,7 @@ export function prepareInitialHoldingArm(
             [`${side}Hand`]: [0, 0, 0],
           },
           limbs,
-        }),
+        }).pose,
       );
     const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
       HumanColliders.placed(body, bones);

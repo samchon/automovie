@@ -17,11 +17,12 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { walkFoot } from "./walkFoot";
-import { walkLeg } from "./walkLeg";
 import type { walkReach } from "./walkReach";
 import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootHeight";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareWalkLegBehind } from "./walkLeg";
+import { prepareWalkLegAnkleRange } from "./walkLeg";
 
 /*
  * Prepare one body's swing reach bounds and heel socket for changing feet.
@@ -71,8 +72,8 @@ export function prepareWalkReachSwing(
   );
   const extensionAt: number = (bounds.extension * Math.PI) / 180;
   const sideAt: number = Math.tan((bounds.side * Math.PI) / 180);
-  const behind: ReturnType<typeof walkLeg.prepareBehind> =
-    walkLeg.prepareBehind(body);
+  const behind: ReturnType<typeof prepareWalkLegBehind> =
+    prepareWalkLegBehind(body);
   const heel: ReturnType<typeof prepareHumanFootHeight> =
     prepareHumanFootHeight(body, side, "heel");
   const toeAt: ReturnType<typeof prepareHumanFootHeight.articulated> =
@@ -99,7 +100,7 @@ export function prepareWalkReachSwing(
     function reachOf(point: IAutoMovieVector3): IAutoMovieVector3 {
       let v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, h);
       const d: number = AutoMovieEngineVector3.length(v);
-      const reached: number = prepareWalkReachSwing.saturate(
+      const reached: number = prepareWalkReachSwingSaturate(
         d,
         easing,
         limit,
@@ -226,8 +227,8 @@ export function prepareWalkReachSwing(
     function lowest(placement: IAutoMovieMotionHumanFoot.IPlacement): number {
       return Math.min(toe(placement), heel(placement));
     }
-    const ankleRange: ReturnType<typeof walkLeg.prepareAnkleRange> =
-      walkLeg.prepareAnkleRange(body, HumanFoot.heading(rotation));
+    const ankleRange: ReturnType<typeof prepareWalkLegAnkleRange> =
+      prepareWalkLegAnkleRange(body, HumanFoot.heading(rotation));
 
     // The lowest point after the ankle's range, with the ankle lifted by `lift`
     // and the range always applied to the foot's own rotation, so the reading
@@ -433,26 +434,6 @@ export namespace prepareWalkReachSwing {
    * 1,500 degrees a second within one millisecond (provisional width).
    */
   export const EASE: number = 15;
-
-  /*
-   * A span carried smoothly to a limit: unchanged up to `from`, then the
-   * exponential approach `limit - w exp(-(d - from) / w)` with `w = limit -
-   * from`, which meets the identity there with the same value and slope and
-   * never passes the limit, so the reached point's velocity never jumps. It is
-   * the soft reach of ozz-animation's two-bone IK (ozz-animation 744eb9d,
-   * `src/animation/runtime/ik_two_bone_job.cc`, `SoftenTarget`: `da + ds - ds
-   * ratio` with `alpha = (d - da) / ds`), with the exponential its `ratio`
-   * approximates by `3^4 / (alpha + 3)^4`.
-   * Parameter d: The asked span, metres.
-   * Parameter from: Where saturation begins, metres, below `limit`.
-   * Parameter limit: The span never passed, metres.
-   * Returns: The reached span, metres.
-   */
-  export function saturate(d: number, from: number, limit: number): number {
-    const w: number = limit - from;
-    if (d <= from || w <= 0) return Math.min(d, limit);
-    return limit - w * Math.exp(-(d - from) / w);
-  }
   /*
    * A foot as reached, with the lift its search found or was given.
    */
@@ -461,40 +442,6 @@ export namespace prepareWalkReachSwing {
      * How far the ankle was lifted to clear the floor, metres.
      */
     lift: number;
-  }
-
-  /*
-   * Prepare the reading of a leg's thigh flexion, the bound a backward swing
-   * keeps (see `prepareWalkReachSwing`).
-   * Parameter body: The fixed body and leg lengths.
-   * Parameter side: The leg.
-   * Returns: The thigh's forward angle from the pelvis's vertical in the leg's
-   * own plane, radians, the knee bent forward, for an ankle under a settled
-   * pelvis.
-   */
-  export function prepareFlexion(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-  ): (settled: walkReach.IGround, ankle: IAutoMovieVector3) => number {
-    const behind: ReturnType<typeof walkLeg.prepareBehind> =
-      walkLeg.prepareBehind(body);
-    return (settled: walkReach.IGround, ankle: IAutoMovieVector3): number => {
-      const frame: IAutoMovieQuaternion =
-        settled.pelvis ??
-        humanPostureHeading({ yaw: settled.yaw, pitch: 0, roll: 0 });
-      const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        ankle,
-        settled.hips[side],
-      );
-      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(frame),
-        v,
-      );
-      return (
-        Math.atan2(local.z, Math.hypot(local.x, local.y)) +
-        behind(AutoMovieEngineVector3.length(v))
-      );
-    };
   }
 }
 
@@ -603,20 +550,68 @@ interface IBounds {
   fade: number;
 }
 
-/*
- * The record of `IPrepareWalkReachSwingRead`'s site.
- */
-type IPrepareWalkReachSwingRead = {
+interface IPrepareWalkReachSwingRead {
   ankle: IAutoMovieVector3;
   rotation: IAutoMovieQuaternion;
   low: number;
-};
+}
+
+interface IPrepareWalkReachSwingPlaced {
+  ankle: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  low: number;
+}
 
 /*
- * The record of `IPrepareWalkReachSwingPlaced`'s site.
+ * A span carried smoothly to a limit: unchanged up to `from`, then the
+ * exponential approach `limit - w exp(-(d - from) / w)` with `w = limit -
+ * from`, which meets the identity there with the same value and slope and
+ * never passes the limit, so the reached point's velocity never jumps. It is
+ * the soft reach of ozz-animation's two-bone IK (ozz-animation 744eb9d,
+ * `src/animation/runtime/ik_two_bone_job.cc`, `SoftenTarget`: `da + ds - ds
+ * ratio` with `alpha = (d - da) / ds`), with the exponential its `ratio`
+ * approximates by `3^4 / (alpha + 3)^4`.
+ * Parameter d: The asked span, metres.
+ * Parameter from: Where saturation begins, metres, below `limit`.
+ * Parameter limit: The span never passed, metres.
+ * Returns: The reached span, metres.
  */
-type IPrepareWalkReachSwingPlaced = {
-  ankle: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-  low: number;
-};
+export function prepareWalkReachSwingSaturate(d: number, from: number, limit: number): number {
+  const w: number = limit - from;
+  if (d <= from || w <= 0) return Math.min(d, limit);
+  return limit - w * Math.exp(-(d - from) / w);
+}
+
+/*
+ * Prepare the reading of a leg's thigh flexion, the bound a backward swing
+ * keeps (see `prepareWalkReachSwing`).
+ * Parameter body: The fixed body and leg lengths.
+ * Parameter side: The leg.
+ * Returns: The thigh's forward angle from the pelvis's vertical in the leg's
+ * own plane, radians, the knee bent forward, for an ankle under a settled
+ * pelvis.
+ */
+export function prepareWalkReachSwingPrepareFlexion(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): (settled: walkReach.IGround, ankle: IAutoMovieVector3) => number {
+  const behind: ReturnType<typeof prepareWalkLegBehind> =
+    prepareWalkLegBehind(body);
+  return (settled: walkReach.IGround, ankle: IAutoMovieVector3): number => {
+    const frame: IAutoMovieQuaternion =
+      settled.pelvis ??
+      humanPostureHeading({ yaw: settled.yaw, pitch: 0, roll: 0 });
+    const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      ankle,
+      settled.hips[side],
+    );
+    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(frame),
+      v,
+    );
+    return (
+      Math.atan2(local.z, Math.hypot(local.x, local.y)) +
+      behind(AutoMovieEngineVector3.length(v))
+    );
+  };
+}

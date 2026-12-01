@@ -7,10 +7,9 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { HumanGrasp } from "./HumanGrasp";
+import { standPosture } from "../../compose/locomotion/stand";
 
 /*
  * Where another person's arm is predicted from and how a grip turns about its
@@ -44,7 +43,7 @@ export namespace HumanGraspReach {
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       { x: (restL.x + restR.x) / 2, y: 0, z: (restL.z + restR.z) / 2 },
     );
-    return stand.posture(
+    return standPosture(
       body,
       { x: (l.x + r.x) / 2 - centre.x, y: 0, z: (l.z + r.z) / 2 - centre.z },
       yaw,

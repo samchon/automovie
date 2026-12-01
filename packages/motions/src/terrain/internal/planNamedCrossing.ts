@@ -14,14 +14,13 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { jump } from "../../compose/airborne/jump";
 import { stepOver } from "../../everyday/internal/stepOver";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { crossingClearance } from "./crossingClearance";
 import { crossingSurface } from "./crossingSurface";
 import { planNamedVault } from "./planNamedVault";
+import { planJump } from "../../compose/airborne/jump";
 
 /*
  * Cross a named obstacle or a gap between two named decks with the existing
@@ -64,7 +63,7 @@ export function planNamedCrossing(
     request.kind === "gap"
       ? gapLanding(context, frame, request)
       : obstacleLanding(context, frame, request.obstacle);
-  const flown: IAutoMovieMotionHumanActionPlan = jump.plan({
+  const flown: IAutoMovieMotionHumanActionPlan = planJump({
     ...context,
     params: {
       ...landing.params,

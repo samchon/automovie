@@ -9,8 +9,9 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { humanLimbChain } from "../../posture/internal/humanLimbChain";
 
 /*
  * The trajectory of a limb's swivel and bend branch between two support keys, so
@@ -44,12 +45,12 @@ export function supportLimbSeed(
     resolveHumanPosture(body, a).pose,
     resolveHumanPosture(body, b).pose,
   ];
-  const from: IAutoMovieSwivelSeed | null = HumanLimbFit.seed(
+  const from: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
     body,
     posed[0],
     limb,
   );
-  const to: IAutoMovieSwivelSeed | null = HumanLimbFit.seed(
+  const to: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
     body,
     posed[1],
     limb,
@@ -59,7 +60,7 @@ export function supportLimbSeed(
     to.swivel - from.swivel,
   );
   const twist: number = (to.twist ?? 0) - (from.twist ?? 0);
-  const middle: AutoMovieHumanoidBone = HumanLimbFit.chain(limb).lower;
+  const middle: AutoMovieHumanoidBone = humanLimbChain(limb).lower;
   function bent(pose: IAutoMoviePose): number {
     return Math.abs(
       pose.joints.find(

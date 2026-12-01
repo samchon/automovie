@@ -10,11 +10,12 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { climbStairsFlight } from "../../compose/stairs/climbStairsFlight";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { stairsCaseBoxes } from "./internal/stairsCaseBoxes";
+import { climbStairsFlightFlight } from "../../compose/stairs/climbStairsFlight";
+import { climbStairsFlightSurface } from "../../compose/stairs/climbStairsFlight";
 
 /*
  * Capture cases of the stairs family: a four-tread flight of 170 mm risers and
@@ -63,7 +64,7 @@ export function stairsCases(
         )?.value ?? 0,
       );
       const flight: IAutoMovieMotionHumanClimbStairsFlight.IFlight =
-        climbStairsFlight.flight(
+        climbStairsFlightFlight(
           who.body,
           segment.plan.posture(0),
           params,
@@ -107,7 +108,7 @@ export function stairsCases(
               socket: s.socket,
               y: s.point.y,
               z: local.z,
-              gap: s.point.y - climbStairsFlight.surface(flight, local.z),
+              gap: s.point.y - climbStairsFlightSurface(flight, local.z),
             };
           });
           for (const g of gaps)
@@ -128,8 +129,8 @@ export function stairsCases(
               for (const edge of edges)
                 if (Math.abs(g.z - edge) <= 0.02) {
                   const top: number = Math.max(
-                    climbStairsFlight.surface(flight, edge - 0.001),
-                    climbStairsFlight.surface(flight, edge + 0.001),
+                    climbStairsFlightSurface(flight, edge - 0.001),
+                    climbStairsFlightSurface(flight, edge + 0.001),
                   );
                   const clear: number = g.y - top;
                   if (clear < nosing.value)

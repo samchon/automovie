@@ -16,7 +16,7 @@ export function crabWalkClock(
   stature: number,
   timing: crabWalkClock.ITiming,
 ): crabWalkClock.IClock {
-  const cycles: number = crabWalkClock.cycles(distance, stature);
+  const cycles: number = crabWalkClockCycles(distance, stature);
   function progress(seconds: number): number {
     return cycles * timing.progress(seconds);
   }
@@ -71,10 +71,6 @@ export namespace crabWalkClock {
    * The halvings of a cycle's second: 40 leave 2^-40 of the plan's length.
    */
   export const HALVINGS: number = 40;
-
-  export function cycles(distance: number, stature: number): number {
-    return Math.max(1, Math.ceil(distance / (STRIDE * stature)));
-  }
 
   export interface ITiming {
     settled: number;
@@ -132,66 +128,70 @@ export namespace crabWalkClock {
      */
     phase: number;
   }
+}
 
-  /*
-   * Where an end stands along the travel at a progress, in strides, and how
-   * high it lifts: it swings over the first half of each of its cycles, on a
-   * minimum-jerk trajectory lifted on a half sine, and stands over the second.
-   * Parameter clock: The crawl's clock.
-   * Parameter phase: The end's phase.
-   * Parameter u: The progress, cycles.
-   * Returns: The strides walked and the lift, metres.
-   */
-  export function step(
-    clock: Pick<IClock, "cycles">,
-    phase: number,
-    u: number,
-  ): readonly [number, number] {
-    const c: number = u - phase;
-    if (c <= 0) return [0, 0];
-    const k: number = Math.floor(c);
-    const f: number = c - k;
-    if (k >= clock.cycles) return [clock.cycles, 0];
-    if (f >= 0.5) return [k + 1, 0];
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(f / 0.5);
-    return [k + s, Math.sin(Math.PI * s) * LIFT];
-  }
+export function crabWalkClockCycles(distance: number, stature: number): number {
+  return Math.max(1, Math.ceil(distance / (crabWalkClock.STRIDE * stature)));
+}
 
-  /*
-   * Each end's plant windows: it bears from the settle to its first swing,
-   * between its swings, and from its last landing to the end.
-   * Parameter clock: The crawl's clock.
-   * Parameter ends: The ends.
-   * Returns: The windows, as shares of the plan.
-   */
-  export function contacts(
-    clock: IClock,
-    ends: readonly IEnd[],
-  ): IAutoMovieMotionHumanContactWindow[] {
-    const out: IAutoMovieMotionHumanContactWindow[] = [];
-    for (const end of ends) {
-      let from: number = clock.settled;
-      for (let k: number = 0; k < clock.cycles; ++k) {
-        const lift: number = clock.at(k + end.phase);
-        const land: number = clock.at(k + end.phase + 0.5);
-        if (lift > from)
-          out.push({
-            part: end.part,
-            kind: "plant",
-            from: from / clock.duration,
-            to: lift / clock.duration,
-            support: { kind: "ground" },
-          });
-        from = land;
-      }
-      out.push({
-        part: end.part,
-        kind: "plant",
-        from: from / clock.duration,
-        to: 1,
-        support: { kind: "ground" },
-      });
+/*
+ * Where an end stands along the travel at a progress, in strides, and how
+ * high it lifts: it swings over the first half of each of its cycles, on a
+ * minimum-jerk trajectory lifted on a half sine, and stands over the second.
+ * Parameter clock: The crawl's clock.
+ * Parameter phase: The end's phase.
+ * Parameter u: The progress, cycles.
+ * Returns: The strides walked and the lift, metres.
+ */
+export function crabWalkClockStep(
+  clock: Pick<crabWalkClock.IClock, "cycles">,
+  phase: number,
+  u: number,
+): readonly [number, number] {
+  const c: number = u - phase;
+  if (c <= 0) return [0, 0];
+  const k: number = Math.floor(c);
+  const f: number = c - k;
+  if (k >= clock.cycles) return [clock.cycles, 0];
+  if (f >= 0.5) return [k + 1, 0];
+  const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(f / 0.5);
+  return [k + s, Math.sin(Math.PI * s) * crabWalkClock.LIFT];
+}
+
+/*
+ * Each end's plant windows: it bears from the settle to its first swing,
+ * between its swings, and from its last landing to the end.
+ * Parameter clock: The crawl's clock.
+ * Parameter ends: The ends.
+ * Returns: The windows, as shares of the plan.
+ */
+export function crabWalkClockContacts(
+  clock: crabWalkClock.IClock,
+  ends: readonly crabWalkClock.IEnd[],
+): IAutoMovieMotionHumanContactWindow[] {
+  const out: IAutoMovieMotionHumanContactWindow[] = [];
+  for (const end of ends) {
+    let from: number = clock.settled;
+    for (let k: number = 0; k < clock.cycles; ++k) {
+      const lift: number = clock.at(k + end.phase);
+      const land: number = clock.at(k + end.phase + 0.5);
+      if (lift > from)
+        out.push({
+          part: end.part,
+          kind: "plant",
+          from: from / clock.duration,
+          to: lift / clock.duration,
+          support: { kind: "ground" },
+        });
+      from = land;
     }
-    return out;
+    out.push({
+      part: end.part,
+      kind: "plant",
+      from: from / clock.duration,
+      to: 1,
+      support: { kind: "ground" },
+    });
   }
+  return out;
 }

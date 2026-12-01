@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { jump } from "../../compose/airborne/jump";
+import { planJump } from "../../compose/airborne/jump";
 
 /*
  * A salto: a jump whose flight turns the whole body head over heels about its
@@ -70,7 +71,7 @@ export namespace salto {
     // A salto is a jump asked for whole somersaults: the flight
     // pass turns it by the momentum its composed shape needs, and a request
     // the take-off cannot meet is the pass's refusal.
-    return jump.plan({
+    return planJump({
       ...context,
       params: {
         to: p.to,

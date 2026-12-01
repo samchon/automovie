@@ -13,6 +13,10 @@ import type { humanFootOffset } from "../../../../../packages/motions/src/postur
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
+import { walkFootStanceInstants } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
+import { walkFootStanceLanding } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
+import { walkFootStanceSpan } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
+import { walkStepFootRockers } from "../../../../../packages/motions/src/compose/locomotion/walkStepFoot";
 
 /** Rounding of a few products and sums of seconds. */
 const SECONDS: number = 1e-12;
@@ -51,37 +55,37 @@ export async function test_motions_actions_walk_foot_rockers(): Promise<void> {
   // 1. A walking stance.
   TestValidator.predicate(
     "a walking stance hands over at its heel rocker's end and push's start",
-    same(walkFootStance.instants(1, 2, 1, 0, false, 1), [1.12, 1.5]),
+    same(walkFootStanceInstants(1, 2, 1, 0, false, 1), [1.12, 1.5]),
   );
 
   // 2. A raised cruising stance.
   TestValidator.predicate(
     "a raised stance hands over only to its push",
-    same(walkFootStance.instants(1, 1.2, 0.2, 20, false, 0.2), [1.1]),
+    same(walkFootStanceInstants(1, 1.2, 0.2, 20, false, 0.2), [1.1]),
   );
 
   // 3. A raised opening stance.
   TestValidator.predicate(
     "an opening raised stance rises, then pushes",
     same(
-      walkFootStance.instants(-Infinity, 0.5, 0.2, 20, false, 0.2),
+      walkFootStanceInstants(-Infinity, 0.5, 0.2, 20, false, 0.2),
       [walkFootStance.RISE, 0.4],
     ),
   );
 
   // 4. A raised closing stance lands as a walking foot does.
-  const landing: number = walkFootStance.landing(0.3);
+  const landing: number = walkFootStanceLanding(0.3);
   const flatAt: number = 2 + walkFootStance.HEEL_SHARE * landing;
   TestValidator.predicate(
     "a closing landing is a walking stance at the period",
     nclose(landing, 0.36, SECONDS) &&
       nclose(
-        walkFootStance.span(2, Infinity, 0.15, 20, landing),
+        walkFootStanceSpan(2, Infinity, 0.15, 20, landing),
         landing,
         SECONDS,
       ) &&
       same(
-        walkFootStance.instants(2, Infinity, 0.15, 20, false, landing),
+        walkFootStanceInstants(2, Infinity, 0.15, 20, false, landing),
         [flatAt],
       ),
   );
@@ -161,7 +165,7 @@ export async function test_motions_actions_walk_foot_rockers(): Promise<void> {
   };
   TestValidator.predicate(
     "a step turn in place stands flat",
-    same(walkStepFoot.rockers([turned], 0.2, 20, false, 0.36), [
+    same(walkStepFootRockers([turned], 0.2, 20, false, 0.36), [
       walkFootStance.RISE,
       0.6,
     ]),

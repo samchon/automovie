@@ -64,10 +64,7 @@ export function standingLegs(
   return limbs;
 }
 
-/*
- * The record of `IFixedEntryItem`'s site.
- */
-type IFixedEntryItem = {
+interface IFixedEntryItem {
   /*
    * The fixed toe-out heading in degrees.
    */
@@ -87,4 +84,4 @@ type IFixedEntryItem = {
    * Original nested knee-frame transforms with only the root varying.
    */
   knee: (root: IAutoMovieVector3) => IAutoMovieVector3;
-};
+}

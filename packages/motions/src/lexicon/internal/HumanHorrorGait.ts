@@ -5,9 +5,8 @@ import type {
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
-
-import { walk } from "../../compose/locomotion/walk";
 import { HumanGaitStyled } from "./HumanGaitStyled";
+import { walkWalking } from "../../compose/locomotion/walk";
 
 /*
  * Horror and fantasy gaits as screen exaggerations of pathological walks (Perry
@@ -142,7 +141,7 @@ export namespace HumanHorrorGait {
    * drop and arms.
    */
   function gait(factors: IFactors): IAutoMovieMotionHumanWalkGait {
-    const walking: IAutoMovieMotionHumanWalkGait = walk.walking(factors.froude);
+    const walking: IAutoMovieMotionHumanWalkGait = walkWalking(factors.froude);
     return {
       ...walking,
       step: (froude: number): number => factors.step * walking.step(froude),

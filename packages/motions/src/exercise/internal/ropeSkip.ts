@@ -9,12 +9,11 @@ import type {
   IAutoMovieMotionHumanRopeSkip,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { ropeSkipHop } from "./ropeSkipHop";
+import { planStand } from "../../compose/locomotion/stand";
 
 /*
  * One low two-foot hop in place, designed to accompany a single rope turn.
@@ -77,8 +76,7 @@ export const ropeSkip = {
     const takeoffShare: number = takeoff / duration;
     const landedShare: number = landed / duration;
 
-    const stance: IAutoMovieMotionHumanPosture = stand
-      .plan({ ...context, params: { hold: takeoff, sway: 0 } })
+    const stance: IAutoMovieMotionHumanPosture = planStand({ ...context, params: { hold: takeoff, sway: 0 } })
       .posture(takeoff);
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...stance.joints };
     for (const side of SIDES) {

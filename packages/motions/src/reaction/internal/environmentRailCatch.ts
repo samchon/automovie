@@ -17,16 +17,17 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
-import { support } from "../../compose/locomotion/support";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { standPosture } from "../../compose/locomotion/stand";
+import { planSupport } from "../../compose/locomotion/support";
 
 /*
  * Brace a hand on a named rail after a lost foot: the hand closes on the bar's
@@ -73,7 +74,7 @@ export function environmentRailCatch(
     ),
   );
   const body: IAutoMovieMotionHumanBody = context.body;
-  const posed: ReturnType<typeof poseBones> = poseBones(
+  const posed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     context.entry.pose,
   );
@@ -103,7 +104,7 @@ export function environmentRailCatch(
     kind: "grip",
     target: { kind: "prop", subject: rail.prop, point: rail.point },
   };
-  const settled: IAutoMovieMotionHumanPosture = stand.posture(
+  const settled: IAutoMovieMotionHumanPosture = standPosture(
     body,
     {
       ...AutoMovieEngineVector3.add(
@@ -140,7 +141,7 @@ export function environmentRailCatch(
     lost === "left" ? "right" : "left",
   );
   const recovered: IAutoMovieMotionHumanSupport.IContact = bearing(lost);
-  const plan: IAutoMovieMotionHumanActionPlan = support.plan({
+  const plan: IAutoMovieMotionHumanActionPlan = planSupport({
     ...context,
     params: {
       stances: [

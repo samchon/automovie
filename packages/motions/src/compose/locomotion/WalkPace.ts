@@ -400,10 +400,7 @@ export class WalkPace {
   }
 }
 
-/*
- * The record of `IWalkPaceProps`'s site.
- */
-type IWalkPaceProps = {
+interface IWalkPaceProps {
   steps: number;
   longest: number;
-};
+}

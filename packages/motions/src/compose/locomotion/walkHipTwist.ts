@@ -10,7 +10,7 @@ import type { IAutoMovieAngleRange } from "@automovie/interface";
 export function walkHipTwist(rom: typeof AutoMovieEngineDefaultHumanoidRom): number {
   return Math.min(
     ...(["leftUpperLeg", "rightUpperLeg"] as const).map(
-      (bone: WalkHipTwistBone): number => {
+      (bone: "leftUpperLeg" | "rightUpperLeg"): number => {
         const twist: IAutoMovieAngleRange | null | undefined = rom[bone]?.twist;
         if (twist === null || twist === undefined)
           throw new Error(`The range-of-motion table gives ${bone} no twist`);
@@ -19,8 +19,3 @@ export function walkHipTwist(rom: typeof AutoMovieEngineDefaultHumanoidRom): num
     ),
   );
 }
-
-/*
- * The alternatives of `WalkHipTwistBone`'s site.
- */
-type WalkHipTwistBone = "leftUpperLeg" | "rightUpperLeg";

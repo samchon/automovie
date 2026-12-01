@@ -10,11 +10,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { support } from "../../compose/locomotion/support";
 import { treeClimbDrop } from "../treeClimb/treeClimbDrop";
 import { treeClimbRoute } from "../treeClimb/treeClimbRoute";
 import { treeClimbRouteExpand } from "../treeClimb/treeClimbRouteExpand";
 import { treeLimbs } from "../treeClimb/treeLimbs";
+import { planSupport } from "../../compose/locomotion/support";
 
 /*
  * Plan a tree climb, sit or descent on the shared support law over staged
@@ -126,7 +126,7 @@ export function planTreeClimb(
       ? context.aim(reference, seconds)
       : { point: hold.point, normal: hold.normal };
   };
-  const plan: IAutoMovieMotionHumanActionPlan = support.plan({
+  const plan: IAutoMovieMotionHumanActionPlan = planSupport({
     ...context,
     params: { stances: route.stances },
     aim,

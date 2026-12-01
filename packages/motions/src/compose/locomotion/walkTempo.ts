@@ -93,27 +93,6 @@ export namespace walkTempo {
      */
     side: AutoMovieHumanSide;
   }
-  /*
-   * The heel strikes a plan names (`leftHeelStrike<n>`, `rightHeelStrike<n>`),
-   * in time order.
-   * Parameter plan: The stepping plan.
-   * Returns: Its strikes.
-   */
-  export function strikes(
-    plan: Pick<IAutoMovieMotionHumanActionPlan, WalkTempoStrikesPlan>,
-  ): IStrike[] {
-    return plan.events
-      .filter((e: IAutoMovieMotionEvent): boolean =>
-        /HeelStrike\d+$/.test(e.name),
-      )
-      .map(
-        (e: IAutoMovieMotionEvent): IStrike => ({
-          seconds: e.share * plan.duration,
-          side: e.name.startsWith("left") ? "left" : "right",
-        }),
-      )
-      .sort((a: IStrike, b: IStrike): number => a.seconds - b.seconds);
-  }
 
   /*
    * The two directions of the same continuous gait clock.
@@ -129,53 +108,6 @@ export namespace walkTempo {
      */
     toFilm: (seconds: number) => number;
   }
-
-  /*
-   * Prepare the entrained clock before playback or footprint placement. The
-   * first strike retains its original time. Each subsequent step takes the
-   * interval between its supplied strikes, with a rate of one at either
-   * boundary so velocities agree across steps.
-   * Parameter planned: The nominal sequence of heel strikes.
-   * Parameter seconds: Their entrained film-local seconds. If an endpoint has no
-   * given time, keep the planned step.
-   * Returns: Both maps of the clock, or nothing for fewer than two strikes.
-   * When an entrained interval is at most zero or at least
-   * twice the planned interval; the warp would stop or reverse.
-   */
-  export function entrainment(
-    planned: readonly IStrike[],
-    seconds: readonly number[],
-  ): IClock | undefined {
-    return makeClock(planned, (index: number, planned: number): number => {
-      const given: number | undefined = seconds[index + 1];
-      const before: number | undefined = seconds[index];
-      if (given === undefined || before === undefined) return planned;
-      const lasts: number = given - before;
-      if (lasts <= 0 || lasts >= 2 * planned)
-        throw new Error(
-          `An entrained step of ${lasts.toFixed(3)} s cannot carry its planned ${planned.toFixed(3)} s without running backwards`,
-        );
-      return lasts;
-    });
-  }
-
-  /*
-   * Play an action and its contact windows through a previously prepared clock.
-   * Parameter plan: The action on the stepping clock.
-   * Parameter clock: The same clock used to place its footprints.
-   * Returns: The action on the film clock.
-   */
-  export function playback(
-    plan: walkStation.IPlan,
-    clock: IClock,
-  ): walkStation.IPlan {
-    return retime(plan, clock);
-  }
-
-  /*
-   * The alternatives of `WalkTempoStrikesPlan`'s site.
-   */
-  type WalkTempoStrikesPlan = "duration" | "events";
 }
 
 /*
@@ -192,7 +124,7 @@ function warped(
   length: (index: number, planned: number, side: AutoMovieHumanSide) => number,
 ): walkStation.IPlan {
   const clock: walkTempo.IClock | undefined = makeClock(
-    walkTempo.strikes(plan),
+    walkTempoStrikes(plan),
     length,
   );
   return clock === undefined ? plan : retime(plan, clock);
@@ -238,7 +170,7 @@ function makeClock(
   }
 
   // The step a second falls in, on either clock: the last one that has begun.
-  function within(clock: MakeClockWithinClock, seconds: number): number {
+  function within(clock: "plan" | "film", seconds: number): number {
     let index: number = 0;
     let high: number = steps.length - 1;
     while (index < high) {
@@ -324,37 +256,81 @@ function retime(
   };
 }
 
-/*
- * The record of `IWalkTempoLimp`'s site.
- */
-type IWalkTempoLimp = { side: AutoMovieHumanSide; share: number };
+interface IWalkTempoLimp { side: AutoMovieHumanSide; share: number }
 
-/*
- * The alternatives of `MakeClockWithinClock`'s site.
- */
-type MakeClockWithinClock = "plan" | "film";
+interface IMakeClockGoneStep { amplitude: number; lasts: number }
 
-/*
- * The record of `IMakeClockGoneStep`'s site.
- */
-type IMakeClockGoneStep = { amplitude: number; lasts: number };
+interface IMakeClockEnd { plan: number; film: number }
 
-/*
- * The record of `IMakeClockEnd`'s site.
- */
-type IMakeClockEnd = { plan: number; film: number };
-
-/*
- * The record of `IMakeClockStepsItem`'s site.
- */
-type IMakeClockStepsItem = {
+interface IMakeClockStepsItem {
   plan: number;
   film: number;
   amplitude: number;
   lasts: number;
-};
+}
+
+interface IMakeClockStrikesS { seconds: number }
 
 /*
- * The record of `IMakeClockStrikesS`'s site.
+ * The heel strikes a plan names (`leftHeelStrike<n>`, `rightHeelStrike<n>`),
+ * in time order.
+ * Parameter plan: The stepping plan.
+ * Returns: Its strikes.
  */
-type IMakeClockStrikesS = { seconds: number };
+export function walkTempoStrikes(
+  plan: Pick<IAutoMovieMotionHumanActionPlan, "duration" | "events">,
+): walkTempo.IStrike[] {
+  return plan.events
+    .filter((e: IAutoMovieMotionEvent): boolean =>
+      /HeelStrike\d+$/.test(e.name),
+    )
+    .map(
+      (e: IAutoMovieMotionEvent): walkTempo.IStrike => ({
+        seconds: e.share * plan.duration,
+        side: e.name.startsWith("left") ? "left" : "right",
+      }),
+    )
+    .sort((a: walkTempo.IStrike, b: walkTempo.IStrike): number => a.seconds - b.seconds);
+}
+
+/*
+ * Prepare the entrained clock before playback or footprint placement. The
+ * first strike retains its original time. Each subsequent step takes the
+ * interval between its supplied strikes, with a rate of one at either
+ * boundary so velocities agree across steps.
+ * Parameter planned: The nominal sequence of heel strikes.
+ * Parameter seconds: Their entrained film-local seconds. If an endpoint has no
+ * given time, keep the planned step.
+ * Returns: Both maps of the clock, or nothing for fewer than two strikes.
+ * When an entrained interval is at most zero or at least
+ * twice the planned interval; the warp would stop or reverse.
+ */
+export function walkTempoEntrainment(
+  planned: readonly walkTempo.IStrike[],
+  seconds: readonly number[],
+): walkTempo.IClock | undefined {
+  return makeClock(planned, (index: number, planned: number): number => {
+    const given: number | undefined = seconds[index + 1];
+    const before: number | undefined = seconds[index];
+    if (given === undefined || before === undefined) return planned;
+    const lasts: number = given - before;
+    if (lasts <= 0 || lasts >= 2 * planned)
+      throw new Error(
+        `An entrained step of ${lasts.toFixed(3)} s cannot carry its planned ${planned.toFixed(3)} s without running backwards`,
+      );
+    return lasts;
+  });
+}
+
+/*
+ * Play an action and its contact windows through a previously prepared clock.
+ * Parameter plan: The action on the stepping clock.
+ * Parameter clock: The same clock used to place its footprints.
+ * Returns: The action on the film clock.
+ */
+export function walkTempoPlayback(
+  plan: walkStation.IPlan,
+  clock: walkTempo.IClock,
+): walkStation.IPlan {
+  return retime(plan, clock);
+}

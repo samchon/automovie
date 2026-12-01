@@ -68,17 +68,8 @@ export function walkCarriage(
   );
 }
 
-/*
- * The record of `IOfBoundsE2`'s site.
- */
-type IOfBoundsE2 = { seconds: number };
+interface IOfBoundsE2 { seconds: number }
 
-/*
- * The record of `IOfBoundsE`'s site.
- */
-type IOfBoundsE = { name: string };
+interface IOfBoundsE { name: string }
 
-/*
- * The record of `IOfEventsItem`'s site.
- */
-type IOfEventsItem = { name: string; seconds: number };
+interface IOfEventsItem { name: string; seconds: number }

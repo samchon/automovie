@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
+
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { surfaceSwimCycle } from "../../compose/swim/surfaceSwimCycle";
@@ -18,12 +18,14 @@ import { SwimStroke } from "./SwimStroke";
 import { planSwimSurfacePaddle } from "./planSwimSurfacePaddle";
 import { prepareSurfaceSwimTransfer } from "./prepareSurfaceSwimTransfer";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { surfaceSwimCycleInstants } from "../../compose/swim/surfaceSwimCycle";
+import { planSurfaceSwimCycle } from "../../compose/swim/surfaceSwimCycle";
 
 /*
  * Swimming on a declared water plane: treading water and the front crawl. There
  * is no fluid: the root floats at the plane, a height the author declares, and
  * the limbs cycle by joint angles with their goals released, as a swing arm
- * does (`AutoMovieMotionHumanArmPhrase.swing`).
+ * does (`humanArmPhraseSwing`).
  *
  * - Treading water: upright with the mouth 5 cm above the plane (provisional),
  *   the hands sculling out and in at waist depth and the legs kicking
@@ -113,7 +115,7 @@ export namespace swim {
   ): IAutoMovieMotionClock {
     return motionClock(
       cycles * period,
-      surfaceSwimCycle.instants(prone, cycles, period, lag),
+      surfaceSwimCycleInstants(prone, cycles, period, lag),
     );
   }
   /*
@@ -182,7 +184,7 @@ export namespace swim {
         ),
       );
     return connect(
-      surfaceSwimCycle.plan(context, {
+      planSurfaceSwimCycle(context, {
         entry,
         water,
         prone: p.kind === "frontCrawl",

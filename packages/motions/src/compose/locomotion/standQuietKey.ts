@@ -15,7 +15,7 @@ export function standQuietKey(
   const pose: IAutoMoviePose = resolveHumanPosture(
     body,
     standStance(body, { x: 0, y: 0, z: 0 }, 0, body.relaxed),
-  );
+  ).pose;
   const joints: IAutoMovieMotionHumanJoints.Angles = {};
   for (let i: number = 0; i < pose.joints.length; ++i) {
     const joint: IAutoMovieJointPose = pose.joints[i]!;

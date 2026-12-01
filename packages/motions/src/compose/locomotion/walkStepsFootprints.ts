@@ -21,6 +21,9 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { StandData } from "./StandData";
+import { walkHeadingAround } from "./walkHeading";
+import { walkHeadingSeparated } from "./walkHeading";
+import { walkHeadingLeaned } from "./walkHeading";
 
 /*
  * A walk's footprints (`walkSteps.plan`): each footfall's side, heel strike,
@@ -124,12 +127,12 @@ export function walkStepsFootprints(
     // turn of an 83 degree arrival, and the legs slanted into each other.
     const laid: IAutoMovieVector3 =
       opens && other !== undefined
-        ? walkHeading.around(other, toward, side, lateral, flat.y)
+        ? walkHeadingAround(other, toward, side, lateral, flat.y)
         : flat;
     const authored: IAutoMovieVector3 =
       (facing === undefined || j > n) && !arriving
         ? laid
-        : walkHeading.separated(laid, other, toward, side, lateral);
+        : walkHeadingSeparated(laid, other, toward, side, lateral);
     if (arriving) turnedAt.add(heelStrike);
     const walking: boolean =
       swing > T &&
@@ -153,7 +156,7 @@ export function walkStepsFootprints(
       inherited !== undefined
         ? HumanFoot.heading(inherited.placement.rotation)
         : !inPlace && j < n
-          ? walkHeading.leaned(
+          ? walkHeadingLeaned(
               toward + toeOut,
               authored,
               HumanFrame.point(

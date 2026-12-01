@@ -4,6 +4,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import { walkLegTrailing } from "../../../../../packages/motions/src/compose/locomotion/walkLeg";
+import { prepareWalkLegBehind } from "../../../../../packages/motions/src/compose/locomotion/walkLeg";
 
 /** Rounding of a few trigonometric products, degrees and radians. */
 const ROUNDING: number = 1e-9;
@@ -41,12 +43,12 @@ export function test_motions_actions_walk_leg_trailing(): void {
   TestValidator.predicate(
     "the trail",
     nclose(
-      walkLeg.trailing(legs, hip, { x: 0, y: 0.2, z: 0 }, 0),
+      walkLegTrailing(legs, hip, { x: 0, y: 0.2, z: 0 }, 0),
       0,
       STRAIGHT,
     ) &&
       nclose(
-        walkLeg.trailing(
+        walkLegTrailing(
           legs,
           hip,
           { x: 0, y: 1 - 0.8 * Math.cos(back), z: -0.8 * Math.sin(back) },
@@ -56,7 +58,7 @@ export function test_motions_actions_walk_leg_trailing(): void {
         STRAIGHT,
       ) &&
       nclose(
-        walkLeg.trailing(
+        walkLegTrailing(
           legs,
           hip,
           { x: -0.8 * Math.sin(back), y: 1 - 0.8 * Math.cos(back), z: 0 },
@@ -66,12 +68,12 @@ export function test_motions_actions_walk_leg_trailing(): void {
         STRAIGHT,
       ) &&
       nclose(
-        walkLeg.trailing(legs, hip, { x: 0, y: 0.6, z: 0 }, 0),
+        walkLegTrailing(legs, hip, { x: 0, y: 0.6, z: 0 }, 0),
         -60,
         ROUNDING,
       ),
   );
-  const behind: (reach: number) => number = walkLeg.prepareBehind(legs);
+  const behind: (reach: number) => number = prepareWalkLegBehind(legs);
   TestValidator.predicate(
     "the knee",
     behind(1) === 0 && nclose(behind(0.4), Math.PI / 3, ROUNDING),

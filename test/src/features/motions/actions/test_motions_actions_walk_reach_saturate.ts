@@ -1,7 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
-
-import { prepareWalkReachSwing } from "../../../../../packages/motions/src/compose/locomotion/prepareWalkReachSwing";
 import { nclose } from "../../internal/nclose";
+import { prepareWalkReachSwingSaturate } from "../../../../../packages/motions/src/compose/locomotion/prepareWalkReachSwing";
 
 /** Rounding of an exponential and a few sums, metres. */
 const METRES: number = 1e-12;
@@ -29,7 +28,7 @@ const LIMIT: number = 0.95;
  * @evidence contracts/development/testing.md#independent-expectations The exponential's value one width past the start is the limit less the width over e, and its slope at the start is one, read by a one-sided difference on each side.
  */
 export function test_motions_actions_walk_reach_saturate(): void {
-  const saturate = prepareWalkReachSwing.saturate;
+  const saturate = prepareWalkReachSwingSaturate;
 
   // 1. Unchanged below the start.
   TestValidator.predicate(

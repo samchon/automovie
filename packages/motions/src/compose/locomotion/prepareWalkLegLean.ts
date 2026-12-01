@@ -24,29 +24,6 @@ export function prepareWalkLegLean(
 /*
  * The same shank geometry behind the rocker's reach screen.
  */
-export namespace prepareWalkLegLean {
-  /*
-   * The shank lean behind a reach screen: bind the body's total leg length and
-   * heading, then compute each hip-to-ankle length once.
-   * Parameter body: The body's thigh and shank lengths, metres.
-   * Parameter heading: The heading toward which its knee bends, degrees.
-   * Returns: For a world-metre hip and ankle, undefined beyond thigh plus
-   * shank, else the forward shank lean in degrees.
-   */
-  export function bounded(
-    body: IAutoMovieMotionHumanBody,
-    heading: number,
-  ): (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number | undefined {
-    const fixed: IGeometry = geometry(body, heading);
-    return (
-      hip: IAutoMovieVector3,
-      ankle: IAutoMovieVector3,
-    ): number | undefined => {
-      const d: number = AutoMovieEngineVector3.distance(ankle, hip);
-      return d > fixed.span ? undefined : fixed.at(hip, ankle, d);
-    };
-  }
-}
 
 /*
  * Private measured prerequisites and one knee-circle calculation.
@@ -231,4 +208,26 @@ function geometry(body: IAutoMovieMotionHumanBody, heading: number): IGeometry {
     );
   };
   return { span: a + b, at };
+}
+
+/*
+ * The shank lean behind a reach screen: bind the body's total leg length and
+ * heading, then compute each hip-to-ankle length once.
+ * Parameter body: The body's thigh and shank lengths, metres.
+ * Parameter heading: The heading toward which its knee bends, degrees.
+ * Returns: For a world-metre hip and ankle, undefined beyond thigh plus
+ * shank, else the forward shank lean in degrees.
+ */
+export function prepareWalkLegLeanBounded(
+  body: IAutoMovieMotionHumanBody,
+  heading: number,
+): (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number | undefined {
+  const fixed: IGeometry = geometry(body, heading);
+  return (
+    hip: IAutoMovieVector3,
+    ankle: IAutoMovieVector3,
+  ): number | undefined => {
+    const d: number = AutoMovieEngineVector3.distance(ankle, hip);
+    return d > fixed.span ? undefined : fixed.at(hip, ankle, d);
+  };
 }

@@ -12,8 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { walk } from "../../compose/locomotion/walk";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { planWalk } from "../../compose/locomotion/walk";
 
 /*
  * One step of a long insertion's stance along the bore's line: the walk law's
@@ -81,7 +81,7 @@ export function operateLongInsertStep(
     facing: { type: "yaw", yaw: entry.posture.yaw },
     armSwing: 0,
   };
-  return walk.plan({ ...context, params, entry: moved });
+  return planWalk({ ...context, params, entry: moved });
 }
 
 /*

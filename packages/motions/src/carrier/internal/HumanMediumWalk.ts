@@ -18,14 +18,13 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { walk } from "../../compose/locomotion/walk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanWater } from "../../perform/internal/HumanWater";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMediumWalkData } from "./HumanMediumWalkData";
 import { shankTilt } from "./shankTilt";
 import { unloadedFoot } from "./unloadedFoot";
+import { planWalk } from "../../compose/locomotion/walk";
 
 /*
  * Walk through a medium or into a wind: the walk (`walk`) at the speed the
@@ -57,7 +56,7 @@ export function HumanMediumWalk(
     context.params;
   const body: IAutoMovieMotionHumanBody = context.body;
   function plan(pace: number): IAutoMovieMotionHumanActionPlan {
-    return walk.plan({
+    return planWalk({
       ...context,
       params: {
         to,

@@ -9,6 +9,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { poleVaultLean } from "./poleVaultLean";
 import { poleVaultSwing } from "./poleVaultSwing";
 import { poleVaultTakeoffAngle } from "./poleVaultTakeoffAngle";
+import { walkPoleFramePower } from "../../compose/locomotion/walkPoleFrame";
+import { walkPoleFramePlant } from "../../compose/locomotion/walkPoleFrame";
 
 /*
  * The farthest from the planted end the top hand can grip the pole and still
@@ -43,7 +45,7 @@ export function poleVaultGrip(
   rating?: number,
 ): number {
   // The body's own power-grip angle, as a grasp of the bar will hold it.
-  const neutral: number = walkPoleFrame.power(body, side);
+  const neutral: number = walkPoleFramePower(body, side);
   const shoulder: number =
     body.rest.get(side === "left" ? "leftUpperArm" : "rightUpperArm")!.y -
     body.rest.get(side === "left" ? "leftFoot" : "rightFoot")!.y +
@@ -55,7 +57,7 @@ export function poleVaultGrip(
   const buckling: number =
     (rating ?? body.profile.mass) * poleVaultSwing.RATING;
   function swings(l: number): boolean {
-    const at: walkPoleFrame.IPlant | undefined = walkPoleFrame.plant(
+    const at: walkPoleFrame.IPlant | undefined = walkPoleFramePlant(
       shoulder,
       reach,
       l,

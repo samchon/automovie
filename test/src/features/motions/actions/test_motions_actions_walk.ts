@@ -24,6 +24,14 @@ import type { walkStation } from "../../../../../packages/motions/src/compose/lo
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { walkTempoStrikes } from "../../../../../packages/motions/src/compose/locomotion/walkTempo";
+import { walkTempoEntrainment } from "../../../../../packages/motions/src/compose/locomotion/walkTempo";
+import { walkHeadingOpening } from "../../../../../packages/motions/src/compose/locomotion/walkHeading";
+import { walkHeadingAbout } from "../../../../../packages/motions/src/compose/locomotion/walkHeading";
+import { walkHeadingUncrossed } from "../../../../../packages/motions/src/compose/locomotion/walkHeading";
+import { walkHeadingSeparated } from "../../../../../packages/motions/src/compose/locomotion/walkHeading";
+import { walkHeadingAround } from "../../../../../packages/motions/src/compose/locomotion/walkHeading";
+import { walkHeadingLeaned } from "../../../../../packages/motions/src/compose/locomotion/walkHeading";
 
 namespace part_walk_turn {
   /** Rounding of a few cubic products, degrees. */
@@ -134,7 +142,7 @@ namespace part_walk_tempo {
         limbs: {},
       }),
     };
-    TestValidator.equals("the strikes", walkTempo.strikes(plan), [
+    TestValidator.equals("the strikes", walkTempoStrikes(plan), [
       { seconds: 1, side: "left" },
       { seconds: 2, side: "right" },
       { seconds: 3, side: "left" },
@@ -180,8 +188,8 @@ namespace part_walk_tempo {
         ROUNDING,
       ),
     );
-    const clock: walkTempo.IClock = walkTempo.entrainment(
-      walkTempo.strikes(plan),
+    const clock: walkTempo.IClock = walkTempoEntrainment(
+      walkTempoStrikes(plan),
       [1, 2.2, 3.1],
     )!;
     TestValidator.predicate(
@@ -190,7 +198,7 @@ namespace part_walk_tempo {
         nclose(clock.toPlan(3.1), 3, ROUNDING),
     );
     TestValidator.error("a step past twice its time", (): void => {
-      walkTempo.entrainment(walkTempo.strikes(plan), [1, 3.5]);
+      walkTempoEntrainment(walkTempoStrikes(plan), [1, 3.5]);
     });
     const single: walkStation.IPlan = {
       ...plan,
@@ -199,7 +207,7 @@ namespace part_walk_tempo {
     TestValidator.predicate(
       "one strike",
       walkTempo(single, (): number => 0.1) === single &&
-        walkTempo.entrainment(walkTempo.strikes(single), [2]) === undefined,
+        walkTempoEntrainment(walkTempoStrikes(single), [2]) === undefined,
     );
   }
 }
@@ -243,21 +251,19 @@ namespace part_walk_heading_footfalls {
     TestValidator.equals(
       "the opening",
       [
-        walkHeading.opening(90, "right", still, 0, 10),
-        walkHeading.opening(30, "right", still, 0, 10),
-        walkHeading.opening(30, "right", still, 0, 10, true),
+        walkHeadingOpening(90, "right", still, 0, 10),
+        walkHeadingOpening(30, "right", still, 0, 10),
+        walkHeadingOpening(30, "right", still, 0, 10, true),
       ],
       [4, 0, 2],
     );
     TestValidator.predicate(
       "the footfalls",
-      walkHeading
-        .about([30, 60, 90, 90], "left", still, 0, 2)
+      walkHeadingAbout([30, 60, 90, 90], "left", still, 0, 2)
         .every((y: number, i: number): boolean =>
           nclose(y, [30, 60, 90, 90][i]!, ROUNDING),
         ) &&
-        walkHeading
-          .about([90, 90], "left", still, 0, 0)
+        walkHeadingAbout([90, 90], "left", still, 0, 0)
           .every((y: number): boolean => nclose(y, STEP, ROUNDING)),
     );
     const ankles: Record<
@@ -267,7 +273,7 @@ namespace part_walk_heading_footfalls {
     TestValidator.equals(
       "the lead",
       [
-        walkHeading.uncrossed(
+        walkHeadingUncrossed(
           "left",
           ankles,
           still,
@@ -275,7 +281,7 @@ namespace part_walk_heading_footfalls {
           0,
           0.1,
         ),
-        walkHeading.uncrossed(
+        walkHeadingUncrossed(
           "left",
           ankles,
           still,
@@ -293,17 +299,17 @@ namespace part_walk_heading_footfalls {
     TestValidator.predicate(
       "separated",
       vclose(
-        walkHeading.separated({ x: 0.05, y: 0, z: 1 }, other, 0, "left", 0.1),
+        walkHeadingSeparated({ x: 0.05, y: 0, z: 1 }, other, 0, "left", 0.1),
         { x: 0.2, y: 0, z: 1 },
         ROUNDING,
       ) &&
         vclose(
-          walkHeading.separated({ x: 0.3, y: 0, z: 1 }, other, 0, "left", 0.1),
+          walkHeadingSeparated({ x: 0.3, y: 0, z: 1 }, other, 0, "left", 0.1),
           { x: 0.3, y: 0, z: 1 },
           ROUNDING,
         ) &&
         vclose(
-          walkHeading.separated(
+          walkHeadingSeparated(
             { x: 0.05, y: 0, z: 1 },
             undefined,
             0,
@@ -317,7 +323,7 @@ namespace part_walk_heading_footfalls {
     TestValidator.predicate(
       "around",
       vclose(
-        walkHeading.around(other, 90, "right", 0.1, 0.08),
+        walkHeadingAround(other, 90, "right", 0.1, 0.08),
         { x: 0, y: 0.08, z: 1.2 },
         ROUNDING,
       ),
@@ -325,7 +331,7 @@ namespace part_walk_heading_footfalls {
     TestValidator.predicate(
       "leaned",
       nclose(
-        walkHeading.leaned(
+        walkHeadingLeaned(
           0,
           { x: 0, y: 0, z: 0 },
           { x: 0.5, y: 0.9, z: 0 },
@@ -335,7 +341,7 @@ namespace part_walk_heading_footfalls {
         90 - (Math.asin(0.2) * 180) / Math.PI,
         ROUNDING,
       ) &&
-        walkHeading.leaned(
+        walkHeadingLeaned(
           0,
           { x: 0, y: 0, z: 0 },
           { x: 0.05, y: 0.9, z: 0 },

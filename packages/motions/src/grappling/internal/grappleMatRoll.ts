@@ -4,10 +4,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-
-import { floorEntry } from "../../compose/floor/floorEntry";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
+import { floorEntryBetween } from "../../compose/floor/floorEntry";
 
 /*
  * Continue a grounded shoulder exchange into a mat roll as soon as the
@@ -35,7 +34,7 @@ export function grappleMatRoll(
     body,
     plan.posture(endTime),
   );
-  const roll: ReturnType<typeof floorEntry.between> = floorEntry.between(
+  const roll: ReturnType<typeof floorEntryBetween> = floorEntryBetween(
     body,
     seated,
     settled,

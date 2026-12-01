@@ -17,8 +17,6 @@ import { HUMAN_GAIT_SWAGGER } from "../../compose/locomotion/HUMAN_GAIT_SWAGGER"
 import { HUMAN_GAIT_TRUDGE } from "../../compose/locomotion/HUMAN_GAIT_TRUDGE";
 import { run } from "../../compose/locomotion/run";
 import { walk } from "../../compose/locomotion/walk";
-import { walkCadence } from "../../compose/locomotion/walkCadence";
-import { walkStation } from "../../compose/locomotion/walkStation";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HumanGaitCounted } from "./HumanGaitCounted";
 import { HumanGaitDistance } from "./HumanGaitDistance";
@@ -28,6 +26,11 @@ import { HumanGaitMood } from "./HumanGaitMood";
 import { HumanGaitRegulated } from "./HumanGaitRegulated";
 import { HumanGaitSneaking } from "./HumanGaitSneaking";
 import { HumanGaitStyled } from "./HumanGaitStyled";
+import { walkCadenceBeats } from "../../compose/locomotion/walkCadence";
+import { walkCadencePeriod } from "../../compose/locomotion/walkCadence";
+import { walkStationResolve } from "../../compose/locomotion/walkStation";
+import { walkStationRests } from "../../compose/locomotion/walkStation";
+import { walkWalking } from "../../compose/locomotion/walk";
 
 /*
  * Named ways of going somewhere on foot; the composition gives the destination.
@@ -154,13 +157,13 @@ export namespace HumanGait {
         const beats: number[] =
           context.params.cadence === undefined
             ? []
-            : walkCadence.beats(context, context.params.cadence);
+            : walkCadenceBeats(context, context.params.cadence);
         const cadence: number =
-          beats.length < 2 ? drill.cadence : 60 / walkCadence.period(beats);
+          beats.length < 2 ? drill.cadence : 60 / walkCadencePeriod(beats);
 
         // The whole number of steps nearest the way in drill steps, taken at the cadence: the step and the speed follow from them. A march keeping station takes as many steps as the cadence fits in the station's span, and the step gives.
         const resolved: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.IMarch> =
-          walkStation.resolve(context);
+          walkStationResolve(context);
         const way: number = HumanGaitDistance(resolved);
         const station: IAutoMovieMotionHumanFormation.IStation | undefined =
           context.params.station;
@@ -170,7 +173,7 @@ export namespace HumanGait {
             : Math.max(
                 2,
                 Math.round(
-                  ((walkStation.rests(context, station) - context.start) *
+                  ((walkStationRests(context, station) - context.start) *
                     cadence) /
                     60,
                 ),
@@ -178,7 +181,7 @@ export namespace HumanGait {
         const step: number = HumanGaitCounted(way, count);
         const speed: number = (step * cadence) / 60;
         return {
-          ...walk.walking(
+          ...walkWalking(
             (speed * speed) / (AutoMovieEngineGravity.STANDARD * l),
           ),
           step: (): number => step / l,
@@ -408,7 +411,7 @@ export namespace HumanGait {
           },
           {
             gait: {
-              ...walk.walking(DRUNK.froude),
+              ...walkWalking(DRUNK.froude),
               unevenness: DRUNK.unevenness,
             },
           },

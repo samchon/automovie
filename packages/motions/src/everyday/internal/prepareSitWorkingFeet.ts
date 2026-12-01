@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
-import { walkFoot } from "../../compose/locomotion/walkFoot";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { unloadedFoot } from "../../carrier/internal/unloadedFoot";
 import { StandData } from "../../compose/locomotion/StandData";
@@ -24,6 +23,10 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { seated } from "./seated";
 import { sitPlace } from "./sitPlace";
+import { walkLongestStep } from "../../compose/locomotion/walk";
+import { prepareStandLegs } from "../../compose/locomotion/stand";
+import { walkWalking } from "../../compose/locomotion/walk";
+import { prepareWalkFootSwing } from "../../compose/locomotion/walkFoot";
 
 /*
  * A fixed work seat may need a short stance adjustment before lowering. Find
@@ -97,7 +100,7 @@ export function prepareSitWorkingFeet(
     return undefined;
 
   const hipHeight: number = body.measure.hipHeight;
-  const stepLimit: number = walk.longestStep() * hipHeight;
+  const stepLimit: number = walkLongestStep() * hipHeight;
   let shift: number | undefined;
   for (const [lower, upper] of intervals) {
     if (lower > stepLimit || upper < -stepLimit) continue;
@@ -122,7 +125,7 @@ export function prepareSitWorkingFeet(
     right: AutoMovieEngineVector3.add(initial.right, displacement),
   };
   const yaw: number = entry.posture.yaw;
-  const legs: ReturnType<typeof stand.prepareLegs> = stand.prepareLegs(
+  const legs: ReturnType<typeof prepareStandLegs> = prepareStandLegs(
     body,
     yaw,
   );
@@ -136,7 +139,7 @@ export function prepareSitWorkingFeet(
     joints,
     limbs: legs(toRoot, feet),
   };
-  const gait = walk.walking(walk.FROUDE.slow);
+  const gait = walkWalking(walk.FROUDE.slow);
   const speed: number = Math.sqrt(
     gait.froude * AutoMovieEngineGravity.STANDARD * hipHeight,
   );
@@ -153,9 +156,9 @@ export function prepareSitWorkingFeet(
   const order: readonly AutoMovieHumanSide[] =
     earliest === "left" ? sides : ["right", "left"];
   const before: IAutoMovieMotionHumanPosture["limbs"] = legs(fromRoot, initial);
-  const swings: ReturnType<typeof walkFoot.prepareSwing>[] = order.map(
+  const swings: ReturnType<typeof prepareWalkFootSwing>[] = order.map(
     (side: AutoMovieHumanSide) =>
-      walkFoot.prepareSwing(body, side, {
+      prepareWalkFootSwing(body, side, {
         from: {
           ankle: initial[side],
           rotation: before[`${side}Leg`]!.rotation!,

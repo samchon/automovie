@@ -63,42 +63,27 @@ export function climbStairsFeet(
   };
 }
 
-/*
- * The record of `IClimbStairsFeetResult2`'s site.
- */
-type IClimbStairsFeetResult2 = {
+interface IClimbStairsFeetResult2 {
   placement: IAutoMovieMotionHumanFoot.IPlacement;
   planted: boolean;
-};
+}
 
-/*
- * The record of `IIntervalsItemEntry`'s site.
- */
-type IIntervalsItemEntry = {
+interface IIntervalsItemEntry {
   off: number;
   on: number;
   from: IAutoMovieMotionHumanFoot.IPlacement;
   progress: (seconds: number) => number;
   read: (share: number) => IAutoMovieMotionHumanFoot.IPlacement;
-};
+}
 
-/*
- * The record of `IClimbStairsFeetResult`'s site.
- */
-type IClimbStairsFeetResult = {
+interface IClimbStairsFeetResult {
   placement: IAutoMovieMotionHumanFoot.IPlacement;
   planted: boolean;
-};
+}
 
-/*
- * The record of `IItemEntryItem`'s site.
- */
-type IItemEntryItem = {
+interface IItemEntryItem {
   print: IPrintItemEntry;
   step: number;
-};
+}
 
-/*
- * The record of `IPrintItemEntry`'s site.
- */
-type IPrintItemEntry = { placement: IAutoMovieMotionHumanFoot.IPlacement };
+interface IPrintItemEntry { placement: IAutoMovieMotionHumanFoot.IPlacement }

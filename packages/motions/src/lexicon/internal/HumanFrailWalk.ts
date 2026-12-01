@@ -12,6 +12,7 @@ import { walkFoot } from "../../compose/locomotion/walkFoot";
 import { walk } from "../../compose/locomotion/walk";
 import { walkSteps } from "../../compose/locomotion/walkSteps";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { walkWalking } from "../../compose/locomotion/walk";
 
 /*
  * The walk of a frail older person, graded by `severity` from the ordinary walk
@@ -122,7 +123,7 @@ export namespace HumanFrailWalk {
         function toward(ordinary: number, frail: number): number {
           return ordinary + (frail - ordinary) * s;
         }
-        const base: IAutoMovieMotionHumanWalkGait = walk.walking(
+        const base: IAutoMovieMotionHumanWalkGait = walkWalking(
           toward(walk.FROUDE.normal, FROUDE),
         );
         const step: number = toward(1, STEP);

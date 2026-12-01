@@ -30,6 +30,7 @@ import { prepareSeatedMaterial } from "./prepareSeatedMaterial";
 import { prepareSeatedPalms } from "./prepareSeatedPalms";
 import { seated } from "./seated";
 import { seatedHands } from "./seatedHands";
+import { prepareStandLegs } from "../../compose/locomotion/stand";
 
 /*
  * Shifting along a bench while seated: the seat socket slides sideways along
@@ -140,7 +141,7 @@ export namespace shift {
       context.entry,
       entry.yaw,
     );
-    const legged: ReturnType<typeof stand.prepareLegs> = stand.prepareLegs(
+    const legged: ReturnType<typeof prepareStandLegs> = prepareStandLegs(
       body,
       entry.yaw,
     );

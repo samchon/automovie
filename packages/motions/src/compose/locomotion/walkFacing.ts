@@ -22,53 +22,50 @@ export namespace walkFacing {
    * the stride carries the ratio.
    */
   export const BACKWARD: number = 1.58 / 1.99;
-
-  /*
-   * The share of its walking speed and step a walk keeps going a way it does
-   * not face.
-   * Parameter body: The body.
-   * Parameter entry: The state the walk starts from; its feet's midpoint is where
-   * the way and the facing are read.
-   * Parameter way: The walk's points: its first `via`, or `to`.
-   * Parameter facing: Which way the body faces.
-   * Parameter longest: The forward gait's longest step, metres.
-   * Returns: The share, in (0, 1].
-   */
-  export function share(
-    body: IAutoMovieMotionHumanBody,
-    entry: IAutoMovieMotionHumanEntryState,
-    way: IShareWay,
-    facing: IAutoMovieMotionHumanWalkFacing.IFacing,
-    longest: number,
-  ): number {
-    const from: IAutoMovieVector3 = {
-      x: (entry.feet.left.ankle.x + entry.feet.right.ankle.x) / 2,
-      y: 0,
-      z: (entry.feet.left.ankle.z + entry.feet.right.ankle.z) / 2,
-    };
-    const first: IAutoMovieVector3 = way.via?.[0] ?? way.to;
-    if (Math.hypot(first.x - from.x, first.z - from.z) < 1e-6) return 1;
-    const goes: number = Math.atan2(first.x - from.x, first.z - from.z);
-    const faces: number =
-      facing.type === "yaw"
-        ? (facing.yaw * Math.PI) / 180
-        : Math.atan2(facing.toward.x - from.x, facing.toward.z - from.z) +
-          ((facing.turn ?? 0) * Math.PI) / 180;
-    const off: number = goes - faces;
-    const across: number = Math.min(
-      1,
-      (Math.abs(body.rest.get("leftFoot")!.x) +
-        Math.abs(body.rest.get("rightFoot")!.x)) /
-        longest,
-    );
-    return (
-      Math.cos(off) ** 2 * (Math.cos(off) >= 0 ? 1 : BACKWARD) +
-      Math.sin(off) ** 2 * across
-    );
-  }
 }
 
+interface IShareWay { to: IAutoMovieVector3; via?: readonly IAutoMovieVector3[] }
+
 /*
- * The record of `IShareWay`'s site.
+ * The share of its walking speed and step a walk keeps going a way it does
+ * not face.
+ * Parameter body: The body.
+ * Parameter entry: The state the walk starts from; its feet's midpoint is where
+ * the way and the facing are read.
+ * Parameter way: The walk's points: its first `via`, or `to`.
+ * Parameter facing: Which way the body faces.
+ * Parameter longest: The forward gait's longest step, metres.
+ * Returns: The share, in (0, 1].
  */
-type IShareWay = { to: IAutoMovieVector3; via?: readonly IAutoMovieVector3[] };
+export function walkFacingShare(
+  body: IAutoMovieMotionHumanBody,
+  entry: IAutoMovieMotionHumanEntryState,
+  way: IShareWay,
+  facing: IAutoMovieMotionHumanWalkFacing.IFacing,
+  longest: number,
+): number {
+  const from: IAutoMovieVector3 = {
+    x: (entry.feet.left.ankle.x + entry.feet.right.ankle.x) / 2,
+    y: 0,
+    z: (entry.feet.left.ankle.z + entry.feet.right.ankle.z) / 2,
+  };
+  const first: IAutoMovieVector3 = way.via?.[0] ?? way.to;
+  if (Math.hypot(first.x - from.x, first.z - from.z) < 1e-6) return 1;
+  const goes: number = Math.atan2(first.x - from.x, first.z - from.z);
+  const faces: number =
+    facing.type === "yaw"
+      ? (facing.yaw * Math.PI) / 180
+      : Math.atan2(facing.toward.x - from.x, facing.toward.z - from.z) +
+        ((facing.turn ?? 0) * Math.PI) / 180;
+  const off: number = goes - faces;
+  const across: number = Math.min(
+    1,
+    (Math.abs(body.rest.get("leftFoot")!.x) +
+      Math.abs(body.rest.get("rightFoot")!.x)) /
+      longest,
+  );
+  return (
+    Math.cos(off) ** 2 * (Math.cos(off) >= 0 ? 1 : walkFacing.BACKWARD) +
+    Math.sin(off) ** 2 * across
+  );
+}

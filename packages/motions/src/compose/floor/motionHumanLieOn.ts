@@ -31,6 +31,7 @@ import { lieDownPoses } from "./lieDownPoses";
 import { lieOnSurfaceFits } from "./lieOnSurfaceFits";
 import { lieOnSurfaceSeat } from "./lieOnSurfaceSeat";
 import { lieOnSurfaceSite } from "./lieOnSurfaceSite";
+import { lieOnSurfaceSeatKey } from "./lieOnSurfaceSeat";
 
 /*
  * The base plan of a transition between sitting on a raised surface's long
@@ -164,7 +165,7 @@ export function motionHumanLieOn<Instant extends string>(
         },
       )
     : entryHips;
-  const perched: lieOnSurfaceSeat.IKey = lieOnSurfaceSeat.key(
+  const perched: lieOnSurfaceSeat.IKey = lieOnSurfaceSeatKey(
     body,
     seatedHips.y,
     0,

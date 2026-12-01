@@ -21,8 +21,6 @@ import type {
 } from "@automovie/interface";
 
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
-import { support } from "../../compose/locomotion/support";
-import { supportContact } from "../../compose/locomotion/supportContact";
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -32,6 +30,8 @@ import { crutchHeldLeg } from "./crutchHeldLeg";
 import { crutchWalkTrajectory } from "./crutchWalkTrajectory";
 import { readCrutchToePositions } from "./readCrutchToePositions";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { supportContactPoints } from "../../compose/locomotion/supportContact";
+import { planSupport } from "../../compose/locomotion/support";
 
 /*
  * Plan a walk on two crutches: the crutch gait on the support law, the crutches
@@ -104,7 +104,7 @@ export function HumanCrutchWalkPlan(
   // The feet: the bearing ones, at entry and carried by each station.
   const feet: readonly AutoMovieHumanSide[] =
     pattern === "threePoint" ? [sound] : ["left", "right"];
-  const toesAtEntry: IAutoMovieVector3[] = supportContact.points(body, entry, [
+  const toesAtEntry: IAutoMovieVector3[] = supportContactPoints(body, entry, [
     { contact: { part: "leftFoot", kind: "bear" }, at: null },
     { contact: { part: "rightFoot", kind: "bear" }, at: null },
   ]);
@@ -284,7 +284,7 @@ export function HumanCrutchWalkPlan(
       });
     },
   );
-  const plan: IAutoMovieMotionHumanActionPlan = support.plan({
+  const plan: IAutoMovieMotionHumanActionPlan = planSupport({
     ...context,
     params: { stances },
   });

@@ -8,12 +8,11 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBase } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { HumanFrame } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * `AutoMovieMotionHumanBase.route` measured from a stated `stance` is the walk
@@ -37,7 +36,7 @@ import { nclose } from "../../internal/nclose";
 export async function test_motions_authoring_base_route_stance(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const at: IAutoMovieVector3 = { x: 1.2, y: 0, z: 0 };
-  const stance: IAutoMovieMotionHumanPosture = stand.posture(body, at, 90);
+  const stance: IAutoMovieMotionHumanPosture = standPosture(body, at, 90);
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
     transform: {
@@ -80,7 +79,7 @@ export async function test_motions_authoring_base_route_stance(): Promise<void> 
       motionActionContext(
         body,
         {},
-        { posture: stand.posture(body, { x: -3, y: 0, z: 1 }, 180) },
+        { posture: standPosture(body, { x: -3, y: 0, z: 1 }, 180) },
       ),
     ),
   );

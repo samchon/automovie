@@ -3,8 +3,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanWalkSteps,
 } from "@automovie/interface";
-
-import { walkReach } from "./walkReach";
+import { walkReachFootPivot } from "./walkReach";
 
 /*
  * The events and contact windows of a gait's footstep plan.
@@ -16,11 +15,11 @@ export function walkWindows(
   steps: IAutoMovieMotionHumanWalkSteps.IPlan,
 ): IWindows {
   const duration: number = steps.duration;
-  const events: IAutoMovieMotionEvent[] = walkWindows.events(steps);
+  const events: IAutoMovieMotionEvent[] = walkWindowsEvents(steps);
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];
   for (const stance of steps.stances) {
-    const part: OfPart = stance.side === "left" ? "leftFoot" : "rightFoot";
-    function push(kind: OfPushKind, from: number, to: number): void {
+    const part: "leftFoot" | "rightFoot" = stance.side === "left" ? "leftFoot" : "rightFoot";
+    function push(kind: "plant" | "pivot", from: number, to: number): void {
       contacts.push({
         part,
         kind,
@@ -32,7 +31,7 @@ export function walkWindows(
     let start: number = stance.from;
     function spins(t: number): boolean {
       return (
-        walkReach.footPivot(steps.yaw(t), steps.foot(stance.side, t)) !== 0
+        walkReachFootPivot(steps.yaw(t), steps.foot(stance.side, t)) !== 0
       );
     }
     let spinning: boolean = spins(stance.from);
@@ -65,18 +64,6 @@ export function walkWindows(
  * there, never as fixed.
  */
 export namespace walkWindows {
-  // Cadence fitting reads only the gait's named times. Contact scans are
-  // done once on the final footprint plan.
-  export function events(
-    steps: IAutoMovieMotionHumanWalkSteps.IPlan,
-  ): IAutoMovieMotionEvent[] {
-    return steps.events.map(
-      (event): IAutoMovieMotionEvent => ({
-        name: event.name,
-        share: event.seconds / steps.duration,
-      }),
-    );
-  }
 
   /*
    * The spacing, seconds, at which a stance is read for its spin: half a frame
@@ -86,19 +73,22 @@ export namespace walkWindows {
 }
 
 /*
- * The alternatives of `OfPushKind`'s site.
- */
-type OfPushKind = "plant" | "pivot";
-
-/*
- * The alternatives of `OfPart`'s site.
- */
-type OfPart = "leftFoot" | "rightFoot";
-
-/*
  * The distinct events and contact windows on a gait's clock.
  */
 interface IWindows {
   events: IAutoMovieMotionEvent[];
   contacts: IAutoMovieMotionHumanContactWindow[];
+}
+
+// Cadence fitting reads only the gait's named times. Contact scans are
+// done once on the final footprint plan.
+export function walkWindowsEvents(
+  steps: IAutoMovieMotionHumanWalkSteps.IPlan,
+): IAutoMovieMotionEvent[] {
+  return steps.events.map(
+    (event): IAutoMovieMotionEvent => ({
+      name: event.name,
+      share: event.seconds / steps.duration,
+    }),
+  );
 }

@@ -21,11 +21,16 @@ import { prepareSupportFloor } from "./prepareSupportFloor";
 import { prepareSupportPreference } from "./prepareSupportPreference";
 import { standQuietKey } from "./standQuietKey";
 import { supportAssist } from "./supportAssist";
-import { supportContact } from "./supportContact";
 import { supportTrajectory } from "./supportTrajectory";
-import { supportKey } from "./supportKey";
 import { supportPlan } from "./supportPlan";
 import { supportStep } from "./supportStep";
+import { supportContactPlacements } from "./supportContact";
+import { supportContactOnSurface } from "./supportContact";
+import { supportContactId } from "./supportContact";
+import { supportTrajectoryLevels } from "./supportTrajectory";
+import { supportContactSame } from "./supportContact";
+import { supportContactLimb } from "./supportContact";
+import { supportKeySolved } from "./supportKey";
 
 /*
  * Moving the body's weight across a sequence of supports: each stance's
@@ -110,331 +115,6 @@ export namespace support {
    * (`AutoMovieEngineFilmTolerance.SELF`).
    */
   export const MISS: number = AutoMovieEngineFilmTolerance.SELF * 1000;
-
-  /*
-   * Plan a support sequence.
-   * Parameter context: The action's context.
-   * Parameter trajectory: A staged route's waypoints, level feet and window reader; the
-   * ordinary sequence when absent.
-   * Parameter braced: Whether both hands brace on a rigid aid frame throughout,
-   * as on a walker, so every key keeps the body's roll (`supportKey.solved`);
-   * unbraced when absent.
-   * Returns: The plan.
-   * When there is no stance, a stance's seconds are not
-   * positive, or a key posture leaves a contact more than `MISS` off its
-   * target.
-   */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
-    trajectory?: supportTrajectory.ITrajectory,
-    braced: boolean = false,
-  ): IAutoMovieMotionHumanActionPlan {
-    const body: IAutoMovieMotionHumanBody = context.body;
-    // Each contact marked by the stance it was set down in.
-    const authored: readonly IAutoMovieMotionHumanSupport.IStance[] =
-      context.params.stances;
-    const stances: readonly IAutoMovieMotionHumanSupport.IStance[] =
-      supportContact.placements(
-        context.params.assist === undefined || authored.length === 0
-          ? authored
-          : [
-              ...authored.slice(0, -1),
-              { ...authored.at(-1)!, prefer: standQuietKey(body) },
-            ],
-      );
-    if (stances.length === 0)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "stances",
-        value: 0,
-        reason: "a support sequence needs at least one stance",
-        fix: "give the stances the body rests on, in order",
-      });
-
-    // A move takes time: a key reached in no time would carry the body
-    // between postures at an unbounded speed.
-    for (const stance of stances)
-      if (stance.seconds !== undefined)
-        AutoMovieMotionHumanRefusal.Bound.above("seconds", stance.seconds, 0, "s");
-
-    // The posture the body enters with, by its joint angles: the preference
-    // every key stays nearest to.
-    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const preferred: IAutoMovieMotionHumanPosture = {
-      root: entry.root,
-      yaw: entry.yaw,
-      pitch: entry.pitch,
-      roll: entry.roll,
-      joints: Object.fromEntries(
-        context.entry.pose.joints.map(
-          (
-            j: IAutoMovieJointPose,
-          ): [AutoMovieHumanoidBone, readonly [number, number, number]] => [
-            j.bone,
-            [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0],
-          ],
-        ),
-      ),
-      limbs: {},
-    };
-
-    // Each stance's key second: the end of its move, the instant its key is
-    // solved at.
-    const ends: number[] = [];
-    for (const stance of stances)
-      ends.push((ends.at(-1) ?? 0) + (stance.seconds ?? SECONDS));
-
-    // Each contact's target. A prop moves on its own track, which the scene
-    // knows at every second, so a contact on a prop is read where the prop
-    // stands at the key that places it (a hand on a crutch the walk carries
-    // forward); every other target is read once at the start, a partner's
-    // pose being unsettled while the schedule is still being placed.
-    function at(
-      c: IAutoMovieMotionHumanSupport.IContact,
-      seconds: number = 0,
-    ): Point {
-      if (c.target === undefined) return null;
-      if (c.target !== "on")
-        return context.aim(
-          c.target,
-          context.start + (c.target.kind === "prop" ? seconds : 0),
-        ).point;
-      const on: IAutoMovieMotionTarget | undefined = context.params.on;
-      if (on === undefined)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "on",
-          value: c.part,
-          reason: `the ${c.part} is placed on the action's surface, and none is given`,
-          fix: "give the surface the row's contacts touch as `on`",
-        });
-      return supportContact.onSurface(
-        body,
-        c,
-        context.aim(on, context.start + (on.kind === "prop" ? seconds : 0))
-          .point,
-        entry.yaw,
-      );
-    }
-
-    const paired: ReturnType<typeof supportAssist> = supportAssist(context);
-    const { inherited, laid, recordFloors } = prepareSupportFloor(
-      body,
-      context.entry,
-      stances[0]!.contacts,
-      (c: IAutoMovieMotionHumanSupport.IContact): Point =>
-        paired?.(c, 0) ?? at(c),
-      context,
-    );
-    const locate =
-      (phase: number, seconds: number): Place =>
-      (c: IAutoMovieMotionHumanSupport.IContact): Point =>
-        paired?.(c, phase) ??
-        at(c, seconds) ??
-        laid.get(supportContact.id(c)) ??
-        null;
-
-    // Root translation may differ at the bridge and its following stance.
-    // Both place the same authored angular configuration and floor shape.
-    const preference: ReturnType<typeof prepareSupportPreference> =
-      prepareSupportPreference(body, preferred);
-
-    // A trajectory's level feet keep their heels level on their fixture.
-    function heels(
-      contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
-      place: Place,
-    ): IAutoMovieMotionHumanBodyFitTypes.ITarget[] {
-      return supportTrajectory.levels(body, trajectory, contacts, place);
-    }
-
-    // Every key and swing on this body shares the same anatomical datums.
-    const form: ReturnType<typeof prepareSupportContactForm> =
-      prepareSupportContactForm(body);
-
-    // A key's solve starts from the nearest posture that already bears on
-    // its contacts: an l1 penalty method started from a far parent can stop
-    // at a stationary point of the violation (Nocedal and Wright 2006,
-    // chapter 17). The first stance starts from its stated posture, else
-    // the entry; every later key from the key before, which bears on all its
-    // contacts but the one being set down.
-    const keys: supportPlan.IKey[] = [
-      {
-        posture: preferred,
-        seconds: 0,
-        name: "start",
-        contacts: inherited,
-        place: locate(0, 0),
-      },
-    ];
-    function push(key: supportPlan.IKey): void {
-      keys.push(key);
-      recordFloors(key.posture, key.contacts);
-    }
-    // The waypoint trajectories of stepping feet, by the interval they span.
-    const routes: Map<number, supportTrajectory.ILeg[]> = new Map();
-    let seconds: number = 0;
-    stances.forEach(
-      (stance: IAutoMovieMotionHumanSupport.IStance, i: number): void => {
-        const move: number = stance.seconds ?? SECONDS;
-        const place: Place = locate(i, ends[i]!);
-        const before: IAutoMovieMotionHumanPosture =
-          keys[keys.length - 1]!.posture;
-        // A part the stance lets go free bears no more from its start: it is
-        // neither held through the move nor kept beside the new contacts.
-        const previous: readonly IAutoMovieMotionHumanSupport.IContact[] =
-          i === 0
-            ? []
-            : stances[i - 1]!.contacts.filter(
-                (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
-                  stance.free?.includes(c.part) !== true,
-              );
-        const added: IAutoMovieMotionHumanSupport.IContact[] =
-          stance.contacts.filter(
-            (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
-              !previous.some(
-                (p: IAutoMovieMotionHumanSupport.IContact): boolean =>
-                  supportContact.same(p, c),
-              ),
-          );
-        // A limb set down anew (another target, a foot to its knee, a `step`)
-        // lets go, swings over the middle of its step clear of the surface and
-        // sets down while the rest bear: a contact broken, then made (Escande,
-        // Kheddar and Miossec 2013); a limb never bears in two places at once.
-        function left(p: IAutoMovieMotionHumanSupport.IContact): boolean {
-          return !stance.contacts.some(
-            (s: IAutoMovieMotionHumanSupport.IContact): boolean =>
-              supportContact.same(s, p),
-          );
-        }
-        function from(
-          m: IAutoMovieMotionHumanSupport.IContact,
-        ): IAutoMovieMotionHumanSupport.IContact | undefined {
-          return previous.find(
-            (p: IAutoMovieMotionHumanSupport.IContact): boolean =>
-              left(p) &&
-              supportContact.limb(p.part) === supportContact.limb(m.part),
-          );
-        }
-        const moved: IAutoMovieMotionHumanSupport.IContact[] = added.filter(
-          (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
-            from(c) !== undefined,
-        );
-        const kept: IAutoMovieMotionHumanSupport.IContact[] = previous.filter(
-          (p: IAutoMovieMotionHumanSupport.IContact): boolean =>
-            !(
-              left(p) &&
-              moved.some(
-                (m: IAutoMovieMotionHumanSupport.IContact): boolean =>
-                  supportContact.limb(m.part) === supportContact.limb(p.part),
-              )
-            ),
-        );
-        if (i > 0 && moved.length > 0) {
-          // The lift still stands in the stance it leaves: it keeps that
-          // stance's posture and starts from the key before; the set-down
-          // places the limb where the stance it arrives at lays it, from the
-          // lift, which holds every support but the swinging limb's.
-          seconds = supportStep({
-            body,
-            index: i,
-            keys,
-            push,
-            trajectory,
-            routes,
-            moved,
-            from,
-            kept,
-            added,
-            leaving: { ...stances[i - 1]!, contacts: previous },
-            stance,
-            oldPlace: keys.at(-1)!.place,
-            place,
-            preference,
-            heels,
-            form,
-            miss: MISS,
-            seconds,
-            move,
-            braced,
-          });
-        } else if (
-          i > 0 &&
-          (added.length > 0 || (paired !== undefined && i === 1))
-        ) {
-          const union: IAutoMovieMotionHumanSupport.IContact[] = [
-            ...previous,
-            ...added,
-          ];
-          // The helped performer sets the feet down halfway from take to seat.
-          // The helper needs the same grip key to follow the same timed trajectory.
-          const midway: Place =
-            paired !== undefined && i === 1
-              ? locate(i - 0.5, (ends[i - 1]! + ends[i]!) / 2)
-              : place;
-          seconds += move / 2;
-          push({
-            posture: supportKey.solved(
-              body,
-              preference(stance, before, midway),
-              before,
-              union,
-              midway,
-              `bear${i}`,
-              MISS,
-              heels(union, midway),
-              form,
-              false,
-              stance.prefer !== undefined,
-              braced,
-            ),
-            seconds,
-            name: `bear${i}`,
-            contacts: union,
-            place: midway,
-          });
-          seconds += move / 2;
-        } else seconds += move;
-        const prior: supportPlan.IKey = keys.at(-1)!;
-        const arriving: IAutoMovieMotionHumanPosture = prior.posture;
-        const intended: IAutoMovieMotionHumanPosture = preference(
-          stance,
-          arriving,
-          place,
-        );
-        const held: boolean =
-          prior.place === place &&
-          prior.contacts.length === stance.contacts.length &&
-          stance.contacts.every(
-            (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
-              prior.contacts.some(
-                (p: IAutoMovieMotionHumanSupport.IContact): boolean =>
-                  supportContact.same(c, p),
-              ),
-          );
-        push({
-          posture: supportKey.solved(
-            body,
-            intended,
-            i === 0 && stance.prefer !== undefined ? intended : arriving,
-            stance.contacts,
-            place,
-            `stance${i}`,
-            MISS,
-            heels(stance.contacts, place),
-            form,
-            held,
-            stance.prefer !== undefined,
-            braced,
-          ),
-          seconds,
-          name: stance.event ?? `stance${i}`,
-          contacts: stance.contacts,
-          place,
-        });
-      },
-    );
-    return supportPlan(context, keys, seconds, entry, trajectory, routes);
-  }
 }
 
 /*
@@ -446,3 +126,328 @@ type Point = IAutoMovieVector3 | null;
  * A key's fixed contact lookup.
  */
 type Place = (contact: IAutoMovieMotionHumanSupport.IContact) => Point;
+
+/*
+ * Plan a support sequence.
+ * Parameter context: The action's context.
+ * Parameter trajectory: A staged route's waypoints, level feet and window reader; the
+ * ordinary sequence when absent.
+ * Parameter braced: Whether both hands brace on a rigid aid frame throughout,
+ * as on a walker, so every key keeps the body's roll (`supportKey.solved`);
+ * unbraced when absent.
+ * Returns: The plan.
+ * When there is no stance, a stance's seconds are not
+ * positive, or a key posture leaves a contact more than `MISS` off its
+ * target.
+ */
+export function planSupport(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
+  trajectory?: supportTrajectory.ITrajectory,
+  braced: boolean = false,
+): IAutoMovieMotionHumanActionPlan {
+  const body: IAutoMovieMotionHumanBody = context.body;
+  // Each contact marked by the stance it was set down in.
+  const authored: readonly IAutoMovieMotionHumanSupport.IStance[] =
+    context.params.stances;
+  const stances: readonly IAutoMovieMotionHumanSupport.IStance[] =
+    supportContactPlacements(
+      context.params.assist === undefined || authored.length === 0
+        ? authored
+        : [
+            ...authored.slice(0, -1),
+            { ...authored.at(-1)!, prefer: standQuietKey(body) },
+          ],
+    );
+  if (stances.length === 0)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "stances",
+      value: 0,
+      reason: "a support sequence needs at least one stance",
+      fix: "give the stances the body rests on, in order",
+    });
+
+  // A move takes time: a key reached in no time would carry the body
+  // between postures at an unbounded speed.
+  for (const stance of stances)
+    if (stance.seconds !== undefined)
+      AutoMovieMotionHumanRefusal.Bound.above("seconds", stance.seconds, 0, "s");
+
+  // The posture the body enters with, by its joint angles: the preference
+  // every key stays nearest to.
+  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const preferred: IAutoMovieMotionHumanPosture = {
+    root: entry.root,
+    yaw: entry.yaw,
+    pitch: entry.pitch,
+    roll: entry.roll,
+    joints: Object.fromEntries(
+      context.entry.pose.joints.map(
+        (
+          j: IAutoMovieJointPose,
+        ): [AutoMovieHumanoidBone, readonly [number, number, number]] => [
+          j.bone,
+          [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0],
+        ],
+      ),
+    ),
+    limbs: {},
+  };
+
+  // Each stance's key second: the end of its move, the instant its key is
+  // solved at.
+  const ends: number[] = [];
+  for (const stance of stances)
+    ends.push((ends.at(-1) ?? 0) + (stance.seconds ?? support.SECONDS));
+
+  // Each contact's target. A prop moves on its own track, which the scene
+  // knows at every second, so a contact on a prop is read where the prop
+  // stands at the key that places it (a hand on a crutch the walk carries
+  // forward); every other target is read once at the start, a partner's
+  // pose being unsettled while the schedule is still being placed.
+  function at(
+    c: IAutoMovieMotionHumanSupport.IContact,
+    seconds: number = 0,
+  ): Point {
+    if (c.target === undefined) return null;
+    if (c.target !== "on")
+      return context.aim(
+        c.target,
+        context.start + (c.target.kind === "prop" ? seconds : 0),
+      ).point;
+    const on: IAutoMovieMotionTarget | undefined = context.params.on;
+    if (on === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "on",
+        value: c.part,
+        reason: `the ${c.part} is placed on the action's surface, and none is given`,
+        fix: "give the surface the row's contacts touch as `on`",
+      });
+    return supportContactOnSurface(
+      body,
+      c,
+      context.aim(on, context.start + (on.kind === "prop" ? seconds : 0))
+        .point,
+      entry.yaw,
+    );
+  }
+
+  const paired: ReturnType<typeof supportAssist> = supportAssist(context);
+  const { inherited, laid, recordFloors } = prepareSupportFloor(
+    body,
+    context.entry,
+    stances[0]!.contacts,
+    (c: IAutoMovieMotionHumanSupport.IContact): Point =>
+      paired?.(c, 0) ?? at(c),
+    context,
+  );
+  const locate =
+    (phase: number, seconds: number): Place =>
+    (c: IAutoMovieMotionHumanSupport.IContact): Point =>
+      paired?.(c, phase) ??
+      at(c, seconds) ??
+      laid.get(supportContactId(c)) ??
+      null;
+
+  // Root translation may differ at the bridge and its following stance.
+  // Both place the same authored angular configuration and floor shape.
+  const preference: ReturnType<typeof prepareSupportPreference> =
+    prepareSupportPreference(body, preferred);
+
+  // A trajectory's level feet keep their heels level on their fixture.
+  function heels(
+    contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
+    place: Place,
+  ): IAutoMovieMotionHumanBodyFitTypes.ITarget[] {
+    return supportTrajectoryLevels(body, trajectory, contacts, place);
+  }
+
+  // Every key and swing on this body shares the same anatomical datums.
+  const form: ReturnType<typeof prepareSupportContactForm> =
+    prepareSupportContactForm(body);
+
+  // A key's solve starts from the nearest posture that already bears on
+  // its contacts: an l1 penalty method started from a far parent can stop
+  // at a stationary point of the violation (Nocedal and Wright 2006,
+  // chapter 17). The first stance starts from its stated posture, else
+  // the entry; every later key from the key before, which bears on all its
+  // contacts but the one being set down.
+  const keys: supportPlan.IKey[] = [
+    {
+      posture: preferred,
+      seconds: 0,
+      name: "start",
+      contacts: inherited,
+      place: locate(0, 0),
+    },
+  ];
+  function push(key: supportPlan.IKey): void {
+    keys.push(key);
+    recordFloors(key.posture, key.contacts);
+  }
+  // The waypoint trajectories of stepping feet, by the interval they span.
+  const routes: Map<number, supportTrajectory.ILeg[]> = new Map();
+  let seconds: number = 0;
+  stances.forEach(
+    (stance: IAutoMovieMotionHumanSupport.IStance, i: number): void => {
+      const move: number = stance.seconds ?? support.SECONDS;
+      const place: Place = locate(i, ends[i]!);
+      const before: IAutoMovieMotionHumanPosture =
+        keys[keys.length - 1]!.posture;
+      // A part the stance lets go free bears no more from its start: it is
+      // neither held through the move nor kept beside the new contacts.
+      const previous: readonly IAutoMovieMotionHumanSupport.IContact[] =
+        i === 0
+          ? []
+          : stances[i - 1]!.contacts.filter(
+              (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
+                stance.free?.includes(c.part) !== true,
+            );
+      const added: IAutoMovieMotionHumanSupport.IContact[] =
+        stance.contacts.filter(
+          (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
+            !previous.some(
+              (p: IAutoMovieMotionHumanSupport.IContact): boolean =>
+                supportContactSame(p, c),
+            ),
+        );
+      // A limb set down anew (another target, a foot to its knee, a `step`)
+      // lets go, swings over the middle of its step clear of the surface and
+      // sets down while the rest bear: a contact broken, then made (Escande,
+      // Kheddar and Miossec 2013); a limb never bears in two places at once.
+      function left(p: IAutoMovieMotionHumanSupport.IContact): boolean {
+        return !stance.contacts.some(
+          (s: IAutoMovieMotionHumanSupport.IContact): boolean =>
+            supportContactSame(s, p),
+        );
+      }
+      function from(
+        m: IAutoMovieMotionHumanSupport.IContact,
+      ): IAutoMovieMotionHumanSupport.IContact | undefined {
+        return previous.find(
+          (p: IAutoMovieMotionHumanSupport.IContact): boolean =>
+            left(p) &&
+            supportContactLimb(p.part) === supportContactLimb(m.part),
+        );
+      }
+      const moved: IAutoMovieMotionHumanSupport.IContact[] = added.filter(
+        (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
+          from(c) !== undefined,
+      );
+      const kept: IAutoMovieMotionHumanSupport.IContact[] = previous.filter(
+        (p: IAutoMovieMotionHumanSupport.IContact): boolean =>
+          !(
+            left(p) &&
+            moved.some(
+              (m: IAutoMovieMotionHumanSupport.IContact): boolean =>
+                supportContactLimb(m.part) === supportContactLimb(p.part),
+            )
+          ),
+      );
+      if (i > 0 && moved.length > 0) {
+        // The lift still stands in the stance it leaves: it keeps that
+        // stance's posture and starts from the key before; the set-down
+        // places the limb where the stance it arrives at lays it, from the
+        // lift, which holds every support but the swinging limb's.
+        seconds = supportStep({
+          body,
+          index: i,
+          keys,
+          push,
+          trajectory,
+          routes,
+          moved,
+          from,
+          kept,
+          added,
+          leaving: { ...stances[i - 1]!, contacts: previous },
+          stance,
+          oldPlace: keys.at(-1)!.place,
+          place,
+          preference,
+          heels,
+          form,
+          miss: support.MISS,
+          seconds,
+          move,
+          braced,
+        });
+      } else if (
+        i > 0 &&
+        (added.length > 0 || (paired !== undefined && i === 1))
+      ) {
+        const union: IAutoMovieMotionHumanSupport.IContact[] = [
+          ...previous,
+          ...added,
+        ];
+        // The helped performer sets the feet down halfway from take to seat.
+        // The helper needs the same grip key to follow the same timed trajectory.
+        const midway: Place =
+          paired !== undefined && i === 1
+            ? locate(i - 0.5, (ends[i - 1]! + ends[i]!) / 2)
+            : place;
+        seconds += move / 2;
+        push({
+          posture: supportKeySolved(
+            body,
+            preference(stance, before, midway),
+            before,
+            union,
+            midway,
+            `bear${i}`,
+            support.MISS,
+            heels(union, midway),
+            form,
+            false,
+            stance.prefer !== undefined,
+            braced,
+          ),
+          seconds,
+          name: `bear${i}`,
+          contacts: union,
+          place: midway,
+        });
+        seconds += move / 2;
+      } else seconds += move;
+      const prior: supportPlan.IKey = keys.at(-1)!;
+      const arriving: IAutoMovieMotionHumanPosture = prior.posture;
+      const intended: IAutoMovieMotionHumanPosture = preference(
+        stance,
+        arriving,
+        place,
+      );
+      const held: boolean =
+        prior.place === place &&
+        prior.contacts.length === stance.contacts.length &&
+        stance.contacts.every(
+          (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
+            prior.contacts.some(
+              (p: IAutoMovieMotionHumanSupport.IContact): boolean =>
+                supportContactSame(c, p),
+            ),
+        );
+      push({
+        posture: supportKeySolved(
+          body,
+          intended,
+          i === 0 && stance.prefer !== undefined ? intended : arriving,
+          stance.contacts,
+          place,
+          `stance${i}`,
+          support.MISS,
+          heels(stance.contacts, place),
+          form,
+          held,
+          stance.prefer !== undefined,
+          braced,
+        ),
+        seconds,
+        name: stance.event ?? `stance${i}`,
+        contacts: stance.contacts,
+        place,
+      });
+    },
+  );
+  return supportPlan(context, keys, seconds, entry, trajectory, routes);
+}

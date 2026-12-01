@@ -15,8 +15,6 @@ import type {
   IAutoMovieMotionHumanSkydive,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -24,6 +22,7 @@ import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShape
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { skydivePath } from "./skydivePath";
 import { skydivePoses } from "./skydivePoses";
+import { standPosture } from "../../compose/locomotion/stand";
 
 /*
  * Plan a parachute jump from a named edge to the ground at the world floor: the
@@ -159,7 +158,7 @@ export function planSkydive(
   ];
   const touched: skydivePath.IAt = path.at(touchdown);
   const rest: IAutoMovieMotionHumanPosture = {
-    ...stand.posture(body, { ...touched.hips, y: ground }, touched.heading),
+    ...standPosture(body, { ...touched.hips, y: ground }, touched.heading),
     limbs: {},
   };
   const flared: IAutoMovieMotionHumanPosture = skydivePoses.at(

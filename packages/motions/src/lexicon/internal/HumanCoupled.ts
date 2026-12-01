@@ -6,9 +6,8 @@ import type {
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
-
-import { supportAssist } from "../../compose/locomotion/supportAssist";
 import { getUpPoses } from "../../compose/floor/getUpPoses";
+import { supportAssistStep } from "../../compose/locomotion/supportAssist";
 
 /*
  * The two-body compositions: carries with their lift and set-down, a supported
@@ -153,7 +152,7 @@ export namespace HumanCoupled {
           region: side === "left" ? "palmLeft" : "palmRight",
         },
       };
-      const seconds: number = supportAssist.step();
+      const seconds: number = supportAssistStep();
       const paramsOf: IAutoMovieMotionHumanSupport.IParams = {
         assist: { role, partner, hand: side },
         stances: [

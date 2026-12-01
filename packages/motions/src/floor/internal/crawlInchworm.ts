@@ -13,10 +13,7 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
-import { support } from "../../compose/locomotion/support";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -25,6 +22,9 @@ import { crawlFrame } from "./crawlFrame";
 import { crawlInchwormPose } from "./crawlInchwormPose";
 import { floorEntry } from "../../compose/floor/floorEntry";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { floorEntryStart } from "../../compose/floor/floorEntry";
+import { planStand } from "../../compose/locomotion/stand";
+import { planSupport } from "../../compose/locomotion/support";
 
 /*
  * The inchworm, the crawl's `inchworm` kind: from standing the body folds until
@@ -116,12 +116,12 @@ export namespace crawlInchworm {
 
     // The reaches are measured from a stance over the entry's feet, so an
     // inchworm entered crouched or on the knees walks from where it is.
-    const { standing }: floorEntry.IStart = floorEntry.start(
+    const { standing }: floorEntry.IStart = floorEntryStart(
       context,
       "inchworm",
       "feet",
       (): IAutoMovieMotionHumanPosture =>
-        stand.plan({ ...context, params: { hold: 1 } }).posture(0),
+        planStand({ ...context, params: { hold: 1 } }).posture(0),
     );
     const frame: IAutoMovieMotionHumanFrame = {
       origin: { ...standing.root, y: 0 },
@@ -272,7 +272,7 @@ export namespace crawlInchworm {
 
     // The walk's events on the support plan's keys: a limb lifts as the
     // stance before its step is left and touches down as its step bears.
-    const planned: IAutoMovieMotionHumanActionPlan = support.plan({
+    const planned: IAutoMovieMotionHumanActionPlan = planSupport({
       ...context,
       params: { stances },
     });

@@ -15,7 +15,7 @@ import { HumanSkill } from "../../skill/internal/HumanSkill";
  * Returns: The stream.
  */
 export function walkStepsTempo(
-  context: Pick<IAutoMovieMotionHumanActionContext, WalkStepsTempoContext>,
+  context: Pick<IAutoMovieMotionHumanActionContext, "skill" | "subject" | "series">,
 ): IAutoMovieRandom {
   return HumanSkill.stream(
     context.skill,
@@ -25,8 +25,3 @@ export function walkStepsTempo(
     "period",
   );
 }
-
-/*
- * The alternatives of `WalkStepsTempoContext`'s site.
- */
-type WalkStepsTempoContext = "skill" | "subject" | "series";

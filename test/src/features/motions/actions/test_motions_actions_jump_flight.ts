@@ -14,6 +14,7 @@ import { jumpAirborneTurning } from "../../../../../packages/motions/src/compose
 import { jumpFlight } from "../../../../../packages/motions/src/compose/airborne/jumpFlight";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
+import { jumpFlightSolve } from "../../../../../packages/motions/src/compose/airborne/jumpFlight";
 
 /** Rounding of a few square roots and products. */
 const ROUNDING: number = 1e-12;
@@ -59,7 +60,7 @@ export function test_motions_actions_jump_flight(): void {
   const g: number = AutoMovieEngineGravity.STANDARD;
 
   // 1. The projectile.
-  const flight: jumpFlight.IFlight = jumpFlight.solve(
+  const flight: jumpFlight.IFlight = jumpFlightSolve(
     { x: 0, y: 1, z: 0 },
     { x: 1, y: 1, z: 0 },
     0.5,
@@ -79,7 +80,7 @@ export function test_motions_actions_jump_flight(): void {
   TestValidator.predicate(
     "the default apex clears the climb; a lower one is refused",
     nclose(
-      jumpFlight.solve(
+      jumpFlightSolve(
         { x: 0, y: 1, z: 0 },
         { x: 1, y: 1.2, z: 0 },
         undefined,
@@ -90,7 +91,7 @@ export function test_motions_actions_jump_flight(): void {
       ROUNDING,
     ) &&
       throwsError((): unknown =>
-        jumpFlight.solve(
+        jumpFlightSolve(
           { x: 0, y: 1, z: 0 },
           { x: 1, y: 1.2, z: 0 },
           0.1,

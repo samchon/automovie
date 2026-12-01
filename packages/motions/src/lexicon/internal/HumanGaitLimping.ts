@@ -2,9 +2,8 @@ import type {
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
-
-import { walk } from "../../compose/locomotion/walk";
 import { HumanGait } from "./HumanGait";
+import { walkWalking } from "../../compose/locomotion/walk";
 
 /*
  * The limp's slow walk on shortened steps, the spared leg stood on briefly
@@ -13,7 +12,7 @@ import { HumanGait } from "./HumanGait";
 export function HumanGaitLimping(
   params: IAutoMovieMotionHumanGait.ILimp,
 ): IAutoMovieMotionHumanWalkGait {
-  const walking: IAutoMovieMotionHumanWalkGait = walk.walking(
+  const walking: IAutoMovieMotionHumanWalkGait = walkWalking(
     HumanGait.LIMP.froude,
   );
   return {

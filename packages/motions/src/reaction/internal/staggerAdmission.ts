@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import type { walkFoot } from "../../compose/locomotion/walkFoot";
-import { walkLeg } from "../../compose/locomotion/walkLeg";
 import { walkLegCapsules } from "../../compose/locomotion/walkLegCapsules";
 import { walkReach } from "../../compose/locomotion/walkReach";
 import { walkReachGround } from "../../compose/locomotion/walkReachGround";
@@ -29,6 +28,11 @@ import { staggerDorsal } from "./staggerDorsal";
 import { staggerKnots } from "./staggerKnots";
 import { staggerLean } from "./staggerLean";
 import type { staggerRecover } from "./staggerRecover";
+import { prepareWalkLegClearance } from "../../compose/locomotion/walkLegClearance";
+import { walkReachPelvis } from "../../compose/locomotion/walkReach";
+import { walkLegTrailing } from "../../compose/locomotion/walkLeg";
+import { walkReachSwing } from "../../compose/locomotion/walkReach";
+import { walkLegClearanceExcess } from "../../compose/locomotion/walkLegClearance";
 
 /*
  * Whether a stagger's legs hold its recovery at the given instants
@@ -101,7 +105,7 @@ export function staggerAdmission(
   // plane of its hint, which the fit's own hint asks of it.
   // Only a crossed double support needs the leg collision geometry.
   const clearance: walkLegCapsules.IPrepared | undefined = crossing
-    ? walkLegClearance.prepare(body)
+    ? prepareWalkLegClearance(body)
     : undefined;
   function segment(
     p: IAutoMovieVector3,
@@ -247,7 +251,7 @@ export function staggerAdmission(
     const ground: walkReach.IGround = walkReachGround(
       body,
       root,
-      walkReach.pelvis(
+      walkReachPelvis(
         body,
         root,
         entry.posture.yaw,
@@ -281,7 +285,7 @@ export function staggerAdmission(
         ),
       );
       if (180 - (inner * 180) / Math.PI > knee(side)) return false;
-      if (walkLeg.trailing(body, hip, ankle, ground.yaw) > walkReach.EXTENSION)
+      if (walkLegTrailing(body, hip, ankle, ground.yaw) > walkReach.EXTENSION)
         return false;
 
       // A foot touching down here ends its swing where the swing's own leg
@@ -294,7 +298,7 @@ export function staggerAdmission(
         )
       ) {
         const foot: walkFoot.IEnd = ground.feet[side];
-        const swung: walkFoot.IEnd = walkReach.swing(body, side, ground, {
+        const swung: walkFoot.IEnd = walkReachSwing(body, side, ground, {
           placement: { ankle: foot.ankle, rotation: foot.rotation },
           toes: foot.toes,
         });
@@ -345,7 +349,7 @@ export function staggerAdmission(
         legs.push({ ...posed, side, rotation: foot.rotation });
       }
       if (
-        walkLegClearance.excess(clearance, legs[0]!, legs[1]!) >
+        walkLegClearanceExcess(clearance, legs[0]!, legs[1]!) >
         walkLegClearance.BOUND
       )
         return false;

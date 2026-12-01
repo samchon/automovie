@@ -14,8 +14,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -23,6 +21,7 @@ import { HumanSurfaceBoardContact } from "./HumanSurfaceBoardContact";
 import type { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { standLegs } from "../../compose/locomotion/stand";
 
 /*
  * The posture of a staged surfboard phrase (`prepareSurfboardPhrase`) at a
@@ -196,7 +195,7 @@ export function prepareSurfboardPosture(
       left: goals.left?.point ?? hip,
       right: goals.right?.point ?? hip,
     };
-    const legs: IAutoMovieMotionHumanPosture["limbs"] = stand.legs(
+    const legs: IAutoMovieMotionHumanPosture["limbs"] = standLegs(
       body,
       root,
       yaw,

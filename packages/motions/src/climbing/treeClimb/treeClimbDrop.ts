@@ -18,13 +18,12 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { standPosture } from "../../compose/locomotion/stand";
 
 /*
  * Append a hang's release and drop to a plan that ends hanging: the body keeps
@@ -79,7 +78,7 @@ export function treeClimbDrop(
       y: ground,
     };
     const end: IAutoMovieMotionHumanPosture = {
-      ...stand.posture(body, feet, hang.yaw),
+      ...standPosture(body, feet, hang.yaw),
       limbs: {},
     };
     const joints: Set<keyof IAutoMovieMotionHumanPosture["joints"]> = new Set([

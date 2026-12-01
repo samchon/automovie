@@ -14,9 +14,9 @@ import type {
   IAutoMovieMotionHumanStuntFall,
   IAutoMovieMotionHumanStuntFallHigh,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -24,6 +24,7 @@ import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContac
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { stuntFallPose } from "./stuntFallPose";
+import { standPosture } from "../../compose/locomotion/stand";
 
 /*
  * Fall from a ledge: the hips leave with the take-off's velocity and follow the
@@ -47,7 +48,7 @@ export function stuntFallHigh(
   const g: number = AutoMovieEngineGravity.STANDARD;
   const yaw: number = context.entry.posture.yaw;
   const forward: IAutoMovieVector3 = HumanFrame.forward(yaw);
-  const entry: ReturnType<typeof poseBones> = poseBones(
+  const entry: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     context.entry.pose,
   );
@@ -175,7 +176,7 @@ export function stuntFallHigh(
   const touch: IAutoMovieVector3 = hipsAt(flight);
   const contacted: IAutoMovieMotionHumanPosture = flying(flight);
   const endpoint: IAutoMovieMotionHumanPosture = descend
-    ? { ...stand.posture(body, { ...touch, y: base }, yaw), limbs: {} }
+    ? { ...standPosture(body, { ...touch, y: base }, yaw), limbs: {} }
     : stuntFallPose.at(lying, touch, flatOffset);
   function settled(time: number): IAutoMovieMotionHumanPosture {
     return stuntFallPose.blend(

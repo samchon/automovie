@@ -22,6 +22,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { prepareSupportIntervalMaterialPoint } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportInterval";
 
 /** Roundoff of composing the tested rigid frames, metres. */
 const ROUNDING: number = 1e-12;
@@ -59,8 +60,8 @@ export async function test_motions_actions_support_material(): Promise<void> {
   };
   const a: IAutoMovieVector3 = { x: 2, y: 2, z: 3 };
   const b: IAutoMovieVector3 = { x: 4, y: 2, z: 9 };
-  const read: ReturnType<typeof prepareSupportInterval.materialPoint> =
-    prepareSupportInterval.materialPoint([start, end], [a, b]);
+  const read: ReturnType<typeof prepareSupportIntervalMaterialPoint> =
+    prepareSupportIntervalMaterialPoint([start, end], [a, b]);
   const between: IAutoMovieRigidTransform = {
     position: { x: 20, y: 4, z: 30 },
     rotation: AutoMovieEngineQuaternion.fromAxisAngle(up, 90),

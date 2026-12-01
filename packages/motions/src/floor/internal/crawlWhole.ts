@@ -10,6 +10,7 @@ import { floorEntry } from "../../compose/floor/floorEntry";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { CrawlData } from "./CrawlData";
 import { crawlDown } from "./crawlDown";
+import { floorEntryDown } from "../../compose/floor/floorEntry";
 
 /*
  * The crawl's one primitive over every channel: the way down (`crawlDown`)
@@ -64,7 +65,7 @@ export function crawlWhole(
                     : 0,
                 )
               : crawling(posture, seconds)
-        : floorEntry.down(
+        : floorEntryDown(
             body,
             entered,
             CrawlData.DOWN,

@@ -138,45 +138,6 @@ export namespace run {
     sprint: gait(5, 0.25, 0.35, 50, 12),
   };
 
-  /**
-   * Prepares a run to a world floor point, at `jog`, `run` or `sprint`.
-   *
-   * The default is `run`. Speed follows the selected Froude number and the
-   * body's hip height. Between foot plants the run has a flight phase. The
-   * shared gait owner's skill and seed change free timing and preserve the
-   * authored destination and named footfall cut boundaries.
-   *
-   * @param context The occurrence, its entry and the run parameters.
-   * @returns The run with its foot events, contact windows and posture.
-   */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRun.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    return AutoMovieMotionHumanStep.gait(context, {
-      gait: GAITS[context.params.pace ?? "run"],
-    });
-  }
-
-  /*
-   * The speed a pace runs at on a body, m/s: the Froude number's own relation,
-   * v = √(Fr · g · l) with l the body's hip height, the speed walk.locomote
-   * plans the pace's strides at before any manner, fatigue or facing scales
-   * it.
-   * Parameter body: The body's hip height.
-   * Parameter pace: The pace; `run` when absent, as the plan defaults.
-   * Returns: The speed, m/s.
-   */
-  export function speed(
-    body: IBody,
-    pace: IAutoMovieMotionHumanRun.IParams["pace"] = "run",
-  ): number {
-    return Math.sqrt(
-      GAITS[pace ?? "run"].froude *
-        AutoMovieEngineGravity.STANDARD *
-        body.measure.hipHeight,
-    );
-  }
-
   /*
    * What a pace's speed reads of a body.
    */
@@ -186,28 +147,67 @@ export namespace run {
      */
     measure: Pick<IAutoMovieBodyMeasure, "hipHeight">;
   }
+}
 
-  /*
-   * A running gait from its Froude number, duty factor, swing lift, shoulder
-   * swing and trunk lean.
-   */
-  function gait(
-    froude: number,
-    duty: number,
-    lift: number,
-    shoulder: number,
-    lean: number,
-  ): IAutoMovieMotionHumanWalkGait {
-    return {
-      froude,
-      step: (fr: number): number =>
-        Math.sqrt(fr) /
-        (RunData.CADENCE_BASE + RunData.CADENCE_PER_FROUDE * fr),
-      swing: 2 * (1 - duty),
-      heels: FOREFOOT,
-      lift,
-      arms: { shoulder, elbow: RunData.ELBOW, swing: RunData.ELBOW_SWING },
-      lean,
-    };
-  }
+/*
+ * Prepares a run to a world floor point, at `jog`, `run` or `sprint`.
+ *
+ * The default is `run`. Speed follows the selected Froude number and the
+ * body's hip height. Between foot plants the run has a flight phase. The
+ * shared gait owner's skill and seed change free timing and preserve the
+ * authored destination and named footfall cut boundaries.
+ *
+ * @param context The occurrence, its entry and the run parameters.
+ * @returns The run with its foot events, contact windows and posture.
+ */
+export function planRun(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRun.IParams>,
+): IAutoMovieMotionHumanActionPlan {
+  return AutoMovieMotionHumanStep.gait(context, {
+    gait: run.GAITS[context.params.pace ?? "run"],
+  });
+}
+
+/*
+ * The speed a pace runs at on a body, m/s: the Froude number's own relation,
+ * v = √(Fr · g · l) with l the body's hip height, the speed walk.locomote
+ * plans the pace's strides at before any manner, fatigue or facing scales
+ * it.
+ * Parameter body: The body's hip height.
+ * Parameter pace: The pace; `run` when absent, as the plan defaults.
+ * Returns: The speed, m/s.
+ */
+export function runSpeed(
+  body: run.IBody,
+  pace: IAutoMovieMotionHumanRun.IParams["pace"] = "run",
+): number {
+  return Math.sqrt(
+    run.GAITS[pace ?? "run"].froude *
+      AutoMovieEngineGravity.STANDARD *
+      body.measure.hipHeight,
+  );
+}
+
+/*
+ * A running gait from its Froude number, duty factor, swing lift, shoulder
+ * swing and trunk lean.
+ */
+function gait(
+  froude: number,
+  duty: number,
+  lift: number,
+  shoulder: number,
+  lean: number,
+): IAutoMovieMotionHumanWalkGait {
+  return {
+    froude,
+    step: (fr: number): number =>
+      Math.sqrt(fr) /
+      (RunData.CADENCE_BASE + RunData.CADENCE_PER_FROUDE * fr),
+    swing: 2 * (1 - duty),
+    heels: run.FOREFOOT,
+    lift,
+    arms: { shoulder, elbow: RunData.ELBOW, swing: RunData.ELBOW_SWING },
+    lean,
+  };
 }

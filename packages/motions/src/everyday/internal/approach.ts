@@ -9,6 +9,7 @@ import type {
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { walk } from "../../compose/locomotion/walk";
 import { walkApproach } from "../../compose/locomotion/walkApproach";
+import { walkApproachChest } from "../../compose/locomotion/walkApproach";
 
 /*
  * Register the common chest-relative approach with the walk's cuts and yields.
@@ -28,7 +29,7 @@ export namespace approach {
   export const REST_TURN: number = walkApproach.REST_TURN;
   export const BEND: number = walkApproach.BEND;
   export const LAG: number = walkApproach.LAG;
-  export const chest: typeof walkApproach.chest = walkApproach.chest;
+  export const chest: typeof walkApproachChest = walkApproachChest;
 
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanApproach.IParams>,

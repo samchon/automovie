@@ -14,6 +14,7 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { walkCadence } from "../../../../../packages/motions/src/compose/locomotion/walkCadence";
+import { walkCadenceStrikes } from "../../../../../packages/motions/src/compose/locomotion/walkCadence";
 
 /**
  * The closed-form recurrence and two log-normal transformations stay below 16
@@ -66,7 +67,7 @@ export function test_motions_actions_walk_cadence_strikes(): void {
     foot: "left",
     index: 1,
   };
-  const actual: number[] | null = walkCadence.strikes(
+  const actual: number[] | null = walkCadenceStrikes(
     context,
     cadence,
     strikes,
@@ -91,7 +92,7 @@ export function test_motions_actions_walk_cadence_strikes(): void {
     "a beat every second exceeds the gait's allowed stretch",
     throwsError(
       (): unknown =>
-        walkCadence.strikes(
+        walkCadenceStrikes(
           {
             ...context,
             cue: (): readonly IAutoMovieScheduleCue[] => [

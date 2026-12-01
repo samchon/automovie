@@ -16,8 +16,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
@@ -27,6 +25,7 @@ import { GymnasticsWheel } from "./GymnasticsWheel";
 import { GymnasticsWheelPlants } from "./GymnasticsWheelPlants";
 import { edgeGymnasticsWheelFeet } from "./edgeGymnasticsWheelFeet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { planStand } from "../../compose/locomotion/stand";
 
 /*
  * A cartwheel: the body turns once about its front-to-back axis, sideways,
@@ -131,8 +130,7 @@ export namespace cartwheel {
       "s",
     );
     const sign: number = context.params.to === "right" ? 1 : -1;
-    const standing: IAutoMovieMotionHumanPosture = stand
-      .plan({ ...context, params: { hold: 1 } })
+    const standing: IAutoMovieMotionHumanPosture = planStand({ ...context, params: { hold: 1 } })
       .posture(0);
     function ease(x: number): number {
       return AutoMovieEngineMotionSampling.minimumJerkShare(x);

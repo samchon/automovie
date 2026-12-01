@@ -5,11 +5,10 @@ import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { walkLeg } from "../../compose/locomotion/walkLeg";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { staggerNearest } from "./staggerNearest";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { walkLegDorsal } from "../../compose/locomotion/walkLeg";
 
 /*
  * Each planted foot's ankle dorsal limit in a stagger by the share of the
@@ -41,7 +40,7 @@ export function staggerDorsal(
   const planted: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
     (side: AutoMovieHumanSide): boolean => feet[side].swing === undefined,
   );
-  if (planted.length === 1) return { [planted[0]!]: walkLeg.dorsal(1) };
+  if (planted.length === 1) return { [planted[0]!]: walkLegDorsal(1) };
   if (planted.length === 0) return {};
   const p: IAutoMovieVector3 = { x: pressure.x, y: 0, z: pressure.z };
   function away(side: AutoMovieHumanSide): number {
@@ -56,5 +55,5 @@ export function staggerDorsal(
   const right: number = away("right");
   const both: number = left + right;
   const share: number = both > 0 ? left / both : 0.5;
-  return { left: walkLeg.dorsal(1 - share), right: walkLeg.dorsal(share) };
+  return { left: walkLegDorsal(1 - share), right: walkLegDorsal(share) };
 }

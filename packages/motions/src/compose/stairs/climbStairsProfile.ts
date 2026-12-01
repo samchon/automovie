@@ -1,6 +1,5 @@
 import type { IAutoMovieMotionHumanClimbStairsFlight } from "@automovie/interface";
-
-import { climbStairsFlight } from "./climbStairsFlight";
+import { prepareClimbStairsFlightSurface } from "./climbStairsFlight";
 
 /*
  * Prepare the stepped clearance profile a swinging sole point must clear.
@@ -15,8 +14,8 @@ export function climbStairsProfile(
   near: number,
   clearance: number,
 ): (z: number) => number {
-  const surface: ReturnType<typeof climbStairsFlight.prepareSurface> =
-    climbStairsFlight.prepareSurface(stairs);
+  const surface: ReturnType<typeof prepareClimbStairsFlightSurface> =
+    prepareClimbStairsFlightSurface(stairs);
   const edges: IClimbStairsProfileEdgesItem[] = Array.from(
     { length: stairs.count },
     (_: unknown, i: number): IClimbStairsProfileEdgesResult => {
@@ -45,12 +44,6 @@ export function climbStairsProfile(
   };
 }
 
-/*
- * The record of `IClimbStairsProfileEdgesResult`'s site.
- */
-type IClimbStairsProfileEdgesResult = { z: number; height: number };
+interface IClimbStairsProfileEdgesResult { z: number; height: number }
 
-/*
- * The record of `IClimbStairsProfileEdgesItem`'s site.
- */
-type IClimbStairsProfileEdgesItem = { z: number; height: number };
+interface IClimbStairsProfileEdgesItem { z: number; height: number }

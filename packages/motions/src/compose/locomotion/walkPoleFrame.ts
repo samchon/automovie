@@ -31,7 +31,7 @@ import { poseBones } from "../../posture/internal/poseBones";
  * end.
  */
 export function walkPoleFrame(
-  context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
+  context: Pick<IAutoMovieMotionHumanActionContext, "body" | "entry" | "prop">,
   prop: string,
   end: string,
 ): walkPoleFrame.IPole | undefined {
@@ -241,265 +241,6 @@ export namespace walkPoleFrame {
   }
 
   /*
-   * Each holding hand's goal for the prop placed by its line.
-   * Parameter pole: The prop and its hands.
-   * Parameter grip: The carrying hand's grip, world metres.
-   * Parameter axis: The unit way from that grip to the end, world.
-   * Parameter shoulder: Each holding arm's shoulder joint, world metres.
-   * Returns: One goal per holding hand, the carrying one first.
-   */
-  export function place(
-    pole: IPole,
-    grip: IAutoMovieVector3,
-    axis: IAutoMovieVector3,
-    shoulder: (side: AutoMovieHumanSide) => IAutoMovieVector3,
-  ): IGoal[] {
-    const turn: IAutoMovieQuaternion = shortest(pole.axis, axis);
-    const carrying: IHand = pole.hands[0]!;
-    // The roll about the line that best turns each forearm toward its
-    // shoulder.
-    let a: number = 0;
-    let b: number = 0;
-    for (const hand of pole.hands) {
-      const v: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        turn,
-        AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(hand.held.rotation),
-          hand.proximal,
-        ),
-      );
-      const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        grip,
-        AutoMovieEngineQuaternion.rotateVector(
-          turn,
-          AutoMovieEngineVector3.subtract(hand.grip, carrying.grip),
-        ),
-      );
-      const t: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(shoulder(hand.side), at),
-      );
-      a +=
-        AutoMovieEngineVector3.dot(v, t) -
-        AutoMovieEngineVector3.dot(axis, v) *
-          AutoMovieEngineVector3.dot(axis, t);
-      b += AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(axis, v), t);
-    }
-    const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          axis,
-          (Math.atan2(b, a) * 180) / Math.PI,
-        ),
-        turn,
-      ),
-    );
-    const origin: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      grip,
-      AutoMovieEngineQuaternion.rotateVector(frame, carrying.grip),
-    );
-    return pole.hands.map((hand: IHand): IGoal => {
-      const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
-            frame,
-            AutoMovieEngineQuaternion.inverse(hand.held.rotation),
-          ),
-        );
-      const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        origin,
-        AutoMovieEngineQuaternion.rotateVector(frame, hand.grip),
-      );
-      return {
-        side: hand.side,
-        wrist: AutoMovieEngineVector3.subtract(
-          at,
-          AutoMovieEngineQuaternion.rotateVector(rotation, hand.socket),
-        ),
-        rotation,
-        grip: at,
-      };
-    });
-  }
-
-  /*
-   * The posture with each holding hand's goal: its wrist and rotation, the
-   * elbow left to the body where the rotation is met best (`strain`), the
-   * hanging hint serving where no place is legal.
-   * Parameter posture: The posture.
-   * Parameter goals: The holding hands' goals.
-   * Parameter bend: Each arm's elbow hint, world metres.
-   * Returns: The posture with those goals.
-   */
-  export function write(
-    posture: IAutoMovieMotionHumanPosture,
-    goals: readonly IGoal[],
-    bend: (side: AutoMovieHumanSide) => IAutoMovieVector3,
-  ): IAutoMovieMotionHumanPosture {
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    for (const goal of goals)
-      limbs[`${goal.side}Arm`] = {
-        point: goal.wrist,
-        rotation: goal.rotation,
-        bend: bend(goal.side),
-        elbow: "strain",
-      };
-    return { ...posture, limbs };
-  }
-
-  /*
-   * The angle between the carrying forearm and the pole's way to its end with
-   * the wrist at its neutral, degrees: the power grip's own angle, the pole
-   * crossing the palm, read from the carrying hand's hold.
-   * Parameter pole: The prop and its hands.
-   * Returns: The angle, degrees in [0, 180].
-   */
-  export function neutral(pole: IPole): number {
-    const hand: IHand = pole.hands[0]!;
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      hand.held.rotation,
-      pole.axis,
-    );
-    return (
-      (Math.acos(
-        Math.max(
-          -1,
-          Math.min(
-            1,
-            -AutoMovieEngineVector3.dot(
-              hand.proximal,
-              AutoMovieEngineVector3.normalize(along),
-            ),
-          ),
-        ),
-      ) *
-        180) /
-      Math.PI
-    );
-  }
-
-  /*
-   * A body's power-grip angle before it holds anything: the angle between the
-   * forearm, the wrist at its neutral, and the bar a grasp wraps
-   * (`HumanGraspHand` lays the grip frame's forward along the bar's wrapped
-   * axis), on the bar's side that makes it acute, as a grasp from a bar's
-   * declared frame leaves the planted end (`neutral` reads the same angle off a
-   * hold).
-   * Parameter body: The body.
-   * Parameter side: The hand.
-   * Returns: The angle, degrees in [0, 90].
-   */
-  export function power(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-  ): number {
-    const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
-      body,
-      side,
-      "grip",
-      "flat",
-    );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      grip.normal,
-    );
-    const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
-        grip.forward,
-        AutoMovieEngineVector3.scale(
-          normal,
-          AutoMovieEngineVector3.dot(grip.forward, normal),
-        ),
-      ),
-    );
-    const posture: IAutoMovieMotionHumanPosture = {
-      root: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      pitch: 0,
-      roll: 0,
-      joints: {},
-      limbs: {},
-    };
-    const hung: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      HumanTrunk.resolve(
-        body,
-        posture,
-        {
-          [`${side}UpperArm`]: [0, 0, 0],
-          [`${side}LowerArm`]: [0, 0, 0],
-          [`${side}Hand`]: [0, 0, 0],
-        },
-        undefined,
-        new Set<AutoMovieHumanoidBone>([`${side}LowerArm`, `${side}Hand`]),
-      );
-    const hand: IAutoMovieResolvedBone = hung.get(`${side}Hand`)!;
-    const fore: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(hand.worldRotation),
-        AutoMovieEngineVector3.subtract(
-          hand.worldPosition,
-          hung.get(`${side}LowerArm`)!.worldPosition,
-        ),
-      ),
-    );
-    const angle: number =
-      (Math.acos(
-        Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(fore, forward))),
-      ) *
-        180) /
-      Math.PI;
-    return Math.min(angle, 180 - angle);
-  }
-
-  /*
-   * The straight carrying arm's elevation at a plant, and the grip's height and
-   * the pole's elevation it gives: the arm raised so the forearm meets the pole
-   * at the grip's neutral angle (`neutral`), the pole running from the grip to
-   * its end on the floor ahead. With the grip at height h(e) = s + r·sin e and
-   * the pole at −asin(h / ℓ) below the horizontal, the angle between them, e +
-   * asin(h(e) / ℓ), rises with e, so it meets the neutral angle at one
-   * elevation, found by bisection on that monotone function, no higher than
-   * lets the pole lean `lean` from upright.
-   * Parameter shoulder: The carrying shoulder's height above the floor, metres.
-   * Parameter reach: The carrying arm's shoulder-to-wrist length, metres.
-   * Parameter length: The carrying grip's distance from the pole's end, metres.
-   * Parameter neutral: The grip's neutral angle, degrees (`neutral`).
-   * Parameter lean: The pole's least lean from upright, degrees.
-   * Returns: The plant; undefined when the pole is too short to reach the floor
-   * from the lowest grip.
-   */
-  export function plant(
-    shoulder: number,
-    reach: number,
-    length: number,
-    neutral: number,
-    lean: number,
-  ): IPlant | undefined {
-    const top: number =
-      (length * Math.cos((lean * Math.PI) / 180) - shoulder) / reach;
-    if (top < -1) return undefined;
-    function angle(e: number): number {
-      return (
-        e + Math.asin(Math.min(1, (shoulder + reach * Math.sin(e)) / length))
-      );
-    }
-    const want: number = (neutral * Math.PI) / 180;
-    let low: number = -Math.PI / 2;
-    let high: number = Math.asin(Math.min(1, top));
-    if (angle(high) <= want) low = high;
-    else if (angle(low) < want)
-      for (let k: number = 0; k < SPLITS; k++) {
-        const middle: number = (low + high) / 2;
-        if (angle(middle) < want) low = middle;
-        else high = middle;
-      }
-    const grip: number = shoulder + reach * Math.sin(low);
-    return {
-      arm: (low * 180) / Math.PI,
-      high: grip,
-      pole: (-Math.asin(Math.min(1, grip / length)) * 180) / Math.PI,
-    };
-  }
-
-  /*
    * A plant's straight carrying arm.
    */
   export interface IPlant {
@@ -524,30 +265,284 @@ export namespace walkPoleFrame {
    * The halvings the plant's bisection takes: a half turn to a millionth of a
    * degree.
    */
-  const SPLITS: number = 28;
-
-  /*
-   * The shortest turn carrying one unit direction onto another.
-   */
-  function shortest(
-    from: IAutoMovieVector3,
-    to: IAutoMovieVector3,
-  ): IAutoMovieQuaternion {
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
-    return AutoMovieEngineVector3.length(axis) < 1e-9
-      ? AutoMovieEngineQuaternion.identity()
-      : AutoMovieEngineQuaternion.fromAxisAngle(
-          axis,
-          (Math.acos(
-            Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(from, to))),
-          ) *
-            180) /
-            Math.PI,
-        );
-  }
+  export const SPLITS: number = 28;
 }
 
 /*
- * The alternatives of `OfContext`'s site.
+ * Each holding hand's goal for the prop placed by its line.
+ * Parameter pole: The prop and its hands.
+ * Parameter grip: The carrying hand's grip, world metres.
+ * Parameter axis: The unit way from that grip to the end, world.
+ * Parameter shoulder: Each holding arm's shoulder joint, world metres.
+ * Returns: One goal per holding hand, the carrying one first.
  */
-type OfContext = "body" | "entry" | "prop";
+export function placeWalkPoleFrame(
+  pole: walkPoleFrame.IPole,
+  grip: IAutoMovieVector3,
+  axis: IAutoMovieVector3,
+  shoulder: (side: AutoMovieHumanSide) => IAutoMovieVector3,
+): walkPoleFrame.IGoal[] {
+  const turn: IAutoMovieQuaternion = shortest(pole.axis, axis);
+  const carrying: walkPoleFrame.IHand = pole.hands[0]!;
+  // The roll about the line that best turns each forearm toward its
+  // shoulder.
+  let a: number = 0;
+  let b: number = 0;
+  for (const hand of pole.hands) {
+    const v: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      turn,
+      AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(hand.held.rotation),
+        hand.proximal,
+      ),
+    );
+    const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      grip,
+      AutoMovieEngineQuaternion.rotateVector(
+        turn,
+        AutoMovieEngineVector3.subtract(hand.grip, carrying.grip),
+      ),
+    );
+    const t: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(shoulder(hand.side), at),
+    );
+    a +=
+      AutoMovieEngineVector3.dot(v, t) -
+      AutoMovieEngineVector3.dot(axis, v) *
+        AutoMovieEngineVector3.dot(axis, t);
+    b += AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(axis, v), t);
+  }
+  const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+    AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        axis,
+        (Math.atan2(b, a) * 180) / Math.PI,
+      ),
+      turn,
+    ),
+  );
+  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    grip,
+    AutoMovieEngineQuaternion.rotateVector(frame, carrying.grip),
+  );
+  return pole.hands.map((hand: walkPoleFrame.IHand): walkPoleFrame.IGoal => {
+    const rotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          frame,
+          AutoMovieEngineQuaternion.inverse(hand.held.rotation),
+        ),
+      );
+    const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      origin,
+      AutoMovieEngineQuaternion.rotateVector(frame, hand.grip),
+    );
+    return {
+      side: hand.side,
+      wrist: AutoMovieEngineVector3.subtract(
+        at,
+        AutoMovieEngineQuaternion.rotateVector(rotation, hand.socket),
+      ),
+      rotation,
+      grip: at,
+    };
+  });
+}
+
+/*
+ * The posture with each holding hand's goal: its wrist and rotation, the
+ * elbow left to the body where the rotation is met best (`strain`), the
+ * hanging hint serving where no place is legal.
+ * Parameter posture: The posture.
+ * Parameter goals: The holding hands' goals.
+ * Parameter bend: Each arm's elbow hint, world metres.
+ * Returns: The posture with those goals.
+ */
+export function walkPoleFrameWrite(
+  posture: IAutoMovieMotionHumanPosture,
+  goals: readonly walkPoleFrame.IGoal[],
+  bend: (side: AutoMovieHumanSide) => IAutoMovieVector3,
+): IAutoMovieMotionHumanPosture {
+  const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+  for (const goal of goals)
+    limbs[`${goal.side}Arm`] = {
+      point: goal.wrist,
+      rotation: goal.rotation,
+      bend: bend(goal.side),
+      elbow: "strain",
+    };
+  return { ...posture, limbs };
+}
+
+/*
+ * The angle between the carrying forearm and the pole's way to its end with
+ * the wrist at its neutral, degrees: the power grip's own angle, the pole
+ * crossing the palm, read from the carrying hand's hold.
+ * Parameter pole: The prop and its hands.
+ * Returns: The angle, degrees in [0, 180].
+ */
+export function walkPoleFrameNeutral(pole: walkPoleFrame.IPole): number {
+  const hand: walkPoleFrame.IHand = pole.hands[0]!;
+  const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    hand.held.rotation,
+    pole.axis,
+  );
+  return (
+    (Math.acos(
+      Math.max(
+        -1,
+        Math.min(
+          1,
+          -AutoMovieEngineVector3.dot(
+            hand.proximal,
+            AutoMovieEngineVector3.normalize(along),
+          ),
+        ),
+      ),
+    ) *
+      180) /
+    Math.PI
+  );
+}
+
+/*
+ * A body's power-grip angle before it holds anything: the angle between the
+ * forearm, the wrist at its neutral, and the bar a grasp wraps
+ * (`HumanGraspHand` lays the grip frame's forward along the bar's wrapped
+ * axis), on the bar's side that makes it acute, as a grasp from a bar's
+ * declared frame leaves the planted end (`neutral` reads the same angle off a
+ * hold).
+ * Parameter body: The body.
+ * Parameter side: The hand.
+ * Returns: The angle, degrees in [0, 90].
+ */
+export function walkPoleFramePower(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): number {
+  const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+    body,
+    side,
+    "grip",
+    "flat",
+  );
+  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    grip.normal,
+  );
+  const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.subtract(
+      grip.forward,
+      AutoMovieEngineVector3.scale(
+        normal,
+        AutoMovieEngineVector3.dot(grip.forward, normal),
+      ),
+    ),
+  );
+  const posture: IAutoMovieMotionHumanPosture = {
+    root: { x: 0, y: 0, z: 0 },
+    yaw: 0,
+    pitch: 0,
+    roll: 0,
+    joints: {},
+    limbs: {},
+  };
+  const hung: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    HumanTrunk.resolve(
+      body,
+      posture,
+      {
+        [`${side}UpperArm`]: [0, 0, 0],
+        [`${side}LowerArm`]: [0, 0, 0],
+        [`${side}Hand`]: [0, 0, 0],
+      },
+      undefined,
+      new Set<AutoMovieHumanoidBone>([`${side}LowerArm`, `${side}Hand`]),
+    );
+  const hand: IAutoMovieResolvedBone = hung.get(`${side}Hand`)!;
+  const fore: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(hand.worldRotation),
+      AutoMovieEngineVector3.subtract(
+        hand.worldPosition,
+        hung.get(`${side}LowerArm`)!.worldPosition,
+      ),
+    ),
+  );
+  const angle: number =
+    (Math.acos(
+      Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(fore, forward))),
+    ) *
+      180) /
+    Math.PI;
+  return Math.min(angle, 180 - angle);
+}
+
+/*
+ * The straight carrying arm's elevation at a plant, and the grip's height and
+ * the pole's elevation it gives: the arm raised so the forearm meets the pole
+ * at the grip's neutral angle (`neutral`), the pole running from the grip to
+ * its end on the floor ahead. With the grip at height h(e) = s + r·sin e and
+ * the pole at −asin(h / ℓ) below the horizontal, the angle between them, e +
+ * asin(h(e) / ℓ), rises with e, so it meets the neutral angle at one
+ * elevation, found by bisection on that monotone function, no higher than
+ * lets the pole lean `lean` from upright.
+ * Parameter shoulder: The carrying shoulder's height above the floor, metres.
+ * Parameter reach: The carrying arm's shoulder-to-wrist length, metres.
+ * Parameter length: The carrying grip's distance from the pole's end, metres.
+ * Parameter neutral: The grip's neutral angle, degrees (`neutral`).
+ * Parameter lean: The pole's least lean from upright, degrees.
+ * Returns: The plant; undefined when the pole is too short to reach the floor
+ * from the lowest grip.
+ */
+export function walkPoleFramePlant(
+  shoulder: number,
+  reach: number,
+  length: number,
+  neutral: number,
+  lean: number,
+): walkPoleFrame.IPlant | undefined {
+  const top: number =
+    (length * Math.cos((lean * Math.PI) / 180) - shoulder) / reach;
+  if (top < -1) return undefined;
+  function angle(e: number): number {
+    return (
+      e + Math.asin(Math.min(1, (shoulder + reach * Math.sin(e)) / length))
+    );
+  }
+  const want: number = (neutral * Math.PI) / 180;
+  let low: number = -Math.PI / 2;
+  let high: number = Math.asin(Math.min(1, top));
+  if (angle(high) <= want) low = high;
+  else if (angle(low) < want)
+    for (let k: number = 0; k < walkPoleFrame.SPLITS; k++) {
+      const middle: number = (low + high) / 2;
+      if (angle(middle) < want) low = middle;
+      else high = middle;
+    }
+  const grip: number = shoulder + reach * Math.sin(low);
+  return {
+    arm: (low * 180) / Math.PI,
+    high: grip,
+    pole: (-Math.asin(Math.min(1, grip / length)) * 180) / Math.PI,
+  };
+}
+
+/*
+ * The shortest turn carrying one unit direction onto another.
+ */
+function shortest(
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+): IAutoMovieQuaternion {
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
+  return AutoMovieEngineVector3.length(axis) < 1e-9
+    ? AutoMovieEngineQuaternion.identity()
+    : AutoMovieEngineQuaternion.fromAxisAngle(
+        axis,
+        (Math.acos(
+          Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(from, to))),
+        ) *
+          180) /
+          Math.PI,
+      );
+}

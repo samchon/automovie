@@ -52,18 +52,6 @@ export namespace getUpPoses {
     },
     stood: { pitch: 0, roll: 0, joints: {} },
   };
-
-  /*
-   * The half-kneeling key with the given leading foot; the other knee bears.
-   * The same key seeds transfers onto a raised knee.
-   * Parameter lead: The leading foot's side.
-   * Returns: The key, the authored right-leading one or its mirror.
-   */
-  export function halfKneeling(
-    lead: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanLieDown.IPose {
-    return lead === "left" ? mirrored(POSES.halfKneel) : POSES.halfKneel;
-  }
 }
 
 /*
@@ -115,4 +103,16 @@ function keyed(
     joints[`${side}LowerArm`] = [10, 0, 0];
   }
   return { pitch, roll: 0, joints };
+}
+
+/*
+ * The half-kneeling key with the given leading foot; the other knee bears.
+ * The same key seeds transfers onto a raised knee.
+ * Parameter lead: The leading foot's side.
+ * Returns: The key, the authored right-leading one or its mirror.
+ */
+export function getUpPosesHalfKneeling(
+  lead: AutoMovieHumanSide,
+): IAutoMovieMotionHumanLieDown.IPose {
+  return lead === "left" ? mirrored(getUpPoses.POSES.halfKneel) : getUpPoses.POSES.halfKneel;
 }

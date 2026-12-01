@@ -7,14 +7,13 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { HumanArmObstacleBones } from "../../../../../packages/motions/src/posture/internal/HumanArmObstacleBones";
 import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * The arm reading's broad phase only proves a pair clear
@@ -39,7 +38,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_tangle_ar
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const m: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
   const obstacles: ReadonlySet<AutoMovieHumanoidBone> = HumanArmObstacleBones();
-  const standing: IAutoMovieMotionHumanPosture = stand.posture(
+  const standing: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
@@ -62,7 +61,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_tangle_ar
                   rightUpperArm: [flexion, abduction, 0],
                   rightLowerArm: [elbow, 0, 0],
                 },
-              }),
+              }).pose,
             ),
           );
         for (let i: number = 0; i < placed.length; i++) {

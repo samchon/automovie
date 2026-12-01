@@ -17,8 +17,6 @@ import type {
   IAutoMovieMotionHumanRoundOff,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
@@ -29,6 +27,7 @@ import { GymnasticsWheelPlants } from "./GymnasticsWheelPlants";
 import { cartwheel } from "./cartwheel";
 import { edgeGymnasticsWheelFeet } from "./edgeGymnasticsWheelFeet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { planStand } from "../../compose/locomotion/stand";
 
 /*
  * A round-off: a cartwheel that travels along the way the body faced, turns
@@ -142,8 +141,7 @@ export namespace roundOff {
       "s",
     );
     const sign: number = context.params.lead === "right" ? 1 : -1;
-    const standing: IAutoMovieMotionHumanPosture = stand
-      .plan({ ...context, params: { hold: 1 } })
+    const standing: IAutoMovieMotionHumanPosture = planStand({ ...context, params: { hold: 1 } })
       .posture(0);
     function ease(x: number): number {
       return AutoMovieEngineMotionSampling.minimumJerkShare(x);

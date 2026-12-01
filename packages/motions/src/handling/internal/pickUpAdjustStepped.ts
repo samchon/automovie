@@ -12,7 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walkReach } from "../../compose/locomotion/walkReach";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { bendLower } from "../../everyday/internal/bendLower";
 import { walk } from "../../compose/locomotion/walk";
@@ -21,6 +20,8 @@ import { pickUpAdjustShoulder } from "./pickUpAdjustShoulder";
 import { pickUpAdjustTimed } from "./pickUpAdjustTimed";
 import type { pickUpPosture } from "./pickUpPosture";
 import { pickUpStepReach } from "./pickUpStepReach";
+import { walkWalking } from "../../compose/locomotion/walk";
+import { prepareWalkReachShort } from "../../compose/locomotion/walkReachShort";
 
 /*
  * A stance that takes one adjustment step toward a grip its arm still misses, a
@@ -86,7 +87,7 @@ export function pickUpAdjustStepped(
   const longest: number =
     (pickUpAdjust.STEP * context.body.measure.stature) / pickUpAdjust.STATURE;
   const clearance: number =
-    walk.walking(walk.FROUDE.normal).lift * context.body.measure.hipHeight;
+    walkWalking(walk.FROUDE.normal).lift * context.body.measure.hipHeight;
 
   // A target to the side is stepped toward with the foot on its side;
   // nearer the midline either foot is tried, the reaching side's first.
@@ -113,8 +114,8 @@ export function pickUpAdjustStepped(
           [wristReach, [lifted, arm]],
         ];
   const hips: ReturnType<typeof HumanTrunk.resolve> = readHips(stance.posture);
-  const short: ReturnType<typeof walkReach.prepareShort> =
-    walkReach.prepareShort(context.body);
+  const short: ReturnType<typeof prepareWalkReachShort> =
+    prepareWalkReachShort(context.body);
   let best: Step = null;
   for (const foot of feet) {
     const taken: Step = take(foot);
@@ -162,7 +163,7 @@ export function pickUpAdjustStepped(
       );
 
       // The pelvis comes down as far as either planted leg asks to reach
-      // its foot, as a walk's does (`walkReach.short`).
+      // its foot, as a walk's does (`walkReachShort.short`).
       const ankle: Ankle = posture.limbs[fixedLeg];
       const drop: number =
         ankle === undefined

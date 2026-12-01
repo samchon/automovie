@@ -75,44 +75,9 @@ export namespace stand {
   }
 
   /*
-   * Plan a stand.
-   * Parameter context: The action's context.
-   * Parameter side: The side of the law that stands on this body, whose frame the
-   * side-to-side sway is signed in: a left side's sway mirrors a right
-   * side's. The right when absent, as for a stand acting with no side.
-   * Returns: The plan.
-   * When the seconds are not positive or the sway is
-   * negative.
-   */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
-    side: AutoMovieHumanSide = "right",
-  ): IAutoMovieMotionHumanActionPlan {
-    const duration: number = context.params.hold ?? SECONDS;
-    AutoMovieMotionHumanRefusal.Bound.above("hold", duration, 0, "s");
-    return prepare(context, side)(duration);
-  }
-
-  /*
-   * Prepare fixed entry geometry for probe and final-duration standing plans;
-   * each positive duration retains its own settle, sway and streams.
-   */
-  export function prepare(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
-    side: AutoMovieHumanSide = "right",
-  ): ReturnType<typeof prepareStand> {
-    return prepareStand(context, side);
-  }
-
-  /*
    * A stand's seconds when the author gives none (provisional).
    */
   export const SECONDS: number = 1.5;
-
-
-
-
-
 
   /*
    * A body's relaxed hanging arms, clinical degrees: 12 degrees of elbow
@@ -135,16 +100,6 @@ export namespace stand {
   }
 
   /*
-   * The shoulder abduction a body's relaxed arms hang at, degrees (`relaxed`):
-   * the one a swinging or raised arm keeps across the body.
-   * Parameter body: The body.
-   * Returns: Degrees.
-   */
-  export function abduction(body: IAutoMovieMotionHumanBody): number {
-    return relaxed(body).leftUpperArm![1];
-  }
-
-  /*
    * Relaxed hanging arms with no body, clinical degrees: 5 degrees of shoulder
    * abduction, 12 of elbow flexion and the hands at rest. Kept only for the
    * laws whose key tables do not yet take the body; each is moving to
@@ -160,7 +115,7 @@ export namespace stand {
     for (const side of ["left", "right"] as const) {
       Object.assign(out, HumanHand.shape(side, "relaxed"));
       out[`${side}UpperArm`] = [0, StandData.RELAXED_ABDUCTION, 0];
-      out[`${side}LowerArm`] = [ELBOW, 0, 0];
+      out[`${side}LowerArm`] = [StandData.ELBOW, 0, 0];
     }
     return out;
   })();
@@ -202,52 +157,7 @@ export namespace stand {
     feet: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
     yaw: number,
   ): IAutoMovieVector3 {
-    return standRoot(body, feet, yaw, DROP);
-  }
-
-
-  /*
-   * Planted leg goals on given ankle points, knees bending forward.
-   * Parameter body: The body.
-   * Parameter root: The root, world metres.
-   * Parameter yaw: The heading, degrees.
-   * Parameter feet: Ankle points, world metres.
-   * Returns: The leg goals.
-   */
-  export function legs(
-    body: IAutoMovieMotionHumanBody,
-    root: IAutoMovieVector3,
-    yaw: number,
-    feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
-  ): IAutoMovieMotionHumanPosture["limbs"] {
-    return standingLegs(body, root, yaw, feet, TOE_OUT);
-  }
-
-  /*
-   * Prepare the invariant foot rotations and contacts of this body's fixed
-   * heading; roots and ankle points remain per-query world-metre inputs.
-   */
-  export function prepareLegs(
-    body: IAutoMovieMotionHumanBody,
-    yaw: number,
-  ): ReturnType<typeof prepareStandingLegs> {
-    return prepareStandingLegs(body, yaw, TOE_OUT);
-  }
-
-  /*
-   * The standing posture of a body at a floor point and heading, the state
-   * every performer starts from.
-   * Parameter body: The body.
-   * Parameter at: The floor point under the body, world metres.
-   * Parameter yaw: The heading, degrees.
-   * Returns: The posture.
-   */
-  export function posture(
-    body: IAutoMovieMotionHumanBody,
-    at: IAutoMovieVector3,
-    yaw: number,
-  ): IAutoMovieMotionHumanPosture {
-    return stance(body, at, yaw, relaxed(body));
+    return standRoot(body, feet, yaw, StandData.DROP);
   }
 
   /*
@@ -268,44 +178,128 @@ export namespace stand {
   ): IAutoMovieMotionHumanPosture {
     return standStance(body, at, yaw, arms);
   }
+}
 
-  /*
-   * The stand a climb starts from, read at both ends: its first instant is the
-   * entry the climb continues, its last the settled quiet stance, so a foot
-   * entered on its rocker leaves the floor from where it is while the treads or
-   * rungs repeat the settled flat feet.
-   * Parameter context: The climb's context; its parameters are not read.
-   * Returns: The entry posture and both ends' foot placements.
-   */
-  export function footprints<Params>(
-    context: IAutoMovieMotionHumanActionContext<Params>,
-  ): IFootprints {
-    const stood: IAutoMovieMotionHumanActionPlan = plan({
-      ...context,
-      params: { hold: 1 },
-    });
-    const standing: IAutoMovieMotionHumanPosture = stood.posture(0);
-    const settled: IAutoMovieMotionHumanPosture = stood.posture(stood.duration);
-    function placement(
-      posture: IAutoMovieMotionHumanPosture,
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanFoot.IPlacement {
-      const goal: IAutoMovieHumanLimbGoal = posture.limbs[`${side}Leg`]!;
-      return {
-        ankle: goal.point,
-        rotation: goal.rotation ?? HumanFrame.turn(posture.yaw),
-      };
-    }
+/*
+ * Plan a stand.
+ * Parameter context: The action's context.
+ * Parameter side: The side of the law that stands on this body, whose frame the
+ * side-to-side sway is signed in: a left side's sway mirrors a right
+ * side's. The right when absent, as for a stand acting with no side.
+ * Returns: The plan.
+ * When the seconds are not positive or the sway is
+ * negative.
+ */
+export function planStand(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
+  side: AutoMovieHumanSide = "right",
+): IAutoMovieMotionHumanActionPlan {
+  const duration: number = context.params.hold ?? stand.SECONDS;
+  AutoMovieMotionHumanRefusal.Bound.above("hold", duration, 0, "s");
+  return standPrepare(context, side)(duration);
+}
+
+/*
+ * Prepare fixed entry geometry for probe and final-duration standing plans;
+ * each positive duration retains its own settle, sway and streams.
+ */
+export function standPrepare(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
+  side: AutoMovieHumanSide = "right",
+): ReturnType<typeof prepareStand> {
+  return prepareStand(context, side);
+}
+
+/*
+ * The shoulder abduction a body's relaxed arms hang at, degrees (`relaxed`):
+ * the one a swinging or raised arm keeps across the body.
+ * Parameter body: The body.
+ * Returns: Degrees.
+ */
+export function standAbduction(body: IAutoMovieMotionHumanBody): number {
+  return stand.relaxed(body).leftUpperArm![1];
+}
+
+/*
+ * Planted leg goals on given ankle points, knees bending forward.
+ * Parameter body: The body.
+ * Parameter root: The root, world metres.
+ * Parameter yaw: The heading, degrees.
+ * Parameter feet: Ankle points, world metres.
+ * Returns: The leg goals.
+ */
+export function standLegs(
+  body: IAutoMovieMotionHumanBody,
+  root: IAutoMovieVector3,
+  yaw: number,
+  feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
+): IAutoMovieMotionHumanPosture["limbs"] {
+  return standingLegs(body, root, yaw, feet, StandData.TOE_OUT);
+}
+
+/*
+ * Prepare the invariant foot rotations and contacts of this body's fixed
+ * heading; roots and ankle points remain per-query world-metre inputs.
+ */
+export function prepareStandLegs(
+  body: IAutoMovieMotionHumanBody,
+  yaw: number,
+): ReturnType<typeof prepareStandingLegs> {
+  return prepareStandingLegs(body, yaw, StandData.TOE_OUT);
+}
+
+/*
+ * The standing posture of a body at a floor point and heading, the state
+ * every performer starts from.
+ * Parameter body: The body.
+ * Parameter at: The floor point under the body, world metres.
+ * Parameter yaw: The heading, degrees.
+ * Returns: The posture.
+ */
+export function standPosture(
+  body: IAutoMovieMotionHumanBody,
+  at: IAutoMovieVector3,
+  yaw: number,
+): IAutoMovieMotionHumanPosture {
+  return stand.stance(body, at, yaw, stand.relaxed(body));
+}
+
+/*
+ * The stand a climb starts from, read at both ends: its first instant is the
+ * entry the climb continues, its last the settled quiet stance, so a foot
+ * entered on its rocker leaves the floor from where it is while the treads or
+ * rungs repeat the settled flat feet.
+ * Parameter context: The climb's context; its parameters are not read.
+ * Returns: The entry posture and both ends' foot placements.
+ */
+export function standFootprints<Params>(
+  context: IAutoMovieMotionHumanActionContext<Params>,
+): stand.IFootprints {
+  const stood: IAutoMovieMotionHumanActionPlan = planStand({
+    ...context,
+    params: { hold: 1 },
+  });
+  const standing: IAutoMovieMotionHumanPosture = stood.posture(0);
+  const settled: IAutoMovieMotionHumanPosture = stood.posture(stood.duration);
+  function placement(
+    posture: IAutoMovieMotionHumanPosture,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanFoot.IPlacement {
+    const goal: IAutoMovieHumanLimbGoal = posture.limbs[`${side}Leg`]!;
     return {
-      standing,
-      entered: {
-        left: placement(standing, "left"),
-        right: placement(standing, "right"),
-      },
-      settled: {
-        left: placement(settled, "left"),
-        right: placement(settled, "right"),
-      },
+      ankle: goal.point,
+      rotation: goal.rotation ?? HumanFrame.turn(posture.yaw),
     };
   }
+  return {
+    standing,
+    entered: {
+      left: placement(standing, "left"),
+      right: placement(standing, "right"),
+    },
+    settled: {
+      left: placement(settled, "left"),
+      right: placement(settled, "right"),
+    },
+  };
 }

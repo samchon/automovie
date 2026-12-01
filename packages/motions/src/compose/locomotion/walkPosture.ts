@@ -22,6 +22,7 @@ import { standUpright } from "./standUpright";
 import type { walkFoot } from "./walkFoot";
 import type { walkLocomoteSwings } from "./walkLocomoteSwings";
 import { walkReach } from "./walkReach";
+import { standAbduction } from "./stand";
 
 /*
  * Prepare one stepping take's standing alignment and assemble its posture
@@ -60,7 +61,7 @@ export function walkPosture(
   const upright: IAutoMovieMotionHumanStandUpright.IAlignment =
     standUpright.of(body);
   const relaxed: IAutoMovieMotionHumanPosture["joints"] = stand.relaxed(body);
-  const abduction: number = stand.abduction(body);
+  const abduction: number = standAbduction(body);
   const shapes: Record<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanPosture["joints"]

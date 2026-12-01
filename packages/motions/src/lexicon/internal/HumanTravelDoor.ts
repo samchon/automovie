@@ -9,6 +9,8 @@ import type {
 import { walk } from "../../compose/locomotion/walk";
 import { humanTravelDoorWay } from "./humanTravelDoorWay";
 import { planReducedOpening } from "./planReducedOpening";
+import { walkWalking } from "../../compose/locomotion/walk";
+import { planWalk } from "../../compose/locomotion/walk";
 
 /*
  * Going through a doorway: travel that squares up before a named opening of one
@@ -56,9 +58,9 @@ export namespace HumanTravelDoor {
         // One step of the walk at its pace, metres, before and beyond the sill.
         const froude: number = walk.FROUDE[context.params.pace ?? "normal"];
         const step: number =
-          walk.walking(froude).step(froude) * context.body.measure.hipHeight;
+          walkWalking(froude).step(froude) * context.body.measure.hipHeight;
         const along: (metres: number) => IAutoMovieVector3 = way.along;
-        return walk.plan({
+        return planWalk({
           ...context,
           params: {
             to: along(step),

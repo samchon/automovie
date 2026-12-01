@@ -15,8 +15,8 @@ import { walkSteps } from "./walkSteps";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { WALK_TICK } from "./WALK_TICK";
 import { walkFoot } from "./walkFoot";
-import { walkFootStance } from "./walkFootStance";
 import { walkLocomoteSwings } from "./walkLocomoteSwings";
+import { prepareWalkFootSwing } from "./walkFoot";
 
 /*
  * Prepare every swing of a plan from the stance reader that owns its endpoints:
@@ -39,7 +39,7 @@ import { walkLocomoteSwings } from "./walkLocomoteSwings";
  */
 export function walkSwing(
   body: IAutoMovieMotionHumanBody,
-  gait: Pick<IAutoMovieMotionHumanWalkGait, WalkSwingGait>,
+  gait: Pick<IAutoMovieMotionHumanWalkGait, "lift" | "stiff" | "swing" | "toeClearance" | "width">,
   at: (side: AutoMovieHumanSide, seconds: number) => walkFoot.IEnd,
   swings: readonly walkLocomoteSwings.ISwing[],
   closing: (side: AutoMovieHumanSide, on: number) => boolean = (): boolean =>
@@ -67,16 +67,11 @@ export function walkSwing(
 }
 
 /*
- * The alternatives of `Swing2`'s site.
- */
-type Swing2 = "off" | "on";
-
-/*
  * Swing endpoints in action seconds.
  */
 type Swing = Pick<
   NonNullable<IAutoMovieMotionHumanWalkFoot.IScheduled["swing"]>,
-  Swing2
+  "off" | "on"
 >;
 
 /*
@@ -99,11 +94,6 @@ interface IArrival {
 }
 
 /*
- * The alternatives of `WalkSwingGait`'s site.
- */
-type WalkSwingGait = "lift" | "stiff" | "swing" | "toeClearance" | "width";
-
-/*
  * Prepare one swing from its endpoints.
  * Parameter body: The plan's fixed body.
  * Parameter gait: The gait's lift, straight leg and landing rule.
@@ -118,7 +108,7 @@ type WalkSwingGait = "lift" | "stiff" | "swing" | "toeClearance" | "width";
  */
 function prepare(
   body: IAutoMovieMotionHumanBody,
-  gait: Pick<IAutoMovieMotionHumanWalkGait, WalkSwingGait>,
+  gait: Pick<IAutoMovieMotionHumanWalkGait, "lift" | "stiff" | "swing" | "toeClearance" | "width">,
   at: (side: AutoMovieHumanSide, seconds: number) => walkFoot.IEnd,
   closing: (side: AutoMovieHumanSide, on: number) => boolean,
   stepped: (side: AutoMovieHumanSide, on: number) => boolean,
@@ -161,7 +151,7 @@ function prepare(
     to.ankle,
     at(side === "left" ? "right" : "left", (swing.off + swing.on) / 2),
   );
-  return walkFoot.prepareSwing(body, side, {
+  return prepareWalkFootSwing(body, side, {
     from,
     velocity: AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.subtract(before.ankle, earlier.ankle),

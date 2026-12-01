@@ -55,12 +55,9 @@ export function prepareStandingLegs(
     standingLegs(body, root, yaw, feet, toeOut, fixed);
 }
 
-/*
- * The record of `IFootResult`'s site.
- */
-type IFootResult = {
+interface IFootResult {
   yaw: number;
   rotation: IAutoMovieQuaternion;
   contact: IAutoMovieVector3;
   knee: (root: IAutoMovieVector3) => IAutoMovieVector3;
-};
+}

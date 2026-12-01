@@ -9,12 +9,11 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { jump } from "../../compose/airborne/jump";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import { GymnasticsTakeoffData } from "./GymnasticsTakeoffData";
 import { prepareGymnasticsLaunch } from "./prepareGymnasticsLaunch";
+import { planJump } from "../../compose/airborne/jump";
 
 /*
  * Plan a take-off at the velocity a law asks for.
@@ -73,7 +72,7 @@ function planTakeoff(
 
   let taken: IAutoMovieMotionHumanGymnasticsTakeoff.ITakeoff | undefined;
   for (let pass: number = 0; pass <= GymnasticsTakeoffData.PASSES; pass++) {
-    const plan: IAutoMovieMotionHumanActionPlan = jump.plan(
+    const plan: IAutoMovieMotionHumanActionPlan = planJump(
       {
         ...context,
         params: { to, apex },

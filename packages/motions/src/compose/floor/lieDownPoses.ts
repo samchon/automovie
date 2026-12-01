@@ -75,63 +75,6 @@ export namespace lieDownPoses {
       [-25, -15],
     ),
   };
-
-  /*
-   * A floor posture with its trunk bent to the side at the spine and the chest,
-   * degrees of abduction: about the forward axis, so a negative bend tips the
-   * trunk to the body's left (`AutoMovieEngineHumanoidJointAxes`' default basis). The pelvis
-   * stays down while the shoulder comes over the hand leant on.
-   */
-  function bent(
-    posture: IAutoMovieMotionHumanLieDown.IPose,
-    side: readonly [number, number],
-  ): IAutoMovieMotionHumanLieDown.IPose {
-    const spine: readonly [number, number, number] = posture.joints.spine ?? [
-      0, 0, 0,
-    ];
-    const chest: readonly [number, number, number] = posture.joints.chest ?? [
-      0, 0, 0,
-    ];
-    return {
-      ...posture,
-      joints: {
-        ...posture.joints,
-        spine: [spine[0], spine[1] + side[0], spine[2]],
-        chest: [chest[0], chest[1] + side[1], chest[2]],
-      },
-    };
-  }
-
-  /*
-   * A floor posture from its whole-body tilt and symmetric limb angles. Lying
-   * on a side, no limb spreads away from the trunk into the floor: the arms and
-   * both flexed legs remain parallel at the separation of the hips.
-   */
-  function pose(
-    pitch: number,
-    roll: number,
-    a: IShape,
-    down?: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanLieDown.IPose {
-    // The hands at rest; every arm angle is the posture's own below.
-    const joints: IAutoMovieMotionHumanJoints.Angles = {
-      ...HumanHand.shape("left", "relaxed"),
-      ...HumanHand.shape("right", "relaxed"),
-    };
-    for (const side of ["left", "right"] as const) {
-      joints[`${side}UpperLeg`] = [
-        a.hip,
-        down === undefined ? 5 : side === down ? 0 : -STACKED,
-        0,
-      ];
-      joints[`${side}LowerLeg`] = [a.knee, 0, 0];
-      joints[`${side}Foot`] = [a.ankle ?? 0, 0, 0];
-      joints[`${side}UpperArm`] = [a.shoulder, down === undefined ? 10 : 0, 0];
-      joints[`${side}LowerArm`] = [a.elbow, 0, 0];
-    }
-    joints.neck = [a.neck ?? 0, 0, 0];
-    return { pitch, roll, joints };
-  }
 }
 
 /*
@@ -172,3 +115,60 @@ type Key =
   | "kneel"
   | "quadruped"
   | IAutoMovieMotionHumanLieDown.Position;
+
+/*
+ * A floor posture with its trunk bent to the side at the spine and the chest,
+ * degrees of abduction: about the forward axis, so a negative bend tips the
+ * trunk to the body's left (`AutoMovieEngineHumanoidJointAxes`' default basis). The pelvis
+ * stays down while the shoulder comes over the hand leant on.
+ */
+function bent(
+  posture: IAutoMovieMotionHumanLieDown.IPose,
+  side: readonly [number, number],
+): IAutoMovieMotionHumanLieDown.IPose {
+  const spine: readonly [number, number, number] = posture.joints.spine ?? [
+    0, 0, 0,
+  ];
+  const chest: readonly [number, number, number] = posture.joints.chest ?? [
+    0, 0, 0,
+  ];
+  return {
+    ...posture,
+    joints: {
+      ...posture.joints,
+      spine: [spine[0], spine[1] + side[0], spine[2]],
+      chest: [chest[0], chest[1] + side[1], chest[2]],
+    },
+  };
+}
+
+/*
+ * A floor posture from its whole-body tilt and symmetric limb angles. Lying
+ * on a side, no limb spreads away from the trunk into the floor: the arms and
+ * both flexed legs remain parallel at the separation of the hips.
+ */
+function pose(
+  pitch: number,
+  roll: number,
+  a: IShape,
+  down?: AutoMovieHumanSide,
+): IAutoMovieMotionHumanLieDown.IPose {
+  // The hands at rest; every arm angle is the posture's own below.
+  const joints: IAutoMovieMotionHumanJoints.Angles = {
+    ...HumanHand.shape("left", "relaxed"),
+    ...HumanHand.shape("right", "relaxed"),
+  };
+  for (const side of ["left", "right"] as const) {
+    joints[`${side}UpperLeg`] = [
+      a.hip,
+      down === undefined ? 5 : side === down ? 0 : -lieDownPoses.STACKED,
+      0,
+    ];
+    joints[`${side}LowerLeg`] = [a.knee, 0, 0];
+    joints[`${side}Foot`] = [a.ankle ?? 0, 0, 0];
+    joints[`${side}UpperArm`] = [a.shoulder, down === undefined ? 10 : 0, 0];
+    joints[`${side}LowerArm`] = [a.elbow, 0, 0];
+  }
+  joints.neck = [a.neck ?? 0, 0, 0];
+  return { pitch, roll, joints };
+}

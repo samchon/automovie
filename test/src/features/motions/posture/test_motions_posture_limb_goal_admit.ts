@@ -6,12 +6,12 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { HumanLimbFit } from "../../../../../packages/motions/src/posture/internal/HumanLimbFit";
 import { applyHumanLimbFit } from "../../../../../packages/motions/src/posture/internal/applyHumanLimbFit";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { fitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
 
 /**
  * A limb goal that misses a required field, or places the limb by a number that
@@ -22,7 +22,7 @@ import { stand } from "../../../../../packages/motions/src/compose/locomotion/st
  * The stored average man stands at the origin; his right arm is fitted onto the
  * goal its resting wrist and elbow give, and onto copies of that goal with one
  * field broken, through both doors of the fit (`applyHumanLimbFit` and
- * `HumanLimbFit.fit`).
+ * `fitHumanLimb`).
  *
  * Scenarios:
  *
@@ -36,8 +36,8 @@ export async function test_motions_posture_limb_goal_admit(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const pose: IAutoMoviePose = resolveHumanPosture(
     body,
-    stand.posture(body, { x: 0, y: 0, z: 0 }, 0),
-  );
+    standPosture(body, { x: 0, y: 0, z: 0 }, 0),
+  ).pose;
   const bones = poseBones(body, pose);
   const resting: IAutoMovieHumanLimbGoal = {
     point: bones.get("rightHand")!.worldPosition,
@@ -46,7 +46,7 @@ export async function test_motions_posture_limb_goal_admit(): Promise<void> {
   };
   const doors: ((goal: IAutoMovieHumanLimbGoal) => unknown)[] = [
     (goal) => applyHumanLimbFit(body, pose, "rightArm", goal, []),
-    (goal) => HumanLimbFit.fit(body, pose, "rightArm", goal, []),
+    (goal) => fitHumanLimb(body, pose, "rightArm", goal, []),
   ];
 
   // 1. A finite goal fits.

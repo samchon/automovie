@@ -6,9 +6,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { standPosture } from "../../compose/locomotion/stand";
 
 /*
  * The handshake's standing shoulder and sternum offsets from one actual trunk.
@@ -21,7 +20,7 @@ export function handshakeStance(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanHandshake.IStance {
-  const posture: IAutoMovieMotionHumanPosture = stand.posture(
+  const posture: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,

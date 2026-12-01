@@ -5,6 +5,7 @@ import type {
 
 import { stand } from "../locomotion/stand";
 import { StandData } from "../locomotion/StandData";
+import { standAbduction } from "../locomotion/stand";
 
 /*
  * The jump's relaxed hands, upright trunk and arm swing at their authored
@@ -24,7 +25,7 @@ export function jumpJoints(
   left: number,
   right: number,
 ): IAutoMovieMotionHumanPosture["joints"] {
-  const abduction: number = stand.abduction(body);
+  const abduction: number = standAbduction(body);
   return write({ ...stand.relaxed(body), ...upright }, abduction, left, right);
 }
 
@@ -49,43 +50,6 @@ export namespace jumpJoints {
    * adds to the relaxed elbow (provisional).
    */
   export const SHOULDER_PER_ELBOW: number = 3;
-
-  /*
-   * Bind the jump's unchanged relaxed/upright joint prefix for arm samples. The
-   * caller keeps this body's relaxed posture and upright table unchanged until
-   * it releases the returned writer.
-   * Parameter body: The actual fixed body owning relaxed hands and arm separation.
-   * Parameter upright: The unchanged upright clinical table.
-   * Returns: A reader of left/right shoulder flexions in degrees, returning a
-   * fresh table and four fresh arm tuples with the original borrowed
-   * unchanged joint tuples.
-   *
-   * Abduction and the merged relaxed/upright prefix prepare once in original
-   * precedence. Each query copies all J prefix members and shares the cold
-   * writer's four original shoulder/elbow assignments, retaining fresh arm
-   * tuples and ordinary borrowed unchanged clinical tuples. Speedup is
-   * unmeasured; only the two-table merge and fixed stand lookups are shared.
-   *
-   * Changing the fixed body/upright inputs requires new preparation. The caller
-   * releases one bounded prefix record and one scalar with its plan; no
-   * clinical range, rate, goal, sample result, workspace, loan, time history
-   * or external handle is replaced or retained by this reader.
-   */
-  export function prepare(
-    body: IAutoMovieMotionHumanBody,
-    upright: IAutoMovieMotionHumanPosture["joints"],
-  ): (left: number, right: number) => IAutoMovieMotionHumanPosture["joints"] {
-    const abduction: number = stand.abduction(body);
-    const prefix: IAutoMovieMotionHumanPosture["joints"] = {
-      ...stand.relaxed(body),
-      ...upright,
-    };
-    return (
-      left: number,
-      right: number,
-    ): IAutoMovieMotionHumanPosture["joints"] =>
-      write({ ...prefix }, abduction, left, right);
-  }
 }
 
 /*
@@ -111,4 +75,41 @@ function write(
     0,
   ];
   return joints;
+}
+
+/*
+ * Bind the jump's unchanged relaxed/upright joint prefix for arm samples. The
+ * caller keeps this body's relaxed posture and upright table unchanged until
+ * it releases the returned writer.
+ * Parameter body: The actual fixed body owning relaxed hands and arm separation.
+ * Parameter upright: The unchanged upright clinical table.
+ * Returns: A reader of left/right shoulder flexions in degrees, returning a
+ * fresh table and four fresh arm tuples with the original borrowed
+ * unchanged joint tuples.
+ *
+ * Abduction and the merged relaxed/upright prefix prepare once in original
+ * precedence. Each query copies all J prefix members and shares the cold
+ * writer's four original shoulder/elbow assignments, retaining fresh arm
+ * tuples and ordinary borrowed unchanged clinical tuples. Speedup is
+ * unmeasured; only the two-table merge and fixed stand lookups are shared.
+ *
+ * Changing the fixed body/upright inputs requires new preparation. The caller
+ * releases one bounded prefix record and one scalar with its plan; no
+ * clinical range, rate, goal, sample result, workspace, loan, time history
+ * or external handle is replaced or retained by this reader.
+ */
+export function prepareJumpJoints(
+  body: IAutoMovieMotionHumanBody,
+  upright: IAutoMovieMotionHumanPosture["joints"],
+): (left: number, right: number) => IAutoMovieMotionHumanPosture["joints"] {
+  const abduction: number = standAbduction(body);
+  const prefix: IAutoMovieMotionHumanPosture["joints"] = {
+    ...stand.relaxed(body),
+    ...upright,
+  };
+  return (
+    left: number,
+    right: number,
+  ): IAutoMovieMotionHumanPosture["joints"] =>
+    write({ ...prefix }, abduction, left, right);
 }

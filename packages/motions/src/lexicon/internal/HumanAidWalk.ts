@@ -18,14 +18,13 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { support } from "../../compose/locomotion/support";
-import { supportContact } from "../../compose/locomotion/supportContact";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMountRider } from "./HumanMountRider";
 import { humanAidWalkGrip } from "./humanAidWalkGrip";
 import { humanAidWalkSteps } from "./humanAidWalkSteps";
+import { supportContactOnFloors } from "../../compose/locomotion/supportContact";
+import { planSupport } from "../../compose/locomotion/support";
 
 /*
  * A floor-aid gait with an explicit prop curve and body fitting on the same
@@ -98,7 +97,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       ? ["left", "right"]
       : [side];
     const { ready, moves }: ITrajectory = trajectory(start, params);
-    const initial: readonly IAutoMovieVector3[] = supportContact.onFloors(
+    const initial: readonly IAutoMovieVector3[] = supportContactOnFloors(
       body,
       entry,
       [`${lead}Foot`, `${trail}Foot`],
@@ -203,7 +202,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
 
     // Both hands brace on a walker's frame through the walk, so its keys keep
     // the trunk level instead of rolling it over each stance foot.
-    const plan: IAutoMovieMotionHumanActionPlan = support.plan(
+    const plan: IAutoMovieMotionHumanActionPlan = planSupport(
       {
         ...context,
         params: { stances },

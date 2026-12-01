@@ -10,11 +10,17 @@ import type {
 import { HUMAN_ATTRIBUTE_EFFECTS } from "../../ensemble/internal/HUMAN_ATTRIBUTE_EFFECTS";
 import { HumanAttribute } from "../../ensemble/internal/HumanAttribute";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { walkCadence } from "./walkCadence";
 import { walkStation } from "./walkStation";
 import { walkSteps } from "./walkSteps";
 import { walkTempo } from "./walkTempo";
-import { walkWindows } from "./walkWindows";
+import { walkTempoPlayback } from "./walkTempo";
+import { walkStationPoint } from "./walkStation";
+import { walkStationRests } from "./walkStation";
+import { planWalkSteps } from "./walkSteps";
+import { walkWindowsEvents } from "./walkWindows";
+import { walkTempoStrikes } from "./walkTempo";
+import { walkCadenceStrikes } from "./walkCadence";
+import { walkTempoEntrainment } from "./walkTempo";
 
 /*
  * A stepping plan's timing, the last step of `walk.locomote`: the steps taken a
@@ -44,11 +50,11 @@ export function walkClock(
   >,
   planned: walkStation.IPlan,
   gait: IAutoMovieMotionHumanWalkGait,
-  clock: walkTempo.IClock | null = walkClock.entrainment(context, planned),
+  clock: walkTempo.IClock | null = walkClockEntrainment(context, planned),
 ): walkStation.IPlan {
   const tempo: walkStation.IPlan =
     clock !== null
-      ? walkTempo.playback(planned, clock)
+      ? walkTempoPlayback(planned, clock)
       : gait.called === true
         ? planned
         : walkTempo(
@@ -68,117 +74,110 @@ export function walkClock(
     ? tempo
     : walkStation(
         tempo,
-        walkStation.point(context, station),
+        walkStationPoint(context, station),
         context.start,
-        walkStation.rests(context, station),
+        walkStationRests(context, station),
       );
 }
 /*
  * Companions of walkClock.
  */
-export namespace walkClock {
-  /*
-   * Fit a designated station's film-time travel to the same clock used by the
-   * step events and playback. At a fixed step frequency, walkers change step
-   * length with speed (https://doi.org/10.1038/s41597-022-01817-1).
-   * Parameter context: The resolved walk's cue, discipline and time origin.
-   * Parameter input: The step planner's inputs, including any film-time travel.
-   * Returns: The step plan and any cue clock already prepared for it.
-   */
-  export function steps(
-    context: IAutoMovieMotionHumanActionContext<
-      Omit<IAutoMovieMotionHumanWalkParams, "pace">
-    >,
-    input: IAutoMovieMotionHumanWalkSteps.IInput,
-  ): IWalkClockStepsResult {
-    let plan: ReturnType<typeof walkSteps.plan> = walkSteps.plan(input);
-    const travel: IAutoMovieMotionHumanWalkSteps.IInput["travel"] =
-      input.travel;
-    if (travel === undefined || context.params.cadence === undefined)
-      return { plan };
 
-    const opening: walkSteps.IOpening = plan.opening;
-    for (;;) {
-      const clock: walkTempo.IClock | null = entrainment(context, {
-        duration: plan.duration,
-        events: walkWindows.events(plan),
-      });
-      if (clock === null) return { plan, clock };
-
-      // Footprints and pelvis both read the station in film seconds. Fit
-      // again if a different strike closes the new plan. The fixed opening
-      // and step period keep the shared prefix of each clock identical.
-      const start: number = clock.toFilm(opening.seconds);
-      const fitted: ReturnType<typeof walkSteps.plan> = walkSteps.plan(
-        {
-          ...input,
-          travel: (seconds: number): number =>
-            travel(clock.toFilm(seconds + opening.seconds) - start),
-        },
-        opening,
-      );
-      if (fitted.duration === plan.duration) return { plan: fitted, clock };
-      plan = fitted;
-    }
-  }
-  /*
-   * Read the cue and phase correction for this sequence of heel strikes.
-   * Parameter context: The current walk's cue, discipline and time origin.
-   * Parameter planned: The nominal action's events and duration.
-   * Returns: The two-way film clock, or null when the gait is unlocked.
-   */
-  export function entrainment(
-    context: IAutoMovieMotionHumanActionContext<
-      Omit<IAutoMovieMotionHumanWalkParams, "pace">
-    >,
-    planned: Pick<IAutoMovieMotionHumanActionPlan, WalkClockEntrainmentPlanned>,
-  ): walkTempo.IClock | null {
-    if (context.params.cadence === undefined) return null;
-    const strikes: walkTempo.IStrike[] = walkTempo.strikes(planned);
-    const seconds: number[] | null = walkCadence.strikes(
-      context,
-      context.params.cadence,
-      strikes,
-    );
-    return seconds === null
-      ? null
-      : (walkTempo.entrainment(
-          strikes,
-          seconds.map((s: number): number => s - context.start),
-        ) ?? null);
-  }
-
-  /*
-   * The factor a member's fatigue puts on a walk's speed
-   * (`HUMAN_ATTRIBUTE_EFFECTS.fatigue.pace`, fresh when absent): 1 for a
-   * cadenced gait, which keeps its count, so only a gait that draws its own
-   * tempo slows.
-   * Parameter context: The walk's context.
-   * Parameter gait: The gait.
-   * Returns: The factor.
-   */
-  export function weary(
-    context: IAutoMovieMotionHumanActionContext,
-    gait: IAutoMovieMotionHumanWalkGait,
-  ): number {
-    return gait.called === true
-      ? 1
-      : HumanAttribute.effect(
-          HUMAN_ATTRIBUTE_EFFECTS.fatigue.pace,
-          context.attributes?.fatigue,
-          0,
-        );
-  }
-  /*
-   * The alternatives of `WalkClockEntrainmentPlanned`'s site.
-   */
-  type WalkClockEntrainmentPlanned = "duration" | "events";
+interface IWalkClockStepsResult {
+  plan: ReturnType<typeof planWalkSteps>;
+  clock?: walkTempo.IClock | null;
 }
 
 /*
- * The record of `IWalkClockStepsResult`'s site.
+ * Fit a designated station's film-time travel to the same clock used by the
+ * step events and playback. At a fixed step frequency, walkers change step
+ * length with speed (https://doi.org/10.1038/s41597-022-01817-1).
+ * Parameter context: The resolved walk's cue, discipline and time origin.
+ * Parameter input: The step planner's inputs, including any film-time travel.
+ * Returns: The step plan and any cue clock already prepared for it.
  */
-type IWalkClockStepsResult = {
-  plan: ReturnType<typeof walkSteps.plan>;
-  clock?: walkTempo.IClock | null;
-};
+export function walkClockSteps(
+  context: IAutoMovieMotionHumanActionContext<
+    Omit<IAutoMovieMotionHumanWalkParams, "pace">
+  >,
+  input: IAutoMovieMotionHumanWalkSteps.IInput,
+): IWalkClockStepsResult {
+  let plan: ReturnType<typeof planWalkSteps> = planWalkSteps(input);
+  const travel: IAutoMovieMotionHumanWalkSteps.IInput["travel"] =
+    input.travel;
+  if (travel === undefined || context.params.cadence === undefined)
+    return { plan };
+
+  const opening: walkSteps.IOpening = plan.opening;
+  for (;;) {
+    const clock: walkTempo.IClock | null = walkClockEntrainment(context, {
+      duration: plan.duration,
+      events: walkWindowsEvents(plan),
+    });
+    if (clock === null) return { plan, clock };
+
+    // Footprints and pelvis both read the station in film seconds. Fit
+    // again if a different strike closes the new plan. The fixed opening
+    // and step period keep the shared prefix of each clock identical.
+    const start: number = clock.toFilm(opening.seconds);
+    const fitted: ReturnType<typeof planWalkSteps> = planWalkSteps(
+      {
+        ...input,
+        travel: (seconds: number): number =>
+          travel(clock.toFilm(seconds + opening.seconds) - start),
+      },
+      opening,
+    );
+    if (fitted.duration === plan.duration) return { plan: fitted, clock };
+    plan = fitted;
+  }
+}
+
+/*
+ * Read the cue and phase correction for this sequence of heel strikes.
+ * Parameter context: The current walk's cue, discipline and time origin.
+ * Parameter planned: The nominal action's events and duration.
+ * Returns: The two-way film clock, or null when the gait is unlocked.
+ */
+export function walkClockEntrainment(
+  context: IAutoMovieMotionHumanActionContext<
+    Omit<IAutoMovieMotionHumanWalkParams, "pace">
+  >,
+  planned: Pick<IAutoMovieMotionHumanActionPlan, "duration" | "events">,
+): walkTempo.IClock | null {
+  if (context.params.cadence === undefined) return null;
+  const strikes: walkTempo.IStrike[] = walkTempoStrikes(planned);
+  const seconds: number[] | null = walkCadenceStrikes(
+    context,
+    context.params.cadence,
+    strikes,
+  );
+  return seconds === null
+    ? null
+    : (walkTempoEntrainment(
+        strikes,
+        seconds.map((s: number): number => s - context.start),
+      ) ?? null);
+}
+
+/*
+ * The factor a member's fatigue puts on a walk's speed
+ * (`HUMAN_ATTRIBUTE_EFFECTS.fatigue.pace`, fresh when absent): 1 for a
+ * cadenced gait, which keeps its count, so only a gait that draws its own
+ * tempo slows.
+ * Parameter context: The walk's context.
+ * Parameter gait: The gait.
+ * Returns: The factor.
+ */
+export function walkClockWeary(
+  context: IAutoMovieMotionHumanActionContext,
+  gait: IAutoMovieMotionHumanWalkGait,
+): number {
+  return gait.called === true
+    ? 1
+    : HumanAttribute.effect(
+        HUMAN_ATTRIBUTE_EFFECTS.fatigue.pace,
+        context.attributes?.fatigue,
+        0,
+      );
+}

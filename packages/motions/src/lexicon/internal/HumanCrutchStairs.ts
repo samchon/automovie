@@ -17,9 +17,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { support } from "../../compose/locomotion/support";
-import { supportContact } from "../../compose/locomotion/supportContact";
 import type { supportTrajectory } from "../../compose/locomotion/supportTrajectory";
 import { crawl } from "../../floor/internal/crawl";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
@@ -31,6 +28,9 @@ import { crutchHeldLeg } from "./crutchHeldLeg";
 import { crutchStairsFlight } from "./crutchStairsFlight";
 import { readCrutchToePositions } from "./readCrutchToePositions";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { supportContactPoints } from "../../compose/locomotion/supportContact";
+import { supportContactOnFloors } from "../../compose/locomotion/supportContact";
+import { planSupport } from "../../compose/locomotion/support";
 
 /*
  * Climbing stairs on two crutches: "up with the good, down with the bad"
@@ -96,7 +96,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
       rotation: standing.rotation,
     }).y;
     const joint: number =
-      supportContact.points(body, entry, [
+      supportContactPoints(body, entry, [
         { contact: { part: `${sound}Foot`, kind: "bear" }, at: null },
       ])[0]!.y - ground;
     function surface(
@@ -151,7 +151,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
       y: 0,
       z: Math.cos((entry.yaw * Math.PI) / 180),
     };
-    const [left, right]: IAutoMovieVector3[] = supportContact.onFloors(
+    const [left, right]: IAutoMovieVector3[] = supportContactOnFloors(
       body,
       entry,
       ["leftFoot", "rightFoot"],
@@ -276,7 +276,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
         { ...to, y: height },
       ];
     };
-    const plan: IAutoMovieMotionHumanActionPlan = support.plan(
+    const plan: IAutoMovieMotionHumanActionPlan = planSupport(
       { ...context, params: { stances } },
       {
         via,

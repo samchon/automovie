@@ -14,7 +14,6 @@ import { motionClock } from "../../../../../packages/motions/src/compose/interna
 import { crutchStairsFlight } from "../../../../../packages/motions/src/lexicon/internal/crutchStairsFlight";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
-import { climbStairsFlight } from "../../../../../packages/motions/src/compose/stairs/climbStairsFlight";
 import { climbStairsPelvis } from "../../../../../packages/motions/src/compose/stairs/climbStairsPelvis";
 import { climbStairsPlants } from "../../../../../packages/motions/src/compose/stairs/climbStairsPlants";
 import { climbStairsToes } from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
@@ -23,6 +22,9 @@ import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
+import { placeClimbStairsToes } from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
+import { climbStairsFlightFlight } from "../../../../../packages/motions/src/compose/stairs/climbStairsFlight";
+import { climbStairsFlightSurface } from "../../../../../packages/motions/src/compose/stairs/climbStairsFlight";
 
 namespace part_climb_stairs_pelvis {
   /** Rounding of a few minimum-jerk products, metres. */
@@ -181,7 +183,7 @@ namespace part_climb_stairs_toes {
       ankle: { x: 0.1, y: 0.25, z: 0.4 },
       rotation: HumanFootRotation(0, 0),
     };
-    const raised: IAutoMovieMotionHumanFoot.IPlacement = climbStairsToes.place(
+    const raised: IAutoMovieMotionHumanFoot.IPlacement = placeClimbStairsToes(
       body,
       "left",
       scheduled,
@@ -189,7 +191,7 @@ namespace part_climb_stairs_toes {
     );
     TestValidator.predicate(
       "no extension",
-      climbStairsToes.place(body, "left", scheduled, 0) === scheduled,
+      placeClimbStairsToes(body, "left", scheduled, 0) === scheduled,
     );
     TestValidator.predicate(
       "about the ball",
@@ -282,7 +284,7 @@ namespace part_climb_stairs_flight {
   ): void {
     const left: IAutoMovieVector3 = { x: 0.125, y: 0, z: 0 };
     const right: IAutoMovieVector3 = { x: -0.125, y: 0, z: 0 };
-    const body: Parameters<typeof climbStairsFlight.flight>[0] = {
+    const body: Parameters<typeof climbStairsFlightFlight>[0] = {
       surfaces,
       rest: new Map<AutoMovieHumanoidBone, IAutoMovieVector3>([
         ["leftFoot", left],
@@ -292,7 +294,7 @@ namespace part_climb_stairs_flight {
       ]),
       measure: { hipHeight: 0.75, footLength: 0.25 },
     };
-    const posture: Parameters<typeof climbStairsFlight.flight>[1] = {
+    const posture: Parameters<typeof climbStairsFlightFlight>[1] = {
       yaw: 0,
       limbs: {
         leftLeg: { point: left, bend: left },
@@ -311,7 +313,7 @@ namespace part_climb_stairs_flight {
         tread: 0.25,
       };
       const flight: IAutoMovieMotionHumanClimbStairsFlight.IFlight =
-        climbStairsFlight.flight(body, posture, stairs, START);
+        climbStairsFlightFlight(body, posture, stairs, START);
       const crutches: crutchStairsFlight.IClimb = crutchStairsFlight.resolve(
         { ...stairs, left: "left", right: "right", seconds: 2 },
         body.measure.hipHeight,
@@ -320,7 +322,7 @@ namespace part_climb_stairs_flight {
       TestValidator.predicate(
         `both readers finish after ${treads} whole treads`,
         flight.count === treads &&
-          climbStairsFlight.surface(flight, flight.first + 1) === height &&
+          climbStairsFlightSurface(flight, flight.first + 1) === height &&
           crutches.moves.length === treads &&
           crutches.moves.at(-1)?.to === end,
       );

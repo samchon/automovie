@@ -14,13 +14,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
 } from "@automovie/interface";
-
-import { floorEntry } from "../../compose/floor/floorEntry";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
+import { floorEntryDisplayed } from "../../compose/floor/floorEntry";
 
 /*
  * Move a prone entry through a low aperture with alternating palm support. The
@@ -40,7 +40,7 @@ export function planProneOpening(
   far: number,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const entry: IAutoMovieMotionHumanPosture = floorEntry.displayed(context);
+  const entry: IAutoMovieMotionHumanPosture = floorEntryDisplayed(context);
   const rootFrame: IAutoMovieMotionHumanActionContext["entry"]["pose"]["root"] =
     context.entry.pose.root;
   if (
@@ -80,7 +80,7 @@ export function planProneOpening(
   const forward: IAutoMovieVector3 = HumanFrame.forward(
     context.entry.posture.yaw,
   );
-  const rest: ReturnType<typeof poseBones> = poseBones(
+  const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     context.entry.pose,
   );

@@ -12,7 +12,6 @@ import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { handReach } from "../../../../../packages/motions/src/everyday/internal/handReach";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { captureRefusal } from "../../internal/captureRefusal";
@@ -21,6 +20,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * The frame owner reads the body-relative hand places from the body's own
@@ -53,7 +53,7 @@ import { vclose } from "../../internal/vclose";
 export async function test_motions_authoring_frame_place_body(): Promise<void> {
   for (const name of humanFixture.NAMES) {
     const body = await humanFixtureBody(name);
-    const rest: IAutoMovieMotionHumanPosture = stand.posture(
+    const rest: IAutoMovieMotionHumanPosture = standPosture(
       body,
       { x: 0, y: 0, z: 0 },
       0,

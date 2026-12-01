@@ -49,56 +49,6 @@ export namespace walkStride {
   }
 
   /*
-   * Find the incoming gait's first ground plant in the displayed outgoing
-   * contact schedule. A double-unplanted non-gait pose has no gait landmark.
-   */
-  export function flight(
-    entry: IAutoMovieMotionHumanEntryState,
-  ): IFlight | undefined {
-    const from: IAutoMovieMotionHumanEntryState.IFrom | undefined = entry.from;
-    if (
-      from?.family !== "run" ||
-      entry.feet.left.planted ||
-      entry.feet.right.planted
-    )
-      return undefined;
-    let next: IAutoMovieMotionHumanContactWindow | undefined;
-    for (const contact of from.plan.contacts)
-      if (
-        contact.kind === "plant" &&
-        contact.support.kind === "ground" &&
-        (contact.part === "leftFoot" || contact.part === "rightFoot") &&
-        contact.from > from.share &&
-        (next === undefined || contact.from < next.from)
-      )
-        next = contact;
-    if (next === undefined) return undefined;
-    const side: AutoMovieHumanSide =
-      next.part === "leftFoot" ? "left" : "right";
-    const posture: IAutoMovieMotionHumanPosture = from.plan.posture(
-      next.from * from.plan.duration,
-      ["root", "trunk", `${side}Leg`],
-    );
-    const planted: IAutoMovieHumanLimbGoal | undefined =
-      posture.limbs[`${side}Leg`];
-    return {
-      side,
-      remaining: (next.from - from.share) * from.plan.duration,
-      ...(planted?.rotation === undefined
-        ? {}
-        : {
-            landing: {
-              placement: { ankle: planted.point, rotation: planted.rotation },
-              toes: posture.joints[`${side}Toes`]?.[0] ?? 0,
-              ...(planted.contact === undefined
-                ? {}
-                : { contact: planted.contact }),
-            },
-          }),
-    };
-  }
-
-  /*
    * What `airborne` reads of an entry: whether each foot is planted.
    */
   export interface IFeet {
@@ -110,80 +60,130 @@ export namespace walkStride {
       Pick<IAutoMovieMotionHumanEntryState.IFoot, "planted">
     >;
   }
+}
 
-  /*
-   * The foot in the air of an entry in stride.
-   * Parameter entry: Whether each entry foot is planted.
-   * Returns: The side, or undefined when both feet stand or neither does.
-   */
-  export function airborne(entry: IFeet): AutoMovieHumanSide | undefined {
-    return entry.feet.left.planted === entry.feet.right.planted
-      ? undefined
-      : entry.feet.left.planted
-        ? "right"
-        : "left";
-  }
-
-  /*
-   * The gait's timing, in stride where a foot is in the air.
-   * Parameter props: The pace's inputs, without the stood time.
-   * Parameter longest: The longest step, metres.
-   * Parameter entry: The entry state.
-   * Parameter way: The way's opening direction, a horizontal unit vector, or
-   * undefined for no way.
-   * Returns: The timing.
-   */
-  export function pace(
-    props: IAutoMovieMotionHumanWalkPace.IProps,
-    longest: number,
-    entry: IAutoMovieMotionHumanEntryState,
-    way: IAutoMovieVector3 | undefined,
-    flight?: IFlight,
-  ): WalkPace {
-    if (flight !== undefined)
-      return WalkPace.fit({ ...props, firstPlant: flight.remaining }, longest);
-    const flying: AutoMovieHumanSide | undefined = airborne(entry);
-    if (flying === undefined) return WalkPace.fit(props, longest);
-    const opening: WalkPace = WalkPace.fit({ ...props, stride: 0 }, longest);
-    const speed: number = props.entrySpeed ?? 0;
-    if (speed <= 0 || way === undefined) return opening;
-    const standing: IAutoMovieVector3 =
-      entry.feet[flying === "left" ? "right" : "left"].ankle;
-    const ahead: number =
-      (standing.x - entry.posture.root.x) * way.x +
-      (standing.z - entry.posture.root.z) * way.z;
-    const T: number = opening.period;
-    const stood: number = Math.min(
-      2 * T - opening.swing,
-      T,
-      Math.max(0, (opening.front * opening.stride - ahead) / speed),
-    );
-    return WalkPace.fit({ ...props, stride: stood }, longest);
-  }
-
-  /*
-   * The foot in the air as it entered, for its first swing.
-   * Parameter entry: The entry state.
-   * Parameter side: The foot.
-   * Returns: Its placement, toes and velocity, or undefined for a standing
-   * foot.
-   */
-  export function flying(
-    entry: IAutoMovieMotionHumanEntryState,
-    side: AutoMovieHumanSide,
-    doubleFlight: boolean,
-  ): walkStepFoot.IAirborne | undefined {
-    return !doubleFlight && side !== airborne(entry)
-      ? undefined
+/*
+ * Find the incoming gait's first ground plant in the displayed outgoing
+ * contact schedule. A double-unplanted non-gait pose has no gait landmark.
+ */
+export function walkStrideFlight(
+  entry: IAutoMovieMotionHumanEntryState,
+): walkStride.IFlight | undefined {
+  const from: IAutoMovieMotionHumanEntryState.IFrom | undefined = entry.from;
+  if (
+    from?.family !== "run" ||
+    entry.feet.left.planted ||
+    entry.feet.right.planted
+  )
+    return undefined;
+  let next: IAutoMovieMotionHumanContactWindow | undefined;
+  for (const contact of from.plan.contacts)
+    if (
+      contact.kind === "plant" &&
+      contact.support.kind === "ground" &&
+      (contact.part === "leftFoot" || contact.part === "rightFoot") &&
+      contact.from > from.share &&
+      (next === undefined || contact.from < next.from)
+    )
+      next = contact;
+  if (next === undefined) return undefined;
+  const side: AutoMovieHumanSide =
+    next.part === "leftFoot" ? "left" : "right";
+  const posture: IAutoMovieMotionHumanPosture = from.plan.posture(
+    next.from * from.plan.duration,
+    ["root", "trunk", `${side}Leg`],
+  );
+  const planted: IAutoMovieHumanLimbGoal | undefined =
+    posture.limbs[`${side}Leg`];
+  return {
+    side,
+    remaining: (next.from - from.share) * from.plan.duration,
+    ...(planted?.rotation === undefined
+      ? {}
       : {
-          foot: {
-            placement: {
-              ankle: { ...entry.feet[side].ankle },
-              rotation: { ...entry.feet[side].rotation },
-            },
-            toes: entry.posture.joints[`${side}Toes`]?.[0] ?? 0,
+          landing: {
+            placement: { ankle: planted.point, rotation: planted.rotation },
+            toes: posture.joints[`${side}Toes`]?.[0] ?? 0,
+            ...(planted.contact === undefined
+              ? {}
+              : { contact: planted.contact }),
           },
-          velocity: { ...entry.feet[side].velocity },
-        };
-  }
+        }),
+  };
+}
+
+/*
+ * The foot in the air of an entry in stride.
+ * Parameter entry: Whether each entry foot is planted.
+ * Returns: The side, or undefined when both feet stand or neither does.
+ */
+export function walkStrideAirborne(entry: walkStride.IFeet): AutoMovieHumanSide | undefined {
+  return entry.feet.left.planted === entry.feet.right.planted
+    ? undefined
+    : entry.feet.left.planted
+      ? "right"
+      : "left";
+}
+
+/*
+ * The gait's timing, in stride where a foot is in the air.
+ * Parameter props: The pace's inputs, without the stood time.
+ * Parameter longest: The longest step, metres.
+ * Parameter entry: The entry state.
+ * Parameter way: The way's opening direction, a horizontal unit vector, or
+ * undefined for no way.
+ * Returns: The timing.
+ */
+export function walkStridePace(
+  props: IAutoMovieMotionHumanWalkPace.IProps,
+  longest: number,
+  entry: IAutoMovieMotionHumanEntryState,
+  way: IAutoMovieVector3 | undefined,
+  flight?: walkStride.IFlight,
+): WalkPace {
+  if (flight !== undefined)
+    return WalkPace.fit({ ...props, firstPlant: flight.remaining }, longest);
+  const flying: AutoMovieHumanSide | undefined = walkStrideAirborne(entry);
+  if (flying === undefined) return WalkPace.fit(props, longest);
+  const opening: WalkPace = WalkPace.fit({ ...props, stride: 0 }, longest);
+  const speed: number = props.entrySpeed ?? 0;
+  if (speed <= 0 || way === undefined) return opening;
+  const standing: IAutoMovieVector3 =
+    entry.feet[flying === "left" ? "right" : "left"].ankle;
+  const ahead: number =
+    (standing.x - entry.posture.root.x) * way.x +
+    (standing.z - entry.posture.root.z) * way.z;
+  const T: number = opening.period;
+  const stood: number = Math.min(
+    2 * T - opening.swing,
+    T,
+    Math.max(0, (opening.front * opening.stride - ahead) / speed),
+  );
+  return WalkPace.fit({ ...props, stride: stood }, longest);
+}
+
+/*
+ * The foot in the air as it entered, for its first swing.
+ * Parameter entry: The entry state.
+ * Parameter side: The foot.
+ * Returns: Its placement, toes and velocity, or undefined for a standing
+ * foot.
+ */
+export function walkStrideFlying(
+  entry: IAutoMovieMotionHumanEntryState,
+  side: AutoMovieHumanSide,
+  doubleFlight: boolean,
+): walkStepFoot.IAirborne | undefined {
+  return !doubleFlight && side !== walkStrideAirborne(entry)
+    ? undefined
+    : {
+        foot: {
+          placement: {
+            ankle: { ...entry.feet[side].ankle },
+            rotation: { ...entry.feet[side].rotation },
+          },
+          toes: entry.posture.joints[`${side}Toes`]?.[0] ?? 0,
+        },
+        velocity: { ...entry.feet[side].velocity },
+      };
 }

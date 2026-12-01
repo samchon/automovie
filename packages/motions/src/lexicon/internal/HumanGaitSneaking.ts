@@ -1,7 +1,6 @@
 import type { IAutoMovieMotionHumanWalkGait } from "@automovie/interface";
-
-import { walk } from "../../compose/locomotion/walk";
 import { HumanGait } from "./HumanGait";
+import { walkWalking } from "../../compose/locomotion/walk";
 
 /*
  * The sneak's slow short steps with the arms held close (`HumanGait.SNEAK`),
@@ -10,7 +9,7 @@ import { HumanGait } from "./HumanGait";
 export function HumanGaitSneaking(
   variant: Partial<IAutoMovieMotionHumanWalkGait>,
 ): IAutoMovieMotionHumanWalkGait {
-  const walking: IAutoMovieMotionHumanWalkGait = walk.walking(
+  const walking: IAutoMovieMotionHumanWalkGait = walkWalking(
     HumanGait.SNEAK.froude,
   );
   return {

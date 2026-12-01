@@ -8,6 +8,7 @@ import type {
 import { walk } from "../../compose/locomotion/walk";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanGait } from "./HumanGait";
+import { walkWalking } from "../../compose/locomotion/walk";
 
 /*
  * A mood's gait: the normal walk in the manner preset of the mood's name, a
@@ -22,7 +23,7 @@ export function HumanGaitMood(
     context,
     motionManner.PRESETS[name],
   );
-  const walking: IAutoMovieMotionHumanWalkGait = walk.walking(
+  const walking: IAutoMovieMotionHumanWalkGait = walkWalking(
     walk.FROUDE.normal / (manner.tempo * manner.tempo),
   );
   return {

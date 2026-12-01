@@ -22,9 +22,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
-import { support } from "../../compose/locomotion/support";
 import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
@@ -37,6 +34,8 @@ import { ladderAccessSurface } from "./ladderAccessSurface";
 import { planLadderAccessBounds } from "./planLadderAccessBounds";
 import { seatLadderAccessGrips } from "./seatLadderAccessGrips";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { standPosture } from "../../compose/locomotion/stand";
+import { planSupport } from "../../compose/locomotion/support";
 
 /*
  * Connect a fixed rung ladder's floor and upper surface in either direction.
@@ -223,7 +222,7 @@ export function planLadderAccess(
     staged.set(subject + "/" + key, point);
     return { kind: "prop", subject, point: key };
   }
-  const floor: IAutoMovieMotionHumanPosture = stand.posture(
+  const floor: IAutoMovieMotionHumanPosture = standPosture(
     body,
     frame.point({ x: 0, y: 0, z: -planLadderAccessBounds.FLOOR_STANCE }),
     yaw,
@@ -441,7 +440,7 @@ export function planLadderAccess(
     );
   }
   const gripWindows: ILadderAccessGrip[] = [];
-  const plan: IAutoMovieMotionHumanActionPlan = support.plan(
+  const plan: IAutoMovieMotionHumanActionPlan = planSupport(
     {
       ...context,
       params: { stances: trajectory },

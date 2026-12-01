@@ -1,8 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { walkLegCapsules } from "../../../../../packages/motions/src/compose/locomotion/walkLegCapsules";
 import { nclose } from "../../internal/nclose";
+import { prepareWalkLegCapsulesApart } from "../../../../../packages/motions/src/compose/locomotion/walkLegCapsules";
 
 /** Rounding of a segment-to-segment distance, metres. */
 const ROUNDING: number = 1e-12;
@@ -33,7 +32,7 @@ export function test_motions_actions_walk_leg_capsules_prepare_apart(): void {
     };
   }
   const apart: (from: IAutoMovieVector3, to: IAutoMovieVector3) => number =
-    walkLegCapsules.prepareApart(p(-1, 0, 0), p(1, 0, 0));
+    prepareWalkLegCapsulesApart(p(-1, 0, 0), p(1, 0, 0));
   TestValidator.predicate(
     "parallel",
     nclose(apart(p(-1, 0.3, 0), p(1, 0.3, 0)), 0.3, ROUNDING),

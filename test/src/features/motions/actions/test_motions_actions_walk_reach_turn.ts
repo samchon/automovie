@@ -6,6 +6,9 @@ import { walkReach } from "../../../../../packages/motions/src/compose/locomotio
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { nclose } from "../../internal/nclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
+import { walkReachWeight } from "../../../../../packages/motions/src/compose/locomotion/walkReach";
+import { walkReachTurn } from "../../../../../packages/motions/src/compose/locomotion/walkReach";
+import { walkReachFootPivot } from "../../../../../packages/motions/src/compose/locomotion/walkReach";
 
 /** Rounding of a few angle sums, degrees. */
 const ROUNDING: number = 1e-9;
@@ -48,15 +51,15 @@ export function test_motions_actions_walk_reach_turn(): void {
   }
   TestValidator.predicate(
     "the claims",
-    walkReach.weight(foot(0)) === 1 &&
+    walkReachWeight(foot(0)) === 1 &&
       nclose(
-        walkReach.weight(foot(0, 0.125)),
+        walkReachWeight(foot(0, 0.125)),
         1 - AutoMovieEngineMotionSampling.minimumJerkShare(0.5),
         ROUNDING,
       ) &&
-      walkReach.weight(foot(0, 0.5)) === 0 &&
+      walkReachWeight(foot(0, 0.5)) === 0 &&
       nclose(
-        walkReach.weight(foot(0, 0.875)),
+        walkReachWeight(foot(0, 0.875)),
         AutoMovieEngineMotionSampling.minimumJerkShare(0.5),
         ROUNDING,
       ),
@@ -64,25 +67,25 @@ export function test_motions_actions_walk_reach_turn(): void {
   const flat: IAutoMovieMotionHumanWalkFoot.IScheduled = foot(0);
   const past: number = walkReach.TWIST + 20;
   const raised: IAutoMovieMotionHumanWalkFoot.IScheduled = foot(-30);
-  const turned: ReturnType<typeof walkReach.turn> = walkReach.turn(past, {
+  const turned: ReturnType<typeof walkReachTurn> = walkReachTurn(past, {
     left: raised,
     right: flat,
   });
   TestValidator.predicate(
     "the headings",
-    nclose(walkReach.turn(10, { left: flat, right: flat }).yaw, 10, ROUNDING) &&
+    nclose(walkReachTurn(10, { left: flat, right: flat }).yaw, 10, ROUNDING) &&
       nclose(
-        walkReach.turn(past, { left: flat, right: flat }).yaw,
+        walkReachTurn(past, { left: flat, right: flat }).yaw,
         walkReach.TWIST,
         ROUNDING,
       ) &&
       nclose(turned.pivots.left, 20, ROUNDING) &&
       nclose(turned.pivots.right, 0, ROUNDING) &&
       nclose(turned.yaw, walkReach.TWIST, ROUNDING) &&
-      nclose(walkReach.footPivot(past, raised), 20, ROUNDING) &&
-      walkReach.footPivot(past, foot(-30, 0.5)) === 0 &&
+      nclose(walkReachFootPivot(past, raised), 20, ROUNDING) &&
+      walkReachFootPivot(past, foot(-30, 0.5)) === 0 &&
       nclose(
-        walkReach.turn(past, { left: flat, right: foot(0, 0.5) }).yaw,
+        walkReachTurn(past, { left: flat, right: foot(0, 0.5) }).yaw,
         walkReach.TWIST,
         ROUNDING,
       ),

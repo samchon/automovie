@@ -21,7 +21,6 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
-import { stand } from "../../compose/locomotion/stand";
 import { prepareDryKneeSupport } from "../../floor/internal/prepareDryKneeSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
@@ -33,6 +32,7 @@ import { kneelWrite } from "./kneelWrite";
 import { prepareKneelBalance } from "./prepareKneelBalance";
 import { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelPhases } from "./prepareKneelPhases";
+import { standPrepare } from "../../compose/locomotion/stand";
 
 /*
  * Kneeling from standing: on one knee (half kneel), on both knees upright, or
@@ -165,7 +165,7 @@ export namespace kneel {
       context,
       context.params.manner,
     );
-    const standAtDuration: ReturnType<typeof stand.prepare> = stand.prepare(
+    const standAtDuration: ReturnType<typeof standPrepare> = standPrepare(
       { ...context, params: {} },
       k,
     );

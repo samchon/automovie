@@ -18,10 +18,10 @@ import type { walkReach } from "./walkReach";
  * reads.
  */
 export function walkReachFeet(
-  held: Pick<walkReach.IGround, WalkReachFeetHeld>,
+  held: Pick<walkReach.IGround, "feet" | "contacts">,
   bearing: Readonly<Record<AutoMovieHumanSide, boolean>>,
   complete: (side: AutoMovieHumanSide) => void,
-): Pick<walkReach.IGround, WalkReachFeetResult> {
+): Pick<walkReach.IGround, "feet" | "contacts"> {
   const pending: Record<AutoMovieHumanSide, boolean> = {
     left: true,
     right: true,
@@ -54,13 +54,3 @@ export function walkReachFeet(
     },
   };
 }
-
-/*
- * The alternatives of `WalkReachFeetResult`'s site.
- */
-type WalkReachFeetResult = "feet" | "contacts";
-
-/*
- * The alternatives of `WalkReachFeetHeld`'s site.
- */
-type WalkReachFeetHeld = "feet" | "contacts";

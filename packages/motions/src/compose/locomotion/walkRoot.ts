@@ -20,7 +20,7 @@ import { WalkPace } from "./WalkPace";
  */
 export function walkRoot(
   props: IProps,
-): Pick<IAutoMovieMotionHumanWalkSteps.IPlan, WalkRootResult> {
+): Pick<IAutoMovieMotionHumanWalkSteps.IPlan, "root" | "amount"> {
   const a: IAutoMovieVector3 = props.body.rest.get("leftFoot")!;
   const b: IAutoMovieVector3 = props.body.rest.get("rightFoot")!;
   const rest: IAutoMovieVector3 = {
@@ -95,7 +95,7 @@ export function walkRoot(
       (AutoMovieEngineMotionSampling.minimumJerkRate(0.5) * 2 * props.step) /
       props.swing;
     const residual: number =
-      speed - walkRoot.distalShare(props.body) * footSpeed;
+      speed - walkRootDistalShare(props.body) * footSpeed;
 
     // The same carried mass factor divides both speeds and cancels in
     // their contrast. A nonpositive residual is outside this approximation.
@@ -175,34 +175,6 @@ export function walkRoot(
  */
 export namespace walkRoot {
   /*
-   * Ankle-equivalent mass of one leg as a fraction of total body mass. The
-   * segmental first moment about the hip determines how much moving an ankle
-   * translates the whole centre in the straight-leg approximation.
-   * Parameter body: The actor's neutral segment frames, masses and hip-to-ankle
-   * span.
-   * Returns: The mean of the two legs' equivalent mass fractions.
-   */
-  export function distalShare(body: IAutoMovieMotionHumanBody): number {
-    let moment: number = 0;
-    for (const segment of body.profile.segments) {
-      if (!/^(left|right)(UpperLeg|LowerLeg|Foot|Toes)$/.test(segment.bone))
-        continue;
-      const centre: number =
-        segment.neutral.position.y +
-        AutoMovieEngineQuaternion.rotateVector(
-          segment.neutral.rotation,
-          segment.centerOfMass,
-        ).y;
-      moment += segment.mass * (body.measure.hipHeight - centre);
-    }
-    return (
-      moment /
-      (2 *
-        body.profile.mass *
-        (body.measure.hipHeight - body.measure.ankleHeight))
-    );
-  }
-  /*
    * The hip height of an average adult, metres, at which gait measurements of
    * ordinary adults are stated and scaled to a body by dynamic similarity:
    * Winter's greater-trochanter height, 0.530 of stature (Winter, Biomechanics
@@ -254,10 +226,7 @@ export namespace walkRoot {
    */
   export const FADE: number = WalkPace.FIRST;
 }
-/*
- * The record of `IPropsBob`'s site.
- */
-type IPropsBob = { mean: number; amplitude: number };
+interface IPropsBob { mean: number; amplitude: number }
 
 /*
  * Fixed body, path and timing inputs of a stepping take's unconstrained root.
@@ -357,6 +326,30 @@ interface IProps {
 }
 
 /*
- * The alternatives of `WalkRootResult`'s site.
+ * Ankle-equivalent mass of one leg as a fraction of total body mass. The
+ * segmental first moment about the hip determines how much moving an ankle
+ * translates the whole centre in the straight-leg approximation.
+ * Parameter body: The actor's neutral segment frames, masses and hip-to-ankle
+ * span.
+ * Returns: The mean of the two legs' equivalent mass fractions.
  */
-type WalkRootResult = "root" | "amount";
+export function walkRootDistalShare(body: IAutoMovieMotionHumanBody): number {
+  let moment: number = 0;
+  for (const segment of body.profile.segments) {
+    if (!/^(left|right)(UpperLeg|LowerLeg|Foot|Toes)$/.test(segment.bone))
+      continue;
+    const centre: number =
+      segment.neutral.position.y +
+      AutoMovieEngineQuaternion.rotateVector(
+        segment.neutral.rotation,
+        segment.centerOfMass,
+      ).y;
+    moment += segment.mass * (body.measure.hipHeight - centre);
+  }
+  return (
+    moment /
+    (2 *
+      body.profile.mass *
+      (body.measure.hipHeight - body.measure.ankleHeight))
+  );
+}

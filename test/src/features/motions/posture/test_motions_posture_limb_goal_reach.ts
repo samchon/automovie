@@ -9,13 +9,13 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { HumanLimbFit } from "../../../../../packages/motions/src/posture/internal/HumanLimbFit";
 import { applyHumanLimbFit } from "../../../../../packages/motions/src/posture/internal/applyHumanLimbFit";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { fitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
 
 /**
  * A limb goal states what it promises when the limb cannot reach its point
@@ -26,7 +26,7 @@ import { stand } from "../../../../../packages/motions/src/compose/locomotion/st
  * The stored average man stands at the origin. His right arm's reach is its two
  * segments, shoulder to elbow and elbow to wrist; a goal lies straight ahead of
  * the shoulder, either 0.1 m past that reach or 0.1 m within it, and is fitted
- * through both doors of the fit (`applyHumanLimbFit` and `HumanLimbFit.fit`).
+ * through both doors of the fit (`applyHumanLimbFit` and `fitHumanLimb`).
  *
  * Scenarios:
  *
@@ -40,8 +40,8 @@ export async function test_motions_posture_limb_goal_reach(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const pose: IAutoMoviePose = resolveHumanPosture(
     body,
-    stand.posture(body, { x: 0, y: 0, z: 0 }, 0),
-  );
+    standPosture(body, { x: 0, y: 0, z: 0 }, 0),
+  ).pose;
   const bones = poseBones(body, pose);
   const shoulder: IAutoMovieVector3 = bones.get("rightUpperArm")!.worldPosition;
   const length: number =
@@ -68,7 +68,7 @@ export async function test_motions_posture_limb_goal_reach(): Promise<void> {
   }
   const doors: ((g: IAutoMovieHumanLimbGoal) => IAutoMovieSeededChainFit)[] = [
     (g) => applyHumanLimbFit(body, pose, "rightArm", g, []),
-    (g) => HumanLimbFit.fit(body, pose, "rightArm", g, []),
+    (g) => fitHumanLimb(body, pose, "rightArm", g, []),
   ];
   function wrist(fit: IAutoMovieSeededChainFit): IAutoMovieVector3 {
     return poseBones(body, fit.pose).get("rightHand")!.worldPosition;

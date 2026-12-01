@@ -18,8 +18,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { walk } from "../../compose/locomotion/walk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMountPush } from "../../lexicon/internal/HumanMountPush";
 import { hipJoints } from "../../posture/internal/hipJoints";
@@ -28,6 +26,7 @@ import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSupportFrame } from "./HumanSupportFrame";
 import { HumanSupportStepData } from "./HumanSupportStepData";
 import { HumanSupportStepPlants } from "./HumanSupportStepPlants";
+import { planWalk } from "../../compose/locomotion/walk";
 
 /*
  * Step from one support to another, either of which may move: from a fixed
@@ -162,7 +161,7 @@ export function HumanSupportStep(
     },
   };
   function planned(target: IAutoMovieVector3): IAutoMovieMotionHumanActionPlan {
-    const floor: IAutoMovieMotionHumanActionPlan = walk.plan({
+    const floor: IAutoMovieMotionHumanActionPlan = planWalk({
       ...context,
       params: { to: lower.point(target) },
       entry: lowered,

@@ -8,8 +8,9 @@ import type {
 import { walkLeg } from "./walkLeg";
 import { walkReach } from "./walkReach";
 import { walkReachGround } from "./walkReachGround";
-import { walkReachShort } from "./walkReachShort";
-import { walkRoot } from "./walkRoot";
+import { walkReachPelvis } from "./walkReach";
+import { prepareWalkReachShort } from "./walkReachShort";
+import { walkRootDistalShare } from "./walkRoot";
 
 /*
  * Limit the walking pelvis's rise above the two adjacent double-support
@@ -26,8 +27,8 @@ export function walkSupportHeight(
   plan: IAutoMovieMotionHumanWalkSteps.IPlan,
   body: IAutoMovieMotionHumanBody,
   lift: number,
-  pelvis: (seconds: number) => Parameters<typeof walkReach.pelvis>[3],
-  claim: ReturnType<typeof walkReachShort.prepare>,
+  pelvis: (seconds: number) => Parameters<typeof walkReachPelvis>[3],
+  claim: ReturnType<typeof prepareWalkReachShort>,
 ): ISupport {
   const times: number[] = plan.stances
     .map(
@@ -43,15 +44,15 @@ export function walkSupportHeight(
   // Perry and Burnfield report a 4–5 cm whole-body vertical excursion.
   const rise: number =
     (0.04 + 0.05) / 2 -
-    walkRoot.distalShare(body) * lift * body.measure.hipHeight;
+    walkRootDistalShare(body) * lift * body.measure.hipHeight;
   function support(seconds: number): number {
-    const feet: Parameters<typeof walkReach.pelvis>[4] = {
+    const feet: Parameters<typeof walkReachPelvis>[4] = {
       left: plan.foot("left", seconds),
       right: plan.foot("right", seconds),
     };
     const raw: IAutoMovieVector3 = plan.root(seconds);
-    const hips: Parameters<typeof walkReach.pelvis>[3] = pelvis(seconds);
-    const frame: walkReach.IPelvis = walkReach.pelvis(
+    const hips: Parameters<typeof walkReachPelvis>[3] = pelvis(seconds);
+    const frame: walkReach.IPelvis = walkReachPelvis(
       body,
       raw,
       plan.yaw(seconds),
@@ -108,11 +109,11 @@ export function walkSupportHeight(
   };
   for (const stance of plan.stances) {
     if (stance.from <= 0) continue;
-    const feet: Parameters<typeof walkReach.pelvis>[4] = {
+    const feet: Parameters<typeof walkReachPelvis>[4] = {
       left: plan.foot("left", stance.from),
       right: plan.foot("right", stance.from),
     };
-    const frame: walkReach.IPelvis = walkReach.pelvis(
+    const frame: walkReach.IPelvis = walkReachPelvis(
       body,
       rootAt(stance.from),
       plan.yaw(stance.from),

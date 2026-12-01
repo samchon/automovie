@@ -21,6 +21,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { planJump } from "../../compose/airborne/jump";
 
 /*
  * A long jump out of a run: the run is cut at the take-off foot's footfall on
@@ -212,7 +213,7 @@ export namespace horizontalJump {
         reason: `the distance needs ${needed.toFixed(2)} m/s across the floor at the take-off, more than the ${approach.speed.toFixed(2)} m/s the run brings`,
         fix: "run faster, or jump shorter",
       });
-    return jump.plan(
+    return planJump(
       {
         ...context,
         params: { to, apex: (travel * tan) / 4, on: p.pit },

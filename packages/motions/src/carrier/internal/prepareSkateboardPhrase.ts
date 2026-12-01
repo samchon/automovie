@@ -16,8 +16,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { HumanSupportCarry } from "./HumanSupportCarry";
@@ -27,6 +25,7 @@ import { PrepareSkateboardPhraseData } from "./PrepareSkateboardPhraseData";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { standLegs } from "../../compose/locomotion/stand";
 
 /*
  * Transfer the entered stance between street and deck, then follow the authored
@@ -358,7 +357,7 @@ export function prepareSkateboardPhrase(
       });
       root.y += inStreet * (lowered.root.y - root.y);
     }
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = stand.legs(
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = standLegs(
       body,
       root,
       moving.yaw,

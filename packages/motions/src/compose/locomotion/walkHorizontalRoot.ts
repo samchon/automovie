@@ -6,8 +6,8 @@ import type {
 
 import { HumanTrunkPose } from "../internal/HumanTrunkPose";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { walkReach } from "./walkReach";
 import type { walkStation } from "./walkStation";
+import { walkReachTurn } from "./walkReach";
 
 /*
  * Prepare the displayed root's horizontal path for speed matching.
@@ -23,7 +23,7 @@ export function walkHorizontalRoot(
 ): walkStation.HorizontalRoot {
   return (seconds: number): walkStation.HorizontalPoint => {
     const t: number = Math.min(steps.duration, Math.max(0, seconds));
-    const yaw: number = walkReach.turn(steps.yaw(t), {
+    const yaw: number = walkReachTurn(steps.yaw(t), {
       left: steps.foot("left", t),
       right: steps.foot("right", t),
     }).yaw;

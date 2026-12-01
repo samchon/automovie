@@ -9,14 +9,14 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
+import { StandData } from "../../compose/locomotion/StandData";
 import { walk } from "../../compose/locomotion/walk";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanMount } from "./HumanMount";
 import { HumanMountOnFrame } from "./HumanMountOnFrame";
 import { HumanMountPlace } from "./HumanMountPlace";
 import { HumanMountPush } from "./HumanMountPush";
+import { prepareStandLegs } from "../../compose/locomotion/stand";
 
 /*
  * The flight's reader.
@@ -62,7 +62,7 @@ export function HumanMountFlight(
           ankle: side === push ? props.left().goal.point : props.floor[side],
           bend: props.legged(props.frameAt(t).root, props.floor)[`${side}Leg`]!
             .bend,
-          yaw: props.yaw + (side === "left" ? stand.TOE_OUT : -stand.TOE_OUT),
+          yaw: props.yaw + (side === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT),
         }
       : props.starts[side];
     const trajectory: HumanMount.IFoot = HumanMount.between(
@@ -177,7 +177,7 @@ export namespace HumanMountFlight {
     /*
      * The standing legs over a pelvis root.
      */
-    legged: ReturnType<typeof stand.prepareLegs>;
+    legged: ReturnType<typeof prepareStandLegs>;
 
     /*
      * Each foot's floor place, world metres.

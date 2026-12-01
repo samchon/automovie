@@ -3,9 +3,8 @@ import type {
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
-
-import { walk } from "../../compose/locomotion/walk";
 import { HumanGaitStyled } from "./HumanGaitStyled";
+import { walkWalking } from "../../compose/locomotion/walk";
 
 /*
  * The race walk: a walk driven to a run's speed without a flight. World
@@ -68,7 +67,7 @@ export namespace HumanRaceGait {
     HumanGaitStyled(
       "raceWalk",
       (): IAutoMovieMotionHumanWalkGait => ({
-        ...walk.walking(FROUDE),
+        ...walkWalking(FROUDE),
         swing: SWING,
         bob: { ...BOB },
         arms: { ...ARMS },

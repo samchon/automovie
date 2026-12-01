@@ -20,11 +20,11 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { stand } from "../../compose/locomotion/stand";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { ropeLine } from "./ropeLine";
 import { ropeSwingTrajectory } from "./ropeSwingTrajectory";
+import { standPosture } from "../../compose/locomotion/stand";
 
 /*
  * Swing on an upright rope and let go onto a landing. The body hangs from the
@@ -126,7 +126,7 @@ export function ropeSwing(
   const touchdown: number = phases.at("touchdown");
   const duration: number = phases.duration;
   const yaw: number = (Math.atan2(u.x, u.z) * 180) / Math.PI;
-  const end: IAutoMovieMotionHumanPosture = stand.posture(
+  const end: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { ...landing },
     yaw,

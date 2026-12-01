@@ -14,8 +14,9 @@ import type { walkFoot } from "./walkFoot";
 import { walkLeg } from "./walkLeg";
 import { walkReach } from "./walkReach";
 import { walkReachFeet } from "./walkReachFeet";
-import { walkReachShort } from "./walkReachShort";
-import { walkReachStance } from "./walkReachStance";
+import { walkReachWeight } from "./walkReach";
+import { prepareWalkReachShort } from "./walkReachShort";
+import { prepareWalkReachStance } from "./walkReachStance";
 
 /*
  * Settle the pelvis against the stances (`walkReach`): lower the root until
@@ -88,10 +89,10 @@ export function walkReachGround(
     return { x: p.x, y: p.y - drop, z: p.z };
   }
   const weights: Record<AutoMovieHumanSide, number> = {
-    left: walkReach.weight(feet.left),
-    right: walkReach.weight(feet.right),
+    left: walkReachWeight(feet.left),
+    right: walkReachWeight(feet.right),
   };
-  let short: ReturnType<typeof walkReachShort.prepare> | undefined;
+  let short: ReturnType<typeof prepareWalkReachShort> | undefined;
   const bearing: Record<AutoMovieHumanSide, boolean> = {
     left: claims.left === undefined && weights.left > 0,
     right: claims.right === undefined && weights.right > 0,
@@ -107,9 +108,9 @@ export function walkReachGround(
   // Each stance's reader, prepared once for this solve.
   const readers: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof walkReachStance.prepare>
+    ReturnType<typeof prepareWalkReachStance>
   > = {
-    left: walkReachStance.prepare(
+    left: prepareWalkReachStance(
       body,
       "left",
       feet.left,
@@ -118,7 +119,7 @@ export function walkReachGround(
       rocker,
       dorsal.left,
     ),
-    right: walkReachStance.prepare(
+    right: prepareWalkReachStance(
       body,
       "right",
       feet.right,
@@ -162,7 +163,7 @@ export function walkReachGround(
     const named: number | undefined = claims[side];
     if (named !== undefined) return named;
     if (share[side] <= 0) return -walkReach.CLAIM;
-    if (short === undefined) short = walkReachShort.prepare(body, step);
+    if (short === undefined) short = prepareWalkReachShort(body, step);
     return short(joints[side], placed[side].ankle);
   }
   // The claims round over a width that comes in with the gait, as the

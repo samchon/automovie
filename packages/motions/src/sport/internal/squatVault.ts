@@ -20,10 +20,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
-import { support } from "../../compose/locomotion/support";
-import { supportKey } from "../../compose/locomotion/supportKey";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
 import { getUpPoses } from "../../compose/floor/getUpPoses";
@@ -32,6 +28,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { planSupport } from "../../compose/locomotion/support";
+import { standPosture } from "../../compose/locomotion/stand";
+import { prepareSupportKeyBlended } from "../../compose/locomotion/supportKey";
 
 /*
  * A squat vault over a box: the hands set on the near edge of the box's top,
@@ -201,7 +200,7 @@ export namespace squatVault {
       { part: "leftFoot", kind: "bear" },
       { part: "rightFoot", kind: "bear" },
     ];
-    const held: IAutoMovieMotionHumanActionPlan = support.plan({
+    const held: IAutoMovieMotionHumanActionPlan = planSupport({
       ...context,
       params: {
         stances: [
@@ -227,7 +226,7 @@ export namespace squatVault {
       { ...far, y: 0 },
       AutoMovieEngineVector3.scale(heading, heel + body.measure.footLength),
     );
-    const landing: IAutoMovieMotionHumanPosture = stand.posture(
+    const landing: IAutoMovieMotionHumanPosture = standPosture(
       body,
       ground,
       yaw,
@@ -239,8 +238,8 @@ export namespace squatVault {
       joints: { ...landing.joints, ...standQuietKey(body).joints },
       limbs: {},
     };
-    const flyingShape: ReturnType<typeof supportKey.prepareBlended> =
-      supportKey.prepareBlended(body, tucked, landed);
+    const flyingShape: ReturnType<typeof prepareSupportKeyBlended> =
+      prepareSupportKeyBlended(body, tucked, landed);
 
     // The flight: the least-speed ballistic arc from the tucked root to the
     // landing's, the push that reaches it with the least effort. For a rise

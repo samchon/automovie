@@ -1,10 +1,8 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanTiming } from "@automovie/interface";
-
-import { walk } from "../../compose/locomotion/walk";
 import { walkFoot } from "../../compose/locomotion/walkFoot";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
+import { walkWalking } from "../../compose/locomotion/walk";
 
 /*
  * The measured bounds and the model's own constants of a stagger's recovery
@@ -145,7 +143,7 @@ export namespace staggerBounds {
    * A swing's lift at mid-swing, hip heights: a walking foot's
    * (`walk.walking`).
    */
-  export const LIFT: number = walk.walking(0).lift;
+  export const LIFT: number = walkWalking(0).lift;
 
   /*
    * Each arm's abduction as a balance reaction, degrees (Weerdesteyn, Laing and
