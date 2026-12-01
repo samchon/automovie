@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanWorkoutHanging, IAutoMovieMotionHumanWorkoutKind } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanWorkoutHanging,
+  IAutoMovieMotionHumanWorkoutKind,
+} from "@automovie/interface";
 
 import { ExerciseKey } from "../internal/ExerciseKey";
 import { WorkoutKind } from "./WorkoutKind";
@@ -91,7 +95,13 @@ export namespace WorkoutHanging {
           ExerciseKey.from(
             body,
             {},
-            { hip: 90, knee: 90, shoulder: 178, raise: 10, elbow: 3 },
+            {
+              hip: 90,
+              knee: 90,
+              shoulder: WorkoutHangingData.SHOULDER,
+              raise: WorkoutHangingData.grip(body),
+              elbow: WorkoutHangingData.ELBOW,
+            },
           ),
           1,
           "raise",
@@ -114,7 +124,12 @@ export namespace WorkoutHanging {
           ExerciseKey.from(
             body,
             { pitch: -25 },
-            { hip: -15, shoulder: 165, raise: 10, elbow: 3 },
+            {
+              hip: -15,
+              shoulder: 165,
+              raise: WorkoutHangingData.grip(body, 165),
+              elbow: WorkoutHangingData.ELBOW,
+            },
           ),
           0.5,
           "swingBack",
@@ -124,7 +139,12 @@ export namespace WorkoutHanging {
           ExerciseKey.from(
             body,
             { pitch: 25 },
-            { hip: 30, shoulder: 150, raise: 10, elbow: 3 },
+            {
+              hip: 30,
+              shoulder: 150,
+              raise: WorkoutHangingData.grip(body, 150),
+              elbow: WorkoutHangingData.ELBOW,
+            },
           ),
           0.9,
           "swing",
