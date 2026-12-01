@@ -112,6 +112,12 @@ export namespace AutoMovieHumanRootMerge {
 
     /** Whether the child is the reflected one, whose phases run the other way. */
     mirrored: boolean;
+
+    /** Columns round the blend; absent, a digit's 96. A multiple of 4. */
+    columns?: number;
+
+    /** Rows of the blend from rail to rail; absent, a digit's 8. */
+    rows?: number;
   }
 
   /** One child merged onto its parent. */
@@ -143,8 +149,8 @@ export namespace AutoMovieHumanRootMerge {
       partWidth: width,
       hostWidth: width,
       continuity: "G2",
-      count: COLUMNS,
-      rows: ROWS,
+      count: props.columns ?? COLUMNS,
+      rows: props.rows ?? ROWS,
       tolerance: TOLERANCE_M,
       grazing: GRAZING_RAD,
     };

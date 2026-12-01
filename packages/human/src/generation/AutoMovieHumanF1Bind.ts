@@ -60,14 +60,6 @@ export namespace AutoMovieHumanF1Bind {
     largest?: number;
 
     /**
-     * The turn the step along the bone is sized at, radians, when it differs
-     * from `largest`: the joint's whole range, so the turn spreads over the cap
-     * as the bone's own flesh does, while the contest against the trunk stays
-     * at `largest`.
-     */
-    alongLargest?: number;
-
-    /**
      * Whether the share is also stepped along the moving chain's first segment
      * past the joint.
      */
@@ -117,9 +109,9 @@ export namespace AutoMovieHumanF1Bind {
     owners:
       /^(?!(head|nose|plate|helix|antihelix|concha|nostril|ridge\.|root\.plate|cut\.concha|cut\.nostril|band\.nose))/,
     along: true,
-    // Shoulder flexion's 170.4 degrees (`AutoMovieHumanPoseChannels`); sized
-    // at the bind's own 36.5 degrees, the step wrinkled the deltoid's cap.
-    alongLargest: (170.4 * Math.PI) / 180,
+    // Shoulder flexion's 170.4 degrees (`AutoMovieHumanPoseChannels`), as the hip's and the ankle's. Sized at the bind's own 36.5 degrees, the
+    // step and the contest wrinkled the deltoid's cap, turned the rear axillary fold inside out and drew a stair down the front one.
+    largest: (170.4 * Math.PI) / 180,
   };
 
   /** The arms' chains, the stored side's and the twin's, as rivals of the legs. */
@@ -253,9 +245,6 @@ export namespace AutoMovieHumanF1Bind {
         (4 * Math.tan(angle / 4) * AutoMovieHumanSkinStep.SLOPE) /
         (AutoMovieHumanJointTransition.STRETCH - 1);
       const width: number = halfWidth(joint.largest ?? theta);
-      const alongWidth: number = halfWidth(
-        joint.alongLargest ?? joint.largest ?? theta,
-      );
       const own: boolean[] = Array.from(
         { length: count },
         (_: unknown, v: number): boolean => joint.owners.test(owner(v)),
@@ -317,7 +306,7 @@ export namespace AutoMovieHumanF1Bind {
                   -1,
                   Math.min(
                     1,
-                    F.dot(F.sub(p, sidePivot), axis) / (alongWidth * radius),
+                    F.dot(F.sub(p, sidePivot), axis) / (width * radius),
                   ),
                 ),
               )

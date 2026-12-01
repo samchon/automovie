@@ -44,6 +44,7 @@ import { AutoMovieHumanRootMerge } from "./AutoMovieHumanRootMerge";
 import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanF1Antihelix } from "./f1/AutoMovieHumanF1Antihelix";
 import { AutoMovieHumanF1Arm } from "./f1/AutoMovieHumanF1Arm";
+import { AutoMovieHumanF1ArmRoot } from "./f1/AutoMovieHumanF1ArmRoot";
 import { AutoMovieHumanF1ArmEnd } from "./f1/AutoMovieHumanF1ArmEnd";
 import { AutoMovieHumanF1Breast } from "./f1/AutoMovieHumanF1Breast";
 import { AutoMovieHumanF1Concha } from "./f1/AutoMovieHumanF1Concha";
@@ -111,7 +112,10 @@ export namespace AutoMovieHumanF1 {
   /** The families the sewn body is built from. */
   export const BODY: IAutoMovieHumanF1.IBody = {
     trunk: AutoMovieHumanF1Trunk,
-    arm: AutoMovieHumanF1Arm,
+    arm: AutoMovieHumanRootMerge.extend(
+      AutoMovieHumanF1Arm,
+      AutoMovieHumanF1ArmRoot.root,
+    ),
     hand: AutoMovieHumanF1Hand,
     leg: AutoMovieHumanF1Leg,
     ear: AutoMovieHumanF1Plate,
@@ -232,21 +236,34 @@ export namespace AutoMovieHumanF1 {
     };
   }
 
+  /** A digit carried back into its limb (`AutoMovieHumanF1DigitRoots`). */
+  function rooted(
+    family: IAutoMovieHumanConicLoft.IFamily,
+  ): IAutoMovieHumanConicLoft.IFamily {
+    return AutoMovieHumanRootMerge.extend(
+      family,
+      [
+        ...AutoMovieHumanF1DigitRoots.arm,
+        ...AutoMovieHumanF1DigitRoots.leg,
+      ].find(({ digit }): boolean => digit === family.name)!.root,
+    );
+  }
+
   /**
    * The digits sewn to the body, each merged onto its limb's closed end
    * (`AutoMovieHumanF1DigitRoots`). A toe's end is a round dome (`rounded`).
    */
   export const DIGITS: readonly IAutoMovieHumanF1.IDigit[] = [
-    { family: AutoMovieHumanF1FingerMiddle, limb: "arm", knuckle: true },
-    { family: AutoMovieHumanF1FingerRing, limb: "arm", knuckle: true },
-    { family: AutoMovieHumanF1FingerIndex, limb: "arm", knuckle: true },
-    { family: AutoMovieHumanF1FingerPinky, limb: "arm", knuckle: true },
-    { family: AutoMovieHumanF1FingerThumb, limb: "arm", knuckle: false },
-    { family: rounded(AutoMovieHumanF1ToeBig), limb: "leg", knuckle: true },
-    { family: rounded(AutoMovieHumanF1ToeIndex), limb: "leg", knuckle: true },
-    { family: rounded(AutoMovieHumanF1ToeMiddle), limb: "leg", knuckle: true },
-    { family: rounded(AutoMovieHumanF1ToeRing), limb: "leg", knuckle: true },
-    { family: rounded(AutoMovieHumanF1ToeLittle), limb: "leg", knuckle: true },
+    { family: rooted(AutoMovieHumanF1FingerMiddle), limb: "arm", knuckle: true },
+    { family: rooted(AutoMovieHumanF1FingerRing), limb: "arm", knuckle: true },
+    { family: rooted(AutoMovieHumanF1FingerIndex), limb: "arm", knuckle: true },
+    { family: rooted(AutoMovieHumanF1FingerPinky), limb: "arm", knuckle: true },
+    { family: rooted(AutoMovieHumanF1FingerThumb), limb: "arm", knuckle: false },
+    { family: rooted(rounded(AutoMovieHumanF1ToeBig)), limb: "leg", knuckle: true },
+    { family: rooted(rounded(AutoMovieHumanF1ToeIndex)), limb: "leg", knuckle: true },
+    { family: rooted(rounded(AutoMovieHumanF1ToeMiddle)), limb: "leg", knuckle: true },
+    { family: rooted(rounded(AutoMovieHumanF1ToeRing)), limb: "leg", knuckle: true },
+    { family: rooted(rounded(AutoMovieHumanF1ToeLittle)), limb: "leg", knuckle: true },
   ];
 
   /**
@@ -1242,7 +1259,7 @@ export namespace AutoMovieHumanF1 {
           );
     // Stations past the arm's first knot as the stored arm dates them, carried to the pose: the first sections lie in the shoulder's turn.
     function past(mm: number): number {
-      return placed.station(BODY.arm.name, BODY.arm.knots[0]! + mm);
+      return placed.station(BODY.arm.name, AutoMovieHumanF1Arm.knots[0]! + mm);
     }
     const chart: (p: readonly number[]) => IChart = trunkChart(placed);
     const armpit: IChart = chart(placed.point("armpit"));
@@ -2530,6 +2547,8 @@ export namespace AutoMovieHumanF1 {
         placed.station(trunk, CROWN_MM),
       );
     }
+    // The arm's loft is carried into the trunk along its own course and closes there, and the trunk ends at the shoulder without it
+    // (`AutoMovieHumanF1Trunk`): the two cross all round, over the deltoid, under the axilla and down both folds.
     function armLeaf(side: 1 | -1): {
       node: IAutoMovieConstructionNode;
       face: string;
@@ -2537,7 +2556,13 @@ export namespace AutoMovieHumanF1 {
       const scope = sourceScope(placed, "arm");
       const family = side > 0 ? scope.family : twin(scope.family);
       return {
-        node: leaf(family, -Infinity, WEB_LAYER_MM, layer, scope.wallDomain[1]),
+        node: leaf(
+          family,
+          -Infinity,
+          WEB_LAYER_MM,
+          AutoMovieHumanF1ArmRoot.layer,
+          scope.wallDomain[1],
+        ),
         face: family.name,
       };
     }
@@ -2545,38 +2570,18 @@ export namespace AutoMovieHumanF1 {
       host: IAutoMovieConstructionNode,
       arm: { node: IAutoMovieConstructionNode; face: string },
       side: 1 | -1,
-      loop: IAutoMovieConstructionPortLoop = armscye(side, placed),
     ): IAutoMovieConstructionNode {
-      const armPort: IAutoMovieHumanF1NativeRoot.IRootSpec | undefined =
-        placed.nativePorts?.get(arm.face);
-      const port: IAutoMovieConstructionPort = {
-        type: "port",
-        name: "armscye." + arm.face,
+      return AutoMovieHumanRootMerge.merge({
+        name: "root." + arm.face,
         host,
         hostFace: trunk,
-        loop,
-        band: "band." + arm.face,
         part: arm.node,
         partFace: arm.face,
-        partEnd: "bottom",
-        rail:
-          armPort === undefined
-            ? reach(placed.body.arm, Math.min(...ARM_RAILS_MM)) / 1000
-            : Math.min(...armPort.railDistances) / 1000,
-        rails:
-          armPort === undefined
-            ? armRails(side).map(
-                (mm: number): number => reach(placed.body.arm, mm) / 1000,
-              )
-            : armPort.railDistances.map((mm: number): number => mm / 1000),
-        ribbons: "column",
-        count: SHOULDER_COLUMNS,
-        rows: ARMSCYE_ROWS,
-      };
-      // The band closes the armpit 12 to 17 mm under the reference's apex and is left whole. The reference's arm and trunk meet there in
-      // a contact line, which no cutter of finite width draws: the slit's cutter opened the band's underside into a slot, and its rim
-      // folded under any blend wider than 0.25 mm. At the neutral the bound arm hangs against the trunk either way.
-      return port;
+        chords: AutoMovieHumanF1ArmRoot.chords,
+        mirrored: side < 0,
+        columns: AutoMovieHumanF1ArmRoot.columns,
+        rows: AutoMovieHumanF1ArmRoot.rows,
+      });
     }
 
     if (neutralShoulder !== undefined)
@@ -2585,7 +2590,6 @@ export namespace AutoMovieHumanF1 {
           trunkLeaf(),
           armLeaf(neutralShoulder),
           neutralShoulder,
-          legacyArmscye(neutralShoulder, placed),
         ),
         sources,
         fills: [],
@@ -2608,19 +2612,14 @@ export namespace AutoMovieHumanF1 {
         layer,
         scope.wallDomain[1],
       );
-      for (const { digit, root, chords } of AutoMovieHumanF1DigitRoots[which]) {
-        const own: IAutoMovieHumanConicLoft.IFamily =
-          AutoMovieHumanRootMerge.extend(
-            {
-              ...placed.digits.find(
-                (d: IAutoMovieHumanF1.IDigit): boolean =>
-                  d.family.name === digit,
-              )!.family,
-              turn: DIGIT_TURN,
-              pitch: DIGIT_PITCH_MM,
-            },
-            root,
-          );
+      for (const { digit, chords } of AutoMovieHumanF1DigitRoots[which]) {
+        const own: IAutoMovieHumanConicLoft.IFamily = {
+          ...placed.digits.find(
+            (d: IAutoMovieHumanF1.IDigit): boolean => d.family.name === digit,
+          )!.family,
+          turn: DIGIT_TURN,
+          pitch: DIGIT_PITCH_MM,
+        };
         const part: IAutoMovieHumanConicLoft.IFamily =
           side > 0 ? own : twin(own);
         node = AutoMovieHumanRootMerge.merge({
