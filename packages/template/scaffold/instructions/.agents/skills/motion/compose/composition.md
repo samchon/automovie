@@ -10,16 +10,14 @@ Choose the smallest implementation that performs those details.
 
 1. Use a shipped action or row when its mechanics and defaults fit the beat.
 2. Set supported parameters or compose actions for expressible changes.
-3. Register a row to reuse a fitted set of parameters with a name.
-4. [Declare a production law](../laws/declaring.md) when installed parts can express the required channels or timing.
+3. [Register a row](../laws/declaring.md#rows) to name a fitted set of parameters.
+4. [Declare a law](../laws/declaring.md) when installed parts can express its channels and timing.
 
 Use [scene recipes](scene-recipes.md) to find staged examples that combine supported roles and actions.
 
 For example, a startled retreat needs the abrupt reactions and steps observed for that person. A kickboxing backstep carries its own stance and rhythm. A wuxia scene's style comes from the studied performance, including how its cast moves before and after contact. Use a shipped action only where its displayed movement fits that style.
 
 Keep fitted phases around a custom interval and join at admitted events or cuts. Overlay when the carrier yields the required channels and retains root motion and held contacts.
-
-Create a row with `AutoMovieMotionHumanActionRow.of(name, law, fixed)`. Pass rows in the `laws` input to `AutoMovieMotionHumanPerformance`. Use `AutoMovieMotionHumanChain.extend` for typed calls under their own names.
 
 ## Actions
 
@@ -57,6 +55,8 @@ Pass the scripted outcome and any external force to the action that owns the res
 
 ## Operators
 
+<!-- @reference Unreal Engine's [animation sync markers](https://dev.epicgames.com/documentation/unreal-engine/animation-sync-groups-in-unreal-engine?application_version=5.8) and [motion warping windows](https://dev.epicgames.com/documentation/en-us/unreal-engine/motion-warping-in-unreal-engine) align meaningful phases and limit target adaptation to an interval. -->
+
 Use the operator for the relationship the beat shows.
 
 | Operator | The beat shows |
@@ -70,7 +70,7 @@ Use the operator for the relationship the beat shows.
 | [Affordance](../../development/entities.md#objects) | Act at a named object site |
 | `sync` | Align named action events or cues |
 
-A cut uses an admitted share, event or proximity. Cut or add overlays before syncing. Use the played segment to inspect a cut because the schedule's entry end can retain the action's full duration.
+A cut uses an admitted share, event or proximity. Cut or add overlays before syncing. Use the played segment to inspect a cut, because the schedule's entry end can retain the action's full duration. Synchronizing events or fitting a target establishes neither collision response nor balance, so check both after a `sync`.
 
 ## Continuous joins
 

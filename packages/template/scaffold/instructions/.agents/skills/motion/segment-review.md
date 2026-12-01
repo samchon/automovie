@@ -12,7 +12,7 @@ Resume from the saved render or the same registered subject. Use `pnpm run motio
 
 ## What to look at
 
-Check every actor in the [delivery camera](staging.md#the-view) against the beat and its study. At joins, check support, direction, speed and possession.
+Judge every actor in the [delivery camera](cameras-and-lights.md) against the beat and its study under [motion judgment](judgment.md). At joins, check support, direction, speed and possession.
 
 ## Review rounds
 

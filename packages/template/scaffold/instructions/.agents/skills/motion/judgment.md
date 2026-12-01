@@ -22,7 +22,7 @@ Do each participant's speed, effort, spacing and timing perform what the beat sh
 
 ### Staging
 
-Can the viewer follow the required geography, action and response through the cut? Check the [intended view](staging.md#the-view), including what it deliberately withholds.
+Can the viewer follow the required geography, action and response through the cut? Check the [intended view](cameras-and-lights.md), including what it deliberately withholds.
 
 ### Outcome
 
@@ -31,13 +31,3 @@ What in the picture delivers the intended outcome?
 ## Findings
 
 Record the time or frames, the failed requirement and the repair owner. Trace the cause under [correction rounds](../visual-debugging/correction-rounds.md#causes).
-
-## Before widening
-
-<!-- @reference [Disney Animation](https://disneyanimation.com/process/layout/) on staging with the camera. Blender Studio on the [timed edit](https://studio.blender.org/tools/pipeline-overview/pre-production/editorial) and [blocking pass](https://studio.blender.org/tools/artist-guide/shot-production/animation). -->
-
-Stage the decisive passage and its lead-in and consequence with coarse cast, props, obstacles and timing cues. Watch it at 1× in the intended view and clear segment review before widening.
-
-Use the registered film's source, camera and participant identities. Mount the passage's participants, props and entry state before preparing unrelated performances. Preserve the realized support, direction, speed and custody at each join. Recheck a new participant or prop when it can change the event or hide it.
-
-If the preview drops frames, use a timed export. Keep the pace judgment open until someone watches the passage at speed. Measure evaluation and capture cost before planning the whole-film render. Check new conditions as they enter the film.

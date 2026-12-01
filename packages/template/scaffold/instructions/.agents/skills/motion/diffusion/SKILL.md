@@ -5,7 +5,7 @@ description: Generates or traces body motion with a motion model.
 
 # Motion diffusion
 
-A motion model fills, varies or restyles motion; it does not decide it. [Compose](../compose/composition.md) each person's actions first, so the beat's key poses, root path, contacts and timing are authored and exact, and let the model work only between and around them.
+A motion model fills, varies or restyles motion; it does not decide it. [Compose](../compose/composition.md) each person's actions first, so the beat's key poses, root path, contacts and timing are authored and exact. Let the model work only between and around them.
 
 Use a model the user chooses only for movement the installed vocabulary lacks.
 

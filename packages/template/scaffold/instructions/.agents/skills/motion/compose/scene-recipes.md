@@ -12,4 +12,4 @@ The giver releases at the played `release` event after the receiver's grip close
 
 For a withdrawn offer, set `outcome: "withdraw"`. The mug stays with the giver and the receiver's hand stays empty. Keep the transfer pending when the receiver or the receiving grip is unavailable. Confirm reach, hand ownership and visibility again when a body, support, prop or camera changes.
 
-Choose the entrance and exit under passage judgment. Use the [law route](../laws/declaring.md) when the beat needs a new arrangement of installed parts.
+Choose the entrance and exit under [the decisive passage](../performance.md#the-decisive-passage). Use the [law route](../laws/declaring.md) when the beat needs a new arrangement of installed parts.

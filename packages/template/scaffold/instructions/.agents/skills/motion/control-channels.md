@@ -4,15 +4,15 @@ Render control channels from the performance. Use the chosen model's documentati
 
 ## Channels to render
 
-<!-- @reference [DiffusionRenderer](https://arxiv.org/abs/2501.18590) uses geometry and material buffers as rendering inputs. -->
+<!-- @reference [DiffusionRenderer](https://arxiv.org/abs/2501.18590) uses geometry and material buffers as rendering inputs. [ControlNet](https://github.com/lllyasviel/ControlNet) shows that each conditioning mechanism has a concrete input contract. -->
 
 Render only the receiver's required channels. Use outlines for edge inputs and scene-projected points for exact tracks.
 
 The installed material channel is the `albedo` pass: each surface's base color, unlit and on black. It carries only what the forms' materials hold, so it serves only a film that switched on its [detail options](../development/entities.md#detail). No installed pass produces roughness or metalness.
 
-Read the installed packages' documentation for what each channel outputs, because a mode name or a plausible image does not establish the representation another tool expects. When no installed path produces an essential channel, tell the user.
+Read the installed packages' documentation for what each channel outputs. A mode name or a plausible image does not establish the representation another tool expects. When no installed path produces an essential channel, tell the user.
 
-Light coarse forms to show volume. Use [entity colors](../development/entities.md#coarse-first) and omit overlays, textures and lettering. Authored surface graphics, flat lettering included, draw only in the beauty, mask and `graphics` passes. The mask gives flames, screens and lettering their own ids, depth carries open flames, and a lantern's globe hides its flame from every pass but beauty.
+Light coarse forms to show volume. Use [entity colors](../development/entities.md#coarse-first) and omit overlays, textures and lettering. Authored surface graphics, flat lettering included, draw only in the beauty, mask and `graphics` passes. The mask gives flames, screens and lettering their own ids, and depth carries open flames. A lantern's globe hides its flame from every pass but beauty.
 
 Render from the scene any control mask a video request asks for, never estimate it from pictures.
 
@@ -26,11 +26,13 @@ Start with pose for people, reduced or blurred depth for other forms and full st
 
 ## Channel alignment
 
+<!-- @reference [Wan-Animate preprocessing](https://github.com/Wan-Video/Wan2.2/blob/main/wan/modules/animate/preprocess/UserGuider.md) lists what to inspect before generation. -->
+
 Resolve format, camera, crop and time through [frame evaluation](frame-evaluation.md). Draw [matched passes](../visual-debugging/passes.md#matched-passes) from the same performance and view. Verify pose and event alignment.
 
 Read each channel's limits: depth range and clipping, normal convention, and whether a mask has stable semantic identities or only positional colors. Keep the values of a depth, normal or mask channel free of exposure, tone mapping and overlays.
 
-Compare each rendered channel with the adapter's annotator on the same hint frame. Report mismatches. Until fixed, use the annotator's depth from the hint and retain the rendered pose for the faceless figure.
+Before generation, inspect the receiver's actual pose and mask intermediate outputs, its body-proportion retargeting and the subject interactions its selected mode supports. Compare each rendered channel with the adapter's annotator on the same hint frame. Report mismatches. Until fixed, use the annotator's depth from the hint and retain the rendered pose for the faceless figure.
 
 ## Handoff
 

@@ -30,7 +30,7 @@ Record frame indices, times, observations and every defect in each window, inclu
 
 Compare source and delivery across scenes and joins with the check command's diagnostics and captures. Label sheets in film time. Map takes by request interval, trim and conform.
 
-Open cited studies after first viewing. Check the exported beats, actors, props and contacts in the [delivery camera](../motion/staging.md#the-view). For pace findings, time cue to outcome in source and delivery.
+Open cited studies after first viewing. Check the exported beats, actors, props and contacts in the [delivery camera](../motion/cameras-and-lights.md). For pace findings, time cue to outcome in source and delivery.
 
 Compare each release unit and the assembled running time with the commission. Trace a shortfall to the performed action, recorded speech or edit. Locate any promised event missing from the cut.
 

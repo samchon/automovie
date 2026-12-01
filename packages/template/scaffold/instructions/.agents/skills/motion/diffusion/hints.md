@@ -1,6 +1,6 @@
 # Hints
 
-Hints bring the composed performance to a motion model as keys, joint paths or a clip to regenerate, and check that the result still keeps them.
+Hints bring the composed performance to a motion model as keys, joint paths or a clip to regenerate. Their checks confirm that the result keeps them.
 
 ## Model input
 
