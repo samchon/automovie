@@ -19,6 +19,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLeg } from "../compose/internal/AutoMovieMotionHumanLeg";
@@ -97,9 +98,32 @@ export namespace AutoMovieMotionHumanFoot {
   export function bounce<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFoot.IBounce<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFoot.bounce",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Press a pedal with one foot pivoting on its heel, and let it up.
+   *
+   * Engine: `AutoMovieEngineMotionKeyCurve.prepare`.
+   * Modeled on Godot `scene/3d/two_bone_ik_3d.h` at
+   * 7c97c297793ce4711679491d34693a5719a79ebe.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function pedal<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFoot.IPedal<Instant>,
+  ): IAutoMovieMotionHumanPreparedPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFoot.pedal",
       "human-primitives",
       [context, props],
     );
@@ -129,7 +153,7 @@ export namespace AutoMovieMotionHumanFoot {
   export function slide<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFoot.ISlide<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFoot.slide",
       "human-primitives",

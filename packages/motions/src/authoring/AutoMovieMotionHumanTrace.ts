@@ -30,6 +30,7 @@ import { HumanHand } from "../posture/internal/HumanHand";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { humanFrameScope } from "./internal/humanFrameScope";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Moves a hand surface along a path: writing, wiping, sawing, stirring, a
@@ -140,6 +141,16 @@ export namespace AutoMovieMotionHumanTrace {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrace.IAlong<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
+    if (
+      props.effector.type === "held" ||
+      props.shares !== undefined ||
+      props.elbow !== undefined
+    )
+      return pendingAuthoringMember(
+        "AutoMovieMotionHumanTrace.along (held, shares, elbow)",
+        "human-primitives",
+        [context, props],
+      );
     const hand: IAutoMovieMotionHumanEffectorHand = handOf(props.effector);
     const side: AutoMovieHumanSide = hand.side;
     const surface: IAutoMovieMotionHumanHand.Surface = hand.surface ?? "palm";

@@ -5,6 +5,7 @@ import type { IAutoMovieMotionFrameTargetLink } from "./IAutoMovieMotionFrameTar
 import type { IAutoMovieMotionFrameTargetMirror } from "./IAutoMovieMotionFrameTargetMirror";
 import type { IAutoMovieMotionFrameTargetOffset } from "./IAutoMovieMotionFrameTargetOffset";
 import type { IAutoMovieMotionFrameTargetPlace } from "./IAutoMovieMotionFrameTargetPlace";
+import type { IAutoMovieMotionFrameTargetRing } from "./IAutoMovieMotionFrameTargetRing";
 import type { IAutoMovieMotionFrameTargetRoot } from "./IAutoMovieMotionFrameTargetRoot";
 import type { IAutoMovieMotionFrameTargetSegment } from "./IAutoMovieMotionFrameTargetSegment";
 import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTargetSite";
@@ -40,6 +41,7 @@ export type IAutoMovieMotionFrameTarget =
   | IAutoMovieMotionFrameTargetBetween
   | IAutoMovieMotionFrameTargetAimed
   | IAutoMovieMotionFrameTargetPlace
+  | IAutoMovieMotionFrameTargetRing
   | IAutoMovieMotionFrameTargetSurface
   | IAutoMovieMotionFrameTargetHeld
   | IAutoMovieMotionFrameTargetWorn;

@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEffectorHead,
+  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPhases,
@@ -23,6 +24,7 @@ import type {
   IAutoMovieMotionHumanStrikingRecord,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWeapon,
+  IAutoMovieMotionHumanWeaponIncoming,
   IAutoMovieMotionWeaponContact,
   IAutoMovieMotionWeaponPath,
   IAutoMovieQuaternion,
@@ -37,12 +39,12 @@ import { HumanWeaponTable } from "../compose/internal/HumanWeaponTable";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanDuck } from "./AutoMovieMotionHumanDuck";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Weapons in contact between performers: a strike driven onto a target, a
@@ -389,6 +391,12 @@ export namespace AutoMovieMotionHumanWeapon {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWeapon.IStrike<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
+    if (props.tracking === "corrected" || props.tracking === "launch")
+      return pendingAuthoringMember(
+        `AutoMovieMotionHumanWeapon.strike (${props.tracking})`,
+        "human-primitives",
+        [context, props],
+      );
     const from: number = props.phases.at(props.from);
     const at: number = props.phases.at(props.at);
     const to: number = props.phases.at(props.to);
@@ -730,61 +738,79 @@ export namespace AutoMovieMotionHumanWeapon {
   }
 
   /**
-   * Blocks a strike: the glove, forearm or elbow reached onto the strike's
-   * line, or the shin lifted into a kick.
+   * Block a placed strike: the glove, forearm, elbow or shin brought onto its
+   * line.
    *
-   * Use it for the defender's side of a strike once `defend` decided the
-   * defence is in time or late; use `evade` to take the head off the line
-   * instead. The kinds are the defences of the IBA coaching manual
-   * (pp. 57 to 67): `cover`, `parry`, `elbowBlock` and `highBlock` reach the
-   * arm with `AutoMovieMotionHumanReach.arm`, and `check` reaches the leg with
-   * `AutoMovieMotionHumanReach.leg`. The block is that reach as given; place
-   * its goal on the line from the attacker's limb to the defended region.
-   *
-   * Skill and seed change the block as they change the reach it composes.
+   * Engine: `AutoMovieEngineMotionKeyCurve.prepareVector`,
+   * `AutoMovieEngineCompositionContact`.
+   * Modeled on fcl `include/fcl/narrowphase/continuous_collision.h` at
+   * ae86ecde788086110f8a4cea54ae1949df8a21d3.
    *
    * @param context The defender's context.
-   * @param props The kind and its reach.
-   * @returns The reach's part.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanReach.arm`
-   *   or `AutoMovieMotionHumanReach.leg` refuses the reach.
+   * @param props The inputs.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
    */
   export function block<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWeapon.IBlock<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    return props.kind === "check"
-      ? AutoMovieMotionHumanReach.leg(context, props.leg)
-      : AutoMovieMotionHumanReach.arm(context, props.arm);
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanWeapon.block",
+      "human-primitives",
+      [context, props],
+    );
   }
 
   /**
-   * Evades a strike: the head ducked under its line, or leaned off it.
+   * Evade a placed strike: the head slipped, rolled or swayed off its line.
    *
-   * Use it when the defender avoids the strike instead of meeting it; use
-   * `block` to meet the limb. The kinds are the defences of the IBA coaching
-   * manual (pp. 57 to 67): `roll` ducks under the line with
-   * `AutoMovieMotionHumanDuck.under`, its edge on the strike's line; `slip`
-   * leans aside, outside the punching arm, and `sway` leans back over the
-   * rear foot, both with `AutoMovieMotionHumanTrunk.lean`. The evasion is that
-   * duck or lean as given.
-   *
-   * Skill and seed change the evasion as they change the duck or lean it
-   * composes.
+   * Engine: `AutoMovieEngineMotionKeyCurve.prepareVector`,
+   * `AutoMovieEngineCompositionContact`.
+   * Modeled on Drake
+   * `multibody/inverse_kinematics/point_to_line_distance_constraint.h` at
+   * a09e1934c7efe9350ce61edb978375f6c9386862.
    *
    * @param context The defender's context.
-   * @param props The kind and its duck or lean.
-   * @returns The duck's or the lean's part.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanDuck.under`
-   *   or `AutoMovieMotionHumanTrunk.lean` refuses.
+   * @param props The inputs.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
    */
   export function evade<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWeapon.IEvade<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    return props.kind === "roll"
-      ? AutoMovieMotionHumanDuck.under(context, props.under)
-      : AutoMovieMotionHumanTrunk.lean(context, props.lean);
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanWeapon.evade",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read a placed strike as the defender sees it: its limb, line, region and
+   * timing.
+   *
+   * Engine: `AutoMovieEngineMotionFrame.sample`.
+   * Modeled on fcl `include/fcl/narrowphase/continuous_collision_request.h` at
+   * ae86ecde788086110f8a4cea54ae1949df8a21d3.
+   *
+   * @param context The defender's context.
+   * @param props The inputs.
+   * @returns The answer, or why there is none.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function incoming(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanWeapon.IRead,
+  ):
+    | IAutoMovieMotionHumanWeaponIncoming
+    | IAutoMovieMotionHumanMeasureFailure {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanWeapon.incoming",
+      "human-primitives",
+      [context, props],
+    );
   }
 }
 

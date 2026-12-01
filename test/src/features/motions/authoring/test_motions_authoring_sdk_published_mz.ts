@@ -6,8 +6,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRepeatJoint,
   IAutoMovieMotionHumanStep,
-  IAutoMovieMotionHumanWeaponBlockLeg,
-  IAutoMovieMotionHumanWeaponEvadeUnder,
+  IAutoMovieMotionHumanWeapon,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanIntercept,
@@ -117,8 +116,8 @@ export function test_motions_authoring_sdk_published_mz(): void {
       throw new Error(`no posture is read at ${seconds} s`);
     },
   };
-  const check: IAutoMovieMotionHumanWeaponBlockLeg["kind"] = "check";
-  const roll: IAutoMovieMotionHumanWeaponEvadeUnder["kind"] = "roll";
+  const check: IAutoMovieMotionHumanWeapon.IBlock["kind"] = "check";
+  const roll: IAutoMovieMotionHumanWeapon.IEvade["kind"] = "roll";
   const measured: IAutoMovieMotionHumanStep.IOverMeasure = {
     lead: 0.82,
     trail: 0.77,

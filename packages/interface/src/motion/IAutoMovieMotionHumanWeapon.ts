@@ -7,10 +7,6 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
 import type { IAutoMovieMotionHumanReach } from "./IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanStrikingRecord } from "./IAutoMovieMotionHumanStrikingRecord";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
-import type { IAutoMovieMotionHumanWeaponBlockArm } from "./IAutoMovieMotionHumanWeaponBlockArm";
-import type { IAutoMovieMotionHumanWeaponBlockLeg } from "./IAutoMovieMotionHumanWeaponBlockLeg";
-import type { IAutoMovieMotionHumanWeaponEvadeLean } from "./IAutoMovieMotionHumanWeaponEvadeLean";
-import type { IAutoMovieMotionHumanWeaponEvadeUnder } from "./IAutoMovieMotionHumanWeaponEvadeUnder";
 import type { IAutoMovieMotionHumanWeaponFeintOutcome } from "./IAutoMovieMotionHumanWeaponFeintOutcome";
 import type { IAutoMovieMotionHumanWeaponGraze } from "./IAutoMovieMotionHumanWeaponGraze";
 import type { IAutoMovieMotionHumanWeaponLand } from "./IAutoMovieMotionHumanWeaponLand";
@@ -146,25 +142,76 @@ export namespace IAutoMovieMotionHumanWeapon {
     | IAutoMovieMotionHumanWeaponMiss
     | IAutoMovieMotionHumanWeaponFeintOutcome;
 
-  /**
-   * A block (`AutoMovieMotionHumanWeapon.block`): an arm's reach for `cover`,
-   * `parry`, `elbowBlock` and `highBlock`, a leg's reach for `check`.
-   *
-   * @template Instant The instants the phases name.
-   */
-  export type IBlock<Instant extends string = IAutoMovieMotionHumanPhases.Instant> =
-    | IAutoMovieMotionHumanWeaponBlockArm<Instant>
-    | IAutoMovieMotionHumanWeaponBlockLeg<Instant>;
+  /** A partner's strike to read (`AutoMovieMotionHumanWeapon.incoming`). */
+  export interface IRead {
+    /** The anchor of the partner's strike, placed earlier. */
+    against: string;
+
+    /** The second it is read at, since this action's start. */
+    seconds: number;
+  }
 
   /**
-   * An evasion (`AutoMovieMotionHumanWeapon.evade`): a duck under the line for
-   * `roll`, a lean off it for `slip` and `sway`.
+   * A defence made against one placed strike, what `block` and `evade` share.
    *
    * @template Instant The instants the phases name.
    */
-  export type IEvade<Instant extends string = IAutoMovieMotionHumanPhases.Instant> =
-    | IAutoMovieMotionHumanWeaponEvadeUnder<Instant>
-    | IAutoMovieMotionHumanWeaponEvadeLean<Instant>;
+  export interface IAnswer<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The anchor of the partner's strike, placed earlier. */
+    against: string;
+
+    /** The defender sees the strike and starts to move. */
+    from: Instant;
+
+    /** The defence is in place; `defend` decides whether that is in time. */
+    at: Instant;
+
+    /** It leaves; just after the strike's contact when absent. */
+    until?: Instant;
+
+    /** It is back at the guard; one hand recovery after when absent. */
+    to?: Instant;
+  }
+
+  /**
+   * A block: an arm or a shin brought onto the strike's line
+   * (`AutoMovieMotionHumanWeapon.block`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IBlock<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IAnswer<Instant> {
+    /** The block, as `IAutoMovieMotionHumanDefend.Kind` describes it. */
+    kind: "cover" | "parry" | "elbowBlock" | "highBlock" | "check";
+
+    /**
+     * Metres the struck guard is driven in before it holds, 0 or more; the
+     * defender's skill sets it when absent.
+     */
+    yield?: number;
+  }
+
+  /**
+   * An evasion: the head taken off the strike's line
+   * (`AutoMovieMotionHumanWeapon.evade`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IEvade<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IAnswer<Instant> {
+    /** The evasion, as `IAutoMovieMotionHumanDefend.Kind` describes it. */
+    kind: "slip" | "roll" | "sway";
+
+    /** Metres the head keeps off the line; the key `duck.margin` when absent. */
+    margin?: number;
+  }
 
   /**
    * A strike: a limb's effector driven onto a target at speed and back, with
@@ -341,6 +388,15 @@ export namespace IAutoMovieMotionHumanWeapon {
      * record reports it.
      */
     aim?: IAim;
+
+    /**
+     * How the strike follows a target that moves after `from`: `live` reads it
+     * until contact, `corrected` turns the path after the striker's reaction
+     * delay, `launch` keeps the line it left on. `live` when absent.
+     *
+     * @todo Not implemented: `corrected` and `launch` throw.
+     */
+    tracking?: "live" | "corrected" | "launch";
   }
 
   /**

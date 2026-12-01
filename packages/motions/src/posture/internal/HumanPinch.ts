@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanHandPinchBox,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShapeBox,
   IAutoMoviePose,
@@ -321,7 +322,7 @@ export namespace HumanPinch {
         contact: solved.contact,
         axis: solved.axis,
       };
-    const box: IAutoMovieMotionHumanHand.IPinchBox = props.item;
+    const box: IAutoMovieMotionHumanHandPinchBox = props.item;
 
     // On the neutral wrist, so the result is wrist-relative.
     const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =

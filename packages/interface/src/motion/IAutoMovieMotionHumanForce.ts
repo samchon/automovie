@@ -351,4 +351,69 @@ export namespace IAutoMovieMotionHumanForce {
     gravity?: number;
   }
 
+  /** The pushes summed into one impulse (`impulse`). */
+  export interface IImpulseProps {
+    /** The pushed performer; the acting performer when absent. */
+    subject?: string;
+
+    /**
+     * The pushes; the ones the performance gives that performer
+     * (`IAutoMovieMotionHumanActionContext.forces`) when absent.
+     */
+    pushes?: readonly IInput[];
+
+    /** The window opens, seconds since the action's start. */
+    from: number;
+
+    /** The window closes, after `from`. */
+    to: number;
+  }
+
+  /** The impulse whose direction is read (`direction`). */
+  export interface IDirectionProps {
+    /** The impulse, world newton seconds. */
+    impulse: IAutoMovieVector3;
+
+    /** The second the heading is read, since the action's start; 0 when absent. */
+    seconds?: number;
+  }
+
+  /**
+   * A stance held against the force exchanged with a partner (`paired`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IPaired<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The partner's subject. */
+    partner: string;
+
+    /** Where the two press or pull: the point between the grips. */
+    at: IAutoMovieMotionFrameTarget;
+
+    /** The horizontal direction of the force on this performer, unit, world. */
+    direction: IAutoMovieVector3;
+
+    /** Newtons on this performer, 0 or more; its partner takes the reverse. */
+    force: number;
+
+    /**
+     * How the feet stand: one ahead along the force, side by side, or left
+     * where they entered; `staggered` when absent.
+     */
+    stance?: "staggered" | "square" | "entry";
+
+    /** The stance starts to form. */
+    from: Instant;
+
+    /** The stance is set and the whole force acts. */
+    set: Instant;
+
+    /** The force ends. */
+    to: Instant;
+  }
 }

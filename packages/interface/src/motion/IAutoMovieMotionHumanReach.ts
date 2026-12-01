@@ -526,6 +526,9 @@ export namespace IAutoMovieMotionHumanReach {
     /** What the hand does there. */
     contact: "touch" | "cover" | "wipe" | "drink" | "phone";
 
+    /** The hand leaves the region; held to the end when absent. */
+    until?: Instant;
+
     /** A prop the hand holds and brings to the region; none when absent. */
     prop?: string;
   }
@@ -540,8 +543,11 @@ export namespace IAutoMovieMotionHumanReach {
     /** The act's instants. */
     at: IThreadAt<Instant>;
 
-    /** The threading limb. */
-    limb: "leftArm" | "rightArm" | "leftLeg" | "rightLeg";
+    /** What threads through: a limb, or the head through a collar. */
+    limb: "leftArm" | "rightArm" | "leftLeg" | "rightLeg" | "head";
+
+    /** Putting the garment on or taking it off; `on` when absent. */
+    direction?: "on" | "off";
 
     /** The garment's subject. */
     garment: string;
@@ -589,6 +595,9 @@ export namespace IAutoMovieMotionHumanReach {
     /** The prop's site that sits on the head. */
     wear: string;
 
+    /** Putting the prop on or taking it off; `on` when absent. */
+    direction?: "on" | "off";
+
     /** The performer whose head takes the prop; the actor when absent. */
     partner?: string;
   }
@@ -622,6 +631,21 @@ export namespace IAutoMovieMotionHumanReach {
 
     /** The wrapping arms. */
     sides: readonly AutoMovieHumanSide[];
+
+    /**
+     * Which way the arms go round: from the partner's front onto its back, or
+     * from behind onto its chest. Read from the entry when absent.
+     */
+    from?: "front" | "behind";
+
+    /** The height of the arms on the trunk; `chest` when absent. */
+    height?: "shoulders" | "chest" | "waist";
+
+    /**
+     * Where each hand ends: on the partner's trunk, or closed on the other
+     * hand; `rest` when absent.
+     */
+    hands?: "rest" | "clasp";
 
     /** The partner's subject. */
     partner: string;

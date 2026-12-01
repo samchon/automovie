@@ -35,6 +35,10 @@ import type {
 import type {
   IAutoMovieMotionHumanCustodyWear,
 } from "./IAutoMovieMotionHumanCustodyWear";
+import type { IAutoMovieMotionHumanCustodyAimSpeed } from "./IAutoMovieMotionHumanCustodyAimSpeed";
+import type { IAutoMovieMotionHumanCustodyDeflect } from "./IAutoMovieMotionHumanCustodyDeflect";
+import type { IAutoMovieMotionHumanCustodyPushForce } from "./IAutoMovieMotionHumanCustodyPushForce";
+import type { IAutoMovieMotionHumanCustodyPushWeight } from "./IAutoMovieMotionHumanCustodyPushWeight";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
@@ -151,6 +155,11 @@ export namespace IAutoMovieMotionHumanCustody {
      * its normal free. Other targets use the preferred attitude.
      */
     freedom?: IAutoMovieMotionContactFreedom | "preferred";
+    /**
+     * Degrees the prop's site may stand from the destination's attitude as it
+     * bears, 0 or more; the film's site attitude bound when absent.
+     */
+    attitude?: number;
     /**
      * The direction the prop arrives along, a unit vector in the destination's
      * frame; -Y (into the destination) when absent.
@@ -503,17 +512,15 @@ export namespace IAutoMovieMotionHumanCustody {
     at: Instant;
 
     /** Where the prop goes: an aim as `launch`'s, or a rebound. */
-    aim: IAim<Instant> | IStrikeRebound;
+    aim: IStrikeAim;
   }
 
-  /** A struck prop that rebounds off the effector (`strike`). */
-  export interface IStrikeRebound {
-    /** The variant's tag. */
-    type: "rebound";
-
-    /** The share of the normal speed kept; the prop's own when absent. */
-    restitution?: number;
-  }
+  /** Where a struck prop goes: a stated flight, or off the effector. */
+  export type IStrikeAim =
+    | IAutoMovieMotionHumanCustodyAimAt
+    | IAutoMovieMotionHumanCustodyAimAngle
+    | IAutoMovieMotionHumanCustodyAimVelocity
+    | IAutoMovieMotionHumanCustodyDeflect;
 
   /** `bend`'s inputs. */
   export interface IBendPole<
@@ -585,5 +592,231 @@ export namespace IAutoMovieMotionHumanCustody {
 
     /** The site measured from. */
     site: string;
+  }
+
+  /**
+   * One prop held by several hands while it moves on its own path (`share`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IShare<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The prop's subject. */
+    prop: string;
+
+    /**
+     * Every hand on the prop, of every performer; each performer's act gives
+     * the same list. At least one is open at every second of the path.
+     */
+    holders: readonly IHolder<Instant>[];
+
+    /** The prop's poses in `frame`, in clock order, at least one. */
+    path: readonly IKey<Instant>[];
+
+    /**
+     * The frame the poses are in: the world, one holder's root, or a point
+     * between two holders' roots for a carry.
+     */
+    frame: IAutoMovieMotionFrameTarget;
+
+    /** How the prop is turned between keys; `hand` when absent. */
+    orientation?: Orientation;
+
+    /** How the body helps beyond the arm, as `IMove.recourse`. */
+    recourse?: readonly IAutoMovieMotionHumanReach.Recourse[];
+  }
+
+  /**
+   * One hand of a shared hold and the window it holds over.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IHolder<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The performer; the acting performer when absent. */
+    subject?: string;
+
+    /** The hand. */
+    side: AutoMovieHumanSide;
+
+    /** The prop's site it grips. */
+    site: string;
+
+    /** What the hand may move on the site; the site's own when absent. */
+    freedom?: IAutoMovieMotionContactFreedom;
+
+    /** The grip closes; it holds as the act enters when absent. */
+    from?: Instant;
+
+    /** The grip opens; it holds past the act when absent. */
+    to?: Instant;
+  }
+
+  /** A carrier, the hands on it and what resists it (`measurePush`). */
+  export interface IMeasurePush {
+    /** The carrier's subject: a pram, trolley, sled, bed or wheelbarrow. */
+    carrier: string;
+
+    /** The hands on its handles, one or two. */
+    handles: readonly IHandle[];
+
+    /** `push` from behind the carrier, `pull` from ahead of it. */
+    direction: "push" | "pull";
+
+    /** What resists the travel. */
+    resistance: IPushResistance;
+  }
+
+  /**
+   * A carrier pushed or pulled by its handles (`push`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IPush<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IMeasurePush {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /**
+     * The carrier's poses in `frame`. When absent it keeps its entry offset
+     * from the performer's root, its wheels steering along the travel.
+     */
+    path?: readonly IKey<Instant>[];
+
+    /** The path's frame; the world when absent. */
+    frame?: IAutoMovieMotionFrameTarget;
+
+    /** The hands are on the handles and the carrier starts. */
+    from: Instant;
+
+    /** The carrier stops. */
+    to: Instant;
+
+    /** The hands let go, at or after `to`; they hold past the act when absent. */
+    release?: Instant;
+  }
+
+  /** A hand on a carrier's handle. */
+  export interface IHandle {
+    /** The hand. */
+    side: AutoMovieHumanSide;
+
+    /** The carrier's handle site. */
+    site: string;
+  }
+
+  /** What resists a pushed carrier. */
+  export type IPushResistance =
+    | IAutoMovieMotionHumanCustodyPushForce
+    | IAutoMovieMotionHumanCustodyPushWeight;
+
+  /**
+   * A held prop thrown: the wind-up, the release and the follow-through
+   * (`toss`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IToss<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The prop, held as the act enters. */
+    prop: string;
+
+    /** The throwing hands, one or two. */
+    sides: readonly AutoMovieHumanSide[];
+
+    /** Where the prop goes. */
+    aim: ITossAim;
+
+    /** The arm's path into the release; `overhand` when absent. */
+    style?: "overhand" | "sidearm" | "underhand" | "chest" | "overhead" | "hook";
+
+    /** The release point; the style's place on the body when absent. */
+    point?: IAutoMovieMotionFrameTarget;
+
+    /** The wind-up starts. */
+    from: Instant;
+
+    /** The wind-up is fullest; the style's share of the swing when absent. */
+    back?: Instant;
+
+    /** The prop leaves the hand. */
+    at: Instant;
+
+    /** The arm has followed through and is back. */
+    to: Instant;
+  }
+
+  /** Where a tossed prop goes. */
+  export type ITossAim =
+    | IAutoMovieMotionHumanCustodyAimAt
+    | IAutoMovieMotionHumanCustodyAimAngle
+    | IAutoMovieMotionHumanCustodyAimSpeed
+    | IAutoMovieMotionHumanCustodyAimVelocity;
+
+  /** A juggling pattern (`measureJuggle`). */
+  export interface IJugglePattern {
+    /**
+     * The pattern in vanilla siteswap, such as `3` (a three-prop cascade),
+     * `51` (a shower) or `441`.
+     */
+    pattern: string;
+
+    /** The highest throw's rise above the hands, metres, positive. */
+    height: number;
+
+    /** The share of a hand's cycle it holds a prop, in (0, 1); 0.75 when absent. */
+    dwell?: number;
+
+    /** How many throws, a whole number of at least 1. */
+    throws: number;
+
+    /** The throws, counted from 1, whose prop is not caught; none when absent. */
+    drops?: readonly number[];
+  }
+
+  /**
+   * Props juggled by both hands (`juggle`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IJuggle<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IJugglePattern {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /**
+     * The props, as many as the pattern keeps, each held as the act enters:
+     * the lead hand's first, then the other's, alternately.
+     */
+    props: readonly string[];
+
+    /** The hand that throws first; `right` when absent. */
+    lead?: AutoMovieHumanSide;
+
+    /** The first throw starts. */
+    from: Instant;
+  }
+
+  /** A carried load and the walk it slows (`pace`). */
+  export interface IPace {
+    /** The carried load, kilograms, 0 or more. */
+    load: number;
+
+    /** The performer's unloaded walking speed, metres per second, positive. */
+    speed: number;
+
+    /** The ground's grade, percent, 0 to 25; 0 when absent. */
+    grade?: number;
   }
 }

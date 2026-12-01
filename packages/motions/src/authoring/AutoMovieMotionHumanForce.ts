@@ -8,6 +8,9 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanForceDirected,
+  IAutoMovieMotionHumanForceImpulsed,
+  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -18,6 +21,7 @@ import { HumanForceExchange } from "../compose/internal/HumanForceExchange";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "./AutoMovieMotionHumanBalance";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * A force exchanged through grips: the pull one performer exerts on another,
@@ -496,6 +500,79 @@ export namespace AutoMovieMotionHumanForce {
         { name: "land", share: land / duration },
       ],
     });
+  }
+
+  /**
+   * Read the impulse a body's pushes give it over a window, newton seconds.
+   *
+   * Modeled on Bullet `src/BulletDynamics/Dynamics/btRigidBody.h`
+   * (`applyImpulse`) at d3afe76132fc76b0f9b2359cbaef47a3766e7fbb.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The answer, or why there is none.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function impulse(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanForce.IImpulseProps,
+  ):
+    | IAutoMovieMotionHumanForceImpulsed
+    | IAutoMovieMotionHumanMeasureFailure {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanForce.impulse",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read which way an impulse tips a body, by the body's own heading.
+   *
+   * Modeled on Godot `core/math/basis.h` (`xform_inv`) at
+   * 7c97c297793ce4711679491d34693a5719a79ebe.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The answer, or why there is none.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function direction(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanForce.IDirectionProps,
+  ):
+    | IAutoMovieMotionHumanForceDirected
+    | IAutoMovieMotionHumanMeasureFailure {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanForce.direction",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Hold a stance against the force exchanged with a partner: the feet spread
+   * and the trunk leans until both bodies balance.
+   *
+   * Engine: `AutoMovieEngineMotionSupport.margin` and
+   * `AutoMovieEngineMotionChain.aim`, at keys.
+   * Modeled on Drake `multibody/inverse_kinematics/com_in_polyhedron_constraint.h`
+   * at a09e1934c7efe9350ce61edb978375f6c9386862.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function paired<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanForce.IPaired<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanForce.paired",
+      "human-primitives",
+      [context, props],
+    );
   }
 
   /**

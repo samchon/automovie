@@ -343,6 +343,59 @@ export namespace AutoMovieMotionHumanMeeting {
   }
 
   /**
+   * Join two performers while they move: hand in hand, arm in arm or in a dance
+   * hold, one leading and one following.
+   *
+   * The follower steps by `AutoMovieMotionHumanStep.follow`.
+   * Engine: `AutoMovieEngineMotionFrame.attach`,
+   * `AutoMovieEngineMotionOscillator.advance`.
+   * Modeled on Bullet `btGeneric6DofSpring2Constraint.h`,
+   * `src/BulletDynamics/ConstraintSolver/` at
+   * d3afe76132fc76b0f9b2359cbaef47a3766e7fbb.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function link<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanMeeting.ILink<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanMeeting.link",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Hold and stop the contacts of three or more performers: a scrum, a pile, a
+   * brawl or a lift.
+   *
+   * Engine: `AutoMovieEngineCompositionContact`,
+   * `AutoMovieEngineMotionFrame.attach`.
+   * Modeled on Drake `multibody/inverse_kinematics/inverse_kinematics.h`
+   * (`AddPositionConstraint`, `AddMinimumDistanceLowerBoundConstraint`) at
+   * a09e1934c7efe9350ce61edb978375f6c9386862.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function group<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanMeeting.IGroup<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanMeeting.group",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
    * When to wait until for another performer's or an entity's event: a receiver
    * opening its hand as the giver lets go, a rider rising as the horse's
    * diagonal lands.

@@ -3,6 +3,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanReach } from "./IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 
 /**
@@ -101,5 +102,38 @@ export namespace IAutoMovieMotionHumanIntercept {
     intercept: IIntercept;
     /** The instant the give ends; the action's end when absent. */
     until?: Instant;
+  }
+
+  /**
+   * A moving prop taken out of its flight (`AutoMovieMotionHumanIntercept.take`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ITake<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The moving prop. */
+    prop: string;
+
+    /** The hands that close on it, one or two; the meeting's when absent. */
+    sides?: readonly AutoMovieHumanSide[];
+
+    /** The meeting `solve` returned. */
+    meeting: IIntercept;
+
+    /** The hands start toward the meeting. */
+    from: Instant;
+
+    /** The catch; the phases place it on the meeting's second. */
+    at: Instant;
+
+    /** The give ends; the action's end when absent. */
+    until?: Instant;
+
+    /** Stages after the catch, the prop held; none when absent. */
+    stages?: readonly IAutoMovieMotionHumanReach.IStage<Instant>[];
   }
 }

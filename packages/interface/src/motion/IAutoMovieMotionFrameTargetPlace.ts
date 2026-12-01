@@ -19,8 +19,10 @@ export interface IAutoMovieMotionFrameTargetPlace {
    *   its handle site as the effector.
    * - `hang`: the grip socket of an arm hanging straight from its shoulder
    *   (a loaded arm), abducted just enough that the closed hand (half the
-   *   hand's breadth deep) clears the thigh's outer surface, or, for a leg, the sole socket of a foot hanging below
-   *   its hip with the knee flexed by the defaults key `hang.knee` (a lost
+   *   hand's breadth deep) clears the thigh's outer surface, by at most the
+   *   defaults key `clearance.armSwing`. Give it as an arm's goal to keep a
+   *   hanging arm clear of the thighs. For a leg, the sole socket of a foot
+   *   hanging below its hip with the knee flexed by `hang.knee` (a lost
    *   stirrup).
    * - `clasp`: hands folded flat before the body, the right over the left,
    *   forearms level ahead of upper arms hanging at the sides, halfway down
@@ -52,9 +54,15 @@ export interface IAutoMovieMotionFrameTargetPlace {
    *   touch of one's own forearm lands.
    * - `lap`: the top of the seated `entity`'s thighs between their middles,
    *   +Z from the hips toward the knees, +Y up.
+   * - `shoulder`: that side's shoulder joint, +Y the trunk's up and +Z the
+   *   trunk's forward: hand keys placed relative to the shoulder.
+   * - `hipSeat`: the top of that side's hip crest, +Y up and +Z the trunk's
+   *   forward, where a child or a basket sits.
+   * - `boxCarry`: midway between both hands' `carry` sockets, +Y up and +Z the
+   *   trunk's forward, where a two-hand load is centred. It takes no side.
    *
-   * @todo `presented` and `lap` are not implemented: reading either throws
-   *   until its body lands.
+   * @todo `presented`, `lap`, `shoulder`, `hipSeat` and `boxCarry` are not
+   *   implemented: reading one throws until its body lands.
    */
   name:
     | IAutoMovieMotionHumanTarget.Name
@@ -65,7 +73,10 @@ export interface IAutoMovieMotionFrameTargetPlace {
     | "chinOnFists"
     | "aboveKnee"
     | "presented"
-    | "lap";
+    | "lap"
+    | "shoulder"
+    | "hipSeat"
+    | "boxCarry";
 
   /**
    * The side a place by one limb is taken on; the place's own, or the

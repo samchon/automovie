@@ -1,3 +1,4 @@
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieAffordance } from "../model/IAutoMovieAffordance";
@@ -7,6 +8,7 @@ import type { IAutoMovieSoftCollider } from "../soft/IAutoMovieSoftCollider";
 import type { IAutoMovieSoftSolver } from "../soft/IAutoMovieSoftSolver";
 import type { IAutoMovieMotionHumanObjectLegacyPlacement } from "./IAutoMovieMotionHumanObjectLegacyPlacement";
 import type { IAutoMovieMotionHumanObjectPlacementSelection } from "./IAutoMovieMotionHumanObjectPlacementSelection";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 
 /**
@@ -154,5 +156,53 @@ export namespace IAutoMovieMotionHumanObject {
 
     /** Object yaw in degrees about world +Y. */
     yaw: number;
+  }
+
+  /** What a prop is asked to be (`AutoMovieMotionHumanObject.check`). */
+  export interface ICheck {
+    /** The prop's subject. */
+    prop: string;
+
+    /**
+     * What it must be: `ball`, a portable prop of one sphere; `portable`, one a
+     * hand may carry; `fixture`, one no hand carries. Any when absent.
+     */
+    kind?: "ball" | "portable" | "fixture";
+
+    /** The sites it must declare; none when absent. */
+    sites?: readonly string[];
+
+    /** The joint travels it must show at the second; none when absent. */
+    joints?: readonly IJointState[];
+
+    /** The hand that must hold it, or `none`; unchecked when absent. */
+    held?: AutoMovieHumanSide | "none";
+
+    /** The second, since the action's start; 0 when absent. */
+    seconds?: number;
+  }
+
+  /** A joint travel a prop must show. */
+  export interface IJointState {
+    /** The articulation's id. */
+    articulation: string;
+
+    /** Its travel, metres or degrees, within the film's tolerance. */
+    travel: number;
+  }
+
+  /** A point read against a prop's surface (`AutoMovieMotionHumanObject.over`). */
+  export interface IOver {
+    /** The prop's subject. */
+    prop: string;
+
+    /** The surface's site. */
+    site: string;
+
+    /** The frame whose origin is read. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /** The second, since the action's start. */
+    seconds: number;
   }
 }

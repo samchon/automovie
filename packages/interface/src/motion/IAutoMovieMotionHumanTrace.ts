@@ -5,6 +5,7 @@ import type {
 } from "./IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanReach } from "./IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanTracePolyline } from "./IAutoMovieMotionHumanTracePolyline";
 import type { IAutoMovieMotionHumanTraceCircle } from "./IAutoMovieMotionHumanTraceCircle";
 
@@ -55,6 +56,22 @@ export namespace IAutoMovieMotionHumanTrace {
 
     /** The instant it reaches the path's end. */
     to: Instant;
+
+    /**
+     * The share of the window, 0 to 1 and increasing, at which each of a
+     * polyline's points is passed (a beat figure on its beats). Timed by the
+     * hand's rate limits when absent.
+     *
+     * @todo Not implemented: a trace given `shares` throws.
+     */
+    shares?: readonly number[];
+
+    /**
+     * The elbow's bend along the path; the bend it has at `from` when absent.
+     *
+     * @todo Not implemented: a trace given `elbow` throws.
+     */
+    elbow?: IAutoMovieMotionHumanReach.IElbow;
   }
 
   /** Where a path starts, as a frame target an approach goal can take. */

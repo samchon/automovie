@@ -11,10 +11,14 @@ import type {
   IAutoMovieMotionHumanAuthoringHold,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanCustodyJuggled,
+  IAutoMovieMotionHumanCustodyPaced,
+  IAutoMovieMotionHumanCustodyPushed,
   IAutoMovieMotionHumanCustodyRegripPass,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -243,6 +247,178 @@ export namespace AutoMovieMotionHumanCustody {
   ): number {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.depth",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Hold one rigid prop with several hands, of one or several performers, on
+   * the prop's own path.
+   *
+   * Engine: `AutoMovieEngineMotionFrame.attach`,
+   * `AutoMovieEngineMotionKeyCurve.prepareVector` and `prepareRotation`.
+   * Modeled on MoveIt `moveit_core/robot_state/src/attached_body.cpp` at
+   * 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function share<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanCustody.IShare<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanCustody.share",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Push or pull a carrier by its handles, the trunk leaning into what resists.
+   *
+   * Engine: `AutoMovieEngineMotionFrame.attach`,
+   * `AutoMovieEngineMotionVehicle.tow`.
+   * Modeled on Jolt `Jolt/Physics/Vehicle/WheeledVehicleController.cpp` at
+   * 7f019b736a52c6ab2585583d588308cd50615292.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function push<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanCustody.IPush<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanCustody.push",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read the force, the lean and the speed of moving a carrier.
+   *
+   * Engine: `AutoMovieEngineMotionSupport.masses`.
+   * Modeled on Jolt `Jolt/Physics/Vehicle/WheeledVehicleController.cpp` at
+   * 7f019b736a52c6ab2585583d588308cd50615292.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The answer, or why there is none.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function measurePush(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanCustody.IMeasurePush,
+  ):
+    | IAutoMovieMotionHumanCustodyPushed
+    | IAutoMovieMotionHumanMeasureFailure {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanCustody.measurePush",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Throw a held prop: the wind-up, the release into flight and the
+   * follow-through.
+   *
+   * Engine: `AutoMovieEngineMotionBallistic.release` and `leastSpeed`.
+   * Modeled on Bullet `btRigidBody::applyImpulse`,
+   * `src/BulletDynamics/Dynamics/btRigidBody.h` at
+   * d3afe76132fc76b0f9b2359cbaef47a3766e7fbb.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function toss<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanCustody.IToss<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanCustody.toss",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Juggle props through a siteswap pattern with both hands.
+   *
+   * Engine: `AutoMovieEngineMotionBallistic.prepare`,
+   * `AutoMovieEngineMotionKeyCurve.prepareVector`.
+   * Modeled on siteswap.js `src/schedulise.js` (MIT) at
+   * 02aacd4564eaf3ab7b2ecbb70f490761cee7061a.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function juggle<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanCustody.IJuggle<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanCustody.juggle",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read a juggling pattern's props, beat, throws and catches.
+   *
+   * Modeled on siteswap.js `src/validate.js` and `src/schedulise.js` (MIT) at
+   * 02aacd4564eaf3ab7b2ecbb70f490761cee7061a.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The answer, or why there is none.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function measureJuggle(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanCustody.IJugglePattern,
+  ):
+    | IAutoMovieMotionHumanCustodyJuggled
+    | IAutoMovieMotionHumanMeasureFailure {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanCustody.measureJuggle",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read the walking speed a carried load leaves at the unloaded walk's
+   * metabolic rate.
+   *
+   * No open source answers it: the closed form is Pandolf, Givoni and Goldman
+   * 1977, J Appl Physiol 43:577.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The answer, or why there is none.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function pace(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanCustody.IPace,
+  ):
+    | IAutoMovieMotionHumanCustodyPaced
+    | IAutoMovieMotionHumanMeasureFailure {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanCustody.pace",
       "human-primitives",
       [context, props],
     );

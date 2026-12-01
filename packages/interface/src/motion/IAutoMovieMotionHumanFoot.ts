@@ -299,4 +299,43 @@ export namespace IAutoMovieMotionHumanFoot {
     /** Degrees about the forward axis, positive lifting the outer border. */
     roll: number;
   }
+
+  /**
+   * A pedal pressed and let up by one foot (`AutoMovieMotionHumanFoot.pedal`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IPedal<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The foot. */
+    side: AutoMovieHumanSide;
+
+    /** The pedal's face, on the entity whose articulation it drives. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /** The pedal's articulation on that entity. */
+    articulation: string;
+
+    /** The presses in time order, seconds since the act's start, at least one. */
+    presses: readonly IPedalPress[];
+
+    /** Where the foot pivots; the heel on the floor when absent. */
+    pivot?: "heel" | "ankle";
+  }
+
+  /** One press of a pedal. */
+  export interface IPedalPress {
+    /** The second the pedal is fully down. */
+    at: number;
+
+    /** The second it starts up, after `at`. */
+    until: number;
+
+    /** The share of the pedal's travel, 0 to 1; 1 when absent. */
+    share?: number;
+  }
 }

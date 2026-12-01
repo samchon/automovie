@@ -7,8 +7,12 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanObjectChecked,
+  IAutoMovieMotionHumanObjectOver,
   IAutoMovieMotionHumanObjectPlacementSelection,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanProp,
@@ -22,6 +26,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { pendingAuthoringMember } from "../authoring/internal/pendingAuthoringMember";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { HumanObjectCord } from "./internal/HumanObjectCord";
@@ -465,6 +470,53 @@ export namespace AutoMovieMotionHumanObject {
     need: IAutoMovieMotionHumanObstacle.INeed,
   ): IAutoMovieMotionHumanObstacle.IBlock | null {
     return HumanObstacle.blocking(obstacles, from, to, need);
+  }
+
+  /**
+   * Check that a prop is what an act needs: its kind, sites, joints and holder.
+   *
+   * Modeled on MoveIt `moveit_core/robot_state/include/moveit/robot_state/robot_state.hpp`
+   * (`getAttachedBody`) at 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns Success, or what the prop lacks.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function check(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanObject.ICheck,
+  ):
+    | IAutoMovieMotionHumanObjectChecked
+    | IAutoMovieMotionHumanMeasureFailure {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanObject.check",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read where a point lies over a prop's surface, metres.
+   *
+   * Engine: `AutoMovieEngineMotionSupport.margin`.
+   * Modeled on Godot `core/math/geometry_2d.h` (`is_point_in_polygon`) at
+   * 7c97c297793ce4711679491d34693a5719a79ebe.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The answer, or why there is none.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function over(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanObject.IOver,
+  ): IAutoMovieMotionHumanObjectOver | IAutoMovieMotionHumanMeasureFailure {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanObject.over",
+      "human-primitives",
+      [context, props],
+    );
   }
 
   /** The hand that holds a prop, and the bone a worn span rides. */

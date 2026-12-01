@@ -4,6 +4,8 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTargetSite";
+import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanMeetingKindHand } from "./IAutoMovieMotionHumanMeetingKindHand";
 import type { IAutoMovieMotionHumanMeetingKindSite } from "./IAutoMovieMotionHumanMeetingKindSite";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
@@ -282,5 +284,120 @@ export namespace IAutoMovieMotionHumanMeeting {
      * its adapted elbow or knee, world metres.
      */
     limbs: IAutoMovieMotionHumanPosture["limbs"];
+  }
+
+  /**
+   * Two performers joined while they move (`AutoMovieMotionHumanMeeting.link`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ILink<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The partner's subject. */
+    partner: string;
+
+    /** The performer's touches on the partner, at least one. */
+    holds: readonly ILinkHold[];
+
+    /**
+     * `lead` moves by the act's own base and the holds follow; `follow` keeps
+     * its place in the leader's frame, stepping after it.
+     */
+    role: "lead" | "follow";
+
+    /**
+     * How the follower gives to the leader, as a damped spring between the
+     * two; the defaults of a partnered walk when absent. Read in `follow`.
+     */
+    compliance?: ICompliance;
+
+    /** The holds close. */
+    from: Instant;
+
+    /** The holds open; held past the act when absent. */
+    to?: Instant;
+  }
+
+  /** One touch of a link. */
+  export interface ILinkHold {
+    /** The performer's effector: a hand, a forearm, an elbow or the trunk. */
+    effector: IAutoMovieMotionHumanEffector;
+
+    /** The partner's region it stays on. */
+    on: IAutoMovieMotionFrameTargetSite;
+
+    /** `grip` closes the hand on it; `bear` lays the effector there. */
+    kind: "grip" | "bear";
+  }
+
+  /** How a follower gives to its leader. */
+  export interface ICompliance {
+    /** Seconds the follower's steps lag the leader's, 0 or more. */
+    delay: number;
+
+    /** The spring's natural frequency, hertz, positive. */
+    frequency: number;
+
+    /** The spring's damping ratio, positive; 1 is critical. */
+    damping: number;
+  }
+
+  /**
+   * The contacts of three or more performers
+   * (`AutoMovieMotionHumanMeeting.group`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IGroup<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The performers in planning order; each performer's act gives the same. */
+    members: readonly string[];
+
+    /** Every contact between two members, opening and closing at instants. */
+    contacts: readonly IGroupContact<Instant>[];
+
+    /**
+     * Metres kept between members that share no open contact, 0 or more; the
+     * defaults key `clearance.partner` when absent.
+     */
+    margin?: number;
+  }
+
+  /**
+   * One contact between two members of a group.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IGroupContact<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The member that makes the contact. */
+    by: string;
+
+    /** Its effector. */
+    effector: IAutoMovieMotionHumanEffector;
+
+    /** The other member's region it lies on, whose `entity` is that member. */
+    on: IAutoMovieMotionFrameTargetSite;
+
+    /** `grip` closes the hand, `bear` rests a share of weight, `touch` neither. */
+    kind: "grip" | "bear" | "touch";
+
+    /** The share of `by`'s weight a `bear` puts on `on`, 0 to 1; 0 when absent. */
+    load?: number;
+
+    /** The contact opens; open as the act enters when absent. */
+    from?: Instant;
+
+    /** The contact closes; open past the act when absent. */
+    to?: Instant;
   }
 }

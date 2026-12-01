@@ -3,9 +3,6 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieGripKind } from "../model/AutoMovieGripKind";
-import type {
-  IAutoMoviePhysicalShapeBox,
-} from "../physics/IAutoMoviePhysicalShapeBox";
 import type { IAutoMovieCurlChainUntilContact } from "../pose/IAutoMovieCurlChainUntilContact";
 import type {
   AutoMovieMotionHumanHandAxis,
@@ -33,6 +30,15 @@ import type {
 import type {
   IAutoMovieMotionHumanHandTyping,
 } from "./IAutoMovieMotionHumanHandTyping";
+import type { IAutoMovieMotionHumanHandFastenButton } from "./IAutoMovieMotionHumanHandFastenButton";
+import type { IAutoMovieMotionHumanHandFastenZip } from "./IAutoMovieMotionHumanHandFastenZip";
+import type { IAutoMovieMotionHumanHandPinchBox } from "./IAutoMovieMotionHumanHandPinchBox";
+import type { IAutoMovieMotionHumanHandPinchWidth } from "./IAutoMovieMotionHumanHandPinchWidth";
+import type { IAutoMovieMotionHumanHandSequenceContact } from "./IAutoMovieMotionHumanHandSequenceContact";
+import type { IAutoMovieMotionHumanHandSequencePose } from "./IAutoMovieMotionHumanHandSequencePose";
+import type { IAutoMovieMotionHumanHandVoiceFretted } from "./IAutoMovieMotionHumanHandVoiceFretted";
+import type { IAutoMovieMotionHumanHandVoiceKeys } from "./IAutoMovieMotionHumanHandVoiceKeys";
+import type { IAutoMovieMotionHumanHandVoiceStrings } from "./IAutoMovieMotionHumanHandVoiceStrings";
 import type { IAutoMovieMotionHumanHeldWork } from "./IAutoMovieMotionHumanHeldWork";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
@@ -160,29 +166,9 @@ export namespace IAutoMovieMotionHumanHand {
     /** The hand. */
     side: AutoMovieHumanSide;
     /** What is pinched: two faces a width apart, or a box by its x faces. */
-    item: IPinchWidth | IPinchBox;
-  }
-
-  /** Two parallel faces a width apart, such as a tab or a zip pull. */
-  export interface IPinchWidth {
-    /** The variant's tag. */
-    type: "width";
-    /** The distance between the two pinched faces, metres; about 0.001 to 0.03. */
-    width: number;
-  }
-
-  /** A box pinched by its two x faces, `2 * box.halfExtents.x` apart. */
-  export interface IPinchBox {
-    /** The variant's tag. */
-    type: "box";
-    /** The box; turn its shape so the faces to pinch are its x faces. */
-    box: IAutoMoviePhysicalShapeBox;
-    /**
-     * The face the box rests on, in the box's own frame (its centre the
-     * origin), its normal square to x and pointing out of the box toward the
-     * support's free side; none when the box is pinched in the air.
-     */
-    support?: IPlane;
+    item:
+      | IAutoMovieMotionHumanHandPinchWidth
+      | IAutoMovieMotionHumanHandPinchBox;
   }
 
   /** A solved pinch, wrist-relative in the hand's rest frame. */
@@ -680,5 +666,156 @@ export namespace IAutoMovieMotionHumanHand {
 
     /** The open digits' angles, clinical degrees by bone. */
     joints: IAutoMovieMotionHumanPosture["joints"];
+  }
+
+  /**
+   * One hand's digits moved through keys with their contacts (`sequence`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ISequence<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The hand. */
+    side: AutoMovieHumanSide;
+
+    /** The keys in clock order, at least one. */
+    keys: readonly ISequenceKey<Instant>[];
+
+    /** The digits leave their entry angles; the act's start when absent. */
+    from?: Instant;
+
+    /** The digits are back at their entry angles; they stay when absent. */
+    back?: Instant;
+
+    /** A prop the hand holds throughout, whose contacts stay; none when absent. */
+    prop?: string;
+  }
+
+  /**
+   * The digits at one instant of a sequence.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ISequenceKey<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The instant of the key. */
+    at: Instant;
+
+    /** The digits the key states, each once; the others keep their last. */
+    digits: readonly ISequenceDigit[];
+
+    /** Whether the digits stop there; they pass through when absent. */
+    stop?: boolean;
+
+    /** An event the key emits; none when absent. */
+    event?: string;
+  }
+
+  /** What a sequence key states of one digit. */
+  export type ISequenceDigit =
+    | IAutoMovieMotionHumanHandSequenceContact
+    | IAutoMovieMotionHumanHandSequencePose;
+
+  /**
+   * A button or a zip worked by the fingers (`fasten`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IFasten<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The hand that pinches the fastener. */
+    side: AutoMovieHumanSide;
+
+    /** What is fastened. */
+    fastener: IFastener;
+
+    /** Closing it or opening it; `close` when absent. */
+    direction?: "close" | "open";
+
+    /** The site the other hand holds the cloth by; it holds none when absent. */
+    steady?: IAutoMovieMotionFrameTargetSite;
+
+    /** The hand leaves for the fastener. */
+    from: Instant;
+
+    /** The pinch closes. */
+    at: Instant;
+
+    /** The fastener is through or drawn. */
+    until: Instant;
+
+    /** The hands are back; they stay when absent. */
+    to?: Instant;
+  }
+
+  /** What `fasten` works. */
+  export type IFastener =
+    | IAutoMovieMotionHumanHandFastenButton
+    | IAutoMovieMotionHumanHandFastenZip;
+
+  /** Notes voiced on an instrument (`measureVoice`). */
+  export interface IMeasureVoice {
+    /** The instrument. */
+    instrument: IVoiceInstrument;
+
+    /** The notes by onset; notes of one onset are a chord. */
+    notes: readonly IVoiceNote[];
+
+    /** The hands that play; both when absent. */
+    sides?: readonly AutoMovieHumanSide[];
+  }
+
+  /**
+   * Notes played on an instrument (`voice`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IVoice<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IMeasureVoice {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The hands leave for the instrument. */
+    from: Instant;
+
+    /** The second every note's onset counts from. */
+    at: Instant;
+
+    /** The hands are back; they stay when absent. */
+    to?: Instant;
+  }
+
+  /** What `voice` plays. */
+  export type IVoiceInstrument =
+    | IAutoMovieMotionHumanHandVoiceKeys
+    | IAutoMovieMotionHumanHandVoiceStrings
+    | IAutoMovieMotionHumanHandVoiceFretted;
+
+  /** One note of a voiced passage. */
+  export interface IVoiceNote {
+    /** Its MIDI note number, 0 to 127; 60 is middle C. */
+    pitch: number;
+
+    /** Its onset, seconds since the passage starts, 0 or more. */
+    onset: number;
+
+    /** How long it sounds, seconds, positive. */
+    duration: number;
+
+    /** The hand that plays it; chosen when absent. */
+    side?: AutoMovieHumanSide;
+
+    /** The digit that plays it; chosen when absent. */
+    digit?: DigitSurface;
   }
 }

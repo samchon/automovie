@@ -22,6 +22,7 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanHandVoiced,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanHeldWork,
   IAutoMovieMotionHumanPerformerReader,
@@ -35,6 +36,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanMeasureFailure,
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
@@ -337,6 +339,105 @@ export namespace AutoMovieMotionHumanHand {
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanHand.type",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Move one hand's digits through keys, each digit on its contact or at its
+   * angles.
+   *
+   * Engine: `AutoMovieEngineMotionKeyCurve.prepare` and
+   * `AutoMovieEngineMotionKinematics.fitChainToTarget`, at keys.
+   * Modeled on Drake `AddPathPositionConstraint`,
+   * `planning/trajectory_optimization/kinematic_trajectory_optimization.h` at
+   * a09e1934c7efe9350ce61edb978375f6c9386862.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function sequence<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanHand.ISequence<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanHand.sequence",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Work a button through its opening, or a zip by its pull.
+   *
+   * Engine: `AutoMovieEngineMotionFrame.attach` and
+   * `AutoMovieEngineMotionKeyCurve.prepareVector`.
+   * Modeled on MoveIt `computeCartesianPath`,
+   * `moveit_core/robot_state/include/moveit/robot_state/cartesian_interpolator.hpp`
+   * at 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function fasten<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanHand.IFasten<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanHand.fasten",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Play notes on an instrument's keys, strings or fingerboard.
+   *
+   * Engine: `AutoMovieEngineMotionKeyCurve.prepare`.
+   * Modeled on chords-db `src/db.js` (MIT) at
+   * df06fa7b425cf5fd29485ff6591236b3557e3fac.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function voice<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanHand.IVoice<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanHand.voice",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read which hand, digit and site play each note, and how long they take.
+   *
+   * Modeled on Automatic-Piano-Fingering (MIT) at
+   * d0d2f433c926be5e89540cbafe38bf43820ad2d2 and chords-db `src/db.js` (MIT) at
+   * df06fa7b425cf5fd29485ff6591236b3557e3fac.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The answer, or why there is none.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function measureVoice(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanHand.IMeasureVoice,
+  ):
+    | IAutoMovieMotionHumanHandVoiced
+    | IAutoMovieMotionHumanMeasureFailure {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanHand.measureVoice",
       "human-primitives",
       [context, props],
     );

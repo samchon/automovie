@@ -132,4 +132,29 @@ export namespace AutoMovieMotionHumanIntercept {
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return humanIntercept.give(context, props);
   }
+
+  /**
+   * Take a moving prop out of its flight: the approach, the closure, the give
+   * and the hold that follows.
+   *
+   * Engine: `AutoMovieEngineMotionBallistic.prepare` and
+   * `AutoMovieEngineMotionOscillator.advance`.
+   * Modeled on MoveIt `moveit_core/robot_state/src/attached_body.cpp` at
+   * 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function take<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanIntercept.ITake<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanIntercept.take",
+      "human-primitives",
+      [context, props],
+    );
+  }
 }

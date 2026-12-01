@@ -868,6 +868,7 @@ function entity(
       };
     case "between":
     case "aimed":
+    case "ring":
       return pendingAuthoringMember(
         `AutoMovieMotionHumanFrame.at (${target.type})`,
         "human-primitives",
@@ -962,7 +963,13 @@ function place(
   film: number,
   before: IAutoMovieMotionHumanFrame.IAt["before"],
 ): IAutoMovieMotionFrameTarget.IEntity {
-  if (target.name === "presented" || target.name === "lap")
+  if (
+    target.name === "presented" ||
+    target.name === "lap" ||
+    target.name === "shoulder" ||
+    target.name === "hipSeat" ||
+    target.name === "boxCarry"
+  )
     return pendingAuthoringMember(
       `AutoMovieMotionHumanFrame.at (place ${target.name})`,
       "human-primitives",
