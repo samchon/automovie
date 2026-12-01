@@ -10,6 +10,8 @@ Record a lesson learned in a production or campaign at the owner of the rule it 
 
 When shortening instructions, keep every rule. Delete a sentence only after its rule lives at its owner or in an executable check.
 
+Content the reader already has from the code, a linked page or general knowledge is not a rule, and neither is a repeat of a rule outside its owner or an entry file. Delete such content without moving it first.
+
 ## Entry files
 
 Use `AGENTS.md` as the sole entry file for agent instructions. Keep the root file under 200 lines. Give each top-level skill a verb-led trigger. Include only the rules a reader needs across sessions or to start.

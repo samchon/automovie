@@ -5,35 +5,49 @@ description: Guides clear writing and revision.
 
 # Documentation
 
-## Accuracy
+## Content
 
-Verify claims, names and references against their sources. Distinguish facts from estimates and inferences. State what is unknown or omit the claim.
+### Omission
 
-For instructions, state the conditions, exceptions and checks the reader needs. Include the reason if it changes how to apply the rule. Rewrite wording that permits conflicting readings.
+Delete every sentence whose removal leaves what the reader does or checks unchanged. Never write what the reader already has, such as what the code, its types or a linked page show, general knowledge of the field or a point the page already made.
+
+### Accuracy
+
+Verify claims, names and references against their sources. Distinguish facts from estimates and inferences. Omit an unverified claim, or mark it unknown when the reader's action depends on it.
+
+### Instructions
+
+State only the conditions, exceptions and checks that change what the reader does. Give a reason only when it changes how the reader applies the rule. Rewrite wording that permits conflicting readings.
 
 ## Wording
 
-- Keep the details the reader needs to understand, act or verify the result.
-- Use shorter or clearer wording when meaning, clarity and detail stay intact.
+Say each point in the fewest plain words that carry its meaning.
+
+### Terms
+
+Use one established term per concept. Define or link unfamiliar terms on first use.
+
+### Sentences
+
+Make one point per sentence.
+
+State the action. When a prohibition is necessary, name the behavior it forbids.
+
+### Style
+
 - Use a metaphor only when it makes the point clearer.
-- Make one point per sentence.
-- Use one established term per concept.
-- Define or link unfamiliar terms on first use.
-- State the action. Name the behavior when a prohibition is necessary.
 - Avoid stock phrases, repeated openers and promotional adjectives.
 - Keep emphasis capitals, bold, em dashes and emoji out of prose.
 
-## Paragraphs
+## Layout
+
+Keep each list item and table row on one source line of at most 80 characters. Count link text without its destination. In a Markdown file, also keep each paragraph on one source line.
+
+### Paragraphs
 
 Use prose when the reader needs the reasoning behind a conclusion or the relationships between points.
 
 Lead each paragraph with its point. Start a new paragraph whenever the topic changes. Saving a line break has no value.
-
-Keep each paragraph in a Markdown file on one source line.
-
-## Lists and tables
-
-Keep each list item and table row on one source line of at most 80 characters. Count link text without its destination.
 
 ### Lists
 

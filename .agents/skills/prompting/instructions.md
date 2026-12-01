@@ -4,11 +4,11 @@ Apply the [writing rules](../documentation/SKILL.md).
 
 ## Task instructions
 
-State the deliverable, recipient, acceptance checks and choices reserved for the user. Specify which delegated decisions the agent must report.
+State the deliverable, recipient, acceptance checks, choices reserved for the user and delegated decisions to report, each only where the agent cannot infer it.
 
-Describe project-specific rules the code cannot show. Include a reason or example when it resolves ambiguity. Prescribe a method when it prevents a known failure.
+Describe only project-specific rules the code cannot show. Give a reason or example only when it resolves ambiguity. Prescribe a method only when it prevents a known failure.
 
-State the default first and give each optional route its enabling condition. For each creation step, state its output and the decisions it owns. Link to the contracts that check it.
+When a task has optional routes, state the default first and give each route its enabling condition. For each creation step, state only the output and owned decisions the agent cannot infer. Link to the contracts that check it.
 
 ## Contracts and checks
 
