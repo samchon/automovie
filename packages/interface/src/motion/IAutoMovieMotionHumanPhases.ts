@@ -61,18 +61,6 @@ export namespace IAutoMovieMotionHumanPhases {
     | IAutoMovieMotionHumanPhasesRanged
     | IAutoMovieMotionHumanPhasesScaled;
 
-  /** Alias of {@link IAutoMovieMotionHumanPhasesScaled}. */
-  export type IScaled = IAutoMovieMotionHumanPhasesScaled;
-
-  /** Alias of {@link IAutoMovieMotionHumanPhasesRanged}. */
-  export type IRanged = IAutoMovieMotionHumanPhasesRanged;
-
-  /** Alias of {@link IAutoMovieMotionHumanPhasesAimed}. */
-  export type IAimed = IAutoMovieMotionHumanPhasesAimed;
-
-  /** Alias of {@link IAutoMovieMotionHumanPhasesTransport}. */
-  export type ITransport = IAutoMovieMotionHumanPhasesTransport;
-
   /**
    * The phases of one reach to a contact and back.
    *

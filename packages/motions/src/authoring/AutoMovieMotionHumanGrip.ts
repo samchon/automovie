@@ -863,7 +863,7 @@ export namespace AutoMovieMotionHumanGrip {
 
   /**
    * The width across a grasp, metres: what an aimed approach to the grasp must
-   * hit (`IAutoMovieMotionHumanPhases.IAimed.target`), so the phases time the
+   * hit (`IAutoMovieMotionHumanPhasesAimed.target`), so the phases time the
    * reach by Fitts's law without the law measuring anything.
    *
    * Use it to size a reach-to-grasp phase before `on`. For a touch with no

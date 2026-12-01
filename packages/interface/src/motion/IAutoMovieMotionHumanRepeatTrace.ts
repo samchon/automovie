@@ -8,7 +8,7 @@ export interface IAutoMovieMotionHumanRepeatTrace {
   /** The point that follows the path. */
   effector: IAutoMovieMotionHumanEffector;
   /** The path, closed. */
-  path: IAutoMovieMotionHumanTrace.Path;
+  path: IAutoMovieMotionHumanTrace.IPath;
   /** Its frame. */
   frame: IAutoMovieMotionFrameTarget;
 }

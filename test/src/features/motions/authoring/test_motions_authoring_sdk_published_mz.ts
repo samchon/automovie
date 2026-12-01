@@ -2,9 +2,9 @@ import { AutoMovieEngineRandom } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanIntercept,
-  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPhasesScaled,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanRepeat,
+  IAutoMovieMotionHumanRepeatJoint,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanWeaponBlockLeg,
   IAutoMovieMotionHumanWeaponEvadeUnder,
@@ -101,13 +101,13 @@ export function test_motions_authoring_sdk_published_mz(): void {
     AutoMovieMotionHumanPhases.of,
   ])
     TestValidator.equals("command", typeof command, "function");
-  const scaled: IAutoMovieMotionHumanPhases.IScaled = {
+  const scaled: IAutoMovieMotionHumanPhasesScaled = {
     type: "scaled",
     seconds: 0.6,
     by: "hipHeight",
     reference: 0.92,
   };
-  const orbit: IAutoMovieMotionHumanRepeat.IJoint = {
+  const orbit: IAutoMovieMotionHumanRepeatJoint = {
     type: "joint",
     angles: { neck: [20, 0, 0] },
     orbit: { neck: [0, 15, 0] },

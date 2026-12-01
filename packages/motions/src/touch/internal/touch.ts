@@ -276,7 +276,7 @@ function act(
   const form: IForm = FORMS[kind];
   const strokeOf = (
     goal: IAutoMovieMotionHumanEffectorGoal,
-  ): IAutoMovieMotionHumanRepeat.Stroke | null =>
+  ): IAutoMovieMotionHumanRepeat.IStroke | null =>
     form.lift > 0
       ? {
           type: "between",
@@ -297,7 +297,7 @@ function act(
             travel: form.travel * context.body.measure.hand,
           }
         : null;
-  const stroke: IAutoMovieMotionHumanRepeat.Stroke | null = strokeOf(goals[0]![1]);
+  const stroke: IAutoMovieMotionHumanRepeat.IStroke | null = strokeOf(goals[0]![1]);
 
   // The approach and the return over the first hand's travel.
   const travel: number = AutoMovieMotionHumanReach.measure(context, {
@@ -339,7 +339,7 @@ function act(
     side: AutoMovieHumanSide,
     goal: IAutoMovieMotionHumanEffectorGoal,
   ): IAutoMovieMotionHumanReach.IArm<TouchInstant> => {
-    const own: IAutoMovieMotionHumanRepeat.Stroke | null =
+    const own: IAutoMovieMotionHumanRepeat.IStroke | null =
       side === first ? stroke : strokeOf(goal);
     const arm: IAutoMovieMotionHumanReach.IArm<TouchInstant> = {
       phases,

@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPhasesRanged,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanWallRun,
   IAutoMovieQuaternion,
@@ -85,7 +86,7 @@ function act(
   function timed(
     name: string,
     seconds: number,
-  ): IAutoMovieMotionHumanPhases.IRanged {
+  ): IAutoMovieMotionHumanPhasesRanged {
     return {
       type: "range",
       range: {

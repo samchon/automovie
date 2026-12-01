@@ -141,7 +141,7 @@ function planKick(
   });
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
-  const outcome: IAutoMovieMotionHumanWeapon.Outcome =
+  const outcome: IAutoMovieMotionHumanWeapon.IOutcome =
     p.feint !== undefined
       ? { type: "feint", share: p.feint }
       : p.at.kind === "person"

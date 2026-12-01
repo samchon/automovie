@@ -11,13 +11,7 @@ import type { IAutoMovieMotionHumanTraceCircle } from "./IAutoMovieMotionHumanTr
  */
 export namespace IAutoMovieMotionHumanTrace {
   /** A path: points joined in order, or a circle. */
-  export type Path = IAutoMovieMotionHumanTracePolyline | IAutoMovieMotionHumanTraceCircle;
-
-  /** Alias of {@link IAutoMovieMotionHumanTracePolyline}. */
-  export type IPolyline = IAutoMovieMotionHumanTracePolyline;
-
-  /** Alias of {@link IAutoMovieMotionHumanTraceCircle}. */
-  export type ICircle = IAutoMovieMotionHumanTraceCircle;
+  export type IPath = IAutoMovieMotionHumanTracePolyline | IAutoMovieMotionHumanTraceCircle;
 
   /** A radius read from a site: half its affordance's aperture. */
   export interface IRadius {
@@ -42,7 +36,7 @@ export namespace IAutoMovieMotionHumanTrace {
     effector: IAutoMovieMotionHumanEffector;
 
     /** The path. */
-    path: Path;
+    path: IPath;
 
     /** The frame the path is expressed in, read at every second. */
     frame: IAutoMovieMotionFrameTarget;
@@ -63,7 +57,7 @@ export namespace IAutoMovieMotionHumanTrace {
   /** Where a path starts, as a frame target an approach goal can take. */
   export interface IStart {
     /** The path. */
-    path: Path;
+    path: IPath;
     /** Its frame. */
     frame: IAutoMovieMotionFrameTarget;
   }
@@ -71,7 +65,7 @@ export namespace IAutoMovieMotionHumanTrace {
   /** How long a path takes at a pace (`AutoMovieMotionHumanTrace.length`). */
   export interface ILength {
     /** The path. */
-    path: Path;
+    path: IPath;
     /**
      * Its frame, read at the action's start for a circle's site radius and
      * its `near` start.

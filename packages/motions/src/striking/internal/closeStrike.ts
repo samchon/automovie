@@ -257,7 +257,7 @@ function headbutt(
  * How the contact is decided: a feint shows its share; a landing on a person
  * stops on the first surface met; any other lands where it is aimed.
  */
-function outcome(p: IAutoMovieMotionHumanCloseStrike.IParams): IAutoMovieMotionHumanWeapon.Outcome {
+function outcome(p: IAutoMovieMotionHumanCloseStrike.IParams): IAutoMovieMotionHumanWeapon.IOutcome {
   if (p.feint !== undefined) return { type: "feint", share: p.feint };
   return p.at.kind === "person" ? { type: "stop" } : { type: "land" };
 }

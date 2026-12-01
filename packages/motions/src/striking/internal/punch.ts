@@ -320,7 +320,7 @@ function bend(technique: IAutoMovieMotionHumanPunch.Technique): IAutoMovieMotion
  * passes the target; a landing on a person stops on the first surface met;
  * any other landing lands where it is aimed.
  */
-function outcome(p: IAutoMovieMotionHumanPunch.IParams): IAutoMovieMotionHumanWeapon.Outcome {
+function outcome(p: IAutoMovieMotionHumanPunch.IParams): IAutoMovieMotionHumanWeapon.IOutcome {
   if (p.feint !== undefined) return { type: "feint", share: p.feint };
   if (p.accuracy === "graze") return { type: "graze" };
   if (p.accuracy === "miss") return { type: "miss", clearance: MISS };

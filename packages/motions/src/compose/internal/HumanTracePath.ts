@@ -66,7 +66,7 @@ export namespace HumanTracePath {
    */
   export function layout(
     context: IAutoMovieMotionHumanActionContext,
-    path: IAutoMovieMotionHumanTrace.Path,
+    path: IAutoMovieMotionHumanTrace.IPath,
     frame: IAutoMovieMotionFrameTarget,
   ): IAutoMovieVector3[] {
     if (path.type === "polyline" && path.points.length < 2)
@@ -123,7 +123,7 @@ export namespace HumanTracePath {
    * Returns: The points, consecutive points distinct.
    */
   export function points(
-    path: IAutoMovieMotionHumanTrace.Path,
+    path: IAutoMovieMotionHumanTrace.IPath,
     radius: number,
     start: number,
   ): IAutoMovieVector3[] {

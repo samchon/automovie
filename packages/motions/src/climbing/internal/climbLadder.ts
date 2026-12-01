@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanClimbLadder,
   IAutoMovieMotionHumanLadder,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPhasesRanged,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -120,7 +121,7 @@ export namespace climbLadder {
     ];
     // A beat is a quarter of a rung at the climber's cadence, read at their
     // skill between the slowest and the fastest measured.
-    const beat: IAutoMovieMotionHumanPhases.IRanged = {
+    const beat: IAutoMovieMotionHumanPhasesRanged = {
       type: "range",
       range: {
         key: "ladder.beat",

@@ -99,7 +99,7 @@ export async function test_motions_authoring_weapon_strike(): Promise<void> {
     },
   };
   function strike(
-    outcome: IAutoMovieMotionHumanWeapon.Outcome,
+    outcome: IAutoMovieMotionHumanWeapon.IOutcome,
     more: Partial<IAutoMovieMotionHumanWeapon.IStrike<string>> = {},
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return AutoMovieMotionHumanWeapon.strike(context, {

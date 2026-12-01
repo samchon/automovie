@@ -16,7 +16,7 @@ import type { IAutoMovieMotionHumanRepeatJoint } from "./IAutoMovieMotionHumanRe
  */
 export namespace IAutoMovieMotionHumanRepeat {
   /** One cycle's movement. */
-  export type Stroke =
+  export type IStroke =
     | IAutoMovieMotionHumanRepeatBetween
     | IAutoMovieMotionHumanRepeatTrace
     | IAutoMovieMotionHumanRepeatAim
@@ -26,33 +26,6 @@ export namespace IAutoMovieMotionHumanRepeat {
     | IAutoMovieMotionHumanRepeatSlide
     | IAutoMovieMotionHumanRepeatMeeting
     | IAutoMovieMotionHumanRepeatJoint;
-
-  /** Alias of {@link IAutoMovieMotionHumanRepeatBetween}. */
-  export type IBetween = IAutoMovieMotionHumanRepeatBetween;
-
-  /** Alias of {@link IAutoMovieMotionHumanRepeatTrace}. */
-  export type ITrace = IAutoMovieMotionHumanRepeatTrace;
-
-  /** Alias of {@link IAutoMovieMotionHumanRepeatAim}. */
-  export type IAim = IAutoMovieMotionHumanRepeatAim;
-
-  /** Alias of {@link IAutoMovieMotionHumanRepeatAimCentered}. */
-  export type IAimCentered = IAutoMovieMotionHumanRepeatAimCentered;
-
-  /** Alias of {@link IAutoMovieMotionHumanRepeatTwist}. */
-  export type ITwist = IAutoMovieMotionHumanRepeatTwist;
-
-  /** Alias of {@link IAutoMovieMotionHumanRepeatPivot}. */
-  export type IPivot = IAutoMovieMotionHumanRepeatPivot;
-
-  /** Alias of {@link IAutoMovieMotionHumanRepeatSlide}. */
-  export type ISlide = IAutoMovieMotionHumanRepeatSlide;
-
-  /** Alias of {@link IAutoMovieMotionHumanRepeatMeeting}. */
-  export type IMeeting = IAutoMovieMotionHumanRepeatMeeting;
-
-  /** Alias of {@link IAutoMovieMotionHumanRepeatJoint}. */
-  export type IJoint = IAutoMovieMotionHumanRepeatJoint;
 
   /**
    * A stroke repeated a whole number of times over a window.
@@ -65,7 +38,7 @@ export namespace IAutoMovieMotionHumanRepeat {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The stroke. */
-    stroke: Stroke;
+    stroke: IStroke;
     /**
      * The point that strokes, for a stroke that names none (a pivot's face, a
      * slide's blade): a hand surface or a held prop's point.
@@ -89,7 +62,7 @@ export namespace IAutoMovieMotionHumanRepeat {
   /** How long a stroke repeated at a pace lasts. */
   export interface ILength {
     /** The stroke. */
-    stroke: Stroke;
+    stroke: IStroke;
     /**
      * The point that strokes, for a pivot, whose arc is swept by it; as
      * `IOf.effector`.
@@ -104,6 +77,6 @@ export namespace IAutoMovieMotionHumanRepeat {
   /** Where a stroke starts. */
   export interface IStart {
     /** The stroke. */
-    stroke: Stroke;
+    stroke: IStroke;
   }
 }

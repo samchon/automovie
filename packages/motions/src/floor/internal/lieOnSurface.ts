@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanLieOnSurface,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPhasesRanged,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
@@ -54,7 +55,7 @@ function act(
   const end: Arrival = p.rise === true ? "seated" : (p.position ?? "supine");
   const viaSide: boolean = (p.position ?? "supine") === "supine";
   const at: readonly Arrival[] = viaSide ? ["lateral", end] : [end];
-  const length: IAutoMovieMotionHumanPhases.IRanged = {
+  const length: IAutoMovieMotionHumanPhasesRanged = {
     type: "range",
     range: STAGE,
   };

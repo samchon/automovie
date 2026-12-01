@@ -92,7 +92,7 @@ export namespace motionHumanTrace {
   export function timed(
     context: IAutoMovieMotionHumanActionContext,
     props: {
-      path: IAutoMovieMotionHumanTrace.Path;
+      path: IAutoMovieMotionHumanTrace.IPath;
       frame: IAutoMovieMotionFrameTarget;
       from: number;
       to: number;
@@ -233,7 +233,7 @@ export namespace motionHumanTrace {
  */
 function sized(
   context: IAutoMovieMotionHumanActionContext,
-  path: IAutoMovieMotionHumanTrace.Path,
+  path: IAutoMovieMotionHumanTrace.IPath,
   room: number,
 ): motionHumanTrace.ISize {
   if (path.type === "circle" && typeof path.radius !== "number")

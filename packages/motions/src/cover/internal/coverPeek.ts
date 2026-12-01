@@ -31,7 +31,7 @@ import { coverWall } from "./coverWall";
  * well under a second, inside an opponent's reaction lag of 1 to 1.5 s
  * (Police1, "Peering around corners while clearing a building"). The tilt out
  * and back are free movements of the head over its travel, timed by the
- * body (`IAutoMovieMotionHumanPhases.ITransport`), and the hold is the
+ * body (`IAutoMovieMotionHumanPhasesTransport`), and the hold is the
  * parameter's.
  *
  * The tilt is rigid about the hip joints (`share: "hips"`), so the head moves

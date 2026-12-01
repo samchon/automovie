@@ -35,9 +35,9 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
  * follows a hand's angle), use `progress`. Name instants, never shares or
  * seconds, in every command that takes the phases.
  *
- * A phase's length may be seconds; an aimed movement (`IAutoMovieMotionHumanPhases.IAimed`:
+ * A phase's length may be seconds; an aimed movement (`IAutoMovieMotionHumanPhasesAimed`:
  * its distance and the target's width, timed by Fitts's law); a movement in
- * free space (`IAutoMovieMotionHumanPhases.ITransport`: its distance); a span
+ * free space (`IAutoMovieMotionHumanPhasesTransport`: its distance); a span
  * of another entity's cycle (`IAutoMovieMotionPhases.ICycleSpan`: posting on a
  * horse's stride, pedalling); or the second the phase must end at
  * (`IAutoMovieMotionPhases.IAt`: a catch's contact at an intercept).

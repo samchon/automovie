@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanFirefight,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPhasesTransport,
   IAutoMovieMotionHumanReach,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -108,7 +109,7 @@ function plan(
     },
   };
   const high: IAutoMovieMotionHumanEffectorGoal = { ...low, target: upper };
-  const movement: IAutoMovieMotionHumanPhases.ITransport = {
+  const movement: IAutoMovieMotionHumanPhasesTransport = {
     type: "transport",
     reach: AutoMovieMotionHumanReach.measure(context, {
       limb: side === "left" ? "leftArm" : "rightArm",

@@ -135,7 +135,7 @@ export namespace IAutoMovieMotionHumanReach {
   > {
     type: "stroke";
     /** The stroke. */
-    stroke: IAutoMovieMotionHumanRepeat.Stroke;
+    stroke: IAutoMovieMotionHumanRepeat.IStroke;
     /** The point that strokes; the preceding goal stage's effector when absent. */
     effector?: IAutoMovieMotionHumanEffector;
     /** How many cycles. */
@@ -160,7 +160,7 @@ export namespace IAutoMovieMotionHumanReach {
   > {
     type: "trace";
     /** The path. */
-    path: IAutoMovieMotionHumanTrace.Path;
+    path: IAutoMovieMotionHumanTrace.IPath;
     /**
      * The point that traces; the preceding goal stage's effector when absent (a
      * fingertip, a held baton's tip).

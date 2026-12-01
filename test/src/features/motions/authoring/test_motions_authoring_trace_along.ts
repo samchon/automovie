@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanTrace,
+  IAutoMovieMotionHumanTracePolyline,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
@@ -75,7 +76,7 @@ export async function test_motions_authoring_trace_along(): Promise<void> {
   };
   const first: IAutoMovieVector3 = { x: 0.1, y: 0, z: 0 };
   const last: IAutoMovieVector3 = { x: -0.1, y: 0, z: 0 };
-  const path: IAutoMovieMotionHumanTrace.IPolyline = {
+  const path: IAutoMovieMotionHumanTracePolyline = {
     type: "polyline",
     points: [first, last],
   };

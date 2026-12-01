@@ -450,7 +450,7 @@ export namespace AutoMovieMotionHumanWeapon {
         reason: "a strike drives into its target's surface, along the frame's -Y",
         fix: "point the direction into the surface; -Y is straight on",
       });
-    const outcome: IAutoMovieMotionHumanWeapon.Outcome = props.outcome;
+    const outcome: IAutoMovieMotionHumanWeapon.IOutcome = props.outcome;
     if (outcome.type === "feint" && !(outcome.share > 0 && outcome.share < 1))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -750,7 +750,7 @@ export namespace AutoMovieMotionHumanWeapon {
    */
   export function block<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanWeapon.Block<Instant>,
+    props: IAutoMovieMotionHumanWeapon.IBlock<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return props.kind === "check"
       ? AutoMovieMotionHumanReach.leg(context, props.leg)
@@ -779,7 +779,7 @@ export namespace AutoMovieMotionHumanWeapon {
    */
   export function evade<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanWeapon.Evade<Instant>,
+    props: IAutoMovieMotionHumanWeapon.IEvade<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return props.kind === "roll"
       ? AutoMovieMotionHumanDuck.under(context, props.under)
@@ -802,7 +802,7 @@ function headed<Instant extends string>(
   at: number,
   to: number,
 ): IAutoMovieMotionHumanAuthoring.IPart {
-  const outcome: IAutoMovieMotionHumanWeapon.Outcome = props.outcome;
+  const outcome: IAutoMovieMotionHumanWeapon.IOutcome = props.outcome;
   if (outcome.type === "stop" || outcome.type === "graze")
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -890,7 +890,7 @@ function headed<Instant extends string>(
  * the share of the travel back along the line for a feint.
  */
 function landing(
-  outcome: IAutoMovieMotionHumanWeapon.Outcome,
+  outcome: IAutoMovieMotionHumanWeapon.IOutcome,
   through: IAutoMovieVector3,
   travel: number,
   width: number,

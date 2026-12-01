@@ -16,6 +16,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRepeat,
+  IAutoMovieMotionHumanRepeatMeeting,
+  IAutoMovieMotionHumanRepeatTrace,
   IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -80,7 +82,7 @@ export namespace motionHumanStroke {
    * of a still effector goal (the course's per-goal reader).
    */
   export interface IArm {
-    stroke: IAutoMovieMotionHumanRepeat.Stroke;
+    stroke: IAutoMovieMotionHumanRepeat.IStroke;
     effector?: IAutoMovieMotionHumanEffector;
     count: number;
     at: number;
@@ -237,7 +239,7 @@ export namespace motionHumanStroke {
    */
   export function meetingFrame(
     context: IAutoMovieMotionHumanActionContext,
-    stroke: IAutoMovieMotionHumanRepeat.IMeeting,
+    stroke: IAutoMovieMotionHumanRepeatMeeting,
   ): IAutoMovieRigidTransform {
     const role = stroke.meeting.meeting.roles.find(
       (r): boolean => r.subject === context.subject,
@@ -292,7 +294,7 @@ export namespace motionHumanStroke {
    * end for a pivot, the turn for every other stroke.
    */
   export function decisive(
-    stroke: IAutoMovieMotionHumanRepeat.Stroke,
+    stroke: IAutoMovieMotionHumanRepeat.IStroke,
     clock: IClock,
   ): number[] {
     const landing: boolean = stroke.type === "pivot";
@@ -309,7 +311,7 @@ export namespace motionHumanStroke {
    */
   export function side(
     context: IAutoMovieMotionHumanActionContext,
-    stroke: IAutoMovieMotionHumanRepeat.Stroke,
+    stroke: IAutoMovieMotionHumanRepeat.IStroke,
     effector: IAutoMovieMotionHumanEffector | undefined,
   ): AutoMovieHumanSide {
     if (stroke.type === "between") return sideOf(context, stroke.from.effector);
@@ -337,7 +339,7 @@ export namespace motionHumanStroke {
    */
   export function traceCycle(
     context: IAutoMovieMotionHumanActionContext,
-    stroke: IAutoMovieMotionHumanRepeat.ITrace,
+    stroke: IAutoMovieMotionHumanRepeatTrace,
     speed: number,
   ): number {
     const closed: IAutoMovieVector3[] = traceLoop(context, stroke);
@@ -429,7 +431,7 @@ function strokeRead(
   props: motionHumanStroke.IArm,
   clock: motionHumanStroke.IClock,
 ): motionHumanReachCourse.Read {
-  const stroke: IAutoMovieMotionHumanRepeat.Stroke = props.stroke;
+  const stroke: IAutoMovieMotionHumanRepeat.IStroke = props.stroke;
   const share = (seconds: number): number =>
     motionHumanStroke.at(clock, seconds).swing;
   switch (stroke.type) {
@@ -730,7 +732,7 @@ function strokeRead(
  */
 function traceLoop(
   context: IAutoMovieMotionHumanActionContext,
-  stroke: IAutoMovieMotionHumanRepeat.ITrace,
+  stroke: IAutoMovieMotionHumanRepeatTrace,
 ): IAutoMovieVector3[] {
   const laid: IAutoMovieVector3[] = HumanTracePath.layout(
     context,
@@ -774,7 +776,7 @@ interface ILocal {
  */
 function needed(
   props: Pick<motionHumanStroke.IArm, "effector">,
-  stroke: IAutoMovieMotionHumanRepeat.Stroke,
+  stroke: IAutoMovieMotionHumanRepeat.IStroke,
 ): IAutoMovieMotionHumanEffector {
   const effector: IAutoMovieMotionHumanEffector | undefined =
     "effector" in stroke && stroke.effector !== undefined
@@ -828,7 +830,7 @@ function sideOf(
  */
 function handed(
   effector: IAutoMovieMotionHumanEffector,
-  stroke: IAutoMovieMotionHumanRepeat.Stroke,
+  stroke: IAutoMovieMotionHumanRepeat.IStroke,
 ): IAutoMovieMotionHumanEffector {
   if (effector.type === "foot")
     throw new AutoMovieMotionHumanRefusal({

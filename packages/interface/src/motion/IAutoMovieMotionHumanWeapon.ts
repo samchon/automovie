@@ -139,27 +139,12 @@ export namespace IAutoMovieMotionHumanWeapon {
    * - `miss`: the effector passes clear of the target by a stated gap.
    * - `feint`: the delivery is shown in part and withdrawn.
    */
-  export type Outcome =
+  export type IOutcome =
     | IAutoMovieMotionHumanWeaponLand
     | IAutoMovieMotionHumanWeaponStop
     | IAutoMovieMotionHumanWeaponGraze
     | IAutoMovieMotionHumanWeaponMiss
     | IAutoMovieMotionHumanWeaponFeintOutcome;
-
-  /** Alias of {@link IAutoMovieMotionHumanWeaponLand}. */
-  export type ILand = IAutoMovieMotionHumanWeaponLand;
-
-  /** Alias of {@link IAutoMovieMotionHumanWeaponStop}. */
-  export type IStop = IAutoMovieMotionHumanWeaponStop;
-
-  /** Alias of {@link IAutoMovieMotionHumanWeaponGraze}. */
-  export type IGraze = IAutoMovieMotionHumanWeaponGraze;
-
-  /** Alias of {@link IAutoMovieMotionHumanWeaponMiss}. */
-  export type IMiss = IAutoMovieMotionHumanWeaponMiss;
-
-  /** Alias of {@link IAutoMovieMotionHumanWeaponFeintOutcome}. */
-  export type IFeintOutcome = IAutoMovieMotionHumanWeaponFeintOutcome;
 
   /**
    * A block (`AutoMovieMotionHumanWeapon.block`): an arm's reach for `cover`,
@@ -167,7 +152,7 @@ export namespace IAutoMovieMotionHumanWeapon {
    *
    * @template Instant The instants the phases name.
    */
-  export type Block<Instant extends string = IAutoMovieMotionHumanPhases.Instant> =
+  export type IBlock<Instant extends string = IAutoMovieMotionHumanPhases.Instant> =
     | IAutoMovieMotionHumanWeaponBlockArm<Instant>
     | IAutoMovieMotionHumanWeaponBlockLeg<Instant>;
 
@@ -177,7 +162,7 @@ export namespace IAutoMovieMotionHumanWeapon {
    *
    * @template Instant The instants the phases name.
    */
-  export type Evade<Instant extends string = IAutoMovieMotionHumanPhases.Instant> =
+  export type IEvade<Instant extends string = IAutoMovieMotionHumanPhases.Instant> =
     | IAutoMovieMotionHumanWeaponEvadeUnder<Instant>
     | IAutoMovieMotionHumanWeaponEvadeLean<Instant>;
 
@@ -297,7 +282,7 @@ export namespace IAutoMovieMotionHumanWeapon {
     target: IAutoMovieMotionFrameTarget;
 
     /** How the contact is decided. */
-    outcome: Outcome;
+    outcome: IOutcome;
 
     /**
      * The effector's peak speed, metres per second, as the law's cited range

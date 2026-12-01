@@ -461,7 +461,7 @@ export namespace IAutoMovieMotionHumanVariation {
 
     /**
      * The target's width across the grip or the touch, metres; 0 for a point
-     * (as `IAutoMovieMotionHumanPhases.IAimed.target` times it).
+     * (as `IAutoMovieMotionHumanPhasesAimed.target` times it).
      */
     target: number;
 

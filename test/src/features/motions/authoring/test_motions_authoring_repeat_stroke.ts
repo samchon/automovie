@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanRepeat,
+  IAutoMovieMotionHumanRepeatBetween,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
@@ -161,7 +161,7 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
       type: "world",
       transform: { position: p, rotation: AutoMovieEngineQuaternion.identity() },
     }) as const;
-  const between: IAutoMovieMotionHumanRepeat.IBetween = {
+  const between: IAutoMovieMotionHumanRepeatBetween = {
     type: "between",
     from: { effector: { type: "hand", side: "right" }, target: world(A) },
     to: { effector: { type: "hand", side: "right" }, target: world(B) },
@@ -249,7 +249,7 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
 
   // 8. A foot strokes between goals; it does not pivot.
   const left = { type: "foot", side: "left" } as const;
-  const kicked: IAutoMovieMotionHumanRepeat.IBetween = {
+  const kicked: IAutoMovieMotionHumanRepeatBetween = {
     type: "between",
     from: { effector: left, target: world(A) },
     to: { effector: left, target: world(B) },

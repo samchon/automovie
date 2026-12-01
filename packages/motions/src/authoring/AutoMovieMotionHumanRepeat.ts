@@ -12,6 +12,8 @@ import type {
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRepeat,
+  IAutoMovieMotionHumanRepeatJoint,
+  IAutoMovieMotionHumanRepeatTrace,
   IAutoMovieMotionHumanVariation,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -195,7 +197,7 @@ export namespace AutoMovieMotionHumanRepeat {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanRepeat.IStart,
   ): IAutoMovieMotionFrameTarget {
-    const stroke: IAutoMovieMotionHumanRepeat.Stroke = props.stroke;
+    const stroke: IAutoMovieMotionHumanRepeat.IStroke = props.stroke;
     switch (stroke.type) {
       case "between":
         return stroke.from.target;
@@ -332,8 +334,8 @@ function joint<Instant extends string>(
   from: number,
   to: number,
 ): IAutoMovieMotionHumanAuthoring.IPart {
-  const stroke: IAutoMovieMotionHumanRepeat.IJoint =
-    props.stroke as IAutoMovieMotionHumanRepeat.IJoint;
+  const stroke: IAutoMovieMotionHumanRepeatJoint =
+    props.stroke as IAutoMovieMotionHumanRepeatJoint;
   const clock: motionHumanStroke.IClock = motionHumanStroke.clock(context, {
     count: props.count,
     at: from,
@@ -398,8 +400,8 @@ const ZERO: readonly [number, number, number] = [0, 0, 0];
 function excursion(
   context: IAutoMovieMotionHumanActionContext,
   stroke: Exclude<
-    IAutoMovieMotionHumanRepeat.Stroke,
-    IAutoMovieMotionHumanRepeat.ITrace
+    IAutoMovieMotionHumanRepeat.IStroke,
+    IAutoMovieMotionHumanRepeatTrace
   >,
   effector: IAutoMovieMotionHumanRepeat.ILength["effector"],
 ): number {

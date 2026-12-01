@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanRepeat,
+  IAutoMovieMotionHumanRepeatMeeting,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -85,7 +85,7 @@ export async function test_motions_authoring_repeat_meeting(): Promise<void> {
     frames: { giver: frame(0.02), taker: frame(-0.02) },
     at: AT,
   };
-  const stroke: IAutoMovieMotionHumanRepeat.IMeeting = {
+  const stroke: IAutoMovieMotionHumanRepeatMeeting = {
     type: "meeting",
     meeting: shared,
     amplitude: AMPLITUDE,

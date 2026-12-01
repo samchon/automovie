@@ -106,7 +106,7 @@ function planWipe(
       facing: "entry",
     },
   );
-  const path: IAutoMovieMotionHumanTrace.Path = {
+  const path: IAutoMovieMotionHumanTrace.IPath = {
     type: "circle",
     radius: defaulted("wipe.radiusShare") * context.body.measure.forearm,
     start: "near",

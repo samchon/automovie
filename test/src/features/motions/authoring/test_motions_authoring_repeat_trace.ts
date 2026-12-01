@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanRepeat,
+  IAutoMovieMotionHumanRepeatTrace,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -87,7 +87,7 @@ export async function test_motions_authoring_repeat_trace(): Promise<void> {
   });
   const strokeIn = (
     rotation: IAutoMovieQuaternion,
-  ): IAutoMovieMotionHumanRepeat.ITrace => ({
+  ): IAutoMovieMotionHumanRepeatTrace => ({
     type: "trace",
     effector: { type: "hand", side: "right" },
     path: { type: "polyline", points: SQUARE },
@@ -173,7 +173,7 @@ export async function test_motions_authoring_repeat_trace(): Promise<void> {
   );
 
   // 4. Start and length.
-  const stroke: IAutoMovieMotionHumanRepeat.ITrace = strokeIn(identity);
+  const stroke: IAutoMovieMotionHumanRepeatTrace = strokeIn(identity);
   const slow: number = 0.01;
   const fast: number = AutoMovieMotionHumanRepeat.length(context, {
     stroke,

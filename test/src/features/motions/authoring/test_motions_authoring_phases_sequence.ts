@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPhasesAimed,
+  IAutoMovieMotionHumanPhasesTransport,
+} from "@automovie/interface";
 import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanVariation,
@@ -15,14 +19,14 @@ const WALK: number = 1.2;
 const STEADY: number = 2;
 
 /** The grip's reach and target width, metres. */
-const GRIP: IAutoMovieMotionHumanPhases.IAimed = {
+const GRIP: IAutoMovieMotionHumanPhasesAimed = {
   type: "aimed",
   reach: 0.4,
   target: 0.03,
 };
 
 /** The release's free-space travel, metres. */
-const RELEASE: IAutoMovieMotionHumanPhases.ITransport = {
+const RELEASE: IAutoMovieMotionHumanPhasesTransport = {
   type: "transport",
   reach: 0.4,
 };

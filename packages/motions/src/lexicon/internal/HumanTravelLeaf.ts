@@ -34,7 +34,7 @@ import { humanTravelLeafWalk } from "./humanTravelLeafWalk";
  * (`AutoMovieMotionHumanGrip.on`, one planned arm over the reach and the hold,
  * clear of the body). The reach is an aimed movement onto the handle, timed at
  * the performer's skill by its distance and the handle's width
- * (`IAutoMovieMotionHumanPhases.IAimed`); a handle below the standing reach,
+ * (`IAutoMovieMotionHumanPhasesAimed`); a handle below the standing reach,
  * such as a car door's, is taken leaning toward it (the reach's lean
  * recourse, solved on the base beneath), the shoulder carried forward over the
  * handle. The body stands on its entry feet (`AutoMovieMotionHumanBase.stand`)

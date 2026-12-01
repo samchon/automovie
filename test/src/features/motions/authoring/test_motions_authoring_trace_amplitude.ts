@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanTrace,
+  IAutoMovieMotionHumanTracePolyline,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
@@ -93,7 +93,7 @@ export async function test_motions_authoring_trace_amplitude(): Promise<void> {
     AutoMovieMotionHumanTrace.along(ctx, {
       phases,
       effector: { type: "hand", side: "right", surface: "palm" },
-      path: { type: "polyline", points } satisfies IAutoMovieMotionHumanTrace.IPolyline,
+      path: { type: "polyline", points } satisfies IAutoMovieMotionHumanTracePolyline,
       frame,
       from: "trace",
       to: "after",

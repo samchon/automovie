@@ -41,7 +41,7 @@ export namespace AutoMovieMotionHumanIntercept {
    * spare.
    *
    * The result's `reach` and `width` are an aimed approach's distance and
-   * target width (`IAutoMovieMotionHumanPhases.IAimed`), and its `velocity` the
+   * target width (`IAutoMovieMotionHumanPhasesAimed`), and its `velocity` the
    * prop's at the meeting, which `give` absorbs. Its `defaults` and
    * `variations` are the values the solve read; `give` reports them.
    *

@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanTrace,
+  IAutoMovieMotionHumanTraceCircle,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
@@ -63,7 +63,7 @@ export async function test_motions_authoring_trace_circle(): Promise<void> {
     transform: { position: centre, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   };
   const radius: number = 0.06;
-  const path: IAutoMovieMotionHumanTrace.ICircle = { type: "circle", radius };
+  const path: IAutoMovieMotionHumanTraceCircle = { type: "circle", radius };
   const start: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanTrace.start(context, {
     path,
     frame,
