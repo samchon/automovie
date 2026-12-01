@@ -22,6 +22,7 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanHandSites,
   IAutoMovieMotionHumanHandVoiced,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanHeldWork,
@@ -55,8 +56,11 @@ import { typeTextTiming } from "../compose/internal/typeTextTiming";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { fingerSites } from "./internal/fingerSites";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { preparePressShape } from "./internal/preparePressShape";
+import { preparePressWrist } from "./internal/preparePressWrist";
 
 type IClosingApproach = IAutoMovieMotionHumanHand.IAperture;
 
@@ -1055,6 +1059,92 @@ export namespace AutoMovieMotionHumanHand {
   }
 
   /**
+   * The rotation one hand keeps while it presses a row of sites: the fingers
+   * toward the site from the body's root, laid across the site's normal, and
+   * the palm against the normal.
+   *
+   * Use it before `pressWrist`, with the hand's first site, so every press of
+   * the row is made under one attitude of the hand. Where the directions are
+   * named by the performer's axes instead, use `facing`. A site straight along
+   * its own normal from the root turns the fingers to +Z. Skill and seed change
+   * nothing. No refusal.
+   *
+   * @param props The hand, the root and the site.
+   * @returns The rotation from the hand's rest, world.
+   */
+  export function pressFacing(
+    props: IAutoMovieMotionHumanHand.IPressFacing,
+  ): IAutoMovieQuaternion {
+    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      props.point,
+      props.from,
+    );
+    const along: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      toward,
+      props.normal,
+      -AutoMovieEngineVector3.dot(toward, props.normal),
+    );
+    return HumanHand.rotation(props.side, {
+      fingers:
+        AutoMovieEngineVector3.length(along) > 0
+          ? along
+          : { x: 0, y: 0, z: 1 },
+      palm: AutoMovieEngineVector3.scale(props.normal, -1),
+    });
+  }
+
+  /**
+   * Prepares where the wrist stands for a press: the hand turned as given, the
+   * pressing digit straight, its surface over the site at the hover height and
+   * advanced along the digit by what its swing down to the site's bottom
+   * shortens its reach.
+   *
+   * Use it to place the arm's goal over each key of a run. For a surface laid
+   * on a frame with no press, use `wrist`.
+   *
+   * Cost: one straight-digit measure per surface in preparation, and one closed
+   * form per press. Skill and seed change nothing.
+   *
+   * @param body The performer.
+   * @param props The hand, the rotation it keeps and the hover height.
+   * @returns A reader of one press's wrist point, world metres. It refuses a
+   *   digit the rig lacks on `digit`: press with a digit the hand has.
+   */
+  export function pressWrist(
+    body: IAutoMovieMotionHumanBody,
+    props: IAutoMovieMotionHumanHand.IPressWrist,
+  ): (press: IAutoMovieMotionHumanHand.ISitePress) => IAutoMovieVector3 {
+    return preparePressWrist(body, props);
+  }
+
+  /**
+   * Prepares the hand's shape while one digit presses: that digit straight, and
+   * every other digit in the first of relaxed, flat and curled that clears the
+   * pressed plane by the hover height.
+   *
+   * Use it with `press`, whose digit goal takes the straight digit down. For a
+   * shape held over a window, use `shape`.
+   *
+   * A digit no shape clears takes the shape that clears most, with a goal that
+   * lifts its tip to the hover height.
+   *
+   * Cost: one measure per digit and shape in preparation, and at most fifteen
+   * dot products per press. Skill and seed change nothing. No refusal.
+   *
+   * @param body The performer.
+   * @param props The hand and the hover height.
+   * @returns A reader of one press's digit angles and lifting goals.
+   */
+  export function pressShape(
+    body: IAutoMovieMotionHumanBody,
+    props: IAutoMovieMotionHumanHand.IPressShape,
+  ): (
+    press: IAutoMovieMotionHumanHand.IShapedPress,
+  ) => IAutoMovieMotionHumanHand.IPressShaped {
+    return preparePressShape(body, props);
+  }
+
+  /**
    * Presses one fingertip down on a key or a button and lets it back up, while
    * the arm holds the hand over it.
    *
@@ -1376,18 +1466,13 @@ export namespace AutoMovieMotionHumanHand {
    *   on `keystrokes[i].key` for a key that is not one lower-case character of
    *   a US QWERTY key or the space bar: type a shifted character as its
    *   unshifted key.
-   * @todo The `sites` variant is not implemented: it throws until its body
-   *   lands.
    */
   export function fingering<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IFingering<Instant>,
   ): readonly IAutoMovieMotionHumanHand.IAssignment[] {
     if (props.type === "sites")
-      return pendingAuthoringMember(
-        "AutoMovieMotionHumanHand.fingering (sites)",
-        [context, props],
-      );
+      return fingerContacts(context, props);
     if (props.type === "typing")
       return props.keystrokes.map(
         (
@@ -1463,6 +1548,92 @@ export namespace AutoMovieMotionHumanHand {
     );
   }
 }
+
+/*
+ * The digit of each contact, finger by finger and hand by hand, with the hand
+ * turned once for its first site.
+ */
+function fingerContacts(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanHandSites,
+): readonly IAutoMovieMotionHumanHand.IAssignment[] {
+  const hover: number = AutoMovieMotionHumanDefaults.number(context, {
+    key: "press.hover",
+  }).value;
+  const travel: number = AutoMovieMotionHumanDefaults.number(context, {
+    key: "press.travel",
+  }).value;
+  const presses: readonly IContactPress[] = props.contacts.map(
+    (
+      contact: IAutoMovieMotionHumanHand.ISiteContact,
+      note: number,
+    ): IContactPress => {
+      const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+        context,
+        { target: contact.target, seconds: 0 },
+      );
+      return {
+        note,
+        side: contact.side ?? props.side ?? "right",
+        point: frame.position,
+        normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+          x: 0,
+          y: 1,
+          z: 0,
+        }),
+        travel: contact.travel ?? travel,
+        ...(contact.digit === undefined ? {} : { digit: contact.digit }),
+      };
+    },
+  );
+  return SIDES.flatMap(
+    (
+      side: AutoMovieHumanSide,
+    ): readonly IAutoMovieMotionHumanHand.IAssignment[] => {
+      const hand: readonly IContactPress[] = presses.filter(
+        (press: IContactPress): boolean => press.side === side,
+      );
+      if (hand.length === 0) return [];
+      const wrist: (
+        press: IAutoMovieMotionHumanHand.ISitePress,
+      ) => IAutoMovieVector3 = preparePressWrist(context.body, {
+        side,
+        hover,
+        rotation: AutoMovieMotionHumanHand.pressFacing({
+          side,
+          from: context.entry.posture.root,
+          point: hand[0]!.point,
+          normal: hand[0]!.normal,
+        }),
+      });
+      return fingerSites(hand, wrist, hover).map(
+        (
+          digit: IAutoMovieMotionHumanHand.DigitSurface,
+          i: number,
+        ): IAutoMovieMotionHumanHand.IAssignment => ({
+          note: hand[i]!.note,
+          side,
+          digit,
+        }),
+      );
+    },
+  ).sort(
+    (
+      a: IAutoMovieMotionHumanHand.IAssignment,
+      b: IAutoMovieMotionHumanHand.IAssignment,
+    ): number => a.note - b.note,
+  );
+}
+
+/* A contact as pressed: its hand, its site and its place in the sequence. */
+interface IContactPress extends IAutoMovieMotionHumanHand.IPressSite {
+  note: number;
+  side: AutoMovieHumanSide;
+  digit?: IAutoMovieMotionHumanHand.DigitSurface;
+}
+
+/* The hands, left first. */
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /* The sine below which the fingers' and the palm's directions are one line. */
 const PARALLEL: number = 1e-6;

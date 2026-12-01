@@ -5,6 +5,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPianoScore,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -12,10 +13,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { manipulateFacing } from "./manipulateFacing";
-import { manipulateReach } from "./manipulateReach";
-import { manipulateShape } from "./manipulateShape";
 
 /*
  * Place the wrist for a voicing from the key centers and the performer's finger
@@ -62,24 +62,30 @@ export function resolvePianoScoreVoicing(
         note.points[0],
     ),
   );
-  const rotation: IAutoMovieQuaternion = manipulateFacing(
-    context.entry.posture,
-    [{ site, normal, side: score.hand }],
-    score.hand,
-  );
-  const reach: ReturnType<typeof manipulateReach.prepare> =
-    manipulateReach.prepare(
-      context.body,
-      score.hand,
-      rotation,
-      notes.map(
-        (note): IAutoMovieMotionHumanPianoScore.INote["digit"] =>
-          note.score.digit,
-      ),
-    );
+  const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanHand.pressFacing({
+    side: score.hand,
+    from: context.entry.posture.root,
+    point: site,
+    normal,
+  });
+  const hover: number = AutoMovieMotionHumanDefaults.number(context, {
+    key: "press.hover",
+  }).value;
+  const wristOf: (
+    press: IAutoMovieMotionHumanHand.ISitePress,
+  ) => IAutoMovieVector3 = AutoMovieMotionHumanHand.pressWrist(context.body, {
+    side: score.hand,
+    rotation,
+    hover,
+  });
   const preferred: IAutoMovieVector3[] = notes.map(
     (note: resolvePianoScoreVoicing.Note): IAutoMovieVector3 =>
-      reach(note.score.digit, note.points[0], note.normal, note.dip),
+      wristOf({
+        digit: `${note.score.digit}Tip`,
+        point: note.points[0],
+        normal: note.normal,
+        travel: note.dip,
+      }),
   );
   const average: IAutoMovieVector3 = mean(preferred);
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
@@ -103,15 +109,16 @@ export function resolvePianoScoreVoicing(
 
   // Select idle angles against the first key plane. Each additional key
   // replaces only its playing digit with the straight seed for its own fit.
-  const shape: IAutoMovieMotionHumanPosture["joints"] = manipulateShape(
-    context.body,
-    score.hand,
-    score.digit,
-    arm.point,
-    rotation,
-    first.points[0],
-    normal,
-  ).joints;
+  const shape: IAutoMovieMotionHumanPosture["joints"] =
+    AutoMovieMotionHumanHand.pressShape(context.body, {
+      side: score.hand,
+      hover,
+    })({
+      digit: `${score.digit}Tip`,
+      wrist: { point: arm.point, rotation },
+      point: first.points[0],
+      normal,
+    }).joints;
   if (notes.length > 1) {
     const seed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
       score.hand,

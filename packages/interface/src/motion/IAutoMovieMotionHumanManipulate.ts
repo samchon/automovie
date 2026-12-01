@@ -23,8 +23,8 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  *
  * Each press is two goals. The arm carries the hand so the pressing digit's
  * tip, the digit straight and the others curled clear of the keys
- * (`manipulateShape`), stands over its site at the hover height, drawn back by
- * as much as its swing down to the key shortens its reach (`manipulateReach`),
+ * (`AutoMovieMotionHumanHand.pressShape`), stands over its site at the hover height, drawn back by
+ * as much as its swing down to the key shortens its reach (`AutoMovieMotionHumanHand.pressWrist`),
  * moving between placements on minimum-jerk paths; the digit's own inverse
  * kinematics (`IAutoMovieMotionHumanPosture.digits`) then takes the tip down by
  * the key's travel and up again. Times come from `at` when every contact gives

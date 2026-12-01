@@ -372,10 +372,15 @@ export namespace IAutoMovieMotionHumanHand {
     | IAutoMovieMotionHumanHandTyping<Instant>
     | IAutoMovieMotionHumanHandSites;
 
-  /** One press on a site (`ISites`). */
+  /** One press of a fingering on a site. */
   export interface ISiteContact {
-    /** The site pressed. */
-    target: IAutoMovieMotionFrameTargetSite;
+    /**
+     * The pressed point's frame: its origin on the site's top, its +Y out of
+     * the site.
+     */
+    target: IAutoMovieMotionFrameTarget;
+    /** How far the site goes down, metres; the default `press.travel` when absent. */
+    travel?: number;
     /** The digit that presses it; chosen when absent. */
     digit?: DigitSurface;
     /** The hand that presses it; the fingering's side when absent. */
@@ -614,6 +619,84 @@ export namespace IAutoMovieMotionHumanHand {
 
     /** The hand's shape; `relaxed` when absent. */
     shape?: Shape;
+  }
+
+  /** Where a site is pressed and how far it gives. */
+  export interface IPressSite {
+    /** The site, world metres. */
+    point: IAutoMovieVector3;
+
+    /** The site's outward unit normal, world. */
+    normal: IAutoMovieVector3;
+
+    /** How far the site goes down, metres. */
+    travel: number;
+  }
+
+  /** A press on a site by one digit. */
+  export interface ISitePress extends IPressSite {
+    /** The pressing digit's surface. */
+    digit: DigitSurface;
+  }
+
+  /** The hand a press rotation is for and what it faces (`pressFacing`). */
+  export interface IPressFacing {
+    /** The hand. */
+    side: AutoMovieHumanSide;
+
+    /** The point the fingers come from, the body's root, world metres. */
+    from: IAutoMovieVector3;
+
+    /** The pressed site, world metres. */
+    point: IAutoMovieVector3;
+
+    /** The site's outward unit normal, world. */
+    normal: IAutoMovieVector3;
+  }
+
+  /** The hand and the rotation it keeps while it presses (`pressWrist`). */
+  export interface IPressWrist {
+    /** The hand. */
+    side: AutoMovieHumanSide;
+
+    /** The hand's world rotation from its rest. */
+    rotation: IAutoMovieQuaternion;
+
+    /** The digit's height above a site between presses, metres. */
+    hover: number;
+  }
+
+  /** The hand that presses and the height its digits clear (`pressShape`). */
+  export interface IPressShape {
+    /** The hand. */
+    side: AutoMovieHumanSide;
+
+    /** The height the other digits clear the pressed plane by, metres. */
+    hover: number;
+  }
+
+  /** A press and the wrist it is made from. */
+  export interface IShapedPress {
+    /** The pressing digit's surface. */
+    digit: DigitSurface;
+
+    /** The wrist as the arm achieves it. */
+    wrist: IWrist;
+
+    /** The pressed site, world metres. */
+    point: IAutoMovieVector3;
+
+    /** The site's outward unit normal, world. */
+    normal: IAutoMovieVector3;
+  }
+
+  /** The hand's digits while one of them presses (`pressShape`). */
+  export interface IPressShaped {
+    /** Every digit's angles, clinical degrees by bone. */
+    joints: IAutoMovieMotionHumanPosture["joints"];
+
+    /** The goals that lift the digits no shape clears; empty when all clear. */
+    lifted: NonNullable<IAutoMovieMotionHumanPosture["digits"]>;
   }
 
   /** `type`'s inputs. */

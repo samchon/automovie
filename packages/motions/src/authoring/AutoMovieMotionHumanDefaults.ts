@@ -697,6 +697,18 @@ export namespace AutoMovieMotionHumanDefaults {
       citation:
         "Dhakal, Feit, Kristensson and Oulasvirta 2018, CHI, Observations on Typing from 136 Million Keystrokes, table 3: keypress duration 116.25 ms (SD 23.88), key down to key up",
     }),
+    "press.hover": entry(
+      "press.hover",
+      0.015,
+      "m",
+      provisional("a fingertip's height above a key between two presses"),
+    ),
+    "press.travel": entry(
+      "press.travel",
+      0.004,
+      "m",
+      provisional("how far a keyboard's key goes down under a press"),
+    ),
     "press.string": entry(
       "press.string",
       0.002,

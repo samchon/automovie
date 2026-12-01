@@ -178,6 +178,8 @@ export namespace IAutoMovieMotionHumanDefault {
     | "trace.velocity"
     | "trace.acceleration"
     | "press.hold"
+    | "press.hover"
+    | "press.travel"
     | "press.string"
     | "repeat.speed"
     | "wipe.count"

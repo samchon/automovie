@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanManipulate,
-  IAutoMovieMotionHumanManipulateFacing,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTypeText,
@@ -18,11 +18,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { typeText } from "../../everyday/internal/typeText";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { manipulateFacing } from "./manipulateFacing";
-import { manipulateFingering } from "./manipulateFingering";
 import { manipulatePlan } from "./manipulatePlan";
 
 /*
@@ -47,8 +46,8 @@ import { manipulatePlan } from "./manipulatePlan";
  *
  * Each press is two goals. The arm carries the hand so the pressing digit's
  * tip, the digit straight and the others curled clear of the keys
- * (`manipulateShape`), stands over its site at the hover height, drawn back by
- * as much as its swing down to the key shortens its reach (`manipulateReach`),
+ * (`AutoMovieMotionHumanHand.pressShape`), stands over its site at the hover height, drawn back by
+ * as much as its swing down to the key shortens its reach (`AutoMovieMotionHumanHand.pressWrist`),
  * moving between placements on minimum-jerk paths; the digit's own inverse
  * kinematics (`HumanPosture.digits`) then takes the tip down by the key's
  * travel and up again. Times come from `at` when every contact gives it, or
@@ -199,24 +198,38 @@ export namespace manipulate {
       (c: IAutoMovieMotionHumanManipulate.IContactAt): AutoMovieHumanSide =>
         c.hand ?? side,
     );
-    // Each hand keeps one rotation for the act, the one the plan gives it,
-    // so the fingering reads every digit's tip where that rotation puts it.
-    const placed: readonly IAutoMovieMotionHumanManipulateFacing.ISite[] =
-      given.map(
+    const digits: readonly IAutoMovieMotionHumanManipulate.Finger[] =
+      AutoMovieMotionHumanHand.fingering(context, {
+        type: "sites",
+        contacts: given.map(
+          (
+            c: IAutoMovieMotionHumanManipulate.IContactAt,
+            i: number,
+          ): IAutoMovieMotionHumanHand.ISiteContact => ({
+            target: {
+              type: "world",
+              transform: {
+                position: c.point,
+                rotation: AutoMovieEngineMath.rotationBetween(
+                  { x: 0, y: 1, z: 0 },
+                  c.normal,
+                ),
+              },
+            },
+            travel: c.depth,
+            side: sides[i]!,
+            ...(c.digit === undefined ? {} : { digit: `${c.digit}Tip` }),
+          }),
+        ),
+      }).map(
         (
-          c: IAutoMovieMotionHumanManipulate.IContactAt,
-          i: number,
-        ): IAutoMovieMotionHumanManipulateFacing.ISite => ({
-          site: c.point,
-          normal: c.normal,
-          side: sides[i]!,
-        }),
+          assigned: IAutoMovieMotionHumanHand.IAssignment,
+        ): IAutoMovieMotionHumanManipulate.Finger =>
+          FINGERS.find(
+            (finger: IAutoMovieMotionHumanManipulate.Finger): boolean =>
+              assigned.digit === `${finger}Tip`,
+          )!,
       );
-    const digits: IAutoMovieMotionHumanManipulate.Finger[] =
-      manipulateFingering(context.body, given, sides, {
-        left: manipulateFacing(context.entry.posture, placed, "left"),
-        right: manipulateFacing(context.entry.posture, placed, "right"),
-      });
     return given.map(
       (
         c: IAutoMovieMotionHumanManipulate.IContactAt,
