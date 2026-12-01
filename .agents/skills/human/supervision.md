@@ -54,17 +54,17 @@ A fit that takes minutes needs its recurring cost redesigned. At fifteen minutes
 
 The owner runs each round under [correction rounds](../visual-debugging/correction-rounds.md), with these Human requirements.
 
-The owner preserves the failing input, revision, camera settings, witness positions and logs. It traces every refusal route the failing input reaches, and inspects the measured failure set before any production correction. It tests diagnostic hypotheses against fixed evidence.
+The owner preserves the failing input, revision, camera settings, witness positions and the failing check's output. It traces every refusal route the failing input reaches, and inspects the measured failure set before any production correction. It tests diagnostic hypotheses against fixed evidence.
 
 The owner groups all symptoms by source owner and cause, and pairs each group with one causal change and evidence that can disprove it. The groups include failures at dependent boundaries and in unaffected neighbouring domains, so the next verification catches regressions. For example, a join that changes from crossing its neighbour to folding within itself is one group. Its cause lies in the original curve order, shared tangent plane, sidedness or same-region orientation.
 
 If a fix makes another refusal appear, or symptoms migrate between regions, the owner stops tuning the affected design. It reopens the original anatomy, parameterization, ownership and prior research. It checks the full refusal set on the same input, and replaces the incompatible rule or representation at its source.
 
-The owner keeps the smallest set of source curves and shape controls that expresses the measured anatomy and shared boundary jets, with branch registration and continuity in those curves. It captures the complete visual debugging set once on the combined candidate, reads its geometry diagnostics and records one disposition. A rejection starts from the full evidence set.
+The owner keeps the smallest set of source curves and shape controls that expresses the measured anatomy and shared boundary jets. Those curves hold the branch registration and continuity. It captures the complete visual debugging set once on the combined candidate, reads its geometry diagnostics and records one disposition. A rejection starts from the full evidence set.
 
-## Campaign log
+## Audit reports
 
-Write an entry in the current campaign log at every scheduled audit, including intervals with no new result. Record unavailable evidence and the action that will obtain it. Give a user correction, blocked run, rejected candidate or published checkpoint its own dated entry when it changes the direction of work.
+Report every scheduled audit, including intervals with no new result. Record unavailable evidence and the action that will obtain it. Give a user correction, blocked run, rejected candidate or published checkpoint its own dated entry when it changes the direction of work.
 
 Use this record, with enough detail to repeat each judgment:
 

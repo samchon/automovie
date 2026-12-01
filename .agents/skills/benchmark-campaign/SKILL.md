@@ -41,19 +41,19 @@ To add a production, follow the workspace README.
 - Films under one brief share that director.
 - Send it the commission, user decisions and worker requirements.
 - Use a runtime that can dispatch the required workers.
-- Use fresh `$result` and `$log` paths for each invocation.
+- Write no log or result file; read each run's events from the console.
 
-By default run Codex, with `$model` and `$effort` from the commission or [Codex settings](codex-run.json). The `thread.started` event gives the session ID.
+By default run Codex, with `$model` and `$effort` from the commission or [Codex settings](codex-run.json). Read the session ID from the `thread.started` event.
 
 ```powershell
-$brief | codex exec --sandbox workspace-write --enable multi_agent -m $model -c "model_reasoning_effort=$effort" --json -o $result - > $log
+$brief | codex exec --sandbox workspace-write --enable multi_agent -m $model -c "model_reasoning_effort=$effort" --json -
 ```
 
 When the user selects Claude Code, use their model and effort. Set `$allowedTools` to the commission's approved tool rules, including agent dispatch and its verification commands.
 
 ```powershell
 $sessionId = [guid]::NewGuid().ToString()
-$brief | claude -p --permission-mode acceptEdits --allowedTools @allowedTools --model $model --effort $effort --session-id $sessionId --verbose --output-format stream-json > $log
+$brief | claude -p --permission-mode acceptEdits --allowedTools @allowedTools --model $model --effort $effort --session-id $sessionId --verbose --output-format stream-json
 ```
 
 ## Monitoring and resumption
@@ -62,14 +62,14 @@ Record the session ID and observed runtime settings in the [run record](../../..
 
 ```powershell
 # Codex
-$answer | codex exec --sandbox workspace-write resume --enable multi_agent -m $model -c "model_reasoning_effort=$effort" --json -o $result $sessionId - > $log
+$answer | codex exec --sandbox workspace-write resume --enable multi_agent -m $model -c "model_reasoning_effort=$effort" --json $sessionId -
 # Claude Code
-$answer | claude -p --permission-mode acceptEdits --allowedTools @allowedTools --model $model --effort $effort --resume $sessionId --verbose --output-format stream-json > $log
+$answer | claude -p --permission-mode acceptEdits --allowedTools @allowedTools --model $model --effort $effort --resume $sessionId --verbose --output-format stream-json
 ```
 
 ## Findings and improvements
 
-Record each run's task, expected result, SDK and scaffold revisions, and the observed artifact or log. Compare runs on the same inputs and conditions.
+Record each run's task, expected result, SDK and scaffold revisions, and the observed artifact or console output. Compare runs on the same inputs and conditions.
 
 Record each lesson at the [owner](../prompting/structure.md#rule-ownership) of the rule it changes.
 

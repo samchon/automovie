@@ -54,9 +54,9 @@ Resume a subagent only under [Continuing](#continuing). Never resume or relaunch
 
 ### Shared checkout
 
-When workers share a checkout, each keeps its scratch outside the repository and its source code, packages and overlays only in committed files.
+When workers share a checkout, each keeps its source code and packages only in committed files, and writes no scratch, log or overlay anywhere.
 
-Commit a change that moves results or cost, then compare interleaved builds of that commit and its parent, outside the repository. Revert the change when the comparison shows no gain. Report it at once if it sat in the tree during another worker's measurement.
+Report a change that moves results or cost at once if it sat in the tree during another worker's measurement.
 
 ### Audits
 

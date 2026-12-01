@@ -18,8 +18,7 @@ Keep deliverables and the checkout clean.
 
 - Write code, comments, documents, commits, issues and pull requests in English.
 - Ship one pull request per topic.
-- Keep scratch files outside the repository, never in a gitignored folder.
-- Delete scratch files after use.
+- Write no scratch, log or temporary file; read check output from the console.
 
 Carry the work to completion.
 

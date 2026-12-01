@@ -16,7 +16,7 @@ Finish when:
 
 - the latest baseline has no findings;
 - every accepted issue is closed;
-- the campaign's branches, pull requests and temporary assets are gone.
+- the campaign's branches are deleted and its pull requests closed.
 
 ## Discovery
 
@@ -48,7 +48,7 @@ With publication authority, publish each accepted issue under the [body](../pull
 5. On the integrated head, run an [overall self-review](../review/SKILL.md#overall-self-review) while CI runs.
 6. Fix every failed check, pre-existing ones too, and repeat on the new head.
 7. Once one head is green and review-clean, [merge](../pull-request/SKILL.md#merging).
-8. Delete the topic branch and only the temporary paths the campaign created.
+8. Delete the topic branch.
 9. Start the next cycle.
 
 Drop an issue only as a duplicate, invalid, out of scope or externally blocked, and say so on the issue.
@@ -74,4 +74,4 @@ The handoff issue holds:
   - its verified cause and the measurements that ruled out others;
   - the relevant code;
   - the next action;
-- every finding a successor needs without local scratch files.
+- every finding a successor needs, written in the issue itself.

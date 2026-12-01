@@ -2,7 +2,7 @@
 
 ## Type checking
 
-Read type errors from the type-check watch, `pnpm test:types:watch`, which covers the test program and emits nothing. Start it only when none is running, and share the log of its completed cycles.
+Read type errors from the type-check watch, `pnpm test:types:watch`, which covers the test program and emits nothing. Start it only when none is running.
 
 Never leave the checkout uncompilable. Commit a file only after a watch cycle that started after its last edit reports no error in it.
 
