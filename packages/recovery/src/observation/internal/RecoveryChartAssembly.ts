@@ -1,4 +1,4 @@
-import { AutoMovieEngineBernstein64 as S } from "@automovie/engine";
+import { AutoMovieEngineBernsteinSubdivision64 } from "@automovie/engine";
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
@@ -115,7 +115,7 @@ export function RecoveryChartAssembly(
             ? parameter === 1
               ? original[3]
               : original[0]
-            : S.split(
+            : AutoMovieEngineBernsteinSubdivision64.split(
                 original.map(
                   (
                     p: Readonly<AutoMovieVector3Tuple>,
@@ -149,7 +149,7 @@ export function RecoveryChartAssembly(
             throw new Error(
               "A canonical boundary interval crosses an unregistered coefficient knot",
             );
-          const restricted: AutoMovieVector3Tuple[] = S.restrict(
+          const restricted: AutoMovieVector3Tuple[] = AutoMovieEngineBernsteinSubdivision64.restrict(
             binding.canonicalCurve.spans[which]!.map(
               (
                 point: Readonly<AutoMovieVector3Tuple>,

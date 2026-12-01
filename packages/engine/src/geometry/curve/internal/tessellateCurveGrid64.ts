@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
-import { AutoMovieEngineBernstein64 as B } from "../../AutoMovieEngineBernstein64";
+import { AutoMovieEngineBernsteinAlgebra64 } from "../../AutoMovieEngineBernsteinAlgebra64";
 import { AutoMovieEngineBernsteinGrid64 as G } from "../../AutoMovieEngineBernsteinGrid64";
 import { AutoMovieEngineBernsteinSubdivision64 as S } from "../../AutoMovieEngineBernsteinSubdivision64";
 import { AutoMovieEngineCurveMath64 as V } from "../../AutoMovieEngineCurveMath64";
@@ -183,7 +183,7 @@ export function tessellateCurveGrid64(
     const k: number = locate(partitions[j]!, u);
     const t: number =
       (u - partitions[j]![k]!) / (partitions[j]![k + 1]! - partitions[j]![k]!);
-    return B.value(nets[j]![k]!, t);
+    return AutoMovieEngineBernsteinAlgebra64.value(nets[j]![k]!, t);
   }
   const rows: Row[] = [];
   for (let j: number = 0; j < intervalCount; j++) {
@@ -328,7 +328,7 @@ export function tessellateCurveGrid64(
     for (let r: number = 0; r < rows.length; r++) {
       const row: Row = rows[r]!;
       const p: AutoMovieVector3Tuple = V.scale(
-        B.value(G.gridValue(family.grids[row.interval]!, row.t), t),
+        AutoMovieEngineBernsteinAlgebra64.value(G.gridValue(family.grids[row.interval]!, row.t), t),
         0.001,
       );
       const offset: number = (r * us.length + i) * 3;
@@ -346,11 +346,11 @@ export function tessellateCurveGrid64(
           row.t,
         );
         const du: AutoMovieVector3Tuple = V.scale(
-          B.value(B.tangent(poly, 1 / (common[span + 1]! - common[span]!)), t),
+          AutoMovieEngineBernsteinAlgebra64.value(AutoMovieEngineBernsteinAlgebra64.tangent(poly, 1 / (common[span + 1]! - common[span]!)), t),
           0.001,
         );
         const dv: AutoMovieVector3Tuple = V.scale(
-          B.value(
+          AutoMovieEngineBernsteinAlgebra64.value(
             G.gridValue(
               G.gridTangent(
                 family.grids[row.interval]!,

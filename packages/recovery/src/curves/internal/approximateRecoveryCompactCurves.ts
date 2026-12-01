@@ -1,6 +1,6 @@
 import {
+  AutoMovieEngineBernsteinAlgebra64,
   AutoMovieEngineMath,
-  AutoMovieEngineBernstein64 as B,
 } from "@automovie/engine";
 import type {
   AutoMovieVector2Tuple,
@@ -202,7 +202,7 @@ export function approximateRecoveryCompactCurves(
       const basis: number[] = Array.from(
         { length: degree + 1 },
         (_x: unknown, k: number): number =>
-          B.choose(degree, k) * local ** k * (1 - local) ** (degree - k),
+          AutoMovieEngineBernsteinAlgebra64.choose(degree, k) * local ** k * (1 - local) ** (degree - k),
       );
       const scale: number = Math.sqrt(
         (at[i + 1]! - at[i - 1]!) / (2 * (b - a)),

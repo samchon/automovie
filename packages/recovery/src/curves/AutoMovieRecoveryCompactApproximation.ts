@@ -1,4 +1,4 @@
-import { AutoMovieEngineBernstein64 as B } from "@automovie/engine";
+import { AutoMovieEngineBernsteinAlgebra64 } from "@automovie/engine";
 import {
   type AutoMovieVector2Tuple,
   type IAutoMovieCompactCurveApproximation,
@@ -21,13 +21,13 @@ export namespace AutoMovieRecoveryCompactApproximation {
   ): Readonly<AutoMovieVector2Tuple> {
     if (piece.kind === "conic") return Conic.evaluate(piece, u);
     return [
-      B.scalar(
+      AutoMovieEngineBernsteinAlgebra64.scalar(
         piece.controls.map(
           (p: Readonly<AutoMovieVector2Tuple>): number => p[0],
         ),
         u,
       ),
-      B.scalar(
+      AutoMovieEngineBernsteinAlgebra64.scalar(
         piece.controls.map(
           (p: Readonly<AutoMovieVector2Tuple>): number => p[1],
         ),

@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineBernstein64 as B,
+  AutoMovieEngineBernsteinAlgebra64,
   AutoMovieEngineCurveMath64 as V,
 } from "@automovie/engine";
 import type {
@@ -304,7 +304,7 @@ export namespace AutoMovieRecoveryEventCurve {
         : t === q[index + 1]
           ? 1
           : (t - q[index]!) / (q[index + 1]! - q[index]!);
-    return B.value(
+    return AutoMovieEngineBernsteinAlgebra64.value(
       controls(arc.pieces[index]!).map(
         (point: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [
           ...point,
