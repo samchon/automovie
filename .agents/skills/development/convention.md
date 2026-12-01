@@ -65,11 +65,13 @@ Export every SDK operation and its types from its package's entry point. Land th
 
 Write JSDoc under the [writing rules](../prompting/documentation.md).
 
+Every comment, public or private, says nothing its type, name or signature says. A member whose name and type say it all gets at most a noun phrase with its unit. Keep each sentence within 25 words. Give a block over 12 lines only for content a reader would lose without it.
+
 ### Public JSDoc
 
 Document public declarations and public members with JSDoc. Open public SDK JSDoc with a brief, standalone summary of the contract, then give the details its [meaningful documentation](../contracts/development/common.md#meaningful-documentation) item asks for.
 
-Write it concisely and exactly for the AI agents that call the SDK. An API that authors compose, such as the motion authoring owners and their contracts, must be usable from its JSDoc alone. Write each public item in the author's terms, such as a hand, a step or a lean, rather than the solver's, and state:
+Write it concisely and exactly for the AI agents that call the SDK. An API that authors compose, such as the motion authoring owners and their contracts, must be usable from its JSDoc alone. Write each public item in the author's terms, such as a hand, a step or a lean, rather than the solver's, and state only what applies:
 
 - what it does, in one plain sentence;
 - when to use it, and the nearer owner where it is the wrong choice;
@@ -85,4 +87,4 @@ To check it, give a fresh agent only the JSDoc and the shipped skills, and have 
 
 ### Private comments
 
-Private declarations need neither JSDoc nor Evidence. Comment non-obvious logic with why it takes that approach, and record the assumptions and invariants future changes must preserve.
+Private declarations need no Evidence, but carry terse JSDoc in `/** */`, not a `/* */` block listing parameters. Open with one sentence of what it does. Then add only what the signature and names omit, such as unit, frame, range, why this approach, an invariant or a source. Write no line that restates a name or type, no history, no narration and no example the types make redundant.
