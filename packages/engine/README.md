@@ -1,21 +1,39 @@
 # @automovie/engine
 
-Validate authored AutoMovie data and compute what a scene contains at a given time. Use the engine when your application needs scene evaluation, composition or physical playback.
+Validates AutoMovie records and computes what each frame contains, without a renderer. Results depend only on the inputs and their seeds, in a browser or in Node.js.
 
-## Start
+`@automovie/motions` composes the engine's motion primitives into human actions, and `@automovie/render` draws the scenes it computes. The records are typed by `@automovie/interface`.
 
-```powershell
-npm install @automovie/engine @automovie/interface
+## Example
+
+```ts
+import { AutoMovieEngineValidation } from "@automovie/engine";
+import type { IAutoMovieModel } from "@automovie/interface";
+
+export function checkModel(model: IAutoMovieModel): void {
+  const result = AutoMovieEngineValidation.validateModel({ model });
+  if (result.success === false)
+    for (const violation of result.violations)
+      console.error(violation.path, violation.expected);
+}
 ```
 
-Import the engine functions from the package root and the authored types from `@automovie/interface`.
+A failure lists every violation, each with the JSON path of the value and the condition it missed.
 
 ## Entry points
 
 | Entry | Use |
 | --- | --- |
-| `AutoMovieEngineValidation.validateModel` | Check a model and read its field-level violations |
-| `AutoMovieEngineFilm.stageScene`, `performShot`, `cutSequence` | Place a scene, perform a shot and assemble a sequence |
-| `AutoMovieEnginePhysicalSimulation`, `AutoMovieEnginePhysicalPlayback` | Compute a simulation once and replay its saved result |
+| `AutoMovieEngineValidation` | Check a model or other record |
+| `AutoMovieEngineFilm.stageScene` | Place the cast, set, cameras and lights |
+| `AutoMovieEngineFilm.performShot` | Compile one beat into a shot |
+| `AutoMovieEngineFilm.cutSequence` | Cut built shots into a sequence |
+| `AutoMovieEngineMotionSampling` | Sample a motion's pose or root at a second |
+| `AutoMovieEngineKinematics.resolvePose` | Resolve a pose to bone transforms |
+| `AutoMovieEngineVector3` | Vector math |
+| `AutoMovieEngineQuaternion` | Rotation math |
+| `AutoMovieEngineRandom` | Seeded random streams and noise |
+| `AutoMovieEnginePhysicalSimulation.compute` | Compute a film's physics once |
+| `AutoMovieEnginePhysicalPlayback` | Replay computed physics by time |
 
-Run physical simulation in a build process or worker for an interactive application. See the [engine API](https://samchon.github.io/automovie/api/) and [rendering package](https://github.com/samchon/automovie/tree/master/packages/render).
+The [API reference](https://samchon.github.io/automovie/api/) lists every export.

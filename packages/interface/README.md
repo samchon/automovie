@@ -1,13 +1,41 @@
 # @automovie/interface
 
-Import the TypeScript contracts for AutoMovie's authored models, motions, scenes and films. Use the package to type the data you pass to AutoMovie libraries.
+TypeScript types for AutoMovie records: models, scripts, staging, shots, sequences and motion. The package holds types only, so import it with `import type`.
 
-## Start
+A type checks nothing at runtime. `@automovie/engine` validates and computes these records.
 
-```powershell
-npm install @automovie/interface
+## Example
+
+```ts
+import type { IAutoMovieScript } from "@automovie/interface";
+
+export const script: IAutoMovieScript = {
+  logline: "A courier crosses the square before the rain.",
+  theme: "haste",
+  cast: [{ node: "courier", character: "A young courier", modelRef: null }],
+  beats: [
+    {
+      id: "cross",
+      name: "the crossing",
+      summary: "The courier runs across the square.",
+      durationHint: 4,
+    },
+  ],
+};
 ```
 
-Use type-only imports. Start with `IAutoMovieModel` for a model, `IAutoMovieShot` for a shot or `IAutoMovieMotionHumanPerformance.IInput` for a human performance. Each field's documentation specifies units, coordinate frame and limits.
+`AutoMovieEngineFilm.stageScene` takes this script and an `IAutoMovieStage` that places its cast.
 
-For model validation, use [`@automovie/engine`](https://github.com/samchon/automovie/tree/master/packages/engine). [API reference](https://samchon.github.io/automovie/api/).
+## Main types
+
+| Type | Describes |
+| --- | --- |
+| `IAutoMovieModel` | A character with a skeleton, or a prop without one |
+| `IAutoMovieScript` | The cast and the ordered beats |
+| `IAutoMovieStage` | Actors, set pieces, cameras and lights before a shot |
+| `IAutoMovieShot` | One continuous take over shot-local seconds |
+| `IAutoMovieEditPlan` | The cut list over built shots |
+| `IAutoMovieSequence` | The edited timeline of shots |
+| `IAutoMovieValidation` | A check's success, or every violation it found |
+
+The [API reference](https://samchon.github.io/automovie/api/) lists every type.

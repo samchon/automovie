@@ -1,19 +1,34 @@
 # @automovie/viewer
 
-Play and inspect AutoMovie subjects in a browser. Use the inspector for a production view or the imperative mount to build your own controls.
+Plays and inspects AutoMovie films in a browser. It mounts the subjects `@automovie/render` registers as an inspector page, a React component or a bare canvas loop.
 
-## Start
-
-Use ESM in your browser host and keep it on the same Three.js version as the viewer. The inspector uses React 19.
-
-```powershell
-npm install @automovie/viewer @automovie/render react@19 react-dom@19
-```
+React 19 and React DOM 19 are peer dependencies.
 
 ## Inspector page
 
-Call `AutoMovieViewerInspector.mountPage` with a root element and the same subject record you give the capture host. The URL records the inspection request. The inspector displays the capture command that repeats it. `AutoMovieViewerInspector.mountScene` is the imperative scene entry used by the React inspector component.
+```ts
+import { AutoMovieViewerInspector } from "@automovie/viewer";
 
-Use `AutoMovieViewerInspectorPage` to embed the component in a React application. Use `AutoMovieViewer.mount` for a canvas and playback handle without React controls. `AutoMovieViewer.release(renderer, scene, stopLoop)` runs the same cleanup sequence as the handle's `stop()`: stop scheduling, retire scene shadow products, and release the owned renderer.
+import { subjects } from "./subjects";
 
-See [the generated entry point](https://github.com/samchon/automovie/blob/master/packages/template/scaffold/production/src/main.ts) and the [capture request reference](https://github.com/samchon/automovie/blob/master/packages/render/docs/capture-requests.md).
+AutoMovieViewerInspector.mountPage({
+  root: document.getElementById("root")!,
+  subjects: subjects(null),
+  captureCommand: ["pnpm", "run", "capture"],
+  location: window.location,
+  history: window.history,
+});
+```
+
+`./subjects` exports the films registered with `AutoMovieRenderFilm.subjects`. The page keeps its address equal to the inspection request, so a link reopens the same picture. It shows `captureCommand` with the request's options, a command that captures that picture as stills.
+
+## Entry points
+
+| Entry | Use |
+| --- | --- |
+| `AutoMovieViewerInspector.mountPage` | Mount the inspector on an element |
+| `AutoMovieViewerInspectorPage` | Embed the inspector in a React tree |
+| `AutoMovieViewer.mount` | Run a render loop on a canvas until `stop()` |
+| `AutoMovieViewerTransport` | Seek and play a film clock, with optional sound |
+
+To embed `AutoMovieViewerInspectorPage`, pass `AutoMovieViewerInspector.createAddressWriter({ location, history })` as its `onRequestChange` to keep the address equal to the request.
