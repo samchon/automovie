@@ -20,11 +20,11 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { chooseHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanArmTrajectoryPace } from "../../posture/internal/HumanArmTrajectoryPace";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
 
 /*
  * Shoulder assistance and transport timing for hands holding distinct body
@@ -133,7 +133,7 @@ export namespace touchCrossedSupport {
       }
       return Math.max(...arcs);
     }
-    const reach: number = motionHumanTiming.transport(
+    const reach: number = humanTimingTransport(
       Math.max(longest(0, ready), longest(relax, first.duration)),
     );
     return reach * motionManner(context, p.manner).tempo > ready

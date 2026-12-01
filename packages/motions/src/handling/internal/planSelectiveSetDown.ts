@@ -41,12 +41,12 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanGrip } from "./HumanGrip";
+import { HumanGrip, HUMAN_GRIP_PAD, humanGripBones, humanGripFingers, prepareHumanGripClearance } from "../../compose/internal/HumanGrip";
+import type { IHumanGripPressed } from "../../compose/internal/HumanGrip";
 import { HumanPrehension } from "./HumanPrehension";
 import { HumanPreshape } from "./HumanPreshape";
 import { pickUpAdjust } from "./pickUpAdjust";
@@ -175,7 +175,7 @@ export function planSelectiveSetDown(
     };
   }
 
-  const entryDigits: IAutoMovieMotionHumanPosture["joints"] = HumanGrip.fingers(
+  const entryDigits: IAutoMovieMotionHumanPosture["joints"] = humanGripFingers(
     entry.pose,
     hand,
   );
@@ -193,7 +193,7 @@ export function planSelectiveSetDown(
   ];
   // The idle middle finger stays tucked throughout, clear of the table the
   // pinch works over (`prepareSelectiveSetDownGrip`).
-  const tucked: readonly AutoMovieHumanoidBone[] = HumanGrip.bones(
+  const tucked: readonly AutoMovieHumanoidBone[] = humanGripBones(
     hand,
     "Middle",
   );
@@ -232,12 +232,12 @@ export function planSelectiveSetDown(
 
   // The pinch's pads, the thumb's and index's distal phalanges, bear on the
   // table under the item they take: their pulp may sink into it by its own
-  // yield (`HumanGrip.PAD`, Serina, Mote and Rempel 1997). The other
+  // yield (`HUMAN_GRIP_PAD`, Serina, Mote and Rempel 1997). The other
   // phalanges may touch it as closely, within what a rigid surface shows of a
   // finger pressed on it (about 2 mm); the palm and the arm clear it.
   const touching: ReadonlySet<AutoMovieHumanoidBone> = new Set(
     (["Thumb", "Index", "Middle", "Ring", "Little"] as const).flatMap(
-      (digit): readonly AutoMovieHumanoidBone[] => HumanGrip.bones(hand, digit),
+      (digit): readonly AutoMovieHumanoidBone[] => humanGripBones(hand, digit),
     ),
   );
 
@@ -255,7 +255,7 @@ export function planSelectiveSetDown(
         pose: tableFrame,
         shapes: [shape],
         rigid: true,
-        pressed: { bones: [...touching], depth: HumanGrip.PAD },
+        pressed: { bones: [...touching], depth: HUMAN_GRIP_PAD },
       }),
     );
   // The hand holds its items rigidly, so every goal binds the hand's whole
@@ -454,13 +454,13 @@ export function planSelectiveSetDown(
   // The fingers touch the table to the pads' yield (`touching`): in the screen
   // they count it beyond the contact tolerance (`bearing`); in the display
   // checks, beyond touching (`pressing`).
-  const bearing: HumanGrip.IPressed = {
+  const bearing: IHumanGripPressed = {
     bones: touching,
-    by: GAP + HumanGrip.PAD,
+    by: GAP + HUMAN_GRIP_PAD,
   };
-  const pressing: HumanGrip.IPressed = { bones: touching, by: HumanGrip.PAD };
-  const clearance: ReturnType<typeof HumanGrip.prepareClearance> =
-    HumanGrip.prepareClearance(body, hand);
+  const pressing: IHumanGripPressed = { bones: touching, by: HUMAN_GRIP_PAD };
+  const clearance: ReturnType<typeof prepareHumanGripClearance> =
+    prepareHumanGripClearance(body, hand);
   const solids: IAutoMovieCurlChainUntilContact.ICollider[] = tableShapes.map(
     (
       shape: IAutoMoviePhysicalShape,

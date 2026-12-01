@@ -89,7 +89,7 @@ export function motionHumanFootRelax(
   let foot: IAutoMovieMotionHumanFoot.IPlacement = placement;
   let pitch: number = direction.pitch;
   let roll: number = asked;
-  for (let pass: number = 0; pass < motionHumanFootRelax.PASSES; pass++) {
+  for (let pass: number = 0; pass < HUMAN_FOOT_RELAX_PASSES; pass++) {
     const excess: number = lean(hip, foot.ankle) + pitch - limit;
     // A shank leaning sideways past the ankle's roll rolls the foot onto
     // the forefoot's edge about the same pivot, as a foot rolls onto the
@@ -137,31 +137,29 @@ export function motionHumanFootRelax(
  * its ankle, a pointed foot left pointed. A planted foot bears from its landing
  * to its lift (`load`), the contact state the limit is read by.
  */
-export namespace motionHumanFootRelax {
-  /*
-   * How many times the heel's rise is corrected for the lean it changes; the
-   * lean moves by a fraction of the rise, so the residual shrinks
-   * geometrically.
-   */
-  export const PASSES: number = 3;
+/*
+ * How many times the heel's rise is corrected for the lean it changes; the
+ * lean moves by a fraction of the rise, so the residual shrinks
+ * geometrically.
+ */
+export const HUMAN_FOOT_RELAX_PASSES: number = 3;
 
-  /*
-   * Whether a planted foot bears at an action second, as the share the limit
-   * reads (`walkLeg.dorsal`): it bears strictly between its landing and its
-   * lift, the contact window's own state, with no ramp of its own between the
-   * two limits, which no study relates to a partial load.
-   * Parameter seconds: The action second.
-   * Parameter leave: The second the foot lifts.
-   * Parameter at: The second the plant began.
-   * Returns: 1 between the landing and the lift, 0 at and outside them.
-   */
-  export function load(
-    seconds: number,
-    leave: number,
-    at: number = -Infinity,
-  ): number {
-    return at < seconds && seconds < leave ? 1 : 0;
-  }
+/*
+ * Whether a planted foot bears at an action second, as the share the limit
+ * reads (`walkLeg.dorsal`): it bears strictly between its landing and its
+ * lift, the contact window's own state, with no ramp of its own between the
+ * two limits, which no study relates to a partial load.
+ * Parameter seconds: The action second.
+ * Parameter leave: The second the foot lifts.
+ * Parameter at: The second the plant began.
+ * Returns: 1 between the landing and the lift, 0 at and outside them.
+ */
+export function humanFootRelaxLoad(
+  seconds: number,
+  leave: number,
+  at: number = -Infinity,
+): number {
+  return at < seconds && seconds < leave ? 1 : 0;
 }
 
 /*

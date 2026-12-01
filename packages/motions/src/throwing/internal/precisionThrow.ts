@@ -12,8 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
+import {
+  humanTrunkPoseFooting,
+  prepareHumanTrunkPosePlanted,
+} from "../../compose/internal/HumanTrunkPose";
 
 /*
  * Geometry added by the three precision delivery styles to the shared throw.
@@ -68,10 +71,10 @@ export namespace precisionThrow {
     if (style !== "bowling" || context.carrier !== undefined) return undefined;
     const { body, entry } = context;
     const depth: number = 0.2 * (body.measure.thigh + body.measure.shank);
-    const planted: ReturnType<typeof HumanTrunkPose.preparePlanted> =
-      HumanTrunkPose.preparePlanted(
+    const planted: ReturnType<typeof prepareHumanTrunkPosePlanted> =
+      prepareHumanTrunkPosePlanted(
         body,
-        HumanTrunkPose.footing(body, entry.posture),
+        humanTrunkPoseFooting(body, entry.posture),
       );
     return (
       posture: IAutoMovieMotionHumanPosture,

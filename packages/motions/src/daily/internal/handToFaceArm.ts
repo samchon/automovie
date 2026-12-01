@@ -10,7 +10,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanTouchDrinkDrinking, humanTouchDrinkHeld } from "../../compose/internal/AutoMovieMotionHumanTouchDrink";
 import { humanTouchLaidBend, humanTouchLaidRest } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
-import { HumanTouchArmReference } from "../../compose/internal/HumanTouchArmReference";
+import { humanTouchArmReference } from "../../compose/internal/HumanTouchArmReference";
 
 /*
  * One hand's arm at the face.
@@ -110,7 +110,7 @@ export function handToFaceArm(
         )
       : tipped.goal;
   const reference: IAutoMovieMotionHumanHandToFaceArm.IArm["reference"] =
-    HumanTouchArmReference.reference(body, atFace, side, goal);
+    humanTouchArmReference(body, atFace, side, goal);
   return {
     lay,
     bend,

@@ -29,6 +29,7 @@ import { humanArmCarryHungEntering } from "./motionHumanArmCarryHung";
 import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
 import { HUMAN_CHANNEL_ORDER } from "./motionHumanChannel";
+import type { HumanArmSwingEntered } from "../../posture/internal/HumanArmSwingEntered";
 
 /*
  * An arm carried toward a goal: the joint-space carry between held angles
@@ -208,7 +209,7 @@ export function humanArmCarryCarried(
   now?: IAutoMovieMotionHumanPosture,
 ) => IAutoMovieMotionHumanPosture)
     | undefined;
-  let handed: HumanArmSwing.Entered | undefined;
+  let handed: HumanArmSwingEntered | undefined;
   // The joint-space carry off the plan, solved at knots once the performance
   // is placed (`motionHumanArmJointTrajectory`).
   let trajectory: HumanArmJointTrajectoryReader | undefined;

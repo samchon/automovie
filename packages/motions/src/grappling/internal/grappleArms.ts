@@ -24,12 +24,13 @@ import { humanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarg
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { touchHold } from "../../touch/internal/touchHold";
 import { clinch } from "./clinch";
+import type { IMotionPreparedValue } from "../../compose/internal/IMotionPreparedValue";
 
 /*
  * The initiator's hands of a staged grapple laid on the partner as one arm
@@ -184,7 +185,7 @@ export function grappleArms(
       }),
     );
     if (seconds >= take && seconds <= release) {
-      const at: IAutoMovieVector3 = HumanTrunk.resolve(
+      const at: IAutoMovieVector3 = resolveHumanTrunk(
         body,
         posture,
         undefined,
@@ -307,7 +308,7 @@ export function grappleArms(
   }
   // The trajectory is laid when the plan is prepared; a read before lays it
   // afresh and keeps nothing.
-  const traced: motionPrepared.IValue<IAutoMovieMotionHumanActionPlan> =
+  const traced: IMotionPreparedValue<IAutoMovieMotionHumanActionPlan> =
     motionPrepared(laid);
   const plan: IAutoMovieMotionHumanActionPlan = {
     ...floor,

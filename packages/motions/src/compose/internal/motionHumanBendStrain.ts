@@ -10,8 +10,10 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import type { motionHumanBendChain } from "./motionHumanBendChain";
 import type { IHumanBendSearchAngles } from "./AutoMovieMotionHumanBendSearch";
+import type { IHumanBendChain } from "./IHumanBendChain";
+import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
+import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";
 
 /*
  * The strain of an elbow place on a prepared chain.
@@ -26,7 +28,7 @@ import type { IHumanBendSearchAngles } from "./AutoMovieMotionHumanBendSearch";
  * world rotation, read only with a hand rotation.
  */
 export function motionHumanBendStrain(
-  chain: motionHumanBendChain.IChain,
+  chain: IHumanBendChain,
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   rotation: IAutoMovieQuaternion | undefined,
@@ -36,15 +38,15 @@ export function motionHumanBendStrain(
   u: IHumanBendSearchAngles,
   lowerWorld: () => IAutoMovieQuaternion,
 ) => number {
-  const prepared: motionHumanBendChain.IChain["prepared"] =
+  const prepared: IHumanBendChain["prepared"] =
     chain.prepared;
-  const halves: motionHumanBendStrain.IHalves =
-    motionHumanBendStrain.halvesOf(prepared.upperDomain.constraint);
+  const halves: IHumanBendStrainHalves =
+    humanBendStrainHalvesOf(prepared.upperDomain.constraint);
   const forearm: number | null = half(
     prepared.lowerDomain.constraint?.twist ?? null,
   );
-  const wristOf: motionHumanBendStrain.IHand =
-    motionHumanBendStrain.handOf(chain, body, side);
+  const wristOf: IHumanBendStrainHand =
+    humanBendStrainHandOf(chain, body, side);
   const hand: IAutoMovieJointConstraint | null = wristOf.range;
   const wrist: number | null = half(hand?.flexion ?? null);
   const handAxes: IAutoMovieJointAxes | undefined = wristOf.axes;
@@ -55,15 +57,15 @@ export function motionHumanBendStrain(
     let strain: number =
       neutral === null
         ? 0
-        : motionHumanBendStrain.share(
+        : humanBendStrainShare(
             u.flexion - neutral.flexion,
             halves[0],
           ) +
-          motionHumanBendStrain.share(
+          humanBendStrainShare(
             u.abduction - neutral.abduction,
             halves[1],
           ) +
-          motionHumanBendStrain.share(
+          humanBendStrainShare(
             u.twist - neutral.twist,
             halves[2],
           );
@@ -78,8 +80,8 @@ export function motionHumanBendStrain(
         lowerAxes.twist,
       );
       strain +=
-        motionHumanBendStrain.share(degrees(split.twist), forearm) +
-        motionHumanBendStrain.share(degrees(split.swing), wrist);
+        humanBendStrainShare(degrees(split.twist), forearm) +
+        humanBendStrainShare(degrees(split.swing), wrist);
       // A turn the forearm and the wrist cannot make leaves the hand off its
       // rotation, so such a place ranks behind every place that makes it.
       // Each turn is read signed, since a wrist's range is not symmetric
@@ -105,7 +107,7 @@ export function motionHumanBendStrain(
           ? 0
           : past(bent.flexion, hand?.flexion) +
             past(bent.abduction, hand?.abduction));
-      if (unmade > 0) strain = motionHumanBendStrain.UNMADE + unmade;
+      if (unmade > 0) strain = HUMAN_BEND_STRAIN_UNMADE + unmade;
     }
     return strain;
   };
@@ -119,117 +121,93 @@ export function motionHumanBendStrain(
  * a place whose turn they cannot make ranking behind every place that makes
  * it.
  */
-export namespace motionHumanBendStrain {
-  /*
-   * A certified lower bound of the strain `of` reads, from the shoulder's
-   * angles alone, for a search that reads the hand's costly share only where
-   * the bound cannot decide a comparison (`hingedSwivelAhead`'s deferred
-   * deviation).
-   * Parameter chain: The prepared chain.
-   * Parameter rotation: The hand's world rotation; absent, the strain is the
-   * shoulder's share alone and nothing is deferred.
-   * Parameter neutral: The hanging arm's shoulder angles; null leaves the
-   * shoulder's strain at 0.
-   * Returns: The bound of a place from its shoulder angles, or null where the
-   * hand's turn adds no strain.
-   */
-  export function least(
-    chain: motionHumanBendChain.IChain,
-    rotation: IAutoMovieQuaternion | undefined,
-    neutral: IHumanBendSearchAngles | null,
-  ): ((u: IHumanBendSearchAngles) => number) | null {
-    if (rotation === undefined) return null;
-    const halves: IHalves = halvesOf(chain.prepared.upperDomain.constraint);
-    return (u: IHumanBendSearchAngles): number =>
-      Math.min(
-        neutral === null
-          ? 0
-          : share(u.flexion - neutral.flexion, halves[0]) +
-              share(u.abduction - neutral.abduction, halves[1]) +
-              share(u.twist - neutral.twist, halves[2]),
-        UNMADE,
-      );
-  }
+/*
+ * A certified lower bound of the strain `of` reads, from the shoulder's
+ * angles alone, for a search that reads the hand's costly share only where
+ * the bound cannot decide a comparison (`hingedSwivelAhead`'s deferred
+ * deviation).
+ * Parameter chain: The prepared chain.
+ * Parameter rotation: The hand's world rotation; absent, the strain is the
+ * shoulder's share alone and nothing is deferred.
+ * Parameter neutral: The hanging arm's shoulder angles; null leaves the
+ * shoulder's strain at 0.
+ * Returns: The bound of a place from its shoulder angles, or null where the
+ * hand's turn adds no strain.
+ */
+export function humanBendStrainLeast(
+  chain: IHumanBendChain,
+  rotation: IAutoMovieQuaternion | undefined,
+  neutral: IHumanBendSearchAngles | null,
+): ((u: IHumanBendSearchAngles) => number) | null {
+  if (rotation === undefined) return null;
+  const halves: IHumanBendStrainHalves = humanBendStrainHalvesOf(chain.prepared.upperDomain.constraint);
+  return (u: IHumanBendSearchAngles): number =>
+    Math.min(
+      neutral === null
+        ? 0
+        : humanBendStrainShare(u.flexion - neutral.flexion, halves[0]) +
+            humanBendStrainShare(u.abduction - neutral.abduction, halves[1]) +
+            humanBendStrainShare(u.twist - neutral.twist, halves[2]),
+      HUMAN_BEND_STRAIN_UNMADE,
+    );
+}
 
-  /*
-   * The strain from which a place counts as leaving the hand's turn unmade;
-   * every made place strains less.
-   */
-  export const UNMADE: number = 1e6;
+/*
+ * The strain from which a place counts as leaving the hand's turn unmade;
+ * every made place strains less.
+ */
+export const HUMAN_BEND_STRAIN_UNMADE: number = 1e6;
 
-  /*
-   * The hand's range and clinical axes the strain decomposes the wrist's swing
-   * on.
-   */
-  export interface IHand {
-    /*
-     * The hand's range of motion, or null where the rig gives none.
-     */
-    range: IAutoMovieJointConstraint | null;
+/*
+ * The hand's range and axes, as the strain reads them.
+ * Parameter chain: The prepared chain.
+ * Parameter body: The body.
+ * Parameter side: The arm.
+ * Returns: The range and the axes.
+ */
+export function humanBendStrainHandOf(
+  chain: IHumanBendChain,
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): IHumanBendStrainHand {
+  return {
+    range: AutoMovieEngineKinematics.getConstraint(
+      `${side}Hand`,
+      readHumanBone(body, `${side}Hand`)?.constraint ?? null,
+    ),
+    axes: chain.axes[`${side}Hand`],
+  };
+}
 
-    /*
-     * The hand's clinical axes, or undefined where the rig gives none.
-     */
-    axes: IAutoMovieJointAxes | undefined;
-  }
+/*
+ * The shoulder's half ranges the strain divides by.
+ * Parameter range: The upper arm's range of motion, or null.
+ * Returns: Each axis's half width, degrees, or null.
+ */
+export function humanBendStrainHalvesOf(range: IAutoMovieJointConstraint | null): IHumanBendStrainHalves {
+  return [
+    half(range?.flexion ?? null),
+    half(range?.abduction ?? null),
+    half(range?.twist ?? null),
+  ];
+}
 
-  /*
-   * The hand's range and axes, as the strain reads them.
-   * Parameter chain: The prepared chain.
-   * Parameter body: The body.
-   * Parameter side: The arm.
-   * Returns: The range and the axes.
-   */
-  export function handOf(
-    chain: motionHumanBendChain.IChain,
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-  ): IHand {
-    return {
-      range: AutoMovieEngineKinematics.getConstraint(
-        `${side}Hand`,
-        readHumanBone(body, `${side}Hand`)?.constraint ?? null,
-      ),
-      axes: chain.axes[`${side}Hand`],
-    };
-  }
+/*
+ * The share of a range kept free at each end when a hand's turn is judged
+ * (provisional): the place is solved once while the region then moves with
+ * the head, so a turn that ends on a limit is lost a moment later.
+ */
+export const HUMAN_BEND_STRAIN_RESERVE: number = 0.1;
 
-  /*
-   * Half the width of each shoulder axis's range, degrees, in the order
-   * flexion, abduction, twist; null for an axis that does not move.
-   */
-  export type IHalves = readonly [number | null, number | null, number | null];
-
-  /*
-   * The shoulder's half ranges the strain divides by.
-   * Parameter range: The upper arm's range of motion, or null.
-   * Returns: Each axis's half width, degrees, or null.
-   */
-  export function halvesOf(range: IAutoMovieJointConstraint | null): IHalves {
-    return [
-      half(range?.flexion ?? null),
-      half(range?.abduction ?? null),
-      half(range?.twist ?? null),
-    ];
-  }
-
-  /*
-   * The share of a range kept free at each end when a hand's turn is judged
-   * (provisional): the place is solved once while the region then moves with
-   * the head, so a turn that ends on a limit is lost a moment later.
-   */
-  export const RESERVE: number = 0.1;
-
-  /*
-   * The squared share of a clinical range a departure takes, the term the
-   * strain sums; a fixed axis contributes nothing.
-   * Parameter value: The departure from the hanging arm's angle, degrees.
-   * Parameter of: The axis's half range, degrees, or null for a fixed axis.
-   * Returns: The unitless square.
-   */
-  export function share(value: number, of: number | null): number {
-    return of === null ? 0 : (value / of) ** 2;
-  }
+/*
+ * The squared share of a clinical range a departure takes, the term the
+ * strain sums; a fixed axis contributes nothing.
+ * Parameter value: The departure from the hanging arm's angle, degrees.
+ * Parameter of: The axis's half range, degrees, or null for a fixed axis.
+ * Returns: The unitless square.
+ */
+export function humanBendStrainShare(value: number, of: number | null): number {
+  return of === null ? 0 : (value / of) ** 2;
 }
 
 /*
@@ -278,11 +256,11 @@ function past(value: number, range: IPastRange | null | undefined): number {
     : Math.max(
         0,
         range.min +
-          motionHumanBendStrain.RESERVE * (range.max - range.min) -
+          HUMAN_BEND_STRAIN_RESERVE * (range.max - range.min) -
           value,
         value -
           range.max +
-          motionHumanBendStrain.RESERVE * (range.max - range.min),
+          HUMAN_BEND_STRAIN_RESERVE * (range.max - range.min),
       );
 }
 

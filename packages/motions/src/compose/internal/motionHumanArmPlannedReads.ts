@@ -37,8 +37,8 @@ import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
  * Returns: The readings.
  */
 export function motionHumanArmPlannedReads(
-  scope: motionHumanArmPlannedReads.IScope,
-): motionHumanArmPlannedReads.IReads {
+  scope: IHumanArmPlannedReadsScope,
+): IHumanArmPlannedReads {
   const {
     body,
     span,
@@ -46,7 +46,7 @@ export function motionHumanArmPlannedReads(
     before,
     resolution,
     projection,
-  }: motionHumanArmPlannedReads.IScope = scope;
+  }: IHumanArmPlannedReadsScope = scope;
   // A posture with the planned arms left out.
   function without(
     p: IAutoMovieMotionHumanPosture,
@@ -367,132 +367,130 @@ export function motionHumanArmPlannedReads(
 /*
  * What the readings of an arms' plan read and what they are.
  */
-export namespace motionHumanArmPlannedReads {
+/*
+ * What an arms' plan builds its readings from.
+ */
+export interface IHumanArmPlannedReadsScope {
   /*
-   * What an arms' plan builds its readings from.
+   * The body.
    */
-  export interface IScope {
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The span's instants.
-     */
-    span: IAutoMovieMotionHumanArmPlanned.ISpan;
-
-    /*
-     * The arms.
-     */
-    carries: readonly IAutoMovieMotionHumanArmPlanned.IPlanned[];
-
-    /*
-     * The prefix posture at any second.
-     */
-    before: IAutoMovieMotionHumanActionPlan["posture"];
-
-    /*
-     * The plan's exact forward-kinematics preparation.
-     */
-    resolution: IAutoMoviePoseResolution.Getter;
-
-    /*
-     * The plan's range-of-motion projector.
-     */
-    projection: IAutoMovieMotionHumanPosture.Projection;
-
-    /*
-     * The values the planner reads each goal family at, by the family's key
-     * (`IAutoMovieHumanLimbGoal.IFamily`): a goal whose family has values here
-     * is read as the family's goal at them. Absent, every goal is read as the
-     * law writes it.
-     */
-    choice?: ReadonlyMap<string, readonly number[]>;
-
-    /*
-     * The instants' postures so far already read for the same plan
-     * (`IReads.read`), shared by a reading at other family values: they leave
-     * the planned arms out, so no choice changes them.
-     */
-    known?: Map<number, IPlannedReadEntry>;
-  }
+  body: IAutoMovieMotionHumanBody;
 
   /*
-   * The readings.
+   * The span's instants.
    */
-  export interface IReads {
-    /*
-     * A posture with the planned arms left out.
-     * Parameter p: The posture.
-     * Returns: The posture without the planned arms.
-     */
-    without: (p: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture;
+  span: IAutoMovieMotionHumanArmPlanned.ISpan;
 
-    /*
-     * Each instant's posture so far and its pose, by second.
-     */
-    read: Map<number, IPlannedReadEntry>;
+  /*
+   * The arms.
+   */
+  carries: readonly IAutoMovieMotionHumanArmPlanned.IPlanned[];
 
-    /*
-     * An instant's posture so far and its pose with the planned arms left out.
-     * Parameter t: The second.
-     * Returns: The posture and the pose.
-     */
-    at: (t: number) => IPlannedAtResult;
+  /*
+   * The prefix posture at any second.
+   */
+  before: IAutoMovieMotionHumanActionPlan["posture"];
 
-    /*
-     * An arm's goal at a second, as the plan perceives it.
-     * Parameter a: The arm's index.
-     * Parameter t: The second.
-     * Returns: The goal.
-     */
-    aimed: (a: number, t: number) => IAutoMovieHumanLimbGoal;
+  /*
+   * The plan's exact forward-kinematics preparation.
+   */
+  resolution: IAutoMoviePoseResolution.Getter;
 
-    /*
-     * An arm's own fit of its goal at a second.
-     * Parameter a: The arm's index.
-     * Parameter t: The second.
-     * Returns: The arm's angles.
-     */
-    fitted: (a: number, t: number) => IAutoMovieMotionHumanArmAngles.IAngles;
+  /*
+   * The plan's range-of-motion projector.
+   */
+  projection: IAutoMovieMotionHumanPosture.Projection;
 
-    /*
-     * The longest probe arc of the reach (1) or the return (-1) to a second.
-     * Parameter t: The second.
-     * Parameter sign: The reach or the return.
-     * Returns: The arc, metres.
-     */
-    travel: (t: number, sign: -1 | 1) => number;
+  /*
+   * The values the planner reads each goal family at, by the family's key
+   * (`IAutoMovieHumanLimbGoal.IFamily`): a goal whose family has values here
+   * is read as the family's goal at them. Absent, every goal is read as the
+   * law writes it.
+   */
+  choice?: ReadonlyMap<string, readonly number[]>;
 
-    /*
-     * Each instant's base, by second.
-     */
-    bases: Map<number, HumanArmTrajectory.IProblem["bases"][number]>;
+  /*
+   * The instants' postures so far already read for the same plan
+   * (`IReads.read`), shared by a reading at other family values: they leave
+   * the planned arms out, so no choice changes them.
+   */
+  known?: Map<number, IPlannedReadEntry>;
+}
 
-    /*
-     * Each instant's finger state of each planned hand, by second.
-     */
-    fingers: Map<number, IAutoMovieMotionHumanPosture["joints"][]>;
+/*
+ * The readings.
+ */
+export interface IHumanArmPlannedReads {
+  /*
+   * A posture with the planned arms left out.
+   * Parameter p: The posture.
+   * Returns: The posture without the planned arms.
+   */
+  without: (p: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture;
 
-    /*
-     * An instant's base, each arm read against it.
-     * Parameter t: The second.
-     * Returns: The base.
-     */
-    base: (t: number) => HumanArmTrajectory.IProblem["bases"][number];
+  /*
+   * Each instant's posture so far and its pose, by second.
+   */
+  read: Map<number, IPlannedReadEntry>;
 
-    /*
-     * Whether an arm holds at a second, over its own span or the group's.
-     * Parameter c: The arm.
-     * Parameter t: The second.
-     * Returns: Whether it holds.
-     */
-    holding: (
-      c: IAutoMovieMotionHumanArmPlanned.IPlanned,
-      t: number,
-    ) => boolean;
-  }
+  /*
+   * An instant's posture so far and its pose with the planned arms left out.
+   * Parameter t: The second.
+   * Returns: The posture and the pose.
+   */
+  at: (t: number) => IPlannedAtResult;
+
+  /*
+   * An arm's goal at a second, as the plan perceives it.
+   * Parameter a: The arm's index.
+   * Parameter t: The second.
+   * Returns: The goal.
+   */
+  aimed: (a: number, t: number) => IAutoMovieHumanLimbGoal;
+
+  /*
+   * An arm's own fit of its goal at a second.
+   * Parameter a: The arm's index.
+   * Parameter t: The second.
+   * Returns: The arm's angles.
+   */
+  fitted: (a: number, t: number) => IAutoMovieMotionHumanArmAngles.IAngles;
+
+  /*
+   * The longest probe arc of the reach (1) or the return (-1) to a second.
+   * Parameter t: The second.
+   * Parameter sign: The reach or the return.
+   * Returns: The arc, metres.
+   */
+  travel: (t: number, sign: -1 | 1) => number;
+
+  /*
+   * Each instant's base, by second.
+   */
+  bases: Map<number, HumanArmTrajectory.IProblem["bases"][number]>;
+
+  /*
+   * Each instant's finger state of each planned hand, by second.
+   */
+  fingers: Map<number, IAutoMovieMotionHumanPosture["joints"][]>;
+
+  /*
+   * An instant's base, each arm read against it.
+   * Parameter t: The second.
+   * Returns: The base.
+   */
+  base: (t: number) => HumanArmTrajectory.IProblem["bases"][number];
+
+  /*
+   * Whether an arm holds at a second, over its own span or the group's.
+   * Parameter c: The arm.
+   * Parameter t: The second.
+   * Returns: Whether it holds.
+   */
+  holding: (
+    c: IAutoMovieMotionHumanArmPlanned.IPlanned,
+    t: number,
+  ) => boolean;
 }
 
 /*

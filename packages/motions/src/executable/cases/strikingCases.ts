@@ -9,9 +9,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HumanStrikeRecord } from "../../compose/internal/HumanStrikeRecord";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { HumanWeaponDefence } from "../../compose/internal/HumanWeaponDefence";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -19,6 +17,7 @@ import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
 import { StrikingLimb } from "./StrikingLimb";
 import { StrikingVerdicts } from "./StrikingVerdicts";
 import { strikingScenarios } from "./strikingScenarios";
+import { humanWeaponDefenceClassify } from "../../compose/internal/HumanWeaponDefence";
 
 /*
  * Capture cases of the striking laws on the polygon man, for what the numeric
@@ -243,7 +242,7 @@ function build(
       if (g.name !== "punch" && g.name !== "kick" && g.name !== "knee")
         continue;
       const record: IAutoMovieMotionHumanStrikingRecord.IRecord | undefined =
-        HumanStrikeRecord.of(g.plan);
+        g.plan.record?.();
       const stop: number | undefined = record?.stop(g.end);
       const contact: number = stop ?? StrikingVerdicts.peak(g);
       const limb: StrikingLimb.End = StrikingLimb.end(
@@ -399,7 +398,7 @@ function observeCover(
   const stop: number | undefined =
     attack === undefined
       ? undefined
-      : HumanStrikeRecord.of(attack.plan)?.stop(attack.end);
+      : attack.plan.record?.()?.stop(attack.end);
   const [read, set, plannedContact]: (number | undefined)[] =
     defence === undefined
       ? []
@@ -419,8 +418,8 @@ function observeCover(
     });
     return undefined;
   }
-  const planned = HumanWeaponDefence.classify(plannedContact - set, set - read);
-  const observed = HumanWeaponDefence.classify(stop - set, set - read);
+  const planned = humanWeaponDefenceClassify(plannedContact - set, set - read);
+  const observed = humanWeaponDefenceClassify(stop - set, set - read);
   verdicts.push({
     name,
     passed: stop < read && planned === "fail" && observed === "fail",

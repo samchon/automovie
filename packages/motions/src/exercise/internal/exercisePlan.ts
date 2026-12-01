@@ -20,7 +20,6 @@ import { AutoMovieMotionHumanBase, humanBaseStill } from "../../compose/internal
 import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { humanLegPhraseBetween, prepareHumanLegPhraseBetween } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
 import { AutoMovieMotionHumanPlaced, humanPlacedGrid } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -31,6 +30,13 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { exercise } from "./exercise";
 import { exerciseLunge } from "./exerciseLunge";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanTrunkPoseCrouch } from "../../compose/internal/HumanTrunkPose";
+import {
+  motionClockRepeat,
+  motionClockSequence,
+  prepareMotionClockEnvelope,
+} from "../../compose/internal/motionClock";
+import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*
  * Plan an exercise.
@@ -74,8 +80,8 @@ export function exercisePlan(
     p.manner,
   );
   const top: number = 0.3;
-  const timed: IAutoMovieMotionClock = motionClock.sequence([
-    ...motionClock.repeat(
+  const timed: IAutoMovieMotionClock = motionClockSequence([
+    ...motionClockRepeat(
       [
         { name: "eccentricStart", seconds: eccentricSeconds },
         { name: "bottom", seconds: bottomPauseSeconds },
@@ -85,7 +91,7 @@ export function exercisePlan(
       reps,
     ),
   ]);
-  const clock: IAutoMovieMotionClock = motionManner.time(
+  const clock: IAutoMovieMotionClock = motionMannerTime(
     motionClock(timed.duration, [
       ...timed.instants,
       { name: "relax", seconds: timed.duration },
@@ -127,7 +133,7 @@ export function exercisePlan(
   const envelopes: ((seconds: number) => number)[] = Array.from(
     { length: reps },
     (_: unknown, index: number): ((seconds: number) => number) =>
-      motionClock.prepareEnvelope(
+      prepareMotionClockEnvelope(
         clock,
         [`eccentricStart${index + 1}`, `bottom${index + 1}`],
         [`concentricStart${index + 1}`, `top${index + 1}`],
@@ -241,7 +247,7 @@ export function exercisePlan(
         bottom.forward;
       for (let i: number = 1; i <= reps; i++)
         primitives.push(
-          HumanTrunkPose.crouch(
+          humanTrunkPoseCrouch(
             {
               body,
               standing: entry,

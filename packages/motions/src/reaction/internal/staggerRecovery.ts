@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanTarget, HUMAN_TARGET_DEFAULTS } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
@@ -16,6 +15,7 @@ import { staggerBounds } from "./staggerBounds";
 import { staggerLimit } from "./staggerLimit";
 import { staggerPendulumEntry } from "./staggerPendulumEntry";
 import { staggerRecover } from "./staggerRecover";
+import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
 
 /*
  * Admit a stagger: read its push and lay the recovery that catches it.
@@ -32,7 +32,7 @@ export function staggerRecovery(
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const righting: number =
     motionManner(context, p.manner).tempo *
-    motionHumanTiming.seconds(staggerBounds.RIGHTING);
+    humanTimingSeconds(staggerBounds.RIGHTING);
 
   // The push, read where its source is as the plan begins, the causal read
   // a reaction makes (`ReactionSource`), and the recovery it asks for.

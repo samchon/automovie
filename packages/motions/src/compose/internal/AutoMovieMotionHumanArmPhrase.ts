@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmMove, humanArmMoveMove } from "./AutoMovieMotionHumanArmMove";
+import { humanArmMoveMove } from "./AutoMovieMotionHumanArmMove";
 import { humanArmTargetPoint } from "./AutoMovieMotionHumanArmTarget";
 import { prepareMotionClockWave } from "./motionClock";
 

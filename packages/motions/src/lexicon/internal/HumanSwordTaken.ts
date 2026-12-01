@@ -12,12 +12,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { HumanSword } from "./HumanSword";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import type { IMotionPreparedValue } from "../../compose/internal/IMotionPreparedValue";
 
 /*
  * A taken blade: the attacker's blade, stopped by a parry that takes it
@@ -87,7 +88,7 @@ export namespace HumanSwordTaken {
         // The parrying blade's frame at the start and where the parry lets
         // go, solved once the performance is placed (`prepare`); a read
         // before reads them there.
-        const ends: motionPrepared.IValue<
+        const ends: IMotionPreparedValue<
           readonly [IAutoMovieVector3, IAutoMovieVector3]
         > = motionPrepared(
           (): readonly [IAutoMovieVector3, IAutoMovieVector3] => [
@@ -113,7 +114,7 @@ export namespace HumanSwordTaken {
           context,
           {
             tool: s.tool,
-            clock: motionClock.phrase({
+            clock: motionClockPhrase({
               prepare: 0,
               attack: 0,
               hold: duration,

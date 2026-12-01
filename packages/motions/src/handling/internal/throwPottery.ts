@@ -29,14 +29,19 @@ import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHuma
 import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { ThrowPotteryData } from "./ThrowPotteryData";
 import { throwPotteryRise } from "./throwPotteryRise";
+import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
+import {
+  humanTrunkPoseLean,
+  humanTrunkPoseLeast,
+  humanTrunkPoseMoving,
+} from "../../compose/internal/HumanTrunkPose";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
 
 /*
  * Draw up a clay wall on a turning wheel with both hands. Register as
@@ -150,12 +155,12 @@ function plan(
   }
   // The trunk leans over the wheel as little as brings both palms' places,
   // from the wall's start to its top, within the arms.
-  const forward: number = HumanTrunkPose.least(
+  const forward: number = humanTrunkPoseLeast(
     context,
     ThrowPotteryData.PAIRS.flatMap(
-      (pair: ThrowPotteryData.IPair): HumanTrunkPose.IWrist[] =>
+      (pair: ThrowPotteryData.IPair): IHumanTrunkPoseWrist[] =>
         [0, rise].map(
-          (lift: number): HumanTrunkPose.IWrist => ({
+          (lift: number): IHumanTrunkPoseWrist => ({
             side: pair.side,
             point: wrist(pair.side, pair.face, lift),
             rotation: turn(pair.side),
@@ -175,10 +180,10 @@ function plan(
   }
   const transport: number =
     tempo *
-    motionHumanTiming.transport(
+    humanTimingTransport(
       Math.max(reachOf("right", "outside"), reachOf("left", "inside")),
     );
-  const clock: IAutoMovieMotionClock = motionClock.phrase({
+  const clock: IAutoMovieMotionClock = motionClockPhrase({
     prepare: transport,
     attack: tempo * p.duration,
     retract: transport,
@@ -231,9 +236,9 @@ function plan(
     clock.duration,
   );
   const base: IAutoMovieMotionHumanActionPlan = {
-    ...HumanTrunkPose.moving(under, forward),
+    ...humanTrunkPoseMoving(under, forward),
     posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-      HumanTrunkPose.lean(
+      humanTrunkPoseLean(
         context.body,
         under.posture(seconds),
         forward * clock.envelope(["start", "ready"], ["relax", "end"], seconds),

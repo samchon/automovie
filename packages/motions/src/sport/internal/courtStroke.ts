@@ -33,6 +33,12 @@ import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { CourtStrokeProfiles } from "./CourtStrokeProfiles";
 import { courtRacketWrist } from "./courtRacketWrist";
 import { courtStrokeFeet } from "./courtStrokeFeet";
+import {
+  motionClockThrough,
+  prepareMotionClock,
+  prepareMotionClockEnvelope,
+} from "../../compose/internal/motionClock";
+import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*
  * Plan the court athlete from entry stance through support, load, strike and
@@ -71,7 +77,7 @@ export function courtStroke(
   const recovery: number = profile.beats[2] * scale;
   const end: number = impact + recovery;
   const halfFlight: number = (profile.air * scale) / 2;
-  const clock: IAutoMovieMotionClock = motionManner.time(
+  const clock: IAutoMovieMotionClock = motionMannerTime(
     motionClock(end, [
       { name: "stepStart", seconds: ready * 0.18 },
       { name: "plant", seconds: ready * 0.86 },
@@ -135,17 +141,17 @@ export function courtStroke(
       ? AutoMovieEngineGravity.STANDARD * 0.5 * (s - takeoff) * (landing - s)
       : 0;
   }
-  const extent: (s: number) => number = motionClock.prepareEnvelope(
+  const extent: (s: number) => number = prepareMotionClockEnvelope(
     clock,
     ["start", "ready"],
     ["relax", "end"],
   );
-  const transfer: (s: number) => number = motionClock.prepareEnvelope(
+  const transfer: (s: number) => number = prepareMotionClockEnvelope(
     clock,
     ["stepStart", "stroke"],
     ["relax", "end"],
   );
-  const compression: (s: number) => number = motionClock.prepareEnvelope(
+  const compression: (s: number) => number = prepareMotionClockEnvelope(
     clock,
     ["start", "ready"],
     [
@@ -223,7 +229,7 @@ export function courtStroke(
       : 0;
   const settle: ((s: number) => number) | undefined =
     drop > 0
-      ? motionClock.prepareEnvelope(
+      ? prepareMotionClockEnvelope(
           clock,
           ["stroke", "landing"],
           ["relax", "end"],
@@ -273,7 +279,7 @@ export function courtStroke(
   function straight(s: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.scale(
       drive,
-      motionClock.through(clock, ["ready", "stroke", "strokeEnd"], s) - 1,
+      motionClockThrough(clock, ["ready", "stroke", "strokeEnd"], s) - 1,
     );
   }
   const dominant: IAutoMovieVector3 = local(profile.reach, arm);
@@ -309,12 +315,12 @@ export function courtStroke(
           face,
           local([0.4, -0.5, -0.2], 1),
         );
-  const aim: (s: number) => number = motionClock.prepareEnvelope(
+  const aim: (s: number) => number = prepareMotionClockEnvelope(
     clock,
     ["start", "stroke"],
     ["stroke", "relax"],
   );
-  const stow: (s: number) => number = motionClock.prepare(
+  const stow: (s: number) => number = prepareMotionClock(
     clock,
     "stroke",
     "relax",
@@ -416,7 +422,7 @@ export function courtStroke(
           from: 0,
           to: duration,
           rest,
-          weight: motionClock.prepareEnvelope(
+          weight: prepareMotionClockEnvelope(
             gripClock,
             ["start", "contactStart"],
             ["contactEnd", "end"],

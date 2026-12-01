@@ -5,10 +5,10 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
-import { motionHumanReaction } from "../../compose/internal/motionHumanReaction";
 import { HUMAN_ATTRIBUTE_EFFECTS } from "../../ensemble/internal/HUMAN_ATTRIBUTE_EFFECTS";
 import { HumanAttribute } from "../../ensemble/internal/HumanAttribute";
 import { HumanSkill } from "./HumanSkill";
+import { HUMAN_REACTION_BANDS, humanReactionDraw } from "../../compose/internal/motionHumanReaction";
 
 /*
  * How long a person takes to answer a cue it was waiting for: a spoken command,
@@ -16,8 +16,8 @@ import { HumanSkill } from "./HumanSkill";
  * (`AutoMovieMotionHumanChainCore.ISync.latency`), drawn per performer.
  *
  * `reaction` is a simple reaction to a heard signal: the generic `heard` band
- * (`motionHumanReaction.BANDS`) drawn from the given stream by the one
- * reaction draw (`motionHumanReaction.draw`), the same band and draw
+ * (`HUMAN_REACTION_BANDS`) drawn from the given stream by the one
+ * reaction draw (`humanReactionDraw`), the same band and draw
  * `AutoMovieMotionHumanVariation.reaction` reads inside an action. Morale
  * scales the time by `HUMAN_ATTRIBUTE_EFFECTS.morale.latency` (hesitation).
  * When the command was announced by its preparatory word, a person who
@@ -80,7 +80,7 @@ export namespace HumanResponse {
       : 0;
     return Math.max(
       FLOOR,
-      motionHumanReaction.draw(skill, motionHumanReaction.BANDS.heard, random) *
+      humanReactionDraw(skill, HUMAN_REACTION_BANDS.heard, random) *
         hesitation -
         lead,
     );

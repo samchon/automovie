@@ -11,10 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { stageCatch } from "./stageCatch";
 import { stageDeflectRebound } from "./stageDeflectRebound";
+import { humanContactSeconds } from "../../compose/internal/motionHumanContact";
 
 /*
  * A deliberate deflection of an incoming ball: the staged interception of
@@ -58,7 +58,7 @@ function planStageDeflect(
     stageCatch.plan(context);
   const { ball, partner: from }: IAutoMovieMotionHumanCatchObject.IStageParams =
     context.params;
-  const contact: number = motionHumanContact.seconds(caught)!;
+  const contact: number = humanContactSeconds(caught)!;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(ball);
   const restitution: number | undefined = reader.prop.body?.restitution;
   if (restitution === undefined)

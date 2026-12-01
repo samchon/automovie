@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { HumanBalance } from "./HumanBalance";
+import { HUMAN_BALANCE_TOLERANCE, prepareHumanBalanceCentreOf } from "../../compose/internal/HumanBalance";
 import type { prepareSitLowering } from "./prepareSitLowering";
 
 /*
@@ -115,8 +115,8 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
       prepareHumanPoseResolution();
     const project: IAutoMovieMotionHumanPosture.Projection =
       body.projection;
-    const centre: ReturnType<typeof HumanBalance.prepareCentre> =
-      HumanBalance.prepareCentre(body);
+    const centre: ReturnType<typeof prepareHumanBalanceCentreOf> =
+      prepareHumanBalanceCentreOf(body);
     function ahead(t: number, back: number): number {
       return AutoMovieEngineVector3.dot(
         centre(lowered(t, back, read), read, project),
@@ -144,20 +144,20 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
           trial === 0 ? near : trial === free ? far : behind(trial),
         0,
         free,
-        HumanBalance.TOLERANCE / way,
+        HUMAN_BALANCE_TOLERANCE / way,
       );
     }
     // The solved reaches are knots AutoKnots places over the window's part
     // of the held time (Vitenti et al. 2024, arXiv:2412.13423) to the
     // balance search's own resolution, the bisection's share
-    // (`HumanBalance.TOLERANCE` over the way), and are read from their
+    // (`HUMAN_BALANCE_TOLERANCE` over the way), and are read from their
     // trajectory (`prepareHumanSampledTrajectory`, Flash and Hogan's minimum-jerk
     // path through them), so a read evaluates one quintic.
     return prepareHumanSampledTrajectory({
       from: Math.min(held, Math.max(0, window.from - prefix)),
       to: Math.min(held, Math.max(0, window.to - prefix)),
       sample: (t: number): number[] => [balanced(t)],
-      tolerance: { kind: "absolute", absolute: HumanBalance.TOLERANCE / way },
+      tolerance: { kind: "absolute", absolute: HUMAN_BALANCE_TOLERANCE / way },
       step: HUMAN_ARM_TRAJECTORY_STEP,
     });
   })();

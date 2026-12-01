@@ -17,7 +17,6 @@ import type {
 
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
@@ -30,6 +29,8 @@ import { HumanWeaponPresentFire } from "./HumanWeaponPresentFire";
 import { HumanWeaponPresentPlacedElbows } from "./HumanWeaponPresentPlacedElbows";
 import { HumanWeaponTrack } from "./HumanWeaponTrack";
 import type { IHumanWeaponPosePosed } from "./IHumanWeaponPosePosed";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*
  * Presenting any held launcher with the weapon as the effector, and the shot's
@@ -236,8 +237,8 @@ export namespace HumanWeaponPresent {
             s,
             StrikingBlade.plan(context, {
               tool,
-              clock: motionManner.time(
-                motionClock.phrase({
+              clock: motionMannerTime(
+                motionClockPhrase({
                   prepare: ready === undefined ? set : set / 2,
                   attack: ready === undefined ? 0 : set / 2,
                   hold: seconds,

@@ -5,8 +5,11 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { dive } from "./dive";
+import {
+  humanTrunkPosePlanted,
+  prepareHumanTrunkPosePlanted,
+} from "../../compose/internal/HumanTrunkPose";
 
 /*
  * The take-off's crouch at a share: a third of the way into the dive's shape,
@@ -52,7 +55,7 @@ export function diveCrouchedOn(
     };
     return on === undefined
       ? plant(placed)
-      : HumanTrunkPose.planted(body, placed, on, ["left", "right"]);
+      : humanTrunkPosePlanted(body, placed, on, ["left", "right"]);
   };
 }
 
@@ -91,7 +94,7 @@ export namespace diveCrouchedOn {
     /*
      * The `plant` `dive.plan` prepared.
      */
-    plant: ReturnType<typeof HumanTrunkPose.preparePlanted>;
+    plant: ReturnType<typeof prepareHumanTrunkPosePlanted>;
 
     /*
      * The `body` `dive.plan` prepared.

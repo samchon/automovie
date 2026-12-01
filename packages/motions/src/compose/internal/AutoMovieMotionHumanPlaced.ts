@@ -20,10 +20,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "./HumanTrunk";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanArmCarryCarried } from "./AutoMovieMotionHumanArmCarry";
 import { humanHandShape } from "./AutoMovieMotionHumanHand";
@@ -31,6 +30,7 @@ import { humanTargetFallback } from "./AutoMovieMotionHumanTarget";
 import { placeHumanTargetGrid } from "./AutoMovieMotionHumanTargetGrid";
 import type { IHumanPalmOnSpherePlace } from "./IHumanPalmOnSpherePlace";
 import { humanPalmOnSphereAxes, humanPalmOnSpherePlace } from "./HumanPalmOnSphere";
+import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
 
 /*
  * An arm carried to a place of the air: the hand surface laid on a point with a
@@ -55,8 +55,8 @@ export function humanPlacedArm(
 ): IAutoMovieMotionHumanPrimitive[] {
   const surface: IAutoMovieMotionHumanHand.Surface = props.surface ?? "palm";
   const shape: IAutoMovieMotionHumanHand.Shape = props.shape ?? "flat";
-  const target: ReturnType<typeof HumanHandTarget.prepareGoal> =
-    HumanHandTarget.prepareGoal(props.body, props.side, {
+  const target: ReturnType<typeof prepareHumanHandGoal> =
+    prepareHumanHandGoal(props.body, props.side, {
       surface,
       shape,
       ...(props.bend === undefined ? {} : { bend: props.bend }),
@@ -240,7 +240,7 @@ export function humanPlacedJoint(
   bone: AutoMovieHumanoidBone,
   resolution?: IFK,
 ): IAutoMovieVector3 {
-  return HumanTrunk.resolve(
+  return resolveHumanTrunk(
     body,
     posture,
     undefined,
@@ -287,7 +287,7 @@ export function humanPlacedCarryFrom(
   posture: IAutoMovieMotionHumanPosture,
   resolution?: IFK,
 ) => (point: IAutoMovieVector3) => IAutoMovieVector3 {
-  const from: IAutoMovieResolvedBone = HumanTrunk.resolve(
+  const from: IAutoMovieResolvedBone = resolveHumanTrunk(
     body,
     standing,
     undefined,
@@ -300,7 +300,7 @@ export function humanPlacedCarryFrom(
     posture: IAutoMovieMotionHumanPosture,
     resolution?: IFK,
   ): ((point: IAutoMovieVector3) => IAutoMovieVector3) => {
-    const to: IAutoMovieResolvedBone = HumanTrunk.resolve(
+    const to: IAutoMovieResolvedBone = resolveHumanTrunk(
       body,
       posture,
       undefined,
@@ -333,7 +333,7 @@ export function humanPlacedShoulders(
   posture: IAutoMovieMotionHumanPosture,
   resolution?: IFK,
 ): IAutoMovieVector3 {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = HumanTrunk.resolve(
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = resolveHumanTrunk(
     body,
     posture,
     undefined,

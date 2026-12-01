@@ -11,11 +11,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IMotionIntervalPrepared } from "../../compose/internal/AutoMovieMotionInterval";
-import { motionClock } from "../../compose/internal/motionClock";
 import { HumanPostureRaw } from "../../posture/internal/HumanPostureRaw";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { StrikingStance } from "../../striking/internal/StrikingStance";
 import { stageBladeFootworkSchedule } from "./stageBladeFootworkSchedule";
+import { prepareMotionClock } from "../../compose/internal/motionClock";
 
 /*
  * Shift a performer's stance between two floor marks on a blade set. A fenced
@@ -56,12 +56,12 @@ function plan(
   const schedule: stageBladeFootworkSchedule.ISchedule =
     stageBladeFootworkSchedule(params, body.measure, entry.yaw, feet);
   const { profile, duration, first, travel, clock } = schedule;
-  const firstPath: IMotionIntervalPrepared = motionClock.prepare(
+  const firstPath: IMotionIntervalPrepared = prepareMotionClock(
     clock,
     "firstLift",
     "firstSettle",
   );
-  const followingPath: IMotionIntervalPrepared = motionClock.prepare(
+  const followingPath: IMotionIntervalPrepared = prepareMotionClock(
     clock,
     "followLift",
     "followSettle",

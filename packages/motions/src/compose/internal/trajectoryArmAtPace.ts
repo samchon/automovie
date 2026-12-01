@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "./trajectoryArmGoal";
+import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
 
 /*
  * Trajectory a law's moving arm goal (`trajectoryArmGoal`) at the law's own pace: the
@@ -19,7 +20,7 @@ import { trajectoryArmGoal } from "./trajectoryArmGoal";
  * declares by its goal, so the trajectory may move as fast as the law asks and no
  * faster, with no constant added.
  * Parameter context: The body and the pose the trajectory leaves from
- * (trajectoryArmGoal.IContext).
+ * (ITrajectoryArmGoalContext).
  * Parameter goals: The law's goal plan, whose posture writes the arm's goal.
  * Parameter side: The arm.
  * Parameter span: Where the goal is written: from its start through its reach to
@@ -27,7 +28,7 @@ import { trajectoryArmGoal } from "./trajectoryArmGoal";
  * Returns: The traced plan.
  */
 export function trajectoryArmAtPace(
-  context: trajectoryArmGoal.IContext,
+  context: ITrajectoryArmGoalContext,
   goals: IAutoMovieMotionHumanActionPlan,
   side: AutoMovieHumanSide,
   span: IAutoMovieMotionHumanArmPlanned.ISpan,

@@ -17,11 +17,16 @@ import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieM
 import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
 import type { placeOverHeadStance } from "./placeOverHeadStance";
+import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
+import {
+  humanTrunkPoseLean,
+  humanTrunkPoseLeast,
+  humanTrunkPoseMoving,
+} from "../../compose/internal/HumanTrunkPose";
 
 /*
  * A neck-loop dresser's composed and leaned plan (`placeOverHead`): the base, a
@@ -116,7 +121,7 @@ export function placeOverHeadLean(
   // partner's nape and chest, below and beyond the standing arms: the
   // hands follow it there by the least hinge at the hips that brings both
   // wrists within their arms at that point of the path
-  // (`HumanTrunkPose.least`, a closed form per instant), as `dressPartner`
+  // (`humanTrunkPoseLeast`, a closed form per instant), as `dressPartner`
   // reaches a kneeling crown, so the dresser keeps its standoff at the
   // seated knees. The hinge rides the path's own progress, comes in over
   // the reach and goes out over the return on the minimum-jerk profile
@@ -125,7 +130,7 @@ export function placeOverHeadLean(
   function wrist(
     arm: AutoMovieHumanSide,
     target: IAutoMovieMotionHumanArmTarget.ITarget,
-  ): HumanTrunkPose.IWrist {
+  ): IHumanTrunkPoseWrist {
     return {
       side: arm,
       point: humanArmTargetGoal(body, arm, target).point,
@@ -140,10 +145,10 @@ export function placeOverHeadLean(
     (_: unknown, k: number): number => {
       const progress: number = k / HINGES;
       const at: IAutoMovieRigidTransform = path.at(progress);
-      const wrists: HumanTrunkPose.IWrist[] = [wrist(side, holding(at))];
+      const wrists: IHumanTrunkPoseWrist[] = [wrist(side, holding(at))];
       if (progress <= (path.assistUntil ?? 1))
         wrists.push(wrist(other, grasping(at)));
-      return HumanTrunkPose.least(on(stance.posture), wrists);
+      return humanTrunkPoseLeast(on(stance.posture), wrists);
     },
   );
   function hinged(progress: number): number {
@@ -169,7 +174,7 @@ export function placeOverHeadLean(
   const leaned: IAutoMovieMotionHumanActionPlan =
     deepest > 0
       ? {
-          ...HumanTrunkPose.moving(plan, deepest),
+          ...humanTrunkPoseMoving(plan, deepest),
           posture: (
             seconds: number,
             channels?: Parameters<
@@ -182,7 +187,7 @@ export function placeOverHeadLean(
               IAutoMovieMotionHumanActionPlan["posture"]
             >[3],
           ): IAutoMovieMotionHumanPosture =>
-            HumanTrunkPose.lean(
+            humanTrunkPoseLean(
               body,
               plan.posture(seconds, channels, resolution, projection),
               hinge(seconds),

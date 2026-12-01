@@ -11,12 +11,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanTrunkPoseSunk } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * The stance a sled push (`pushSled`) takes its handles from: how far the trunk
@@ -146,7 +146,7 @@ export namespace pushSledStance {
         body,
         resolveHumanPosture(
           body,
-          HumanTrunkPose.sunk(body, standing, 0, inclined, 0),
+          humanTrunkPoseSunk(body, standing, 0, inclined, 0),
           undefined,
           {},
           undefined,

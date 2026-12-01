@@ -42,6 +42,7 @@ import type { ILineWalkFall } from "./ILineWalkFall";
 import { lineWalkFootprints } from "./lineWalkFootprints";
 import { lineWalkPole } from "./lineWalkPole";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { humanFootRelaxLoad } from "../../compose/internal/motionHumanFootRelax";
 
 /*
  * A walk along a line too narrow for a normal gait (balance beam, tightrope).
@@ -375,7 +376,7 @@ export namespace lineWalk {
               posture,
               side,
               placementAt(t),
-              planted(t) ? motionHumanFootRelax.load(t, lifts(t), lands(t)) : 0,
+              planted(t) ? humanFootRelaxLoad(t, lifts(t), lands(t)) : 0,
               true,
               true,
             ),

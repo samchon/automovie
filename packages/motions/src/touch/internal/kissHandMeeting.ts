@@ -27,15 +27,16 @@ import { HUMAN_REACH_LEAN_LIMIT } from "../../compose/internal/AutoMovieMotionHu
 import { humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { humanTouchLaidBend, humanTouchLaidLaid, humanTouchLaidRest } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { motionMeeting } from "../../compose/internal/motionMeeting";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkRegion } from "../../compose/internal/HumanTrunk";
+import type { IHumanTrunkSurface } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { kissBody } from "./kissBody";
 import { kissPitch } from "./kissPitch";
 import { touchReach } from "./touchReach";
+import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { motionMeetingPlace } from "../../compose/internal/motionMeeting";
 
 /*
  * One meeting for the two roles of a hand kiss. At the required hand attitude
@@ -69,7 +70,7 @@ export namespace kissHandMeeting {
         const ready: number =
           role.name === "presenter"
             ? Math.max(
-                motionHumanTiming.transport(
+                humanTimingTransport(
                   AutoMovieEngineVector3.distance(
                     point,
                     humanTouchEffectorPoint(
@@ -92,7 +93,7 @@ export namespace kissHandMeeting {
                       across(point, role.posture.root),
                     ),
               )
-            : motionHumanTiming.transport(
+            : humanTimingTransport(
                 AutoMovieEngineVector3.distance(point, neutralMouth(role)),
               );
         return { ready, stroke: ready, relax: ready + hold };
@@ -116,7 +117,7 @@ export namespace kissHandMeeting {
   ): IAutoMovieMotionHumanActionPlan {
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-    const placed: IAutoMovieMotionHumanTarget.IPlace = motionMeeting.place(
+    const placed: IAutoMovieMotionHumanTarget.IPlace = motionMeetingPlace(
       meeting,
       "contact",
       entry,
@@ -244,11 +245,11 @@ export namespace kissHandMeeting {
         rotation: kisser.bones.get("rightFoot")!.worldRotation,
       },
     };
-    const mouth: ReturnType<typeof HumanTrunk.prepareRegion> =
-      HumanTrunk.prepareRegion(kisser.body, "mouth");
+    const mouth: ReturnType<typeof prepareHumanTrunkRegion> =
+      prepareHumanTrunkRegion(kisser.body, "mouth");
     const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
-    function placed(pitch: number): HumanTrunk.ISurface {
+    function placed(pitch: number): IHumanTrunkSurface {
       return mouth(
         kissBody(
           kisser.body,

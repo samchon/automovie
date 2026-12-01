@@ -37,7 +37,7 @@ export function motionHumanElbowPole(
       ...posture,
       joints: {
         ...posture.joints,
-        [lower]: [joint[0] + motionHumanElbowPole.FLEX, joint[1], joint[2]],
+        [lower]: [joint[0] + HUMAN_ELBOW_POLE_FLEX, joint[1], joint[2]],
       },
     }).pose,
     undefined,
@@ -49,7 +49,7 @@ export function motionHumanElbowPole(
     elbow,
     AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.normalize(swing),
-      -motionHumanElbowPole.POLE * AutoMovieEngineVector3.distance(at, elbow),
+      -HUMAN_ELBOW_POLE_POLE * AutoMovieEngineVector3.distance(at, elbow),
     ),
   );
 }
@@ -63,15 +63,13 @@ export function motionHumanElbowPole(
  * an elbow flexion carries the hand, read by flexing the posture's elbow `FLEX`
  * degrees.
  */
-export namespace motionHumanElbowPole {
-  /*
-   * How far the pole stands out along the olecranon, a share of the forearm
-   * (provisional).
-   */
-  export const POLE: number = 0.5;
+/*
+ * How far the pole stands out along the olecranon, a share of the forearm
+ * (provisional).
+ */
+export const HUMAN_ELBOW_POLE_POLE: number = 0.5;
 
-  /*
-   * The elbow flexion read for the olecranon's direction, degrees.
-   */
-  export const FLEX: number = 10;
-}
+/*
+ * The elbow flexion read for the olecranon's direction, degrees.
+ */
+export const HUMAN_ELBOW_POLE_FLEX: number = 10;

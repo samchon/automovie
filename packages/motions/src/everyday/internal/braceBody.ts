@@ -18,8 +18,8 @@ import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotion
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { HumanBalance } from "./HumanBalance";
-import { HumanTrunk } from "./HumanTrunk";
+import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HumanBalance";
+import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import type { prepareGroundedBalance } from "./prepareGroundedBalance";
 import { rangeSteppingFootPitch } from "../../compose/locomotion/rangeSteppingFoot";
 import { walkLegDorsal } from "../../compose/locomotion/walkLeg";
@@ -65,7 +65,7 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
   ): IAutoMovieMotionHumanPosture {
     const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / SET);
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(start, goal, s);
-    const tilt: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
+    const tilt: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
       relaxed,
       lean * s * bearing,
     );
@@ -112,7 +112,7 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
             t: number,
           ): IAutoMovieMotionHumanPosture => adjust(posture, t),
           {
-            root: HumanBalance.TOLERANCE,
+            root: HUMAN_BALANCE_TOLERANCE,
             angle: AutoMovieEngineRomTolerance,
             step: HUMAN_ARM_TRAJECTORY_STEP,
           },

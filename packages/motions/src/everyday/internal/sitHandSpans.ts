@@ -9,6 +9,7 @@ import type {
 
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import { sitHandMeet } from "./sitHandMeet";
+import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
 
 /*
  * A sit's legs planned once over it (`trajectoryHumanLegs`: every reader of its
@@ -31,7 +32,7 @@ export function sitHandSpans(props: sitHandSpans.IProps): sitHandSpans.ISpans {
     left: props.armrest("left"),
     right: props.armrest("right"),
   };
-  const legs: trajectoryHumanLegs.Seeded = trajectoryHumanLegs({
+  const legs: TrajectoryHumanLegsSeeded = trajectoryHumanLegs({
     body: props.body,
     posture: props.lowered,
     span: { start: 0, end: duration },
@@ -155,7 +156,7 @@ export namespace sitHandSpans {
     /*
      * A posture's leg goals stamped with the legs' trajectory there.
      */
-    legs: trajectoryHumanLegs.Seeded;
+    legs: TrajectoryHumanLegsSeeded;
 
     /*
      * When a hand leaves its hanging rest and when it rests.

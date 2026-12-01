@@ -4,10 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { SwipeTouchscreenStrokeData } from "./SwipeTouchscreenStrokeData";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
 
 /*
  * Prepare the touchscreen stroke's clock and its straight path. The hand
@@ -32,10 +32,10 @@ export function swipeTouchscreenStroke(
   function travel(point: IAutoMovieVector3): number {
     return (
       tempo *
-      motionHumanTiming.transport(AutoMovieEngineVector3.distance(point, rest))
+      humanTimingTransport(AutoMovieEngineVector3.distance(point, rest))
     );
   }
-  const clock: IAutoMovieMotionClock = motionClock.phrase({
+  const clock: IAutoMovieMotionClock = motionClockPhrase({
     prepare: travel(first),
     attack: (tempo * seconds) / 2,
     follow: (tempo * seconds) / 2,

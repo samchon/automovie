@@ -37,7 +37,7 @@ import { trajectoryArmGoal } from "./trajectoryArmGoal";
  * movement over it, so the planner searches the hold's configurations from its
  * own starts as the action's trajectory does, and a pose the limb fit cannot turn
  * into is still found. The answer is read from the traced posture at the end
- * of the span, never from the request (`trajectoryArmGoal.goals`).
+ * of the span, never from the request (`trajectoryArmGoalGoals`).
  *
  * A caller that places the body searches on this verdict (a stroke's address
  * moves the stance until its contact pose is clear); a law never catches the

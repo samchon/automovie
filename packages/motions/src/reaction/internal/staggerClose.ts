@@ -9,11 +9,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { StaggerPendulum } from "./StaggerPendulum";
 import { staggerBounds } from "./staggerBounds";
 import { staggerNearest } from "./staggerNearest";
 import type { staggerRecover } from "./staggerRecover";
+import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
 
 /*
  * Close and settle a caught order.
@@ -80,7 +80,7 @@ export function staggerClose(
     across,
   );
   const caughtAt: IAutoMovieVector3 = pendulum.xi();
-  pendulum.transfer(anchor, motionHumanTiming.seconds(TRANSFER));
+  pendulum.transfer(anchor, humanTimingSeconds(TRANSFER));
   const start: number = pendulum.t;
 
   // The closing foot for an extrapolated centre of mass at its landing:
@@ -179,7 +179,7 @@ export function staggerClose(
     middle(entered),
   );
   const landed: IAutoMovieVector3 = pendulum.pressure();
-  const loading: number = motionHumanTiming.seconds(TRANSFER);
+  const loading: number = humanTimingSeconds(TRANSFER);
   const begin: IAutoMovieVector3 = pendulum.xi();
   const last: number = pendulum.t;
   const base: IAutoMovieVector3[] = pendulum.bearing(["left", "right"]);

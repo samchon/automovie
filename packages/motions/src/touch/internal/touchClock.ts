@@ -19,11 +19,11 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { HUMAN_TOUCH_FORM_FORMS, humanTouchFormPeriod } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
 import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import type { touchCrossedSupport } from "./touchCrossedSupport";
 import type { touchHold } from "./touchHold";
 import { touchReach } from "./touchReach";
 import type { touchRegion } from "./touchRegion";
+import { humanTimingSeconds, humanTimingTransport } from "../../compose/internal/motionHumanTiming";
 
 /*
  * A touch's clock (`touch`): the reach takes the free-space transport time of
@@ -72,7 +72,7 @@ export function touchClock(
   // At least as long as the arms need to keep within the audit's travel bound.
   const reach: number = Math.max(
     attempt?.reach ?? 0,
-    motionHumanTiming.transport(far),
+    humanTimingTransport(far),
     touchReach.duration(
       body,
       context.entry.pose,
@@ -88,7 +88,7 @@ export function touchClock(
     humanTouchFormPeriod(
       body,
       kind,
-      motionHumanTiming.seconds(
+      humanTimingSeconds(
         HUMAN_TOUCH_FORM_FORMS[kind].period,
       ),
     );

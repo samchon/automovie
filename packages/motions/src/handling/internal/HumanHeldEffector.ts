@@ -14,6 +14,7 @@ import { humanTouchEffectorAxis, humanTouchEffectorDirection } from "../../compo
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
 
 /*
  * Prepare the effector of a held prop's point (`HumanHeld.effector`): the point
@@ -63,7 +64,7 @@ export function HumanHeldEffector(
       fix: "name one of the prop's contacts as `point`, or perform the act without a prop",
     });
 
-  const named: ReturnType<typeof motionHumanHeld.point> = motionHumanHeld.point(
+  const named: ReturnType<typeof humanHeldPoint> = humanHeldPoint(
     held,
     name,
   );

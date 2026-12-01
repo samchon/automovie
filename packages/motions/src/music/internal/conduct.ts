@@ -24,7 +24,6 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareDanceBeats } from "../../exercise/internal/prepareDanceBeats";
 import { writeWith } from "../../handling/internal/writeWith";
@@ -32,6 +31,8 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { ConductData } from "./ConductData";
 import { conductFigure } from "./conductFigure";
 import { conductTip } from "./conductTip";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { humanHeldGrip, humanHeldHold, humanHeldPoint } from "../../compose/internal/motionHumanHeld";
 
 /*
  * Beat time with a held baton. Register as `conduct`.
@@ -99,7 +100,7 @@ function plan(
   );
   const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     HumanHand.offset(context.body, side, "grip").point,
-    motionHumanHeld.point(held, "tip").point,
+    humanHeldPoint(held, "tip").point,
   );
   const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rotation,
@@ -120,7 +121,7 @@ function plan(
   writeWith.reach(context, side, [...ictus, top], lever);
   const first: number = beats.at(1);
   const last: number = beats.at(beats.count);
-  const clock: IAutoMovieMotionClock = motionClock.phrase({
+  const clock: IAutoMovieMotionClock = motionClockPhrase({
     prepare: first,
     attack: last - first,
     retract: beats.period,
@@ -137,7 +138,7 @@ function plan(
     posture,
     side,
   );
-  const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(context, held);
+  const kept: IAutoMovieMotionPropHold = humanHeldHold(context, held);
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
     clock.duration,
@@ -191,7 +192,7 @@ function plan(
   return {
     ...traced,
     hands: [side],
-    contacts: [...traced.contacts, motionHumanHeld.grip(held)],
+    contacts: [...traced.contacts, humanHeldGrip(held)],
     holds: [...(traced.holds ?? []), { ...kept, from: 1 }],
   };
 }

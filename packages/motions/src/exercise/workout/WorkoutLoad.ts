@@ -33,6 +33,7 @@ import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
 
 /*
  * The load of a workout.
@@ -79,8 +80,8 @@ export function WorkoutLoad(
         ...posture,
         joints: { ...posture.joints, ...closed },
       }),
-      contacts: [motionHumanHeld.grip(held)],
-      holds: [motionHumanHeld.hold(context, held)],
+      contacts: [humanHeldGrip(held)],
+      holds: [humanHeldHold(context, held)],
       hands: [side],
     };
   }

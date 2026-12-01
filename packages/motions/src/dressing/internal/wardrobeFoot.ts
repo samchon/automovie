@@ -23,7 +23,7 @@ import type {
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { HumanGrasp } from "../../handling/internal/HumanGrasp";
+import { humanGraspAt, humanGraspHand } from "../../compose/internal/HumanGrasp";
 import { pickUpPostureShoulder } from "../../handling/internal/pickUpPostureShoulder";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -479,7 +479,7 @@ function event(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
 
 /*
  * At removal, take the heel counter's side as a pick up takes a handle
- * (`HumanGrasp.hand`): the hand from the grip's outer side, wrapped about its
+ * (`humanGraspHand`): the hand from the grip's outer side, wrapped about its
  * line, so taking off and putting on hold the footwear alike.
  */
 function gripFrame(
@@ -489,10 +489,10 @@ function gripFrame(
   hold: IAutoMovieAffordance,
   hand: AutoMovieHumanSide,
 ): IAutoMovieRigidTransform {
-  const wrist: IAutoMovieMotionHumanHand.IWrist = HumanGrasp.hand(
+  const wrist: IAutoMovieMotionHumanHand.IWrist = humanGraspHand(
     body,
     hand,
-    HumanGrasp.at(prop, hold.id, shoe),
+    humanGraspAt(prop, hold.id, shoe),
   );
   return {
     position: AutoMovieEngineVector3.add(

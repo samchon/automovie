@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -125,7 +125,7 @@ function planHumanLanceCouch(
 
   // The stations in the seat frame, from the seated root.
   // The right shoulder where the seated body actually holds it, in the seat frame.
-  const shoulder: IAutoMovieVector3 = HumanTrunk.resolve(
+  const shoulder: IAutoMovieVector3 = resolveHumanTrunk(
     context.body,
     local,
   ).get("rightUpperArm")!.worldPosition;

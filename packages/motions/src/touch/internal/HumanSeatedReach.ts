@@ -16,9 +16,9 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
+import { humanTrunkPosePivot } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * A seated reach with the trunk below the arm in task priority: the hand's
@@ -155,7 +155,7 @@ export namespace HumanSeatedReach {
   /*
    * A posture leaned forward by a share of each joint's room: the whole body
    * pitched about the hips for the hip joints, which keeps the hips on the seat
-   * (`HumanTrunkPose.pivot`), and each spine joint's flexion added.
+   * (`humanTrunkPosePivot`), and each spine joint's flexion added.
    * Parameter body: The body.
    * Parameter posture: The posture.
    * Parameter joints: The joints and their rooms (`rooms`).
@@ -177,7 +177,7 @@ export namespace HumanSeatedReach {
     const pitched: IAutoMovieMotionHumanPosture =
       hips === undefined
         ? posture
-        : HumanTrunkPose.pivot(body, posture, {
+        : humanTrunkPosePivot(body, posture, {
             pitch: share * hips.room,
             roll: 0,
           });
@@ -368,8 +368,8 @@ export namespace HumanSeatedReach {
     const entry: IAutoMovieMotionHumanPosture | undefined = role.entry?.posture;
     if (shoulder === undefined || entry === undefined || joints.length === 0)
       return prepareLean(role, joints, original);
-    const read: ReturnType<typeof HumanTrunk.prepareResolve> =
-      HumanTrunk.prepareResolve(
+    const read: ReturnType<typeof prepareHumanTrunkResolve> =
+      prepareHumanTrunkResolve(
         role.body,
         new Set<AutoMovieHumanoidBone>([shoulder]),
       );

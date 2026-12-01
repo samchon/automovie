@@ -14,6 +14,7 @@ import type {
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { poseBones } from "../../posture/internal/poseBones";
+import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
 
 /*
  * Keep each hand that holds a prop and takes none of the ride's grips.
@@ -57,8 +58,8 @@ export function HeldRideArms(
       side,
       prop,
     );
-    contacts.push(motionHumanHeld.grip(held));
-    holds.push(motionHumanHeld.hold(context, held));
+    contacts.push(humanHeldGrip(held));
+    holds.push(humanHeldHold(context, held));
   }
   return {
     posture: holds.length === 0 ? posture : { ...posture, limbs, joints },

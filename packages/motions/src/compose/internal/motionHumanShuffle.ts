@@ -22,6 +22,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { placeHumanLeg, prepareHumanLegArc } from "./AutoMovieMotionHumanLeg";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import type { IHumanShuffleResult } from "./IHumanShuffleResult";
 
 /*
  * The primitives of fighting-stance steps (`AutoMovieMotionHumanStep.shuffle`).
@@ -42,7 +43,7 @@ export function motionHumanShuffle<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IShuffle<Instant>,
   clearance: number,
-): motionHumanShuffle.IResult {
+): IHumanShuffleResult {
   const phases: IAutoMovieMotionHumanPhases<Instant> = props.phases;
   const travel: IAutoMovieVector3 = { x: props.travel.x, y: 0, z: props.travel.z };
   const turn: number = props.turn ?? 0;
@@ -366,38 +367,6 @@ export function motionHumanShuffle<Instant extends string>(
     events,
     first,
   };
-}
-export namespace motionHumanShuffle {
-  /*
-   * The steps' primitives, their feet's plants, their events and the foot
-   * that moved first.
-   */
-  export interface IResult {
-    /*
-     * The moving legs' writers.
-     */
-    primitives: IAutoMovieMotionHumanPrimitive[];
-
-    /*
-     * The root's carry, added over whatever places the root.
-     */
-    modifiers: IAutoMovieMotionHumanModifier[];
-
-    /*
-     * Each foot's plants, as shares of the act's duration.
-     */
-    contacts: IAutoMovieMotionHumanContactWindow[];
-
-    /*
-     * `step<k>` at the end of each repetition, as shares of the act.
-     */
-    events: IAutoMovieMotionEvent[];
-
-    /*
-     * The foot that moved first.
-     */
-    first: AutoMovieHumanSide;
-  }
 }
 
 /*

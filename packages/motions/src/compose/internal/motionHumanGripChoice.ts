@@ -11,7 +11,6 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrasp,
-  IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePoseResolution,
@@ -22,8 +21,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanGrasp } from "../../handling/internal/HumanGrasp";
-import { HumanGraspSearch } from "../../handling/internal/HumanGraspSearch";
+import { humanGraspAround, humanGraspHand, humanGraspTarget } from "./HumanGrasp";
+import { HumanGraspSearch } from "./HumanGraspSearch";
 import { HumanGraspUse } from "../../handling/internal/HumanGraspUse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
@@ -33,15 +32,17 @@ import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { humanContactFreedom } from "./AutoMovieMotionHumanContact";
 import { humanGripCandidatesOf } from "./AutoMovieMotionHumanGripCandidates";
 import type { IHumanGripCandidatesFamily } from "./AutoMovieMotionHumanGripCandidates";
-import { motionHumanBendStrain } from "./motionHumanBendStrain";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { HUMAN_BEND_STRAIN_UNMADE } from "./motionHumanBendStrain";
+import type { IHumanGripChoiceProps } from "./IHumanGripChoiceProps";
+import type { IHumanGripChoiceChosen } from "./IHumanGripChoiceChosen";
 
 /*
  * The grasp a grip takes an affordance by: among the grasps its shape admits,
  * the one the arm reaches best from the posture the act enters with
- * (`HumanGrasp.reachable`: the arm's fit error over the grasp and its keys,
+ * (`humanGraspReachable`: the arm's fit error over the grasp and its keys,
  * the grasps ranked by reachability as Miller et al. 2003 rank a part's
  * symmetric grasps), each admitted only where its closure ends clear of the
  * part (Miller and Allen 2004). The keys are the later fixed placements the
@@ -62,9 +63,9 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
  */
 export function motionHumanGripChoice(
   context: IAutoMovieMotionHumanActionContext,
-  props: motionHumanGripChoice.IProps,
-): motionHumanGripChoice.IChosen {
-  const target: IAutoMovieMotionHumanGrasp.ITarget = HumanGrasp.target(
+  props: IHumanGripChoiceProps,
+): IHumanGripChoiceChosen {
+  const target: IAutoMovieMotionHumanGrasp.ITarget = humanGraspTarget(
     context,
     props.prop,
     props.site,
@@ -96,20 +97,20 @@ export function motionHumanGripChoice(
     turn: number,
     tilt: number,
   ): IAutoMovieMotionHumanHand.IWrist {
-    return HumanGrasp.hand(
+    return humanGraspHand(
       context.body,
       props.side,
-      HumanGrasp.around(target, turn),
+      humanGraspAround(target, turn),
       tilt,
     );
   }
   function chosen(
     turn: number,
     wrist: IAutoMovieMotionHumanHand.IWrist,
-  ): motionHumanGripChoice.IChosen {
+  ): IHumanGripChoiceChosen {
     return {
       wrist,
-      approach: HumanGrasp.around(target, turn).approach,
+      approach: humanGraspAround(target, turn).approach,
       grip,
       colliders: target.colliders,
       aperture: target.width,
@@ -121,7 +122,7 @@ export function motionHumanGripChoice(
               side: props.side,
               affordance,
               grip,
-              axis: HumanGrasp.around(target, turn).axis,
+              axis: humanGraspAround(target, turn).axis,
               hand: wrist.rotation,
             }),
           }),
@@ -253,7 +254,7 @@ export function motionHumanGripChoice(
   // leaves the hand's turn unmade at a placement, the forearm and the wrist
   // unable to turn the hand there inside their ranges' reserve (the strain an
   // elbow is placed by, `AutoMovieMotionHumanBend.strainOf`, at least
-  // `motionHumanBendStrain.UNMADE`). Only then is the other end searched, as
+  // `HUMAN_BEND_STRAIN_UNMADE`). Only then is the other end searched, as
   // GraspIt widens its search only when the ranked grasps fail, and taken
   // where its grasp holds and its carry strains the arm less.
   function carried(): IAutoMovieMotionHumanGrasp.IReach {
@@ -261,7 +262,7 @@ export function motionHumanGripChoice(
       (held ? declared : nearest()) ?? widened();
     if (family.other.includes(own.tilt)) return own;
     const strain: number = strained(own);
-    if (strain < motionHumanBendStrain.UNMADE) return own;
+    if (strain < HUMAN_BEND_STRAIN_UNMADE) return own;
     // One ranked search of the other end, its best taken only where it holds.
     const far: IAutoMovieMotionHumanGrasp.IReach = rank(family.other, turns);
     return far.miss <= tolerance &&
@@ -428,40 +429,3 @@ const ARM: Readonly<
   left: new Set<AutoMovieHumanoidBone>(["leftUpperArm", "leftLowerArm"]),
   right: new Set<AutoMovieHumanoidBone>(["rightUpperArm", "rightLowerArm"]),
 };
-
-export namespace motionHumanGripChoice {
-  /*
-   * The grasp asked: the prop, its affordance, the hand, the grip kind, the
-   * later use (none when absent) and the closing second since the action's
-   * start.
-   */
-  export interface IProps {
-    prop: string;
-    site: string;
-    side: AutoMovieHumanSide;
-    grip?: AutoMovieGripKind;
-    use?: IAutoMovieMotionHumanGraspUse.IUse;
-    seconds: number;
-    /*
-     * The world motions the gripped prop makes after the closure to fixed
-     * placements, each from its frame at the closure to its frame there.
-     * The hand rides each rigidly, so the grasp is judged there too. None
-     * when absent.
-     */
-    rides?: readonly IAutoMovieRigidTransform[];
-  }
-
-  /*
-   * The chosen grasp: the wrist, the grip kind, the part's colliders, the
-   * grasped width and the freedom the affordance leaves at that wrist.
-   */
-  export interface IChosen {
-    wrist: IAutoMovieMotionHumanHand.IWrist;
-    /* The unit direction the hand arrives along, into the part, world. */
-    approach: IAutoMovieVector3;
-    grip: AutoMovieGripKind;
-    colliders: IAutoMovieMotionHumanGrasp.ITarget["colliders"];
-    aperture: number;
-    freedom?: ReturnType<typeof humanContactFreedom>;
-  }
-}

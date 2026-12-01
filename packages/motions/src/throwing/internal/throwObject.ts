@@ -35,7 +35,6 @@ import { humanArmTargetFromWrist, humanArmTargetOrigin, humanArmTargetPoint } fr
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -50,6 +49,8 @@ import { throwObjectSwing } from "../throwObject/throwObjectSwing";
 import { precisionThrow } from "./precisionThrow";
 import { throwObjectCurve } from "./throwObjectCurve";
 import { throwObjectLaunch } from "./throwObjectLaunch";
+import { motionClockSequence } from "../../compose/internal/motionClock";
+import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*
  * Throwing a held object to a target: overarm, underarm, or a gentle toss.
@@ -187,8 +188,8 @@ export namespace throwObject {
     );
 
     // The styled windup leads into the fixed acceleration and release phases.
-    const clock: IAutoMovieMotionClock = motionManner.time(
-      motionClock.sequence([
+    const clock: IAutoMovieMotionClock = motionMannerTime(
+      motionClockSequence([
         { name: "windup", seconds: throwObjectForm.WINDUP[style] },
         { name: "cocked", seconds: accelerate },
         { name: "release", seconds: 2 * accelerate },

@@ -29,7 +29,6 @@ import { humanArmTargetOrigin, humanArmTargetPoint } from "../../compose/interna
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -42,6 +41,8 @@ import { placeOverHeadLean } from "./placeOverHeadLean";
 import { placeOverHeadPartner } from "./placeOverHeadPartner";
 import { placeOverHeadPath } from "./placeOverHeadPath";
 import { placeOverHeadStance } from "./placeOverHeadStance";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { humanTimingSeconds, humanTimingTransport } from "../../compose/internal/motionHumanTiming";
 
 /*
  * Set a neck loop over a partner's head. The loop's path is
@@ -306,17 +307,17 @@ function planPlaceOverHead(
       "grip",
     ),
   };
-  const prepare: number = motionHumanTiming.transport(
+  const prepare: number = humanTimingTransport(
     AutoMovieEngineVector3.distance(
       humanArmTargetPoint(entry, origins[other]),
       grasping(presented).point,
     ),
   );
-  const phrase: IAutoMovieMotionClock = motionClock.phrase({
+  const phrase: IAutoMovieMotionClock = motionClockPhrase({
     prepare,
-    attack: motionHumanTiming.transport(path.length),
-    hold: motionHumanTiming.seconds("beat"),
-    retract: motionHumanTiming.transport(
+    attack: humanTimingTransport(path.length),
+    hold: humanTimingSeconds("beat"),
+    retract: humanTimingTransport(
       Math.max(
         AutoMovieEngineVector3.distance(
           holding(path.worn).point,

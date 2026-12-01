@@ -21,10 +21,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanGrasp } from "../../handling/internal/HumanGrasp";
+import { humanGraspAt, humanGraspHand } from "./HumanGrasp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
+import type { IHumanRegripStill } from "./IHumanRegripStill";
+import type { IHumanRegripInHand } from "./IHumanRegripInHand";
 
 /*
  * The in-hand solver behind `AutoMovieMotionHumanCustody.regrip`: a held prop
@@ -38,181 +40,163 @@ import { poseBones } from "../../posture/internal/poseBones";
  * straight line and its rotation along the shortest arc, as the grip window's
  * in-hand displacement (`IAutoMovieMotionHumanContactWindow.inHand`).
  */
-export namespace HumanRegrip {
-  /*
-   * The hand's frame and the arm goal that keeps it still, read at the
-   * action's entry.
-   */
-  export function still(
-    context: IAutoMovieMotionHumanActionContext,
-    side: AutoMovieHumanSide,
-  ): IStill {
-    const placed: IAutoMovieResolvedBone = poseBones(
-      context.body,
-      context.entry.pose,
-      undefined,
-      new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-    ).get(`${side}Hand`)!;
-    const hand: IAutoMovieRigidTransform = {
-      position: placed.worldPosition,
-      rotation: placed.worldRotation,
-    };
-    const held: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const goal: IAutoMovieHumanLimbGoal = {
-      ...(held.limbs[`${side}Arm`] ?? {
-        bend: AutoMovieEngineVector3.add(hand.position, { x: 0, y: -1, z: 0 }),
-      }),
-      point: hand.position,
-      rotation: hand.rotation,
-    };
-    return { hand, goal };
-  }
+/*
+ * The hand's frame and the arm goal that keeps it still, read at the
+ * action's entry.
+ */
+export function humanRegripStill(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+): IHumanRegripStill {
+  const placed: IAutoMovieResolvedBone = poseBones(
+    context.body,
+    context.entry.pose,
+    undefined,
+    new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
+  ).get(`${side}Hand`)!;
+  const hand: IAutoMovieRigidTransform = {
+    position: placed.worldPosition,
+    rotation: placed.worldRotation,
+  };
+  const held: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const goal: IAutoMovieHumanLimbGoal = {
+    ...(held.limbs[`${side}Arm`] ?? {
+      bend: AutoMovieEngineVector3.add(hand.position, { x: 0, y: -1, z: 0 }),
+    }),
+    point: hand.position,
+    rotation: hand.rotation,
+  };
+  return { hand, goal };
+}
 
-  /*
-   * A twist's arm goal at a progress: the hand turned rigidly about the axis
-   * line of the prop's site `axis` (its +X), right-handed, by `angle` degrees
-   * times the minimum-jerk progress. The axis point is the goal's contact, so
-   * where the wrist cannot meet the rotation the axis stays put and the
-   * rotation gives way.
-   *
-   * Throws an `affordance` refusal on `move.axis` for a site the prop lacks.
-   */
-  export function twist(
-    context: IAutoMovieMotionHumanActionContext,
-    side: AutoMovieHumanSide,
-    prop: string,
-    axis: string,
-    angle: number,
-  ): (progress: number) => IAutoMovieHumanLimbGoal {
-    const { hand, goal } = still(context, side);
-    const read: IAutoMovieMotionHumanProp = context.prop(prop).prop;
-    const frame: IAutoMovieRigidTransform = context
-      .prop(prop)
-      .frame(context.start);
-    const found: ILine = line(read, frame, axis);
-    // The goal turns about a world line: the preceding grasp's elbow choice
-    // and joint reference would compete with the rotation that keeps it.
-    const {
-      reference: _reference,
-      elbow: _elbow,
-      on: _on,
-      clearanceOn: _clearanceOn,
-      ...twisting
-    }: IAutoMovieHumanLimbGoal = goal;
-    const contact: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(hand.rotation),
-      AutoMovieEngineVector3.subtract(found.pivot, hand.position),
-    );
-    const orbit: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      hand.position,
-      found.pivot,
-    );
-    const turning: (angleDeg: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(found.direction);
-    return (progress: number): IAutoMovieHumanLimbGoal => {
-      const turn: IAutoMovieQuaternion = turning(angle * shape(progress));
-      return {
-        ...twisting,
-        contact,
-        point: AutoMovieEngineVector3.add(
-          found.pivot,
-          AutoMovieEngineQuaternion.rotateVector(turn, orbit),
-        ),
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(turn, hand.rotation),
-        ),
-      };
+/*
+ * A twist's arm goal at a progress: the hand turned rigidly about the axis
+ * line of the prop's site `axis` (its +X), right-handed, by `angle` degrees
+ * times the minimum-jerk progress. The axis point is the goal's contact, so
+ * where the wrist cannot meet the rotation the axis stays put and the
+ * rotation gives way.
+ *
+ * Throws an `affordance` refusal on `move.axis` for a site the prop lacks.
+ */
+export function humanRegripTwist(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  prop: string,
+  axis: string,
+  angle: number,
+): (progress: number) => IAutoMovieHumanLimbGoal {
+  const { hand, goal } = humanRegripStill(context, side);
+  const read: IAutoMovieMotionHumanProp = context.prop(prop).prop;
+  const frame: IAutoMovieRigidTransform = context
+    .prop(prop)
+    .frame(context.start);
+  const found: ILine = line(read, frame, axis);
+  // The goal turns about a world line: the preceding grasp's elbow choice
+  // and joint reference would compete with the rotation that keeps it.
+  const {
+    reference: _reference,
+    elbow: _elbow,
+    on: _on,
+    clearanceOn: _clearanceOn,
+    ...twisting
+  }: IAutoMovieHumanLimbGoal = goal;
+  const contact: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.inverse(hand.rotation),
+    AutoMovieEngineVector3.subtract(found.pivot, hand.position),
+  );
+  const orbit: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    hand.position,
+    found.pivot,
+  );
+  const turning: (angleDeg: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(found.direction);
+  return (progress: number): IAutoMovieHumanLimbGoal => {
+    const turn: IAutoMovieQuaternion = turning(angle * shape(progress));
+    return {
+      ...twisting,
+      contact,
+      point: AutoMovieEngineVector3.add(
+        found.pivot,
+        AutoMovieEngineQuaternion.rotateVector(turn, orbit),
+      ),
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(turn, hand.rotation),
+      ),
     };
-  }
+  };
+}
 
-  /*
-   * A shift's or a roll's in-hand displacement at a progress: the rigid
-   * displacement d in the hand's frame that, composed before the offset the
-   * grip stored (R_d p + t_d, R_d R), carries the prop from where it is held to
-   * its end. A shift ends where a grip of the site `site` would hold it
-   * (`HumanGrasp`); a roll carries it from the forefinger's pad to the little
-   * finger's across the relaxed hand, turning about the palm's normal by that
-   * distance over the radius of the site's cylinder.
-   *
-   * Throws an `affordance` refusal on `move.site` for a site the prop lacks,
-   * and a `parameter` refusal on `move.site` for a rolled site with no radius.
-   */
-  export function inHand(
-    context: IAutoMovieMotionHumanActionContext,
-    side: AutoMovieHumanSide,
-    prop: string,
-    move: IInHand,
-  ): (progress: number) => IAutoMovieMotionHumanContactWindow.IInHandResult {
-    const { hand } = still(context, side);
-    const read: IAutoMovieMotionHumanProp = context.prop(prop).prop;
-    const frame: IAutoMovieRigidTransform = context
-      .prop(prop)
-      .frame(context.start);
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      hand.rotation,
+/*
+ * A shift's or a roll's in-hand displacement at a progress: the rigid
+ * displacement d in the hand's frame that, composed before the offset the
+ * grip stored (R_d p + t_d, R_d R), carries the prop from where it is held to
+ * its end. A shift ends where a grip of the site `site` would hold it
+ * (`HumanGrasp`); a roll carries it from the forefinger's pad to the little
+ * finger's across the relaxed hand, turning about the palm's normal by that
+ * distance over the radius of the site's cylinder.
+ *
+ * Throws an `affordance` refusal on `move.site` for a site the prop lacks,
+ * and a `parameter` refusal on `move.site` for a rolled site with no radius.
+ */
+export function humanRegripInHand(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  prop: string,
+  move: IHumanRegripInHand,
+): (progress: number) => IAutoMovieMotionHumanContactWindow.IInHandResult {
+  const { hand } = humanRegripStill(context, side);
+  const read: IAutoMovieMotionHumanProp = context.prop(prop).prop;
+  const frame: IAutoMovieRigidTransform = context
+    .prop(prop)
+    .frame(context.start);
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    hand.rotation,
+  );
+  const socket: IAutoMovieVector3 = HumanHand.offset(
+    context.body,
+    side,
+    "grip",
+  ).point;
+  // Held props ride the grip socket with the wrist's rotation: both ends are
+  // expressed in that frame, so the displacement turns about the same origin
+  // as the hold.
+  const start: IAutoMovieRigidTransform = {
+    position: AutoMovieEngineVector3.subtract(
+      AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(frame.position, hand.position),
+      ),
+      socket,
+    ),
+    rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
+  };
+  const end: IAutoMovieRigidTransform =
+    move.type === "shift"
+      ? shifted(context, side, read, frame, move.site, socket)
+      : rolled(context, side, read, move.site, start);
+  const arc: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+    AutoMovieEngineQuaternion.multiply(
+      end.rotation,
+      AutoMovieEngineQuaternion.inverse(start.rotation),
+    ),
+  );
+  const turning: (t: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareSlerp(
+      AutoMovieEngineQuaternion.identity(),
+      arc,
     );
-    const socket: IAutoMovieVector3 = HumanHand.offset(
-      context.body,
-      side,
-      "grip",
-    ).point;
-    // Held props ride the grip socket with the wrist's rotation: both ends are
-    // expressed in that frame, so the displacement turns about the same origin
-    // as the hold.
-    const start: IAutoMovieRigidTransform = {
+  return (
+    progress: number,
+  ): IAutoMovieMotionHumanContactWindow.IInHandResult => {
+    const s: number = shape(progress);
+    const rotation: IAutoMovieQuaternion = turning(s);
+    return {
       position: AutoMovieEngineVector3.subtract(
-        AutoMovieEngineQuaternion.rotateVector(
-          inverse,
-          AutoMovieEngineVector3.subtract(frame.position, hand.position),
-        ),
-        socket,
+        AutoMovieEngineVector3.lerp(start.position, end.position, s),
+        AutoMovieEngineQuaternion.rotateVector(rotation, start.position),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
+      rotation,
     };
-    const end: IAutoMovieRigidTransform =
-      move.type === "shift"
-        ? shifted(context, side, read, frame, move.site, socket)
-        : rolled(context, side, read, move.site, start);
-    const arc: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        end.rotation,
-        AutoMovieEngineQuaternion.inverse(start.rotation),
-      ),
-    );
-    const turning: (t: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareSlerp(
-        AutoMovieEngineQuaternion.identity(),
-        arc,
-      );
-    return (
-      progress: number,
-    ): IAutoMovieMotionHumanContactWindow.IInHandResult => {
-      const s: number = shape(progress);
-      const rotation: IAutoMovieQuaternion = turning(s);
-      return {
-        position: AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.lerp(start.position, end.position, s),
-          AutoMovieEngineQuaternion.rotateVector(rotation, start.position),
-        ),
-        rotation,
-      };
-    };
-  }
-
-  /*
-   * The arm goal and hand frame a still hand keeps.
-   */
-  export interface IStill {
-    hand: IAutoMovieRigidTransform;
-    goal: IAutoMovieHumanLimbGoal;
-  }
-
-  /*
-   * An in-hand move: a shift to a site's grip or a roll across the fingers.
-   */
-  export interface IInHand {
-    type: "shift" | "roll";
-    site: string;
-  }
+  };
 }
 
 /*
@@ -236,10 +220,10 @@ function shifted(
   socket: IAutoMovieVector3,
 ): IAutoMovieRigidTransform {
   site(prop, id);
-  const wrist: IAutoMovieMotionHumanHand.IWrist = HumanGrasp.hand(
+  const wrist: IAutoMovieMotionHumanHand.IWrist = humanGraspHand(
     context.body,
     side,
-    HumanGrasp.at(prop, id, frame),
+    humanGraspAt(prop, id, frame),
   );
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     wrist.rotation,

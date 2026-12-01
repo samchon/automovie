@@ -11,12 +11,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { motionClock } from "./motionClock";
 import { humanTouchEffectorGoal, humanTouchEffectorPad } from "./AutoMovieMotionHumanTouchEffector";
 import { HUMAN_TOUCH_FORM_FORMS, humanTouchFormTangent } from "./AutoMovieMotionHumanTouchForm";
-import { AutoMovieMotionHumanTouchLaid } from "./AutoMovieMotionHumanTouchLaid";
+import { humanTouchLaidLie } from "./AutoMovieMotionHumanTouchLaid";
 import { humanTouchUprightTip } from "./AutoMovieMotionHumanTouchUpright";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareMotionClockWave } from "./motionClock";
 
 /*
  * The goal a touch's arm is carried toward at each second: the effector laid on
@@ -52,7 +52,7 @@ export function touchGoal(
   const from: IAutoMovieVector3 | undefined =
     props.from === undefined ? undefined : HumanFrame.local(held, props.from);
   const oscillation: (seconds: number) => number =
-    motionClock.prepareWave(
+    prepareMotionClockWave(
       clock,
       ["strokeStart", "strokeEnd"],
       props.count,
@@ -125,7 +125,7 @@ export function touchGoal(
           side,
           props.effector,
           at,
-          ...AutoMovieMotionHumanTouchLaid.lie(
+          ...humanTouchLaidLie(
             body,
             posture,
             side,

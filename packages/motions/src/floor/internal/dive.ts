@@ -21,7 +21,6 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -38,6 +37,7 @@ import { diveLift } from "./diveLift";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { floorEntryBothFeet } from "../../compose/floor/floorEntry";
+import { prepareHumanTrunkPosePlanted } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * A fall onto the floor on purpose from a stance: a goalkeeper's dive to the
@@ -49,7 +49,7 @@ import { floorEntryBothFeet } from "../../compose/floor/floorEntry";
  * its lateral axis, leaning back), and placed with its root on a path:
  *
  * - `dive`: a crouch with the feet planted and the knees bending under the
- *   lowered root (`HumanTrunkPose.preparePlanted`), then a flight
+ *   lowered root (`prepareHumanTrunkPosePlanted`), then a flight
  *   whose hips move `REACH` statures to the side on a parabola `APEX` statures
  *   above the line from take-off to landing, the body turning a quarter about
  *   its forward axis on the way while its joints extend from the crouch's
@@ -287,8 +287,8 @@ export namespace dive {
     // Take-off: crouched on the feet, a third of the way into the shape. The
     // root goes down with the legs planted on the entry's feet, so the knees
     // bend under it instead of the straight legs sinking into the floor.
-    const plant: ReturnType<typeof HumanTrunkPose.preparePlanted> =
-      HumanTrunkPose.preparePlanted(
+    const plant: ReturnType<typeof prepareHumanTrunkPosePlanted> =
+      prepareHumanTrunkPosePlanted(
         body,
         {
           left: { ankle: feet.left.ankle, rotation: feet.left.rotation },

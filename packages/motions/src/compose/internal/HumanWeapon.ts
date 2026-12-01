@@ -8,21 +8,21 @@ import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionWeaponContact,
   IAutoMovieMotionWeaponPath,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanWeaponBones } from "./HumanWeaponBones";
 import type { HumanWeaponRecord } from "./HumanWeaponRecord";
-import { HumanWeaponSample } from "./HumanWeaponSample";
-import { HumanWeaponTable } from "./HumanWeaponTable";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { HumanWeaponTrajectory } from "./HumanWeaponTrajectory";
+import type { IHumanWeaponAxis } from "./IHumanWeaponAxis";
+import { humanWeaponSampleSample, readHumanWeaponSample } from "./HumanWeaponSample";
+import type { IHumanWeaponTableRead } from "./HumanWeaponTable";
 
 /*
  * A striking limb as the capsule weapons the performance's joint contact
@@ -36,330 +36,300 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
  * is a tapered capsule between the two girths, so a capsule never carries the
  * widest girth of its segment to the joint where the shown limb has narrowed.
  */
-export namespace HumanWeapon {
-  /*
-   * How long past the planned contact a striking limb stays a weapon and its
-   * stop is looked for, seconds, every strike's limb alike (provisional: the
-   * through-travel's settling).
-   */
-  export const TAIL: number = 0.1;
+/*
+ * How long past the planned contact a striking limb stays a weapon and its
+ * stop is looked for, seconds, every strike's limb alike (provisional: the
+ * through-travel's settling).
+ */
+export const HUMAN_WEAPON_TAIL: number = 0.1;
 
-  /*
-   * The striking action's free trajectory: its posture at a film second before any
-   * committed stop moves it.
-   * Parameter seconds: Film seconds.
-   * Parameter channels: Optional demands whose observed values equal the complete
-   * trajectory; unsupported producers return the complete posture.
-   * Parameter resolution: Optional exact FK supplier borrowed only for this
-   * synchronous sample, never retained by the trajectory.
-   * Parameter projection: Optional lazy genuine same-body ROM metadata supplier for
-   * this unchanged-table sample; never retained, and legacy trajectories may
-   * ignore it.
-   * Returns: The posture.
-   */
-  export type Trajectory = (
-    seconds: number,
-    channels?: readonly AutoMovieMotionHumanChannel[],
-    resolution?: IAutoMoviePoseResolution.ISource,
-    projection?: () => IAutoMovieMotionHumanPosture.Projection,
-  ) => IAutoMovieMotionHumanPosture;
-
-  /*
-   * A striking arm at a film second, fitted on its action's free trajectory: the
-   * shoulder, the elbow, the wrist, and the fist's axis end one forearm radius
-   * behind the knuckles, so a capsule of that radius from the wrist ends on the
-   * knuckles.
-   * Parameter body: The performer's body.
-   * Parameter trajectory: The action's free trajectory.
-   * Parameter side: The arm's side.
-   * Parameter seconds: Film seconds.
-   * Returns: The four axis ends, world metres.
-   */
-  export function arm(
-    body: IAutoMovieMotionHumanBody,
-    trajectory: Trajectory,
-    side: AutoMovieHumanSide,
-    seconds: number,
-    near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    kept?: (seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"]) => void,
-    prepared?: IHumanPoseBones,
-  ): IAutoMovieVector3[] {
-    return posed(
+/*
+ * A striking arm at a film second, fitted on its action's free trajectory: the
+ * shoulder, the elbow, the wrist, and the fist's axis end one forearm radius
+ * behind the knuckles, so a capsule of that radius from the wrist ends on the
+ * knuckles.
+ * Parameter body: The performer's body.
+ * Parameter trajectory: The action's free trajectory.
+ * Parameter side: The arm's side.
+ * Parameter seconds: Film seconds.
+ * Returns: The four axis ends, world metres.
+ */
+export function humanWeaponArm(
+  body: IAutoMovieMotionHumanBody,
+  trajectory: HumanWeaponTrajectory,
+  side: AutoMovieHumanSide,
+  seconds: number,
+  near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
+  kept?: (seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"]) => void,
+  prepared?: IHumanPoseBones,
+): IAutoMovieVector3[] {
+  return humanWeaponPosed(
+    body,
+    HumanWeaponBones(
       body,
-      HumanWeaponBones(
-        body,
-        trajectory,
-        seconds,
-        ENDS[`${side}Arm`],
-        undefined,
-        near,
-        kept,
-        prepared,
-      ),
-      side,
-    );
-  }
+      trajectory,
+      seconds,
+      ENDS[`${side}Arm`],
+      undefined,
+      near,
+      kept,
+      prepared,
+    ),
+    side,
+  );
+}
 
-  /*
-   * The endpoint reader of a striking limb, prepared once by the plan whose
-   * chain reads that limb at every second it scans, and passed to `arm` or
-   * `leg`.
-   * Parameter body: The performer's body.
-   * Parameter limb: The striking limb.
-   * Returns: The reader of the limb's three joint frames on a posed body.
-   */
-  export function frames(
-    body: IAutoMovieMotionHumanBody,
-    limb: AutoMovieHumanLimb,
-  ): IHumanPoseBones {
-    return preparePoseBones(body, ENDS[limb]);
-  }
+/*
+ * The endpoint reader of a striking limb, prepared once by the plan whose
+ * chain reads that limb at every second it scans, and passed to `arm` or
+ * `leg`.
+ * Parameter body: The performer's body.
+ * Parameter limb: The striking limb.
+ * Returns: The reader of the limb's three joint frames on a posed body.
+ */
+export function humanWeaponFrames(
+  body: IAutoMovieMotionHumanBody,
+  limb: AutoMovieHumanLimb,
+): IHumanPoseBones {
+  return preparePoseBones(body, ENDS[limb]);
+}
 
-  /*
-   * An arm's axis ends on posed bones: the shoulder, the elbow, the wrist, and
-   * the fist's axis end one forearm radius behind the knuckles.
-   * Parameter body: The arm's body.
-   * Parameter bones: Its posed bones, world frame.
-   * Parameter side: The arm's side.
-   * Returns: The four axis ends, world metres.
-   */
-  export function posed(
-    body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    side: AutoMovieHumanSide,
-  ): IAutoMovieVector3[] {
-    const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
-    const knuckles: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        body.surfaces.sockets[side === "left" ? "fistLeft" : "fistRight"],
-        hand,
-      ).point;
-    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      knuckles,
+/*
+ * An arm's axis ends on posed bones: the shoulder, the elbow, the wrist, and
+ * the fist's axis end one forearm radius behind the knuckles.
+ * Parameter body: The arm's body.
+ * Parameter bones: Its posed bones, world frame.
+ * Parameter side: The arm's side.
+ * Returns: The four axis ends, world metres.
+ */
+export function humanWeaponPosed(
+  body: IAutoMovieMotionHumanBody,
+  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  side: AutoMovieHumanSide,
+): IAutoMovieVector3[] {
+  const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
+  const knuckles: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      body.surfaces.sockets[side === "left" ? "fistLeft" : "fistRight"],
+      hand,
+    ).point;
+  const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    knuckles,
+    hand.worldPosition,
+  );
+  const length: number = AutoMovieEngineVector3.length(reach);
+  const r: number = body.measure.forearmRadius;
+  return [
+    bones.get(`${side}UpperArm`)!.worldPosition,
+    bones.get(`${side}LowerArm`)!.worldPosition,
+    hand.worldPosition,
+    AutoMovieEngineVector3.add(
       hand.worldPosition,
-    );
-    const length: number = AutoMovieEngineVector3.length(reach);
-    const r: number = body.measure.forearmRadius;
-    return [
-      bones.get(`${side}UpperArm`)!.worldPosition,
-      bones.get(`${side}LowerArm`)!.worldPosition,
-      hand.worldPosition,
-      AutoMovieEngineVector3.add(
-        hand.worldPosition,
-        AutoMovieEngineVector3.scale(
-          reach,
-          Math.max(0, length - r) / Math.max(1e-9, length),
-        ),
+      AutoMovieEngineVector3.scale(
+        reach,
+        Math.max(0, length - r) / Math.max(1e-9, length),
       ),
-    ];
-  }
-
-  /*
-   * A striking leg at a film second, fitted on its action's free trajectory: the
-   * hip, the knee, the ankle and the ball of the foot.
-   * Parameter body: The performer's body.
-   * Parameter trajectory: The action's free trajectory.
-   * Parameter side: The leg's side.
-   * Parameter seconds: Film seconds.
-   * Returns: The four axis ends, world metres.
-   */
-  export function leg(
-    body: IAutoMovieMotionHumanBody,
-    trajectory: Trajectory,
-    side: AutoMovieHumanSide,
-    seconds: number,
-    near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    kept?: (seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"]) => void,
-    prepared?: IHumanPoseBones,
-  ): IAutoMovieVector3[] {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      HumanWeaponBones(
-        body,
-        trajectory,
-        seconds,
-        ENDS[`${side}Leg`],
-        LEG_CHANNELS[side],
-        near,
-        kept,
-        prepared,
-      );
-    const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
-    return [
-      bones.get(`${side}UpperLeg`)!.worldPosition,
-      bones.get(`${side}LowerLeg`)!.worldPosition,
-      foot.worldPosition,
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        body.surfaces.sockets[side === "left" ? "ballLeft" : "ballRight"],
-        foot,
-      ).point,
-    ];
-  }
-
-  /*
-   * A limb's capsules.
-   */
-  export interface IChain {
-    /*
-     * One id per capsule, from the trunk outward.
-     */
-    ids: readonly string[];
-
-    /*
-     * The limb that carries them.
-     */
-    limb: IAutoMovieMotionWeaponPath["limb"];
-
-    /*
-     * The radii at each capsule's two axis ends, metres: equal for a capsule of
-     * one radius, unequal for a tapered capsule, as a limb narrows from one
-     * joint's girth to the next.
-     */
-    radii: readonly ChainRadiiItem[];
-
-    /*
-     * Film second they become live.
-     */
-    from: number;
-
-    /*
-     * Film second they stop being live.
-     */
-    to: number;
-
-    /*
-     * The reader of the record the ends are read on: kept ends hold while it
-     * returns the same object.
-     */
-    on: HumanWeaponRecord;
-
-    /*
-     * The capsules' axis ends at a film second, one more than the capsules:
-     * capsule `i` runs from end `i` to end `i + 1`.
-     * Parameter seconds: Film seconds.
-     * Returns: World metres.
-     */
-    ends(seconds: number): readonly IAutoMovieVector3[];
-
-    /*
-     * The same ends with the limb's fits continued from a neighbouring second's
-     * and their seeds returned (`HumanWeaponTable.reader`); the capsules
-     * read the trajectory through it when it is given.
-     */
-    read?: HumanWeaponTable.IRead;
-  }
-
-  /*
-   * A limb's capsules as weapons.
-   * Parameter chain: The capsules.
-   * Returns: One weapon per id.
-   * When the radii do not match the ids.
-   */
-  export function capsules(chain: IChain): IAutoMovieMotionWeaponPath[] {
-    if (chain.radii.length !== chain.ids.length)
-      throw new Error("A weapon chain has one radius per capsule");
-
-    // The chain's ends are its action's trajectory posed at a second: a pure
-    // function of the second on the law's solved geometry. A reader of
-    // several capsules of the chain reads them together (`IChain` of
-    // `IAutoMovieMotionWeaponPath`, `HumanWeaponSample.sample`), so the
-    // limb is posed once a second for all of them.
-    function ends(seconds: number): readonly IAutoMovieVector3[] {
-      return chain.read === undefined
-        ? chain.ends(seconds)
-        : chain.read(seconds).ends;
-    }
-    return chain.ids.map(
-      (id: string, i: number): IAutoMovieMotionWeaponPath => ({
-        id,
-        limb: chain.limb,
-        ...radius(chain.radii[i]!),
-        from: chain.from,
-        to: chain.to,
-        path: (seconds: number): IAutoMovieVector3 => ends(seconds)[i]!,
-        tail: (seconds: number): IAutoMovieVector3 => ends(seconds)[i + 1]!,
-        chain: { ends, index: i },
-      }),
-    );
-  }
-
-  /*
-   * A weapon's actual centre and optional other capsule end, world metres.
-   */
-  export type IAxis = readonly [
-    IAutoMovieVector3,
-    IAutoMovieVector3 | undefined,
+    ),
   ];
+}
 
+/*
+ * A striking leg at a film second, fitted on its action's free trajectory: the
+ * hip, the knee, the ankle and the ball of the foot.
+ * Parameter body: The performer's body.
+ * Parameter trajectory: The action's free trajectory.
+ * Parameter side: The leg's side.
+ * Parameter seconds: Film seconds.
+ * Returns: The four axis ends, world metres.
+ */
+export function humanWeaponLeg(
+  body: IAutoMovieMotionHumanBody,
+  trajectory: HumanWeaponTrajectory,
+  side: AutoMovieHumanSide,
+  seconds: number,
+  near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
+  kept?: (seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"]) => void,
+  prepared?: IHumanPoseBones,
+): IAutoMovieVector3[] {
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    HumanWeaponBones(
+      body,
+      trajectory,
+      seconds,
+      ENDS[`${side}Leg`],
+      LEG_CHANNELS[side],
+      near,
+      kept,
+      prepared,
+    );
+  const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
+  return [
+    bones.get(`${side}UpperLeg`)!.worldPosition,
+    bones.get(`${side}LowerLeg`)!.worldPosition,
+    foot.worldPosition,
+    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      body.surfaces.sockets[side === "left" ? "ballLeft" : "ballRight"],
+      foot,
+    ).point,
+  ];
+}
+
+/*
+ * A limb's capsules.
+ */
+export interface IHumanWeaponChain {
   /*
-   * Read both ends of one weapon in one synchronous sample.
-   * Parameter weapon: The original plan weapon, before consumer adapters wrap it.
-   * Parameter seconds: The exact film second requested by the consumer.
-   * Returns: Its centre and optional capsule end.
+   * One id per capsule, from the trunk outward.
    */
-  export function read(
-    weapon: IAutoMovieMotionWeaponPath,
-    seconds: number,
-  ): IAxis {
-    return HumanWeaponSample.read(weapon, seconds);
-  }
+  ids: readonly string[];
 
   /*
-   * Read requested weapons together at one exact second and context state.
-   * Parameter weapons: Original plan weapons in the consumer's existing order.
-   * Parameter seconds: The exact film second of this synchronous sample.
-   * Returns: One axis per requested weapon, keyed by its original identity.
+   * The limb that carries them.
    */
-  export function sample(
-    weapons: readonly IAutoMovieMotionWeaponPath[],
-    seconds: number,
-  ): ReadonlyMap<IAutoMovieMotionWeaponPath, IAxis> {
-    return HumanWeaponSample.sample(weapons, seconds);
-  }
+  limb: IAutoMovieMotionWeaponPath["limb"];
 
   /*
-   * The first of an action's resolved contacts.
-   * Parameter events: The action's weapons' contacts.
-   * Returns: The earliest, or null when the weapons met nothing.
+   * The radii at each capsule's two axis ends, metres: equal for a capsule of
+   * one radius, unequal for a tapered capsule, as a limb narrows from one
+   * joint's girth to the next.
    */
-  export function first(
-    events: readonly IAutoMovieMotionWeaponContact[],
-  ): IAutoMovieMotionWeaponContact | null {
-    let best: IAutoMovieMotionWeaponContact | null = null;
-    for (const e of events)
-      if (best === null || e.seconds < best.seconds) best = e;
-    return best;
-  }
+  radii: readonly ChainRadiiItem[];
 
   /*
-   * The axis of one capsule of a chain.
-   * Parameter chain: The capsules.
-   * Parameter id: The capsule's id.
+   * Film second they become live.
+   */
+  from: number;
+
+  /*
+   * Film second they stop being live.
+   */
+  to: number;
+
+  /*
+   * The reader of the record the ends are read on: kept ends hold while it
+   * returns the same object.
+   */
+  on: HumanWeaponRecord;
+
+  /*
+   * The capsules' axis ends at a film second, one more than the capsules:
+   * capsule `i` runs from end `i` to end `i + 1`.
    * Parameter seconds: Film seconds.
-   * Returns: Its two axis ends, world metres.
-   * When the chain has no such capsule.
+   * Returns: World metres.
    */
-  export function axis(
-    chain: Pick<IChain, "ids" | "ends">,
-    id: string,
-    seconds: number,
-  ): readonly [IAutoMovieVector3, IAutoMovieVector3] {
-    const i: number = chain.ids.indexOf(id);
-    if (i < 0) throw new Error(`A weapon chain has no capsule "${id}"`);
-    const ends: readonly IAutoMovieVector3[] = chain.ends(seconds);
-    return [ends[i]!, ends[i + 1]!];
-  }
+  ends(seconds: number): readonly IAutoMovieVector3[];
 
   /*
-   * A capsule's radius members as a weapon carries them: a tail radius only
-   * where the capsule tapers.
+   * The same ends with the limb's fits continued from a neighbouring second's
+   * and their seeds returned (`humanWeaponTableReader`); the capsules
+   * read the trajectory through it when it is given.
    */
-  function radius(
-    radii: RadiusRadii,
-  ): Pick<IAutoMovieMotionWeaponPath, "radius" | "tailRadius"> {
-    return radii[0] === radii[1]
-      ? { radius: radii[0] }
-      : { radius: radii[0], tailRadius: radii[1] };
+  read?: IHumanWeaponTableRead;
+}
+
+/*
+ * A limb's capsules as weapons.
+ * Parameter chain: The capsules.
+ * Returns: One weapon per id.
+ * When the radii do not match the ids.
+ */
+export function humanWeaponCapsules(chain: IHumanWeaponChain): IAutoMovieMotionWeaponPath[] {
+  if (chain.radii.length !== chain.ids.length)
+    throw new Error("A weapon chain has one radius per capsule");
+
+  // The chain's ends are its action's trajectory posed at a second: a pure
+  // function of the second on the law's solved geometry. A reader of
+  // several capsules of the chain reads them together (`IChain` of
+  // `IAutoMovieMotionWeaponPath`, `humanWeaponSampleSample`), so the
+  // limb is posed once a second for all of them.
+  function ends(seconds: number): readonly IAutoMovieVector3[] {
+    return chain.read === undefined
+      ? chain.ends(seconds)
+      : chain.read(seconds).ends;
   }
+  return chain.ids.map(
+    (id: string, i: number): IAutoMovieMotionWeaponPath => ({
+      id,
+      limb: chain.limb,
+      ...radius(chain.radii[i]!),
+      from: chain.from,
+      to: chain.to,
+      path: (seconds: number): IAutoMovieVector3 => ends(seconds)[i]!,
+      tail: (seconds: number): IAutoMovieVector3 => ends(seconds)[i + 1]!,
+      chain: { ends, index: i },
+    }),
+  );
+}
+
+/*
+ * Read both ends of one weapon in one synchronous sample.
+ * Parameter weapon: The original plan weapon, before consumer adapters wrap it.
+ * Parameter seconds: The exact film second requested by the consumer.
+ * Returns: Its centre and optional capsule end.
+ */
+export function readHumanWeapon(
+  weapon: IAutoMovieMotionWeaponPath,
+  seconds: number,
+): IHumanWeaponAxis {
+  return readHumanWeaponSample(weapon, seconds);
+}
+
+/*
+ * Read requested weapons together at one exact second and context state.
+ * Parameter weapons: Original plan weapons in the consumer's existing order.
+ * Parameter seconds: The exact film second of this synchronous sample.
+ * Returns: One axis per requested weapon, keyed by its original identity.
+ */
+export function humanWeaponSample(
+  weapons: readonly IAutoMovieMotionWeaponPath[],
+  seconds: number,
+): ReadonlyMap<IAutoMovieMotionWeaponPath, IHumanWeaponAxis> {
+  return humanWeaponSampleSample(weapons, seconds);
+}
+
+/*
+ * The first of an action's resolved contacts.
+ * Parameter events: The action's weapons' contacts.
+ * Returns: The earliest, or null when the weapons met nothing.
+ */
+export function humanWeaponFirst(
+  events: readonly IAutoMovieMotionWeaponContact[],
+): IAutoMovieMotionWeaponContact | null {
+  let best: IAutoMovieMotionWeaponContact | null = null;
+  for (const e of events)
+    if (best === null || e.seconds < best.seconds) best = e;
+  return best;
+}
+
+/*
+ * The axis of one capsule of a chain.
+ * Parameter chain: The capsules.
+ * Parameter id: The capsule's id.
+ * Parameter seconds: Film seconds.
+ * Returns: Its two axis ends, world metres.
+ * When the chain has no such capsule.
+ */
+export function humanWeaponAxis(
+  chain: Pick<IHumanWeaponChain, "ids" | "ends">,
+  id: string,
+  seconds: number,
+): readonly [IAutoMovieVector3, IAutoMovieVector3] {
+  const i: number = chain.ids.indexOf(id);
+  if (i < 0) throw new Error(`A weapon chain has no capsule "${id}"`);
+  const ends: readonly IAutoMovieVector3[] = chain.ends(seconds);
+  return [ends[i]!, ends[i + 1]!];
+}
+
+/*
+ * A capsule's radius members as a weapon carries them: a tail radius only
+ * where the capsule tapers.
+ */
+function radius(
+  radii: RadiusRadii,
+): Pick<IAutoMovieMotionWeaponPath, "radius" | "tailRadius"> {
+  return radii[0] === radii[1]
+    ? { radius: radii[0] }
+    : { radius: radii[0], tailRadius: radii[1] };
 }
 
 /*

@@ -16,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -24,6 +23,8 @@ import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
 import { humanStagePropBeat } from "./humanStagePropBeat";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
 
 /*
  * A held digital prop display law. `stroke` is the authored screen beat,
@@ -59,7 +60,7 @@ function plan(
       fix: "give it a positive duration in seconds",
     });
   const at: IAutoMovieVector3 | undefined = params.at;
-  const clock: ReturnType<typeof motionClock.phrase> = motionClock.phrase({
+  const clock: ReturnType<typeof motionClockPhrase> = motionClockPhrase({
     prepare: 0.19 * seconds,
     attack: 0.57 * seconds,
     hold: 0.06 * seconds,
@@ -79,8 +80,8 @@ function plan(
   const marker: IAutoMovieAffordance = held.affordances.find(
     (site: IAutoMovieAffordance): boolean => site.id === mark,
   )!;
-  const gripToMark: ReturnType<typeof motionHumanHeld.point> =
-    motionHumanHeld.point(held, mark);
+  const gripToMark: ReturnType<typeof humanHeldPoint> =
+    humanHeldPoint(held, mark);
   const roll: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.multiply(
       held.frame.rotation,
@@ -253,7 +254,7 @@ function supportGrip(
       reason: "both hands hold the prop but no support site is declared",
       fix: "name the support hand's grip on the stage prop",
     });
-  const point: IAutoMovieVector3 = motionHumanHeld.point(held, site).point;
+  const point: IAutoMovieVector3 = humanHeldPoint(held, site).point;
   return {
     offset: {
       x: AutoMovieEngineVector3.dot(point, tool.axis),

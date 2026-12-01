@@ -18,12 +18,12 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmObservationReaching } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { humanTouchLaidRest } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { touchHold } from "./touchHold";
+import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
 
 /*
  * How long a touch's reach must take for its arms to keep within the audit's
@@ -80,7 +80,7 @@ export namespace touchReach {
 
   /*
    * How long a hand's reach to a mutual meeting's point takes: the free-space
-   * time of its distance (`motionHumanTiming.transport`), and at least
+   * time of its distance (`humanTimingTransport`), and at least
    * what its arm's arc needs within the audit's travel bound (`place`) where
    * the performer's posture is known, so the reach the meeting's instant pins
    * meets the bound its arm is laid by.
@@ -107,7 +107,7 @@ export namespace touchReach {
       surface,
       "relaxed",
     ).point;
-    const free: number = motionHumanTiming.transport(
+    const free: number = humanTimingTransport(
       AutoMovieEngineVector3.distance(point, from),
     );
     return entry === undefined

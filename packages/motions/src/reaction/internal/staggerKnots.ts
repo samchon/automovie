@@ -6,7 +6,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanBalance } from "../../everyday/internal/HumanBalance";
+import { prepareHumanBalanceCentreOf } from "../../compose/internal/HumanBalance";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -27,7 +27,7 @@ export namespace staggerKnots {
    * The centre of mass's shift per sine of the trunk's tilt about the hips, on
    * the entry's feet: the posture tilted `REFERENCE` degrees in pitch and in
    * roll (`humanTrunkPosePivot`) and its centre of mass read
-   * (`HumanBalance.centre`).
+   * (`humanBalanceCentre`).
    * Parameter body: The body.
    * Parameter entry: The posture the push meets.
    * Parameter source: Optional same-body FK source borrowed from the surrounding
@@ -47,8 +47,8 @@ export namespace staggerKnots {
       prepareHumanPoseResolution(source);
     const projection: IAutoMovieMotionHumanPosture.Projection =
       projector ?? body.projection;
-    const centreOf: ReturnType<typeof HumanBalance.prepareCentre> =
-      HumanBalance.prepareCentre(body);
+    const centreOf: ReturnType<typeof prepareHumanBalanceCentreOf> =
+      prepareHumanBalanceCentreOf(body);
     const standing: IAutoMovieMotionHumanPosture = {
       ...entry.posture,
       limbs: {

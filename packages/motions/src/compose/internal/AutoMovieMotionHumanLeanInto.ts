@@ -8,7 +8,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanBalance } from "../../everyday/internal/HumanBalance";
+import { HUMAN_BALANCE_RANGE, humanBalanceOffset, humanBalanceShift } from "./HumanBalance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -79,14 +79,14 @@ export function solveHumanLeanInto(
   // Every knot the pitch can reach, 0 to the limit, solved here.
   const held: number | undefined =
     props.balance === true
-      ? HumanBalance.offset(props.body, weighed(props.standing))
+      ? humanBalanceOffset(props.body, weighed(props.standing))
       : undefined;
   const steps: readonly number[] = Array.from(
     { length: Math.ceil(limit / KNOT) + 1 },
     (_: unknown, index: number): number =>
       index === 0 || held === undefined
         ? 0
-        : HumanBalance.shift(
+        : humanBalanceShift(
             props.body,
             (shift: number): IAutoMovieMotionHumanPosture =>
               weighed(
@@ -97,7 +97,7 @@ export function solveHumanLeanInto(
                   shift,
                 ),
               ),
-            HumanBalance.RANGE,
+            HUMAN_BALANCE_RANGE,
             held,
           ),
   );

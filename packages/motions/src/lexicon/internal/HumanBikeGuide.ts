@@ -29,7 +29,6 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { checkHumanReach } from "../../compose/internal/AutoMovieMotionHumanReach";
-import { HumanTrunkReach } from "../../compose/internal/HumanTrunkReach";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -46,6 +45,8 @@ import { HumanBikeGuidePlace } from "./HumanBikeGuidePlace";
 import { HumanBikeGuidePrint } from "./HumanBikeGuidePrint";
 import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanTrunkReachLower } from "../../compose/internal/HumanTrunkReach";
+import type { IMotionPreparedValue } from "../../compose/internal/IMotionPreparedValue";
 
 /*
  * Wheel a bicycle by hand beside it, as a triathlete does through the
@@ -360,7 +361,7 @@ function planHumanBikeGuide(
   // the placed performance shows it: the hand nearer the bicycle on the
   // walking side's grip.
   const handleGrip: AquaticProp.IGrip = AquaticProp.prepareGrip(body, other);
-  const taken: motionPrepared.IValue<IAutoMovieHumanLimbGoal> = motionPrepared(
+  const taken: IMotionPreparedValue<IAutoMovieHumanLimbGoal> = motionPrepared(
     (): IAutoMovieHumanLimbGoal => {
       const at: IAutoMovieMotionHumanPosture = bodyAt(HumanBikeGuideData.REACH);
       const goal: IAutoMovieHumanLimbGoal = handleGrip.hold(
@@ -401,7 +402,7 @@ function planHumanBikeGuide(
   };
   // The hips sink as the athlete comes to the station, by the least upright
   // drop that brings the grip within the reach the elbow's least flexion
-  // leaves (`reach.margin`), the reach's own lowering (`HumanTrunkReach.lower`),
+  // leaves (`reach.margin`), the reach's own lowering (`humanTrunkReachLower`),
   // so the near arm holds the bars with its elbow bent, not locked straight.
   // It is solved once at the hold on the body before it sinks.
   const margin: IAutoMovieMotionHumanDefault.INumbered =
@@ -412,7 +413,7 @@ function planHumanBikeGuide(
       body.measure.forearm ** 2 +
       2 * body.measure.upperArm * body.measure.forearm * Math.cos(flexion),
   );
-  const sunk: motionPrepared.IValue<number> = motionPrepared((): number => {
+  const sunk: IMotionPreparedValue<number> = motionPrepared((): number => {
     const at: IAutoMovieMotionHumanPosture = upright(
       HumanBikeGuideData.REACH,
       0,
@@ -425,7 +426,7 @@ function planHumanBikeGuide(
       ).world,
     ).point;
     return (
-      HumanTrunkReach.lower({
+      humanTrunkReachLower({
         shoulder: checkHumanReach(body, at, `${other}Arm`, target).root,
         target,
         reach: armReach,

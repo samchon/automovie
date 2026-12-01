@@ -11,13 +11,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingSkill } from "../../striking/internal/StrikingSkill";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*
  * The clock of a blade's attack, shared by the cut and the thrust: every
@@ -55,8 +56,8 @@ export namespace HumanSwordTiming {
       HumanSwordTiming.peak(length, carried) / speed,
     );
     const recovery: number = StrikingSkill.recovery(context.skill);
-    return motionManner.time(
-      motionClock.phrase({
+    return motionMannerTime(
+      motionClockPhrase({
         prepare: (recovery * UNIT * ready) / speed,
         attack,
         follow: follow * attack,
@@ -112,7 +113,7 @@ export namespace HumanSwordTiming {
         resolveHumanPosture(context.body, {
           ...on,
           limbs: { ...on.limbs, [`${side}Arm`]: goalAt(frame, bend) },
-        }),
+        }).pose,
         undefined,
         elbows,
       ).get(`${side}LowerArm`)!.worldPosition;

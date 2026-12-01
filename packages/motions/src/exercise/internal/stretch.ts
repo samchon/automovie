@@ -42,6 +42,8 @@ import { stretchOverheadPlace } from "./stretchOverheadPlace";
 import { stretchQuadriceps } from "./stretchQuadriceps";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { motionClockPhrase, prepareMotionClockEnvelope } from "../../compose/internal/motionClock";
+import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*
  * A standing static stretch or yoga pose held and released: the neck side bend,
@@ -129,8 +131,8 @@ export namespace stretch {
     hold: number,
     modifiers: IAutoMovieMotionManner.IModifiers,
   ): IAutoMovieMotionClock {
-    const timed: IAutoMovieMotionClock = motionManner.time(
-      motionClock.phrase({
+    const timed: IAutoMovieMotionClock = motionMannerTime(
+      motionClockPhrase({
         prepare: ENTER,
         attack: 0,
         hold,
@@ -198,7 +200,7 @@ export namespace stretch {
   ): IAutoMovieMotionHumanActionPlan {
     const body = context.body;
     const m = body.measure;
-    const weight: (seconds: number) => number = motionClock.prepareEnvelope(
+    const weight: (seconds: number) => number = prepareMotionClockEnvelope(
       clock,
       ["start", "ready"],
       ["relax", "end"],
@@ -266,7 +268,7 @@ export namespace stretch {
       standing: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanPrimitive {
       const offset: IAutoMovieVector3 = over(standing);
-      const envelope: (seconds: number) => number = motionClock.prepareEnvelope(
+      const envelope: (seconds: number) => number = prepareMotionClockEnvelope(
         clock,
         ["start", "shifted"],
         ["lowered", "end"],
@@ -288,7 +290,7 @@ export namespace stretch {
         }),
       };
     }
-    const raising: (seconds: number) => number = motionClock.prepareEnvelope(
+    const raising: (seconds: number) => number = prepareMotionClockEnvelope(
       clock,
       ["shifted", "reachEnd"],
       ["release", "lowered"],

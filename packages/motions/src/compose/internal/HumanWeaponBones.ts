@@ -10,14 +10,14 @@ import type {
 
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import type { HumanWeapon } from "./HumanWeapon";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { HumanWeaponTrajectory } from "./HumanWeaponTrajectory";
 
 /*
  * Fit one actual striking trajectory and read its fixed limb endpoint bones. The
  * fixed requested-name reader is the caller's, prepared once with its plan's
- * chain (`HumanWeapon.frames`), or prepared for this call alone; each pose,
+ * chain (`humanWeaponFrames`), or prepared for this call alone; each pose,
  * trajectory evaluation, genuine unchanged-table ROM loan and exact FK workspace
  * belongs to this call.
  * Parameter body: The unchanged canonical body, reusable across actors only as rig
@@ -40,7 +40,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
  */
 export function HumanWeaponBones(
   body: IAutoMovieMotionHumanBody,
-  trajectory: HumanWeapon.Trajectory,
+  trajectory: HumanWeaponTrajectory,
   seconds: number,
   requested: ReadonlySet<AutoMovieHumanoidBone>,
   channels?: readonly AutoMovieMotionHumanChannel[],

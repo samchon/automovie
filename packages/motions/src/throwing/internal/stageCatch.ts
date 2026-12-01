@@ -14,9 +14,9 @@ import type {
 
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { catchObject } from "./catchObject";
+import { humanContactSeconds } from "../../compose/internal/motionHumanContact";
 
 /*
  * The physical-prop variant of the catch law, an action of the vocabulary.
@@ -162,7 +162,7 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
       context,
       interception,
     );
-    const contact: number | undefined = motionHumanContact.seconds(plan);
+    const contact: number | undefined = humanContactSeconds(plan);
     if (
       contact === undefined ||
       released < source.entryTime ||

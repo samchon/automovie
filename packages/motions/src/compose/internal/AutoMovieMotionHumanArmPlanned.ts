@@ -14,7 +14,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanArmGeometry } from "../../posture/internal/HumanArmGeometry";
 import { HumanArmSeed } from "../../posture/internal/HumanArmSeed";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import { HumanArmTrajectoryContext } from "../../posture/internal/HumanArmTrajectoryContext";
 import { HumanArmTrajectoryRetime } from "../../posture/internal/HumanArmTrajectoryRetime";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -28,6 +27,8 @@ import { humanArmPlannedChoicePreferred } from "./motionHumanArmPlannedChoice";
 import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
 import type { IHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
+import type { IHumanArmTrajectoryContextProblem } from "../../posture/internal/IHumanArmTrajectoryContextProblem";
+import { prepareHumanArmTrajectoryContext } from "../../posture/internal/HumanArmTrajectoryContext";
 
 /*
  * An arm's whole action planned as one trajectory (`HumanArmTrajectory`): its
@@ -354,8 +355,8 @@ export function humanArmPlannedPlanned(
     const read: HumanArmTrajectory.IProblem =
       chosen.readers.problem(instants);
     const context: ReturnType<
-      (problem: HumanArmTrajectoryContext.IProblem, previous?: HumanArmTrajectoryModel.IContext) => HumanArmTrajectoryModel.IContext
-    > = HumanArmTrajectoryContext.prepare(
+      (problem: IHumanArmTrajectoryContextProblem, previous?: HumanArmTrajectoryModel.IContext) => HumanArmTrajectoryModel.IContext
+    > = prepareHumanArmTrajectoryContext(
       body,
       carries.map(
         (c: IAutoMovieMotionHumanArmPlanned.IPlanned): AutoMovieHumanSide =>

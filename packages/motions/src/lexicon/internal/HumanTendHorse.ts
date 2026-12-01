@@ -23,7 +23,7 @@ import type {
 
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { HumanGrip } from "../../handling/internal/HumanGrip";
+import { humanGripFingers } from "../../compose/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -145,7 +145,7 @@ function planHumanTendHorse(
   const gripped: IAutoMovieMotionHumanPosture["joints"] | undefined =
     context.params.tool === undefined
       ? undefined
-      : HumanGrip.fingers(context.entry.pose, side);
+      : humanGripFingers(context.entry.pose, side);
   const timing: humanRideGripTiming.ITiming = humanRideGripTiming(
     transition,
     seconds,

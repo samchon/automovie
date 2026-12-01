@@ -29,7 +29,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanBalance } from "../../everyday/internal/HumanBalance";
+import { HUMAN_BALANCE_REACH, humanBalanceMargin, humanBalanceOffset, humanBalanceShift } from "./HumanBalance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
@@ -453,7 +453,7 @@ export function humanTrunkPoseTip(
 /*
  * A bow: the trunk pitched by a share of a peak, and with the balance option
  * (`IAutoMovieMotionHumanBalance`, off by default) the hips moved back by the
- * balance shift solved once at the peak (HumanBalance.shift) and
+ * balance shift solved once at the peak (humanBalanceShift) and
  * scaled between by the pitch's sine, the lever of the trunk's weight ahead
  * of the hips.
  * Parameter props: The body, the standing posture, the peak and the window.
@@ -484,7 +484,7 @@ export function humanTrunkPoseBow(
   const lean: number =
     window === null
       ? 0
-      : HumanBalance.shift(
+      : humanBalanceShift(
           props.body,
           (back: number): IAutoMovieMotionHumanPosture =>
             humanTrunkPoseTip(props.body, props.standing, props.peak, back),
@@ -1175,7 +1175,7 @@ export function prepareHumanTrunkPoseCrouch(
   const back: number =
     window === undefined || window === null
       ? 0
-      : HumanBalance.shift(
+      : humanBalanceShift(
           props.body,
           (b: number): IAutoMovieMotionHumanPosture =>
             low(props.standing, 1, b),
@@ -1517,7 +1517,7 @@ export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTr
  * absent, the hips are not shifted and no centre of mass is read.
  * Returns: The primitive, on the root.
  * `base` on `balance` when no place of the hips within
- * `HumanBalance.REACH` brings the centre of mass inside the feet.
+ * `HUMAN_BALANCE_REACH` brings the centre of mass inside the feet.
  */
 export function humanTrunkPoseCounterbalance(
   body: IAutoMovieMotionHumanBody,
@@ -1565,8 +1565,8 @@ export function humanTrunkPoseCounterbalance(
 
 /*
  * The hips' backward shift along the heading that puts the centre of mass of
- * an extended posture over the feet where they bear (`HumanBalance.shift`
- * within `HumanBalance.REACH`).
+ * an extended posture over the feet where they bear (`humanBalanceShift`
+ * within `HUMAN_BALANCE_REACH`).
  * Parameter body: The body.
  * Parameter extended: The posture at a limb's fullest extension.
  * Returns: Metres, positive back.
@@ -1583,19 +1583,19 @@ export function humanTrunkPoseBalanced(
       yaw: 0,
     });
   }
-  const back: number = HumanBalance.shift(
+  const back: number = humanBalanceShift(
     body,
     shifted,
     // The extended posture is the caller's, so its hips may stand anywhere
     // the planted legs let them: a body tipped whole about its feet has
     // them most of a leg's length ahead.
-    HumanBalance.REACH,
+    HUMAN_BALANCE_REACH,
   );
   // No place of the hips holds the pose when the nearest one still leaves
   // the centre of mass outside the feet.
-  const margin: number = HumanBalance.margin(body, shifted(back));
+  const margin: number = humanBalanceMargin(body, shifted(back));
   if (back !== 0 && margin <= 0) {
-    const ahead: number = HumanBalance.offset(body, shifted(back));
+    const ahead: number = humanBalanceOffset(body, shifted(back));
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
       axis: "balance",

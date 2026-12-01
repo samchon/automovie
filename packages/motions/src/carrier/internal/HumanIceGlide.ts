@@ -26,6 +26,7 @@ import { HumanSurfaceGlide } from "./HumanSurfaceGlide";
 import { pivotSurfaceFoot } from "./pivotSurfaceFoot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanFootRelaxLoad } from "../../compose/internal/motionHumanFootRelax";
 
 /*
  * One ice glide with fitted runner edges, an optional step, or a low curling
@@ -191,9 +192,9 @@ export namespace HumanIceGlide {
             side,
             moved,
             at <= step.window.start
-              ? motionHumanFootRelax.load(at, step.window.start)
+              ? humanFootRelaxLoad(at, step.window.start)
               : at >= step.window.end
-                ? motionHumanFootRelax.load(at, Infinity, step.window.end)
+                ? humanFootRelaxLoad(at, Infinity, step.window.end)
                 : 0,
           );
           // The toes extend by the heel's rise, so they stay on the ice

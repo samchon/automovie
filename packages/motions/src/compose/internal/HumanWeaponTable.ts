@@ -21,56 +21,54 @@ import type {
  * reads them and in what order; a second off the knots or before the first is
  * fitted itself.
  */
-export namespace HumanWeaponTable {
-  /*
-   * The knots' spacing, seconds: the contact scan's own step
-   * (`HumanPerformanceContacts.STEP`), so the scan's samples from the weapon's
-   * first second are the knots themselves.
-   */
-  export const STEP: number = 1 / 120;
+/*
+ * The knots' spacing, seconds: the contact scan's own step
+ * (`HumanPerformanceContacts.STEP`), so the scan's samples from the weapon's
+ * first second are the knots themselves.
+ */
+export const HUMAN_WEAPON_TABLE_STEP: number = 1 / 120;
 
-  /*
-   * A trajectory's capsule ends at a second, its limb fits continued where `near`
-   * names them, with the seeds they were chosen at.
-   */
-  export type IRead = (
+/*
+ * A trajectory's capsule ends at a second, its limb fits continued where `near`
+ * names them, with the seeds they were chosen at.
+ */
+export type IHumanWeaponTableRead = (
+  seconds: number,
+  near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
+) => IRead2;
+
+/*
+ * A reader from a limb's own solve, which hands its seeds to a callback
+ * (`HumanWeapon.arm`, `HumanWeapon.leg`).
+ * Parameter solve: The limb's ends at a second, continued from `near` where
+ * given, reporting its fits' seeds through `kept`.
+ * Returns: The reader.
+ */
+export function humanWeaponTableReader(
+  solve: (
+    seconds: number,
+    near: IAutoMovieMotionHumanResolveHumanPosture.INear | undefined,
+    kept: (
+      seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
+    ) => void,
+  ) => readonly IAutoMovieVector3[],
+): IHumanWeaponTableRead {
+  return (
     seconds: number,
     near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
-  ) => IRead2;
-
-  /*
-   * A reader from a limb's own solve, which hands its seeds to a callback
-   * (`HumanWeapon.arm`, `HumanWeapon.leg`).
-   * Parameter solve: The limb's ends at a second, continued from `near` where
-   * given, reporting its fits' seeds through `kept`.
-   * Returns: The reader.
-   */
-  export function reader(
-    solve: (
-      seconds: number,
-      near: IAutoMovieMotionHumanResolveHumanPosture.INear | undefined,
-      kept: (
-        seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
-      ) => void,
-    ) => readonly IAutoMovieVector3[],
-  ): IRead {
-    return (
-      seconds: number,
-      near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    ): ReturnType<IRead> => {
-      let seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] = {};
-      const ends: readonly IAutoMovieVector3[] = solve(
-        seconds,
-        near,
-        (
-          found: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
-        ): void => {
-          seeds = found;
-        },
-      );
-      return { ends, seeds };
-    };
-  }
+  ): ReturnType<IHumanWeaponTableRead> => {
+    let seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] = {};
+    const ends: readonly IAutoMovieVector3[] = solve(
+      seconds,
+      near,
+      (
+        found: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
+      ): void => {
+        seeds = found;
+      },
+    );
+    return { ends, seeds };
+  };
 }
 
 /*

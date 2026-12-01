@@ -10,7 +10,7 @@ import type {
 
 import type { prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { motionHumanBendPreparation } from "../../compose/internal/motionHumanBendPreparation";
+import { humanBendPreparationDefaultBend } from "../../compose/internal/motionHumanBendPreparation";
 
 /*
  * Assemble a full hand target with its original default or authored elbow.
@@ -29,7 +29,7 @@ export function assembleHumanHandTarget(
 ): IAutoMovieMotionHumanArmTarget.ITarget {
   const bend: IAutoMovieVector3 =
     options.bend === undefined && options.out === undefined
-      ? motionHumanBendPreparation.defaultBend({
+      ? humanBendPreparationDefaultBend({
           body,
           posture,
           side,

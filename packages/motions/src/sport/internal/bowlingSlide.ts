@@ -15,7 +15,6 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
@@ -23,6 +22,7 @@ import { BowlingSlideData } from "./BowlingSlideData";
 import { bowlingSlideSchedule } from "./bowlingSlideSchedule";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanTrunkPoseFooting } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * Carry the body on the sliding foot opposite the delivery hand.
@@ -76,7 +76,7 @@ function plan(
   const { lead, trail, settle } = schedule;
 
   const feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
-    HumanTrunkPose.footing(body, entry);
+    humanTrunkPoseFooting(body, entry);
   const direction: IAutoMovieVector3 = HumanFrame.point(
     { yaw: entry.yaw, origin: { x: 0, y: 0, z: 0 } },
     { x: 0, y: 0, z: 1 },

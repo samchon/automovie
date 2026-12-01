@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanGrip } from "../../handling/internal/HumanGrip";
+import { humanGripFingers } from "./HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -121,140 +121,138 @@ export function motionHumanHeld(
  * Whether the hand holds the prop is the entry state's fact
  * (`IHumanEntryState.holds`), never a judgment from how near it lies.
  */
-export namespace motionHumanHeld {
-  /*
-   * A prop in the grip frame of a hand that has not taken it yet: a grasp's
-   * candidate wrist, the prop where it lies, the offset the grip would keep
-   * once it closed there.
-   * Parameter body: The body.
-   * Parameter side: The hand.
-   * Parameter prop: The prop's subject id.
-   * Parameter lying: The prop's world frame.
-   * Parameter affordances: The prop's contacts, in its own frame.
-   * Parameter wrist: The candidate hand's wrist, world.
-   * Returns: The prop in that hand's grip frame.
-   */
-  export function grasped(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    prop: string,
-    lying: IAutoMovieRigidTransform,
-    affordances: readonly IAutoMovieAffordance[],
-    wrist: IAutoMovieMotionHumanHeld.IGraspedWrist,
-  ): IAutoMovieMotionHumanHeld.IHeld {
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+/*
+ * A prop in the grip frame of a hand that has not taken it yet: a grasp's
+ * candidate wrist, the prop where it lies, the offset the grip would keep
+ * once it closed there.
+ * Parameter body: The body.
+ * Parameter side: The hand.
+ * Parameter prop: The prop's subject id.
+ * Parameter lying: The prop's world frame.
+ * Parameter affordances: The prop's contacts, in its own frame.
+ * Parameter wrist: The candidate hand's wrist, world.
+ * Returns: The prop in that hand's grip frame.
+ */
+export function humanHeldGrasped(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  prop: string,
+  lying: IAutoMovieRigidTransform,
+  affordances: readonly IAutoMovieAffordance[],
+  wrist: IAutoMovieMotionHumanHeld.IGraspedWrist,
+): IAutoMovieMotionHumanHeld.IHeld {
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    wrist.rotation,
+  );
+  const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    wrist.point,
+    AutoMovieEngineQuaternion.rotateVector(
       wrist.rotation,
-    );
-    const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      wrist.point,
-      AutoMovieEngineQuaternion.rotateVector(
-        wrist.rotation,
-        HumanHand.offset(body, side, "grip").point,
+      HumanHand.offset(body, side, "grip").point,
+    ),
+  );
+  return {
+    prop,
+    side,
+    frame: {
+      position: AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(lying.position, socket),
       ),
-    );
-    return {
-      prop,
-      side,
-      frame: {
-        position: AutoMovieEngineQuaternion.rotateVector(
-          inverse,
-          AutoMovieEngineVector3.subtract(lying.position, socket),
-        ),
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(inverse, lying.rotation),
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(inverse, lying.rotation),
+      ),
+    },
+    affordances,
+  };
+}
+
+/*
+ * One of the prop's contacts in the hand's grip frame.
+ * Parameter held: The held prop.
+ * Parameter id: The affordance's id.
+ * Returns: Its point from the grip socket, metres, and the unit direction its
+ * `+Y` runs, both in the hand bone's axes.
+ * An `affordance` refusal when the prop declares no
+ * such contact, listing the ones it has.
+ */
+export function humanHeldPoint(
+  held: IAutoMovieMotionHumanHeld.IHeld,
+  id: string,
+): IAutoMovieMotionHumanHeld.IPointResult {
+  const found: IAutoMovieAffordance | undefined = held.affordances.find(
+    (affordance: IAutoMovieAffordance): boolean => affordance.id === id,
+  );
+  if (found === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "point",
+      value: `${held.prop}.${id}`,
+      feasible: {
+        kind: "alternatives",
+        values: held.affordances.map(
+          (affordance: IAutoMovieAffordance): string => affordance.id,
         ),
       },
-      affordances,
-    };
-  }
-
-  /*
-   * One of the prop's contacts in the hand's grip frame.
-   * Parameter held: The held prop.
-   * Parameter id: The affordance's id.
-   * Returns: Its point from the grip socket, metres, and the unit direction its
-   * `+Y` runs, both in the hand bone's axes.
-   * An `affordance` refusal when the prop declares no
-   * such contact, listing the ones it has.
-   */
-  export function point(
-    held: IAutoMovieMotionHumanHeld.IHeld,
-    id: string,
-  ): IAutoMovieMotionHumanHeld.IPointResult {
-    const found: IAutoMovieAffordance | undefined = held.affordances.find(
-      (affordance: IAutoMovieAffordance): boolean => affordance.id === id,
-    );
-    if (found === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "point",
-        value: `${held.prop}.${id}`,
-        feasible: {
-          kind: "alternatives",
-          values: held.affordances.map(
-            (affordance: IAutoMovieAffordance): string => affordance.id,
-          ),
-        },
-        reason: `${held.prop} declares no contact named ${id}`,
-        fix: "name one of the prop's contacts, or hold a prop that declares it",
-      });
-    return {
-      point: AutoMovieEngineVector3.add(
-        held.frame.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          held.frame.rotation,
-          found.frame.translation,
-        ),
+      reason: `${held.prop} declares no contact named ${id}`,
+      fix: "name one of the prop's contacts, or hold a prop that declares it",
+    });
+  return {
+    point: AutoMovieEngineVector3.add(
+      held.frame.position,
+      AutoMovieEngineQuaternion.rotateVector(
+        held.frame.rotation,
+        found.frame.translation,
       ),
-      direction: AutoMovieEngineVector3.normalize(
-        AutoMovieEngineQuaternion.rotateVector(
-          held.frame.rotation,
-          AutoMovieEngineQuaternion.rotateVector(found.frame.rotation, {
-            x: 0,
-            y: 1,
-            z: 0,
-          }),
-        ),
+    ),
+    direction: AutoMovieEngineVector3.normalize(
+      AutoMovieEngineQuaternion.rotateVector(
+        held.frame.rotation,
+        AutoMovieEngineQuaternion.rotateVector(found.frame.rotation, {
+          x: 0,
+          y: 1,
+          z: 0,
+        }),
       ),
-    };
-  }
+    ),
+  };
+}
 
-  /*
-   * The grip window that keeps the prop in its hand through a whole action.
-   * Parameter held: The held prop.
-   * Returns: The contact window.
-   */
-  export function grip(
-    held: IAutoMovieMotionHumanHeld.IHeld,
-  ): IAutoMovieMotionHumanContactWindow {
-    return {
-      part: `${held.side}Hand`,
-      kind: "grip",
-      from: 0,
-      to: 1,
-      support: { kind: "prop", subject: held.prop },
-    };
-  }
+/*
+ * The grip window that keeps the prop in its hand through a whole action.
+ * Parameter held: The held prop.
+ * Returns: The contact window.
+ */
+export function humanHeldGrip(
+  held: IAutoMovieMotionHumanHeld.IHeld,
+): IAutoMovieMotionHumanContactWindow {
+  return {
+    part: `${held.side}Hand`,
+    kind: "grip",
+    from: 0,
+    to: 1,
+    support: { kind: "prop", subject: held.prop },
+  };
+}
 
-  /*
-   * The hold the prop is left in when the action ends, with the fingers the
-   * hand had closed on it at the entry and the use that grip was chosen for,
-   * since the grip is the same one.
-   * Parameter context: The action's context.
-   * Parameter held: The held prop.
-   * Returns: The hold for the plan.
-   */
-  export function hold(
-    context: Pick<IAutoMovieMotionHumanActionContext, "entry">,
-    held: IAutoMovieMotionHumanHeld.IHeld,
-  ): IAutoMovieMotionPropHold {
-    const use: IAutoMovieMotionPropHold["use"] = context.entry.uses[held.side];
-    return {
-      side: held.side,
-      prop: held.prop,
-      from: 0,
-      fingers: HumanGrip.fingers(context.entry.pose, held.side),
-      ...(use === undefined ? {} : { use }),
-    };
-  }
+/*
+ * The hold the prop is left in when the action ends, with the fingers the
+ * hand had closed on it at the entry and the use that grip was chosen for,
+ * since the grip is the same one.
+ * Parameter context: The action's context.
+ * Parameter held: The held prop.
+ * Returns: The hold for the plan.
+ */
+export function humanHeldHold(
+  context: Pick<IAutoMovieMotionHumanActionContext, "entry">,
+  held: IAutoMovieMotionHumanHeld.IHeld,
+): IAutoMovieMotionPropHold {
+  const use: IAutoMovieMotionPropHold["use"] = context.entry.uses[held.side];
+  return {
+    side: held.side,
+    prop: held.prop,
+    from: 0,
+    fingers: humanGripFingers(context.entry.pose, held.side),
+    ...(use === undefined ? {} : { use }),
+  };
 }

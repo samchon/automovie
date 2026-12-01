@@ -30,11 +30,9 @@ import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHu
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { varyHumanVariationPlace } from "../../compose/internal/AutoMovieMotionHumanVariationPlace";
 import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanEffort } from "./HumanEffort";
 import { gestureAdmit } from "./gestureAdmit";
@@ -45,6 +43,10 @@ import { gestureStroke } from "./gestureStroke";
 import { gestureStrokeTables } from "./gestureStrokeTables";
 import { gestureTouch } from "./gestureTouch";
 import { prepareGestureTransport } from "./prepareGestureTransport";
+import { humanTimingSeconds, humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanVariationDuration } from "../../compose/internal/motionHumanVariation";
+import { humanHandDigit } from "../../posture/internal/HumanHandShape";
+import { humanHandEmblem } from "../../posture/internal/HumanHandShape";
 
 /*
  * A communicative gesture while standing: the hand, head or trunk moves through
@@ -69,7 +71,7 @@ import { prepareGestureTransport } from "./prepareGestureTransport";
  * (`HumanBalance.shift`).
  *
  * Transport time is the free-space time of the distance moved
- * (`motionHumanTiming.transport`), and at least the time each moving
+ * (`humanTimingTransport`), and at least the time each moving
  * arm's arc takes within the audit's travel bound (`gestureHands.reaching`),
  * 0.3 s for head and shoulder gestures (no source found), and for a bow its
  * depth at the measured rates of standing bows, down in 1.21 s and up in 1.38 s
@@ -339,10 +341,10 @@ export namespace gesture {
         p.region ?? "forehead",
       );
       if (p.aim !== undefined && p.shape !== undefined)
-        digits[side] = HumanHandShape.digit(
+        digits[side] = humanHandDigit(
           body,
           side,
-          HumanHandShape.emblem(side, p.shape),
+          humanHandEmblem(side, p.shape),
           p.aim.digit === "thumb" ? "Thumb" : "Index",
         );
       const stroke: IAutoMovieMotionHumanGestureStroke.IHand =
@@ -374,7 +376,7 @@ export namespace gesture {
     if (source !== undefined && named > 0)
       travel = {
         distance: named,
-        seconds: T * motionHumanTiming.transport(named),
+        seconds: T * humanTimingTransport(named),
       };
     const transport: number = travel === undefined ? named : span();
     // The retraction keeps the named length; only the preparation varies, so
@@ -385,7 +387,7 @@ export namespace gesture {
         ? depth / BOW_DOWN
         : sides.length === 0
           ? JOINT_TRANSPORT
-          : motionHumanTiming.transport(transport));
+          : humanTimingTransport(transport));
 
     // Each transport lasts at least what its arms need to keep within the
     // audit's travel bound (`gestureHands.reaching`), from the entry to the
@@ -414,11 +416,11 @@ export namespace gesture {
     const back: number = p.kind === "bow" ? (timed * BOW_DOWN) / BOW_UP : timed;
     const retract: number = Math.max(back, arcs(1, rest));
     const prepare: number = Math.max(
-      motionHumanVariation.duration(source, "prepare", timed),
+      humanVariationDuration(source, "prepare", timed),
       arcs(0, begin),
     );
     const stroke: number =
-      T * cycles * motionHumanTiming.seconds(rhythm.period);
+      T * cycles * humanTimingSeconds(rhythm.period);
     const phases: IAutoMovieMotionHumanPhases<Instant> =
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [

@@ -10,6 +10,7 @@ import type {
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import type { HumanArmSwingEntered } from "../../posture/internal/HumanArmSwingEntered";
 
 /*
  * A planned carry whose rest ends are the arm hanging where its span leaves and
@@ -27,7 +28,7 @@ export function motionHumanArmCarryHung(
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
   before: (seconds: number) => IAutoMovieMotionHumanPosture,
 ): IAutoMovieMotionHumanArmCarry.ICarry {
-  const handed: HumanArmSwing.Entered = motionHumanArmCarryHung.entering(
+  const handed: HumanArmSwingEntered = humanArmCarryHungEntering(
     member,
     before(member.from),
   );
@@ -52,32 +53,30 @@ export function motionHumanArmCarryHung(
 /*
  * A carry's arm's room as it enters its action.
  */
-export namespace motionHumanArmCarryHung {
-  /*
-   * A carry's arm's room as it enters its action: its rest in the posture of the
-   * action's first second, read as the hanging-arm owner reads a room
-   * (`HumanArmClearance.baseline`). An arm the action before left lying on a
-   * thigh enters deeper than it hangs in the quiet stance; the carry starts on
-   * that arm, so its let-out reads that depth as the arm's own.
-   * Parameter member: The carry.
-   * Parameter posture: The posture of the action's first second.
-   * Returns: The room, by the carry's side.
-   */
-  export function entering(
-    member: IAutoMovieMotionHumanArmCarry.ICarry,
-    posture: IAutoMovieMotionHumanPosture,
-  ): HumanArmSwing.Entered {
-    const out: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmClearance.IBaseline>
-    > = {};
-    out[member.side] = HumanArmClearance.baseline(
-      member.body,
-      resolveHumanPosture(member.body, rested(member, posture)).pose,
-      member.side,
-      member.rest,
-    );
-    return out;
-  }
+/*
+ * A carry's arm's room as it enters its action: its rest in the posture of the
+ * action's first second, read as the hanging-arm owner reads a room
+ * (`HumanArmClearance.baseline`). An arm the action before left lying on a
+ * thigh enters deeper than it hangs in the quiet stance; the carry starts on
+ * that arm, so its let-out reads that depth as the arm's own.
+ * Parameter member: The carry.
+ * Parameter posture: The posture of the action's first second.
+ * Returns: The room, by the carry's side.
+ */
+export function humanArmCarryHungEntering(
+  member: IAutoMovieMotionHumanArmCarry.ICarry,
+  posture: IAutoMovieMotionHumanPosture,
+): HumanArmSwingEntered {
+  const out: Partial<
+    Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmClearance.IBaseline>
+  > = {};
+  out[member.side] = HumanArmClearance.baseline(
+    member.body,
+    resolveHumanPosture(member.body, rested(member, posture)).pose,
+    member.side,
+    member.rest,
+  );
+  return out;
 }
 
 /*
@@ -91,7 +90,7 @@ export namespace motionHumanArmCarryHung {
 function hanging(
   member: IAutoMovieMotionHumanArmCarry.ICarry,
   posture: IAutoMovieMotionHumanPosture,
-  handed: HumanArmSwing.Entered,
+  handed: HumanArmSwingEntered,
 ): IAutoMovieMotionHumanArmAngles.IAngles {
   const side: AutoMovieHumanSide = member.side;
   const upper: readonly [number, number, number] | undefined = HumanArmSwing(

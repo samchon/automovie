@@ -16,7 +16,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "./HumanTrunk";
+import type { prepareHumanTrunkResolve } from "./HumanTrunk";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanCarriedCouplingPoseKey, humanCarriedCouplingPoseRegion } from "./HumanCarriedCouplingPose";
 
@@ -69,7 +70,7 @@ export function readHumanCarriedCouplingRigid(
   legs: readonly [number, number, number],
   stance: IAutoMovieMotionHumanCarriedCouplingFit.IFit["stance"],
   swivel: number = 0,
-  keyBones?: ReturnType<typeof HumanTrunk.prepareResolve>,
+  keyBones?: ReturnType<typeof prepareHumanTrunkResolve>,
 ): IHumanCarriedCouplingRigidRead {
   const keyed: IAutoMovieMotionHumanPosture = humanCarriedCouplingPoseKey(
     row,
@@ -77,7 +78,7 @@ export function readHumanCarriedCouplingRigid(
   );
   const mine: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     keyBones === undefined
-      ? HumanTrunk.resolve(borne, keyed)
+      ? resolveHumanTrunk(borne, keyed)
       : keyBones(keyed);
   const arm: number = bearer.measure.upperArm + bearer.measure.forearm;
   const restT: IAutoMovieVector3 = AutoMovieEngineVector3.add(

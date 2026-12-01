@@ -31,11 +31,16 @@ import { humanRangeDegrees } from "../../compose/internal/AutoMovieMotionHumanRa
 import { humanTargetFallback, humanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { placeHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import {
+  HUMAN_TIMING_PAUSES,
+  humanTimingSeconds,
+  humanTimingTransport,
+} from "../../compose/internal/motionHumanTiming";
+import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*
  * A whole-body self action while standing: the yawn-and-stretch with both arms
@@ -44,7 +49,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * scratches, covers, pain holds) are rows of the `touch` law.
  *
  * Each action is a phrase: the parts rise to their place over the free-space
- * transport of the hand's travel (`motionHumanTiming.transport`), and
+ * transport of the hand's travel (`humanTimingTransport`), and
  * at least as long as each raised arm's path needs to keep within the audit's
  * travel bound (`humanArmObservationReaching`), or 0.4 s for the
  * head and the shoulders, perform the stroke, hold and return in the rise's
@@ -190,9 +195,9 @@ export namespace selfAction {
     // its arm at the entry to the arm on its place.
     const rise: number =
       kind === "neckRoll" || kind === "shoulderRoll"
-        ? motionHumanTiming.PAUSES.beat
+        ? HUMAN_TIMING_PAUSES.beat
         : Math.max(
-            motionHumanTiming.transport(arm * 1.5),
+            humanTimingTransport(arm * 1.5),
             ...raised.map((r: IRaised): number =>
               humanArmObservationReaching(
                 body,
@@ -216,15 +221,15 @@ export namespace selfAction {
       kind === "stretch"
         ? Math.max(0.5, YAWN - 2 * rise)
         : kind === "victory"
-          ? motionHumanTiming.PAUSES.long
+          ? HUMAN_TIMING_PAUSES.long
           : count *
-            motionHumanTiming.seconds("beat") *
+            humanTimingSeconds("beat") *
             (kind === "fistPump" ? 1 : 2.5);
-    const clock: IAutoMovieMotionClock = motionManner.time(
-      motionClock.phrase({
+    const clock: IAutoMovieMotionClock = motionMannerTime(
+      motionClockPhrase({
         prepare: rise,
         attack,
-        hold: motionHumanTiming.PAUSES.brief,
+        hold: HUMAN_TIMING_PAUSES.brief,
         retract: rise,
       }),
       modifiers,

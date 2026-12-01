@@ -16,6 +16,7 @@ import { humanTouchLaidBend } from "../../compose/internal/AutoMovieMotionHumanT
 import { humanTouchUprightTilt, solveHumanTouchUpright } from "../../compose/internal/AutoMovieMotionHumanTouchUpright";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHeldEffector } from "./HumanHeldEffector";
+import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
 
 /*
  * An act performed with the prop the hand already holds: the prop's own point
@@ -256,8 +257,8 @@ export namespace HumanHeld {
     );
     return {
       ...plan,
-      contacts: [...plan.contacts, motionHumanHeld.grip(held)],
-      holds: [motionHumanHeld.hold(context, held)],
+      contacts: [...plan.contacts, humanHeldGrip(held)],
+      holds: [humanHeldHold(context, held)],
     };
   }
 

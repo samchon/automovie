@@ -26,14 +26,13 @@ import type {
 
 import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { putDownTarget } from "../../compose/internal/putDownTarget";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanCarriedHand } from "./HumanCarriedHand";
-import { HumanGrip } from "./HumanGrip";
+import { humanGripFingers } from "../../compose/internal/HumanGrip";
 import { HumanPrehension } from "./HumanPrehension";
 import { admitPutDown } from "./admitPutDown";
 import { humanReachStance } from "./humanReachStance";
@@ -43,6 +42,11 @@ import { putDown } from "./putDown";
 import { putDownTravel } from "./putDownTravel";
 import { putDownWrist } from "./putDownWrist";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import {
+  putDownTargetCheckContact,
+  putDownTargetSeated,
+  putDownTargetTranslation,
+} from "../../compose/internal/putDownTarget";
 
 /*
  * Plan a put down.
@@ -231,7 +235,7 @@ export function putDownPlan(
     onto !== undefined &&
     HumanCarriedHand.riding(context, onto.prop) !== undefined;
   const displacement: ((seconds: number) => IAutoMovieVector3) | undefined =
-    ridden ? undefined : putDownTarget.translation(context, duration, aperture);
+    ridden ? undefined : putDownTargetTranslation(context, duration, aperture);
   if (tool !== undefined && displacement === undefined)
     StrikingRoll.reachable(
       context,
@@ -283,7 +287,7 @@ export function putDownPlan(
       projection,
     );
   }
-  const closed: IAutoMovieMotionHumanPosture["joints"] = HumanGrip.fingers(
+  const closed: IAutoMovieMotionHumanPosture["joints"] = humanGripFingers(
     context.entry.pose,
     side,
   );
@@ -375,7 +379,7 @@ export function putDownPlan(
               // Set exactly on its seat, its own `via` socket on the
               // receiving one, or where it rests from the socket; the hand
               // brings it there.
-              offset: putDownTarget.seated(context, rested),
+              offset: putDownTargetSeated(context, rested),
             },
           ],
         }),
@@ -464,7 +468,7 @@ export function putDownPlan(
     },
   };
   if (displacement !== undefined)
-    putDownTarget.checkContact(context, plan.posture(down), side, offset, down);
+    putDownTargetCheckContact(context, plan.posture(down), side, offset, down);
   // A placement that stays where it is laid is planned as one admitted
   // trajectory of the arm (`trajectoryArmGoal`), as the pick up's reach is: the
   // carry from the arm the entry shows to the placing arm, the hold on the

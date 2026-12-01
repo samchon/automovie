@@ -27,8 +27,8 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanClasp } from "./HumanClasp";
-import { HumanGrasp } from "./HumanGrasp";
-import { HumanGrip } from "./HumanGrip";
+import { humanGraspStanding } from "../../compose/internal/HumanGrasp";
+import { humanGripFingers } from "../../compose/internal/HumanGrip";
 import { HumanPrehension } from "./HumanPrehension";
 import { handshakeMeeting } from "./handshakeMeeting";
 import { handshakeOffer } from "./handshakeOffer";
@@ -271,14 +271,14 @@ export namespace handshake {
       {
         subject: context.subject,
         body,
-        posture: HumanGrasp.standing(body, entered),
+        posture: humanGraspStanding(body, entered),
         palm,
         fingers: meeting.fingers,
       },
       {
         subject: context.params.partner,
         body: partner,
-        posture: HumanGrasp.standing(partner, otherBones),
+        posture: humanGraspStanding(partner, otherBones),
         palm: AutoMovieEngineVector3.scale(palm, -1),
         fingers: AutoMovieEngineVector3.scale(meeting.fingers, -1),
       },
@@ -334,7 +334,7 @@ export namespace handshake {
       ? HumanClasp.close(side, choice, ...hands)
       : offered;
     const shapes: Parameters<typeof HumanPrehension.shape>[0] = {
-      entry: HumanGrip.fingers(context.entry.pose, side),
+      entry: humanGripFingers(context.entry.pose, side),
       open: offered,
       closed: fingers,
     };

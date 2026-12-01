@@ -31,6 +31,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { pickUpPosture } from "./pickUpPosture";
+import { humanHeldGrip, humanHeldHold, humanHeldPoint } from "../../compose/internal/motionHumanHeld";
 
 /*
  * The parts a held tool's work shares between `write` and `workHeld`: a surface
@@ -150,7 +151,7 @@ export namespace writeWith {
       context.entry.posture,
       other,
     );
-    const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(context, held);
+    const kept: IAutoMovieMotionPropHold = humanHeldHold(context, held);
     return {
       primitive: humanArmCarryCarried({
         body: context.body,
@@ -178,7 +179,7 @@ export namespace writeWith {
           bend,
         }),
       }),
-      contact: motionHumanHeld.grip(held),
+      contact: humanHeldGrip(held),
       hold: kept,
     };
   }
@@ -222,7 +223,7 @@ export namespace writeWith {
       ),
       contact: AutoMovieEngineVector3.add(
         HumanHand.offset(context.body, other, "grip").point,
-        motionHumanHeld.point(held, steady.tip).point,
+        humanHeldPoint(held, steady.tip).point,
       ),
       target: AutoMovieEngineVector3.add(
         origin,

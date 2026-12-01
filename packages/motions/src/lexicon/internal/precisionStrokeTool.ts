@@ -8,14 +8,15 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMoviePose,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingQuality } from "../../striking/internal/StrikingQuality";
 import type { PrecisionStrokeForms } from "./PrecisionStrokeForms";
+import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
 
 /*
  * What a precision stroke strikes with, read from the implement as the hand
@@ -55,7 +56,7 @@ export function precisionStrokeTool(
   const face: IAutoMovieVector3 =
     held === undefined
       ? palm(body, side, entry)
-      : motionHumanHeld.point(held, form.point).direction;
+      : humanHeldPoint(held, form.point).direction;
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool =
     form.point === "tip"
       ? read
@@ -119,7 +120,7 @@ function palm(
   side: AutoMovieHumanSide,
   entry: IAutoMoviePose,
 ): IAutoMovieVector3 {
-  const bones: ReturnType<typeof poseBones> = poseBones(
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     entry,
     undefined,

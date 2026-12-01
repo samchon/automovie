@@ -28,7 +28,6 @@ import type {
 } from "@automovie/interface";
 
 import { humanHeadShare } from "../compose/internal/AutoMovieMotionHumanHead";
-import { motionHumanChain } from "../compose/internal/motionHumanChain";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import type { IHumanTrackKeys } from "../compose/prepared/IHumanTrackKeys";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
@@ -44,6 +43,14 @@ import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { planGlances } from "./internal/planGlances";
+import type { IHumanChainPrepared } from "../compose/internal/IHumanChainPrepared";
+import type { IHumanChainPlaced } from "../compose/internal/IHumanChainPlaced";
+import {
+  humanChainBetween,
+  humanChainPlace,
+  humanChainWrite,
+  prepareHumanChain,
+} from "../compose/internal/motionHumanChain";
 
 /**
  * Turns the gaze: the eyes' lines brought onto a target, with the eyes, the
@@ -494,7 +501,7 @@ export namespace AutoMovieMotionHumanLook {
       props.effector.type === "bone"
         ? props.effector.bone
         : `${holdingSide(context, props.effector.prop)}Hand`;
-    const bones: AutoMovieHumanoidBone[] | null = motionHumanChain.between(
+    const bones: AutoMovieHumanoidBone[] | null = humanChainBetween(
       body,
       props.root,
       carrier,
@@ -507,7 +514,7 @@ export namespace AutoMovieMotionHumanLook {
         reason: `${carrier} does not descend from ${props.root}, so no chain from it turns the axis`,
         fix: `name ${carrier} or one of its ancestors as the root`,
       });
-    const chain: motionHumanChain.IPrepared = motionHumanChain.prepare(
+    const chain: IHumanChainPrepared = prepareHumanChain(
       body,
       bones,
     );
@@ -528,7 +535,7 @@ export namespace AutoMovieMotionHumanLook {
     // axis cannot come within the tolerance of the target.
     const fitted: IAutoMovieMotionHumanPosture[] = seconds.map(
       (at: number): IAutoMovieMotionHumanPosture => {
-        const placed: motionHumanChain.IPlaced = motionHumanChain.place(
+        const placed: IHumanChainPlaced = humanChainPlace(
           body,
           chain,
           entry,
@@ -568,7 +575,7 @@ export namespace AutoMovieMotionHumanLook {
             reason: `at ${at.toFixed(3)} s the chain from ${props.root} turns the axis no nearer than ${result.residual.toFixed(1)} degrees of the target`,
             fix: "start the chain from a joint nearer the trunk, or turn the body toward the target first",
           });
-        return motionHumanChain.write(
+        return humanChainWrite(
           body,
           chain,
           entry,
@@ -737,13 +744,12 @@ function holdingSide(
  */
 function heldSite(
   context: IAutoMovieMotionHumanActionContext,
-  chain: motionHumanChain.IPrepared,
+  chain: IHumanChainPrepared,
   effector: IAutoMovieMotionHumanEffectorHeld,
   posture: IAutoMovieMotionHumanPosture,
   seconds: number,
 ): IAutoMovieRigidTransform {
-  const hand: IAutoMovieRigidTransform = motionHumanChain
-    .place(context.body, chain, posture)
+  const hand: IAutoMovieRigidTransform = humanChainPlace(context.body, chain, posture)
     .frames.at(-1)!;
   const film: number = context.start + seconds;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(effector.prop);

@@ -44,10 +44,10 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanGrasp } from "./HumanGrasp";
-import { HumanGraspHand } from "./HumanGraspHand";
-import { HumanGraspTarget } from "./HumanGraspTarget";
-import { HumanGrip } from "./HumanGrip";
+import { humanGraspAround } from "../../compose/internal/HumanGrasp";
+import { prepareHumanGraspHand } from "../../compose/internal/HumanGraspHand";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
+import { closeHumanGrip, humanGripFingers } from "../../compose/internal/HumanGrip";
 import { heldSupportGrip } from "./heldSupportGrip";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -106,8 +106,8 @@ export function planHumanHeldSupport(
     prop.affordances?.find(
       ({ id }: IAutoMovieAffordance): boolean => id === props.handle,
     )?.length ?? 0;
-  const placed: ReturnType<typeof HumanGraspHand.prepare> =
-    HumanGraspHand.prepare(body, other);
+  const placed: ReturnType<typeof prepareHumanGraspHand> =
+    prepareHumanGraspHand(body, other);
   const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
     body,
     other,
@@ -170,7 +170,7 @@ export function planHumanHeldSupport(
     turn: number,
     tilt: number,
   ): IAutoMovieMotionHumanHand.IWrist {
-    return placed(HumanGrasp.around(used, turn), tilt);
+    return placed(humanGraspAround(used, turn), tilt);
   }
   const limb: PlanHumanHeldSupportLimb = `${other}Arm`;
   const supportBone: AutoMovieHumanoidBone = `${other}Hand`;
@@ -252,7 +252,7 @@ export function planHumanHeldSupport(
           180) *
           body.measure.hand;
 
-      const closed: IAutoMovieMotionHumanPosture["joints"] = HumanGrip.close(
+      const closed: IAutoMovieMotionHumanPosture["joints"] = closeHumanGrip(
         body,
         other,
         grip.grip,
@@ -389,7 +389,7 @@ export function planHumanHeldSupport(
   };
   const fingers: ReturnType<typeof prepareHumanShapeBlend> =
     prepareHumanShapeBlend(
-      HumanGrip.fingers(context.entry.pose, other),
+      humanGripFingers(context.entry.pose, other),
       selected.digits,
     );
   const hint: IAutoMovieVector3 = HumanFrame.local(

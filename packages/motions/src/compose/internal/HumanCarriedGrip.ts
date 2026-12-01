@@ -22,13 +22,14 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanCarriedWristCircle } from "./HumanCarriedWristCircle";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
+import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
 
 /*
  * Choose a supporting hand's tangent at its held point in the bearer's anchor.
@@ -76,8 +77,8 @@ export function humanCarriedGrip(
     point,
     normal,
   };
-  const palm: ReturnType<typeof HumanHandTarget.prepareGoal> =
-    HumanHandTarget.prepareGoal(body, side, {
+  const palm: ReturnType<typeof prepareHumanHandGoal> =
+    prepareHumanHandGoal(body, side, {
       bend: grip.forward === undefined ? "hang" : "front",
       shape: hold.shape,
     });
@@ -194,8 +195,8 @@ export function humanCarriedGrip(
   let chosen: IAutoMovieVector3 | undefined = grip.forward;
   if (preferred === undefined) {
     const wrist: ReturnType<
-      ReturnType<typeof HumanHandTarget.prepareMoving>["wrist"]
-    > = HumanHandTarget.prepareMoving(body, side, { shape: hold.shape }).wrist(
+      ReturnType<typeof prepareHumanHandMovingTarget>["wrist"]
+    > = prepareHumanHandMovingTarget(body, side, { shape: hold.shape }).wrist(
       stance,
       place,
     );

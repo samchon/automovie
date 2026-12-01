@@ -17,9 +17,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { humanHeldGrasped } from "../../compose/internal/motionHumanHeld";
 
 /*
  * A grip judged by what the performer's next action on the prop will do with it
@@ -59,7 +59,7 @@ export namespace HumanGraspDemand {
   ): IAutoMovieMotionHumanActionLaw.IGrip {
     const held: IAutoMovieMotionHumanPropReader = context.prop(prop);
     const grasped: IAutoMovieMotionHumanHeld.IHeld =
-      motionHumanHeld.grasped(
+      humanHeldGrasped(
         context.body,
         side,
         prop,

@@ -29,15 +29,16 @@ import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHuma
 import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
 import { humanLegArc, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { humanPlacedArm, humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { exercise } from "../../exercise/internal/exercise";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { baseballGroundBall } from "./baseballGroundBall";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanTrunkPoseCrouch } from "../../compose/internal/HumanTrunkPose";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*
  * Baseball and softball positions without the bat's swing or the pitch : the
@@ -51,7 +52,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  *   1, https://baseball.ca/?alias=playing-catcher-part-1&lang=english).
  * - Ground ball: a squat to parallel thighs with the trunk inclined, the spine
  *   taking what the folded hips leave the pelvis
- *   (`HumanTrunkPose.sunk`), until the shoulders stand where the
+ *   (`humanTrunkPoseSunk`), until the shoulders stand where the
  *   reaching arm takes the glove, which stands on its fingertips on the floor
  *   0.3 of the arm ahead of them, open forward and up, the throwing hand above
  *   it to cover the ball (provisional places).
@@ -127,8 +128,8 @@ export namespace AutoMovieMotionHumanBaseball {
     hold: number,
     modifiers: IAutoMovieMotionManner.IModifiers,
   ): IAutoMovieMotionClock {
-    const clock: IAutoMovieMotionClock = motionManner.time(
-      motionClock.phrase({
+    const clock: IAutoMovieMotionClock = motionMannerTime(
+      motionClockPhrase({
         prepare: 0.8,
         attack: 0.3,
         hold,
@@ -188,7 +189,7 @@ export namespace AutoMovieMotionHumanBaseball {
       pitch: number,
       legs?: readonly AutoMovieHumanSide[],
     ): IAutoMovieMotionHumanPrimitive {
-      return HumanTrunkPose.crouch({
+      return humanTrunkPoseCrouch({
         body,
         standing: entry,
         clock,

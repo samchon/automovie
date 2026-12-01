@@ -29,10 +29,9 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { putDownTarget } from "../../compose/internal/putDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { poseBones } from "../../posture/internal/poseBones";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
-import { HumanGrip } from "./HumanGrip";
+import { humanGripFingers } from "../../compose/internal/HumanGrip";
 import { HumanPrehension } from "./HumanPrehension";
 import { drawFromCarrierJudge } from "./drawFromCarrierJudge";
 import { drawFromCarrierOver } from "./drawFromCarrierOver";
@@ -438,7 +437,7 @@ function plan(
         side,
         prop,
         from: 1,
-        fingers: HumanGrip.fingers(context.entry.pose, side),
+        fingers: humanGripFingers(context.entry.pose, side),
         ...(use === undefined ? {} : { use }),
       },
     ],

@@ -38,10 +38,9 @@ import type {
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { bendLower } from "../../everyday/internal/bendLower";
+import { bendLowerLower } from "./bendLower";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -57,6 +56,7 @@ import type { IHumanCarriedCouplingSeatSeat } from "./HumanCarriedCouplingSeat";
 import { humanCarriedGrip } from "./HumanCarriedGrip";
 import { humanCarriedLeanTipped } from "./HumanCarriedLean";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
 
 /*
  * One role of a body borne on others, the body of
@@ -700,8 +700,8 @@ function bearer(
             hold,
             coupled.places[1 - index] === null,
           );
-    const palm: ReturnType<typeof HumanHandTarget.prepareGoal> =
-      HumanHandTarget.prepareGoal(body, side, {
+    const palm: ReturnType<typeof prepareHumanHandGoal> =
+      prepareHumanHandGoal(body, side, {
         bend:
           clasped !== null || local.forward !== undefined ? "front" : "hang",
         ...(hold.shape === undefined ? {} : { shape: hold.shape }),
@@ -871,7 +871,7 @@ function bearer(
           posture.limbs.leftLeg === undefined ||
           posture.limbs.rightLeg === undefined
           ? posture
-          : bendLower.lower(
+          : bendLowerLower(
               body,
               posture,
               "squat",

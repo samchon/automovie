@@ -16,7 +16,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
-import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { StrikingSkill } from "./StrikingSkill";
@@ -25,6 +24,9 @@ import { StrikingTarget } from "./StrikingTarget";
 import { defendFootwork } from "./defendFootwork";
 import { defendGeometry } from "./defendGeometry";
 import { strikingReadBack } from "./strikingReadBack";
+import { humanContactSeconds } from "../../compose/internal/motionHumanContact";
+import type { IMotionPreparedValue } from "../../compose/internal/IMotionPreparedValue";
+import { motionPreparedOnDemand } from "../../compose/internal/motionPrepared";
 
 /*
  * A defence against one placed strike: a glove, forearm or shin brought to
@@ -144,7 +146,7 @@ export namespace defend {
       (e) => e.name === "shown" || e.name === "chamber",
     )?.share;
     const decisive: number | undefined =
-      motionHumanContact.seconds(attack.plan) ??
+      humanContactSeconds(attack.plan) ??
       attack.plan.feigned ??
       (shown === undefined ? undefined : shown * attack.plan.duration);
     if (decisive === undefined)
@@ -217,7 +219,7 @@ export namespace defend {
     // so two performers reading each other never recurse at one instant.
     // The geometry the plan solved when it was prepared; before that, each
     // read builds it cold on the performance as placed so far.
-    const shape: motionPrepared.IValue<defendGeometry.IGeometry> =
+    const shape: IMotionPreparedValue<defendGeometry.IGeometry> =
       motionPrepared(
         (): defendGeometry.IGeometry =>
           defendGeometry.build(context, timing, support),
@@ -256,7 +258,7 @@ export namespace defend {
       },
       prepare: (): void => void shape.prepare(),
     };
-    motionPrepared.onDemand(
+    motionPreparedOnDemand(
       out,
       (seconds: number): boolean => !waits(local(seconds - context.start)),
     );

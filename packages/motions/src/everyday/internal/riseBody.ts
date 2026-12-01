@@ -19,7 +19,7 @@ import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs"
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanTrunk } from "./HumanTrunk";
+import { humanTrunkIncline, humanTrunkPelvisLimit } from "../../compose/internal/HumanTrunk";
 import { easeHumanArms } from "./easeHumanArms";
 import type { prepareRiseFeet } from "./prepareRiseFeet";
 import { prepareRisePalmRoll } from "./prepareRisePalmRoll";
@@ -112,10 +112,10 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
             AutoMovieEngineMotionSampling.minimumJerkShare(
               (u - flex) / (rising - flex),
             ));
-    const tilt: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
+    const tilt: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
       joints,
       pitch,
-      HumanTrunk.pelvisLimit(
+      humanTrunkPelvisLimit(
         body,
         seated.root(body, socket, { yaw, pitch: 0, roll: 0 }),
         yaw,

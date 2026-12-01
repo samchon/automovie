@@ -21,7 +21,6 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanBasePlants, humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { humanLegGoal, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -33,6 +32,7 @@ import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 import { prepareDanceBeats } from "./prepareDanceBeats";
 import { prepareDanceSteps } from "./prepareDanceSteps";
 import { prepareWaltzBox } from "./prepareWaltzBox";
+import { humanTrunkPoseSway } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * A solo dance step locked to a declared beat: the bounce, the side-to-side
@@ -306,7 +306,7 @@ export namespace dance {
         // apart lie beyond the legs' standing length, and hips that waited
         // for the footfall to sink would drop at it and leave the arriving
         // foot short of its place until then.
-        const sway: IAutoMovieMotionHumanPrimitive = HumanTrunkPose.sway({
+        const sway: IAutoMovieMotionHumanPrimitive = humanTrunkPoseSway({
           body,
           from: 0,
           to: duration,

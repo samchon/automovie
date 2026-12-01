@@ -14,13 +14,14 @@ import type {
 
 import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { chooseHumanTouchStance, humanTouchStanceReaches } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
+import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
+import { humanTrunkPoseLeast } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * A neck-loop dresser's stance (`placeOverHead`): the first of standing where
@@ -92,8 +93,8 @@ export function placeOverHeadStance(
       if (miss <= 0) continue;
       if (
         !humanTouchStanceReaches(
-          (wrist: HumanTrunkPose.IWrist): number =>
-            HumanTrunkPose.least(from, [wrist]),
+          (wrist: IHumanTrunkPoseWrist): number =>
+            humanTrunkPoseLeast(from, [wrist]),
           {
             side: arm,
             point: humanArmTargetGoal(body, arm, target).point,

@@ -238,78 +238,76 @@ export function motionMeeting(
  * are then the present role's default places and the meeting is not solid, so
  * each role's law performs alone in the air.
  */
-export namespace motionMeeting {
-  /*
-   * A contact of a meeting as the place one performer directs a movement at:
-   * the contact's world point, facing back at that performer along the floor.
-   * Parameter meeting: The meeting.
-   * Parameter contact: The contact's name.
-   * Parameter posture: Where the performer stands.
-   * Returns: The place, solid when the meeting is.
-   * A `parameter` refusal on `contact` that lists the
-   * meeting's contacts, on a contact the meeting lacks.
-   */
-  export function place(
-    meeting: IAutoMovieMotionMeeting,
-    contact: string,
-    posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
-  ): IAutoMovieMotionHumanTarget.IPlace {
-    const local: IAutoMovieVector3 | undefined = meeting.contacts[contact];
-    if (local === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "contact",
-        value: contact,
-        feasible: {
-          kind: "alternatives",
-          values: Object.keys(meeting.contacts),
-        },
-        reason: `the ${meeting.kind} has no contact "${contact}"; its contacts are ${Object.keys(meeting.contacts).join(", ")}`,
-        fix: "name one of the meeting's contacts",
-      });
-    const point: IAutoMovieVector3 = HumanFrame.point(meeting.frame, local);
-    const surface: IAutoMovieVector3 | undefined = meeting.normals?.[contact];
-    if (surface !== undefined)
-      return {
-        point,
-        solid: meeting.solid,
-        normal: HumanFrame.point(
-          { origin: { x: 0, y: 0, z: 0 }, yaw: meeting.frame.yaw },
-          surface,
-        ),
-      };
-    const back: IAutoMovieVector3 = {
-      x: posture.root.x - point.x,
-      y: 0,
-      z: posture.root.z - point.z,
-    };
+/*
+ * A contact of a meeting as the place one performer directs a movement at:
+ * the contact's world point, facing back at that performer along the floor.
+ * Parameter meeting: The meeting.
+ * Parameter contact: The contact's name.
+ * Parameter posture: Where the performer stands.
+ * Returns: The place, solid when the meeting is.
+ * A `parameter` refusal on `contact` that lists the
+ * meeting's contacts, on a contact the meeting lacks.
+ */
+export function motionMeetingPlace(
+  meeting: IAutoMovieMotionMeeting,
+  contact: string,
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+): IAutoMovieMotionHumanTarget.IPlace {
+  const local: IAutoMovieVector3 | undefined = meeting.contacts[contact];
+  if (local === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "contact",
+      value: contact,
+      feasible: {
+        kind: "alternatives",
+        values: Object.keys(meeting.contacts),
+      },
+      reason: `the ${meeting.kind} has no contact "${contact}"; its contacts are ${Object.keys(meeting.contacts).join(", ")}`,
+      fix: "name one of the meeting's contacts",
+    });
+  const point: IAutoMovieVector3 = HumanFrame.point(meeting.frame, local);
+  const surface: IAutoMovieVector3 | undefined = meeting.normals?.[contact];
+  if (surface !== undefined)
     return {
       point,
-      normal:
-        AutoMovieEngineVector3.length(back) < 1e-9
-          ? HumanFrame.point(
-              { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-              { x: 0, y: 0, z: -1 },
-            )
-          : AutoMovieEngineVector3.normalize(back),
       solid: meeting.solid,
+      normal: HumanFrame.point(
+        { origin: { x: 0, y: 0, z: 0 }, yaw: meeting.frame.yaw },
+        surface,
+      ),
     };
-  }
+  const back: IAutoMovieVector3 = {
+    x: posture.root.x - point.x,
+    y: 0,
+    z: posture.root.z - point.z,
+  };
+  return {
+    point,
+    normal:
+      AutoMovieEngineVector3.length(back) < 1e-9
+        ? HumanFrame.point(
+            { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
+            { x: 0, y: 0, z: -1 },
+          )
+        : AutoMovieEngineVector3.normalize(back),
+    solid: meeting.solid,
+  };
+}
 
-  /*
-   * A meeting's shared instants on one action's own time.
-   * Parameter meeting: The meeting.
-   * Parameter start: The film second of the action's time zero.
-   * Returns: The instants, seconds since the action's start.
-   */
-  export function local(
-    meeting: IAutoMovieMotionMeeting,
-    start: number,
-  ): IAutoMovieMotionMeetingTiming {
-    return {
-      ready: meeting.instants.ready - start,
-      stroke: meeting.instants.stroke - start,
-      relax: meeting.instants.relax - start,
-    };
-  }
+/*
+ * A meeting's shared instants on one action's own time.
+ * Parameter meeting: The meeting.
+ * Parameter start: The film second of the action's time zero.
+ * Returns: The instants, seconds since the action's start.
+ */
+export function motionMeetingLocal(
+  meeting: IAutoMovieMotionMeeting,
+  start: number,
+): IAutoMovieMotionMeetingTiming {
+  return {
+    ready: meeting.instants.ready - start,
+    stroke: meeting.instants.stroke - start,
+    relax: meeting.instants.relax - start,
+  };
 }

@@ -15,9 +15,12 @@ import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./AutoMovieMotionHumanArmTrajectory";
-import { trajectoryArmGoal } from "./trajectoryArmGoal";
-import { trajectoryLimbSwivels } from "./trajectoryLimbSwivels";
 import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
+import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
+import { trajectoryArmGoalRest } from "./trajectoryArmGoal";
+import type { ITrajectoryArmGoalArm } from "./trajectoryArmGoal";
+import { trajectoryLimbSwivelsSwivels } from "./trajectoryLimbSwivels";
 
 /*
  * The arms a display shows as trajectories that start after their action take them
@@ -42,16 +45,16 @@ import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
  * Returns: Each arm's rest.
  */
 export function trajectoryArmGoalShownRests(
-  context: trajectoryArmGoal.IContext,
+  context: ITrajectoryArmGoalContext,
   plan: IAutoMovieMotionHumanActionPlan,
   shown: (seconds: number) => IAutoMovieMotionHumanPosture,
-  arms: readonly trajectoryArmGoal.IArm[],
+  arms: readonly ITrajectoryArmGoalArm[],
   start: number,
-): Map<trajectoryArmGoal.Limb, IAutoMovieMotionHumanArmAngles.IAngles> {
+): Map<TrajectoryArmGoalLimb, IAutoMovieMotionHumanArmAngles.IAngles> {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const out: Map<trajectoryArmGoal.Limb, IAutoMovieMotionHumanArmAngles.IAngles> =
+  const out: Map<TrajectoryArmGoalLimb, IAutoMovieMotionHumanArmAngles.IAngles> =
     new Map();
-  function limb(arm: trajectoryArmGoal.IArm): trajectoryArmGoal.Limb {
+  function limb(arm: ITrajectoryArmGoalArm): TrajectoryArmGoalLimb {
     return `${arm.side}Arm`;
   }
   const step: number = HUMAN_ARM_TRAJECTORY_STEP;
@@ -60,8 +63,8 @@ export function trajectoryArmGoalShownRests(
     .filter((t: number): boolean => t > 0 && t < start - 1e-9);
   let last: number = step * Math.floor((start - 1e-9) / step);
   for (const t of instants) if (t > last) last = t;
-  const written: trajectoryArmGoal.IArm[] = arms.filter(
-    (arm: trajectoryArmGoal.IArm): boolean =>
+  const written: ITrajectoryArmGoalArm[] = arms.filter(
+    (arm: ITrajectoryArmGoalArm): boolean =>
       shown(last).limbs[limb(arm)] !== undefined,
   );
   const at: IAutoMovieMotionHumanPosture = shown(start);
@@ -91,7 +94,7 @@ export function trajectoryArmGoalShownRests(
     entered = HumanArmClearance.posed(
       entered,
       arm.side,
-      trajectoryArmGoal.rest(context, arm),
+      trajectoryArmGoalRest(context, arm),
     );
   const entry: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();
   for (const arm of written) {
@@ -103,7 +106,7 @@ export function trajectoryArmGoalShownRests(
     if (seed !== null) entry.set(limb(arm), seed);
   }
   const seeds: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
-    trajectoryLimbSwivels.swivels({
+    trajectoryLimbSwivelsSwivels({
       body,
       posture: shown,
       limbs: written.map(limb),

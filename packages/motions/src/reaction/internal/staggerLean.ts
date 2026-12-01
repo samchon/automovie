@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { walkReach } from "../../compose/locomotion/walkReach";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { staggerBounds } from "./staggerBounds";
+import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
 
 /*
  * A stagger's trunk and the root that carries it, as prepared curves of the
@@ -66,8 +66,8 @@ export function staggerLean(
   );
   const across: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
   const length: number = staggerBounds.PENDULUM * body.measure.hipHeight;
-  const onset: number = motionHumanTiming.seconds(staggerBounds.REACTION);
-  const rise: number = motionHumanTiming.seconds(staggerBounds.TRANSFER);
+  const onset: number = humanTimingSeconds(staggerBounds.REACTION);
+  const rise: number = humanTimingSeconds(staggerBounds.TRANSFER);
   const rolling: number =
     AutoMovieEngineVector3.dot(bend.roll, across) < 0 ? -1 : 1;
   const root: IAutoMovieVector3 = entry.posture.root;

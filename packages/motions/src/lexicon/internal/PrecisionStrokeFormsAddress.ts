@@ -12,7 +12,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import type { FitClearArmPoseVerdict } from "../../compose/internal/fitClearArmPose";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -23,6 +22,7 @@ import { PrecisionStrokeForms } from "./PrecisionStrokeForms";
 import { addressPrecisionStroke } from "./addressPrecisionStroke";
 import { precisionStrokeTool } from "./precisionStrokeTool";
 import { standPosture } from "../../compose/locomotion/stand";
+import { humanTrunkPoseFooting } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * Where a striker stands to play a row at a ball: the floor point under the
@@ -81,7 +81,7 @@ export function PrecisionStrokeFormsAddress(
   );
   const feet: Readonly<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>
-  > = HumanTrunkPose.footing(props.body, stance);
+  > = humanTrunkPoseFooting(props.body, stance);
   // The stroke's own tool and its hand frame at the contact, as the stroke
   // reads them (`precisionStrokeTool`): the grip lies where the tool's
   // working point meets the ball with its face toward the shot.

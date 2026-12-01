@@ -1,14 +1,15 @@
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePose,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { trajectoryLimbSwivels } from "./trajectoryLimbSwivels";
 import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import type { ITrajectoryHumanLegsProps } from "./ITrajectoryHumanLegsProps";
+import type { TrajectoryHumanLegsSeeded } from "./TrajectoryHumanLegsSeeded";
+import type { TrajectoryLimbSwivelsReader } from "./TrajectoryLimbSwivelsReader";
+import { trajectoryLimbSwivelsSwivels } from "./trajectoryLimbSwivels";
 
 /*
  * A law's leg goals traced once over its action, so every reader of its
@@ -26,8 +27,8 @@ import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
  * Returns: The stamp of a second's seeds on a posture's leg goals.
  */
 export function trajectoryHumanLegs(
-  props: trajectoryHumanLegs.IProps,
-): trajectoryHumanLegs.Seeded {
+  props: ITrajectoryHumanLegsProps,
+): TrajectoryHumanLegsSeeded {
   const entered: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();
   for (const limb of LEGS) {
     const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
@@ -37,7 +38,7 @@ export function trajectoryHumanLegs(
     );
     if (seed !== null) entered.set(limb, seed);
   }
-  const swivels: trajectoryLimbSwivels.Swivels = trajectoryLimbSwivels.swivels({
+  const swivels: TrajectoryLimbSwivelsReader = trajectoryLimbSwivelsSwivels({
     body: props.body,
     // The legs' goals alone, with the root and the trunk that carry them: a
     // knot fits no arm, and reads no bone an arm goal places.
@@ -73,51 +74,6 @@ export function trajectoryHumanLegs(
     }
     return { ...posture, limbs };
   };
-}
-
-/*
- * The companion types of a law's leg trajectory (`trajectoryHumanLegs`).
- */
-export namespace trajectoryHumanLegs {
-  /*
-   * What a law's legs are traced from.
-   */
-  export interface IProps {
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The law's posture at a second since its start, its leg goals, root and
-     * trunk as it writes them; its other goals are not read.
-     */
-    posture(seconds: number): IAutoMovieMotionHumanPosture;
-
-    /*
-     * The seconds the trajectory covers, from the law's start.
-     */
-    span: trajectoryLimbSwivels.ISpan;
-
-    /*
-     * Seconds inside the span the trajectory keeps a knot at; none when absent.
-     */
-    instants?: readonly number[];
-
-    /*
-     * The displayed pose the action is entered with.
-     */
-    entry: IAutoMoviePose;
-  }
-
-  /*
-   * A posture at a second with its leg goals carrying the trajectory's seeds there;
-   * a posture with no leg goal unchanged.
-   */
-  export type Seeded = (
-    posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-  ) => IAutoMovieMotionHumanPosture;
 }
 
 /*

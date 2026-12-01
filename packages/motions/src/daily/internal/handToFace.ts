@@ -39,7 +39,6 @@ import { HUMAN_TOUCH_FORM_FORMS, humanTouchFormCurled, humanTouchFormPeriod } fr
 import { humanVariationDrawUniforms } from "../../compose/internal/AutoMovieMotionHumanVariationDraw";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import { HumanHeld } from "../../handling/internal/HumanHeld";
@@ -58,6 +57,9 @@ import { handToFaceRegion } from "./handToFaceRegion";
 import { handToFaceRows } from "./handToFaceRows";
 import { handToFaceSheet } from "./handToFaceSheet";
 import { handToFaceVessel } from "./handToFaceVessel";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { humanTimingSeconds, humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*
  * A hand-to-face task of daily living while standing: drinking, sipping, eating
@@ -426,11 +428,11 @@ export namespace handToFace {
         ),
       );
     });
-    const transport: number = Math.max(motionHumanTiming.transport(far), reach);
+    const transport: number = Math.max(humanTimingTransport(far), reach);
     const repetition: number = humanTouchFormPeriod(
       body,
       row.kind,
-      motionHumanTiming.seconds(
+      humanTimingSeconds(
         HUMAN_TOUCH_FORM_FORMS[row.kind].period,
       ),
     );
@@ -438,8 +440,8 @@ export namespace handToFace {
       kept !== null && p.prop !== undefined && p.other !== undefined;
     // Present the held tool before the support starts. The extra hold
     // interval lets the support withdraw before the holding arm returns.
-    const timed: IAutoMovieMotionClock = motionManner.time(
-      motionClock.phrase({
+    const timed: IAutoMovieMotionClock = motionMannerTime(
+      motionClockPhrase({
         prepare: transport,
         ...(support ? { wait: transport } : {}),
         attack: count * repetition,

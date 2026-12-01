@@ -30,17 +30,18 @@ import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase"
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanTouchEffectorAxis } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
 import { handToFaceMirrored } from "../../daily/internal/handToFaceMirrored";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandDirection } from "../../posture/internal/HumanHandDirection";
 import { poseBones } from "../../posture/internal/poseBones";
 import type { IArmPhraseArm } from "./IArmPhraseArm";
 import { armPhraseFacing } from "./armPhraseFacing";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
+import { humanTimingSeconds, humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { prepareHumanHandDirection } from "../../posture/internal/HumanHandDirection";
 
 /*
  * One arm phrase on a target: the hand visits a place, strokes along a path or
@@ -77,7 +78,7 @@ import { armPhraseFacing } from "./armPhraseFacing";
  * Timing: the preparation is a travel of the distance from the hand to the
  * phrase's first goal (a stroke's start, otherwise the target) and the
  * retraction one of the distance back from its last, the target
- * (`motionHumanTiming.transport`); a visit's stroke is instant and its
+ * (`humanTimingTransport`); a visit's stroke is instant and its
  * hold the named `hold` pause (a beat when absent); a stroke takes one travel
  * of its path's length; an oscillation takes `cycles` beats. The manner's tempo
  * scales every phase and its extent and curvature reach the phrase
@@ -199,8 +200,8 @@ export namespace armPhrase {
             side,
             surface,
           );
-        const direction: ReturnType<typeof HumanHandDirection.prepare> =
-          HumanHandDirection.prepare(side);
+        const direction: ReturnType<typeof prepareHumanHandDirection> =
+          prepareHumanHandDirection(side);
         function shift(
           o: IAutoMovieMotionHumanArmPhrase.IOffset | undefined,
         ): IAutoMovieVector3 {
@@ -236,7 +237,7 @@ export namespace armPhrase {
         const named: IPlanArmsNamed | null =
           p.point === undefined || p.held === undefined
             ? null
-            : motionHumanHeld.point(
+            : humanHeldPoint(
                 motionHumanHeld(context, side, p.held),
                 p.point,
               );
@@ -371,26 +372,26 @@ export namespace armPhrase {
     // The phases: travels of the farthest arm's distance to its first goal
     // and back from its last, a beat-long stroke or hold, scaled by the
     // manner's tempo, one clock for both arms so two hands meet together.
-    const prepared: number = motionHumanTiming.transport(
+    const prepared: number = humanTimingTransport(
       Math.max(...arms.map((a: IArmPhraseArm): number => a.prepare)),
     );
-    const retracted: number = motionHumanTiming.transport(
+    const retracted: number = humanTimingTransport(
       Math.max(...arms.map((a: IArmPhraseArm): number => a.retract)),
     );
-    const beat: number = motionHumanTiming.seconds("beat");
+    const beat: number = humanTimingSeconds("beat");
     const cycles: number = p.count ?? 2;
     const path: number = AutoMovieEngineVector3.length(arms[0]!.from);
-    const clock: IAutoMovieMotionClock = motionClock.phrase({
+    const clock: IAutoMovieMotionClock = motionClockPhrase({
       prepare: mods.tempo * prepared,
       attack:
         p.phrase === "oscillate"
           ? mods.tempo * cycles * beat
           : p.phrase === "stroke"
-            ? mods.tempo * motionHumanTiming.transport(path)
+            ? mods.tempo * humanTimingTransport(path)
             : 0,
       hold:
         p.phrase === "visit"
-          ? mods.tempo * motionHumanTiming.seconds(p.hold ?? "beat")
+          ? mods.tempo * humanTimingSeconds(p.hold ?? "beat")
           : 0,
       retract: mods.tempo * retracted,
     });

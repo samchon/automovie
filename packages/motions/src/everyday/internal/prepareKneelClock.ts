@@ -1,7 +1,7 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
+import { prepareMotionClock } from "../../compose/internal/motionClock";
 
 /*
  * Prepare the kneel's phase-start lookup while retaining the same eased
@@ -19,9 +19,9 @@ export function prepareKneelClock<T extends IPrepareKneelClock>(
   const starts: number[] = phases.map(
     (phase: T): number => clock.at(phase.name) - 1e-9,
   );
-  const intervals: ReturnType<typeof motionClock.prepare>[] = phases.map(
-    (phase: T, index: number): ReturnType<typeof motionClock.prepare> =>
-      motionClock.prepare(
+  const intervals: ReturnType<typeof prepareMotionClock>[] = phases.map(
+    (phase: T, index: number): ReturnType<typeof prepareMotionClock> =>
+      prepareMotionClock(
         clock,
         phase.name,
         index + 1 < phases.length ? phases[index + 1]!.name : "end",

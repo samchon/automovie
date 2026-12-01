@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanArmTrajectory,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
@@ -12,12 +11,10 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
 import { certifyHumanArmTracks } from "../../posture/internal/certifyHumanArmTracks";
-import type { humanArmTrajectoryTrajectory } from "./AutoMovieMotionHumanArmTrajectory";
-import type { IHumanArmPlannedRefusal, humanArmPlannedPlanned } from "./AutoMovieMotionHumanArmPlanned";
+import type { IHumanArmPlannedRefusal } from "./AutoMovieMotionHumanArmPlanned";
 import { prepareHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
-import type { motionHumanArmPlannedProblem } from "./motionHumanArmPlannedProblem";
-import type { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
 import { motionHumanArmRetimed } from "./motionHumanArmRetimed";
+import type { IHumanArmPlannedSolveScope } from "./IHumanArmPlannedSolveScope";
 
 /*
  * The solve of an arms' plan (`humanArmPlannedPlanned`): the
@@ -33,7 +30,7 @@ import { motionHumanArmRetimed } from "./motionHumanArmRetimed";
  * (`HumanArmTrajectory.solve`).
  */
 export function motionHumanArmPlannedSolve(
-  scope: motionHumanArmPlannedSolve.IScope,
+  scope: IHumanArmPlannedSolveScope,
 ): Map<AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory.Played> {
   const {
     body,
@@ -53,7 +50,7 @@ export function motionHumanArmPlannedSolve(
     guess,
     refusal,
     planned,
-  }: motionHumanArmPlannedSolve.IScope = scope;
+  }: IHumanArmPlannedSolveScope = scope;
   let solved: IAutoMovieMotionHumanArmTrajectory.Trajectory[];
   if (laid?.admitted === true) solved = laid.trajectories;
   else {
@@ -214,98 +211,3 @@ export function motionHumanArmPlannedSolve(
 /*
  * What the solve of an arms' plan reads.
  */
-export namespace motionHumanArmPlannedSolve {
-  /*
-   * What an arms' plan solves with.
-   */
-  export interface IScope {
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The span's instants.
-     */
-    span: IAutoMovieMotionHumanArmPlanned.ISpan;
-
-    /*
-     * The arms.
-     */
-    carries: readonly IAutoMovieMotionHumanArmPlanned.IPlanned[];
-
-    /*
-     * The group's handover; nothing is read or kept when absent.
-     */
-    plan: Parameters<typeof humanArmPlannedPlanned>[4];
-
-    /*
-     * The laid trajectory (`humanArmTrajectoryTrajectory`).
-     */
-    laid: ReturnType<typeof humanArmTrajectoryTrajectory>;
-
-    /*
-     * An arm's own fit (`motionHumanArmPlannedReads`).
-     */
-    fitted: motionHumanArmPlannedReads.IReads["fitted"];
-
-    /*
-     * An arm's goal (`motionHumanArmPlannedReads`).
-     */
-    aimed: motionHumanArmPlannedReads.IReads["aimed"];
-
-    /*
-     * The posture without the planned arms
-     * (`motionHumanArmPlannedReads`).
-     */
-    without: motionHumanArmPlannedReads.IReads["without"];
-
-    /*
-     * Each instant's posture read (`motionHumanArmPlannedReads`).
-     */
-    read: motionHumanArmPlannedReads.IReads["read"];
-
-    /*
-     * Each instant's base (`motionHumanArmPlannedReads`).
-     */
-    bases: motionHumanArmPlannedReads.IReads["bases"];
-
-    /*
-     * Each instant's finger states (`motionHumanArmPlannedReads`).
-     */
-    fingers: motionHumanArmPlannedReads.IReads["fingers"];
-
-    /*
-     * The optimiser's waypoints (`motionHumanArmPlannedProblem`).
-     */
-    times: motionHumanArmPlannedProblem.IReaders["times"];
-
-    /*
-     * The waypoints' cut (`motionHumanArmPlannedProblem`).
-     */
-    waypoints: motionHumanArmPlannedProblem.IReaders["waypoints"];
-
-    /*
-     * The problem (`motionHumanArmPlannedProblem`).
-     */
-    problem: motionHumanArmPlannedProblem.IReaders["problem"];
-
-    /*
-     * The guesses' setter (`motionHumanArmPlannedProblem`).
-     */
-    guess: motionHumanArmPlannedProblem.IReaders["guess"];
-
-    /*
-     * Where the plan in scope names a refusing group
-     * (`humanArmPlannedWithin`).
-     * Returns: The refusal record; none outside a plan or when none is asked.
-     */
-    refusal: () => IHumanArmPlannedRefusal | undefined;
-
-    /*
-     * The planner, for each arm's own plan
-     * (`humanArmPlannedPlanned`).
-     */
-    planned: typeof humanArmPlannedPlanned;
-  }
-}

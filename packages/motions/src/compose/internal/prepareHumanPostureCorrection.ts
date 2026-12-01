@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
+import type { IPrepareHumanPostureCorrectionRequirement } from "./IPrepareHumanPostureCorrectionRequirement";
 
 /*
  * Prepare a balance correction over a window as a trajectory of the changes it
@@ -42,12 +43,12 @@ export function prepareHumanPostureCorrection(
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
   ) => IAutoMovieMotionHumanPosture,
-  requirement: prepareHumanPostureCorrection.IRequirement,
+  requirement: IPrepareHumanPostureCorrectionRequirement,
 ): (
   posture: IAutoMovieMotionHumanPosture,
   seconds: number,
 ) => IAutoMovieMotionHumanPosture {
-  const marks: number[] = prepareHumanPostureCorrection.marks(window, events);
+  const marks: number[] = prepareHumanPostureCorrectionMarks(window, events);
   function solve(seconds: number): IPair {
     const before: IAutoMovieMotionHumanPosture = upstream(seconds);
     return { before, after: correct(before, seconds) };
@@ -143,52 +144,33 @@ export function prepareHumanPostureCorrection(
 /*
  * The forced knots and the requirement of a correction trajectory.
  */
-export namespace prepareHumanPostureCorrection {
-  /*
-   * The resolution a correction is traced to: the caller's own.
-   */
-  export interface IRequirement {
-    /*
-     * The root's, metres.
-     */
-    root: number;
-    /*
-     * The heading's and each joint's, degrees.
-     */
-    angle: number;
-    /*
-     * The finest knot spacing, seconds: the grid the display reads on.
-     */
-    step: number;
-  }
 
-  /*
-   * The forced knots of a correction over a window: its ramps' ends and its
-   * support phase's bounds, where its weight changes, and each event, where its
-   * support changes, strictly inside the window, ascending and distinct.
-   * Parameter window: The correction's window.
-   * Parameter events: Seconds the correction's support or weight changes at.
-   * Returns: The forced knot seconds.
-   */
-  export function marks(
-    window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
-    events: readonly number[],
-  ): number[] {
-    return [
-      window.from + window.ramp.in,
-      window.to - window.ramp.out,
-      ...(window.phase === undefined
-        ? []
-        : [window.phase.from, window.phase.to]),
-      ...events,
-    ]
-      .filter((t: number): boolean => t > window.from && t < window.to)
-      .sort((a: number, b: number): number => a - b)
-      .filter(
-        (t: number, i: number, all: number[]): boolean =>
-          i === 0 || t > all[i - 1]!,
-      );
-  }
+/*
+ * The forced knots of a correction over a window: its ramps' ends and its
+ * support phase's bounds, where its weight changes, and each event, where its
+ * support changes, strictly inside the window, ascending and distinct.
+ * Parameter window: The correction's window.
+ * Parameter events: Seconds the correction's support or weight changes at.
+ * Returns: The forced knot seconds.
+ */
+export function prepareHumanPostureCorrectionMarks(
+  window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
+  events: readonly number[],
+): number[] {
+  return [
+    window.from + window.ramp.in,
+    window.to - window.ramp.out,
+    ...(window.phase === undefined
+      ? []
+      : [window.phase.from, window.phase.to]),
+    ...events,
+  ]
+    .filter((t: number): boolean => t > window.from && t < window.to)
+    .sort((a: number, b: number): number => a - b)
+    .filter(
+      (t: number, i: number, all: number[]): boolean =>
+        i === 0 || t > all[i - 1]!,
+    );
 }
 
 /*

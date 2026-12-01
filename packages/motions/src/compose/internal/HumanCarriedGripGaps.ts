@@ -14,11 +14,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import type { IHumanCarriedCouplingFitRead } from "./HumanCarriedCouplingFit";
 import { humanCarriedCouplingPoseRegion } from "./HumanCarriedCouplingPose";
-import { humanCarriedStraddle } from "./HumanCarriedStraddle";
 import { humanCarriedWristCircle } from "./HumanCarriedWristCircle";
+import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
 
 /*
  * Measure the current occupied wrists and, for a straddle, the knees against
@@ -126,8 +125,8 @@ function prepareGap(
   side: AutoMovieHumanSide,
   shape?: IAutoMovieMotionHumanCarried.IHold["shape"],
 ): Gap {
-  const palm: ReturnType<typeof HumanHandTarget.prepareMoving>["wrist"] =
-    HumanHandTarget.prepareMoving(
+  const palm: ReturnType<typeof prepareHumanHandMovingTarget>["wrist"] =
+    prepareHumanHandMovingTarget(
       bearer,
       side,
       shape === undefined ? undefined : { shape },

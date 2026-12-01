@@ -17,7 +17,6 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { motionClock } from "../../compose/internal/motionClock";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { motionManner } from "../../compose/internal/motionManner";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
@@ -32,6 +31,8 @@ import { HumanWeaponPresent } from "./HumanWeaponPresent";
 import { HumanWeaponPresentOnChest } from "./HumanWeaponPresentOnChest";
 import { HumanWeaponPresentPlacedElbows } from "./HumanWeaponPresentPlacedElbows";
 import { humanWeaponFireRecoil } from "./humanWeaponFireRecoil";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*
  * Fire one shot from where the weapon is held: the trigger breaks at
@@ -86,8 +87,8 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
         rise,
       );
       const { bore, about } = recoil;
-      const clock: IAutoMovieMotionClock = motionManner.time(
-        motionClock.phrase({
+      const clock: IAutoMovieMotionClock = motionMannerTime(
+        motionClockPhrase({
           prepare: 0,
           wait: HumanWeaponPresent.SHOT.press,
           attack: HumanWeaponPresent.SHOT.rise,

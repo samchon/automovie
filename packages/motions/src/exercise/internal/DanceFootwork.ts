@@ -25,6 +25,7 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { pelvisReachHeight } from "../../posture/internal/pelvisReachHeight";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFootRelaxLoad } from "../../compose/internal/motionHumanFootRelax";
 
 /*
  * The footwork every keyed dance law shares (tap and ballet, street steps):
@@ -184,7 +185,7 @@ export namespace DanceFootwork {
               side,
               placed(t),
               planted(t)
-                ? motionHumanFootRelax.load(
+                ? humanFootRelaxLoad(
                     t,
                     last(keys, t) + 1 < keys.length
                       ? keys[last(keys, t)]!.leave

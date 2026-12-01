@@ -13,10 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { fitClearArmPose } from "../../compose/internal/fitClearArmPose";
 import type { FitClearArmPoseVerdict } from "../../compose/internal/fitClearArmPose";
-import { motionClock } from "../../compose/internal/motionClock";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -30,6 +28,8 @@ import { trajectoryPrecisionStroke } from "./trajectoryPrecisionStroke";
 import { holdPrecisionSwing } from "./holdPrecisionSwing";
 import { precisionStrokeTool } from "./precisionStrokeTool";
 import { standPosture } from "../../compose/locomotion/stand";
+import { humanTrunkPoseFooting } from "../../compose/internal/HumanTrunkPose";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
 
 /*
  * The precision stroke families: each row's fixed geometry, registered as the
@@ -465,7 +465,7 @@ export namespace PrecisionStrokeForms {
       addressPrecisionStroke(
         props.body,
         stance,
-        HumanTrunkPose.footing(props.body, stance),
+        humanTrunkPoseFooting(props.body, stance),
         props.side,
         path(1).point,
         undefined,
@@ -526,7 +526,7 @@ export namespace PrecisionStrokeForms {
     impact: number,
     tempo: number = TEMPO,
   ): IAutoMovieMotionClock {
-    return motionClock.phrase({
+    return motionClockPhrase({
       prepare: (tempo / (1 + tempo)) * impact,
       attack: impact / (1 + tempo),
       follow: 0.36 * impact,

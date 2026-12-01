@@ -42,7 +42,10 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { humanArmTargetGoal } from "./AutoMovieMotionHumanArmTarget";
 import { motionHumanContactFreedom } from "./motionHumanContactFreedom";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
+import type { IHumanReachTrajectoryHold } from "./IHumanReachTrajectoryHold";
+import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
+import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * The trajectory of a limb's goal stages, the solver behind
@@ -62,251 +65,44 @@ import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurf
  * joint arrives and leaves every held goal at rest and the rate matches at
  * each join.
  */
-export namespace motionHumanReachTrajectory {
-  /*
-   * A limb goal read at a second on the posture so far there.
-   */
-  export type Read = (
+
+/*
+ * An arm goal's read: the wrist goal that puts the hand surface or the held
+ * prop's point on the effector frame. With no elbow named, the elbow takes
+ * the place of least strain (`IAutoMovieHumanLimbGoal.elbow`), the hanging
+ * arm's hint standing in where none is legal.
+ * Parameter context: The occurrence's context.
+ * Parameter props: The goal and its reading.
+ * Returns: The read.
+ * Refuses with `parameter` (axis `goal.effector`) for an effector an arm
+ * does not carry, and with `affordance` (axis `goal.effector.prop`) for a
+ * held prop the arm's hand does not hold at the entry.
+ */
+export function humanReachTrajectoryArm(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IHumanReachTrajectoryGoal,
+): HumanReachTrajectoryRead {
+  const effector: IAutoMovieMotionHumanEffector = props.goal.effector;
+  const frame: (
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
-  ) => IAutoMovieHumanLimbGoal;
-
-  /*
-   * A stretch of the trajectory over which one read holds, from its first second
-   * to its last.
-   */
-  export interface IHold {
-    from: number;
-    to: number;
-    read: Read;
-
-    /*
-     * The progress of the move into this hold over its share of time;
-     * minimum-jerk when absent.
-     */
-    progress?: (share: number) => number;
-  }
-
-  /*
-   * What a goal's read needs besides the goal: the limb, the bend, the hand
-   * shape, the hold's opening (a frozen target's reading second), the contact
-   * instant (when a partner's reaction delay stops), a distance back along the
-   * goal's approach (a setback's or a retreat's start), and the defaults'
-   * uses it records.
-   */
-  export interface IGoal {
-    side: AutoMovieHumanSide;
-    goal: IAutoMovieMotionHumanEffectorGoal;
-    bend?: IAutoMovieMotionHumanReach.IElbow;
-    shape: IAutoMovieMotionHumanHand.Shape;
-    opening: number;
-    contact: number;
-    back: number;
-    uses: IAutoMovieMotionHumanDefault.IUse[];
-    variations: IAutoMovieMotionHumanVariation.IUse[];
-  }
-
-  /*
-   * An arm goal's read: the wrist goal that puts the hand surface or the held
-   * prop's point on the effector frame. With no elbow named, the elbow takes
-   * the place of least strain (`IAutoMovieHumanLimbGoal.elbow`), the hanging
-   * arm's hint standing in where none is legal.
-   * Parameter context: The occurrence's context.
-   * Parameter props: The goal and its reading.
-   * Returns: The read.
-   * Refuses with `parameter` (axis `goal.effector`) for an effector an arm
-   * does not carry, and with `affordance` (axis `goal.effector.prop`) for a
-   * held prop the arm's hand does not hold at the entry.
-   */
-  export function arm(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IGoal,
-  ): Read {
-    const effector: IAutoMovieMotionHumanEffector = props.goal.effector;
-    const frame: (
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ) => IAutoMovieRigidTransform = effectorFrame(context, props);
-    if (effector.type === "hand") {
-      const surface: IAutoMovieMotionHumanHand.Surface =
-        effector.surface ?? "palm";
-      const rest: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
-        context.body,
-        props.side,
-        surface,
-        props.shape,
-      );
-      // Like Godot's TwoBoneIK3D::_init_joints, bind the fixed rig geometry
-      // separately from the current target frame.
-      const align: (world: Pick<IAutoMovieMotionHumanHand.IFrame, "normal" | "forward">) => IAutoMovieQuaternion =
-        alignHumanHandSurface.prepare(rest);
-      const offset: Readonly<IAutoMovieVector3> = Object.freeze({
-        ...rest.point,
-      });
-      return (
-        posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-      ): IAutoMovieHumanLimbGoal => {
-        const at: IAutoMovieRigidTransform = frame(posture, seconds);
-        const rotation: IAutoMovieQuaternion = align({
-          normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
-          forward: AutoMovieEngineQuaternion.rotateVector(at.rotation, AHEAD),
-        });
-        return armGoal(context, props, posture, seconds, {
-          surface,
-          shape: props.shape,
-          point: at.position,
-          rotation,
-          bend: hint(context, props, posture, seconds),
-          offset,
-        });
-      };
-    }
-    if (effector.type === "held" || effector.type === "worn") {
-      const offset: IAutoMovieRigidTransform = held(
-        context,
-        props.side,
-        effector,
-      );
-      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-        offset.rotation,
-      );
-      const line: IAutoMovieVector3 | undefined =
-        effector.type === "held" && effector.axis !== undefined
-          ? heldLine(context, props.side, effector.prop, effector.axis)
-          : undefined;
-      return (
-        posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-      ): IAutoMovieHumanLimbGoal => {
-        const at: IAutoMovieRigidTransform = frame(posture, seconds);
-        // The hand's world turn that lays the held point's frame on the
-        // effector frame: the frame less the point's turn in the hand.
-        const whole: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(at.rotation, inverse),
-        );
-        // With a held line, only the line is laid on the frame's +Z: the
-        // whole frame's turn, corrected by the least turn that brings the
-        // line onto +Z, the turn about the line left to the goal's freedom.
-        const rotation: IAutoMovieQuaternion =
-          line === undefined
-            ? whole
-            : AutoMovieEngineQuaternion.normalize(
-                AutoMovieEngineQuaternion.multiply(
-                  onto(
-                    AutoMovieEngineQuaternion.rotateVector(whole, line),
-                    AutoMovieEngineQuaternion.rotateVector(at.rotation, AHEAD),
-                    AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
-                  ),
-                  whole,
-                ),
-              );
-        return armGoal(context, props, posture, seconds, {
-          surface: "wrist",
-          shape: props.shape,
-          point: at.position,
-          rotation,
-          bend: hint(context, props, posture, seconds),
-          offset: offset.position,
-        });
-      };
-    }
-    if (effector.type === "elbow" || effector.type === "forearm")
-      return folded(
-        context,
-        props,
-        "arm",
-        effector.type === "forearm" ? (effector.at ?? 0.5) : 0,
-        frame,
-        (posture: IAutoMovieMotionHumanPosture, seconds: number) =>
-          hint(context, props, posture, seconds),
-      );
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "goal.effector",
-      value: effector.type,
-      feasible: {
-        kind: "alternatives",
-        values: ["hand", "held", "worn", "elbow", "forearm"],
-      },
-      reason: `an arm's reach puts a hand surface, a held or worn prop's point, the elbow or the forearm on its goal, not the ${effector.type}`,
-      fix: "name a hand surface, a held prop's point, the elbow or the forearm as the effector",
-    });
-  }
-
-  /*
-   * A leg goal's read: the ankle goal that lays the foot's named sole point on
-   * the effector frame, the knee bent toward its hint ahead of the knee along
-   * the posture's heading (`AutoMovieMotionHumanBend.knee`) or toward the
-   * named pole.
-   * Parameter context: The occurrence's context.
-   * Parameter props: The goal and its reading.
-   * Returns: The read.
-   * Refuses with `parameter` (axis `goal.effector`) for an effector other
-   * than a foot, and (axis `knee`) for a bend other than a pole.
-   */
-  export function leg(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IGoal,
-  ): Read {
-    const effector: IAutoMovieMotionHumanEffector = props.goal.effector;
-    if (
-      effector.type !== "foot" &&
-      effector.type !== "knee" &&
-      effector.type !== "shin"
-    )
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "goal.effector",
-        value: effector.type,
-        feasible: { kind: "alternatives", values: ["foot", "knee", "shin"] },
-        reason: `a leg's reach puts a foot point, the knee or the shin on its goal, not the ${effector.type}`,
-        fix: "name a foot point, the knee or the shin as the effector",
-      });
-    if (props.bend !== undefined && props.bend.type !== "pole")
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "knee",
-        value: props.bend.type,
-        feasible: { kind: "alternatives", values: ["pole"] },
-        reason: "the bend presets and elbow rules place an elbow, not a knee",
-        fix: "name a pole the knee bends toward, or leave the knee to the heading",
-      });
-    const knee = (
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ): IAutoMovieVector3 =>
-      props.bend?.type === "pole"
-        ? AutoMovieMotionHumanFrame.at(context, {
-            target: props.bend.target,
-            seconds,
-            before: (): IAutoMovieMotionHumanPosture => posture,
-          }).position
-        : AutoMovieMotionHumanBend.knee(context.body, posture, props.side);
-    if (effector.type === "knee" || effector.type === "shin")
-      return folded(
-        context,
-        props,
-        "leg",
-        effector.type === "shin" ? (effector.at ?? SHIN) : 0,
-        effectorFrame(context, props),
-        knee,
-      );
-    const socket: IAutoMovieHumanoidSurfaces.IFrame = soleSocket(
-      context,
+  ) => IAutoMovieRigidTransform = effectorFrame(context, props);
+  if (effector.type === "hand") {
+    const surface: IAutoMovieMotionHumanHand.Surface =
+      effector.surface ?? "palm";
+    const rest: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+      context.body,
       props.side,
-      effector.point ?? "sole",
+      surface,
+      props.shape,
     );
-    const contact: IAutoMovieVector3 = footLocal(context, props.side, socket);
+    // Like Godot's TwoBoneIK3D::_init_joints, bind the fixed rig geometry
+    // separately from the current target frame.
     const align: (world: Pick<IAutoMovieMotionHumanHand.IFrame, "normal" | "forward">) => IAutoMovieQuaternion =
-      alignHumanHandSurface.prepare({
-        normal: socket.normal,
-        forward: socket.forward ?? AHEAD,
-      });
-    const frame: (
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ) => IAutoMovieRigidTransform = effectorFrame(context, props);
+      prepareHumanHandAlignment(rest);
+    const offset: Readonly<IAutoMovieVector3> = Object.freeze({
+      ...rest.point,
+    });
     return (
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
@@ -316,180 +112,343 @@ export namespace motionHumanReachTrajectory {
         normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
         forward: AutoMovieEngineQuaternion.rotateVector(at.rotation, AHEAD),
       });
-      return {
-        point: AutoMovieEngineVector3.subtract(
-          at.position,
-          AutoMovieEngineQuaternion.rotateVector(rotation, contact),
-        ),
+      return armGoal(context, props, posture, seconds, {
+        surface,
+        shape: props.shape,
+        point: at.position,
         rotation,
-        bend: knee(posture, seconds),
-        contact,
-        ...freed(context, props, seconds, at.position, rotation),
-      };
+        bend: hint(context, props, posture, seconds),
+        offset,
+      });
     };
   }
-
-  /*
-   * The trajectory of holds as one goal over the action: each hold's read inside
-   * it, the blend of two neighbours' reads between them by the later hold's
-   * progress (minimum-jerk where it states none), the first read before the
-   * first and the last read after the last.
-   * Parameter holds: The holds, in clock order, none overlapping.
-   * Returns: The goal at a second.
-   */
-  export function trajectory(holds: readonly IHold[]): Read {
+  if (effector.type === "held" || effector.type === "worn") {
+    const offset: IAutoMovieRigidTransform = held(
+      context,
+      props.side,
+      effector,
+    );
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      offset.rotation,
+    );
+    const line: IAutoMovieVector3 | undefined =
+      effector.type === "held" && effector.axis !== undefined
+        ? heldLine(context, props.side, effector.prop, effector.axis)
+        : undefined;
     return (
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
     ): IAutoMovieHumanLimbGoal => {
-      if (seconds <= holds[0]!.to) return holds[0]!.read(posture, seconds);
-      for (let i: number = 1; i < holds.length; ++i) {
-        const hold: IHold = holds[i]!;
-        if (seconds < hold.from) {
-          const last: IHold = holds[i - 1]!;
-          const u: number = (seconds - last.to) / (hold.from - last.to);
-          const share: number =
-            hold.progress === undefined
-              ? AutoMovieEngineMotionSampling.minimumJerkShare(u)
-              : hold.progress(u);
-          return blend(
-            last.read(posture, seconds),
-            hold.read(posture, seconds),
-            share,
-          );
-        }
-        if (seconds <= hold.to) return hold.read(posture, seconds);
-      }
-      return holds[holds.length - 1]!.read(posture, seconds);
+      const at: IAutoMovieRigidTransform = frame(posture, seconds);
+      // The hand's world turn that lays the held point's frame on the
+      // effector frame: the frame less the point's turn in the hand.
+      const whole: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(at.rotation, inverse),
+      );
+      // With a held line, only the line is laid on the frame's +Z: the
+      // whole frame's turn, corrected by the least turn that brings the
+      // line onto +Z, the turn about the line left to the goal's freedom.
+      const rotation: IAutoMovieQuaternion =
+        line === undefined
+          ? whole
+          : AutoMovieEngineQuaternion.normalize(
+              AutoMovieEngineQuaternion.multiply(
+                onto(
+                  AutoMovieEngineQuaternion.rotateVector(whole, line),
+                  AutoMovieEngineQuaternion.rotateVector(at.rotation, AHEAD),
+                  AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
+                ),
+                whole,
+              ),
+            );
+      return armGoal(context, props, posture, seconds, {
+        surface: "wrist",
+        shape: props.shape,
+        point: at.position,
+        rotation,
+        bend: hint(context, props, posture, seconds),
+        offset: offset.position,
+      });
     };
   }
-
-  /*
-   * Two limb goals blended by a share: the points and the bends linearly, the
-   * rotations by spherical interpolation, the contacts linearly where both
-   * declare one. The elbow rule and the freedom carry over where the two agree.
-   * Parameter a: The goal at share 0.
-   * Parameter b: The goal at share 1.
-   * Parameter share: The share, in [0, 1].
-   * Returns: The blended goal.
-   */
-  export function blend(
-    a: IAutoMovieHumanLimbGoal,
-    b: IAutoMovieHumanLimbGoal,
-    share: number,
-  ): IAutoMovieHumanLimbGoal {
-    if (share <= 0) return a;
-    if (share >= 1) return b;
-    const rotation: IAutoMovieQuaternion | undefined =
-      a.rotation === undefined || b.rotation === undefined
-        ? (b.rotation ?? a.rotation)
-        : AutoMovieEngineQuaternion.slerp(a.rotation, b.rotation, share);
-    const contact: IAutoMovieVector3 | undefined =
-      a.contact === undefined || b.contact === undefined
-        ? share < 0.5
-          ? a.contact
-          : b.contact
-        : AutoMovieEngineVector3.lerp(a.contact, b.contact, share);
-    return {
-      point: AutoMovieEngineVector3.lerp(a.point, b.point, share),
-      bend: AutoMovieEngineVector3.lerp(a.bend, b.bend, share),
-      ...(rotation === undefined ? {} : { rotation }),
-      ...(contact === undefined ? {} : { contact }),
-      ...(a.elbow !== undefined && a.elbow === b.elbow
-        ? { elbow: a.elbow }
-        : {}),
-      ...(a.freedom !== undefined &&
-      JSON.stringify(a.freedom) === JSON.stringify(b.freedom)
-        ? { freedom: a.freedom }
-        : {}),
-    };
-  }
-
-  /*
-   * The bone of the performer's own body a target rides (an own link, segment
-   * or region, or an offset from one), or none.
-   * Parameter context: The occurrence's context.
-   * Parameter target: The target.
-   * Returns: The bone, or none.
-   */
-  export function own(
-    context: IAutoMovieMotionHumanActionContext,
-    target: IAutoMovieMotionFrameTarget,
-  ): AutoMovieHumanoidBone | undefined {
-    if (target.type === "offset") return own(context, target.of);
-    if (
-      (target.type === "link" || target.type === "segment") &&
-      (target.entity ?? context.subject) === context.subject
-    )
-      return target.link as AutoMovieHumanoidBone;
-    if (
-      target.type === "site" &&
-      (target.entity ?? context.subject) === context.subject
-    )
-      return (
-        context.body.surfaces.regions as Readonly<
-          Record<string, { bone: AutoMovieHumanoidBone } | undefined>
-        >
-      )[target.site]?.bone;
-    return undefined;
-  }
-
-  /*
-   * Whether a target lies on a performer, the acting one's own body included,
-   * whose pose moves it on its own. The reach's recourse reads this to pass
-   * over goals on the acting body, which the posture beneath them moves; a
-   * goal's reading follows `tracked`.
-   * Parameter context: The occurrence's context.
-   * Parameter target: The target.
-   * Returns: Whether it is live.
-   */
-  export function live(
-    context: IAutoMovieMotionHumanActionContext,
-    target: IAutoMovieMotionFrameTarget,
-  ): boolean {
-    const entity: string | undefined = entityOf(context, target);
-    return (
-      entity !== undefined &&
-      (entity === context.subject || performs(context, entity))
+  if (effector.type === "elbow" || effector.type === "forearm")
+    return folded(
+      context,
+      props,
+      "arm",
+      effector.type === "forearm" ? (effector.at ?? 0.5) : 0,
+      frame,
+      (posture: IAutoMovieMotionHumanPosture, seconds: number) =>
+        hint(context, props, posture, seconds),
     );
-  }
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "parameter",
+    axis: "goal.effector",
+    value: effector.type,
+    feasible: {
+      kind: "alternatives",
+      values: ["hand", "held", "worn", "elbow", "forearm"],
+    },
+    reason: `an arm's reach puts a hand surface, a held or worn prop's point, the elbow or the forearm on its goal, not the ${effector.type}`,
+    fix: "name a hand surface, a held prop's point, the elbow or the forearm as the effector",
+  });
+}
 
-  /*
-   * Whether a target is read at every second when its tracking is unstated
-   * (`IAutoMovieMotionGoal.track`): one on an entity that moves on its own,
-   * a performer (`live`) or a prop with its own motion
-   * (`IAutoMovieMotionHumanProp.motion`: a vehicle on its trajectory, a lift, a
-   * scene-animated door), whatever is laid on it, a grip on its handle, a
-   * palm on its panel, a foot on its deck or a path traced on it. Any other
-   * target is read once, at the opening of the window that holds it.
-   * Parameter context: The occurrence's context.
-   * Parameter target: The target.
-   * Returns: Whether it is read at every second.
-   */
-  export function tracked(
-    context: IAutoMovieMotionHumanActionContext,
-    target: IAutoMovieMotionFrameTarget,
-  ): boolean {
-    return live(context, target) || moving(context, target);
-  }
+/*
+ * A leg goal's read: the ankle goal that lays the foot's named sole point on
+ * the effector frame, the knee bent toward its hint ahead of the knee along
+ * the posture's heading (`AutoMovieMotionHumanBend.knee`) or toward the
+ * named pole.
+ * Parameter context: The occurrence's context.
+ * Parameter props: The goal and its reading.
+ * Returns: The read.
+ * Refuses with `parameter` (axis `goal.effector`) for an effector other
+ * than a foot, and (axis `knee`) for a bend other than a pole.
+ */
+export function humanReachTrajectoryLeg(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IHumanReachTrajectoryGoal,
+): HumanReachTrajectoryRead {
+  const effector: IAutoMovieMotionHumanEffector = props.goal.effector;
+  if (
+    effector.type !== "foot" &&
+    effector.type !== "knee" &&
+    effector.type !== "shin"
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "goal.effector",
+      value: effector.type,
+      feasible: { kind: "alternatives", values: ["foot", "knee", "shin"] },
+      reason: `a leg's reach puts a foot point, the knee or the shin on its goal, not the ${effector.type}`,
+      fix: "name a foot point, the knee or the shin as the effector",
+    });
+  if (props.bend !== undefined && props.bend.type !== "pole")
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "knee",
+      value: props.bend.type,
+      feasible: { kind: "alternatives", values: ["pole"] },
+      reason: "the bend presets and elbow rules place an elbow, not a knee",
+      fix: "name a pole the knee bends toward, or leave the knee to the heading",
+    });
+  const knee = (
+    posture: IAutoMovieMotionHumanPosture,
+    seconds: number,
+  ): IAutoMovieVector3 =>
+    props.bend?.type === "pole"
+      ? AutoMovieMotionHumanFrame.at(context, {
+          target: props.bend.target,
+          seconds,
+          before: (): IAutoMovieMotionHumanPosture => posture,
+        }).position
+      : AutoMovieMotionHumanBend.knee(context.body, posture, props.side);
+  if (effector.type === "knee" || effector.type === "shin")
+    return folded(
+      context,
+      props,
+      "leg",
+      effector.type === "shin" ? (effector.at ?? SHIN) : 0,
+      effectorFrame(context, props),
+      knee,
+    );
+  const socket: IAutoMovieHumanoidSurfaces.IFrame = soleSocket(
+    context,
+    props.side,
+    effector.point ?? "sole",
+  );
+  const contact: IAutoMovieVector3 = footLocal(context, props.side, socket);
+  const align: (world: Pick<IAutoMovieMotionHumanHand.IFrame, "normal" | "forward">) => IAutoMovieQuaternion =
+    prepareHumanHandAlignment({
+      normal: socket.normal,
+      forward: socket.forward ?? AHEAD,
+    });
+  const frame: (
+    posture: IAutoMovieMotionHumanPosture,
+    seconds: number,
+  ) => IAutoMovieRigidTransform = effectorFrame(context, props);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    seconds: number,
+  ): IAutoMovieHumanLimbGoal => {
+    const at: IAutoMovieRigidTransform = frame(posture, seconds);
+    const rotation: IAutoMovieQuaternion = align({
+      normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
+      forward: AutoMovieEngineQuaternion.rotateVector(at.rotation, AHEAD),
+    });
+    return {
+      point: AutoMovieEngineVector3.subtract(
+        at.position,
+        AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+      ),
+      rotation,
+      bend: knee(posture, seconds),
+      contact,
+      ...freed(context, props, seconds, at.position, rotation),
+    };
+  };
+}
 
-  /*
-   * The other performer a target reads, whose reaction delay applies, or none.
-   * Parameter context: The occurrence's context.
-   * Parameter target: The target.
-   * Returns: The performer's id, or none.
-   */
-  export function partner(
-    context: IAutoMovieMotionHumanActionContext,
-    target: IAutoMovieMotionFrameTarget,
-  ): string | undefined {
-    const entity: string | undefined = entityOf(context, target);
-    return entity !== undefined &&
-      entity !== context.subject &&
-      performs(context, entity)
-      ? entity
-      : undefined;
-  }
+/*
+ * The trajectory of holds as one goal over the action: each hold's read inside
+ * it, the blend of two neighbours' reads between them by the later hold's
+ * progress (minimum-jerk where it states none), the first read before the
+ * first and the last read after the last.
+ * Parameter holds: The holds, in clock order, none overlapping.
+ * Returns: The goal at a second.
+ */
+export function humanReachTrajectory(holds: readonly IHumanReachTrajectoryHold[]): HumanReachTrajectoryRead {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    seconds: number,
+  ): IAutoMovieHumanLimbGoal => {
+    if (seconds <= holds[0]!.to) return holds[0]!.read(posture, seconds);
+    for (let i: number = 1; i < holds.length; ++i) {
+      const hold: IHumanReachTrajectoryHold = holds[i]!;
+      if (seconds < hold.from) {
+        const last: IHumanReachTrajectoryHold = holds[i - 1]!;
+        const u: number = (seconds - last.to) / (hold.from - last.to);
+        const share: number =
+          hold.progress === undefined
+            ? AutoMovieEngineMotionSampling.minimumJerkShare(u)
+            : hold.progress(u);
+        return humanReachTrajectoryBlend(
+          last.read(posture, seconds),
+          hold.read(posture, seconds),
+          share,
+        );
+      }
+      if (seconds <= hold.to) return hold.read(posture, seconds);
+    }
+    return holds[holds.length - 1]!.read(posture, seconds);
+  };
+}
+
+/*
+ * Two limb goals blended by a share: the points and the bends linearly, the
+ * rotations by spherical interpolation, the contacts linearly where both
+ * declare one. The elbow rule and the freedom carry over where the two agree.
+ * Parameter a: The goal at share 0.
+ * Parameter b: The goal at share 1.
+ * Parameter share: The share, in [0, 1].
+ * Returns: The blended goal.
+ */
+export function humanReachTrajectoryBlend(
+  a: IAutoMovieHumanLimbGoal,
+  b: IAutoMovieHumanLimbGoal,
+  share: number,
+): IAutoMovieHumanLimbGoal {
+  if (share <= 0) return a;
+  if (share >= 1) return b;
+  const rotation: IAutoMovieQuaternion | undefined =
+    a.rotation === undefined || b.rotation === undefined
+      ? (b.rotation ?? a.rotation)
+      : AutoMovieEngineQuaternion.slerp(a.rotation, b.rotation, share);
+  const contact: IAutoMovieVector3 | undefined =
+    a.contact === undefined || b.contact === undefined
+      ? share < 0.5
+        ? a.contact
+        : b.contact
+      : AutoMovieEngineVector3.lerp(a.contact, b.contact, share);
+  return {
+    point: AutoMovieEngineVector3.lerp(a.point, b.point, share),
+    bend: AutoMovieEngineVector3.lerp(a.bend, b.bend, share),
+    ...(rotation === undefined ? {} : { rotation }),
+    ...(contact === undefined ? {} : { contact }),
+    ...(a.elbow !== undefined && a.elbow === b.elbow
+      ? { elbow: a.elbow }
+      : {}),
+    ...(a.freedom !== undefined &&
+    JSON.stringify(a.freedom) === JSON.stringify(b.freedom)
+      ? { freedom: a.freedom }
+      : {}),
+  };
+}
+
+/*
+ * The bone of the performer's own body a target rides (an own link, segment
+ * or region, or an offset from one), or none.
+ * Parameter context: The occurrence's context.
+ * Parameter target: The target.
+ * Returns: The bone, or none.
+ */
+export function humanReachTrajectoryOwn(
+  context: IAutoMovieMotionHumanActionContext,
+  target: IAutoMovieMotionFrameTarget,
+): AutoMovieHumanoidBone | undefined {
+  if (target.type === "offset") return humanReachTrajectoryOwn(context, target.of);
+  if (
+    (target.type === "link" || target.type === "segment") &&
+    (target.entity ?? context.subject) === context.subject
+  )
+    return target.link as AutoMovieHumanoidBone;
+  if (
+    target.type === "site" &&
+    (target.entity ?? context.subject) === context.subject
+  )
+    return (
+      context.body.surfaces.regions as Readonly<
+        Record<string, { bone: AutoMovieHumanoidBone } | undefined>
+      >
+    )[target.site]?.bone;
+  return undefined;
+}
+
+/*
+ * Whether a target lies on a performer, the acting one's own body included,
+ * whose pose moves it on its own. The reach's recourse reads this to pass
+ * over goals on the acting body, which the posture beneath them moves; a
+ * goal's reading follows `tracked`.
+ * Parameter context: The occurrence's context.
+ * Parameter target: The target.
+ * Returns: Whether it is live.
+ */
+export function humanReachTrajectoryLive(
+  context: IAutoMovieMotionHumanActionContext,
+  target: IAutoMovieMotionFrameTarget,
+): boolean {
+  const entity: string | undefined = entityOf(context, target);
+  return (
+    entity !== undefined &&
+    (entity === context.subject || performs(context, entity))
+  );
+}
+
+/*
+ * Whether a target is read at every second when its tracking is unstated
+ * (`IAutoMovieMotionGoal.track`): one on an entity that moves on its own,
+ * a performer (`live`) or a prop with its own motion
+ * (`IAutoMovieMotionHumanProp.motion`: a vehicle on its trajectory, a lift, a
+ * scene-animated door), whatever is laid on it, a grip on its handle, a
+ * palm on its panel, a foot on its deck or a path traced on it. Any other
+ * target is read once, at the opening of the window that holds it.
+ * Parameter context: The occurrence's context.
+ * Parameter target: The target.
+ * Returns: Whether it is read at every second.
+ */
+export function humanReachTrajectoryTracked(
+  context: IAutoMovieMotionHumanActionContext,
+  target: IAutoMovieMotionFrameTarget,
+): boolean {
+  return humanReachTrajectoryLive(context, target) || moving(context, target);
+}
+
+/*
+ * The other performer a target reads, whose reaction delay applies, or none.
+ * Parameter context: The occurrence's context.
+ * Parameter target: The target.
+ * Returns: The performer's id, or none.
+ */
+export function humanReachTrajectoryPartner(
+  context: IAutoMovieMotionHumanActionContext,
+  target: IAutoMovieMotionFrameTarget,
+): string | undefined {
+  const entity: string | undefined = entityOf(context, target);
+  return entity !== undefined &&
+    entity !== context.subject &&
+    performs(context, entity)
+    ? entity
+    : undefined;
 }
 
 /*
@@ -517,7 +476,7 @@ const OPPOSED: IAutoMovieQuaternion = { x: 0, y: 0, z: 1, w: 0 };
  */
 function effectorFrame(
   context: IAutoMovieMotionHumanActionContext,
-  props: motionHumanReachTrajectory.IGoal,
+  props: IHumanReachTrajectoryGoal,
 ): (
   posture: IAutoMovieMotionHumanPosture,
   seconds: number,
@@ -525,9 +484,9 @@ function effectorFrame(
   const goal: IAutoMovieMotionHumanEffectorGoal = props.goal;
   const live: boolean =
     goal.track === undefined
-      ? motionHumanReachTrajectory.tracked(context, goal.target)
+      ? humanReachTrajectoryTracked(context, goal.target)
       : goal.track === "live";
-  const partner: string | undefined = motionHumanReachTrajectory.partner(
+  const partner: string | undefined = humanReachTrajectoryPartner(
     context,
     goal.target,
   );
@@ -623,7 +582,7 @@ function moving(
  */
 function armGoal(
   context: IAutoMovieMotionHumanActionContext,
-  props: motionHumanReachTrajectory.IGoal,
+  props: IHumanReachTrajectoryGoal,
   posture: IAutoMovieMotionHumanPosture,
   seconds: number,
   target: Omit<IAutoMovieMotionHumanArmTarget.ITarget, "curl">,
@@ -671,9 +630,9 @@ function armGoal(
  */
 function rested(
   context: IAutoMovieMotionHumanActionContext,
-  props: motionHumanReachTrajectory.IGoal,
+  props: IHumanReachTrajectoryGoal,
 ): { restsOwn?: IAutoMovieHumanLimbGoal.OwnRests } {
-  const bone: AutoMovieHumanoidBone | undefined = motionHumanReachTrajectory.own(
+  const bone: AutoMovieHumanoidBone | undefined = humanReachTrajectoryOwn(
     context,
     props.goal.target,
   );
@@ -687,7 +646,7 @@ function rested(
  */
 function freed(
   context: IAutoMovieMotionHumanActionContext,
-  props: motionHumanReachTrajectory.IGoal,
+  props: IHumanReachTrajectoryGoal,
   seconds: number,
   contact: IAutoMovieVector3,
   hand: IAutoMovieQuaternion,
@@ -722,7 +681,7 @@ function freed(
  */
 function folded(
   context: IAutoMovieMotionHumanActionContext,
-  props: motionHumanReachTrajectory.IGoal,
+  props: IHumanReachTrajectoryGoal,
   limb: "arm" | "leg",
   share: number,
   frame: (
@@ -733,7 +692,7 @@ function folded(
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
   ) => IAutoMovieVector3,
-): motionHumanReachTrajectory.Read {
+): HumanReachTrajectoryRead {
   const side: AutoMovieHumanSide = props.side;
   const lower: number =
     limb === "arm" ? context.body.measure.forearm : context.body.measure.shank;
@@ -840,7 +799,7 @@ const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
  */
 function hint(
   context: IAutoMovieMotionHumanActionContext,
-  props: motionHumanReachTrajectory.IGoal,
+  props: IHumanReachTrajectoryGoal,
   posture: IAutoMovieMotionHumanPosture,
   seconds: number,
 ): IAutoMovieVector3 {

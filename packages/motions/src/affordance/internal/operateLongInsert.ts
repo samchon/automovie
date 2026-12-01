@@ -30,9 +30,7 @@ import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHuma
 import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
 import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { HumanGrasp } from "../../handling/internal/HumanGrasp";
+import { humanGraspHand } from "../../compose/internal/HumanGrasp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -42,6 +40,8 @@ import type { operateInsertRoute } from "./operateInsertRoute";
 import { operateLongInsertTrajectory } from "./operateLongInsertTrajectory";
 import { operateLongInsertStaff } from "./operateLongInsertStaff";
 import { operateLongInsertStep } from "./operateLongInsertStep";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { HUMAN_TIMING_PAUSES, humanTimingAimed } from "../../compose/internal/motionHumanTiming";
 
 /*
  * A staff driven down a bore deeper than one grip reaches, `operate`'s
@@ -56,7 +56,7 @@ import { operateLongInsertStep } from "./operateLongInsertStep";
  * the staff by. Both hands keep their attitude on the staff's line throughout,
  * so each moves only along the bore's axis: the carrying hand's from the
  * insertion's own grip at the presentation (`operateInsert`), the steadying
- * hand's a power grip on the line from its shoulder's side (`HumanGrasp.hand`).
+ * hand's a power grip on the line from its shoulder's side (`humanGraspHand`).
  * The staff is carried by the hand that held it at entry the whole time; as
  * that hand slides along it the staff moves in the hand by the same amount (the
  * grip's in-hand motion, `IAutoMovieMotionHumanContactWindow.inHand`), so it
@@ -135,7 +135,7 @@ export function operateLongInsert(
       AutoMovieEngineVector3.scale(n, AutoMovieEngineVector3.dot(offB, n)),
     ),
   );
-  const turnB: IAutoMovieQuaternion = HumanGrasp.hand(body, B, {
+  const turnB: IAutoMovieQuaternion = humanGraspHand(body, B, {
     point: at(0),
     approach,
     axis: inward,
@@ -212,7 +212,7 @@ export function operateLongInsert(
         s.kind === "slideA"
           ? Math.abs(s.to.uA - s.from.uA)
           : Math.abs(s.to.uB - s.from.uB);
-      return motionHumanTiming.aimed(travel, props.width);
+      return humanTimingAimed(travel, props.width);
     },
   );
   const held: IAutoMovieResolvedBone = bones.get(`${A}Hand`)!;
@@ -223,15 +223,15 @@ export function operateLongInsert(
       HumanHand.offset(body, A, "grip").point,
     ),
   );
-  const reaching: number = motionHumanTiming.aimed(
+  const reaching: number = humanTimingAimed(
     AutoMovieEngineVector3.distance(entrySocket, presentation.point),
     props.width,
   );
-  const clock: IAutoMovieMotionClock = motionClock.phrase({
+  const clock: IAutoMovieMotionClock = motionClockPhrase({
     prepare: (opening?.duration ?? 0) + reaching,
-    wait: motionHumanTiming.PAUSES.brief,
+    wait: HUMAN_TIMING_PAUSES.brief,
     attack: lengths.reduce((a: number, b: number): number => a + b, 0),
-    hold: motionHumanTiming.PAUSES.brief,
+    hold: HUMAN_TIMING_PAUSES.brief,
     retract: reaching,
   });
   const duration: number = clock.duration;

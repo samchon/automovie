@@ -12,6 +12,7 @@ import { motionHumanDrinkingPool } from "../../compose/internal/motionHumanDrink
 import { humanTouchDrinkDrinking } from "../../compose/internal/AutoMovieMotionHumanTouchDrink";
 import { chooseHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
 import { HUMAN_TOUCH_UPRIGHT_SPAN, HUMAN_TOUCH_UPRIGHT_STEP } from "../../compose/internal/AutoMovieMotionHumanTouchUpright";
+import type { IHumanDrinkingPool } from "../../compose/internal/IHumanDrinkingPool";
 
 /*
  * The first side whose drink is admitted.
@@ -45,7 +46,7 @@ export function handToFaceVessel(
     Math.ceil(
       180 / sides.length / HUMAN_TOUCH_UPRIGHT_STEP - 1e-9,
     );
-  const pool: motionHumanDrinkingPool.IPool =
+  const pool: IHumanDrinkingPool =
     motionHumanDrinkingPool(
       body,
       posture,

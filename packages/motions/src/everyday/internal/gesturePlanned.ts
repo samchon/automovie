@@ -21,9 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { motionHumanArmJointCarry } from "../../compose/internal/motionHumanArmJointCarry";
-import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -33,6 +31,8 @@ import { gestureHands } from "./gestureHands";
 import { gestureJoints } from "./gestureJoints";
 import { gestureStroke } from "./gestureStroke";
 import { handGoals } from "./handGoals";
+import { humanTrunkPoseBow } from "../../compose/internal/HumanTrunkPose";
+import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/motionHumanChannel";
 
 /*
  * A gesture's planned posture (`gesture.plan`): the envelope that rises in the
@@ -83,10 +83,10 @@ export function gesturePlanned(
 
   // A bow: the trunk pitched about the hips by the transport's share of its
   // depth, the hips moved back by the balance shift solved at the deepest
-  // pitch and scaled by the pitch's sine in between (`HumanTrunkPose.bow`).
+  // pitch and scaled by the pitch's sine in between (`humanTrunkPoseBow`).
   const bowing: IAutoMovieMotionHumanPrimitive | undefined =
     p.kind === "bow"
-      ? HumanTrunkPose.bow(
+      ? humanTrunkPoseBow(
           {
             body,
             standing: at0,
@@ -198,14 +198,14 @@ export function gesturePlanned(
     ...(context.carrier === undefined
       ? {}
       : {
-          enteredChannels: HumanChannels.ORDER.filter(
+          enteredChannels: HUMAN_CHANNEL_ORDER.filter(
             (channel: AutoMovieMotionHumanChannel): boolean =>
               sides.some(
                 (side: AutoMovieHumanSide): boolean =>
                   channel === `${side}Arm` || channel === `${side}Hand`,
               ),
           ),
-          channels: HumanChannels.ORDER.filter(
+          channels: HUMAN_CHANNEL_ORDER.filter(
             (c: AutoMovieMotionHumanChannel): boolean => claimed.has(c),
           ),
         }),

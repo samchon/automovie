@@ -4,12 +4,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { StaggerPendulum } from "./StaggerPendulum";
 import { staggerBounds } from "./staggerBounds";
 import { staggerCaptureDistance } from "./staggerCaptureDistance";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
 
 /*
  * The N-step capture distance of a pushed body in closed form (Koolen et al.
@@ -81,8 +81,8 @@ export function staggerCapture(
   // push does (`LATERAL.footOff` of the reaction and weight shift).
   const first: number =
     Math.min(1, staggerBounds.LATERAL.footOff) *
-      (motionHumanTiming.seconds(REACTION) +
-        motionHumanTiming.seconds(TRANSFER)) +
+      (humanTimingSeconds(REACTION) +
+        humanTimingSeconds(TRANSFER)) +
     shortest;
   const distance: (steps: number) => number = staggerCaptureDistance({
     w,

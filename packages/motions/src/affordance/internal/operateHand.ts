@@ -21,12 +21,13 @@ import type {
 
 import { prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { prepareHumanReachCheck } from "../../compose/internal/AutoMovieMotionHumanReach";
-import { motionHumanBendPreparation } from "../../compose/internal/motionHumanBendPreparation";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { operateInsert } from "./operateInsert";
 import { operateState } from "./operateState";
+import { humanBendPreparationDefaultBend } from "../../compose/internal/motionHumanBendPreparation";
+import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
+import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
 
 /*
  * Prepare an operation's original hand geometry for its actual arm targets and
@@ -200,8 +201,8 @@ export function operateHand(
         ...options,
         forward: fixed.forward,
       };
-      const wrist: ReturnType<ReturnType<typeof HumanHandTarget.prepareFrame>> =
-        HumanHandTarget.prepareFrame(
+      const wrist: ReturnType<ReturnType<typeof prepareHumanHandTargetFrame>> =
+        prepareHumanHandTargetFrame(
           context.body,
           side,
           fixed.place.normal,
@@ -232,8 +233,8 @@ export function operateHand(
       };
     }
   }
-  const hand: ReturnType<typeof HumanHandTarget.prepareMoving> =
-    HumanHandTarget.prepareMoving(context.body, side, options);
+  const hand: ReturnType<typeof prepareHumanHandMovingTarget> =
+    prepareHumanHandMovingTarget(context.body, side, options);
   // The elbow's hint solved at the stroke's knots on the entry posture, the
   // part read at its stroke time, not at every sample.
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -310,7 +311,7 @@ export namespace operateHand {
   /*
    * A stroke's default elbow hint, prepared at its knots and sampled between
    * them. Each knot runs the default elbow ranking once
-   * (`motionHumanBendPreparation.defaultBend`, the least-strain legal elbow
+   * (`humanBendPreparationDefaultBend`, the least-strain legal elbow
    * `AutoMovieMotionHumanBend.solve` sweeps for) on the entry posture, the
    * wrist and hand turn the stroke asks at that progress. Its place is kept in
    * the arm's own frame: along the line from the shoulder to the wrist, toward
@@ -382,7 +383,7 @@ export namespace operateHand {
         wrist: IAutoMovieVector3;
         rotation: IAutoMovieQuaternion;
       } = at(progress);
-      const elbow: IAutoMovieVector3 = motionHumanBendPreparation.defaultBend({
+      const elbow: IAutoMovieVector3 = humanBendPreparationDefaultBend({
         body,
         posture: entry,
         side,

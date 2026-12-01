@@ -34,14 +34,15 @@ import { humanArmReachAttitude } from "../../compose/internal/AutoMovieMotionHum
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { heldDigits } from "./heldDigits";
 import { writeAdmission } from "./writeAdmission";
 import { writeWith } from "./writeWith";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { humanHeldGrip, humanHeldHold, humanHeldPoint } from "../../compose/internal/motionHumanHeld";
+import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
 
 /*
  * Move the working point of a held tool along an authored planar stroke.
@@ -206,7 +207,7 @@ function planWrite(
       AutoMovieEngineQuaternion.inverse(held.frame.rotation),
     ),
   );
-  const tip: IAutoMovieMotionHumanHeld.IPointResult = motionHumanHeld.point(
+  const tip: IAutoMovieMotionHumanHeld.IPointResult = humanHeldPoint(
     held,
     p.tip,
   );
@@ -227,10 +228,10 @@ function planWrite(
   );
   const tempo: number = context.tempo ?? 1;
   const writing: number = p.duration * tempo;
-  const clock: IAutoMovieMotionClock = motionClock.phrase({
+  const clock: IAutoMovieMotionClock = motionClockPhrase({
     prepare:
       tempo *
-      motionHumanTiming.transport(
+      humanTimingTransport(
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(first.point, entered),
         ),
@@ -238,7 +239,7 @@ function planWrite(
     attack: writing,
     retract:
       tempo *
-      motionHumanTiming.transport(
+      humanTimingTransport(
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(last.point, entered),
         ),
@@ -362,7 +363,7 @@ function planWrite(
 
   // The arm trajectory takes over the existing grasp without writing new
   // finger angles or ending the hold when the stroke returns.
-  const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(context, held);
+  const kept: IAutoMovieMotionPropHold = humanHeldHold(context, held);
   const toolDrives: IAutoMovieMotionPropDrive[] = writeWith.drives(
     context,
     p.tool,
@@ -404,7 +405,7 @@ function planWrite(
     ...plan,
     contacts: [
       ...plan.contacts,
-      motionHumanHeld.grip(held),
+      humanHeldGrip(held),
       ...(steadied === undefined ? [] : [steadied.contact]),
     ],
     holds: [

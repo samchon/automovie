@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionManner } from "../../compose/internal/motionManner";
 import { ToolCycleData } from "../../compose/tool/ToolCycleData";
 import type { HumanToolWork } from "./HumanToolWork";
+import { motionClockSequence } from "../../compose/internal/motionClock";
+import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*
  * A tool use's clock: the reach, the cycles and the return, timed by the
@@ -37,7 +37,7 @@ export function useToolClock(
       { name: `contact${k}`, seconds: period / 2 },
     );
   phases.push({ name: "recover", seconds: travel });
-  return motionManner.time(motionClock.sequence(phases), modifiers, {
+  return motionMannerTime(motionClockSequence(phases), modifiers, {
     holds: [],
   });
 }

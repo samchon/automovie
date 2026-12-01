@@ -19,7 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { HumanFreedomChoice } from "../../posture/internal/HumanFreedomChoice";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -29,6 +28,7 @@ import { HumanGraspDemand } from "./HumanGraspDemand";
 import { HumanGraspUsePreparation } from "./HumanGraspUsePreparation";
 import { HumanGraspWorn } from "./HumanGraspWorn";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { humanHeldGrasped } from "../../compose/internal/motionHumanHeld";
 
 /*
  * A grasp chosen for what the tool is taken up for, and not only for the reach:
@@ -249,7 +249,7 @@ export namespace HumanGraspUse {
       props.use.line === "along"
         ? undefined
         : StrikingHeld.read(
-            motionHumanHeld.grasped(
+            humanHeldGrasped(
               context.body,
               props.side,
               props.prop,

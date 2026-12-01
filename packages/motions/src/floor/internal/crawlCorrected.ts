@@ -7,7 +7,7 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
-import { HumanBalance } from "../../everyday/internal/HumanBalance";
+import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HumanBalance";
 import type { prepareBearingTrunkBalance } from "../../everyday/internal/prepareBearingTrunkBalance";
 
 /*
@@ -39,7 +39,7 @@ export function crawlCorrected(
         seconds: number,
       ): IAutoMovieMotionHumanPosture => adjust(posture, seconds),
       {
-        root: HumanBalance.TOLERANCE,
+        root: HUMAN_BALANCE_TOLERANCE,
         angle: AutoMovieEngineRomTolerance,
         step: HUMAN_ARM_TRAJECTORY_STEP,
       },

@@ -38,12 +38,11 @@ import { humanArmMoveMove } from "../../compose/internal/AutoMovieMotionHumanArm
 import { humanArmTargetOrigin, prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { prepareHumanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { HumanPalmOnSphere } from "../../compose/internal/HumanPalmOnSphere";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkRegion } from "../../compose/internal/HumanTrunk";
+import type { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentPose } from "../../perform/internal/HumanSegmentPose";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -56,6 +55,14 @@ import { catchObjectApproach } from "./catchObjectApproach";
 import { catchObjectFingers } from "./catchObjectFingers";
 import { catchObjectSphereHands } from "./catchObjectSphereHands";
 import { planStand } from "../../compose/locomotion/stand";
+import type { IHumanPalmOnSpherePlace } from "../../compose/internal/IHumanPalmOnSpherePlace";
+import type { IHumanPalmOnSphereAxes } from "../../compose/internal/IHumanPalmOnSphereAxes";
+import {
+  humanPalmOnSphereAxes,
+  humanPalmOnSpherePlace,
+  humanPalmOnSphereResolutionOf,
+} from "../../compose/internal/HumanPalmOnSphere";
+import { humanTimingAimed } from "../../compose/internal/motionHumanTiming";
 
 /*
  * Catching an object thrown by another action: the hands meet it where its path
@@ -86,7 +93,7 @@ import { planStand } from "../../compose/locomotion/stand";
  * ball's size is the ball's own (`ball`, `HumanBall`).
  * The hands travel there on minimum-jerk progress over the aimed movement time
  * to an object of its size (McIntosh et al. 2018,
- * `motionHumanTiming.aimed`), arriving at contact; the anticipatory
+ * `humanTimingAimed`), arriving at contact; the anticipatory
  * `prepare` instant is 100 ms before impact (Lacquaniti and Maioli 1989, J
  * Neurosci 9:134). The hands move with the object before it arrives (velocity
  * matching): the place they meet it slides along its path at the give's
@@ -347,7 +354,7 @@ export namespace catchObject {
         fix: "stand on the throw's path, or aim the throw at the catcher",
       });
 
-    const travel: number = motionHumanTiming.aimed(
+    const travel: number = humanTimingAimed(
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(meet, shoulders),
       ),
@@ -456,8 +463,8 @@ export namespace catchObject {
         seconds,
       );
     }
-    const sternumAt: ReturnType<typeof HumanTrunk.prepareRegion> =
-      HumanTrunk.prepareRegion(body, "sternum");
+    const sternumAt: ReturnType<typeof prepareHumanTrunkRegion> =
+      prepareHumanTrunkRegion(body, "sternum");
     function object(
       seconds: number,
       posture: IAutoMovieMotionHumanPosture,
@@ -481,7 +488,7 @@ export namespace catchObject {
       posture: IAutoMovieMotionHumanPosture,
       resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     ): IAutoMovieVector3 {
-      const sternum: ReturnType<typeof HumanTrunk.region> = sternumAt(
+      const sternum: ReturnType<typeof humanTrunkRegion> = sternumAt(
         posture,
         resolution,
       );
@@ -674,7 +681,7 @@ export namespace catchObject {
     // At the first position there is room only toward the side. Centering the
     // band there spends part of it on the other palm and can exclude a wrist
     // attitude that keeps both hands in contact as they give with the ball.
-    function preferred(side: AutoMovieHumanSide): HumanPalmOnSphere.IPlace {
+    function preferred(side: AutoMovieHumanSide): IHumanPalmOnSpherePlace {
       const first: number = spread(side);
       const outward: IAutoMovieVector3 =
         sides.length === 2
@@ -692,7 +699,7 @@ export namespace catchObject {
     // The turns of two palms' contact: first toward the side-on limit, across
     // the ball's path to the catcher's side, then about the ball's path, each
     // square to the preferred contact's direction.
-    function turning(side: AutoMovieHumanSide): HumanPalmOnSphere.IAxes {
+    function turning(side: AutoMovieHumanSide): IHumanPalmOnSphereAxes {
       const outward: IAutoMovieVector3 = beside(side, spread(side));
       const first: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.cross(
@@ -708,7 +715,7 @@ export namespace catchObject {
       };
     }
     // A hand's grip on the ball at the family's values (`hand`): the contact
-    // moved round the ball (`HumanPalmOnSphere.place`) and the fingers turned
+    // moved round the ball (`humanPalmOnSpherePlace`) and the fingers turned
     // about the palm's normal, its outward direction, the target it is placed
     // by, a pocketed catch's correction, and the attitude it meets the ball
     // in, read once for each choice of values.
@@ -717,11 +724,11 @@ export namespace catchObject {
       const key: string = `${side}:${values.join(",")}`;
       const known: IGrip | undefined = grips.get(key);
       if (known !== undefined) return known;
-      const at: HumanPalmOnSphere.IPlace = preferred(side);
-      const moved: HumanPalmOnSphere.IPlace =
+      const at: IHumanPalmOnSpherePlace = preferred(side);
+      const moved: IHumanPalmOnSpherePlace =
         values.length === 0
           ? at
-          : HumanPalmOnSphere.place(
+          : humanPalmOnSpherePlace(
               at,
               radius + supports.get(side)!,
               values[0]!,
@@ -917,13 +924,13 @@ export namespace catchObject {
               {
                 from: 0,
                 to: 90 - (spread(side) * 180) / Math.PI,
-                resolution: HumanPalmOnSphere.resolutionOf(radius),
+                resolution: humanPalmOnSphereResolutionOf(radius),
                 unit: "deg",
               },
-              HumanPalmOnSphere.axes(body, side, radius)[1] ?? {
+              humanPalmOnSphereAxes(body, side, radius)[1] ?? {
                 from: 0,
                 to: 0,
-                resolution: HumanPalmOnSphere.resolutionOf(radius),
+                resolution: humanPalmOnSphereResolutionOf(radius),
                 unit: "deg",
               },
             ];
@@ -934,7 +941,7 @@ export namespace catchObject {
       // hand or two.
       // Fitted palms may also move round the ball, from the centre to the
       // palm's surface, within the arc the palm's half breadth spans there
-      // (`HumanPalmOnSphere.axes`'s band).
+      // (`humanPalmOnSphereAxes`'s band).
       const reach: number = radius + supports.get(side)!;
       const half: number | undefined = spherical
         ? HumanHand.halfBreadth(body, side)

@@ -9,13 +9,15 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
 
 /*
  * Orient a held racket at the strike and recover the actual entry wrist,
@@ -35,7 +37,7 @@ export function courtRacketWrist(
   bend: IAutoMovieVector3,
 ): IRacketWrist {
   const hand: CourtRacketWristHand = `${tool.side}Hand`;
-  const bones: ReturnType<typeof poseBones> = poseBones(
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     context.body,
     context.entry.pose,
     undefined,
@@ -75,7 +77,7 @@ export function courtRacketWrist(
       let from: IAutoMovieQuaternion = entryHand.worldRotation;
       let point: IAutoMovieVector3 = wrist;
       if (recovery > 0) {
-        const current: IAutoMovieResolvedBone = HumanTrunk.resolve(
+        const current: IAutoMovieResolvedBone = resolveHumanTrunk(
           context.body,
           posture,
           undefined,
@@ -142,8 +144,8 @@ export namespace courtRacketWrist {
     );
     return {
       ...tool,
-      axis: motionHumanHeld.point(held, "sweetSpot").direction,
-      edge: motionHumanHeld.point(held, "face").direction,
+      axis: humanHeldPoint(held, "sweetSpot").direction,
+      edge: humanHeldPoint(held, "face").direction,
     };
   }
 }

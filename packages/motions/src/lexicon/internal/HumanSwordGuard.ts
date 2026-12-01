@@ -9,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
@@ -18,6 +17,8 @@ import { StrikingSkill } from "../../striking/internal/StrikingSkill";
 import { HumanSword } from "./HumanSword";
 import { HumanSwordTiming } from "./HumanSwordTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*
  * The guards of blade work: the blade taken from where the hand holds it to a
@@ -152,8 +153,8 @@ export namespace HumanSwordGuard {
           context,
           {
             tool: s.tool,
-            clock: motionManner.time(
-              motionClock.phrase({
+            clock: motionMannerTime(
+              motionClockPhrase({
                 prepare: set,
                 attack: 0,
                 hold: seconds - set,

@@ -40,9 +40,6 @@ import type {
 
 import { humanHeadShare } from "../compose/internal/AutoMovieMotionHumanHead";
 import { placeHumanRoot } from "../compose/internal/AutoMovieMotionHumanRoot";
-import { HumanTrunkPose } from "../compose/internal/HumanTrunkPose";
-import { motionHumanChain } from "../compose/internal/motionHumanChain";
-import { motionHumanReachTrajectory } from "../compose/internal/motionHumanReachTrajectory";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../posture/internal/HumanFrame";
 import { authoredHumanTrunkPose } from "../posture/internal/authoredHumanTrunkPose";
@@ -54,6 +51,43 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import type { IHumanTrunkPoseSpinal } from "../compose/internal/IHumanTrunkPoseSpinal";
+import type { IHumanTrunkPoseKneeAngles } from "../compose/internal/IHumanTrunkPoseKneeAngles";
+import type { HumanTrunkPoseKneeAtShare } from "../compose/internal/HumanTrunkPoseKneeAtShare";
+import type { IHumanTrunkPoseWrist } from "../compose/internal/IHumanTrunkPoseWrist";
+import {
+  HUMAN_TRUNK_POSE_RHYTHM,
+  humanTrunkPoseAbout,
+  humanTrunkPoseBalanced,
+  humanTrunkPoseBend,
+  humanTrunkPoseBendRoom,
+  humanTrunkPoseHingeNearest,
+  humanTrunkPoseHingeNeeded,
+  humanTrunkPoseHingeRoom,
+  humanTrunkPoseHingeWithin,
+  humanTrunkPoseKneeAngles,
+  humanTrunkPoseKneeInclineReach,
+  humanTrunkPoseKneeLegs,
+  humanTrunkPoseLean,
+  humanTrunkPosePelvisPitch,
+  humanTrunkPosePelvisRoom,
+  humanTrunkPosePivot,
+  humanTrunkPoseSettle,
+  humanTrunkPoseTip,
+  humanTrunkPoseTwist,
+  humanTrunkPoseTwistRoom,
+  prepareHumanTrunkPoseCrouch,
+} from "../compose/internal/HumanTrunkPose";
+import type { IHumanChainPrepared } from "../compose/internal/IHumanChainPrepared";
+import type { IHumanChainPlaced } from "../compose/internal/IHumanChainPlaced";
+import {
+  humanChainBetween,
+  humanChainPlace,
+  humanChainWrite,
+  prepareHumanChain,
+} from "../compose/internal/motionHumanChain";
+import type { HumanReachTrajectoryRead } from "../compose/internal/HumanReachTrajectoryRead";
+import { humanReachTrajectoryArm } from "../compose/internal/motionHumanReachTrajectory";
 
 /**
  * Moves the body above the legs: a lean, a turn about the vertical, a crouch
@@ -228,7 +262,7 @@ export namespace AutoMovieMotionHumanTrunk {
     const share: IAutoMovieMotionHumanTrunk.Share = props.share ?? "rhythm";
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     // The spine's shares are read only when the spine takes part of the lean.
-    const weights: HumanTrunkPose.ISpinal =
+    const weights: IHumanTrunkPoseSpinal =
       props.toward === undefined ||
       angle === undefined ||
       share === "hips" ||
@@ -409,7 +443,7 @@ export namespace AutoMovieMotionHumanTrunk {
           (context.entry.holds.left === effector.prop ? "left" : "right");
         return {
           side,
-          read: motionHumanReachTrajectory.arm(context, {
+          read: humanReachTrajectoryArm(context, {
             side,
             goal: { ...lean.goal, delay: 0 },
             shape: "relaxed",
@@ -504,7 +538,7 @@ export namespace AutoMovieMotionHumanTrunk {
         );
         return hinge === 0
           ? write.posture
-          : HumanTrunkPose.lean(context.body, write.posture, hinge);
+          : humanTrunkPoseLean(context.body, write.posture, hinge);
       },
     };
     return part({ modifiers: [modifier], defaults: uses });
@@ -554,7 +588,7 @@ export namespace AutoMovieMotionHumanTrunk {
     );
     // The turn's split between the lumbar and the thoracic spine.
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-    const weights: HumanTrunkPose.ISpinal = {
+    const weights: IHumanTrunkPoseSpinal = {
       lumbar: defaulted(context, "trunk.twist.lumbar", uses),
       thoracic: defaulted(context, "trunk.twist.thoracic", uses),
       cervical: 0,
@@ -581,7 +615,7 @@ export namespace AutoMovieMotionHumanTrunk {
             direction.prepare(opening, before);
             const asked: number =
               yaw(opening, influence.from, before) * influence.peak;
-            const room: number = HumanTrunkPose.twistRoom(
+            const room: number = humanTrunkPoseTwistRoom(
               body,
               opening,
               Math.sign(asked),
@@ -613,7 +647,7 @@ export namespace AutoMovieMotionHumanTrunk {
             );
             return weight === 0
               ? posture
-              : HumanTrunkPose.twist(
+              : humanTrunkPoseTwist(
                   body,
                   posture,
                   yaw(posture, seconds, before) * weight,
@@ -717,10 +751,10 @@ export namespace AutoMovieMotionHumanTrunk {
       knee?.heels === "up" ? defaulted(context, "crouch.heel", uses) : 0;
     // The heel lift and the leg's angles of a knee depth, refused now: they
     // read the range table alone.
-    const angles: HumanTrunkPose.IKneeAngles | undefined =
+    const angles: IHumanTrunkPoseKneeAngles | undefined =
       knee === undefined
         ? undefined
-        : HumanTrunkPose.kneeAngles(
+        : humanTrunkPoseKneeAngles(
             knee.degrees,
             heel,
             defaulted(context, "crouch.ankle", uses),
@@ -736,13 +770,13 @@ export namespace AutoMovieMotionHumanTrunk {
     const pitch: number =
       knee === undefined
         ? props.pitch
-        : Math.min(props.pitch, HumanTrunkPose.kneeInclineReach());
+        : Math.min(props.pitch, humanTrunkPoseKneeInclineReach());
     function prepared(standing: IAutoMovieMotionHumanPosture): Lower {
       if (angles === undefined) {
         // No balance shift is added: a law asks
         // `AutoMovieMotionHumanBalance.keep` for one.
-        const lower: ReturnType<typeof HumanTrunkPose.prepareCrouch> =
-          HumanTrunkPose.prepareCrouch(
+        const lower: ReturnType<typeof prepareHumanTrunkPoseCrouch> =
+          prepareHumanTrunkPoseCrouch(
             {
               body: context.body,
               standing,
@@ -759,7 +793,7 @@ export namespace AutoMovieMotionHumanTrunk {
         ): IAutoMovieMotionHumanPosture =>
           lower(posture, AutoMovieEngineMotionStack.weight(influence, seconds));
       }
-      const atShare: HumanTrunkPose.KneeAtShare = HumanTrunkPose.kneeLegs({
+      const atShare: HumanTrunkPoseKneeAtShare = humanTrunkPoseKneeLegs({
         body: context.body,
         yaw: standing.yaw,
         heel,
@@ -926,9 +960,9 @@ export namespace AutoMovieMotionHumanTrunk {
       effector.point ?? "forehead";
     const region: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.regions[HEAD_REGIONS[headContact]];
-    const chain: motionHumanChain.IPrepared = motionHumanChain.prepare(
+    const chain: IHumanChainPrepared = prepareHumanChain(
       body,
-      motionHumanChain.between(body, "spine", region.bone) ?? [region.bone],
+      humanChainBetween(body, "spine", region.bone) ?? [region.bone],
     );
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     const tolerance: IAutoMovieMotionHumanDefault.INumbered =
@@ -1000,13 +1034,13 @@ export namespace AutoMovieMotionHumanTrunk {
         out = { ...out, joints };
       }
       if (props.lean !== true) return out;
-      const hinge: number = HumanTrunkPose.hingeNearest(
+      const hinge: number = humanTrunkPoseHingeNearest(
         body,
         out,
         headPoint(context, out, headContact),
         goalPoint,
       );
-      return hinge === 0 ? out : HumanTrunkPose.lean(body, out, hinge * weight);
+      return hinge === 0 ? out : humanTrunkPoseLean(body, out, hinge * weight);
     }
     function solve(
       posture: IAutoMovieMotionHumanPosture,
@@ -1021,7 +1055,7 @@ export namespace AutoMovieMotionHumanTrunk {
         goalPoint,
         weight,
       );
-      const placed: motionHumanChain.IPlaced = motionHumanChain.place(
+      const placed: IHumanChainPlaced = humanChainPlace(
         body,
         chain,
         start,
@@ -1087,7 +1121,7 @@ export namespace AutoMovieMotionHumanTrunk {
               weight,
               arrived,
             );
-            return motionHumanChain.write(
+            return humanChainWrite(
               body,
               chain,
               solved.start,
@@ -1176,7 +1210,7 @@ export namespace AutoMovieMotionHumanTrunk {
           from: influence.from,
           to: influence.to,
           prepare: (before: IAutoMovieMotionHumanPrimitive.Reader): void => {
-            const room: number = HumanTrunkPose.pelvisRoom(
+            const room: number = humanTrunkPosePelvisRoom(
               body,
               before(influence.from),
             );
@@ -1206,7 +1240,7 @@ export namespace AutoMovieMotionHumanTrunk {
             );
             return weight === 0
               ? posture
-              : HumanTrunkPose.tip(
+              : humanTrunkPoseTip(
                   body,
                   posture,
                   props.angle * weight,
@@ -1265,7 +1299,7 @@ export namespace AutoMovieMotionHumanTrunk {
           channels: ["root"],
           influence,
           prepare: (prepare: IAutoMovieMotionHumanModifier.IPrepare): void => {
-            back = HumanTrunkPose.balanced(context.body, prepare.before(at));
+            back = humanTrunkPoseBalanced(context.body, prepare.before(at));
           },
           write: (
             write: IAutoMovieMotionHumanModifier.IWrite,
@@ -1331,7 +1365,7 @@ const HEAD_READ: IAutoMovieMotionChainFabrik = {
  */
 interface ISolvedHead {
   start: IAutoMovieMotionHumanPosture;
-  placed: motionHumanChain.IPlaced;
+  placed: IHumanChainPlaced;
   result: IAutoMovieMotionChain.IReachResult;
 }
 
@@ -1367,7 +1401,7 @@ interface IStated {
   angle: number;
   share: IAutoMovieMotionHumanTrunk.Share;
   shift: number;
-  weights: HumanTrunkPose.ISpinal;
+  weights: IHumanTrunkPoseSpinal;
   influence: IAutoMovieMotionInfluence;
 
   /* Each ankle's flexion range, which bounds a tip about the ankles. */
@@ -1579,12 +1613,12 @@ function stated(
       const side: number = angle * Math.sin(azimuth);
       const travel: number = props.shift * weight;
       if (props.share === "ankles")
-        return HumanTrunkPose.about(
+        return humanTrunkPoseAbout(
           posture,
           (pivot ??= ankles(context, before?.(influence.from) ?? posture)),
           { pitch: forward, roll: -side },
         );
-      return HumanTrunkPose.settle(
+      return humanTrunkPoseSettle(
         body,
         shared(body, posture, props, forward, side),
         {
@@ -1633,16 +1667,16 @@ function shared(
   side: number,
 ): IAutoMovieMotionHumanPosture {
   if (props.share === "hips")
-    return HumanTrunkPose.pivot(body, posture, { pitch: forward, roll: -side });
+    return humanTrunkPosePivot(body, posture, { pitch: forward, roll: -side });
   if (props.share === "spine")
-    return HumanTrunkPose.bend(body, posture, forward, side, props.weights);
-  const pelvis: number = HumanTrunkPose.pelvisPitch(
+    return humanTrunkPoseBend(body, posture, forward, side, props.weights);
+  const pelvis: number = humanTrunkPosePelvisPitch(
     forward,
-    HumanTrunkPose.pelvisRoom(body, posture),
+    humanTrunkPosePelvisRoom(body, posture),
   );
-  return HumanTrunkPose.pivot(
+  return humanTrunkPosePivot(
     body,
-    HumanTrunkPose.bend(body, posture, forward - pelvis, 0, props.weights),
+    humanTrunkPoseBend(body, posture, forward - pelvis, 0, props.weights),
     { pitch: pelvis, roll: -side },
   );
 }
@@ -1682,7 +1716,7 @@ function admit(
     if (Math.abs(cosine) > 0)
       largest = Math.min(
         largest,
-        HumanTrunkPose.bendRoom(
+        humanTrunkPoseBendRoom(
           body,
           opening,
           0,
@@ -1693,7 +1727,7 @@ function admit(
     if (Math.abs(sine) > 0)
       largest = Math.min(
         largest,
-        HumanTrunkPose.bendRoom(
+        humanTrunkPoseBendRoom(
           body,
           opening,
           1,
@@ -1702,20 +1736,20 @@ function admit(
         ) / Math.abs(sine),
       );
   } else if (cosine > 0) {
-    const pelvis: number = HumanTrunkPose.pelvisRoom(body, opening);
+    const pelvis: number = humanTrunkPosePelvisRoom(body, opening);
     if (props.share === "hips") largest = pelvis / cosine;
     else {
       // The rhythm gives the pelvis 0.64 of a forward lean up to its room
       // and the spine the rest: the spine fills first while the pelvis's
       // share fits its room, and takes everything beyond the room after.
-      const spine: number = HumanTrunkPose.bendRoom(
+      const spine: number = humanTrunkPoseBendRoom(
         body,
         opening,
         0,
         1,
         props.weights,
       );
-      const rhythm: number = HumanTrunkPose.RHYTHM.pelvis;
+      const rhythm: number = HUMAN_TRUNK_POSE_RHYTHM.pelvis;
       largest =
         (spine / (1 - rhythm) <= pelvis / rhythm
           ? spine / (1 - rhythm)
@@ -1852,7 +1886,7 @@ function held(
 
 interface IWithinHeld {
   side: AutoMovieHumanSide;
-  read: motionHumanReachTrajectory.Read;
+  read: HumanReachTrajectoryRead;
 }
 
 /*
@@ -1871,7 +1905,7 @@ function wrist(
   before: IAutoMovieMotionHumanPrimitive.Reader,
   seconds: number,
   held?: IWithinHeld,
-): HumanTrunkPose.IWrist {
+): IHumanTrunkPoseWrist {
   const effector: IAutoMovieMotionHumanEffectorGoal["effector"] =
     lean.goal.effector;
   const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
@@ -1973,12 +2007,12 @@ function needed(
 ): number {
   const posture: IAutoMovieMotionHumanPosture = before(seconds);
   return Math.min(
-    HumanTrunkPose.hingeNeeded(
+    humanTrunkPoseHingeNeeded(
       context.body,
       posture,
       wrist(context, lean, reach, before, seconds, held),
     ),
-    HumanTrunkPose.hingeRoom(context.body, posture),
+    humanTrunkPoseHingeRoom(context.body, posture),
   );
 }
 
@@ -2000,14 +2034,14 @@ function admitWithin(
 ): void {
   const until: number = readOf(lean);
   function need(seconds: number): number {
-    return HumanTrunkPose.hingeNeeded(
+    return humanTrunkPoseHingeNeeded(
       context.body,
       before(seconds),
       wrist(context, lean, reach, before, seconds, held),
     );
   }
   function judge(seconds: number): void {
-    HumanTrunkPose.hingeWithin(
+    humanTrunkPoseHingeWithin(
       context.body,
       before(seconds),
       [wrist(context, lean, reach, before, seconds, held)],

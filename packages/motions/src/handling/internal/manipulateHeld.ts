@@ -36,6 +36,7 @@ import { HumanDigitFit } from "../../posture/internal/HumanDigitFit";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
 
 /*
  * Plan keyed presses by the free thumb of the hand that holds a prop.
@@ -184,7 +185,7 @@ export function manipulateHeld(
         reason: "the overlay claims only the holding thumb",
         fix: "use the thumb of the hand holding the prop",
       });
-    const site: IAutoMovieMotionHumanHeld.IPointResult = motionHumanHeld.point(
+    const site: IAutoMovieMotionHumanHeld.IPointResult = humanHeldPoint(
       held,
       contact.site,
     );

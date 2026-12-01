@@ -18,17 +18,17 @@ import type {
   IAutoMovieVector3,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { bendLower } from "../../everyday/internal/bendLower";
+import { resolveHumanTrunk } from "./HumanTrunk";
+import { bendLowerLower } from "./bendLower";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { resolveCarriedHoldGeometry } from "./resolveCarriedHoldGeometry";
 import { standPosture } from "../locomotion/stand";
+import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
 
 /*
  * The borne body of a coupled carry placed on its bearer: the carry's key
@@ -38,7 +38,7 @@ import { standPosture } from "../locomotion/stand";
  */
 
 /*
- * The bones `HumanTrunk.resolve` places from a posture's root and joints
+ * The bones `resolveHumanTrunk` places from a posture's root and joints
  * alone.
  */
 export const HUMAN_CARRIED_COUPLING_POSE_TRUNK: readonly AutoMovieHumanoidBone[] = [
@@ -68,7 +68,7 @@ export function humanCarriedCouplingPoseAnchor(
 
 /*
  * A posture's bones as far as the anchor needs them: the trunk's alone
- * (`HumanTrunk.resolve`) for a trunk anchor, the whole fitted pose for a
+ * (`resolveHumanTrunk`) for a trunk anchor, the whole fitted pose for a
  * limb's.
  * Parameter body: The body.
  * Parameter posture: The posture.
@@ -87,7 +87,7 @@ export function humanCarriedCouplingPoseBones(
   requested?: ReadonlySet<AutoMovieHumanoidBone>,
 ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
   if (HUMAN_CARRIED_COUPLING_POSE_TRUNK.includes(anchor))
-    return HumanTrunk.resolve(
+    return resolveHumanTrunk(
       body,
       posture,
       undefined,
@@ -145,7 +145,7 @@ export function prepareHumanCarriedCouplingPosePosture(
     grips.push({
       contact,
       side,
-      palm: HumanHandTarget.prepareGoal(body, side, {
+      palm: prepareHumanHandGoal(body, side, {
         shape: "flat",
         bend: row.straddles === true ? "raised" : "hang",
       }),
@@ -187,7 +187,7 @@ export function humanCarriedCouplingPoseHolds(
 /*
  * A bearer at the origin in the performer's actual standing posture
  * (`stand.posture`), lowered as a squat by the stance's depth with the trunk
- * inclined by its angle (`bendLower.lower`). The standing alignment, planted
+ * inclined by its angle (`bendLowerLower`). The standing alignment, planted
  * feet and minimum knee bend are the same at zero and at every nonzero
  * inclination or depth, so the stance has no finite jump at zero.
  * Parameter body: The bearer's body.
@@ -199,7 +199,7 @@ export function humanCarriedCouplingPoseStance(
   body: IAutoMovieMotionHumanBody,
   bent: IAutoMovieMotionHumanCarriedCouplingPose.IStanceBent,
 ): IAutoMovieMotionHumanPosture {
-  return bendLower.lower(
+  return bendLowerLower(
     body,
     standPosture(body, { x: 0, y: 0, z: 0 }, 0),
     "squat",
@@ -378,7 +378,7 @@ type Bearers = Readonly<
 interface ICling {
   contact: IAutoMovieMotionCoupling.IContact;
   side: AutoMovieHumanSide;
-  palm: ReturnType<typeof HumanHandTarget.prepareGoal>;
+  palm: ReturnType<typeof prepareHumanHandGoal>;
 }
 
 /*

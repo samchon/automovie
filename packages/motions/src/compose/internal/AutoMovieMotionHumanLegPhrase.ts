@@ -4,7 +4,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IAutoMovieMotionClock, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanLegPhrase, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive } from "@automovie/interface";
-import { AutoMovieMotionHumanLeg } from "./AutoMovieMotionHumanLeg";
+
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { motionClockThrough } from "./motionClock";
 

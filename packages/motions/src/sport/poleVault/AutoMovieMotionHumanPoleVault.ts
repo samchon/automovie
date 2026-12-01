@@ -43,6 +43,7 @@ import { walkPoleFramePlant } from "../../compose/locomotion/walkPoleFrame";
 import { walkPoleFrameNeutral } from "../../compose/locomotion/walkPoleFrame";
 import { placeWalkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
 import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrame";
+import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
 
 /*
  * A pole vault: out of a run, the hand that holds the pole plants its end on
@@ -171,7 +172,7 @@ export namespace AutoMovieMotionHumanPoleVault {
       side,
       p.pole,
     );
-    const end: IAutoMovieVector3 = motionHumanHeld.point(
+    const end: IAutoMovieVector3 = humanHeldPoint(
       held,
       p.end ?? "tip",
     ).point;

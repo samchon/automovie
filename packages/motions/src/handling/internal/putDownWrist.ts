@@ -22,7 +22,7 @@ import { humanArmReachAttitude } from "../../compose/internal/AutoMovieMotionHum
 import { putDownTarget } from "../../compose/internal/putDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
-import { HumanGraspSearch } from "./HumanGraspSearch";
+import { HumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
 import { pickUpPosture } from "./pickUpPosture";
 import { putDown } from "./putDown";
 

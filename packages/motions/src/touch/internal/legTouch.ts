@@ -25,10 +25,9 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { HUMAN_TARGET_DEFAULTS, resolveHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { prepareSupportCorrection } from "../../compose/locomotion/prepareSupportCorrection";
-import { HumanBalance } from "../../everyday/internal/HumanBalance";
+import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HumanBalance";
 import { prepareGroundedBalance } from "../../everyday/internal/prepareGroundedBalance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
@@ -39,6 +38,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { touchClock } from "./touchClock";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
 
 /*
  * A touch with the leg while standing (effectors below the hip): the toes, the
@@ -48,7 +48,7 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
  * The body first moves over its standing foot: the root is shifted level until
  * the pelvis stands over that ankle, or, with balance asked
  * (`IAutoMovieMotionHumanBalance`), until the centre of mass does
- * (`HumanBalance.prepareCentre`), the standing leg keeping its planted goal.
+ * (`prepareHumanBalanceCentreOf`), the standing leg keeping its planted goal.
  * The moving leg is then a goal of the posture resolver, as an arm is: for the
  * toes and the heel the ankle is placed so that part of the foot, read in the
  * foot's rest frame and turned as the foot stood at the entry, lies on the
@@ -309,7 +309,7 @@ export namespace legTouch {
     const clock: IAutoMovieMotionClock = touchClock.phrase(context, {
       reach:
         1.5 *
-        motionHumanTiming.transport(
+        humanTimingTransport(
           AutoMovieEngineVector3.distance(goal.point, foot.ankle),
         ),
       hold,
@@ -397,7 +397,7 @@ export namespace legTouch {
               t: number,
             ): IAutoMovieMotionHumanPosture => adjust(posture, t),
             {
-              root: HumanBalance.TOLERANCE,
+              root: HUMAN_BALANCE_TOLERANCE,
               angle: AutoMovieEngineRomTolerance,
               step: HUMAN_ARM_TRAJECTORY_STEP,
             },

@@ -21,7 +21,7 @@ import { walkFootStance } from "../../compose/locomotion/walkFootStance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { HumanTrunk } from "./HumanTrunk";
+import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import { stepOverPath } from "./stepOverPath";
 import { stepOverSwing } from "./stepOverSwing";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
@@ -231,7 +231,7 @@ export namespace stepOver {
       };
     }
 
-    const inclined: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
+    const inclined: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
       readUpright(body).joints,
       walk.LEAN,
     );

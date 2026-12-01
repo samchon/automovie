@@ -19,13 +19,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { rise } from "../../everyday/internal/rise";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { crutchSitKit } from "./crutchSitKit";
 import { crutchSitPath } from "./crutchSitPath";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
 
 /*
  * Rise from a chair with two crutches held in the injured side's hand, in the
@@ -142,10 +141,10 @@ export function crutchSitUp(
     entry.limbs[`${sound}Arm`];
   const takeAt: IAutoMovieHumanLimbGoal = kit.goal(sound, hB, uprightB);
   const pushedAt: IAutoMovieHumanLimbGoal = pushed ?? takeAt;
-  const reach: number = motionHumanTiming.transport(
+  const reach: number = humanTimingTransport(
     AutoMovieEngineVector3.distance(pushedAt.point, takeAt.point),
   );
-  const carry: number = motionHumanTiming.transport(
+  const carry: number = humanTimingTransport(
     Math.max(
       AutoMovieEngineVector3.distance(
         uprightA.position,

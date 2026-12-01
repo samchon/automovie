@@ -23,11 +23,11 @@ import type {
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import type { humanTouchContactsSided } from "../../compose/internal/AutoMovieMotionHumanTouchContacts";
 import { humanTouchLaidBend, humanTouchLaidLaid, humanTouchLaidSettled } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
-import { HumanTouchArmReference } from "../../compose/internal/HumanTouchArmReference";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import type { touchCrossedSupport } from "./touchCrossedSupport";
 import { touchHold } from "./touchHold";
 import { touchRegion } from "./touchRegion";
+import { humanTouchArmReference } from "../../compose/internal/HumanTouchArmReference";
 
 /*
  * One touching hand's primitives (`touch`): the hand laid on its region the way
@@ -169,7 +169,7 @@ export function touchHand(
             p.elbow,
             from,
           )
-        : HumanTouchArmReference.reference(body, reached, side, {
+        : humanTouchArmReference(body, reached, side, {
             point: own.wrist.point,
             rotation: own.wrist.rotation,
             bend,

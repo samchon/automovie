@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionMeetingTiming,
 } from "@automovie/interface";
 
-import { motionMeeting } from "../../compose/internal/motionMeeting";
 import { touchClock } from "./touchClock";
+import { motionMeetingLocal } from "../../compose/internal/motionMeeting";
 
 /*
  * The fixed phrase both roles of a hand kiss share, with the same contact
@@ -15,7 +15,7 @@ export function kissClock(
   context: IAutoMovieMotionHumanActionContext,
   meeting: IAutoMovieMotionMeeting,
 ): touchClock.IContact {
-  const local: IAutoMovieMotionMeetingTiming = motionMeeting.local(
+  const local: IAutoMovieMotionMeetingTiming = motionMeetingLocal(
     meeting,
     context.start,
   );

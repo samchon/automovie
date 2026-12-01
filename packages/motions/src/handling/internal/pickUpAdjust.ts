@@ -14,13 +14,13 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { pickUpAdjustShoulder } from "./pickUpAdjustShoulder";
 import { pickUpAdjustStepped } from "./pickUpAdjustStepped";
 import { pickUpAdjustTimed } from "./pickUpAdjustTimed";
 import type { pickUpPosture } from "./pickUpPosture";
+import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * How a standing reach adapts its body before its arm refuses a grip it still
@@ -58,7 +58,7 @@ export namespace pickUpAdjust {
   /*
    * A stance turned toward a grip its arm still misses: the trunk twists on the
    * pelvis toward the grip, the chest and the lumbar spine sharing the turn
-   * (`HumanTrunkPose.CHEST`), as far as their axial rotation allows
+   * (`HUMAN_TRUNK_POSE_CHEST`), as far as their axial rotation allows
    * (AutoMovieEngineDefaultHumanoidRom): the least turn that brings the shoulder within the
    * arm of the wrist's place on the grip, or else the turn that brings it
    * nearest. A person whose hand cannot reach a grip turns toward it first.
@@ -85,8 +85,8 @@ export namespace pickUpAdjust {
       return twist;
     }
     const share: Readonly<Record<ShareEntryItem, number>> = {
-      chest: HumanTrunkPose.CHEST,
-      spine: 1 - HumanTrunkPose.CHEST,
+      chest: HUMAN_TRUNK_POSE_CHEST,
+      spine: 1 - HUMAN_TRUNK_POSE_CHEST,
     };
     function held(bone: TurnedHeldBone): number {
       return stance.posture.joints[bone]?.[2] ?? 0;
@@ -120,8 +120,8 @@ export namespace pickUpAdjust {
         joints: { ...posture.joints, chest: add("chest"), spine: add("spine") },
       };
     }
-    const readShoulder: ReturnType<typeof HumanTrunk.prepareResolve> =
-      HumanTrunk.prepareResolve(
+    const readShoulder: ReturnType<typeof prepareHumanTrunkResolve> =
+      prepareHumanTrunkResolve(
         context.body,
         new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
       );

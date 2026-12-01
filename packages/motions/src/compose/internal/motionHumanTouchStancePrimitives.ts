@@ -1,7 +1,6 @@
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionClock,
-  IAutoMovieMotionHumanLeanInto,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanRise,
@@ -10,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import type { motionHumanTouchStanceMoves } from "./motionHumanTouchStanceMoves";
+import type { IHumanTouchStancePrimitivesScope } from "./IHumanTouchStancePrimitivesScope";
 
 /*
  * The primitives of a solved touch stance
@@ -22,7 +21,7 @@ import type { motionHumanTouchStanceMoves } from "./motionHumanTouchStanceMoves"
  * Returns: The stance's primitives on a clock.
  */
 export function motionHumanTouchStancePrimitives(
-  scope: motionHumanTouchStancePrimitives.IScope,
+  scope: IHumanTouchStancePrimitivesScope,
 ): IAutoMovieMotionHumanTouchStance.IStance["primitives"] {
   const {
     props,
@@ -37,7 +36,7 @@ export function motionHumanTouchStancePrimitives(
     moved,
     twisted,
     planted,
-  }: motionHumanTouchStancePrimitives.IScope = scope;
+  }: IHumanTouchStancePrimitivesScope = scope;
   return (
     clock: IAutoMovieMotionClock,
     correction?: IAutoMovieMotionHumanTouchStance.ICorrection,
@@ -143,69 +142,3 @@ export function motionHumanTouchStancePrimitives(
 /*
  * What the primitives of a solved touch stance read.
  */
-export namespace motionHumanTouchStancePrimitives {
-  /*
-   * What a solved touch stance writes its primitives from.
-   */
-  export interface IScope {
-    /*
-     * The stance's props.
-     */
-    props: IAutoMovieMotionHumanTouchStance.IProps;
-
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanTouchStance.IProps["body"];
-
-    /*
-     * The feet the heels rise on; none when absent.
-     */
-    feet: IAutoMovieMotionHumanRise.Stance | undefined;
-
-    /*
-     * The girdle's lift, degrees.
-     */
-    girdle: number;
-
-    /*
-     * The heels' rise, degrees.
-     */
-    raise: number;
-
-    /*
-     * The trunk's turn, degrees.
-     */
-    turn: number;
-
-    /*
-     * Whether the stance leans.
-     */
-    leaning: boolean;
-
-    /*
-     * The lean on the turned trunk.
-     */
-    lean: IAutoMovieMotionHumanLeanInto.ILean;
-
-    /*
-     * The lean's pitch at the stroke's start.
-     */
-    arrival: number;
-
-    /*
-     * The girdle and heel move (`motionHumanTouchStanceMoves`).
-     */
-    moved: motionHumanTouchStanceMoves.IMoves["moved"];
-
-    /*
-     * The trunk's turn (`motionHumanTouchStanceMoves`).
-     */
-    twisted: motionHumanTouchStanceMoves.IMoves["twisted"];
-
-    /*
-     * The raised feet's fit (`motionHumanTouchStanceMoves`).
-     */
-    planted: motionHumanTouchStanceMoves.IMoves["planted"];
-  }
-}

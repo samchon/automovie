@@ -36,8 +36,8 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanTrunkPose } from "./HumanTrunkPose";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
+import { humanTrunkPoseAbout } from "./HumanTrunkPose";
 
 /*
  * The mechanics of a force exchanged through grips, behind
@@ -622,7 +622,7 @@ function solve(
 
   // The whole body moved by an offset of its centre along a direction: the
   // part along the facing tips it about the ankles, the part across moves
-  // its root (`HumanTrunkPose.about`).
+  // its root (`humanTrunkPoseAbout`).
   function shifted(
     along: IAutoMovieVector3,
   ): (
@@ -632,7 +632,7 @@ function solve(
     const alongForward: number = AutoMovieEngineVector3.dot(along, forward);
     const alongRight: number = AutoMovieEngineVector3.dot(along, right);
     return (posture, offset) => {
-      const tip: IAutoMovieMotionHumanPosture = HumanTrunkPose.about(
+      const tip: IAutoMovieMotionHumanPosture = humanTrunkPoseAbout(
         posture,
         pivot,
         {

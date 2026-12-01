@@ -13,7 +13,7 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { placeHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
-import { HumanBalance } from "../../everyday/internal/HumanBalance";
+import { HUMAN_BALANCE_TOLERANCE, humanBalanceShift } from "../../compose/internal/HumanBalance";
 import { prepareHumanTrunkBalance } from "../../everyday/internal/prepareHumanTrunkBalance";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
@@ -24,7 +24,7 @@ import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHum
  * corrected body, and the existing hip or lumbar balance owner sees that arm's
  * geometric demand when it places the mass.
  *
- * A hip correction's shift, a search (`HumanBalance.shift`), is solved here on
+ * A hip correction's shift, a search (`humanBalanceShift`), is solved here on
  * the stance as written at knots AutoKnots places over the window (Vitenti et
  * al. 2024, arXiv:2412.13423; `prepareHumanSampledTrajectory`), each of the clock's
  * instants inside it a knot, and read between those knots from a knot trajectory
@@ -93,7 +93,7 @@ export function touchBalance(
               };
         },
         {
-          root: HumanBalance.TOLERANCE,
+          root: HUMAN_BALANCE_TOLERANCE,
           angle: AutoMovieEngineRomTolerance,
           step: HUMAN_ARM_TRAJECTORY_STEP,
         },
@@ -108,7 +108,7 @@ export function touchBalance(
   }
   // The hip shift, on the stance as written there, at knots AutoKnots
   // places over the window (Vitenti et al. 2024, arXiv:2412.13423) to the
-  // balance search's own resolution (`HumanBalance.TOLERANCE`), a knot at
+  // balance search's own resolution (`HUMAN_BALANCE_TOLERANCE`), a knot at
   // each of the clock's instants, where the touch's phase changes.
   const stance: IAutoMovieMotionHumanActionPlan = written();
   const shift: (seconds: number) => number[] = prepareHumanSampledTrajectory({
@@ -121,13 +121,13 @@ export function touchBalance(
     sample: (t: number): number[] => {
       const at: IAutoMovieMotionHumanPosture = weighed(stance.posture(t));
       return [
-        HumanBalance.shift(
+        humanBalanceShift(
           body,
           (back: number): IAutoMovieMotionHumanPosture => moved(at, back),
         ),
       ];
     },
-    tolerance: { kind: "absolute", absolute: HumanBalance.TOLERANCE },
+    tolerance: { kind: "absolute", absolute: HUMAN_BALANCE_TOLERANCE },
     step: HUMAN_ARM_TRAJECTORY_STEP,
   });
   return {

@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
+import type { IHumanArmPlannedChoice } from "./IHumanArmPlannedChoice";
 
 /*
  * The values an arms' plan reads its goals' families at
@@ -33,7 +34,7 @@ import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 export function motionHumanArmPlannedChoice(
   families: ReadonlyMap<string, IAutoMovieHumanLimbGoal.IFamily>,
   admits: (choice: ReadonlyMap<string, readonly number[]>) => boolean,
-): motionHumanArmPlannedChoice.IChoice {
+): IHumanArmPlannedChoice {
   let lays: number = 0;
   function read(choice: ReadonlyMap<string, readonly number[]>): boolean {
     ++lays;
@@ -64,54 +65,34 @@ export function motionHumanArmPlannedChoice(
 }
 
 /*
- * Companion types of `motionHumanArmPlannedChoice`.
+ * The admitted value of one axis nearest its preferred end, by the same
+ * coarse-to-fine nearest-first search the families are chosen by (`search`),
+ * for a law's own one-axis choice judged by its own admission (a stored
+ * item's depth in the hand, judged by the grip's contacts). The preferred
+ * value itself is not read: the caller reads it first.
+ * Parameter axis: The axis.
+ * Parameter admits: Whether a value is admitted.
+ * Returns: The value; none where no value is admitted.
  */
-export namespace motionHumanArmPlannedChoice {
-  /*
-   * A choice of the families' values.
-   */
-  export interface IChoice {
-    /*
-     * The values, by the families' keys.
-     */
-    values: Map<string, number[]>;
+export const humanArmPlannedChoiceAxis: typeof search = search;
 
-    /*
-     * How many traces the choice read.
-     */
-    lays: number;
-  }
-
-  /*
-   * The admitted value of one axis nearest its preferred end, by the same
-   * coarse-to-fine nearest-first search the families are chosen by (`search`),
-   * for a law's own one-axis choice judged by its own admission (a stored
-   * item's depth in the hand, judged by the grip's contacts). The preferred
-   * value itself is not read: the caller reads it first.
-   * Parameter axis: The axis.
-   * Parameter admits: Whether a value is admitted.
-   * Returns: The value; none where no value is admitted.
-   */
-  export const axis: typeof search = search;
-
-  /*
-   * Every family at its axes' preferred values: the choice the search reads
-   * first.
-   * Parameter families: The families, by key.
-   * Returns: The values, by key.
-   */
-  export function preferred(
-    families: ReadonlyMap<string, IAutoMovieHumanLimbGoal.IFamily>,
-  ): Map<string, number[]> {
-    return new Map(
-      [...families].map(
-        ([key, family]: [string, IAutoMovieHumanLimbGoal.IFamily]): [
-          string,
-          number[],
-        ] => [key, family.axes.map(preferredOf)],
-      ),
-    );
-  }
+/*
+ * Every family at its axes' preferred values: the choice the search reads
+ * first.
+ * Parameter families: The families, by key.
+ * Returns: The values, by key.
+ */
+export function humanArmPlannedChoicePreferred(
+  families: ReadonlyMap<string, IAutoMovieHumanLimbGoal.IFamily>,
+): Map<string, number[]> {
+  return new Map(
+    [...families].map(
+      ([key, family]: [string, IAutoMovieHumanLimbGoal.IFamily]): [
+        string,
+        number[],
+      ] => [key, family.axes.map(preferredOf)],
+    ),
+  );
 }
 
 /*

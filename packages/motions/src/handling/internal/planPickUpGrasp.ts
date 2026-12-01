@@ -34,8 +34,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { HumanGrasp } from "./HumanGrasp";
-import { HumanGrip } from "./HumanGrip";
+import { humanGraspAround, humanGraspAt } from "../../compose/internal/HumanGrasp";
+import { closeHumanGrip, humanGripBones, humanGripFingers } from "../../compose/internal/HumanGrip";
 import { HumanPrehension } from "./HumanPrehension";
 import { HumanPreshape } from "./HumanPreshape";
 import { pickUpAdjust } from "./pickUpAdjust";
@@ -100,7 +100,7 @@ export namespace planPickUpGrasp {
       return undefined;
     const target = pickUpAlong(
       context,
-      HumanGrasp.at(prop, params.handle, reader.frame(context.start)),
+      humanGraspAt(prop, params.handle, reader.frame(context.start)),
     );
     if (Math.abs(target.width - 2 * prop.shapes[0].radius) >= 1e-8)
       return undefined;
@@ -171,7 +171,7 @@ function plan(
     authored.colliders.length === 1 ? authored.colliders[0] : undefined;
   const first =
     interception === undefined
-      ? HumanGrip.close(
+      ? closeHumanGrip(
           body,
           side,
           authored.grip,
@@ -198,7 +198,7 @@ function plan(
       carried,
       interception?.frame,
     );
-    const held = HumanGrip.close(
+    const held = closeHumanGrip(
       body,
       side,
       authored.grip,
@@ -221,7 +221,7 @@ function plan(
   const { found, lowered, raise }: pickUpStance.IChosen = chosenStance;
   const { chosen, bend, stance }: pickUpSearch.ISearched = found;
   const held: IAutoMovieMotionHumanPosture = stance.posture;
-  const target: IAutoMovieMotionHumanGrasp.ITarget = HumanGrasp.around(
+  const target: IAutoMovieMotionHumanGrasp.ITarget = humanGraspAround(
     authored,
     chosen.turn,
   );
@@ -302,7 +302,7 @@ function plan(
 
   const closed =
     fingers ??
-    HumanGrip.close(body, side, target.grip, chosen.shown, target.colliders)
+    closeHumanGrip(body, side, target.grip, chosen.shown, target.colliders)
       .joints;
   const open: IAutoMovieMotionHumanPosture["joints"] = HumanPreshape.open(
     body,
@@ -393,7 +393,7 @@ function plan(
     );
   }
   const shapes: Parameters<typeof HumanPrehension.shape>[0] = {
-    entry: HumanGrip.fingers(context.entry.pose, side),
+    entry: humanGripFingers(context.entry.pose, side),
     open,
     closed,
   };
@@ -606,7 +606,7 @@ function plan(
   const handDemand: ReadonlySet<AutoMovieHumanoidBone> = new Set([
     handBone,
     ...(["Thumb", "Index", "Middle", "Ring", "Little"] as const).flatMap(
-      (digit) => HumanGrip.bones(side, digit),
+      (digit) => humanGripBones(side, digit),
     ),
   ]);
   const readWrist = preparePoseBones(body, wristDemand);

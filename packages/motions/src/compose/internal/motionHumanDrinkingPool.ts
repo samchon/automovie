@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanDrinkingArm,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -10,6 +9,7 @@ import { prepareHumanDrinkingArmRead } from "./AutoMovieMotionHumanDrinkingArm";
 import { humanDrinkingSwivelRanged } from "./AutoMovieMotionHumanDrinkingSwivel";
 import type { IHumanDrinkingSwivelRanged } from "./AutoMovieMotionHumanDrinkingSwivel";
 import { HUMAN_TOUCH_UPRIGHT_SPAN } from "./AutoMovieMotionHumanTouchUpright";
+import type { IHumanDrinkingPool } from "./IHumanDrinkingPool";
 
 /*
  * A pool for one search.
@@ -28,7 +28,7 @@ export function motionHumanDrinkingPool(
   side: AutoMovieHumanSide,
   sides: number = 1,
   span: number = HUMAN_TOUCH_UPRIGHT_SPAN,
-): motionHumanDrinkingPool.IPool {
+): IHumanDrinkingPool {
   const range: IHumanDrinkingSwivelRanged =
     humanDrinkingSwivelRanged(body, posture, side);
   function ranged(): IHumanDrinkingSwivelRanged {
@@ -52,49 +52,3 @@ export function motionHumanDrinkingPool(
  * several sides of a vessel's rim (`handToFaceVessel`) prepares them once and
  * its refusal reports the nearest arm of every side.
  */
-export namespace motionHumanDrinkingPool {
-  /*
-   * One search's shared preparation and its nearest arm so far.
-   */
-  export interface IPool {
-    /*
-     * The fitted-arm reader of the fixed body and hand
-     * (`prepareHumanDrinkingArmRead`); every call still fits
-     * its own goal.
-     */
-    read: ReturnType<typeof prepareHumanDrinkingArmRead>;
-
-    /*
-     * The drinking range's swivel bound on the fixed posture
-     * (`humanDrinkingSwivelBounded`), prepared at its first
-     * use.
-     */
-    bounds: () => (point: IAutoMovieVector3, hint: IAutoMovieVector3) => IAutoMovieVector3;
-
-    /*
-     * Whether a wrist's place, world metres, leaves any reaching elbow inside
-     * the drinking range on the fixed posture
-     * (`IHumanDrinkingSwivelRanged.admits`), the screen a
-     * candidate passes before its fit.
-     */
-    admits: () => IHumanDrinkingSwivelRanged["admits"];
-
-    /*
-     * The arm tried so far that lies least past the drinking range
-     * (`humanDrinkingArmNearer`); absent before the first.
-     */
-    nearest?: IAutoMovieMotionHumanDrinkingArm.INearest;
-
-    /*
-     * How many sides of the vessel's rim the search tries, 1 for a vessel whose
-     * side is fixed.
-     */
-    sides: number;
-
-    /*
-     * The turn either way of head on the facings are tried within, degrees
-     * (`humanTouchUprightFacings`).
-     */
-    span: number;
-  }
-}

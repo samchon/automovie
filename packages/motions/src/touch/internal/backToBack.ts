@@ -23,8 +23,7 @@ import type {
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkPoint, prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -34,6 +33,7 @@ import { backToBackLoad } from "./backToBackLoad";
 import { backToBackTogether } from "./backToBackTogether";
 import { kissBody } from "./kissBody";
 import { touchClock } from "./touchClock";
+import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
 
 /*
  * Lean back against a seated partner's back. Each of the two reads its own and
@@ -117,8 +117,8 @@ function planBackToBack(
   };
   const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
-  const own: ReturnType<typeof HumanTrunk.preparePoint> =
-    HumanTrunk.preparePoint(body, "upperBack");
+  const own: ReturnType<typeof prepareHumanTrunkPoint> =
+    prepareHumanTrunkPoint(body, "upperBack");
   function leaned(pitch: number): IAutoMovieMotionHumanPosture {
     return kissBody(body, entry, stance, { pitch, roll: 0, raise: 0 }, 1, true);
   }
@@ -198,7 +198,7 @@ function planBackToBack(
   }
   const pitch: number = gap(0) <= short ? 0 : hi;
 
-  const approach: number = motionHumanTiming.transport(
+  const approach: number = humanTimingTransport(
     AutoMovieEngineVector3.distance(mine, meet),
   );
   const clock: IAutoMovieMotionClock = touchClock.phrase(context, {
@@ -297,8 +297,8 @@ function planBackToBack(
   const otherBone: AutoMovieHumanoidBone =
     partner.body.surfaces.regions.upperBack.bone;
   const otherBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([otherBone]);
-  const ownBones: ReturnType<typeof HumanTrunk.prepareResolve> =
-    HumanTrunk.prepareResolve(body, new Set([ownBone]));
+  const ownBones: ReturnType<typeof prepareHumanTrunkResolve> =
+    prepareHumanTrunkResolve(body, new Set([ownBone]));
   const paired: ReturnType<typeof HumanMaterialContact.preparePair> =
     HumanMaterialContact.preparePair(body, ownBone, partner.body, otherBone);
   const result: IAutoMovieMotionHumanActionPlan = {

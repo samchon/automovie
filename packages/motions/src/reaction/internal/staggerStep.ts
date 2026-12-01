@@ -5,12 +5,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { StaggerPendulum } from "./StaggerPendulum";
 import { staggerBounds } from "./staggerBounds";
 import type { staggerRecover } from "./staggerRecover";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
 
 /*
  * One recovery step of a stagger (`staggerRecover`): the weight shifts onto the
@@ -92,12 +92,12 @@ export namespace staggerStep {
     // The leg a sideways push unloads leaves the floor sooner and swings
     // longer than a forward or backward step's (`LATERAL`).
     const forth: number =
-      motionHumanTiming.seconds(REACTION) + motionHumanTiming.seconds(TRANSFER);
+      humanTimingSeconds(REACTION) + humanTimingSeconds(TRANSFER);
     pendulum.transfer(
       stance,
       unloaded
-        ? LATERAL.footOff * forth - motionHumanTiming.seconds(REACTION)
-        : motionHumanTiming.seconds(TRANSFER),
+        ? LATERAL.footOff * forth - humanTimingSeconds(REACTION)
+        : humanTimingSeconds(TRANSFER),
     );
     const from: IAutoMovieMotionHumanFoot.IPlacement = pendulum.feet[side];
     const swing: number = unloaded
@@ -123,7 +123,7 @@ export namespace staggerStep {
     // shift (`StaggerPendulum.loaded`).
     const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       centre,
-      pendulum.loaded(motionHumanTiming.seconds(TRANSFER)),
+      pendulum.loaded(humanTimingSeconds(TRANSFER)),
     );
     const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "ball")(from);
     const heel: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "heel")(from);

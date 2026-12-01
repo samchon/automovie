@@ -28,7 +28,7 @@ import type {
 import { HumanSupportCarry } from "../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
 import { motionHumanShuffle } from "../compose/internal/motionHumanShuffle";
-import { motionHumanStepping } from "../compose/internal/motionHumanStepping";
+import { humanSteppingCapture, humanSteppingToward } from "../compose/internal/motionHumanStepping";
 import { walk } from "../compose/locomotion/walk";
 import { walkLevelSupport } from "../compose/locomotion/walkLevelSupport";
 import { walkLocomote } from "../compose/locomotion/walkLocomote";
@@ -420,7 +420,7 @@ export namespace AutoMovieMotionHumanStep {
     props: IAutoMovieMotionHumanStep.IToward<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return AutoMovieMotionHumanAuthoring.part(
-      motionHumanStepping.toward(context, props),
+      humanSteppingToward(context, props),
     );
   }
 
@@ -474,7 +474,7 @@ export namespace AutoMovieMotionHumanStep {
     const margin: IAutoMovieMotionHumanDefault.INumbered =
       read("balance.margin");
     return AutoMovieMotionHumanAuthoring.part({
-      ...motionHumanStepping.capture(context, props, {
+      ...humanSteppingCapture(context, props, {
         step: step.value,
         clearance: clearance.value,
         period: period.value,

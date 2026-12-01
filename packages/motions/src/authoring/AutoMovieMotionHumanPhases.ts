@@ -20,11 +20,17 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { motionClock } from "../compose/internal/motionClock";
-import { motionHumanTiming } from "../compose/internal/motionHumanTiming";
 import { motionManner } from "../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import {
+  MOTION_CLOCK_END,
+  MOTION_CLOCK_START,
+  motionClockPhrase,
+  motionClockSequence,
+} from "../compose/internal/motionClock";
+import { HUMAN_TIMING_PAUSES } from "../compose/internal/motionHumanTiming";
+import { motionMannerTime } from "../compose/internal/motionManner";
 
 /**
  * Times a person's action: lays out its phases on one clock, so every part of
@@ -140,8 +146,8 @@ export namespace AutoMovieMotionHumanPhases {
             reason: "the phases have no length at all",
             fix: "give the approach a positive length in seconds or as a timed movement",
           });
-        return motionManner.time(
-          motionClock.phrase({
+        return motionMannerTime(
+          motionClockPhrase({
             prepare: wait,
             attack: approach,
             follow: hold,
@@ -257,7 +263,7 @@ export namespace AutoMovieMotionHumanPhases {
             reason: "the phases have no length at all",
             fix: "give at least one phase a positive length in seconds or as a timed movement",
           });
-        return motionManner.time(motionClock.sequence(phases), modifiers, {
+        return motionMannerTime(motionClockSequence(phases), modifiers, {
           holds,
           fixed: [...fixed, ...anchored(lengths)],
         });
@@ -282,7 +288,7 @@ export namespace AutoMovieMotionHumanPhases {
    * @returns Its seconds.
    */
   export function pause(name: AutoMovieMotionHumanTimingPause): number {
-    return motionHumanTiming.PAUSES[name];
+    return HUMAN_TIMING_PAUSES[name];
   }
 
   /**
@@ -698,8 +704,8 @@ function named(
   instants: Readonly<Record<string, string>>,
 ): [string, string][] {
   const taken: Set<string> = new Set<string>([
-    motionClock.START,
-    motionClock.END,
+    MOTION_CLOCK_START,
+    MOTION_CLOCK_END,
     ...clock.instants.map((i: IAutoMovieMotionClockInstant): string => i.name),
     ...Object.keys(instants),
   ]);
@@ -1031,11 +1037,11 @@ function given(axis: string, length: number): number {
  */
 const INSTANTS: Readonly<Record<IAutoMovieMotionHumanPhases.Instant, string>> =
   {
-    start: motionClock.START,
+    start: MOTION_CLOCK_START,
     approach: "strokeStart",
     contact: "stroke",
     release: "strokeEnd",
-    end: motionClock.END,
+    end: MOTION_CLOCK_END,
   };
 
 /*
@@ -1050,7 +1056,7 @@ const ALIASES: readonly IAutoMovieMotionHumanPhases.Instant[] = [
 /*
  * The instants every clock has, which no phase or name may take.
  */
-const RESERVED: readonly string[] = [motionClock.START, motionClock.END];
+const RESERVED: readonly string[] = [MOTION_CLOCK_START, MOTION_CLOCK_END];
 
 /*
  * An influence ramp's default share of its window.

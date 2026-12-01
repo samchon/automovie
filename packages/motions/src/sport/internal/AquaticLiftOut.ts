@@ -19,7 +19,7 @@ import type {
 
 import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -155,7 +155,7 @@ export namespace AquaticLiftOut {
       AquaticEdge.admit(
         edge,
         deck.at(context.start + DURATION),
-        [HumanTrunk.region(body, plan.posture(DURATION), "sternum").point],
+        [humanTrunkRegion(body, plan.posture(DURATION), "sternum").point],
         "victim's chest",
       );
     return plan;

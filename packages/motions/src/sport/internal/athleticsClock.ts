@@ -4,7 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { motionClock } from "../../compose/internal/motionClock";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*
  * The sprint start's timetable: the crouch into the set position over
@@ -23,8 +24,8 @@ export function athleticsClock(
   drive: number | undefined,
   modifiers: IAutoMovieMotionManner.IModifiers,
 ): IAutoMovieMotionClock {
-  const timed: IAutoMovieMotionClock = motionManner.time(
-    motionClock.phrase({
+  const timed: IAutoMovieMotionClock = motionMannerTime(
+    motionClockPhrase({
       prepare: athleticsClock.CROUCH,
       attack: 0,
       hold,

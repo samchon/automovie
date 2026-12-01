@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-
 /*
  * The time of a movement to a place, by the rule the place asks for.
  * Parameter distance: Metres travelled.
@@ -18,8 +17,8 @@ export function motionHumanTiming(
   place: IAutoMovieMotionHumanTiming.IOfPlace,
 ): number {
   return place.solid && place.width !== undefined
-    ? motionHumanTiming.aimed(distance, place.width)
-    : motionHumanTiming.transport(distance);
+    ? humanTimingAimed(distance, place.width)
+    : humanTimingTransport(distance);
 }
 
 /*
@@ -27,11 +26,11 @@ export function motionHumanTiming(
  *
  * Two rules, and which one a movement takes:
  *
- * - motionHumanTiming.transport: a movement in free space (a
+ * - humanTimingTransport: a movement in free space (a
  *   gesture's preparation, a hand to a rest place, a retraction) lasts `0.25 +
  *   0.5 D` seconds for `D` metres. Provisional: a gesture's preparation lasts a
  *   few tenths of a second and reaching time grows with distance (Fitts 1954).
- * - motionHumanTiming.aimed: a movement that must stop on a
+ * - humanTimingAimed: a movement that must stop on a
  *   target of a given width lasts `a + b lg A + c W` for an amplitude `A` in
  *   millimetres and a width `W`, the two-factor model McIntosh, Mon-Williams
  *   and Tresilian (2018, J. Exp. Psychol. Hum. Percept. Perform. 44:1022,
@@ -45,131 +44,129 @@ export function motionHumanTiming(
  * motionHumanTiming.of chooses: a place that is solid and has a
  * width is aimed at, any other is travelled to.
  */
-export namespace motionHumanTiming {
-  /*
-   * The free-space rule's time at no distance, seconds (provisional).
-   */
-  export const BASE: number = 0.25;
+/*
+ * The free-space rule's time at no distance, seconds (provisional).
+ */
+export const HUMAN_TIMING_BASE: number = 0.25;
 
-  /*
-   * The free-space rule's seconds per metre (provisional).
-   */
-  export const RATE: number = 0.5;
+/*
+ * The free-space rule's seconds per metre (provisional).
+ */
+export const HUMAN_TIMING_RATE: number = 0.5;
 
-  /*
-   * McIntosh et al. 2018 two-factor intercept, seconds.
-   */
-  export const INTERCEPT: number = -0.30607;
+/*
+ * McIntosh et al. 2018 two-factor intercept, seconds.
+ */
+export const HUMAN_TIMING_INTERCEPT: number = -0.30607;
 
-  /*
-   * McIntosh et al. 2018 amplitude slope, seconds per decade of millimetres.
-   */
-  export const AMPLITUDE: number = 0.29727;
+/*
+ * McIntosh et al. 2018 amplitude slope, seconds per decade of millimetres.
+ */
+export const HUMAN_TIMING_AMPLITUDE: number = 0.29727;
 
-  /*
-   * McIntosh et al. 2018 width slope, seconds per metre (0.65 ms per mm).
-   */
-  export const WIDTH: number = 0.65;
+/*
+ * McIntosh et al. 2018 width slope, seconds per metre (0.65 ms per mm).
+ */
+export const HUMAN_TIMING_WIDTH: number = 0.65;
 
-  /*
-   * The shortest amplitude the fit was measured at, metres.
-   */
-  export const SHORTEST: number = 0.17;
+/*
+ * The shortest amplitude the fit was measured at, metres.
+ */
+export const HUMAN_TIMING_SHORTEST: number = 0.17;
 
-  /*
-   * The time of a movement in free space.
-   * Parameter distance: Metres travelled.
-   * Returns: Seconds.
-   */
-  export function transport(distance: number): number {
-    return BASE + RATE * Math.max(0, distance);
+/*
+ * The time of a movement in free space.
+ * Parameter distance: Metres travelled.
+ * Returns: Seconds.
+ */
+export function humanTimingTransport(distance: number): number {
+  return HUMAN_TIMING_BASE + HUMAN_TIMING_RATE * Math.max(0, distance);
+}
+
+/*
+ * The time of a movement that stops on a target.
+ * Parameter distance: Metres travelled.
+ * Parameter width: The target's width across the grip or the touch, metres; 0 for
+ * a point.
+ * Returns: Seconds.
+ */
+export function humanTimingAimed(distance: number, width: number): number {
+  return (
+    HUMAN_TIMING_INTERCEPT +
+    HUMAN_TIMING_AMPLITUDE * Math.log10(1000 * Math.max(HUMAN_TIMING_SHORTEST, distance)) +
+    HUMAN_TIMING_WIDTH * Math.max(0, width)
+  );
+}
+
+/*
+ * The pauses of AutoMovieMotionHumanTimingPause, as data.
+ */
+export const HUMAN_TIMING_PAUSE_NAMES = [
+  "none",
+  "brief",
+  "beat",
+  "long",
+] as const satisfies readonly NonNullable<AutoMovieMotionHumanTimingPause>[];
+
+/*
+ * The seconds of each pause (provisional): `none` is no time, `brief` 0.15
+ * (an interrupt's smooth blend), `beat` 0.4 (one swing of the `wave` gesture
+ * and the flinch's return), `long` 0.8 (the hold of a posture gesture such as
+ * `slump`).
+ */
+export const HUMAN_TIMING_PAUSES: Readonly<
+  Record<AutoMovieMotionHumanTimingPause, number>
+> = {
+  none: 0,
+  brief: 0.15,
+  beat: 0.4,
+  long: 0.8,
+};
+
+/*
+ * The seconds of a span.
+ * Parameter input: The span, on any rung.
+ * Returns: Seconds.
+ * When a scale lies outside [0.5, 1.5], explicit seconds are negative, or
+ * an explicit source is empty.
+ */
+export function humanTimingSeconds(input: IAutoMovieMotionHumanTiming.Span): number {
+  const span: IAutoMovieMotionHumanTimingSpanSource = admitSpan(input);
+  switch (span.type) {
+    case "pause":
+      return HUMAN_TIMING_PAUSES[span.pause];
+    case "travel":
+      return span.width === undefined
+        ? humanTimingTransport(span.distance)
+        : humanTimingAimed(span.distance, span.width);
+    case "scaledPause":
+      AutoMovieMotionHumanRefusal.Bound.within("pause.scale", span.scale, 0.5, 1.5);
+      return HUMAN_TIMING_PAUSES[span.pause] * span.scale;
+    case "seconds":
+      if (span.source.trim() === "")
+        throw new Error("Explicit seconds state their source");
+      AutoMovieMotionHumanRefusal.Bound.least("seconds", span.seconds, 0, "s");
+      return span.seconds;
   }
+}
 
-  /*
-   * The time of a movement that stops on a target.
-   * Parameter distance: Metres travelled.
-   * Parameter width: The target's width across the grip or the touch, metres; 0 for
-   * a point.
-   * Returns: Seconds.
-   */
-  export function aimed(distance: number, width: number): number {
-    return (
-      INTERCEPT +
-      AMPLITUDE * Math.log10(1000 * Math.max(SHORTEST, distance)) +
-      WIDTH * Math.max(0, width)
-    );
-  }
-
-  /*
-   * The pauses of AutoMovieMotionHumanTimingPause, as data.
-   */
-  export const PAUSE_NAMES = [
-    "none",
-    "brief",
-    "beat",
-    "long",
-  ] as const satisfies readonly NonNullable<AutoMovieMotionHumanTimingPause>[];
-
-  /*
-   * The seconds of each pause (provisional): `none` is no time, `brief` 0.15
-   * (an interrupt's smooth blend), `beat` 0.4 (one swing of the `wave` gesture
-   * and the flinch's return), `long` 0.8 (the hold of a posture gesture such as
-   * `slump`).
-   */
-  export const PAUSES: Readonly<
-    Record<AutoMovieMotionHumanTimingPause, number>
-  > = {
-    none: 0,
-    brief: 0.15,
-    beat: 0.4,
-    long: 0.8,
+/*
+ * The action clock's phrase of a set of roles.
+ * Parameter roles: The phases by role.
+ * Returns: The phrase, in seconds; a hold or a decay left out stays out.
+ * When a span is refused by `seconds`.
+ */
+export function humanTimingPhrase(
+  roles: IAutoMovieMotionHumanTiming.IRoles,
+): IAutoMovieMotionPhraseDurations {
+  return {
+    prepare: humanTimingSeconds(roles.prepare),
+    ...(roles.wait !== undefined ? { wait: humanTimingSeconds(roles.wait) } : {}),
+    attack: humanTimingSeconds(roles.attack),
+    ...(roles.follow !== undefined ? { follow: humanTimingSeconds(roles.follow) } : {}),
+    ...(roles.hold !== undefined ? { hold: humanTimingSeconds(roles.hold) } : {}),
+    retract: humanTimingSeconds(roles.retract),
   };
-
-  /*
-   * The seconds of a span.
-   * Parameter input: The span, on any rung.
-   * Returns: Seconds.
-   * When a scale lies outside [0.5, 1.5], explicit seconds are negative, or
-   * an explicit source is empty.
-   */
-  export function seconds(input: IAutoMovieMotionHumanTiming.Span): number {
-    const span: IAutoMovieMotionHumanTimingSpanSource = admitSpan(input);
-    switch (span.type) {
-      case "pause":
-        return PAUSES[span.pause];
-      case "travel":
-        return span.width === undefined
-          ? transport(span.distance)
-          : aimed(span.distance, span.width);
-      case "scaledPause":
-        AutoMovieMotionHumanRefusal.Bound.within("pause.scale", span.scale, 0.5, 1.5);
-        return PAUSES[span.pause] * span.scale;
-      case "seconds":
-        if (span.source.trim() === "")
-          throw new Error("Explicit seconds state their source");
-        AutoMovieMotionHumanRefusal.Bound.least("seconds", span.seconds, 0, "s");
-        return span.seconds;
-    }
-  }
-
-  /*
-   * The action clock's phrase of a set of roles.
-   * Parameter roles: The phases by role.
-   * Returns: The phrase, in seconds; a hold or a decay left out stays out.
-   * When a span is refused by `seconds`.
-   */
-  export function phrase(
-    roles: IAutoMovieMotionHumanTiming.IRoles,
-  ): IAutoMovieMotionPhraseDurations {
-    return {
-      prepare: seconds(roles.prepare),
-      ...(roles.wait !== undefined ? { wait: seconds(roles.wait) } : {}),
-      attack: seconds(roles.attack),
-      ...(roles.follow !== undefined ? { follow: seconds(roles.follow) } : {}),
-      ...(roles.hold !== undefined ? { hold: seconds(roles.hold) } : {}),
-      retract: seconds(roles.retract),
-    };
-  }
 }
 
 /*

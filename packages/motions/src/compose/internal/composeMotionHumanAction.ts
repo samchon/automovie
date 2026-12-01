@@ -19,8 +19,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
-import { motionHumanChannel as HumanChannels } from "./motionHumanChannel";
-import { motionHumanContact } from "./motionHumanContact";
+import { HUMAN_CHANNEL_ORDER, prepareHumanChannelMerge } from "./motionHumanChannel";
+import { humanContactShare } from "./motionHumanContact";
 
 /*
  * An action composed of part primitives over a base.
@@ -29,7 +29,7 @@ import { motionHumanContact } from "./motionHumanContact";
  * stance, seated, walking). The clock gives the duration and the events. At a
  * second, the base's posture is taken and every primitive whose window holds
  * that second writes its channels onto it, in
- * motionHumanChannel.ORDER, so an arm reads the trunk the
+ * HUMAN_CHANNEL_ORDER, so an arm reads the trunk the
  * action already placed. The plan's contact windows and weapons are the base's
  * followed by the primitives', and its `channels` are the channels some
  * primitive claims, in that order; where none claims the root, the trunk or a
@@ -76,12 +76,12 @@ export function composeMotionHumanAction(
   function rank(p: IAutoMovieMotionHumanPrimitive): number {
     const channel: number = Math.min(
       ...p.channels.map((c: AutoMovieMotionHumanChannel): number =>
-        HumanChannels.ORDER.indexOf(c),
+        HUMAN_CHANNEL_ORDER.indexOf(c),
       ),
     );
-    if (p.afterArms === true) return 2 * HumanChannels.ORDER.length + channel;
+    if (p.afterArms === true) return 2 * HUMAN_CHANNEL_ORDER.length + channel;
     return (
-      (lean !== undefined && followsLean(p) ? HumanChannels.ORDER.length : 0) +
+      (lean !== undefined && followsLean(p) ? HUMAN_CHANNEL_ORDER.length : 0) +
       channel
     );
   }
@@ -180,7 +180,10 @@ export function composeMotionHumanAction(
   /*
    * Fixed-claim posture merge retained by each primitive's plan.
    */
-  type Merger = ReturnType<typeof HumanChannels.prepareMerge>;
+  type Merger = (
+  base: IAutoMovieMotionHumanPosture,
+  written: IAutoMovieMotionHumanPosture,
+) => IAutoMovieMotionHumanPosture;
 
   /*
    * Exact FK metadata borrowed only by the currently active synchronous query.
@@ -194,7 +197,7 @@ export function composeMotionHumanAction(
 
   // Nine owned channels fit in one integer. A write may replace a channel
   // without reading it; only its declared prerequisites propagate backward.
-  const width: number = 1 << HumanChannels.ORDER.length;
+  const width: number = 1 << HUMAN_CHANNEL_ORDER.length;
   const all: number = width - 1;
   // A primitive writes its claimed channels and the hands it plays
   // (`IAutoMovieMotionHumanPrimitive.plays`), taken from its write as the
@@ -209,7 +212,7 @@ export function composeMotionHumanAction(
   );
   const mergers: Merger[] = primitives.map(
     (p: IAutoMovieMotionHumanPrimitive): Merger =>
-      HumanChannels.prepareMerge(written(p)),
+      prepareHumanChannelMerge(written(p)),
   );
   const dependencies: SoDependency[] = primitives.map(
     (p: IAutoMovieMotionHumanPrimitive): SoDependency => {
@@ -295,7 +298,7 @@ export function composeMotionHumanAction(
         );
   // Each modifier-like layer merges its own channels by its weight.
   const leanMerge: Merger | undefined =
-    lean === undefined ? undefined : HumanChannels.prepareMerge(lean.channels);
+    lean === undefined ? undefined : prepareHumanChannelMerge(lean.channels);
 
   // What is planned once over a span is planned now, in the order the
   // primitives write, each on the posture so far before it; the lean is
@@ -341,14 +344,14 @@ export function composeMotionHumanAction(
   const events: IAutoMovieMotionEvent[] = props.clock.events();
   // The contact is one of the plan's events, named (`motionHumanContact`).
   if (props.contact !== undefined)
-    motionHumanContact.share({ contact: props.contact, events });
+    humanContactShare({ contact: props.contact, events });
   const plan: IAutoMovieMotionHumanActionPlan = {
     duration,
     events,
     contacts,
     ...(follows.length === 0 ? {} : { follows }),
     ...(legsStill === undefined ? {} : { legsStill }),
-    channels: HumanChannels.ORDER.filter(
+    channels: HUMAN_CHANNEL_ORDER.filter(
       (c: AutoMovieMotionHumanChannel): boolean =>
         (lean?.channels.includes(c) ?? false) ||
         primitives.some((p: IAutoMovieMotionHumanPrimitive): boolean =>
@@ -438,7 +441,7 @@ export function composeMotionHumanAction(
   function mask(channels: readonly AutoMovieMotionHumanChannel[]): number {
     let result: number = 0;
     for (const channel of channels) {
-      result |= 1 << HumanChannels.ORDER.indexOf(channel);
+      result |= 1 << HUMAN_CHANNEL_ORDER.indexOf(channel);
     }
     return result;
   }
@@ -505,7 +508,7 @@ export function composeMotionHumanAction(
         t,
         demand === all
           ? undefined
-          : HumanChannels.ORDER.filter(
+          : HUMAN_CHANNEL_ORDER.filter(
               (_: AutoMovieMotionHumanChannel, index: number): boolean =>
                 (demand & (1 << index)) !== 0,
             ),

@@ -25,9 +25,7 @@ import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHuma
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { humanBasePlants, humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { humanPlacedArm, humanPlacedGrid, humanPlacedShoulders } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -36,6 +34,9 @@ import { courtStroke } from "./courtStroke";
 import { racketClock } from "./racketClock";
 import { racketStance } from "./racketStance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanTrunkPoseCrouch } from "../../compose/internal/HumanTrunkPose";
+import { prepareMotionClockWave } from "../../compose/internal/motionClock";
+import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
 
 /*
  * Racket stroke dispatch and the original solo racket or golf positions. The
@@ -244,7 +245,7 @@ export namespace AutoMovieMotionHumanRacket {
       );
     } else {
       primitives.push(
-        HumanTrunkPose.crouch({
+        humanTrunkPoseCrouch({
           body,
           standing: entry,
           clock,
@@ -254,7 +255,7 @@ export namespace AutoMovieMotionHumanRacket {
           pitch: 35 * modifiers.extent,
         }),
       );
-      const wave: (seconds: number) => number = motionClock.prepareWave(
+      const wave: (seconds: number) => number = prepareMotionClockWave(
         clock,
         ["strokeStart", "strokeEnd"],
         2,
@@ -297,8 +298,8 @@ export namespace AutoMovieMotionHumanRacket {
       ? plan
       : {
           ...plan,
-          contacts: [...plan.contacts, motionHumanHeld.grip(held)],
-          holds: [motionHumanHeld.hold(context, held)],
+          contacts: [...plan.contacts, humanHeldGrip(held)],
+          holds: [humanHeldHold(context, held)],
         };
   }
 }

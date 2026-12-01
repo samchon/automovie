@@ -6,8 +6,12 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { trajectoryArmGoal } from "./trajectoryArmGoal";
-import { motionHumanChannel as HumanChannels } from "./motionHumanChannel";
+import { HUMAN_CHANNEL_ORDER } from "./motionHumanChannel";
+import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
+import type { TrajectoryArmGoalResolution } from "./TrajectoryArmGoalResolution";
+import type { TrajectoryArmGoalProjection } from "./TrajectoryArmGoalProjection";
+import { trajectoryArmGoalBones } from "./trajectoryArmGoal";
+import type { ITrajectoryArmGoalBaseScope } from "./ITrajectoryArmGoalBaseScope";
 
 /*
  * The base a traced plan is composed on (`trajectoryArmGoal`): the plan with each
@@ -20,7 +24,7 @@ import { motionHumanChannel as HumanChannels } from "./motionHumanChannel";
  * Returns: The base plan.
  */
 export function trajectoryArmGoalBase(
-  scope: trajectoryArmGoalBase.IScope,
+  scope: ITrajectoryArmGoalBaseScope,
 ): IAutoMovieMotionHumanActionPlan {
   const {
     props,
@@ -31,7 +35,7 @@ export function trajectoryArmGoalBase(
     read,
     laid,
     composed,
-  }: trajectoryArmGoalBase.IScope = scope;
+  }: ITrajectoryArmGoalBaseScope = scope;
   // Once laid, an arm on its trajectory (`AutoMovieMotionHumanArmCarry.carried`
   // writes the planned trajectory there, not tracking a live goal) reads no
   // goal, and the base deletes it: the base asks the law for every channel
@@ -43,7 +47,7 @@ export function trajectoryArmGoalBase(
     seconds: number,
   ): readonly AutoMovieMotionHumanChannel[] | undefined {
     if (!laid()) return undefined;
-    const unread: trajectoryArmGoal.Limb[] = [];
+    const unread: TrajectoryArmGoalLimb[] = [];
     for (const arm of arms) {
       const span: IAutoMovieMotionHumanArmPlanned.ISpan =
         arm.span ?? props.span;
@@ -60,9 +64,9 @@ export function trajectoryArmGoalBase(
         return undefined;
     }
     if (unread.length === 0) return undefined;
-    return HumanChannels.ORDER.filter(
+    return HUMAN_CHANNEL_ORDER.filter(
       (channel: AutoMovieMotionHumanChannel): boolean =>
-        !unread.some((limb: trajectoryArmGoal.Limb): boolean => limb === channel),
+        !unread.some((limb: TrajectoryArmGoalLimb): boolean => limb === channel),
     );
   }
   const base: IAutoMovieMotionHumanActionPlan = {
@@ -70,8 +74,8 @@ export function trajectoryArmGoalBase(
     posture: (
       seconds: number,
       _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: trajectoryArmGoal.Resolution,
-      projection?: trajectoryArmGoal.Projection,
+      resolution?: TrajectoryArmGoalResolution,
+      projection?: TrajectoryArmGoalProjection,
     ): IAutoMovieMotionHumanPosture => {
       // A law whose goal reads another performer gives its posture without
       // the traced goals (`base`), so laying the trajectory never evaluates the
@@ -87,7 +91,7 @@ export function trajectoryArmGoalBase(
       };
       let joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints;
       for (const arm of arms) {
-        const limb: trajectoryArmGoal.Limb = `${arm.side}Arm`;
+        const limb: TrajectoryArmGoalLimb = `${arm.side}Arm`;
         const span: IAutoMovieMotionHumanArmPlanned.ISpan =
           arm.span ?? props.span;
         // Before its trajectory the arm is the plan's own: its goal stays, so a
@@ -116,7 +120,7 @@ export function trajectoryArmGoalBase(
         // reads them off the composition.
         const angles: IAutoMovieMotionHumanPosture["joints"] = laid()
           ? (kept.get(limb) ??
-            trajectoryArmGoalBase.ended(composed(), span.end, arm.side))
+            trajectoryArmGoalBaseEnded(composed(), span.end, arm.side))
           : returned.get(limb)!;
         joints = { ...joints, ...angles };
       }
@@ -129,82 +133,22 @@ export function trajectoryArmGoalBase(
 /*
  * What the base of a traced plan reads.
  */
-export namespace trajectoryArmGoalBase {
-  /*
-   * An arm's angles where its trajectory ended, read off the composition.
-   * Parameter composed: The composition.
-   * Parameter end: The arm's span end, plan seconds.
-   * Parameter side: The arm.
-   * Returns: The arm's joints there.
-   */
-  export function ended(
-    composed: IAutoMovieMotionHumanActionPlan,
-    end: number,
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanPosture["joints"] {
-    const joints: IAutoMovieMotionHumanPosture["joints"] =
-      composed.posture(end).joints;
-    const out: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const bone of trajectoryArmGoal.bones(side))
-      if (joints[bone] !== undefined) out[bone] = joints[bone];
-    return out;
-  }
-
-  /*
-   * What a trajectory builds its base from.
-   */
-  export interface IScope {
-    /*
-     * The trajectory's props.
-     */
-    props: trajectoryArmGoal.IProps;
-
-    /*
-     * The law's plan.
-     */
-    plan: IAutoMovieMotionHumanActionPlan;
-
-    /*
-     * The arms traced together, the trajectory's own first.
-     */
-    arms: readonly trajectoryArmGoal.IArm[];
-
-    /*
-     * Each arm's ending angles, solved when the traced plan is prepared.
-     */
-    kept: Map<trajectoryArmGoal.Limb, IAutoMovieMotionHumanPosture["joints"]>;
-
-    /*
-     * Each arm's return target, solved when the trajectory is built.
-     */
-    returned: Map<trajectoryArmGoal.Limb, IAutoMovieMotionHumanPosture["joints"]>;
-
-    /*
-     * The plan's posture at a second.
-     * Parameter seconds: Seconds since the plan's start.
-     * Parameter resolution: The borrowed forward-kinematics reader, if any.
-     * Parameter projection: The borrowed range-of-motion projector, if any.
-     * Parameter channels: The channels demanded of the plan; every channel when
-     * absent.
-     * Returns: The plan's posture.
-     */
-    read: (
-      seconds: number,
-      resolution?: trajectoryArmGoal.Resolution,
-      projection?: trajectoryArmGoal.Projection,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-    ) => IAutoMovieMotionHumanPosture;
-
-    /*
-     * Whether the trajectory is laid: the composition exists.
-     * Returns: Whether it is laid.
-     */
-    laid: () => boolean;
-
-    /*
-     * The composition, read only once the trajectory is laid.
-     * Returns: The composed plan.
-     */
-    composed: () => IAutoMovieMotionHumanActionPlan;
-  }
+/*
+ * An arm's angles where its trajectory ended, read off the composition.
+ * Parameter composed: The composition.
+ * Parameter end: The arm's span end, plan seconds.
+ * Parameter side: The arm.
+ * Returns: The arm's joints there.
+ */
+export function trajectoryArmGoalBaseEnded(
+  composed: IAutoMovieMotionHumanActionPlan,
+  end: number,
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanPosture["joints"] {
+  const joints: IAutoMovieMotionHumanPosture["joints"] =
+    composed.posture(end).joints;
+  const out: IAutoMovieMotionHumanPosture["joints"] = {};
+  for (const bone of trajectoryArmGoalBones(side))
+    if (joints[bone] !== undefined) out[bone] = joints[bone];
+  return out;
 }

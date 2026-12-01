@@ -25,19 +25,18 @@ import type {
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { seated } from "../../everyday/internal/seated";
 import { sit } from "../../everyday/internal/sit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmGeometry } from "../../posture/internal/HumanArmGeometry";
 import { HumanArmWristShell } from "../../posture/internal/HumanArmWristShell";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { crutchSitKit } from "./crutchSitKit";
 import { crutchSitPath } from "./crutchSitPath";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
 
 /*
  * Sit down onto a chair with two crutches, in the prescribed order (Cornell
@@ -105,7 +104,7 @@ export function crutchSitDown(
       kit.goal(side, side === injured ? hA : hB, kit.start(side)).point,
     );
   }
-  const take: number = motionHumanTiming.transport(
+  const take: number = humanTimingTransport(
     Math.max(reachOf("left"), reachOf("right")),
   );
   const lifted: IAutoMovieHumanLimbReference = humanLimbReference(
@@ -157,7 +156,7 @@ export function crutchSitDown(
     gatheredA.position,
     AutoMovieEngineQuaternion.rotateVector(gatheredA.rotation, cA.grip),
   );
-  const gather: number = motionHumanTiming.transport(
+  const gather: number = humanTimingTransport(
     Math.max(
       AutoMovieEngineVector3.distance(
         kit.start(injured).position,

@@ -42,7 +42,6 @@ import type {
 
 import { humanCustodyAngled, humanCustodyDemands, humanCustodyFrame, humanCustodyGrip, humanCustodyPlaced, humanCustodyPlacement, humanCustodyRebound, humanCustodyUprightPosture } from "../compose/internal/HumanCustody";
 import type { IHumanCustodyReboundBall } from "../compose/internal/HumanCustody";
-import { HumanRegrip } from "../compose/internal/HumanRegrip";
 import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
@@ -52,6 +51,12 @@ import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import {
+  humanRegripInHand,
+  humanRegripStill,
+  humanRegripTwist,
+} from "../compose/internal/HumanRegrip";
+import { humanHeldHold, humanHeldPoint } from "../compose/internal/motionHumanHeld";
 
 /**
  * Who holds a prop and where it goes next: carried, set to rest, worn, mounted
@@ -752,7 +757,7 @@ export namespace AutoMovieMotionHumanCustody {
             attachments: [
               {
                 type: "hold",
-                ...motionHumanHeld.hold(context, held),
+                ...humanHeldHold(context, held),
                 from: from / duration,
               },
             ],
@@ -878,7 +883,7 @@ export namespace AutoMovieMotionHumanCustody {
                           held.frame.rotation,
                           { x: 0, y: 1, z: 0 },
                         )
-                      : motionHumanHeld.point(held, props.via).direction,
+                      : humanHeldPoint(held, props.via).direction,
                 },
               }
             : {}),
@@ -1054,7 +1059,7 @@ export namespace AutoMovieMotionHumanCustody {
             : [],
         defaults: uses,
         attachments: kept
-          ? [{ type: "hold", ...motionHumanHeld.hold(context, held), from: 0 }]
+          ? [{ type: "hold", ...humanHeldHold(context, held), from: 0 }]
           : [],
       }),
     ]);
@@ -1264,7 +1269,7 @@ export namespace AutoMovieMotionHumanCustody {
             ? [upright(context, held, "custody.move", 0, duration)]
             : [],
         attachments: [
-          { type: "hold", ...motionHumanHeld.hold(context, held), from: 0 },
+          { type: "hold", ...humanHeldHold(context, held), from: 0 },
         ],
       }),
     ]);
@@ -1396,7 +1401,7 @@ export namespace AutoMovieMotionHumanCustody {
           fix: "turn the prop in several regrips, each within the forearm's arc",
         });
       const twisting: (p: number) => IAutoMovieHumanLimbGoal =
-        HumanRegrip.twist(
+        humanRegripTwist(
           context,
           props.side,
           props.prop,
@@ -1415,14 +1420,14 @@ export namespace AutoMovieMotionHumanCustody {
           reason: "a regrip moves the hand to a site of the prop it holds",
           fix: "name a site of the held prop",
         });
-      const still: IAutoMovieHumanLimbGoal = HumanRegrip.still(
+      const still: IAutoMovieHumanLimbGoal = humanRegripStill(
         context,
         props.side,
       ).goal;
       const moving: (
         p: number,
       ) => IAutoMovieMotionHumanContactWindow.IInHandResult =
-        HumanRegrip.inHand(context, props.side, props.prop, {
+        humanRegripInHand(context, props.side, props.prop, {
           type: move.type,
           site: move.site.site,
         });
@@ -1456,7 +1461,7 @@ export namespace AutoMovieMotionHumanCustody {
       ],
       contacts: [window],
       attachments: [
-        { type: "hold", ...motionHumanHeld.hold(context, held), from: 1 },
+        { type: "hold", ...humanHeldHold(context, held), from: 1 },
       ],
     });
   }
@@ -1842,7 +1847,7 @@ export namespace AutoMovieMotionHumanCustody {
       props.prop,
     );
     for (const site of [props.tip, props.from, props.edge])
-      if (site !== undefined) motionHumanHeld.point(held, site);
+      if (site !== undefined) humanHeldPoint(held, site);
     return part({
       attachments: [
         {
@@ -2012,7 +2017,7 @@ function passed<Instant extends string>(
       reason: `the ${receiving} hand already holds ${occupied}`,
       fix: "free the receiving hand before the pass",
     });
-  const site: IAutoMovieVector3 = motionHumanHeld.point(
+  const site: IAutoMovieVector3 = humanHeldPoint(
     held,
     move.site.site,
   ).point;
@@ -2047,7 +2052,7 @@ function passed<Instant extends string>(
   const turning: ((p: number) => IAutoMovieHumanLimbGoal) | undefined =
     move.turn === undefined
       ? undefined
-      : HumanRegrip.twist(
+      : humanRegripTwist(
           context,
           props.side,
           props.prop,

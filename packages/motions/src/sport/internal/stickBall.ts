@@ -30,9 +30,7 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanPlaced, humanPlacedJoint, humanPlacedShoulders } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { HumanGrip } from "../../handling/internal/HumanGrip";
+import { humanGripFingers } from "../../compose/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -42,6 +40,8 @@ import { admitPuckContact } from "./admitPuckContact";
 import { stickBallClock } from "./stickBallClock";
 import { stickBallModel } from "./stickBallModel";
 import { stickBallPoint } from "./stickBallPoint";
+import { prepareMotionClock } from "../../compose/internal/motionClock";
+import { humanTimingAimed } from "../../compose/internal/motionHumanTiming";
 
 /*
  * A hockey blade push or a lacrosse pocket exchange. The carrier owns the foot
@@ -133,7 +133,7 @@ export namespace stickBall {
 
     // A hand that does not hold the stick at the entry (`entry.holds`) takes
     // its grip first, timed as a reach-to-grasp onto the shaft (McIntosh,
-    // Mon-Williams and Tresilian 2018, `motionHumanTiming.aimed`),
+    // Mon-Williams and Tresilian 2018, `humanTimingAimed`),
     // while the stick waits where it stands; the stroke then runs on its own
     // shares. A hand that holds it keeps it from the entry.
     const reaching: AutoMovieHumanSide[] = [head, rear].filter(
@@ -150,7 +150,7 @@ export namespace stickBall {
       );
       taken = Math.max(
         taken,
-        motionHumanTiming.aimed(
+        humanTimingAimed(
           AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
               stickBallModel.world(initial, gripOf(hand)),
@@ -305,9 +305,9 @@ export namespace stickBall {
       stickBallModel.REST,
       followSpan,
     );
-    const approach: ReturnType<typeof motionClock.prepare> =
-      motionClock.prepare(clock, "gripped", "stroke");
-    const follow: ReturnType<typeof motionClock.prepare> = motionClock.prepare(
+    const approach: ReturnType<typeof prepareMotionClock> =
+      prepareMotionClock(clock, "gripped", "stroke");
+    const follow: ReturnType<typeof prepareMotionClock> = prepareMotionClock(
       clock,
       "stroke",
       "strokeEnd",
@@ -390,8 +390,8 @@ export namespace stickBall {
     // The stick stays in both hands after the stroke, carried with the
     // trunk by the actions that follow until one takes a hand over.
     const holds: IAutoMovieMotionPropHold[] = [];
-    const taking: ReturnType<typeof motionClock.prepare> | undefined =
-      taken > 0 ? motionClock.prepare(clock, "start", "gripped") : undefined;
+    const taking: ReturnType<typeof prepareMotionClock> | undefined =
+      taken > 0 ? prepareMotionClock(clock, "start", "gripped") : undefined;
     for (const hand of [head, rear]) {
       const grip: IAutoMovieVector3 = gripOf(hand);
       const takes: boolean = taking !== undefined && reaching.includes(hand);
@@ -459,7 +459,7 @@ export namespace stickBall {
         from: takes ? taken / clock.duration : 0,
         fingers: takes
           ? HumanHand.shape(hand, "fist")
-          : HumanGrip.fingers(context.entry.pose, hand),
+          : humanGripFingers(context.entry.pose, hand),
       });
     }
 

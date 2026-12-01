@@ -10,9 +10,9 @@ import type {
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { motionHumanArmJointCarry } from "../../compose/internal/motionHumanArmJointCarry";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { staggerBounds } from "./staggerBounds";
 import { staggerRecover } from "./staggerRecover";
+import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
 
 /*
  * A stagger's arms: both abduct from the entry's angles as balance reactions,
@@ -45,7 +45,7 @@ export function staggerArms(
     left: humanArmAnglesAngles(entry.pose, "left"),
     right: humanArmAnglesAngles(entry.pose, "right"),
   };
-  const onset: number = motionHumanTiming.seconds(staggerBounds.ONSET);
+  const onset: number = humanTimingSeconds(staggerBounds.ONSET);
   function raised(seconds: number): number {
     const end: number = recovery.steps.at(-1)!.land;
     const rise: number = AutoMovieEngineMotionSampling.minimumJerkShare(

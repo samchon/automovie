@@ -13,13 +13,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import type { StaggerFeet } from "./StaggerFeet";
 import { staggerKnots } from "./staggerKnots";
 import type { staggerRecover } from "./staggerRecover";
 import { walkReachWeight } from "../../compose/locomotion/walkReach";
+import { humanTrunkPosePivot } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * Write the recovery's feet, knee poles and trunk on the pose that follows the
@@ -142,7 +142,7 @@ export function staggerRocking(
     }
     // The trunk tilts about the hips against the fall (`staggerLean`),
     // so the legs stay on their feet.
-    return HumanTrunkPose.pivot(
+    return humanTrunkPosePivot(
       body,
       {
         ...posture,

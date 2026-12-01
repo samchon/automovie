@@ -1,8 +1,8 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanTiming } from "@automovie/interface";
 import { walkFoot } from "../../compose/locomotion/walkFoot";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { walkWalking } from "../../compose/locomotion/walk";
+import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
 
 /*
  * The measured bounds and the model's own constants of a stagger's recovery
@@ -51,8 +51,8 @@ export namespace staggerBounds {
    */
   export const LANDING: IAutoMovieMotionHumanTiming.Span = {
     seconds:
-      motionHumanTiming.seconds(REACTION) +
-      motionHumanTiming.seconds(TRANSFER) +
+      humanTimingSeconds(REACTION) +
+      humanTimingSeconds(TRANSFER) +
       STEP_TIME.forward,
     source:
       "Cyr, Moglo and Smeesters 2005, ISB XXth Congress 401; Telonio, Cyr, Moglo and Smeesters 2005, ISB XXth Congress 430",

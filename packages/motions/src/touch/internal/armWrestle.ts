@@ -24,10 +24,7 @@ import type {
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
-import { motionHumanArmJointTrajectory } from "../../compose/internal/motionHumanArmJointTrajectory";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
 import { HumanForceTrunk } from "../../grappling/internal/HumanForceTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
@@ -36,6 +33,10 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { humanTrunkPoseTip, humanTrunkPoseTurned } from "../../compose/internal/HumanTrunkPose";
+import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
+import { humanArmJointTrajectoryCarrier } from "../../compose/internal/motionHumanArmJointTrajectory";
+import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
 
 /*
  * Arm wrestling, one role of it: the elbow planted on a table's top, the hand
@@ -221,7 +222,7 @@ export namespace armWrestle {
       pitch: number,
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture {
-      return HumanTrunkPose.tip(body, posture, pitch, 0);
+      return humanTrunkPoseTip(body, posture, pitch, 0);
     }
 
     // A posture with the arm asked onto the wrist's place at a turn, the
@@ -247,8 +248,8 @@ export namespace armWrestle {
     // the arm only as the force between the two bends it: the
     // loser's trunk takes the torque its shoulder resists with, and bends
     // toward the pin until its stiffness holds it (`HumanForceTrunk`).
-    const shoulders: ReturnType<typeof HumanTrunk.prepareResolve> =
-      HumanTrunk.prepareResolve(body, shoulderBones);
+    const shoulders: ReturnType<typeof prepareHumanTrunkResolve> =
+      prepareHumanTrunkResolve(body, shoulderBones);
     function short(pitch: number): number {
       return (
         AutoMovieEngineVector3.distance(
@@ -371,10 +372,10 @@ export namespace armWrestle {
       AutoMovieEngineVector3.scale(up, height),
     );
     const arrive: number = Math.max(
-      motionHumanTiming.transport(
+      humanTimingTransport(
         AutoMovieEngineVector3.distance(wrist(0), from),
       ),
-      motionHumanTiming.transport(
+      humanTimingTransport(
         AutoMovieEngineVector3.distance(
           theirs,
           other.bones(context.start, requested).get(`${side}Hand`)!
@@ -412,7 +413,7 @@ export namespace armWrestle {
         Math.abs(
           AutoMovieEngineVector3.distance(
             shoulders(
-              HumanTrunkPose.turned(
+              humanTrunkPoseTurned(
                 body,
                 set(entry, asked, 1),
                 resisted * share,
@@ -437,8 +438,8 @@ export namespace armWrestle {
         : resisted;
     // The carry, solved at knots from the plan's own posture once the
     // performance is prepared.
-    const carrier: motionHumanArmJointTrajectory.ICarrier =
-      motionHumanArmJointTrajectory.carrier(body);
+    const carrier: IHumanArmJointTrajectoryCarrier =
+      humanArmJointTrajectoryCarrier(body);
     const plan: IAutoMovieMotionHumanActionPlan = {
       duration,
       events: [
@@ -493,7 +494,7 @@ export namespace armWrestle {
         return carrier.carry(t, {
           posture:
             bend > 0
-              ? HumanTrunkPose.turned(
+              ? humanTrunkPoseTurned(
                   body,
                   posed,
                   bend * pinned * envelope,

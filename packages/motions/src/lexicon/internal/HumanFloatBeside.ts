@@ -26,7 +26,7 @@ import type {
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanWater } from "../../perform/internal/HumanWater";
@@ -176,7 +176,7 @@ function planHumanFloatBeside(
     trim ?? -Infinity,
     water +
       HumanFloatBesideForm.CLEAR -
-      HumanTrunk.region(body, still, "mouth").point.y,
+      humanTrunkRegion(body, still, "mouth").point.y,
   );
   const reach: number = HumanFloatBesideForm.REACH_SHARE * length;
   const rise: number =

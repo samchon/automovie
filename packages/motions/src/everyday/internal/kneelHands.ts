@@ -10,10 +10,10 @@ import type {
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { motionClock } from "../../compose/internal/motionClock";
 import { bendFloorHand } from "./bendFloorHand";
 import { braceOnThigh } from "./braceOnThigh";
 import type { kneelPhaseTable } from "./kneelPhaseTable";
+import { prepareMotionClock } from "../../compose/internal/motionClock";
 
 /*
  * A kneel's hands (`kneel.plan`): onto the thighs while the hips lower and off
@@ -35,15 +35,15 @@ export function kneelHands(scope: kneelHands.IScope): kneelHands.IHands {
   const segmentShare: number | undefined = half
     ? undefined
     : Math.min(1, body.measure.hand / (2 * body.measure.thigh));
-  const handDown: ReturnType<typeof motionClock.prepare> = motionClock.prepare(
+  const handDown: ReturnType<typeof prepareMotionClock> = prepareMotionClock(
     clock,
     "lowering",
     contact,
   );
-  const handUp: ReturnType<typeof motionClock.prepare> | undefined =
+  const handUp: ReturnType<typeof prepareMotionClock> | undefined =
     firstUp === undefined
       ? undefined
-      : motionClock.prepare(clock, firstUp.name, "end");
+      : prepareMotionClock(clock, firstUp.name, "end");
   const armEnd: number = firstUp === undefined ? clock.at("settled") : duration;
   const armSpan: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: clock.at("lowering"),

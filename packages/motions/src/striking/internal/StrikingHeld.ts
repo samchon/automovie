@@ -21,6 +21,7 @@ import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingHeldFrame } from "./StrikingHeldFrame";
 import { StrikingHeldGoal } from "./StrikingHeldGoal";
+import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
 
 /*
  * Read what a hand holds at an action's entry.
@@ -303,7 +304,7 @@ export namespace StrikingHeld {
   export function grips(
     tool: IAutoMovieMotionHumanStrikingHeld.ITool,
   ): IAutoMovieMotionHumanContactWindow[] {
-    return tool.held === undefined ? [] : [motionHumanHeld.grip(tool.held)];
+    return tool.held === undefined ? [] : [humanHeldGrip(tool.held)];
   }
 
   /*
@@ -319,7 +320,7 @@ export namespace StrikingHeld {
   ): IAutoMovieMotionPropHold[] {
     return tool.held === undefined
       ? []
-      : [motionHumanHeld.hold(context, tool.held)];
+      : [humanHeldHold(context, tool.held)];
   }
 
   /*

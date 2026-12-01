@@ -18,11 +18,16 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
-import { trajectoryLimbSwivelKnots } from "../../compose/internal/trajectoryLimbSwivelKnots";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "../../compose/internal/ITrajectoryLimbSwivelKnotsSwivelKnot";
+import type { TrajectoryLimbSwivelKnotsRates } from "../../compose/internal/TrajectoryLimbSwivelKnotsRates";
+import {
+  trajectoryLimbSwivelKnotsBetween,
+  trajectoryLimbSwivelKnotsRates,
+} from "../../compose/internal/trajectoryLimbSwivelKnots";
 
 /*
  * Arms that hold a moving control (a tiller, a scull's handle) through a span,
@@ -158,8 +163,8 @@ export namespace AquaticHeld {
     // One fit at a second, continuing the knot before it.
     function fit(
       seconds: number,
-      before: trajectoryLimbSwivelKnots.ISwivelKnot | undefined,
-    ): { knot: trajectoryLimbSwivelKnots.ISwivelKnot; reading: IReading } {
+      before: ITrajectoryLimbSwivelKnotsSwivelKnot | undefined,
+    ): { knot: ITrajectoryLimbSwivelKnotsSwivelKnot; reading: IReading } {
       const near: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> =
         {};
       for (const [limb, seed] of before?.seeds ?? [])
@@ -201,7 +206,7 @@ export namespace AquaticHeld {
       };
     }
 
-    const knots: trajectoryLimbSwivelKnots.ISwivelKnot[] = [];
+    const knots: ITrajectoryLimbSwivelKnotsSwivelKnot[] = [];
     const readings: IReading[] = [];
     instants.forEach((seconds: number, i: number): void => {
       if (loop === true && i === instants.length - 1 && i > 0) {
@@ -213,8 +218,8 @@ export namespace AquaticHeld {
       readings.push(fitted.reading);
     });
 
-    let rates: readonly trajectoryLimbSwivelKnots.Rates[] =
-      trajectoryLimbSwivelKnots.rates(knots, limbs);
+    let rates: readonly TrajectoryLimbSwivelKnotsRates[] =
+      trajectoryLimbSwivelKnotsRates(knots, limbs);
     function seedsAt(
       seconds: number,
     ): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> {
@@ -222,7 +227,7 @@ export namespace AquaticHeld {
       while (i + 1 < knots.length && knots[i + 1]!.seconds <= seconds) ++i;
       return i + 1 === knots.length || seconds <= knots[0]!.seconds
         ? knots[i]!.seeds
-        : trajectoryLimbSwivelKnots.between(
+        : trajectoryLimbSwivelKnotsBetween(
             seconds,
             knots[i]!,
             knots[i + 1]!,
@@ -259,7 +264,7 @@ export namespace AquaticHeld {
         knots.splice(i + 1, 0, fitted.knot);
         readings.push(fitted.reading);
       }
-      rates = trajectoryLimbSwivelKnots.rates(knots, limbs);
+      rates = trajectoryLimbSwivelKnotsRates(knots, limbs);
     }
     return { readings, seeds: seedsAt };
   }

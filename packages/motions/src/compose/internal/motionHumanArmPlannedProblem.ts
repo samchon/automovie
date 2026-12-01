@@ -5,9 +5,7 @@ import {
 import type {
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
-  IAutoMovieMotionHumanBody,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,9 +15,10 @@ import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAd
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { humanArmObservationSite } from "./AutoMovieMotionHumanArmObservation";
 import { HUMAN_ARM_PLANNED_STEP } from "./AutoMovieMotionHumanArmPlannedData";
-import { AutoMovieMotionHumanArmRide } from "./AutoMovieMotionHumanArmRide";
-import type { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
+import { humanArmRideGripped, humanArmRideRiding } from "./AutoMovieMotionHumanArmRide";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import type { IHumanArmPlannedProblemScope } from "./IHumanArmPlannedProblemScope";
+import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
 
 /*
  * The trajectory problem of an arms' plan
@@ -33,8 +32,8 @@ import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
  * Returns: The waypoints, their cut, the problem and the guesses' setter.
  */
 export function motionHumanArmPlannedProblem(
-  scope: motionHumanArmPlannedProblem.IScope,
-): motionHumanArmPlannedProblem.IReaders {
+  scope: IHumanArmPlannedProblemScope,
+): IHumanArmPlannedProblemReaders {
   const {
     body,
     span,
@@ -47,7 +46,7 @@ export function motionHumanArmPlannedProblem(
     resolution,
     least,
     spacing,
-  }: motionHumanArmPlannedProblem.IScope = scope;
+  }: IHumanArmPlannedProblemScope = scope;
   // Each phrase is an interval cut into pieces, its own end left to the
   // next one; an empty interval (a hold that lasts to the end, a reach
   // that starts on its site) has no piece, and the last phrase closes on
@@ -266,7 +265,7 @@ export function motionHumanArmPlannedProblem(
                 return {
                   ...own,
                   on: {
-                    ...AutoMovieMotionHumanArmRide.gripped(held, own),
+                    ...humanArmRideGripped(held, own),
                     arm: rider,
                   },
                 };
@@ -274,7 +273,7 @@ export function motionHumanArmPlannedProblem(
             return {
               ...own,
               on: {
-                ...AutoMovieMotionHumanArmRide.riding(
+                ...humanArmRideRiding(
                   body,
                   pose,
                   lead.side,
@@ -324,96 +323,6 @@ export function motionHumanArmPlannedProblem(
 /*
  * What the trajectory problem of an arms' plan reads and what it is.
  */
-export namespace motionHumanArmPlannedProblem {
-  /*
-   * What an arms' plan builds its problem from.
-   */
-  export interface IScope {
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The span's instants.
-     */
-    span: IAutoMovieMotionHumanArmPlanned.ISpan;
-
-    /*
-     * The arms.
-     */
-    carries: readonly IAutoMovieMotionHumanArmPlanned.IPlanned[];
-
-    /*
-     * An instant's posture and pose (`motionHumanArmPlannedReads`).
-     */
-    at: motionHumanArmPlannedReads.IReads["at"];
-
-    /*
-     * An arm's goal (`motionHumanArmPlannedReads`).
-     */
-    aimed: motionHumanArmPlannedReads.IReads["aimed"];
-
-    /*
-     * An instant's base (`motionHumanArmPlannedReads`).
-     */
-    base: motionHumanArmPlannedReads.IReads["base"];
-
-    /*
-     * Whether an arm holds (`motionHumanArmPlannedReads`).
-     */
-    holding: motionHumanArmPlannedReads.IReads["holding"];
-
-    /*
-     * A blend's longest arc (`motionHumanArmPlannedReads`).
-     */
-    travel: motionHumanArmPlannedReads.IReads["travel"];
-
-    /*
-     * The plan's exact forward-kinematics preparation.
-     */
-    resolution: IAutoMoviePoseResolution.Getter;
-
-    /*
-     * The least waypoints a second (`AutoMovieMotionHumanArmPlanned.LEAST`).
-     */
-    least: number;
-
-    /*
-     * The farthest probe's travel between two waypoints of a first cut, metres.
-     */
-    spacing: number;
-  }
-
-  /*
-   * The waypoints, their cut and the problem.
-   */
-  export interface IReaders {
-    /*
-     * The optimiser's waypoints, seconds, cut by `waypoints`.
-     */
-    times: number[];
-
-    /*
-     * Cut the optimiser's first waypoints into `times`.
-     */
-    waypoints: () => void;
-
-    /*
-     * The problem over waypoints.
-     * Parameter waypoints: The waypoints' seconds.
-     * Returns: The problem.
-     */
-    problem: (waypoints: readonly number[]) => HumanArmTrajectory.IProblem;
-
-    /*
-     * Set each arm's own fit at the hold's start, the optimiser's seed's first
-     * start, once the laid trajectory is refused.
-     * Parameter values: Each arm's angles.
-     */
-    guess: (values: IAutoMovieMotionHumanArmAngles.IAngles[]) => void;
-  }
-}
 
 /*
  * The spacing of the trajectory's waypoints, seconds at most: the frame grid

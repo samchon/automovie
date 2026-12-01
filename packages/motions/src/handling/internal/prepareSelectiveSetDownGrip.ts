@@ -36,7 +36,8 @@ import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlac
 import { HumanDigitFit } from "../../posture/internal/HumanDigitFit";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { HumanGrip } from "./HumanGrip";
+import { HumanGrip, HUMAN_GRIP_PAD, humanGripBones, humanGripChain } from "../../compose/internal/HumanGrip";
+import type { IHumanGripPressed } from "../../compose/internal/HumanGrip";
 import { HumanPrehension } from "./HumanPrehension";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
@@ -106,7 +107,7 @@ export function prepareSelectiveSetDownGrip(
   // While the pinch works alone, the fingers that do not pinch tuck out of its
   // way into the fist, as a tip pinch keeps them: only the thumb and the index
   // take part (Feix et al. 2016, IEEE Trans. Hum.-Mach. Syst. 46(1):66, the
-  // tip pinch's two virtual fingers; `HumanGrip.TUCKED`). Each curls to its own
+  // tip pinch's two virtual fingers; `HUMAN_GRIP_TUCKED`). Each curls to its own
   // range's end, so none reaches down toward the pinched item and the support
   // under it; where that fist would pass into the item, each curls only until
   // it meets it.
@@ -117,9 +118,9 @@ export function prepareSelectiveSetDownGrip(
       skeleton: body.skeleton,
       pose: pinch!.pose,
       chains: [
-        HumanGrip.chain(body, side, "Middle"),
-        HumanGrip.chain(body, side, "Ring"),
-        HumanGrip.chain(body, side, "Little"),
+        humanGripChain(body, side, "Middle"),
+        humanGripChain(body, side, "Ring"),
+        humanGripChain(body, side, "Little"),
       ],
       colliders,
       topology: body.topology,
@@ -155,7 +156,7 @@ export function prepareSelectiveSetDownGrip(
   function base(digit: "Index" | "Ring" | "Little"): IAutoMovieVector3 {
     return AutoMovieEngineRigidTransform.relative(
       wrist,
-      AutoMovieEngineRigidTransform.bone(rest.get(HumanGrip.bones(side, digit)[0]!)!),
+      AutoMovieEngineRigidTransform.bone(rest.get(humanGripBones(side, digit)[0]!)!),
     ).position;
   }
   // The distal palm at the ring and little fingers' bases, between them.
@@ -186,7 +187,7 @@ export function prepareSelectiveSetDownGrip(
       { normal: palm.normal, forward: radial },
     );
   const ringBones: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    HumanGrip.bones(side, "Ring"),
+    humanGripBones(side, "Ring"),
   );
   const ringPose = preparePoseBones(body, ringBones);
   const ringPlacement = prepareHumanCollidersPlaced(body, ringBones);
@@ -285,8 +286,8 @@ export function prepareSelectiveSetDownGrip(
         // reach toward the pinched item, whose support lies below the pads
         // (`measure` refuses a curl that passes into either item).
         chains: [
-          HumanGrip.chain(body, side, "Middle"),
-          HumanGrip.chain(body, side, "Little"),
+          humanGripChain(body, side, "Middle"),
+          humanGripChain(body, side, "Little"),
         ],
         colliders: [{ frame: withPalm, shape: retained }],
         topology: body.topology,
@@ -375,7 +376,7 @@ export namespace prepareSelectiveSetDownGrip {
     clear(
       shape: IAutoMoviePhysicalShape,
       frame: IAutoMovieRigidTransform,
-      pressed?: HumanGrip.IPressed,
+      pressed?: IHumanGripPressed,
     ): boolean;
   }
 
@@ -383,7 +384,7 @@ export namespace prepareSelectiveSetDownGrip {
 
   /*
    * The pinch's pads: the thumb's and the index's distal phalanges, whose pulp
-   * may bear on the support under a pinched item (`HumanGrip.PAD`).
+   * may bear on the support under a pinched item (`HUMAN_GRIP_PAD`).
    */
   export function pads(
     side: AutoMovieHumanSide,
@@ -414,7 +415,7 @@ export namespace prepareSelectiveSetDownGrip {
    *   (`clear`).
    * - `clear`: no part of the hand inside a solid, strictly: the depth of
    *   rounding alone is let through, and a `pressed` part may sink its `by`
-   *   deeper (a pad bearing on the support, `HumanGrip.PAD`).
+   *   deeper (a pad bearing on the support, `HUMAN_GRIP_PAD`).
    */
   export function measure(
     body: IAutoMovieMotionHumanBody,
@@ -423,15 +424,15 @@ export namespace prepareSelectiveSetDownGrip {
   ): IMeasure {
     const parts: readonly IHumanColliderPlacementPlaced[] =
       HumanColliderPlacement(body, bones);
-    const thumb: readonly AutoMovieHumanoidBone[] = HumanGrip.bones(
+    const thumb: readonly AutoMovieHumanoidBone[] = humanGripBones(
       side,
       "Thumb",
     );
-    const index: readonly AutoMovieHumanoidBone[] = HumanGrip.bones(
+    const index: readonly AutoMovieHumanoidBone[] = humanGripBones(
       side,
       "Index",
     );
-    const ring: readonly AutoMovieHumanoidBone[] = HumanGrip.bones(
+    const ring: readonly AutoMovieHumanoidBone[] = humanGripBones(
       side,
       "Ring",
     );
@@ -479,7 +480,7 @@ export namespace prepareSelectiveSetDownGrip {
       clear: (
         shape: IAutoMoviePhysicalShape,
         frame: IAutoMovieRigidTransform,
-        pressed?: HumanGrip.IPressed,
+        pressed?: IHumanGripPressed,
       ): boolean =>
         parts.every(
           (part): boolean =>
@@ -539,7 +540,7 @@ function opposedPads(
 
   // A tightly folded index can occlude the faces its distal pad reaches.
   // Anchor the index at another legal bend and fit the thumb opposite it.
-  const [proximal, intermediate] = HumanGrip.bones(side, "Index");
+  const [proximal, intermediate] = humanGripBones(side, "Index");
   const bends: [number, number][] = [];
   for (const base of samples(proximal!))
     for (const middle of samples(intermediate!)) bends.push([base, middle]);
@@ -591,7 +592,7 @@ function fitOpposed(
   bend?: readonly [number, number],
 ): IPinch | undefined {
   const width: number = 2 * selected.halfExtents.x;
-  const indexBones: readonly AutoMovieHumanoidBone[] = HumanGrip.bones(
+  const indexBones: readonly AutoMovieHumanoidBone[] = humanGripBones(
     side,
     "Index",
   );
@@ -851,7 +852,7 @@ function fitOpposed(
   // Each phalanx's reach past the face's plane it must keep: the contact
   // tolerance behind it, but the pads (the distal phalanges), which bear on
   // the support as the item is taken off it, may sink into it by the pulp's
-  // own yield (`prepareSelectiveSetDownGrip.pads`, `HumanGrip.PAD`).
+  // own yield (`prepareSelectiveSetDownGrip.pads`, `HUMAN_GRIP_PAD`).
   const pads: ReadonlySet<AutoMovieHumanoidBone> =
     prepareSelectiveSetDownGrip.pads(side);
   const ahead: number = Math.max(
@@ -865,7 +866,7 @@ function fitOpposed(
         Math.abs(AutoMovieEngineVector3.dot(phalanx.axis, resting.normal)) *
           phalanx.halfLength +
         phalanx.radius +
-        (pads.has(bone) ? -HumanGrip.PAD : prepareSelectiveSetDownGrip.CONTACT)
+        (pads.has(bone) ? -HUMAN_GRIP_PAD : prepareSelectiveSetDownGrip.CONTACT)
       );
     }),
   );

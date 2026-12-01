@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { placeHumanLeg, prepareHumanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { motionClock } from "../../compose/internal/motionClock";
 import { racketStanceTransfer } from "./racketStanceTransfer";
+import { prepareMotionClockEnvelope } from "../../compose/internal/motionClock";
 
 /*
  * Prepare the support intervals and knee loading for ready and split-step
@@ -56,7 +56,7 @@ export function racketStance(
   const spread: number = split ? body.measure.shoulderHalfWidth / 2 : 0;
   const clearance: number = CLEARANCE * body.measure.stature;
   const height: number = 0.03 * body.measure.stature * extent;
-  const load: (seconds: number) => number = motionClock.prepareEnvelope(
+  const load: (seconds: number) => number = prepareMotionClockEnvelope(
     clock,
     ["start", "ready"],
     ["relax", "end"],

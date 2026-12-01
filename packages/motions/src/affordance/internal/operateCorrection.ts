@@ -14,7 +14,7 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
-import { HumanBalance } from "../../everyday/internal/HumanBalance";
+import { HUMAN_BALANCE_TOLERANCE, humanBalanceSupport } from "../../compose/internal/HumanBalance";
 import { prepareHumanTrunkBalance } from "../../everyday/internal/prepareHumanTrunkBalance";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -54,7 +54,7 @@ export function operateCorrection(
     if (trunk !== undefined) return trunk(posture, weight);
     const direction: IAutoMovieVector3 = HumanFrame.forward(posture.yaw);
     const shift: HumanPhysics.SupportOffset = HumanPhysics.supportOffset(
-      HumanBalance.support(body, posture),
+      humanBalanceSupport(body, posture),
       direction,
     );
     return shift === null || shift === 0
@@ -81,7 +81,7 @@ export function operateCorrection(
       ),
       exact,
       {
-        root: HumanBalance.TOLERANCE,
+        root: HUMAN_BALANCE_TOLERANCE,
         angle: AutoMovieEngineRomTolerance,
         step: HUMAN_ARM_TRAJECTORY_STEP,
       },

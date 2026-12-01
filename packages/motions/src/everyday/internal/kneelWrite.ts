@@ -12,7 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -22,6 +21,7 @@ import type { kneelPhaseTable } from "./kneelPhaseTable";
 import type { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelFoot } from "./prepareKneelFoot";
 import type { prepareKneelPhases } from "./prepareKneelPhases";
+import { humanTrunkPoseTip } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * A kneel's body at a second (`kneel.plan`): while it stands on its feet the
@@ -148,7 +148,7 @@ export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
         solved.forward,
       );
     } else root = fixed(u);
-    const placed: IAutoMovieMotionHumanPosture = HumanTrunkPose.tip(
+    const placed: IAutoMovieMotionHumanPosture = humanTrunkPoseTip(
       body,
       { ...posture, root, yaw },
       pitch,

@@ -33,6 +33,8 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanCaneSweepData } from "./HumanCaneSweepData";
 import { humanCaneSweepTouches } from "./humanCaneSweepTouches";
+import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
+import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
 
 /*
  * Sweep a long cane while walking, performed over the walk. The cane hand is
@@ -61,7 +63,7 @@ import { humanCaneSweepTouches } from "./humanCaneSweepTouches";
  * keeps it in the hand and a hold that leaves it there; the hand it drives
  * keeps that hold's grip, the fingers it held the cane with as the sweep was
  * entered. Each touch is a waypoint of the arm's trajectory
- * (`trajectoryArmGoal.knotted`). Events: `touch<n>`. A cane too short to reach the
+ * (`trajectoryArmGoalKnotted`). Events: `touch<n>`. A cane too short to reach the
  * floor ahead, or a walk with no landing in the span, is refused.
  */
 export const HumanCaneSweep: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCaneSweep> =
@@ -99,7 +101,7 @@ export const HumanCaneSweep: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuma
  * keeps it in the hand and a hold that leaves it there; the hand it drives
  * keeps that hold's grip, the fingers it held the cane with as the sweep was
  * entered. Each touch is a waypoint of the arm's trajectory
- * (`trajectoryArmGoal.knotted`). Events: `touch<n>`. A cane too short to reach the
+ * (`trajectoryArmGoalKnotted`). Events: `touch<n>`. A cane too short to reach the
  * floor ahead, or a walk with no landing in the span, is refused.
  */
 function planHumanCaneSweep(
@@ -278,7 +280,7 @@ function planHumanCaneSweep(
     };
   }
   const duration: number = p.duration;
-  const limb: trajectoryArmGoal.Limb = side === "left" ? "leftArm" : "rightArm";
+  const limb: TrajectoryArmGoalLimb = side === "left" ? "leftArm" : "rightArm";
 
   const channels: readonly AutoMovieMotionHumanChannel[] = [
     limb,
@@ -295,7 +297,7 @@ function planHumanCaneSweep(
   // across actions (contacts.md, "Held objects"), as the violin's bow
   // hand writes its hold's fingers (`bowViolin`). The carrier's own
   // fingers would open the grip as the overlay comes in.
-  const hold: IAutoMovieMotionPropHold = motionHumanHeld.hold(context, held);
+  const hold: IAutoMovieMotionPropHold = humanHeldHold(context, held);
   const grip: IAutoMovieMotionHumanPosture["joints"] = hold.fingers ?? {};
 
   // The held hand is driven only under a grip on its prop, which keeps
@@ -311,7 +313,7 @@ function planHumanCaneSweep(
         share: touch.at / duration,
       }),
     ),
-    contacts: [...under.contacts, motionHumanHeld.grip(held)],
+    contacts: [...under.contacts, humanHeldGrip(held)],
     holds: [hold],
     channels,
     enteredChannels: channels,

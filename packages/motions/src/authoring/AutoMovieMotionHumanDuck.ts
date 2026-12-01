@@ -26,7 +26,7 @@ import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTra
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
-import { HumanTrunk } from "../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "../posture/internal/HumanArmTrajectoryTerms";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
@@ -402,7 +402,7 @@ function clearance(
 ): number {
   const up: IAutoMovieVector3 = above(edge);
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    HumanTrunk.resolve(body, posture, posture.joints, undefined, HEAD);
+    resolveHumanTrunk(body, posture, posture.joints, undefined, HEAD);
   let crown: number = -Infinity;
   for (const part of prepareHumanCollidersPlaced(body, HEAD)(bones))
     for (const shape of part.shapes)

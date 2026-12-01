@@ -35,19 +35,20 @@ import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHuma
 import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
-import { HumanGrasp } from "./HumanGrasp";
+import { humanGraspReachable } from "../../compose/internal/HumanGrasp";
 import { WorkHeldData } from "./WorkHeldData";
 import { admitHeldWork } from "./admitHeldWork";
 import { heldDigits } from "./heldDigits";
 import { pickUpPosture } from "./pickUpPosture";
 import { workHeldPush } from "./workHeldPush";
 import { writeWith } from "./writeWith";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
+import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
 
 /*
  * Work a prop the hand already holds without letting go: the fingers drive its
@@ -111,7 +112,7 @@ function plan(
     side,
     p.prop,
   );
-  const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(context, held);
+  const kept: IAutoMovieMotionPropHold = humanHeldHold(context, held);
   const goal: IGoal | undefined =
     p.type === "place"
       ? place(context, p.prop, side, p.at)
@@ -123,15 +124,15 @@ function plan(
       ? workHeldPush(context, p.prop, p.push, side, p.drive)
       : undefined;
   const tempo: number = context.tempo ?? 1;
-  const clock: IAutoMovieMotionClock = motionClock.phrase({
+  const clock: IAutoMovieMotionClock = motionClockPhrase({
     prepare:
       tempo *
-      motionHumanTiming.transport(
+      humanTimingTransport(
         Math.max(goal?.travel ?? 0, push?.travel ?? 0),
       ),
     attack: tempo * p.duration,
     retract:
-      push === undefined ? 0 : tempo * motionHumanTiming.transport(push.travel),
+      push === undefined ? 0 : tempo * humanTimingTransport(push.travel),
   });
   const ready: number = clock.at("strokeStart");
   const done: number = clock.at("strokeEnd");
@@ -178,7 +179,7 @@ function plan(
     hands: push === undefined ? [side] : [side, push.side],
     contacts: [
       ...composed.contacts,
-      motionHumanHeld.grip(held),
+      humanHeldGrip(held),
       ...(push === undefined ? [] : [push.contact(clock)]),
     ],
     holds: [...(composed.holds ?? []), { ...kept, from: 1 }],
@@ -226,7 +227,7 @@ function place(
     rotation: AutoMovieEngineQuaternion.multiply(inverse, prop.rotation),
   };
   // A level prop keeps its declared up on the world's up at whichever
-  // heading the arm holds it exactly (`HumanGrasp.reachable`), as a level
+  // heading the arm holds it exactly (`humanGraspReachable`), as a level
   // put down does; another keeps its attitude in the hand.
   function holding(
     rest: IAutoMovieQuaternion,
@@ -253,7 +254,7 @@ function place(
   );
   const chosen: IAutoMovieMotionHumanHand.IWrist =
     at.level === true
-      ? HumanGrasp.reachable(
+      ? humanGraspReachable(
           context.body,
           posture,
           side,

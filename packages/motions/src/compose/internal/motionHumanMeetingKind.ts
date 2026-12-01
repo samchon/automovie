@@ -18,7 +18,7 @@ import type {
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanTarget, HUMAN_TARGET_DEFAULTS } from "./AutoMovieMotionHumanTarget";
+import { HUMAN_TARGET_DEFAULTS } from "./AutoMovieMotionHumanTarget";
 import { humanTargetGridHeight } from "./AutoMovieMotionHumanTargetGrid";
 
 /*
@@ -258,7 +258,7 @@ export function motionHumanMeetingKind(
           role.name,
           role.contact.type === "hand"
             ? {
-                ...AutoMovieMotionHumanTarget.DEFAULTS.ahead,
+                ...HUMAN_TARGET_DEFAULTS.ahead,
                 height: humanTargetGridHeight(
                   context.body,
                   role.contact.height,

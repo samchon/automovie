@@ -30,7 +30,7 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import { motionManner } from "../../compose/internal/motionManner";
 import { StandData } from "../../compose/locomotion/StandData";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../everyday/internal/seated";
 import { walk } from "../../compose/locomotion/walk";
@@ -239,7 +239,7 @@ export namespace HumanMountOff {
       carriedSeat === undefined
         ? undefined
         : HumanMountOffSupports.departure(carriedSeat, leanAt - seatOff);
-    const peak: IPlanFrameAtTilt = HumanTrunk.incline(relaxed, HumanMount.LEAN);
+    const peak: IPlanFrameAtTilt = humanTrunkIncline(relaxed, HumanMount.LEAN);
     const trunk =
       carriedSeat === undefined
         ? []
@@ -327,7 +327,7 @@ export namespace HumanMountOff {
               AutoMovieEngineMotionSampling.minimumJerkShare(
                 (t - leanAt) / (0.6 * duration),
               ));
-      const tilt: IPlanFrameAtTilt = HumanTrunk.incline(relaxed, lean);
+      const tilt: IPlanFrameAtTilt = humanTrunkIncline(relaxed, lean);
       return {
         root: seated.root(body, socket, { yaw, pitch: tilt.pitch, roll: 0 }),
         yaw,

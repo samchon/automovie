@@ -27,14 +27,15 @@ import type {
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanArmJointTrajectory } from "../../compose/internal/motionHumanArmJointTrajectory";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { handGoals } from "../../everyday/internal/handGoals";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
+import { humanArmJointTrajectoryCarrier } from "../../compose/internal/motionHumanArmJointTrajectory";
 
 /*
  * A relay baton pass, one role of it, performed over a run (`AutoMovieMotionHumanChain.over`):
@@ -235,7 +236,7 @@ export namespace relayPass {
       function dir(x: number, y: number, z: number): IAutoMovieVector3 {
         return AutoMovieEngineVector3.normalize(frame.direction({ x, y, z }));
       }
-      const shoulder: IAutoMovieVector3 = HumanTrunk.resolve(
+      const shoulder: IAutoMovieVector3 = resolveHumanTrunk(
         body,
         posture,
         undefined,
@@ -320,7 +321,7 @@ export namespace relayPass {
     function admit(): void {
       if (p.role !== "incoming") return;
       const passing: IAutoMovieMotionHumanPosture = base.posture(at);
-      const shoulder: IAutoMovieVector3 = HumanTrunk.resolve(
+      const shoulder: IAutoMovieVector3 = resolveHumanTrunk(
         body,
         passing,
         undefined,
@@ -345,8 +346,8 @@ export namespace relayPass {
 
     // The pass's joint-space carry, solved at its branch points once the
     // performance is prepared.
-    const carrier: motionHumanArmJointTrajectory.ICarrier =
-      motionHumanArmJointTrajectory.carrier(body);
+    const carrier: IHumanArmJointTrajectoryCarrier =
+      humanArmJointTrajectoryCarrier(body);
     const plan: IAutoMovieMotionHumanActionPlan = {
       duration,
       events: [

@@ -19,8 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFreedomChoice } from "../../posture/internal/HumanFreedomChoice";
@@ -32,6 +30,9 @@ import { StrikingSkill } from "../../striking/internal/StrikingSkill";
 import { HumanSword } from "./HumanSword";
 import { HumanSwordParryAside } from "./HumanSwordParryAside";
 import { HumanSwordTiming } from "./HumanSwordTiming";
+import { motionClockPhrase } from "../../compose/internal/motionClock";
+import { humanContactSeconds } from "../../compose/internal/motionHumanContact";
+import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*
  * The parry of blade work: the strong of the blade brought across an incoming
@@ -232,8 +233,8 @@ export namespace HumanSwordParry {
           speed;
         const lead: number = met.lead ?? natural;
         const recovery: number = StrikingSkill.recovery(context.skill);
-        const clock: IAutoMovieMotionClock = motionManner.time(
-          motionClock.phrase({
+        const clock: IAutoMovieMotionClock = motionMannerTime(
+          motionClockPhrase({
             prepare: Math.max(0, lead - natural),
             attack: natural,
             hold: AutoMovieMotionHumanRefusal.Bound.least(
@@ -354,7 +355,7 @@ export namespace HumanSwordParry {
         fix: "parry the anchor of a cut or a thrust made with a blade, or leave `against` out to drill the parry",
       });
     const decisive: number =
-      motionHumanContact.seconds(attack.plan) ?? attack.plan.duration;
+      humanContactSeconds(attack.plan) ?? attack.plan.duration;
     const seconds: number = attack.start + decisive;
 
     // The stopped attack stays where it was met until it turns back.

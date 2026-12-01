@@ -32,12 +32,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { HumanWeapon } from "../compose/internal/HumanWeapon";
-import { HumanWeaponDefence } from "../compose/internal/HumanWeaponDefence";
-import { HumanWeaponGirth } from "../compose/internal/HumanWeaponGirth";
-import { HumanWeaponRide } from "../compose/internal/HumanWeaponRide";
 import { HumanWeaponStop } from "../compose/internal/HumanWeaponStop";
-import { HumanWeaponTable } from "../compose/internal/HumanWeaponTable";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
@@ -47,6 +42,24 @@ import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import type { HumanWeaponTrajectory } from "../compose/internal/HumanWeaponTrajectory";
+import {
+  humanWeaponArm,
+  humanWeaponAxis,
+  humanWeaponCapsules,
+  humanWeaponFrames,
+  humanWeaponLeg,
+} from "../compose/internal/HumanWeapon";
+import type { IHumanWeaponChain } from "../compose/internal/HumanWeapon";
+import { humanWeaponDefenceDecide } from "../compose/internal/HumanWeaponDefence";
+import {
+  humanWeaponGirthArmRadii,
+  humanWeaponGirthLegRadii,
+} from "../compose/internal/HumanWeaponGirth";
+import type { IHumanWeaponRide } from "../compose/internal/IHumanWeaponRide";
+import { humanWeaponRideCreate } from "../compose/internal/HumanWeaponRide";
+import type { IHumanWeaponStop } from "../compose/internal/IHumanWeaponStop";
+import { humanWeaponTableReader } from "../compose/internal/HumanWeaponTable";
 
 /**
  * Weapons in contact between performers: a strike driven onto a target, a
@@ -122,7 +135,7 @@ export namespace AutoMovieMotionHumanWeapon {
     const leg: boolean = LEGS[limb];
     const name: string = `weapon.${limb}`;
     const duration: number = props.phases.duration;
-    const frames: ReturnType<typeof HumanWeapon.frames> = HumanWeapon.frames(
+    const frames: ReturnType<typeof humanWeaponFrames> = humanWeaponFrames(
       context.body,
       limb,
     );
@@ -132,11 +145,11 @@ export namespace AutoMovieMotionHumanWeapon {
     // kept for another.
     let reader: IAutoMovieMotionHumanPrimitive.Reader | undefined;
     let record: object = {};
-    const trajectory: HumanWeapon.Trajectory = (
+    const trajectory: HumanWeaponTrajectory = (
       seconds: number,
-      channels?: Parameters<HumanWeapon.Trajectory>[1],
-      resolution?: Parameters<HumanWeapon.Trajectory>[2],
-      projection?: Parameters<HumanWeapon.Trajectory>[3],
+      channels?: Parameters<HumanWeaponTrajectory>[1],
+      resolution?: Parameters<HumanWeaponTrajectory>[2],
+      projection?: Parameters<HumanWeaponTrajectory>[3],
     ): IAutoMovieMotionHumanPosture =>
       reader!(
         Math.min(duration, Math.max(0, seconds - context.start)),
@@ -146,11 +159,11 @@ export namespace AutoMovieMotionHumanWeapon {
       );
     function ends(
       seconds: number,
-      near?: Parameters<typeof HumanWeapon.arm>[4],
-      kept?: Parameters<typeof HumanWeapon.arm>[5],
+      near?: Parameters<typeof humanWeaponArm>[4],
+      kept?: Parameters<typeof humanWeaponArm>[5],
     ): IAutoMovieVector3[] {
       return leg
-        ? HumanWeapon.leg(
+        ? humanWeaponLeg(
             context.body,
             trajectory,
             side,
@@ -159,7 +172,7 @@ export namespace AutoMovieMotionHumanWeapon {
             kept,
             frames,
           )
-        : HumanWeapon.arm(
+        : humanWeaponArm(
             context.body,
             trajectory,
             side,
@@ -169,29 +182,29 @@ export namespace AutoMovieMotionHumanWeapon {
             frames,
           );
     }
-    const chain: HumanWeapon.IChain = {
+    const chain: IHumanWeaponChain = {
       ids: (leg ? LEG_SEGMENTS : ARM_SEGMENTS).map(
         (segment: string): string => `${limb}.${segment}`,
       ),
       limb,
       radii: leg
-        ? HumanWeaponGirth.legRadii(context.body)
-        : HumanWeaponGirth.armRadii(context.body),
+        ? humanWeaponGirthLegRadii(context.body)
+        : humanWeaponGirthArmRadii(context.body),
       from: context.start + opened,
       to: context.start + closed + (tail.value as number),
       ends: (seconds: number): IAutoMovieVector3[] => ends(seconds),
-      read: HumanWeaponTable.reader(
+      read: humanWeaponTableReader(
         (
           seconds: number,
-          near: Parameters<typeof HumanWeapon.arm>[4],
-          kept: NonNullable<Parameters<typeof HumanWeapon.arm>[5]>,
+          near: Parameters<typeof humanWeaponArm>[4],
+          kept: NonNullable<Parameters<typeof humanWeaponArm>[5]>,
         ): IAutoMovieVector3[] => ends(seconds, near, kept),
       ),
       on: (): object => record,
     };
-    const stop: HumanWeaponStop.IStop = HumanWeaponStop(
-      (met: IAutoMovieMotionWeaponContact): HumanWeaponRide.IRide =>
-        HumanWeaponRide.create({
+    const stop: IHumanWeaponStop = HumanWeaponStop(
+      (met: IAutoMovieMotionWeaponContact): IHumanWeaponRide =>
+        humanWeaponRideCreate({
           other: (): IAutoMovieMotionHumanPerformerReader =>
             context.performer(met.against),
           stop: met.seconds,
@@ -200,7 +213,7 @@ export namespace AutoMovieMotionHumanWeapon {
           axis: (
             seconds: number,
           ): readonly [IAutoMovieVector3, IAutoMovieVector3] =>
-            HumanWeapon.axis(chain, met.weapon, seconds),
+            humanWeaponAxis(chain, met.weapon, seconds),
         }),
     );
     const ride: IAutoMovieMotionHumanModifier = {
@@ -221,7 +234,7 @@ export namespace AutoMovieMotionHumanWeapon {
       ): readonly IAutoMovieMotionWeaponPath[] => {
         reader = free;
         record = {};
-        return HumanWeapon.capsules(chain);
+        return humanWeaponCapsules(chain);
       },
       stop: (events: readonly IAutoMovieMotionWeaponContact[]): void => {
         stop.stop(events);
@@ -325,7 +338,7 @@ export namespace AutoMovieMotionHumanWeapon {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWeapon.IDefend,
   ): IAutoMovieMotionHumanDefenceOutcome.IDecision {
-    return HumanWeaponDefence.decide(
+    return humanWeaponDefenceDecide(
       {
         launch: props.attack.launch,
         hit: props.attack.hit,
@@ -605,9 +618,9 @@ export namespace AutoMovieMotionHumanWeapon {
     const aim: IAutoMovieMotionHumanWeapon.IAim = props.aim ?? { x: 0, z: 0 };
     // A graze passes one effector width beside the aim: the end segment's
     // girth across, twice its capsule's radius.
-    const radii: ReturnType<typeof HumanWeaponGirth.armRadii> = leg
-      ? HumanWeaponGirth.legRadii(context.body)
-      : HumanWeaponGirth.armRadii(context.body);
+    const radii: ReturnType<typeof humanWeaponGirthArmRadii> = leg
+      ? humanWeaponGirthLegRadii(context.body)
+      : humanWeaponGirthArmRadii(context.body);
     const place: IAutoMovieVector3 = landing(
       outcome,
       through,

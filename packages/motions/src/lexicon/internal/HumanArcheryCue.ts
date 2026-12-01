@@ -13,9 +13,10 @@ import type {
 
 import { motionClock } from "../../compose/internal/motionClock";
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareMotionClockEnvelope } from "../../compose/internal/motionClock";
+import { HUMAN_TIMING_PAUSES } from "../../compose/internal/motionHumanTiming";
 
 /*
  * Hand the staged arrow or bolt to a scene-authored animation carrier on the
@@ -45,7 +46,7 @@ export function HumanArcheryCue(
       "the animation carrier must declare the selected socket",
     );
 
-  const beat: number = motionHumanTiming.PAUSES.brief;
+  const beat: number = HUMAN_TIMING_PAUSES.brief;
   const cue: string = crossbow ? "strokeStart" : "open";
   const clock: IAutoMovieMotionClock = motionClock(3 * beat, [
     { name: cue, seconds: beat },
@@ -130,7 +131,7 @@ export function HumanArcheryCue(
       );
     const travel: number = trigger.travel;
     const press: (seconds: number) => number =
-      motionClock.prepareEnvelope(
+      prepareMotionClockEnvelope(
         clock,
         ["start", cue],
         ["relax", "end"],

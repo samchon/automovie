@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
 
 /*
  * The delivery peak of a stroke's arm: the greatest speed its hand goal travels
@@ -18,7 +18,7 @@ import type { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal
  */
 export function precisionStrokePeak(
   posture: IAutoMovieMotionHumanActionPlan["posture"],
-  limb: trajectoryArmGoal.Limb,
+  limb: TrajectoryArmGoalLimb,
   duration: number,
 ): number {
   return sample(duration, (seconds): readonly Point[] => [

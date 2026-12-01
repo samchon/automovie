@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRange,
   IAutoMovieMotionHumanRise,
-  IAutoMovieMotionHumanTouchStance,
   IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -18,8 +17,9 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanLegGoal } from "./AutoMovieMotionHumanLeg";
 import { humanRangeDegrees } from "./AutoMovieMotionHumanRange";
-import type { prepareHumanReachCheck } from "./AutoMovieMotionHumanReach";
 import { humanRiseFoot, humanRiseLift } from "./AutoMovieMotionHumanRise";
+import type { IHumanTouchStanceMovesScope } from "./IHumanTouchStanceMovesScope";
+import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 
 /*
  * The posture moves of a touch stance
@@ -32,15 +32,15 @@ import { humanRiseFoot, humanRiseLift } from "./AutoMovieMotionHumanRise";
  * Returns: The moves.
  */
 export function motionHumanTouchStanceMoves(
-  scope: motionHumanTouchStanceMoves.IScope,
-): motionHumanTouchStanceMoves.IMoves {
+  scope: IHumanTouchStanceMovesScope,
+): IHumanTouchStanceMoves {
   const {
     props,
     body,
     feet,
     shoulder,
     checkReach,
-  }: motionHumanTouchStanceMoves.IScope = scope;
+  }: IHumanTouchStanceMovesScope = scope;
   // A posture with the working girdle lifted and the heels raised.
   function moved(
     posture: IAutoMovieMotionHumanPosture,
@@ -196,118 +196,7 @@ export function motionHumanTouchStanceMoves(
 /*
  * What the posture moves of a touch stance read and what they are.
  */
-export namespace motionHumanTouchStanceMoves {
-  /*
-   * What a touch stance builds its posture moves from.
-   */
-  export interface IScope {
-    /*
-     * The stance's props.
-     */
-    props: IAutoMovieMotionHumanTouchStance.IProps;
 
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanTouchStance.IProps["body"];
-
-    /*
-     * The feet the heels rise on; none when absent.
-     */
-    feet: IAutoMovieMotionHumanRise.Stance | undefined;
-
-    /*
-     * The working arm's shoulder girdle.
-     */
-    shoulder: Shoulder;
-
-    /*
-     * The working arm's reach check.
-     */
-    checkReach: ReturnType<typeof prepareHumanReachCheck>;
-  }
-
-  /*
-   * A shoulder girdle bone a stance lifts.
-   */
-  export type Shoulder = "leftShoulder" | "rightShoulder";
-
-  /*
-   * The posture moves.
-   */
-  export interface IMoves {
-    /*
-     * A posture with the working girdle lifted and the heels raised.
-     * Parameter posture: The posture.
-     * Parameter girdle: The girdle's lift, degrees.
-     * Parameter degrees: The heels' rise, degrees.
-     * Parameter ankles: The feet the heels rise on; the stance's when absent.
-     * Parameter share: The share of the reach made, 1 when absent.
-     * Returns: The moved posture.
-     */
-    moved: (
-      posture: IAutoMovieMotionHumanPosture,
-      girdle: number,
-      degrees: number,
-      ankles?: IAutoMovieMotionHumanRise.Stance,
-      share?: number,
-    ) => IAutoMovieMotionHumanPosture;
-
-    /*
-     * The trunk turned about its long axis.
-     * Parameter posture: The posture.
-     * Parameter degrees: The turn, degrees, positive toward the left.
-     * Returns: The turned posture.
-     */
-    twisted: (
-      posture: IAutoMovieMotionHumanPosture,
-      degrees: number,
-    ) => IAutoMovieMotionHumanPosture;
-
-    /*
-     * The turn toward a wrist off to the side.
-     * Parameter posture: The posture.
-     * Returns: The turn, degrees.
-     */
-    toward: (posture: IAutoMovieMotionHumanPosture) => number;
-
-    /*
-     * The heading's angle to the line from a point to another across the floor,
-     * within the turned bones' whole range.
-     * Parameter posture: The posture.
-     * Parameter from: The line's start, world metres.
-     * Parameter point: The line's end, world metres.
-     * Returns: The angle, degrees.
-     */
-    angleTo: (
-      posture: IAutoMovieMotionHumanPosture,
-      from: IAutoMovieVector3,
-      point: IAutoMovieVector3,
-    ) => number;
-
-    /*
-     * The middle of the shoulder joints on a posture.
-     * Parameter posture: The posture.
-     * Returns: The middle, world metres.
-     */
-    shoulders: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3;
-
-    /*
-     * The same raised feet fitted for the planned key and for display.
-     * Parameter posture: The posture.
-     * Parameter ankles: The feet.
-     * Parameter degrees: The heels' rise, degrees.
-     * Parameter resolution: The borrowed forward-kinematics reader, if any.
-     * Returns: The posture on the raised feet.
-     */
-    planted: (
-      posture: IAutoMovieMotionHumanPosture,
-      ankles: IAutoMovieMotionHumanRise.Stance,
-      degrees: number,
-      resolution?: IAutoMoviePoseResolution.ISource,
-    ) => IAutoMovieMotionHumanPosture;
-  }
-}
 /*
  * The spine's bones a turn of the trunk toward a wrist off to the side twists:
  * the lumbar and the thoracic spine.

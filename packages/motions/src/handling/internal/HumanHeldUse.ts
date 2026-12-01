@@ -35,11 +35,12 @@ import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { HumanGrasp } from "./HumanGrasp";
-import { HumanGraspHand } from "./HumanGraspHand";
-import { HumanGraspTarget } from "./HumanGraspTarget";
+import { humanGraspAround, humanGraspReachable } from "../../compose/internal/HumanGrasp";
+import type { IHumanGraspFrame } from "../../compose/internal/HumanGrasp";
+import { prepareHumanGraspHand } from "../../compose/internal/HumanGraspHand";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { HumanGraspUse } from "./HumanGraspUse";
-import { HumanGrip } from "./HumanGrip";
+import { humanGripChain } from "../../compose/internal/HumanGrip";
 
 /*
  * A held tool used as the grasp it was taken up by presents it: the act that
@@ -152,7 +153,7 @@ export namespace HumanHeldUse {
     }
     const digits: IKeyDigitsItem[] = [];
     for (const digit of DIGITS) {
-      const chain: ReturnType<typeof HumanGrip.chain> = HumanGrip.chain(
+      const chain: ReturnType<typeof humanGripChain> = humanGripChain(
         body,
         side,
         digit,
@@ -229,7 +230,7 @@ export namespace HumanHeldUse {
    * that handle where the holding hand's goal puts the tool at each second, so
    * it meets the tool as the tool arrives and leaves it as it goes. The turn
    * about the handle is chosen once, the one the arm reaches best with the tool
-   * at its use (`HumanGrasp.reachable`), and the arm is held to that solution.
+   * at its use (`humanGraspReachable`), and the arm is held to that solution.
    * Parameter props: The act's context and clock, the holding hand and its goal,
    * the tool, the other handle, the tool's pose at its use and the weight.
    * Returns: The other arm and its fingers, the arm carrying the grip's window
@@ -243,8 +244,8 @@ export namespace HumanHeldUse {
     const { context, clock } = props;
     const body: IAutoMovieMotionHumanBody = context.body;
     const other: AutoMovieHumanSide = props.side === "right" ? "left" : "right";
-    const place: ReturnType<typeof HumanGraspHand.prepare> =
-      HumanGraspHand.prepare(body, other);
+    const place: ReturnType<typeof prepareHumanGraspHand> =
+      prepareHumanGraspHand(body, other);
     const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
       context,
       props.side,
@@ -264,7 +265,7 @@ export namespace HumanHeldUse {
     );
     function target(
       wrist: IAutoMovieMotionHumanHand.IWrist,
-    ): HumanGrasp.IFrame {
+    ): IHumanGraspFrame {
       return prepared.frame({
         position: AutoMovieEngineVector3.add(
           wrist.point,
@@ -286,14 +287,14 @@ export namespace HumanHeldUse {
     // at its use, and the elbow the arm takes there, carried with the body
     // as the place it falls back to where no place is legal.
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const used: HumanGrasp.IFrame = target(props.key.wrist);
-    const chosen: IAutoMovieMotionHumanGrasp.IReach = HumanGrasp.reachable(
+    const used: IHumanGraspFrame = target(props.key.wrist);
+    const chosen: IAutoMovieMotionHumanGrasp.IReach = humanGraspReachable(
       body,
       entry,
       other,
       AutoMovieMotionHumanBend.hang(body, entry, other),
       (turn: number, tilt: number): IAutoMovieMotionHumanHand.IWrist =>
-        place(HumanGrasp.around(used, turn), tilt),
+        place(humanGraspAround(used, turn), tilt),
     );
     const hint: IAutoMovieVector3 = HumanFrame.local(
       { origin: entry.root, yaw: entry.yaw },
@@ -322,7 +323,7 @@ export namespace HumanHeldUse {
         ): IAutoMovieHumanLimbGoal => {
           const first: IAutoMovieHumanLimbGoal = props.goal(posture, seconds);
           const wrist: IAutoMovieMotionHumanHand.IWrist = place(
-            HumanGrasp.around(
+            humanGraspAround(
               target({
                 point: first.point,
                 rotation: first.rotation ?? props.key.wrist.rotation,

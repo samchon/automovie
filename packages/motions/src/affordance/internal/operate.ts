@@ -9,13 +9,21 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
-import { motionHumanOperate } from "../../compose/internal/motionHumanOperate";
+import { operateState } from "./operateState";
+import {
+  HUMAN_OPERATE_PACE,
+  HUMAN_OPERATE_REACH,
+  HUMAN_OPERATE_STOOP,
+  HUMAN_OPERATE_UPRIGHT,
+  HUMAN_OPERATE_WIDTH,
+  humanOperateBalance,
+} from "../../compose/internal/motionHumanOperate";
 
 /* Register the shared mechanism operation with the stock cuts. */
 export namespace operate {
   export const name: AutoMovieMotionHumanActionName = "operate";
   export const balance: IAutoMovieMotionHumanBalance =
-    motionHumanOperate.balance;
+    humanOperateBalance;
   export const overlay: boolean = true;
 
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
@@ -37,14 +45,14 @@ export namespace operate {
     ],
   };
 
-  export const PACE: typeof motionHumanOperate.PACE = motionHumanOperate.PACE;
-  export const REACH: number = motionHumanOperate.REACH;
-  export const UPRIGHT: number = motionHumanOperate.UPRIGHT;
-  export const STOOP: number = motionHumanOperate.STOOP;
-  export const WIDTH: typeof motionHumanOperate.WIDTH =
-    motionHumanOperate.WIDTH;
-  export const state: typeof motionHumanOperate.state =
-    motionHumanOperate.state;
+  export const PACE: typeof HUMAN_OPERATE_PACE = HUMAN_OPERATE_PACE;
+  export const REACH: number = HUMAN_OPERATE_REACH;
+  export const UPRIGHT: number = HUMAN_OPERATE_UPRIGHT;
+  export const STOOP: number = HUMAN_OPERATE_STOOP;
+  export const WIDTH: typeof HUMAN_OPERATE_WIDTH =
+    HUMAN_OPERATE_WIDTH;
+  export const state: typeof operateState.at =
+    operateState.at;
 
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,

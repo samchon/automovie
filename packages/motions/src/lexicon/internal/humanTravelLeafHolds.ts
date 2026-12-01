@@ -22,12 +22,13 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { motionHumanGripChoice } from "../../compose/internal/motionHumanGripChoice";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanTrunkPoseTip } from "../../compose/internal/HumanTrunkPose";
+import type { IHumanGripChoiceChosen } from "../../compose/internal/IHumanGripChoiceChosen";
 
 /*
  * Whether the arm keeps the hand on the handle from where the person stands:
@@ -51,7 +52,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * judged against the take, on the base the reach takes the handle from: the
  * standing posture leant forward about the hips by the least lean that brings
  * the grasp within the arm's reach at the take (the `lean` of
- * `AutoMovieMotionHumanReach.measure`, laid by `HumanTrunkPose.tip`), as
+ * `AutoMovieMotionHumanReach.measure`, laid by `humanTrunkPoseTip`), as
  * master's door law judged its hold on the base lowered over a low handle. The fit places the elbow by its
  * hint alone, so it may lose the handle where the planner's swivel would keep
  * it, and the walk is then taken a little sooner.
@@ -117,7 +118,7 @@ export namespace humanTravelLeafHolds {
     const unturned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       taken.rotation,
     );
-    const chosen: motionHumanGripChoice.IChosen = motionHumanGripChoice(
+    const chosen: IHumanGripChoiceChosen = motionHumanGripChoice(
       context,
       {
         prop: props.handle.entity ?? context.subject,
@@ -172,7 +173,7 @@ export namespace humanTravelLeafHolds {
         projection,
       );
       return lean > 0
-        ? HumanTrunkPose.tip(context.body, standing, lean, 0)
+        ? humanTrunkPoseTip(context.body, standing, lean, 0)
         : standing;
     }
 

@@ -13,9 +13,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { instance } from "../../ensemble/internal/instance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * An aim kept on a world target from a moving support, every second.
@@ -28,7 +28,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * whole turn about the vertical through the root, and the trunk follows them as
  * far as the chest's and the lumbar spine's axial ranges
  * (`AutoMovieEngineDefaultHumanoidRom`) hold, the two sharing it
- * (`HumanTrunkPose.CHEST`); the rest is the arms', on top of what
+ * (`HUMAN_TRUNK_POSE_CHEST`); the rest is the arms', on top of what
  * the presentation already gave them. The rise goes to the arms' goals alone,
  * turned about the horizontal axis through the pivot square to the line. An aim
  * whose arms would present the line further off the trunk's facing than the
@@ -220,7 +220,7 @@ export namespace HumanSupportAim {
     joints: IAutoMovieMotionHumanPosture["joints"],
     yaw: number,
   ): number {
-    const share: number = HumanTrunkPose.CHEST;
+    const share: number = HUMAN_TRUNK_POSE_CHEST;
     const chest: IAutoMovieAngleRange = twist("chest");
     const spine: IAutoMovieAngleRange = twist("spine");
     const c: number = joints.chest?.[2] ?? 0;
@@ -286,8 +286,8 @@ export namespace HumanSupportAim {
     }
     return {
       ...joints,
-      chest: add("chest", HumanTrunkPose.CHEST),
-      spine: add("spine", 1 - HumanTrunkPose.CHEST),
+      chest: add("chest", HUMAN_TRUNK_POSE_CHEST),
+      spine: add("spine", 1 - HUMAN_TRUNK_POSE_CHEST),
     };
   }
 

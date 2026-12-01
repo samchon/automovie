@@ -24,8 +24,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanReachTrajectory } from "../compose/internal/motionHumanReachTrajectory";
-import { motionHumanStroke } from "../compose/internal/motionHumanStroke";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
@@ -36,6 +34,18 @@ import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { humanReachTrajectoryArm } from "../compose/internal/motionHumanReachTrajectory";
+import type { IHumanStrokeClock } from "../compose/internal/IHumanStrokeClock";
+import type { IHumanStrokeStroked } from "../compose/internal/IHumanStrokeStroked";
+import {
+  humanStrokeArm,
+  humanStrokeClock,
+  humanStrokeDecisive,
+  humanStrokeMeetingFrame,
+  humanStrokeSide,
+  humanStrokeTarget,
+  humanStrokeTraceCycle,
+} from "../compose/internal/motionHumanStroke";
 
 /**
  * Repeats a stroke a whole number of times over a window: a wave, a hammer, a
@@ -179,7 +189,7 @@ export namespace AutoMovieMotionHumanRepeat {
     // A trace runs its closed path once per cycle, not out and back.
     if (props.stroke.type === "trace")
       return (
-        props.count * motionHumanStroke.traceCycle(context, props.stroke, speed)
+        props.count * humanStrokeTraceCycle(context, props.stroke, speed)
       );
     return (
       (props.count * 2 * excursion(context, props.stroke, props.effector)) /
@@ -222,7 +232,7 @@ export namespace AutoMovieMotionHumanRepeat {
       case "meeting":
         return {
           type: "world",
-          transform: motionHumanStroke.meetingFrame(context, stroke),
+          transform: humanStrokeMeetingFrame(context, stroke),
         };
       case "twist":
       case "aim":
@@ -241,7 +251,7 @@ export namespace AutoMovieMotionHumanRepeat {
 /*
  * Each cycle's ends and turn, seconds, in order: the keys a stroke rests at.
  */
-function rests(clock: motionHumanStroke.IClock): number[] {
+function rests(clock: IHumanStrokeClock): number[] {
   return clock.bounds.flatMap((start: number, c: number): number[] =>
     c === clock.amplitudes.length
       ? [start]
@@ -259,7 +269,7 @@ function arm<Instant extends string>(
   from: number,
   to: number,
 ): IAutoMovieMotionHumanPreparedPart {
-  const side: AutoMovieHumanSide = motionHumanStroke.side(
+  const side: AutoMovieHumanSide = humanStrokeSide(
     context,
     props.stroke,
     props.effector,
@@ -268,7 +278,7 @@ function arm<Instant extends string>(
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
   // The draws a goal's reaching reads (a partner's reaction time).
   const reactions: IAutoMovieMotionHumanVariation.IUse[] = [];
-  const stroked: motionHumanStroke.IStroked = motionHumanStroke.arm(context, {
+  const stroked: IHumanStrokeStroked = humanStrokeArm(context, {
     stroke: props.stroke,
     ...(props.effector === undefined ? {} : { effector: props.effector }),
     count: props.count,
@@ -280,7 +290,7 @@ function arm<Instant extends string>(
     base: (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal =>
       held(context, posture, side),
     reader: (goal: IAutoMovieMotionHumanEffectorGoal) =>
-      motionHumanReachTrajectory.arm(context, {
+      humanReachTrajectoryArm(context, {
         side,
         goal,
         shape: "relaxed",
@@ -358,7 +368,7 @@ function held(
  * A joint stroke: its angles added over the posture beneath, one track per
  * bone, keyed at 0 at each cycle's ends and at the cycle's amplitude at its
  * turn; each half between two of these stop keys is the minimum-jerk quintic
- * the clock's swing is (`motionHumanStroke.swing`).
+ * the clock's swing is (`humanStrokeSwing`).
  */
 function joint<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
@@ -368,7 +378,7 @@ function joint<Instant extends string>(
 ): IAutoMovieMotionHumanPreparedPart {
   const stroke: IAutoMovieMotionHumanRepeatJoint =
     props.stroke as IAutoMovieMotionHumanRepeatJoint;
-  const clock: motionHumanStroke.IClock = motionHumanStroke.clock(context, {
+  const clock: IHumanStrokeClock = humanStrokeClock(context, {
     count: props.count,
     at: from,
     until: to,
@@ -412,8 +422,7 @@ function joint<Instant extends string>(
     events:
       props.events === undefined
         ? []
-        : motionHumanStroke
-            .decisive(stroke, clock)
+        : humanStrokeDecisive(stroke, clock)
             .map(
               (at: number, n: number): IAutoMovieMotionEvent => ({
                 name: `${props.events}${n + 1}`,
@@ -446,13 +455,13 @@ function excursion(
     case "slide":
       return stroke.travel;
     case "pivot": {
-      const side: AutoMovieHumanSide = motionHumanStroke.side(
+      const side: AutoMovieHumanSide = humanStrokeSide(
         context,
         stroke,
         effector,
       );
       const point: IAutoMovieVector3 = at(
-        motionHumanStroke.target(context, effector!),
+        humanStrokeTarget(context, effector!),
       );
       const joint: IAutoMovieVector3 = at({
         type: "link",

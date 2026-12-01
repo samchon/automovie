@@ -21,7 +21,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
@@ -35,6 +34,7 @@ import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanPoloForm } from "./HumanPoloForm";
 import { HumanPoloHand } from "./HumanPoloHand";
 import { humanPoloTimetable } from "./humanPoloTimetable";
+import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * A polo stroke from the saddle (`IAutoMovieMotionHumanPolo`): carried on the
@@ -141,12 +141,12 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
         chest: [
           chest[0],
           chest[1],
-          chest[2] + HumanTrunkPose.CHEST * turn,
+          chest[2] + HUMAN_TRUNK_POSE_CHEST * turn,
         ],
         spine: [
           spine[0],
           spine[1],
-          spine[2] + (1 - HumanTrunkPose.CHEST) * turn,
+          spine[2] + (1 - HUMAN_TRUNK_POSE_CHEST) * turn,
         ],
       },
     };

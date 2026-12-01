@@ -29,7 +29,6 @@ import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionH
 import { humanBasePlants, humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPlaced, humanPlacedGrid, humanPlacedJoint, humanPlacedShoulders } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { humanTouchEffectorLocal } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -37,6 +36,11 @@ import { ballCourt } from "./ballCourt";
 import { courtStroke } from "./courtStroke";
 import { throwInRelease } from "./throwInRelease";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  humanTrunkPoseCrouch,
+  humanTrunkPosePivot,
+  humanTrunkPoseSway,
+} from "../../compose/internal/HumanTrunkPose";
 
 /*
  * Team ball skills. The original stationary dribble, volleyball dig and set,
@@ -274,7 +278,7 @@ export namespace ballSport {
       depth: number,
       pitch: number,
     ): IAutoMovieMotionHumanPrimitive {
-      return HumanTrunkPose.crouch({
+      return humanTrunkPoseCrouch({
         body,
         standing: entry,
         clock,
@@ -471,7 +475,7 @@ export namespace ballSport {
         break;
       case "throwIn": {
         primitives.push(
-          HumanTrunkPose.sway({
+          humanTrunkPoseSway({
             body,
             from: 0,
             to: clock.duration,
@@ -483,7 +487,7 @@ export namespace ballSport {
         );
         const heading: IAutoMovieVector3 = local(entry, { x: 0, y: 0, z: 1 });
         function tilted(pitch: number): IAutoMovieMotionHumanPosture {
-          return HumanTrunkPose.pivot(body, entry, {
+          return humanTrunkPosePivot(body, entry, {
             pitch,
             roll: 0,
           });

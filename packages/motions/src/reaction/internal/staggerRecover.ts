@@ -6,7 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { StaggerPendulum } from "./StaggerPendulum";
 import { staggerAdmission } from "./staggerAdmission";
 import { staggerBounds } from "./staggerBounds";
@@ -14,6 +13,7 @@ import { staggerCapture } from "./staggerCapture";
 import { staggerClose } from "./staggerClose";
 import { staggerPendulumEntry } from "./staggerPendulumEntry";
 import { staggerStep } from "./staggerStep";
+import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
 
 /*
  * A stagger's recovery from a push (`stagger`): the steps the capture-point
@@ -317,7 +317,7 @@ export namespace staggerRecover {
           const result: staggerStep.IResult = staggerStep.take(
             pendulum,
             order[k]!,
-            k === 0 ? motionHumanTiming.seconds(REACTION) : 0,
+            k === 0 ? humanTimingSeconds(REACTION) : 0,
             k === 0 && sideways && order[0] === first,
             admit,
           );

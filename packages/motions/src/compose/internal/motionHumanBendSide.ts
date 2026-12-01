@@ -38,32 +38,30 @@ export function motionHumanBendSide(
 /*
  * Fixed radial geometry of one actual ranked elbow sweep.
  */
-export namespace motionHumanBendSide {
-  /*
-   * The ranking of one sweep about a fixed shoulder, wrist and hint: the axis
-   * and the hint's unit across it are computed once, and each candidate's elbow
-   * is projected and scored as the cold ranking does.
-   */
-  export function prepare(
-    shoulder: IAutoMovieVector3,
-    wrist: IAutoMovieVector3,
-    bend: IAutoMovieVector3,
-  ): IRank {
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(wrist, shoulder),
-    );
-    const hint: IAutoMovieVector3 = across(shoulder, axis, bend);
-    const unit: IAutoMovieVector3 | undefined =
-      AutoMovieEngineVector3.length(hint) < 1e-9 ? undefined : AutoMovieEngineVector3.normalize(hint);
-    return (
-      candidate: IHumanBendSearchCandidate,
-    ): IHumanBendSearchScore => {
-      const a: IAutoMovieVector3 = across(shoulder, axis, candidate.elbow);
-      if (unit === undefined || AutoMovieEngineVector3.length(a) < 1e-9)
-        return ranked(0, candidate);
-      return ranked(1 - AutoMovieEngineVector3.dot(AutoMovieEngineVector3.normalize(a), unit), candidate);
-    };
-  }
+/*
+ * The ranking of one sweep about a fixed shoulder, wrist and hint: the axis
+ * and the hint's unit across it are computed once, and each candidate's elbow
+ * is projected and scored as the cold ranking does.
+ */
+export function prepareHumanBendSide(
+  shoulder: IAutoMovieVector3,
+  wrist: IAutoMovieVector3,
+  bend: IAutoMovieVector3,
+): IRank {
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.subtract(wrist, shoulder),
+  );
+  const hint: IAutoMovieVector3 = across(shoulder, axis, bend);
+  const unit: IAutoMovieVector3 | undefined =
+    AutoMovieEngineVector3.length(hint) < 1e-9 ? undefined : AutoMovieEngineVector3.normalize(hint);
+  return (
+    candidate: IHumanBendSearchCandidate,
+  ): IHumanBendSearchScore => {
+    const a: IAutoMovieVector3 = across(shoulder, axis, candidate.elbow);
+    if (unit === undefined || AutoMovieEngineVector3.length(a) < 1e-9)
+      return ranked(0, candidate);
+    return ranked(1 - AutoMovieEngineVector3.dot(AutoMovieEngineVector3.normalize(a), unit), candidate);
+  };
 }
 
 /*
