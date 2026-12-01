@@ -1,7 +1,6 @@
 import {
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -194,9 +193,9 @@ export namespace relayPass {
     }
 
     // The run's own arm over each blend, solved at knots AutoKnots places
-    // over the blend (Vitenti et al. 2024, arXiv:2412.13423) to the arm
-    // solver's angular resolution (`AutoMovieEngineRomTolerance`) and read from their
-    // course (`prepareHumanSampledCourse`), so a read resolves no posture.
+    // over the blend (Vitenti et al. 2024, arXiv:2412.13423) to a tenth of a
+    // degree (`ANGLE`) and read from their course (`prepareHumanSampledCourse`),
+    // so a read resolves no posture.
     function runArm(t: number): number[] {
       const angles: IAutoMovieMotionHumanArmAngles.IAngles =
         AutoMovieMotionHumanArm.angles(
@@ -210,7 +209,7 @@ export namespace relayPass {
         from,
         to,
         sample: runArm,
-        tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
+        tolerance: { kind: "absolute", absolute: ANGLE },
         step: AutoMovieMotionHumanArmCourse.STEP,
       });
     }
@@ -384,3 +383,10 @@ export namespace relayPass {
  * The record of `IBACKItem`'s site.
  */
 type IBACKItem = { down: number; back: number };
+
+/*
+ * The angle an arm course's knots are refined to, degrees: a tenth of a degree,
+ * which moves the end of an arm half a millimetre per 0.3 m of its length,
+ * below what the camera reads of a limb.
+ */
+const ANGLE: number = 0.1;

@@ -158,7 +158,7 @@ export function handshakeOfferAttempt(
       (degrees: number): boolean => apart(raised(degrees)) > forearms,
       handshakeOffer.SHOULDER,
       90,
-      (90 - handshakeOffer.SHOULDER) / 2 ** 40,
+      handshakeOffer.RESOLUTION,
     );
     elbows = raised(high);
     angles = [high, high];
@@ -191,7 +191,7 @@ export function handshakeOfferAttempt(
             short,
             0,
             handshakeOffer.SHOULDER,
-            handshakeOffer.SHOULDER / 2 ** 40,
+            handshakeOffer.RESOLUTION,
           );
       elbows = lowered(high);
       angles =
@@ -221,7 +221,7 @@ export function handshakeOfferAttempt(
     }
     if (!holds(handshakeOffer.RETRACT))
       return missed(deep(back(handshakeOffer.RETRACT)));
-    const step: number = handshakeOffer.RETRACT / 2 ** 40;
+    const step: number = handshakeOffer.RESOLUTION;
     const high: number = AutoMovieEngineMath.bracketedBisection(
       (degrees: number): boolean => !holds(degrees),
       0,

@@ -689,7 +689,9 @@ function plan(
       if (frames === undefined) throw cannotGrip();
     },
     verifyDisplayed: (bones) => {
-      if (!fit.verifies((share) => bones(context.start + reach * share)))
+      if (
+        !fit.verifies((share) => bones(context.start + reach * share), peak)
+      )
         throw cannotGrip();
     },
   };

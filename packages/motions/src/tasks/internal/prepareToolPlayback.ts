@@ -15,6 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
 import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
 import { AutoMovieMotionHumanArmObservation } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
@@ -232,9 +233,11 @@ function course(
             ...target,
             limits: [
               ...(target.limits ?? []),
+              // The tool face stays on its work within the slip the motion
+              // audit lets a shown contact make, 5 mm.
               {
                 contact: target.contact,
-                bound: HumanArmTrajectoryTerms.TOLERANCE / 1000,
+                bound: AutoMovieMotionHumanAuditLimits.slip,
               },
             ],
           };

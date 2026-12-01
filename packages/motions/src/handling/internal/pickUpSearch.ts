@@ -15,7 +15,6 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanGripCandidates } from "../../compose/internal/AutoMovieMotionHumanGripCandidates";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanGrasp } from "./HumanGrasp";
@@ -329,7 +328,8 @@ export namespace pickUpSearch {
 }
 
 /*
- * How deep a closing digit may end in the object it grips, metres: the arm
- * solver's own feasibility tolerance (`HumanArmTrajectoryTerms.TOLERANCE`).
+ * How deep a closing digit may end in the object it grips, metres: the pad
+ * pulp's own yield against a rigid surface (`HumanGrip.PAD`, 1.83 mm), within
+ * the 2 mm a rigid surface shows of a finger touching it.
  */
-const CONTACT: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
+const CONTACT: number = HumanGrip.PAD;

@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -32,10 +35,12 @@ export namespace WorkoutHangingData {
   export const FREE_GRIP: number = 1.2;
 
   /*
-   * The grip abduction's resolution, degrees: half a degree moves a hand about
-   * 8 mm on the bar, finer than a camera reads a grip's width.
+   * The grip abduction's resolution, degrees: the film's angle refinement
+   * (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`), half a degree, which
+   * moves a hand about 4 mm on the bar.
    */
-  export const RESOLUTION: number = 0.5;
+  export const RESOLUTION: number =
+    AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
 
   /*
    * Hanging at the arms' length, the hands the free grip apart (`grip`).

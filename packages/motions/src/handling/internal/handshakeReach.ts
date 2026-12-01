@@ -91,13 +91,14 @@ export namespace handshakeReach {
       )[0];
     const first: number | undefined = nearest?.[0];
     const last: number | undefined = nearest?.[1];
-    // Each end of the run, bisected over its centimetre to 2^-20 of it.
+    // Each end of the run, bisected over its centimetre to a millimetre, the
+    // finest gap between partners the camera reads.
     function edge(inside: number, outside: number): number {
       return AutoMovieEngineMath.bracketedBisection(
         (gap: number): boolean => !meets(gap),
         outside,
         inside,
-        Math.abs(inside - outside) / 2 ** 20,
+        Math.min(Math.abs(inside - outside), EDGE),
       );
     }
     const band: IRefusalBand | null =
@@ -229,3 +230,9 @@ interface IMissed {
  * The record of `IRefusalBand`'s site.
  */
 type IRefusalBand = { minimum: number; maximum: number };
+
+/*
+ * The finest a refusal band's edge is told, metres: a millimetre of the gap
+ * between partners, below what the camera reads of where two people stand.
+ */
+const EDGE: number = 0.001;

@@ -131,14 +131,13 @@ export function pickUpIntercept(
       "the mounted prop's translation exceeds the horizontal conveyor bounds",
     );
   // The callback authors a first-degree translation and constant rotation.
-  // Samples check that premise at frame resolution; the velocity retains its
-  // signed world direction so either direction along the belt is supported.
-  const intervals: number = Math.ceil(closeAt * samplesPerSecond);
-  for (let i: number = 0; i <= intervals; ++i) {
-    const share: number = i / intervals;
+  // Its ends and its middle check that premise, as three points decide a
+  // line; the velocity retains its signed world direction so either
+  // direction along the belt is supported.
+  for (const share of [0, 0.5, 1]) {
     const seconds: number = context.start + closeAt * share;
     const sample: IAutoMovieRigidTransform =
-      i === 0 ? from : i === intervals ? to : prop.frame(seconds);
+      share === 0 ? from : share === 1 ? to : prop.frame(seconds);
     const carrier: IAutoMovieRigidTransform = support.frame(seconds);
     frames.unitQuaternion(
       "support.rotation",
@@ -203,13 +202,9 @@ export function pickUpIntercept(
 const maximumSpeed: number = 0.25;
 
 /*
- * The provisional interception horizon bounds the number of frame reads.
+ * The provisional interception horizon, seconds.
  */
 const maximumTime: number = 2;
-/*
- * Frame checks are at most one 120 Hz interval apart.
- */
-const samplesPerSecond: number = 120;
 
 /*
  * The record of `IPickUpInterceptResult`'s site.

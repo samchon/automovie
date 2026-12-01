@@ -42,7 +42,8 @@ const ROUNDING: number = 1e-6;
  * 1. Reaches: 0.3 m and 0.25 m segments reach `sqrt(0.09 + 0.0625 + 0.15 cos 15)`;
  *    equal 0.3 m segments `0.6 cos 7.5`.
  * 2. Shapes, 0.3 m segments: no drop, no turn; a 0.05 m drop turns `asin(0.05 /
- *    (0.6 cos 15))` without lowering; a 0.4 m drop lowers the higher upper arm
+ *    (0.6 cos 15))`, within the offer's resolution (`handshakeOffer.RESOLUTION`,
+ *    0.1 degrees), without lowering; a 0.4 m drop lowers the higher upper arm
  *    by more than nothing and at most 30 degrees.
  * 3. Two average men facing 0.9 m apart: the meeting midway in the floor plan,
  *    below the shoulders, in either order; 3 m apart, refused on `partner`.
@@ -99,7 +100,7 @@ export async function test_motions_handling_handshake(): Promise<void> {
       nclose(
         dropped.turn,
         (Math.asin(0.05 / (0.6 * cos15)) * 180) / Math.PI,
-        ROUNDING,
+        handshakeOffer.RESOLUTION,
       ) &&
       deep.lowered > 0 &&
       deep.lowered <= 30,

@@ -56,6 +56,13 @@ export namespace handshakeOffer {
   export const RETRACT: number = SHOULDER;
 
   /*
+   * The angle the offer's searches resolve an arm's turn to, degrees: a tenth
+   * of a degree, which moves the end of a 0.3 m forearm half a millimetre,
+   * below what the camera reads of an arm.
+   */
+  export const RESOLUTION: number = 0.1;
+
+  /*
    * A forearm's length from the elbow to the palm socket with the wrist
    * straight: the socket's place in the hand's rest frame, whose fingers lie
    * along the forearm (the x axis, away from the midline), measured from the
@@ -144,7 +151,7 @@ export namespace handshakeOffer {
         (turned: number): boolean => excess(turned) < 0,
         0,
         steepest,
-        steepest / 2 ** 50,
+        radians(handshakeOffer.RESOLUTION),
       );
     }
     // Whether the higher palm stays within reach at the bottom of the pump.
@@ -168,7 +175,7 @@ export namespace handshakeOffer {
             (angle: number): boolean => !fits(angle),
             0,
             offered,
-            offered / 2 ** 50,
+            radians(handshakeOffer.RESOLUTION),
           );
     return {
       lowered: (lowered * 180) / Math.PI,

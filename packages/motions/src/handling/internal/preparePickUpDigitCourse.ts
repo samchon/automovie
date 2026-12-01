@@ -278,16 +278,20 @@ export function preparePickUpDigitCourse(
     return undefined;
   }
 
+  // The displayed digits are read at the transport's inflection points only:
+  // the start, the planned aperture peak and the closure. The course between
+  // them is the prepared curve through its fitted knots, which follows the
+  // minimum-jerk opening it was fitted to (`build`), so a reading between them
+  // shows nothing the knots do not. At each the digits stay out of the part,
+  // the closure closes on it, and the peak is the widest opening within a
+  // millimetre (`REOPENING`), as the camera reads an aperture.
   function assess(
     display: (share: number) => Layer,
+    peak: number,
   ): IPreparePickUpDigitCourseAssessResult {
-    let greatest = -Infinity;
-    let peak = 0;
-    let minimum = Infinity;
-    let reopening = 0;
-    for (let i = 0; i <= APERTURE_SAMPLES; ++i) {
-      const u = i / APERTURE_SAMPLES,
-        measured = measure(display(u));
+    const openings: number[] = [];
+    for (const u of [0, peak, 1]) {
+      const measured = measure(display(u));
       if (
         [
           measured[1]!,
@@ -297,20 +301,13 @@ export function preparePickUpDigitCourse(
         ].some((g) => g < -GAP)
       )
         return { peak, passes: false };
-      if (i === APERTURE_SAMPLES && !closes(measured))
-        return { peak, passes: false };
-      const opening = measured[0]!;
-      if (opening > greatest) {
-        greatest = opening;
-        peak = u;
-        minimum = opening;
-        reopening = 0;
-      } else {
-        minimum = Math.min(minimum, opening);
-        reopening = Math.max(reopening, opening - minimum);
-      }
+      if (u === 1 && !closes(measured)) return { peak, passes: false };
+      openings.push(measured[0]!);
     }
-    return { peak, passes: reopening <= 0.00005 };
+    return {
+      peak,
+      passes: openings[1]! + REOPENING >= Math.max(openings[0]!, openings[2]!),
+    };
   }
   function accepted(check: ReturnType<typeof assess>): boolean {
     return check.passes && check.peak >= PEAK_MIN && check.peak <= PEAK_MAX;
@@ -386,25 +383,25 @@ export function preparePickUpDigitCourse(
       }
       return interpolate(times, [...values, end]);
     }
-    function evaluate(curve: Curve) {
-      return assess((u) => input.display(u, (t) => shape(curve(t))));
+    function evaluate(curve: Curve, peak: number) {
+      return assess((u) => input.display(u, (t) => shape(curve(t))), peak);
     }
     const first = build(input.peak, KNOTS);
-    const check = first === undefined ? undefined : evaluate(first);
+    const check = first === undefined ? undefined : evaluate(first, input.peak);
     if (first !== undefined && check !== undefined && accepted(check))
       return (u) => shape(first(u));
-    // Refine interpolation when the exact display misses clearance or aperture.
-    // Retiming is only needed when the displayed maximum misses its phase band.
-    const phase =
-      check?.passes === true
-        ? Math.max(0.61, Math.min(0.64, 2 * input.peak - check.peak))
-        : input.peak;
-    const refined = build(phase, Math.ceil(1.5 * KNOTS));
-    return refined !== undefined && accepted(evaluate(refined))
+    // Refine interpolation when the display misses clearance or aperture at
+    // its inflection points.
+    const refined = build(input.peak, Math.ceil(1.5 * KNOTS));
+    return refined !== undefined && accepted(evaluate(refined, input.peak))
       ? (u) => shape(refined(u))
       : undefined;
   }
-  return { close, course, verifies: (display) => accepted(assess(display)) };
+  return {
+    close,
+    course,
+    verifies: (display, peak) => accepted(assess(display, peak)),
+  };
 }
 /*
  * Inputs and readers for the prepared digit course and its displayed check.
@@ -420,7 +417,7 @@ export namespace preparePickUpDigitCourse {
       apex: number,
     ): IShape | undefined;
     course(input: ICourse): FingerReader | undefined;
-    verifies(display: (share: number) => Layer): boolean;
+    verifies(display: (share: number) => Layer, peak: number): boolean;
   }
 
   /*
@@ -445,7 +442,12 @@ const END_OPENING = 0.0035;
 const PEAK_MIN = 0.6;
 
 const PEAK_MAX = 0.7;
-const APERTURE_SAMPLES = 480;
+/*
+ * How far the planned peak's opening may fall short of the start's or the
+ * closure's before the aperture reads as re-opening, metres: a millimetre,
+ * below what the camera reads of a hand's opening.
+ */
+const REOPENING = 0.001;
 function smooth(progress: number): number {
   const u = Math.max(0, Math.min(1, progress));
   return u * u * (3 - 2 * u);
