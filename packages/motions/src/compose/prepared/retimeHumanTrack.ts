@@ -55,6 +55,7 @@ export function retimeHumanTrack(
         ): IAutoMovieMotionHumanPreparedPosture.IRead =>
           track.read((seconds - offset) / scale),
       };
+    case "goals":
     case "aim":
     case "level":
       return { ...track, ...retimeHumanTrackBase(track, retiming) };

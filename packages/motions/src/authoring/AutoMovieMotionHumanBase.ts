@@ -1,8 +1,5 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -42,7 +39,6 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { planHumanRoll } from "../compose/floor/motionHumanRoll";
 import { crabWalkClockCycles } from "../compose/floor/crabWalkClock";
 import { planHumanCrabWalk } from "../compose/floor/motionHumanCrabWalk";
-import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeadingAngles";
 import { prepareStandPart } from "../compose/locomotion/prepareStandPart";
 import { CRAB_WALK_CLOCK_SETTLE } from "../compose/floor/crabWalkClock";
 import { CRAB_WALK_CLOCK_STRIDE } from "../compose/floor/crabWalkClock";
@@ -2044,36 +2040,6 @@ export namespace AutoMovieMotionHumanBase {
       [context, props],
     );
   }
-}
-
-/*
- * A posture given in a frame, placed in the world: its root carried by the
- * frame, and its heading composed after the frame's rotation in the
- * posture's own yaw-pitch-roll convention (`humanPostureHeading`). Joints
- * and limb goals are body-relative and pass through unchanged.
- */
-function expressed(
-  posture: IAutoMovieMotionHumanPosture,
-  frame: IAutoMovieRigidTransform,
-): IAutoMovieMotionHumanPosture {
-  const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    frame.rotation,
-    posture.root,
-  );
-  return {
-    ...posture,
-    root: {
-      x: frame.position.x + turned.x,
-      y: frame.position.y + turned.y,
-      z: frame.position.z + turned.z,
-    },
-    ...humanPostureHeadingAngles(
-      AutoMovieEngineQuaternion.multiply(
-        frame.rotation,
-        humanPostureHeading(posture),
-      ),
-    ),
-  };
 }
 
 /*

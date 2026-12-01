@@ -7,13 +7,25 @@ import type { IAutoMovieMotionHumanResolveHumanPosture } from "./IAutoMovieMotio
 /**
  * A body's posture by the action second, for a motion that is a function of
  * time and not a curve of keys. The evaluator writes its root and joints with
- * the body's tracks and closes its limb goals beneath the limbs' tracks, on the
- * body as the trunk's tracks leave it.
+ * the body's tracks and closes its limb goals at its goals' track, on the body
+ * as the trunk's tracks leave it.
  */
 export interface IAutoMovieMotionHumanPreparedPosture
   extends IAutoMovieMotionHumanPreparedTrackBase {
   /** The variant's tag. */
   type: "posture";
+
+  /** Its name, unique in the motion, by which its goals' track names it. */
+  name: string;
+
+  /** Its place among the motion's posture tracks, taken as they are ordered. */
+  slot: number;
+
+  /**
+   * Whether it is read after the trunk's tracks listed before it, as a part
+   * over a base is; a base's is read first.
+   */
+  over: boolean;
 
   /** The channels it writes. */
   channels: readonly AutoMovieMotionHumanChannel[];

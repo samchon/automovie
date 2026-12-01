@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { rankHumanTrack } from "../compose/prepared/rankHumanTrack";
 import type { IPreparedPostureLaid } from "./internal/IPreparedPostureLaid";
 import { closePreparedPosture } from "./internal/closePreparedPosture";
 import { layPreparedAim } from "./internal/layPreparedAim";
@@ -30,8 +29,8 @@ export namespace AutoMovieMotionHumanEvaluator {
    * The tracks are evaluated in the motion's order, each over those before it:
    *
    * - A root track places the body.
-   * - A posture track writes its root and joints at the second, and the goals
-   *   it leaves close before the limbs' tracks, each from its prepared seed.
+   * - A posture track writes its root and joints at the second, and its goals'
+   *   track closes the goals it leaves, each from its prepared seed.
    * - A joint track writes its angles, or adds them.
    * - An aim track turns its chain toward its input, from its root to its last
    *   bone, each bone by its weight of the turn that remains.
@@ -78,16 +77,16 @@ export namespace AutoMovieMotionHumanEvaluator {
       joints: { ...props.beneath?.joints },
       limbs: {},
     };
-    const open: IPreparedPostureLaid[] = [];
+    const laid: IPreparedPostureLaid[] = [];
     for (const track of props.motion.tracks) {
       if (!readsPreparedTrack(props, track)) continue;
-      // The limbs' tracks lie over the goals a posture leaves.
-      if (rankHumanTrack(track) === 2)
-        for (const laid of open.splice(0))
-          closePreparedPosture(props, posture, laid);
       switch (track.type) {
         case "posture":
-          open.push(layPreparedPosture(props, posture, track));
+          laid[track.slot] = layPreparedPosture(props, posture, track);
+          break;
+        case "goals":
+          if (laid[track.slot] !== undefined)
+            closePreparedPosture(props, posture, laid[track.slot]!);
           break;
         case "root":
           layPreparedRoot(props, posture, track);
@@ -111,7 +110,6 @@ export namespace AutoMovieMotionHumanEvaluator {
           break;
       }
     }
-    for (const laid of open) closePreparedPosture(props, posture, laid);
     return posture;
   }
 }

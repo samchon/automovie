@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedAim } from "./IAutoMovieMotionHumanPreparedAim";
 import type { IAutoMovieMotionHumanPreparedCompression } from "./IAutoMovieMotionHumanPreparedCompression";
+import type { IAutoMovieMotionHumanPreparedGoals } from "./IAutoMovieMotionHumanPreparedGoals";
 import type { IAutoMovieMotionHumanPreparedJoint } from "./IAutoMovieMotionHumanPreparedJoint";
 import type { IAutoMovieMotionHumanPreparedLevel } from "./IAutoMovieMotionHumanPreparedLevel";
 import type { IAutoMovieMotionHumanPreparedLimb } from "./IAutoMovieMotionHumanPreparedLimb";
@@ -16,4 +17,5 @@ export type IAutoMovieMotionHumanPreparedTrack =
   | IAutoMovieMotionHumanPreparedLevel
   | IAutoMovieMotionHumanPreparedCompression
   | IAutoMovieMotionHumanPreparedProp
-  | IAutoMovieMotionHumanPreparedPosture;
+  | IAutoMovieMotionHumanPreparedPosture
+  | IAutoMovieMotionHumanPreparedGoals;

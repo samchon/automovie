@@ -11,30 +11,40 @@ import type {
 
 import { HUMAN_CHANNEL_ORDER } from "../internal/HUMAN_CHANNEL_ORDER";
 import type { IHumanPlan } from "./IHumanPlan";
+import type { IHumanPlanOver } from "./IHumanPlanOver";
 import { prepareHumanPart } from "./prepareHumanPart";
 import { prepareHumanPlanReader } from "./prepareHumanPlanReader";
 
 /*
- * A planner's motion as a part: one posture track over the whole plan, its
+ * A planner's motion as a part: a posture track and its goals' track, its
  * events and contact windows, and what it takes, reads and ends on. The seeds
  * its limbs are closed from are solved here once (`prepareHumanPlanReader`), so
  * the track's reader only evaluates them and the plan's own function of time.
  * Parameter context: The occurrence's context.
  * Parameter plan: The planner's motion.
- * Parameter channels: The channels it writes; every one when absent.
+ * Parameter over: What of it lies over a base, and when; the whole plan is the
+ * base when absent.
  * Returns: The part.
  */
 export function prepareHumanPlan(
   context: IAutoMovieMotionHumanActionContext,
   plan: IHumanPlan,
-  channels: readonly AutoMovieMotionHumanChannel[] = HUMAN_CHANNEL_ORDER,
+  over?: IHumanPlanOver,
 ): IAutoMovieMotionHumanPreparedPart {
+  const channels: readonly AutoMovieMotionHumanChannel[] =
+    over?.channels ?? HUMAN_CHANNEL_ORDER;
+  const name: string = over?.name ?? "base";
+  const from: number = over?.from ?? 0;
+  const to: number = over?.to ?? plan.duration;
   return prepareHumanPart({
     tracks: [
       {
         type: "posture",
-        from: 0,
-        to: plan.duration,
+        name,
+        slot: 0,
+        over: over !== undefined,
+        from,
+        to,
         channels,
         driven: channels.filter(
           (channel: AutoMovieMotionHumanChannel): boolean =>
@@ -50,6 +60,7 @@ export function prepareHumanPlan(
         ),
         read: prepareHumanPlanReader(context, plan),
       },
+      { type: "goals", of: name, slot: 0, from, to },
     ],
     events: plan.events,
     contacts: plan.contacts.map(

@@ -25,6 +25,7 @@ function written(
     case "root":
       return ["root"];
     case "prop":
+    case "goals":
       return [];
     case "limb":
       return [track.limb];

@@ -18,8 +18,8 @@ import { readPreparedWeight } from "./readPreparedWeight";
 
 /*
  * Write a motion's root and joints on the posture read, each joint clamped and
- * a bone it leaves out at zero. Its limbs' goals close beneath the limbs'
- * tracks (`closePreparedPosture`).
+ * a bone it leaves out at zero. Its limbs' goals close at its goals'
+ * track (`closePreparedPosture`).
  */
 export function layPreparedPosture(
   props: IAutoMovieMotionHumanEvaluator.ISample,

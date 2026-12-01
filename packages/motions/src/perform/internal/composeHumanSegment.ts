@@ -80,8 +80,8 @@ export namespace composeHumanSegment {
 }
 
 /*
- * An action's tracks and inputs on film seconds, its inputs named apart from
- * every other action's. Tracks that run to its end hold there.
+ * An action's tracks and inputs on film seconds, its inputs and postures named
+ * apart from every other action's. Tracks that run to its end hold there.
  */
 function placed(
   segment: IAutoMovieMotionHumanSegment,
@@ -115,6 +115,8 @@ function placed(
         ...("input" in track && track.input !== undefined
           ? { input: name(track.input) }
           : {}),
+        ...(track.type === "posture" ? { name: name(track.name) } : {}),
+        ...(track.type === "goals" ? { of: name(track.of) } : {}),
         to: track.to >= end - 1e-9 ? Infinity : track.to,
       }),
     ),

@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEffector,
@@ -395,7 +394,7 @@ export namespace AutoMovieMotionHumanBearing {
    * seat (§2-22: "Each bearer grasps his own left wrist with his right hand and
    * grasps the other bearer's right wrist with his left hand"). A lone first
    * bearer also takes the key stance and tips about its feet by the pair's
-   * balance, as a `balance`-stage modifier that rises over the reach and falls
+   * balance, which rises over the reach and falls
    * after the release. Two helpers keep their own stances.
    *
    * Refusals:
@@ -434,13 +433,11 @@ export namespace AutoMovieMotionHumanBearing {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, `participant` or
    *   `reach`, as above.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function couple<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBearing.ICouple<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return motionHumanBearingCouple(context, props);
   }
 }

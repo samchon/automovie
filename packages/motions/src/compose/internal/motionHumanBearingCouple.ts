@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineKinematics,
+  AutoMovieEngineMotionStack,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -12,7 +13,7 @@ import type {
   IAutoMovieMotionCoupling,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanBearingDownLie,
   IAutoMovieMotionHumanBody,
@@ -21,7 +22,6 @@ import type {
   IAutoMovieMotionHumanCarriedCouplingPose,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
@@ -36,13 +36,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { readHumanStance } from "../../authoring/internal/readHumanStance";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import type { IHumanPlan } from "../prepared/IHumanPlan";
+import { prepareHumanPlan } from "../prepared/prepareHumanPlan";
 import { bendLowerLower } from "./bendLowerLower";
+import { composeMotionHumanAction } from "./composeMotionHumanAction";
+import { prepareHumanChannelMerge } from "./prepareHumanChannelMerge";
+import { prepareHumanSettle } from "./prepareHumanSettle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "./humanArmCarryCarried";
@@ -72,7 +78,8 @@ import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
  * The group is solved once through the performance's meeting record, whose key
  * names the coupling's key and the whole cast, so whichever role plans first,
  * every role reads one coupling (`humanCarriedCouplingCoupleCouple`). The
- * borne part rides the first bearer's resting bone at the key offset, read live
+ * role's motion is planned once on it and read by the second. The borne part
+ * rides the first bearer's resting bone at the key offset, read live
  * at every second; a bearer's part lays each holding palm on its held region in
  * that bone's frame, shapes the hand, and for a lone bearer takes the key
  * stance and tips by the pair's balance.
@@ -85,7 +92,7 @@ import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 export function motionHumanBearingCouple<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBearing.ICouple<Instant>,
-): IAutoMovieMotionHumanAuthoring.IPart {
+): IAutoMovieMotionHumanPreparedPart {
   const { role, partners } = props;
   const own: string | undefined = partners[role];
   if (own !== context.subject)
@@ -169,13 +176,17 @@ export function motionHumanBearingCouple<Instant extends string>(
           : at.back > at.to
             ? 1 - props.phases.share(props.to, back, seconds)
             : 1; }
-  const made: IAutoMovieMotionHumanAuthoring.IPart =
+  const made: ICoupled =
     role === "borne"
       ? borne(context, props, coupling, at, duration, readers, bodyOf)
       : bearer(context, props, coupling, at, duration, weight, bodyOf);
-  return elbow === undefined
-    ? made
-    : { ...made, defaults: [...made.defaults, elbow.use] };
+  return prepareHumanPlan(
+    context,
+    elbow === undefined
+      ? made.plan
+      : { ...made.plan, defaults: [...(made.plan.defaults ?? []), elbow.use] },
+    { name: "couple", channels: made.channels, from: at.reach, to: at.back },
+  );
 }
 
 /*
@@ -189,7 +200,7 @@ function borne(
   duration: number,
   readers: Partial<Record<CastRole, IAutoMovieMotionHumanPerformerReader>>,
   bodyOf: (r: CastRole) => IAutoMovieMotionHumanBody,
-): IAutoMovieMotionHumanAuthoring.IPart {
+): ICoupled {
   const carried: (
     bearers: Readonly<Record<string, IAutoMovieMotionHumanCarriedCouplingPose.IBearer>>,
   ) => IAutoMovieMotionHumanPosture = prepareHumanCarriedCouplingPosePosture(
@@ -224,163 +235,182 @@ function borne(
         ]),
       ),
     ); }
-  const primitive: IAutoMovieMotionHumanPrimitive = {
+  const contacts: IAutoMovieMotionHumanContactWindow[] = coupling.contacts.map(
+    (
+      contact: IAutoMovieMotionCoupling.IContact,
+    ): IAutoMovieMotionHumanContactWindow => ({
+      part: contact.part,
+      kind: contact.kind,
+      region: contact.region,
+      from: at.from / duration,
+      to: at.to / duration,
+      load: contact.load,
+      support:
+        contact.on.role === GROUND
+          ? { kind: "ground" }
+          : {
+              kind: "person",
+              subject: props.partners[contact.on.role as CastRole]!,
+              region: contact.on.region,
+            },
+    }),
+  );
+  const down: Posture | undefined =
+    at.back > at.to
+      ? prepareDown(context, props, at, readers.bearer!, ridden)
+      : undefined;
+  const lift: ILift | undefined =
+    at.reach < at.from
+      ? prepareLift(context, props, coupling, at, readers.bearer!, ridden)
+      : undefined;
+  return {
     channels: ALL,
-    from: at.from,
-    to: at.to,
-    contacts: coupling.contacts.map(
-      (
-        contact: IAutoMovieMotionCoupling.IContact,
-      ): IAutoMovieMotionHumanContactWindow => ({
-        part: contact.part,
-        kind: contact.kind,
-        region: contact.region,
-        from: at.from / duration,
-        to: at.to / duration,
-        load: contact.load,
-        support:
-          contact.on.role === GROUND
-            ? { kind: "ground" }
-            : {
-                kind: "person",
-                subject: props.partners[contact.on.role as CastRole]!,
-                region: contact.on.region,
-              },
-      }),
-    ),
-    write: (
-      _posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => ridden(seconds),
+    plan: {
+      duration,
+      events: [],
+      contacts,
+      posture: (seconds: number): IAutoMovieMotionHumanPosture =>
+        seconds < at.reach || seconds > at.back
+          ? readHumanStance(context, seconds)
+          : down !== undefined && seconds >= at.to
+            ? down(seconds)
+            : lift !== undefined && seconds < at.from
+              ? lift.posture(seconds)
+              : ridden(seconds),
+      ...(lift === undefined ? {} : { defaults: [lift.use] }),
+      // A body laid on the floor ends the act lying, so the next action
+      // enters from the floor.
+      ...(at.back > at.to && props.down?.type === "lie"
+        ? { base: { kind: "lying" } }
+        : {}),
+    },
   };
-  const spans: IAutoMovieMotionHumanPrimitive[] = [primitive];
-  const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-  // A body laid on the floor ends the act lying, so the next action enters
-  // from the floor.
-  const ends: Pick<IAutoMovieMotionHumanAuthoring.IPart, "ends"> =
-    at.back > at.to && props.down?.type === "lie"
-      ? { ends: { kind: "lying" } }
-      : {};
+}
 
-  // The set-down: the body leaves the ride at `to` and settles into its own
-  // entry posture, standing on the floor straight below where it rode, in the
-  // bearer's root frame, so a bearer still walking puts it down where it has
-  // brought it. The ride's movement after `to` fades out as the stand fades in.
-  if (at.back > at.to) {
-    const leaving: IAutoMovieMotionHumanPosture = ridden(at.to);
-    const bearerRoot: IAutoMovieMotionHumanActionContext.IRoot =
-      readers.bearer!.root(context.start + at.to);
-    const enteredRoot: IAutoMovieMotionHumanActionContext.IRoot =
-      readers.bearer!.root(context.start);
-    const unyaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      humanFrameTurn(bearerRoot.yaw),
-    );
-    const below: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      unyaw,
-      AutoMovieEngineVector3.subtract(
-        turnHumanPosture(leaving).position,
-        bearerRoot.position,
-      ),
-    );
-    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    // The floor the person entered on, in the bearer's root frame at `to`.
-    const floor: number = entry.root.y - bearerRoot.position.y;
-    const way: IAutoMovieMotionHumanBearing.ICoupleDown = props.down ?? {
-      type: "stand",
-    };
-    const ground: IAutoMovieMotionFrameTarget = {
-      type: "root",
-      entity: props.partners.bearer,
-    };
-    // Standing: the person's own entry posture, as entered beside the
-    // bearer. Lying: the body at rest laid on the floor along the heading it
-    // rode, its root a half chest depth up on its back or front and a half
-    // shoulder width up on a side.
-    const lying: boolean = way.type === "lie";
-    const side: IAutoMovieMotionHumanBearingDownLie["side"] =
-      way.type === "lie" ? (way.side ?? "supine") : undefined;
-    const target: IAutoMovieMotionHumanPosture = lying
-      ? {
-          root: {
-            x: below.x,
-            y:
-              floor +
-              (side === "left" || side === "right"
-                ? context.body.measure.shoulderHalfWidth
-                : context.body.measure.chestDepth / 2),
-            z: below.z,
-          },
-          yaw:
-            humanFrameHeading(turnHumanPosture(leaving).rotation) -
-            bearerRoot.yaw,
-          pitch: side === "prone" ? 90 : side === "supine" ? -90 : 0,
-          roll: side === "left" ? -90 : side === "right" ? 90 : 0,
-          joints: {},
-          limbs: {},
-        }
-      : {
-          root: {
-            x: below.x,
-            y: floor,
-            z: below.z,
-          },
-          ...humanPostureHeadingAngles(
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.inverse(
-                humanFrameTurn(enteredRoot.yaw),
-              ),
-              turnHumanPosture(entry).rotation,
+/*
+ * The set-down: the body leaves the ride at `to` and settles into its own entry
+ * posture, standing on the floor straight below where it rode, in the bearer's
+ * root frame, so a bearer still walking puts it down where it has brought it.
+ * The ride's movement after `to` fades out as the stand fades in.
+ */
+function prepareDown(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBearing.ICouple<string>,
+  at: Record<"reach" | "from" | "to" | "back", number>,
+  bearer: IAutoMovieMotionHumanPerformerReader,
+  ridden: Posture,
+): Posture {
+  const leaving: IAutoMovieMotionHumanPosture = ridden(at.to);
+  const bearerRoot: IAutoMovieMotionHumanActionContext.IRoot =
+    bearer.root(context.start + at.to);
+  const enteredRoot: IAutoMovieMotionHumanActionContext.IRoot =
+    bearer.root(context.start);
+  const unyaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    humanFrameTurn(bearerRoot.yaw),
+  );
+  const below: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    unyaw,
+    AutoMovieEngineVector3.subtract(
+      turnHumanPosture(leaving).position,
+      bearerRoot.position,
+    ),
+  );
+  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  // The floor the person entered on, in the bearer's root frame at `to`.
+  const floor: number = entry.root.y - bearerRoot.position.y;
+  const way: IAutoMovieMotionHumanBearing.ICoupleDown = props.down ?? {
+    type: "stand",
+  };
+  const ground: IAutoMovieMotionFrameTarget = {
+    type: "root",
+    entity: props.partners.bearer,
+  };
+  // Standing: the person's own entry posture, as entered beside the
+  // bearer. Lying: the body at rest laid on the floor along the heading it
+  // rode, its root a half chest depth up on its back or front and a half
+  // shoulder width up on a side.
+  const lying: boolean = way.type === "lie";
+  const side: IAutoMovieMotionHumanBearingDownLie["side"] =
+    way.type === "lie" ? (way.side ?? "supine") : undefined;
+  const target: IAutoMovieMotionHumanPosture = lying
+    ? {
+        root: {
+          x: below.x,
+          y:
+            floor +
+            (side === "left" || side === "right"
+              ? context.body.measure.shoulderHalfWidth
+              : context.body.measure.chestDepth / 2),
+          z: below.z,
+        },
+        yaw:
+          humanFrameHeading(turnHumanPosture(leaving).rotation) -
+          bearerRoot.yaw,
+        pitch: side === "prone" ? 90 : side === "supine" ? -90 : 0,
+        roll: side === "left" ? -90 : side === "right" ? 90 : 0,
+        joints: {},
+        limbs: {},
+      }
+    : {
+        root: {
+          x: below.x,
+          y: floor,
+          z: below.z,
+        },
+        ...humanPostureHeadingAngles(
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.inverse(
+              humanFrameTurn(enteredRoot.yaw),
             ),
+            turnHumanPosture(entry).rotation,
           ),
-          joints: entry.joints,
-          limbs: {},
-          ...(entry.digits === undefined ? {} : { digits: entry.digits }),
-        };
-    const down: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.settle(context, {
-        phases: props.phases,
-        posture: target,
-        frame: ground,
-        // A lowering brings the hips down to the floor's height at the
-        // window's middle, while the trunk is still half upright, so the
-        // body slides down the bearer's thigh and the head reaches the floor
-        // last (Clinical Skills 3.7; UCSF catch-and-glide).
-        ...(lying
-          ? {
-              via: [
-                {
-                  type: "offset",
-                  of: ground,
-                  transform: { position: target.root, rotation: IDENTITY },
-                } satisfies IAutoMovieMotionFrameTarget,
-              ],
-            }
-          : {}),
-        before: ridden,
-        from: props.to,
-        to: props.back ?? props.to,
-      });
-    spans.push({
-      channels: ALL,
-      from: at.to,
-      to: at.back,
-      write: (
-        _posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-      ): IAutoMovieMotionHumanPosture => down.posture(seconds),
-    });
-  }
-  if (!(at.reach < at.from))
-    return { ...part(spans, []), defaults: uses, ...ends };
+        ),
+        joints: entry.joints,
+        limbs: {},
+        ...(entry.digits === undefined ? {} : { digits: entry.digits }),
+      };
+  return prepareHumanSettle(context, {
+    posture: target,
+    frame: ground,
+    // A lowering brings the hips down to the floor's height at the
+    // window's middle, while the trunk is still half upright, so the
+    // body slides down the bearer's thigh and the head reaches the floor
+    // last (Clinical Skills 3.7; UCSF catch-and-glide).
+    via: lying
+      ? [
+          {
+            type: "offset",
+            of: ground,
+            transform: { position: target.root, rotation: IDENTITY },
+          } satisfies IAutoMovieMotionFrameTarget,
+        ]
+      : [],
+    before: ridden,
+    from: at.to,
+    to: at.back,
+    share: (seconds: number): number =>
+      props.phases.share(props.to, props.back ?? props.to, seconds),
+  });
+}
 
-  // The lift: the body settles from its entry onto the ride it holds at
-  // `from`, expressed in the first bearer's resting bone and read live, so
-  // it meets a moving bearer exactly there. Its root first rises to a point
-  // `lift.height` above where it will ride, then crosses onto the bearer, so
-  // it goes over the bearer, never through.
+/*
+ * The lift: the body settles from its entry onto the ride it holds at `from`,
+ * expressed in the first bearer's resting bone and read live, so it meets a
+ * moving bearer exactly there. Its root first rises to a point `lift.height`
+ * above where it will ride, then crosses onto the bearer, so it goes over the
+ * bearer, never through.
+ */
+function prepareLift(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBearing.ICouple<string>,
+  coupling: IAutoMovieMotionCoupling,
+  at: Record<"reach" | "from" | "to" | "back", number>,
+  bearer: IAutoMovieMotionHumanPerformerReader,
+  ridden: Posture,
+): ILift {
   const landing: IAutoMovieMotionHumanPosture = ridden(at.from);
-  const anchor: IAutoMovieResolvedBone = readers
-    .bearer!.bones(context.start + at.from, sets.bearer)
+  const anchor: IAutoMovieResolvedBone = bearer
+    .bones(context.start + at.from)
     .get(coupling.anchor)!;
   const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     anchor.worldRotation,
@@ -415,9 +445,9 @@ function borne(
     entity: props.partners.bearer,
     link: coupling.anchor,
   };
-  const settled: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.settle(context, {
-      phases: props.phases,
+  return {
+    use: rise.use,
+    posture: prepareHumanSettle(context, {
       posture: target,
       frame: resting,
       via: [
@@ -436,22 +466,11 @@ function borne(
         },
       ],
       before: (): IAutoMovieMotionHumanPosture => lifting,
-      from: props.reach ?? props.from,
-      to: props.from,
-    });
-  const lift: IAutoMovieMotionHumanPrimitive = {
-    channels: ALL,
-    from: at.reach,
-    to: at.from,
-    write: (
-      _posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => settled.posture(seconds),
-  };
-  return {
-    ...part([lift, ...spans], []),
-    defaults: [...uses, rise.use],
-    ...ends,
+      from: at.reach,
+      to: at.from,
+      share: (seconds: number): number =>
+        props.phases.share(props.reach ?? props.from, props.from, seconds),
+    }),
   };
 }
 
@@ -520,7 +539,7 @@ function bearer(
   duration: number,
   weight: (seconds: number) => number,
   bodyOf: (r: CastRole) => IAutoMovieMotionHumanBody,
-): IAutoMovieMotionHumanAuthoring.IPart {
+): ICoupled {
   const body: IAutoMovieMotionHumanBody = context.body;
   const key: IAutoMovieMotionHumanBearing.ICoupleKey =
     props.role === "second" ? props.secondKey! : props.key;
@@ -834,50 +853,88 @@ function bearer(
         }),
       );
   });
+  const channels: readonly AutoMovieMotionHumanChannel[] = primitives.flatMap(
+    (
+      primitive: IAutoMovieMotionHumanPrimitive,
+    ): readonly AutoMovieMotionHumanChannel[] => primitive.channels,
+  );
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: {
+      duration,
+      events: [],
+      contacts: [],
+      posture: (seconds: number): IAutoMovieMotionHumanPosture =>
+        readHumanStance(context, seconds),
+    },
+    clock: props.phases.clock,
+    primitives,
+  });
+  composed.prepare?.();
+  const plan: IHumanPlan = {
+    duration,
+    events: [],
+    contacts: composed.contacts,
+    posture: (seconds: number): IAutoMovieMotionHumanPosture =>
+      composed.posture(seconds),
+  };
   if (
     !lone ||
     props.role !== "bearer" ||
     context.carrier !== undefined ||
     at.back <= at.reach
   )
-    return part(primitives, []);
+    return { channels, plan };
   // The lone bearer takes the key stance (its trunk inclined and its knees
   // lowered) and tips about its feet by the pair's balance as its hands take
   // the body, which rides it and so tips with it.
   const tip: IAutoMovieMotionHumanCarriedCouplingLoad.ILeanResult =
     humanCarriedCouplingLoadLean(body, coupling, props.role);
-  const modifier: IAutoMovieMotionHumanModifier = {
-    name: "bearing.stance",
-    stage: "balance",
-    channels: ["root", "trunk", "leftLeg", "rightLeg"],
-    influence: {
-      from: at.reach,
-      to: at.back,
-      rise: at.from - at.reach,
-      fall: at.back - at.to,
-      peak: 1,
-    },
-    write: ({
-      posture,
-    }: IAutoMovieMotionHumanModifier.IWrite): IAutoMovieMotionHumanPosture =>
-      humanCarriedLeanTipped(
-        (stance.incline === 0 && stance.depth === 0) ||
-          posture.limbs.leftLeg === undefined ||
-          posture.limbs.rightLeg === undefined
+  function tipped(
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPosture {
+    return humanCarriedLeanTipped(
+      (stance.incline === 0 && stance.depth === 0) ||
+        posture.limbs.leftLeg === undefined ||
+        posture.limbs.rightLeg === undefined
+        ? posture
+        : bendLowerLower(
+            body,
+            posture,
+            "squat",
+            stance.incline,
+            stance.depth,
+            0,
+          ),
+      tip.pitch,
+      tip.roll,
+    );
+  }
+  const merge: (
+    base: IAutoMovieMotionHumanPosture,
+    written: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanPosture = prepareHumanChannelMerge(STANCE);
+  return {
+    channels: [...STANCE, ...channels],
+    plan: {
+      ...plan,
+      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
+        const posture: IAutoMovieMotionHumanPosture = plan.posture(seconds);
+        const share: number = AutoMovieEngineMotionStack.weight(
+          {
+            from: at.reach,
+            to: at.back,
+            rise: at.from - at.reach,
+            fall: at.back - at.to,
+            peak: 1,
+          },
+          seconds,
+        );
+        return share === 0
           ? posture
-          : bendLowerLower(
-              body,
-              posture,
-              "squat",
-              stance.incline,
-              stance.depth,
-              0,
-            ),
-        tip.pitch,
-        tip.roll,
-      ),
+          : merge(posture, mixHumanPosture(posture, tipped(posture), share));
+      },
+    },
   };
-  return part(primitives, [modifier]);
 }
 
 /*
@@ -1121,24 +1178,6 @@ function ordered(at: Record<"reach" | "from" | "to" | "back", number>): void {
 }
 
 /*
- * A part of primitives and modifiers, with nothing else.
- */
-function part(
-  primitives: readonly IAutoMovieMotionHumanPrimitive[],
-  modifiers: readonly IAutoMovieMotionHumanModifier[],
-): IAutoMovieMotionHumanAuthoring.IPart {
-  return {
-    primitives,
-    modifiers,
-    events: [],
-    claims: [],
-    defaults: [],
-    leans: [],
-    attachments: [],
-  };
-}
-
-/*
  * A 32-bit FNV-1a digest of a text as eight lowercase hex digits.
  */
 function digest(text: string): string {
@@ -1149,6 +1188,37 @@ function digest(text: string): string {
   }
   return hash.toString(16).padStart(8, "0");
 }
+
+/*
+ * A body's posture at a second.
+ */
+type Posture = (seconds: number) => IAutoMovieMotionHumanPosture;
+
+/*
+ * A role's motion and the channels it writes over its base.
+ */
+interface ICoupled {
+  plan: IHumanPlan;
+  channels: readonly AutoMovieMotionHumanChannel[];
+}
+
+/*
+ * The borne body's lift and the default it read.
+ */
+interface ILift {
+  posture: Posture;
+  use: IAutoMovieMotionHumanDefault.IUse;
+}
+
+/*
+ * The channels a lone bearer's stance writes.
+ */
+const STANCE: readonly AutoMovieMotionHumanChannel[] = [
+  "root",
+  "trunk",
+  "leftLeg",
+  "rightLeg",
+];
 
 /*
  * A role of the coupling's cast.

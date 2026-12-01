@@ -1114,15 +1114,22 @@ export namespace AutoMovieMotionHumanStep {
           ...(props.start === undefined ? [start.use] : []),
         ],
       },
-      [
-        "root",
-        "trunk",
-        "leftLeg",
-        "rightLeg",
-        "leftArm",
-        "rightArm",
-        ...(props.rail === undefined ? [] : [`${props.rail.hand}Hand` as const]),
-      ],
+      {
+        name: "climb",
+        channels: [
+          "root",
+          "trunk",
+          "leftLeg",
+          "rightLeg",
+          "leftArm",
+          "rightArm",
+          ...(props.rail === undefined
+            ? []
+            : [`${props.rail.hand}Hand` as const]),
+        ],
+        from: 0,
+        to: plan.duration,
+      },
     );
   }
 

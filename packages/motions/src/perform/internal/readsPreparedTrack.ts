@@ -21,7 +21,8 @@ export function readsPreparedTrack(
   if (
     props.channels === undefined ||
     track.type === "root" ||
-    track.type === "posture"
+    track.type === "posture" ||
+    track.type === "goals"
   )
     return true;
   const written: AutoMovieMotionHumanChannel =
