@@ -56,7 +56,7 @@ export namespace IAutoMovieMotionHumanHeldUse {
    * the holding hand and its goal, the tool, the other handle, the tool's pose
    * at its use and the weight.
    */
-  export type ISecondProps = {
+  export interface ISecondProps {
     /**
      * Borrowed action body, entry and subject/prop resolvers for the assisting
      * hand.
@@ -95,5 +95,5 @@ export namespace IAutoMovieMotionHumanHeldUse {
      * returns the assisting hand's dimensionless contribution.
      */
     weight: (seconds: number) => number;
-  };
+  }
 }

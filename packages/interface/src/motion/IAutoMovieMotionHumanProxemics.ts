@@ -64,7 +64,7 @@ export namespace IAutoMovieMotionHumanProxemics {
    * stop point on the floor and the
    * heading to face, degrees.
    */
-  export type IStopResult = {
+  export interface IStopResult {
     /**
      * Stopped feet-midpoint position on the world floor, metres; it is the
      * floor location used to place the body.
@@ -72,5 +72,5 @@ export namespace IAutoMovieMotionHumanProxemics {
     at: IAutoMovieVector3;
     /** Stopped body heading in degrees about world +Y. */
     yaw: number;
-  };
+  }
 }

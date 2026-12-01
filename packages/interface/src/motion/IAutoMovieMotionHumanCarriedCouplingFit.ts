@@ -39,7 +39,7 @@ export namespace IAutoMovieMotionHumanCarriedCouplingFit {
   }
 
   /** The stance object of {@link IFit}. */
-  export type IFitStance = {
+  export interface IFitStance {
     /** Forward trunk inclination in degrees. */
     incline: number;
     /**
@@ -47,5 +47,5 @@ export namespace IAutoMovieMotionHumanCarriedCouplingFit {
      * standing alignment.
      */
     depth: number;
-  };
+  }
 }

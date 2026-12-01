@@ -64,7 +64,7 @@ export namespace IAutoMovieMotionHumanTiming {
    * place of motionHumanTiming.of. Whether the place is solid, and its width
    * when it has one.
    */
-  export type IOfPlace = {
+  export interface IOfPlace {
     /**
      * Whether the target is a physical contact, selecting contact timing rather
      * than a free-space pause.
@@ -75,5 +75,5 @@ export namespace IAutoMovieMotionHumanTiming {
      * unmeasured-target case.
      */
     width?: number | undefined;
-  };
+  }
 }

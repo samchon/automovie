@@ -371,7 +371,7 @@ export namespace IAutoMovieMotionHumanTrunk {
    * pelvic tilt. It holds the pelvis pitch, degrees, and the joints with the
    * flexion added.
    */
-  export type IInclineResult = {
+  export interface IInclineResult {
     /**
      * Root pitch in degrees remaining after distributing the inclination among
      * trunk joints.
@@ -379,17 +379,17 @@ export namespace IAutoMovieMotionHumanTrunk {
     pitch: number;
     /** Clinical-degree joint rotations distributing the trunk inclination. */
     joints: IAutoMovieMotionHumanPosture["joints"];
-  };
+  }
 
   /**
    * A trunk or head region's world point and outward unit normal on a posture.
    */
-  export type IRegionResult = {
+  export interface IRegionResult {
     /** Selected trunk surface point in world metres. */
     point: IAutoMovieVector3;
     /** Outward trunk surface unit normal in world coordinates. */
     normal: IAutoMovieVector3;
-  };
+  }
 
   /**
    * Where a ray meets the trunk or head colliders of a posture. Only the
@@ -397,10 +397,10 @@ export namespace IAutoMovieMotionHumanTrunk {
    * tested, so an already placed limb does not hide the trunk surface used by a
    * hand rest.
    */
-  export type ISurfaceResult = {
+  export interface ISurfaceResult {
     /** Selected trunk surface point in world metres. */
     point: IAutoMovieVector3;
     /** Outward trunk surface unit normal in world coordinates. */
     normal: IAutoMovieVector3;
-  };
+  }
 }

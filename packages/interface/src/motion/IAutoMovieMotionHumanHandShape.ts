@@ -2,10 +2,6 @@
  * The finger joints of a named hand shape: the angles
  * `IAutoMovieMotionHumanHand.Shape` stands for on every finger and thumb
  * segment of one hand.
- *
- * The angles themselves are stated with their sources in `HumanHand`'s own
- * document; this module holds their tables and the direction a digit takes
- * under them.
  */
 export namespace IAutoMovieMotionHumanHandShape {
   /**

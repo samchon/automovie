@@ -95,7 +95,7 @@ export namespace IAutoMovieMotionHumanWorkout {
   }
 
   /** The on object of {@link IParams}. */
-  export type IParamsOn = {
+  export interface IParamsOn {
     /** Scene subject id of the exercise support prop. */
     prop: string;
     /** Affordance id on that prop used for the first contact. */
@@ -105,5 +105,5 @@ export namespace IAutoMovieMotionHumanWorkout {
      * the single-contact case.
      */
     other?: string;
-  };
+  }
 }

@@ -10,12 +10,6 @@ import type { IAutoMovieMotionWarp } from "./IAutoMovieMotionWarp";
  * 1995 and Unreal's Motion Warping.
  */
 export namespace IAutoMovieMotionHumanWarp {
-  /** How the displacement reaches the path (`IAutoMovieMotionWarp.Mode`). */
-  export type Mode = IAutoMovieMotionWarp.Mode;
-
-  /** How much of each axis is warped (`IAutoMovieMotionWarp.IMask`). */
-  export type IMask = IAutoMovieMotionWarp.IMask;
-
   /**
    * The root aligned to a target by an instant.
    *
@@ -40,10 +34,10 @@ export namespace IAutoMovieMotionHumanWarp {
     at: Instant;
 
     /** How the displacement is applied; `displace` when absent. */
-    mode?: Mode;
+    mode?: IAutoMovieMotionWarp.Mode;
 
     /** The axes warped; every axis when absent. */
-    mask?: IMask;
+    mask?: IAutoMovieMotionWarp.IMask;
   }
 
   /**
@@ -73,9 +67,9 @@ export namespace IAutoMovieMotionHumanWarp {
     frame?: "world" | "root" | "shoulder";
 
     /** How the displacement is applied; `displace` when absent. */
-    mode?: Mode;
+    mode?: IAutoMovieMotionWarp.Mode;
 
     /** The axes warped; every axis when absent. */
-    mask?: IMask;
+    mask?: IAutoMovieMotionWarp.IMask;
   }
 }

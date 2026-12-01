@@ -160,11 +160,10 @@ export namespace IAutoMovieMotionHumanFoot {
    * pitch the foot lost, so they stay on the floor. When the shank leans past
    * the ankle's dorsal range, this is the heel-off of the terminal stance
    * rocker (Perry and Burnfield): the heel rises about the ball and the toes
-   * dorsiflex at the metatarsophalangeal joints. Result returned by
-   * HumanFoot.heelOff. The ankle point and the toes' added flexion, degrees,
+   * dorsiflex at the metatarsophalangeal joints. The ankle point and the toes' added flexion, degrees,
    * positive lifting them.
    */
-  export type IHeelOffResult = {
+  export interface IHeelOffResult {
     /**
      * Ankle position in world metres after lifting the heel about the toe
      * support.
@@ -175,7 +174,7 @@ export namespace IAutoMovieMotionHumanFoot {
      * added to existing flexion to keep the sole contact.
      */
     toes: number;
-  };
+  }
   /**
    * A point of a foot's sole: the `heel`, the `ball`, the `toe`, the middle of
    * heel and ball (`sole`), or the toes' joint (`mtp`), the forefoot rocker's

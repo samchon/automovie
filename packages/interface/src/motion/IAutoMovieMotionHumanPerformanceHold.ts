@@ -8,7 +8,7 @@ export namespace IAutoMovieMotionHumanPerformanceHold {
    * own of HumanPerformanceHold.prop. The performer reading the prop and their
    * own bones, for a prop they may carry.
    */
-  export type IPropOwn = {
+  export interface IPropOwn {
     /**
      * Scene subject id of the performer querying the prop, which may be carried
      * by that performer.
@@ -23,5 +23,5 @@ export namespace IAutoMovieMotionHumanPerformanceHold {
     bones: (
       requested?: ReadonlySet<AutoMovieHumanoidBone>,
     ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
-  };
+  }
 }

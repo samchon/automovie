@@ -25,10 +25,10 @@ export namespace IAutoMovieMotionHumanGymnasticsFlight {
    * by GymnasticsFlight.launch. The centre, world metres, and its velocity,
    * m/s.
    */
-  export type ILaunchResult = {
+  export interface ILaunchResult {
     /** Launch centre of mass in world metres. */
     centre: IAutoMovieVector3;
     /** Launch centre-of-mass velocity in world metres per second. */
     velocity: IAutoMovieVector3;
-  };
+  }
 }

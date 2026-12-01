@@ -184,10 +184,16 @@ export namespace IAutoMovieMotionHumanStep {
    * The stepping a flight of stairs takes (`AutoMovieMotionHumanStep.climbing`):
    * the flight's tread count and the stepping pattern.
    */
-  export type IClimbing = Pick<
-    IAutoMovieMotionHumanClimbStairs.IParams,
-    "count" | "pattern"
-  >;
+  export interface IClimbing {
+    /** The flight's treads, a whole number, 1 or more. */
+    count: number;
+
+    /**
+     * One foot per tread (`stepOverStep`) or both feet on each
+     * (`stepByStep`); `stepOverStep` when absent.
+     */
+    pattern?: "stepOverStep" | "stepByStep";
+  }
 
   /** How long a flight's climb takes at the body's stair cadence. */
   export interface IClimbed {

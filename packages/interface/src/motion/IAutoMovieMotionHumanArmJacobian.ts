@@ -46,7 +46,7 @@ export namespace IAutoMovieMotionHumanArmJacobian {
    * returned by HumanArmJacobian.read. The coordinates read at, the free ones
    * (a hinge's fixed angle is not), their columns in that order and the chain.
    */
-  export type IReadResult = {
+  export interface IReadResult {
     /**
      * Nine planner coordinates: the shoulder chart's first three coordinates
      * followed by elbow and wrist clinical-degree triples.
@@ -64,5 +64,5 @@ export namespace IAutoMovieMotionHumanArmJacobian {
      * vector; borrowed coordinates must remain stable for the call.
      */
     chain: (c: readonly number[]) => IAutoMovieMotionHumanArmJacobian.IChain;
-  };
+  }
 }

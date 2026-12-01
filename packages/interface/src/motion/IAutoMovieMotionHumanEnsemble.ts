@@ -243,7 +243,7 @@ export namespace IAutoMovieMotionHumanEnsemble {
    * HumanEnsemble.groups. The grouped share in [0, 1] and the group sizes
    * allowed, each at least 2.
    */
-  export type IGroupsSpec = {
+  export interface IGroupsSpec {
     /**
      * Expected share of ensemble members assigned to groups, in [0, 1]; a
      * random grouping need not realise the exact fraction.
@@ -254,5 +254,5 @@ export namespace IAutoMovieMotionHumanEnsemble {
      * draws among these sizes.
      */
     sizes: readonly number[];
-  };
+  }
 }

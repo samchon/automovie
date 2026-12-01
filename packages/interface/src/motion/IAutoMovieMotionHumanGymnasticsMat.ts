@@ -11,7 +11,7 @@ export namespace IAutoMovieMotionHumanGymnasticsMat {
    * by joints with no roll, the centre's velocity at the touchdown, m/s, and
    * the surface's height, world metres.
    */
-  export type ILieProps = {
+  export interface ILieProps {
     /** Borrowed body used to settle onto the mat. */
     body: IAutoMovieMotionHumanBody;
     /** Mass and flight model supplying centre-of-mass geometry. */
@@ -22,5 +22,5 @@ export namespace IAutoMovieMotionHumanGymnasticsMat {
     velocity: IAutoMovieVector3;
     /** Mat contact-plane height on world +Y, metres. */
     height: number;
-  };
+  }
 }

@@ -77,7 +77,7 @@ export namespace IAutoMovieMotionHumanGymnasticsWheel {
    * order of preference, the root's floor place at angle 0, the last angle and
    * the angle between rows.
    */
-  export type IRollProps = {
+  export interface IRollProps {
     /**
      * Borrowed body with all spoke bones admitted by its skeleton; roll does
      * not validate bone availability.
@@ -111,5 +111,5 @@ export namespace IAutoMovieMotionHumanGymnasticsWheel {
      * or finiteness.
      */
     step: number;
-  };
+  }
 }

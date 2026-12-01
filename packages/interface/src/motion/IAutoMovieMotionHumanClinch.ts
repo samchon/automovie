@@ -76,13 +76,13 @@ export namespace IAutoMovieMotionHumanClinch {
   }
 
   /** The under object of {@link IParams}. */
-  export type IParamsUnder = {
+  export interface IParamsUnder {
     /** This body's region the partner turns over. */
     fulcrum: AutoMovieHumanoidRegion;
 
     /** The partner's region that lies on it. */
     on: AutoMovieHumanoidRegion;
-  };
+  }
 
   /**
    * The partner's region each hand grips and the sideways offset across it, a
@@ -103,12 +103,12 @@ export namespace IAutoMovieMotionHumanClinch {
    * shoulder width toward the partner's left. Result returned by clinch.place.
    * The point and outward normal, world.
    */
-  export type IPlaceResult = {
+  export interface IPlaceResult {
     /** Clinch contact point on the displayed partner in world metres. */
     point: IAutoMovieVector3;
     /** Partner's outward surface normal in world coordinates. */
     normal: IAutoMovieVector3;
-  };
+  }
 
   /** The `IRegionsResult`. */
   export interface IRegionsResultEntry {

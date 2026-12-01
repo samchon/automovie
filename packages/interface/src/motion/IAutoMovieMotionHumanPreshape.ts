@@ -7,7 +7,7 @@ export namespace IAutoMovieMotionHumanPreshape {
    * width. Result returned by HumanPreshape.open. The pre-shape's angles and
    * the aperture it reaches, metres.
    */
-  export type IOpenResult = {
+  export interface IOpenResult {
     /** Opened finger-joint rotations in clinical degrees. */
     joints: IAutoMovieMotionHumanPosture["joints"];
     /**
@@ -15,5 +15,5 @@ export namespace IAutoMovieMotionHumanPreshape {
      * limits.
      */
     aperture: number;
-  };
+  }
 }

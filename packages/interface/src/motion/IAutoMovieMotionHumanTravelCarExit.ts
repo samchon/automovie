@@ -63,10 +63,10 @@ export namespace IAutoMovieMotionHumanTravelCarExit {
   }
 
   /** The sill object of {@link IParams}. */
-  export type IParamsSill = {
+  export interface IParamsSill {
     /** The car's staged subject. */
     subject: string;
     /** Its sill affordance ID. */
     point: string;
-  };
+  }
 }

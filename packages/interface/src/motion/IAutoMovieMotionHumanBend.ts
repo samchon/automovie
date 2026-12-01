@@ -33,7 +33,7 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
  * supporting the trunk with a hand on the thigh while lifting). No lifting
  * technique is shown to be better than another (van Dieen, Hoozemans and
  * Toussaint 1999, Clin Biomech 14:685), so `auto` takes the semi-squat for
- * targets below mid-shank and the stoop above, the rule the campaign sets, and
+ * targets below mid-shank and the stoop above, and
  * squats where the semi-squat cannot reach (a short-armed body cannot reach the
  * floor from a semi-squat).
  *
@@ -111,11 +111,10 @@ export namespace IAutoMovieMotionHumanBend {
     /**
      * The root and the heading that carry the trunk, and the joints that bend
      * it: the search reads the shoulder and clears the trunk where the
-     * posture's own joints pose them, as the arm's fit does. A pitch and a roll
-     * left out count as 0; joints left out stand the trunk at the rig's rest.
+     * posture's own joints pose them, as the arm's fit does. Joints left out
+     * stand the trunk at the rig's rest.
      */
-    posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw"> &
-      Partial<Pick<IAutoMovieMotionHumanPosture, "pitch" | "roll" | "joints">>;
+    posture: IAutoMovieMotionHumanPosture;
 
     /** The arm. */
     side: AutoMovieHumanSide;

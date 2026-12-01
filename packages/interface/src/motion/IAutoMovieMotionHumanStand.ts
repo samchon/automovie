@@ -55,8 +55,8 @@ export namespace IAutoMovieMotionHumanStand {
   }
 
   /** The on object of {@link IParams}. */
-  export type IParamsOn = {
+  export interface IParamsOn {
     /** Scene subject id of the prop used as the standing support. */
     prop: string;
-  };
+  }
 }

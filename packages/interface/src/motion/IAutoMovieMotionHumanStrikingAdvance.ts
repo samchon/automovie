@@ -30,7 +30,7 @@ export namespace IAutoMovieMotionHumanStrikingAdvance {
    * the advance's full travel when absent) and, unless the stroke stays, its
    * recovery from `relax` to the end. Input stroke of StrikingAdvance.base.
    */
-  export type IBaseStroke = {
+  export interface IBaseStroke {
     /** Strike action's relative event clock. */
     clock: IAutoMovieMotionClock;
     /** Stepping mode used to approach the target. */
@@ -49,11 +49,11 @@ export namespace IAutoMovieMotionHumanStrikingAdvance {
     stay: boolean;
     /** Acting side of the striking tool. */
     tool: IBaseStrokeTool;
-  };
+  }
 
   /** The tool object of {@link IBaseStroke}. */
-  export type IBaseStrokeTool = {
+  export interface IBaseStrokeTool {
     /** Left or right acting side. */
     side: "left" | "right";
-  };
+  }
 }

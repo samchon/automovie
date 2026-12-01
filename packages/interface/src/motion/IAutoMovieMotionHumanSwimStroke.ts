@@ -64,7 +64,7 @@ export namespace IAutoMovieMotionHumanSwimStroke {
    * Plan a keyed stroke using the body's entry, water height, cycle count and
    * tempo. The hip target may be held for an external translation model.
    */
-  export type IPlanProps = {
+  export interface IPlanProps {
     /** Borrowed swimmer body measurements and constraints. */
     body: IAutoMovieMotionHumanBody;
     /** Posture at the stroke sequence's entry. */
@@ -79,5 +79,5 @@ export namespace IAutoMovieMotionHumanSwimStroke {
     stationary?: boolean;
     /** Dimensionless multiplier applied to every authored stroke-key duration. */
     tempo: number;
-  };
+  }
 }

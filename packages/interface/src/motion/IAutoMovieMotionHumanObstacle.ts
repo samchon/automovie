@@ -84,12 +84,12 @@ export namespace IAutoMovieMotionHumanObstacle {
   }
 
   /** The short object of {@link IBlock}. */
-  export type IBlockShort = {
+  export interface IBlockShort {
     /** Available geometric clearance in metres. */
     has: number;
     /** Required geometric clearance in metres. */
     needs: number;
-  };
+  }
 
   /** The result of `motion` of `IAutoMovieMotionHumanObstacle`. */
   export interface IMotionResult {

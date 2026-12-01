@@ -276,10 +276,10 @@ export namespace IAutoMovieMotionHumanGesture {
   }
 
   /** The aim object of {@link IParams}. */
-  export type IParamsAim = {
+  export interface IParamsAim {
     /** Digit extended for the directed hand gesture. */
     digit: "thumb" | "forefinger";
     /** Whether that digit points upward or downward. */
     toward: "up" | "down";
-  };
+  }
 }

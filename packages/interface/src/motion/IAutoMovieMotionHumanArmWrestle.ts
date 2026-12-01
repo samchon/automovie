@@ -61,10 +61,10 @@ export namespace IAutoMovieMotionHumanArmWrestle {
   }
 
   /** The pad object of {@link IParams}. */
-  export type IParamsPad = {
+  export interface IParamsPad {
     /** Scene subject carrying the pad. */
     prop: string;
     /** The pad's finite face. */
     point: string;
-  };
+  }
 }

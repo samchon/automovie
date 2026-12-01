@@ -37,7 +37,7 @@ export namespace IAutoMovieMotionHumanAuditTiming {
   }
 
   /** The plan object of {@link ISpan}. */
-  export type ISpanPlan = {
+  export interface ISpanPlan {
     /** The action's own length, seconds. */
     duration: number;
 
@@ -52,5 +52,5 @@ export namespace IAutoMovieMotionHumanAuditTiming {
 
     /** Seconds from the start to the contact a feint pretends. */
     feigned?: number;
-  };
+  }
 }

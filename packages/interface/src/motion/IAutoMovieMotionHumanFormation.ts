@@ -73,12 +73,12 @@ export namespace IAutoMovieMotionHumanFormation {
   }
 
   /** The dress object of {@link IStation}. */
-  export type IStationDress = {
+  export interface IStationDress {
     /** Maximum station drift in metres. */
     bound: number;
     /** Stable seed for deterministic station drift. */
     seed: string;
-  };
+  }
 
   /** One block of members. */
   export interface IBlock {
@@ -108,12 +108,12 @@ export namespace IAutoMovieMotionHumanFormation {
   }
 
   /** The offset object of {@link IBlock}. */
-  export type IBlockOffset = {
+  export interface IBlockOffset {
     /** Formation-local lateral offset, metres. */
     lateral: number;
     /** Formation-local front-to-rear offset, metres. */
     depth: number;
-  };
+  }
 
   /** Where the formation stands and faces. */
   export type IFrame =
@@ -228,34 +228,34 @@ export namespace IAutoMovieMotionHumanFormation {
    * returned by HumanFormation.frame. The origin, world metres, and the
    * heading, degrees.
    */
-  export type IFrameResult = {
+  export interface IFrameResult {
     /** Formation origin in world metres. */
     at: IAutoMovieVector3;
     /** Formation yaw in degrees about world +Y, zero toward +Z. */
     heading: number;
-  };
+  }
 
   /**
    * A place in the formation's own frame moved into the world by a frame's
    * origin and heading: lateral to the frame's right, depth to its rear. Input
    * origin of HumanFormation.place. The frame at a second.
    */
-  export type IPlaceOrigin = {
+  export interface IPlaceOrigin {
     /** Formation origin in world metres. */
     at: IAutoMovieVector3;
     /** Formation yaw in degrees about world +Y, zero toward +Z. */
     heading: number;
-  };
+  }
 
   /**
    * A place in the formation's own frame moved into the world by a frame's
    * origin and heading: lateral to the frame's right, depth to its rear. Input
    * place of HumanFormation.place. The lateral and depth offsets, metres.
    */
-  export type IPlacePlace = {
+  export interface IPlacePlace {
     /** Slot's lateral offset in the formation frame, metres. */
     lateral: number;
     /** Slot's front-to-rear offset in the formation frame, metres. */
     depth: number;
-  };
+  }
 }

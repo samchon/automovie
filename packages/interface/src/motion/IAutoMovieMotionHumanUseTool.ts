@@ -85,7 +85,7 @@ export namespace IAutoMovieMotionHumanUseTool {
   }
 
   /** The tool object of {@link IPlan}. */
-  export type IPlanTool = {
+  export interface IPlanTool {
     /** The working point from the grip socket, in the hand's frame, metres. */
     offset: IAutoMovieVector3;
 
@@ -94,5 +94,5 @@ export namespace IAutoMovieMotionHumanUseTool {
 
     /** The work. */
     kind: IAutoMovieMotionHumanToolWork.Kind;
-  };
+  }
 }

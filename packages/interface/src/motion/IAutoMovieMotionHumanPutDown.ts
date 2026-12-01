@@ -35,7 +35,7 @@ export namespace IAutoMovieMotionHumanPutDown {
     | IAutoMovieMotionHumanPutDownSavedSocket;
 
   /** The onto object of {@link IParams}. */
-  export type IParamsOnto = {
+  export interface IParamsOnto {
     /** Scene subject id of the receiving support prop. */
     prop: string;
     /** Affordance id on that prop where the held object is placed. */
@@ -45,16 +45,16 @@ export namespace IAutoMovieMotionHumanPutDown {
      * prop's point; omission mounts the held prop by its origin.
      */
     via?: string;
-  };
+  }
 
   /** The on object of {@link IParams}. */
-  export type IParamsOn = {
+  export interface IParamsOn {
     /** The bone. */
     bone: AutoMovieHumanoidBone;
 
     /** The prop's frame in the bone's posed frame, metres. */
     offset: IAutoMovieRigidTransform;
-  };
+  }
 
   /** The fields every put-down placement shares. */
   export interface IPlacementOptions {

@@ -252,7 +252,7 @@ export namespace IAutoMovieMotionHumanPerformanceState {
    * One cached mutual act, keyed by its name and its sorted cast: its contact
    * meeting, its agreed phase timing, or both.
    */
-  export type IMeetingEntry = {
+  export interface IMeetingEntry {
     /**
      * Scene subject id of the performer owning the anchored action, or of the
      * performer that first computed the cached meeting.
@@ -265,7 +265,7 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     meeting?: IAutoMovieMotionMeeting;
     /** The act's phase timing (`IAutoMovieMotionHumanActionContext.timing`). */
     timing?: IAutoMovieMotionHumanPerformanceState.IJointTimingEntry;
-  };
+  }
 
   /** A mutual act's phase timing: each role's stated needs and their agreement. */
   export interface IJointTimingEntry {
@@ -323,7 +323,7 @@ export namespace IAutoMovieMotionHumanPerformanceState {
   }
 
   /** The mount object of {@link IGrip}. */
-  export type IGripMount = {
+  export interface IGripMount {
     /** Scene subject id of the OTHER prop whose socket this grip rides. */
     prop: string;
     /** Socket affordance id on the other prop used by the mount. */
@@ -333,7 +333,7 @@ export namespace IAutoMovieMotionHumanPerformanceState {
      * (`IAutoMovieMotionPropMount.seated`).
      */
     seated?: boolean;
-  };
+  }
 
   /**
    * One timed writer of a prop articulation's travel.

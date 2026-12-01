@@ -48,12 +48,12 @@ export namespace IAutoMovieMotionHumanPopulation {
    * HumanPopulation.design. The design's id and model group, and the film
    * second its frame is read at.
    */
-  export type IDesignProps = {
+  export interface IDesignProps {
     /** Identifier assigned to the resulting instanced formation design. */
     id: string;
     /** Model-group identifier used by the population renderer. */
     model: string;
     /** Performance second at which to read the formation frame; defaults to 0. */
     seconds?: number;
-  };
+  }
 }

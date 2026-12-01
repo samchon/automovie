@@ -66,22 +66,22 @@ export namespace IAutoMovieMotionHumanHeld {
    * once it closed there. Input wrist of motionHumanHeld.grasped. The
    * candidate hand's wrist, world.
    */
-  export type IGraspedWrist = {
+  export interface IGraspedWrist {
     /** Grasped wrist position in world metres. */
     point: IAutoMovieVector3;
     /** Grasped hand orientation as a world unit quaternion. */
     rotation: IAutoMovieQuaternion;
-  };
+  }
 
   /**
    * One of the prop's contacts in the hand's grip frame. Result returned by
    * motionHumanHeld.point. Its point from the grip socket, metres, and
    * the unit direction its `+Y` runs, both in the hand bone's axes.
    */
-  export type IPointResult = {
+  export interface IPointResult {
     /** Held affordance point expressed in the hand frame, metres. */
     point: IAutoMovieVector3;
     /** Held affordance direction expressed in the hand frame. */
     direction: IAutoMovieVector3;
-  };
+  }
 }

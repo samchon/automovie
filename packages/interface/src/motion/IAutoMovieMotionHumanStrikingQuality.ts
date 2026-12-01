@@ -27,7 +27,7 @@ export namespace IAutoMovieMotionHumanStrikingQuality {
    * The landing offset from the aim point. Input input of
    * StrikingQuality.offset. What the offset depends on.
    */
-  export type IOffsetInput = {
+  export interface IOffsetInput {
     /** The performer's skill. */
     skill: IAutoMovieMotionHumanSkill;
     /** The strike's scatter stream. */
@@ -42,5 +42,5 @@ export namespace IAutoMovieMotionHumanStrikingQuality {
     distance: number;
     /** The delivery time, seconds. */
     seconds: number;
-  };
+  }
 }

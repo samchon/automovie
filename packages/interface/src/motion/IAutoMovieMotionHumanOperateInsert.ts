@@ -53,7 +53,7 @@ export namespace IAutoMovieMotionHumanOperateInsert {
    * along the axis. Input socket of operateInsert.target. The socket's mouth
    * and outward normal, world.
    */
-  export type ITargetSocket = {
+  export interface ITargetSocket {
     /** Socket contact point in world metres. */
     point: IAutoMovieVector3;
     /**
@@ -61,5 +61,5 @@ export namespace IAutoMovieMotionHumanOperateInsert {
      * normalised opposite.
      */
     normal: IAutoMovieVector3;
-  };
+  }
 }

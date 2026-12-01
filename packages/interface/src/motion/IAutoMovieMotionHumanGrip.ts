@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
@@ -143,7 +144,7 @@ export namespace IAutoMovieMotionHumanGrip {
     /** The elbow's bend; the entry's side when absent. */
     elbow?: IAutoMovieMotionHumanReach.IElbow;
     /** The reach's allowed body recourse, or the reach defaults when absent. */
-    recourse?: readonly IAutoMovieMotionHumanReach.Recourse[];
+    recourse?: readonly IAutoMovieMotionHumanDefault.Recourse[];
     /**
      * The posture beneath the arm at an action second, the act's base as the
      * law builds it before its parts, which the reach's recourse judges the
@@ -411,7 +412,7 @@ export namespace IAutoMovieMotionHumanGrip {
    * A hand's digits closed on an object: the closed finger angles of that hand
    * and each closing digit's final gap, metres.
    */
-  export type ICloseResult = {
+  export interface ICloseResult {
     /** Closed finger-joint rotations in clinical degrees. */
     joints: IAutoMovieMotionHumanPosture["joints"];
     /**
@@ -419,5 +420,5 @@ export namespace IAutoMovieMotionHumanGrip {
      * only digits participating in this grip are present.
      */
     gaps: Partial<Record<IAutoMovieMotionHumanGrip.Digit, number>>;
-  };
+  }
 }

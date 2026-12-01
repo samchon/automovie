@@ -46,7 +46,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * Soc. Robot.): the reach is a minimum-jerk transport whose time is the
  * reach-to-grasp movement time over the comfortable reach,
  * the longer of the two partners' so both palms arrive together; the hand opens
- * during the reach to the offered hand of `HumanClasp.open` and its digits
+ * during the reach to the offered hand and its digits
  * close from there on the partner's hand by the clasp; the shake
  * moves the shared point up and down at 2.43 Hz for two cycles, the greeting
  * handshake of Tagne et al. 2016 (0.90 s of main shaking at 2.43 Hz, as

@@ -74,7 +74,7 @@ export namespace IAutoMovieMotionHumanTypeText {
    * `z` away from the user, the home row's middle at the origin. Result
    * returned by typeText.key. The centre and the hand that presses it.
    */
-  export type IKeyResult = {
+  export interface IKeyResult {
     /**
      * Key centre in keyboard-local metres: +X toward the user's left, +Z away,
      * home-row middle at the origin.
@@ -82,5 +82,5 @@ export namespace IAutoMovieMotionHumanTypeText {
     at: IAutoMovieVector3;
     /** Hand assigned to press this key. */
     side: AutoMovieHumanSide;
-  };
+  }
 }

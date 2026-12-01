@@ -66,12 +66,12 @@ export namespace IAutoMovieMotionHumanTouchEffector {
    * AutoMovieMotionHumanTouchEffector.local. The point, metres, and two unit
    * directions.
    */
-  export type ILocalResult = {
+  export interface ILocalResult {
     /** Effector point in its bone-local frame, metres. */
     point: IAutoMovieVector3;
     /** Effector surface normal in its bone-local frame. */
     normal: IAutoMovieVector3;
     /** Effector forward tangent in its bone-local frame. */
     forward: IAutoMovieVector3;
-  };
+  }
 }

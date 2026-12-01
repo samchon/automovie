@@ -89,7 +89,7 @@ export namespace IAutoMovieMotionHumanWeaponPresent {
   }
 
   /** The shot object of {@link IWield}. */
-  export type IWieldShot = {
+  export interface IWieldShot {
     /** Scene subject id of the projectile launched from the weapon's muzzle. */
     prop: string;
     /**
@@ -103,7 +103,7 @@ export namespace IAutoMovieMotionHumanWeaponPresent {
      * launches at the trigger break. Give a flintlock's lock time here.
      */
     lock?: number;
-  };
+  }
 
   /**
    * Where a line of aim starts: the eye, the cheek on a stock, the face a bow's

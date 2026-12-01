@@ -39,7 +39,7 @@ export namespace IAutoMovieMotionHumanWalkFoot {
   }
 
   /** The swing object of {@link IScheduled}. */
-  export type IScheduledSwing = {
+  export interface IScheduledSwing {
     /**
      * Progress through this foot's swing, from 0 at toe-off to 1 at heel
      * strike.
@@ -49,7 +49,7 @@ export namespace IAutoMovieMotionHumanWalkFoot {
     off: number;
     /** Heel-strike instant in action-local seconds. */
     on: number;
-  };
+  }
 
   /** A foot's placement and toes at an instant. */
   export interface IFoot {

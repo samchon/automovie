@@ -10,12 +10,12 @@ import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
  */
 export namespace IAutoMovieMotionHumanPerformanceAim {
   /** A target's resolved world point and outward normal at a film second. */
-  export type IResult = {
+  export interface IResult {
     /** Resolved target point in world metres. */
     point: IAutoMovieVector3;
     /** Resolved target's outward surface normal in world coordinates. */
     normal: IAutoMovieVector3;
-  };
+  }
 
   /** The aiming person's own frame, body and bones (`aim`). */
   export interface IFrame {

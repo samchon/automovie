@@ -119,12 +119,12 @@ export namespace IAutoMovieMotionHumanVerdicts {
    * of AutoMovieMotionHumanVerdicts. The film seconds the bounds are read over;
    * the whole film when absent.
    */
-  export type IOfSpan = {
+  export interface IOfSpan {
     /** Beginning of the judged interval, in performance seconds. */
     from: number;
     /** End of the judged interval, in performance seconds. */
     to: number;
-  };
+  }
 
   /**
    * One performer of a verdict report as a film names it: the subject the

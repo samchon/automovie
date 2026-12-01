@@ -71,7 +71,7 @@ export namespace IAutoMovieMotionHumanDrinkingArm {
    * measureDrinkingShoulder. The flexion and the abduction,
    * degrees, unsigned.
    */
-  export type IMeasuredResult = {
+  export interface IMeasuredResult {
     /**
      * Unsigned angle in degrees between shoulder-elbow and shoulder-hip vectors
      * projected on the body's sagittal plane; this is the drinking study's
@@ -84,5 +84,5 @@ export namespace IAutoMovieMotionHumanDrinkingArm {
      * the clinical abduction coordinate.
      */
     abduction: number;
-  };
+  }
 }

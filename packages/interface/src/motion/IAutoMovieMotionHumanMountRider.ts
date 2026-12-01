@@ -14,7 +14,7 @@ export namespace IAutoMovieMotionHumanMountRider {
    * the normal) when a hold keeps the side it was taken from; the side the body
    * faces when absent.
    */
-  export type IHoldGrip = {
+  export interface IHoldGrip {
     /** Grip contact point in world metres. */
     point: IAutoMovieVector3;
     /** Grip outward surface normal in world coordinates. */
@@ -31,7 +31,7 @@ export namespace IAutoMovieMotionHumanMountRider {
      * omitted chooses the direction nearer body-forward.
      */
     across?: 1 | -1;
-  };
+  }
 
   /**
    * A hand holding a grip, a rein or a rim: where its wrist goes, how the hand
@@ -39,7 +39,7 @@ export namespace IAutoMovieMotionHumanMountRider {
    * posture's own joints hold the hand. Result returned by
    * HumanMountRider.hold. The arm's goal and the hand's finger joints.
    */
-  export type IHoldResult = {
+  export interface IHoldResult {
     /** World-space arm goal fitting the wrist to the grip. */
     arm: IAutoMovieHumanLimbGoal;
     /**
@@ -47,5 +47,5 @@ export namespace IAutoMovieMotionHumanMountRider {
      * supplied closure.
      */
     fingers: IAutoMovieMotionHumanPosture["joints"];
-  };
+  }
 }

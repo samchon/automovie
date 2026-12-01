@@ -84,7 +84,7 @@ export namespace IAutoMovieMotionHumanPropOutcome {
    * contact record of a meeting. A passed collider is left behind; a bounced
    * collider remains eligible for later entry after certified departure.
    */
-  export type ILegsProps = {
+  export interface ILegsProps {
     /**
      * Borrowed prop and physical outcome settings, stable throughout this
      * synchronous continuation call.
@@ -135,5 +135,5 @@ export namespace IAutoMovieMotionHumanPropOutcome {
       projectile: IAutoMovieProjectile,
       base: number,
     ) => IAutoMovieMotionHumanPropFlight.IContact;
-  };
+  }
 }

@@ -183,7 +183,7 @@ export namespace IAutoMovieMotionHumanGrasp {
    * beyond it; with none within, the one nearest the bound is returned for the
    * caller to refuse. Absent, the least cost alone decides.
    */
-  export type IReachableRequired = {
+  export interface IReachableRequired {
     /**
      * Largest accepted score in the caller's measure units. pickUpSearch uses a
      * dimensionless maximum residual-to-bound ratio and bound 1. Acceptance is
@@ -204,5 +204,5 @@ export namespace IAutoMovieMotionHumanGrasp {
       judged: readonly number[],
       bounds: readonly number[],
     ) => number;
-  };
+  }
 }

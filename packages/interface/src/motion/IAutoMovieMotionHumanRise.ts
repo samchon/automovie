@@ -99,7 +99,7 @@ export namespace IAutoMovieMotionHumanRise {
    * seconds since the action's start and the heels' raise in degrees at a
    * second.
    */
-  export type ILegsProps = {
+  export interface ILegsProps {
     /**
      * Borrowed body measurements and joint ranges used to compose the rising
      * legs.
@@ -120,5 +120,5 @@ export namespace IAutoMovieMotionHumanRise {
      * stable and exceptions propagate.
      */
     degrees: (seconds: number) => number;
-  };
+  }
 }

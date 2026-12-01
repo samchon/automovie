@@ -99,7 +99,7 @@ export namespace IAutoMovieMotionHumanQuadraticProgram {
   }
 
   /** The residual object of {@link IState}. */
-  export type IStateResidual = {
+  export interface IStateResidual {
     /**
      * Infinity norm of the primal residual of the original unscaled
      * constrained problem.
@@ -110,5 +110,5 @@ export namespace IAutoMovieMotionHumanQuadraticProgram {
      * problem.
      */
     dual: number;
-  };
+  }
 }

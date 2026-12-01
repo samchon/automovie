@@ -5,21 +5,16 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
 
 /** Contracts of passing the head and trunk under an edge (`AutoMovieMotionHumanDuck`). */
 export namespace IAutoMovieMotionHumanDuck {
-  /**
-   * An edge passed under, as a world frame: its origin on the underside, its
-   * +Y the underside's outward normal (pointing down, toward the head), its +X
-   * along the edge. The underside's plane passes through the
-   * origin square to +Y, and the head stays below it: on its +Y side, the
-   * side +Y points to.
-   */
-  export type IEdge = IAutoMovieRigidTransform;
-
   /** The duck one posture needs under an edge. */
   export interface IDepth {
     /** The posture. */
     posture: IAutoMovieMotionHumanPosture;
-    /** The edge. */
-    edge: IEdge;
+    /**
+     * The edge passed under, as a world frame: its origin on the underside,
+     * its +Y the underside's outward normal (down, toward the head), its +X
+     * along the edge. The head stays on the +Y side of the underside's plane.
+     */
+    edge: IAutoMovieRigidTransform;
     /** The clearance kept below the edge, metres (the defaults key `duck.margin`). */
     margin: number;
   }

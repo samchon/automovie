@@ -58,7 +58,7 @@ export namespace IAutoMovieMotionHumanStrikingStroke {
   }
 
   /** The via object of {@link IDelivery}. */
-  export type IDeliveryVia = {
+  export interface IDeliveryVia {
     /** Chamber or via point in world metres. */
     point: IAutoMovieVector3;
     /** Start of the motion toward the via point, film seconds. */
@@ -67,7 +67,7 @@ export namespace IAutoMovieMotionHumanStrikingStroke {
     end: number;
     /** Seconds by which delivery begins before the chamber's end. */
     overlap: number;
-  };
+  }
 
   /** What a stroke evaluates. */
   export interface IInput {

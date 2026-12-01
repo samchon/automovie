@@ -81,7 +81,7 @@ export namespace IAutoMovieMotionHumanGraspUse {
    * of the body's other parts, metres, negative inside (every roll alike when
    * absent).
    */
-  export type IPresentedProps = {
+  export interface IPresentedProps {
     /**
      * Borrowed action body, entry, prop resolver and performance start used to
      * solve presentation.
@@ -110,5 +110,5 @@ export namespace IAutoMovieMotionHumanGraspUse {
      * containing props record. Exceptions propagate.
      */
     clear?: (wrist: IAutoMovieMotionHumanHand.IWrist) => number;
-  };
+  }
 }

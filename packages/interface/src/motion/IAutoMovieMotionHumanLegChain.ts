@@ -50,7 +50,7 @@ export namespace IAutoMovieMotionHumanLegChain {
    * The fit's branch and swivel, and its seed (null when the fit's answer is
    * not a hinged candidate).
    */
-  export type ISeededResult = {
+  export interface ISeededResult {
     /** Chosen leg-fit branch index and its swivel angle in degrees. */
     swivel: IAutoMovieMotionHumanLegChain.ISwivel;
     /**
@@ -59,5 +59,5 @@ export namespace IAutoMovieMotionHumanLegChain {
      * previous seed was supplied.
      */
     seed: IAutoMovieSwivelSeed | null;
-  };
+  }
 }

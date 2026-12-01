@@ -101,7 +101,7 @@ export namespace IAutoMovieMotionHumanDress {
    * with the fingers ahead, or an index finger pointing back along the temple
    * with the palm toward the head.
    */
-  export type IPlaceResult = {
+  export interface IPlaceResult {
     /** Dressing contact point in world metres. */
     point: IAutoMovieVector3;
     /** Outward target normal in world coordinates. */
@@ -113,5 +113,5 @@ export namespace IAutoMovieMotionHumanDress {
      * wearing orientation.
      */
     forward: IAutoMovieVector3;
-  };
+  }
 }

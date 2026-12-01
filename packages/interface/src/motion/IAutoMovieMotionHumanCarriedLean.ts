@@ -6,10 +6,10 @@ export namespace IAutoMovieMotionHumanCarriedLean {
    * tip is not taken. Input tip of HumanCarriedLean.coupled. The pair's
    * balance, degrees forward and toward the right.
    */
-  export type ICoupledTip = {
+  export interface ICoupledTip {
     /** Forward root inclination in degrees. */
     pitch: number;
     /** Sideways root inclination in degrees. */
     roll: number;
-  };
+  }
 }

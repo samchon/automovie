@@ -52,34 +52,34 @@ export namespace IAutoMovieMotionHumanArmGeometry {
   }
 
   /** The rest object of {@link ISetup}. */
-  export type ISetupRest = {
+  export interface ISetupRest {
     /** The upper arm's rest transform. */
     upper: IAutoMovieBone["rest"];
     /** The forearm's rest transform. */
     lower: IAutoMovieBone["rest"];
     /** The hand's rest transform. */
     hand: IAutoMovieBone["rest"];
-  };
+  }
 
   /** The constraint object of {@link ISetup}. */
-  export type ISetupConstraint = {
+  export interface ISetupConstraint {
     /** The shoulder's range. */
     upper: IAutoMovieJointConstraint;
     /** The elbow's range, or unconstrained. */
     lower: IAutoMovieJointConstraint | null;
     /** The wrist's range, or unconstrained. */
     hand: IAutoMovieJointConstraint | null;
-  };
+  }
 
   /** The bones object of {@link ISetup}. */
-  export type ISetupBones = {
+  export interface ISetupBones {
     /** The upper arm. */
     upper: AutoMovieHumanoidBone;
     /** The forearm. */
     lower: AutoMovieHumanoidBone;
     /** The hand. */
     hand: AutoMovieHumanoidBone;
-  };
+  }
 
   /**
    * The arm's posed geometry and obstacles prepared for one instant. The
@@ -136,12 +136,12 @@ export namespace IAutoMovieMotionHumanArmGeometry {
   }
 
   /** The parent object of {@link IFrame}. */
-  export type IFrameParent = {
+  export interface IFrameParent {
     /** Its unit world rotation. */
     rotation: IAutoMovieQuaternion;
     /** Its world position, metres. */
     position: IAutoMovieVector3;
-  };
+  }
 
   /** A shape in an arm's way, placed, with its bounding sphere. */
   export interface IShape {

@@ -118,7 +118,7 @@ export namespace IAutoMovieMotionHumanRide {
     | IAutoMovieMotionHumanRidePostingCue;
 
   /** The equestrian object of {@link IParams}. */
-  export type IParamsEquestrian = {
+  export interface IParamsEquestrian {
     /**
      * One touchdown track, or ordered nonoverlapping tracks that change gait or
      * lead where one track ends and the next begins.
@@ -138,7 +138,7 @@ export namespace IAutoMovieMotionHumanRide {
      * with the saddle.
      */
     lookBack?: IParamsEquestrianLookBack;
-  };
+  }
 
   /** One saddle-relative response over consecutive real carrier touchdowns. */
   export interface IEquestrianStride {

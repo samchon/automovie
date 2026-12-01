@@ -70,10 +70,10 @@ export namespace IAutoMovieMotionHumanPrehension {
    * Plan a transport. Input rotation of HumanPrehension.transport. The hand's
    * world rotation at the start and at the grasp.
    */
-  export type ITransportRotation = {
+  export interface ITransportRotation {
     /** Initial world orientation as a unit quaternion. */
     from: IAutoMovieQuaternion;
     /** Final world orientation as a unit quaternion. */
     to: IAutoMovieQuaternion;
-  };
+  }
 }

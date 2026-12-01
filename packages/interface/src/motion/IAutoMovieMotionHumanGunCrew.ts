@@ -85,10 +85,10 @@ export namespace IAutoMovieMotionHumanGunCrew {
   }
 
   /** The command object of {@link IScene}. */
-  export type ISceneCommand = {
+  export interface ISceneCommand {
     /** Performance cue-track id containing the gunner's command. */
     of: string;
     /** Cue event name giving the gunner's firing command. */
     event: string;
-  };
+  }
 }

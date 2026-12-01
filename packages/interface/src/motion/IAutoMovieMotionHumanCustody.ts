@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 import type { AutoMovieGripKind } from "../model/AutoMovieGripKind";
 import type {
   IAutoMovieMotionFrameTargetSite,
@@ -180,7 +181,7 @@ export namespace IAutoMovieMotionHumanCustody {
      * order (`lower`, `lean`, `turn`, `step`); the defaults' `reach.recourse`
      * when absent; an empty list refuses instead.
      */
-    recourse?: readonly IAutoMovieMotionHumanReach.Recourse[];
+    recourse?: readonly IAutoMovieMotionHumanDefault.Recourse[];
     /**
      * The instant a body the recourse moved is back as it entered; `to` when
      * absent.
@@ -332,7 +333,7 @@ export namespace IAutoMovieMotionHumanCustody {
      * (`lower`, `lean`, `turn`, `step`); the defaults' `reach.recourse`
      * when absent; an empty list refuses instead.
      */
-    recourse?: readonly IAutoMovieMotionHumanReach.Recourse[];
+    recourse?: readonly IAutoMovieMotionHumanDefault.Recourse[];
     /**
      * The instant a body the recourse moved is back as it entered; the last
      * key's when absent.
@@ -627,7 +628,7 @@ export namespace IAutoMovieMotionHumanCustody {
     orientation?: Orientation;
 
     /** How the body helps beyond the arm, as `IMove.recourse`. */
-    recourse?: readonly IAutoMovieMotionHumanReach.Recourse[];
+    recourse?: readonly IAutoMovieMotionHumanDefault.Recourse[];
   }
 
   /**

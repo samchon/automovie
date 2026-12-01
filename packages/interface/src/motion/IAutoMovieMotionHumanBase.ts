@@ -407,11 +407,11 @@ export namespace IAutoMovieMotionHumanBase {
     | "immersed";
 
   /**
-   * The base a body is on as it leaves an action at a share of it. Input props
-   * of HumanBase.after. The action's declared base, the base it was entered on,
-   * the supports open at the instant and the share of the action reached.
+   * The base a body is on as it leaves an action at a share of it: the
+   * action's declared base, the base it was entered on, the supports open at
+   * the instant and the share of the action reached.
    */
-  export type IAfterProps = {
+  export interface IAfterProps {
     /**
      * Action's declared ending base; undefined leaves support-derived
      * classification in charge.
@@ -429,7 +429,7 @@ export namespace IAutoMovieMotionHumanBase {
      * 1e-9.
      */
     share: number;
-  };
+  }
 
   /**
    * A route a body walks or runs in whole steps
