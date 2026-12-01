@@ -536,10 +536,7 @@ export namespace SteerAutoMovieCrowdImplementation {
         props.from,
         props.to,
       );
-    // The integrator returns an owned copy of the stacked state. Keep just
-    // the latest one private to every agent's trajectory, which projects fresh records.
-    let sampledSeconds: number | undefined;
-    let sampledState: readonly number[] = [];
+
     return {
       trajectories: agents.map(
         (
@@ -547,21 +544,18 @@ export namespace SteerAutoMovieCrowdImplementation {
           i: number,
         ): IAutoMovieCrowdAgent.ITrajectory => ({
           at: (seconds: number): ISteerCrowdAtResult => {
-            if (!Object.is(seconds, sampledSeconds)) {
-              sampledState = trajectory.at(seconds).x;
-              sampledSeconds = seconds;
-            }
+            const state: readonly number[] = trajectory.at(seconds).x;
             const k: number = slot[i]!;
             return {
               position: {
-                x: sampledState[4 * k]!,
+                x: state[4 * k]!,
                 y: 0,
-                z: sampledState[4 * k + 1]!,
+                z: state[4 * k + 1]!,
               },
               velocity: {
-                x: sampledState[4 * k + 2]!,
+                x: state[4 * k + 2]!,
                 y: 0,
-                z: sampledState[4 * k + 3]!,
+                z: state[4 * k + 3]!,
               },
             };
           },

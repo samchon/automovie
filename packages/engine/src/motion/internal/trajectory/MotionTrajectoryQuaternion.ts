@@ -24,16 +24,14 @@ export namespace MotionTrajectoryQuaternion {
   ): (time: number) => IAutoMovieQuaternion | null {
     const { t0, t1, h, times, qs, ks, oriented }: MotionTrajectoryRead.IFixed =
       props;
-    let interval: IFixedInterval | undefined;
-    return remembered((time: number): IAutoMovieQuaternion | null => {
+    return (time: number): IAutoMovieQuaternion | null => {
       if (!oriented) return null;
       const t: number = Math.max(t0, Math.min(t1, time));
       const i: number = Math.min(times.length - 2, Math.floor((t - t0) / h));
       const span: number = times[i + 1]! - times[i]!;
       const u: number = (t - times[i]!) / span;
       if (u >= 1) return qs[i + 1]!;
-      if (interval === undefined || interval.index !== i) {
-        const vector: IAutoMovieVector3 =
+      const vector: IAutoMovieVector3 =
           AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
             AutoMovieEngineQuaternion.multiply(
               AutoMovieEngineQuaternion.inverse(qs[i]!),
@@ -47,9 +45,7 @@ export namespace MotionTrajectoryQuaternion {
         if (slope === null)
           throw new Error(
             "The fixed orientation's endpoint differential is not representable",
-          );
-        interval = { index: i, vector, slope };
-      }
+        );
       const u2: number = u * u;
       const u3: number = u2 * u;
       const h10: number = u3 - 2 * u2 + u;
@@ -59,11 +55,11 @@ export namespace MotionTrajectoryQuaternion {
       const slope1: number = h11 * span;
       const w0: IAutoMovieVector3 = ks[i]!.w!;
       return MotionTrajectoryRotation.turn(qs[i]!, {
-        x: slope0 * w0.x + h01 * interval.vector.x + slope1 * interval.slope.x,
-        y: slope0 * w0.y + h01 * interval.vector.y + slope1 * interval.slope.y,
-        z: slope0 * w0.z + h01 * interval.vector.z + slope1 * interval.slope.z,
+        x: slope0 * w0.x + h01 * vector.x + slope1 * slope.x,
+        y: slope0 * w0.y + h01 * vector.y + slope1 * slope.y,
+        z: slope0 * w0.z + h01 * vector.z + slope1 * slope.z,
       });
-    });
+    };
   }
 
   /*
@@ -73,7 +69,7 @@ export namespace MotionTrajectoryQuaternion {
     locate: (time: number) => IMotionTrajectoryIntervalResult | undefined,
     end: IAutoMovieQuaternion | null,
   ): (time: number) => IAutoMovieQuaternion | null {
-    return remembered((time: number): IAutoMovieQuaternion | null => {
+    return (time: number): IAutoMovieQuaternion | null => {
       const located: IMotionTrajectoryIntervalResult | undefined = locate(time);
       if (located === undefined) return end;
       const { step, u }: IMotionTrajectoryIntervalResult | undefined = located;
@@ -83,29 +79,7 @@ export namespace MotionTrajectoryQuaternion {
             step.q,
             MotionTrajectoryRotation.curve(step.turns, u),
           );
-    });
-  }
-
-  /*
-   * Lend one exact requested time; the public owner always copies the result.
-   */
-  function remembered(
-    read: (time: number) => IAutoMovieQuaternion | null,
-  ): (time: number) => IAutoMovieQuaternion | null {
-    let previous: number | undefined;
-    let value: IAutoMovieQuaternion | null | undefined;
-    return (time: number): IAutoMovieQuaternion | null => {
-      if (value === undefined || !Object.is(previous, time)) {
-        value = read(time);
-        previous = time;
-      }
-      return value;
     };
   }
 
-  interface IFixedInterval {
-    index: number;
-    vector: IAutoMovieVector3;
-    slope: IAutoMovieVector3;
-  }
 }

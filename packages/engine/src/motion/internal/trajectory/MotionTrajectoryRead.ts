@@ -221,21 +221,14 @@ export namespace MotionTrajectoryRead {
   }
 
   /*
-   * Reuse one exact requested time behind the public read boundary. The numeric
-   * result may borrow immutable records, but none escapes: each return copies
-   * both mutable blocks. Store the key only after a successful read, and
-   * distinguish signed zero without changing either reader's branches.
+   * Copy both mutable blocks of a state at the public read boundary, so no
+   * borrowed numeric record escapes.
    */
   function owned(
     read: (seconds: number) => IAutoMovieIntegrateMotionTrajectory.IState,
   ): (seconds: number) => IAutoMovieIntegrateMotionTrajectory.IState {
-    let previous: number | undefined;
-    let value: IAutoMovieIntegrateMotionTrajectory.IState | undefined;
     return (seconds: number): IAutoMovieIntegrateMotionTrajectory.IState => {
-      if (value === undefined || !Object.is(seconds, previous)) {
-        value = read(seconds);
-        previous = seconds;
-      }
+      const value: IAutoMovieIntegrateMotionTrajectory.IState = read(seconds);
       return { x: [...value.x], q: value.q === null ? null : { ...value.q } };
     };
   }

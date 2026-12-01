@@ -11,6 +11,7 @@ import {
   type IMotionTrajectoryDenseResult,
   MotionTrajectoryDense,
 } from "./MotionTrajectoryDense";
+import { MotionTrajectoryPartition } from "./MotionTrajectoryPartition";
 import { MotionTrajectoryRead } from "./MotionTrajectoryRead";
 import { MotionTrajectoryRotation } from "./MotionTrajectoryRotation";
 
@@ -92,7 +93,11 @@ export namespace MotionTrajectoryStepper {
       let last: boolean = t + CONTROL.stretch * h - t1 > 0;
       if (last) h = t1 - t;
       if (props.partition !== undefined) {
-        const end: number = props.partition.end(t, last ? t1 : t + h);
+        const end: number = MotionTrajectoryPartition.end(
+          props.partition,
+          t,
+          last ? t1 : t + h,
+        );
         h = end - t;
         last = end === t1;
       }
@@ -271,7 +276,7 @@ export namespace MotionTrajectoryStepper {
         };
         const reduced: number =
           h / Math.min(1 / CONTROL.least, stretched / CONTROL.safety);
-        if (props.partition !== undefined && !props.partition.split(t, reduced))
+        if (props.partition !== undefined && !MotionTrajectoryPartition.split(props.partition, t, reduced))
           throw new AutoMovieEngineMotionTrajectoryFailure(
             t,
             reduced,
@@ -307,7 +312,6 @@ export namespace MotionTrajectoryStepper {
 
     return MotionTrajectoryRead.dense(t0, t1, first, steps, { x, q });
   }
-
 
   /*
    * The Dormand-Prince 5(4) pair's nodes, its stages' coefficients (the last

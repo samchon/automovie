@@ -26,16 +26,15 @@ export function hingedReferenceInterval(
   if (reference === null)
     return (low: number, high: number): number =>
       geometric(low, high) + weight * lower;
-  let last: number | undefined;
-  let distance: number = 0;
   return (low: number, high: number): number => {
     const middle: number = (low + high) / 2;
-    if (middle !== last) {
-      distance =
-        (AutoMovieEngineQuaternion.angleAfterNormalize(upper(middle), reference) * 180) /
-        Math.PI;
-      last = middle;
-    }
+    const distance: number =
+      (AutoMovieEngineQuaternion.angleAfterNormalize(
+        upper(middle),
+        reference,
+      ) *
+        180) /
+      Math.PI;
     const minimum: number = Math.max(
       0,
       distance - (high - low) / 2 - AutoMovieEngineRomTolerance,

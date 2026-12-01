@@ -54,7 +54,9 @@ export function AirborneTakeoffTrial(
   });
   return {
     retarget,
-    clear: (): void => partition?.clear(),
+    clear: (): void => {
+      partition?.leaves.splice(0);
+    },
     evaluate: (
       local: readonly number[],
       target: readonly number[],

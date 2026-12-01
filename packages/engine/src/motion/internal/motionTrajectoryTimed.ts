@@ -307,10 +307,10 @@ export namespace motionTrajectoryTimed {
         ? boundaryDirection(firstMotion, true)
         : { x: 0, y: 0, z: 1 };
     // The facing each held interval keeps, by its index.
-    const holdDirections: Map<number, IAutoMovieVector3> = new Map();
+    const holdDirections: (IAutoMovieVector3 | undefined)[] = [];
     held.forEach((paused: boolean, i: number): void => {
       if (paused) {
-        holdDirections.set(i, holdDirection);
+        holdDirections[i] = holdDirection;
         return;
       }
       if (i > firstMotion && held[i - 1]) {
@@ -354,11 +354,11 @@ export namespace motionTrajectoryTimed {
       const facing: IFacing =
         moving || (besideHold && ground > 0)
           ? facingOf(v)
-          : holdDirections.has(at.interval)
-            ? facingOf(holdDirections.get(at.interval)!)
+          : holdDirections[at.interval] !== undefined
+            ? facingOf(holdDirections[at.interval]!)
             : seconds === times[at.interval] &&
-                holdDirections.has(at.interval - 1)
-              ? facingOf(holdDirections.get(at.interval - 1)!)
+                holdDirections[at.interval - 1] !== undefined
+              ? facingOf(holdDirections[at.interval - 1]!)
               : { heading: chordHeading(at.interval) ?? 0, climb: 0 };
       const yaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
         { x: 0, y: 1, z: 0 },

@@ -37,7 +37,14 @@ export function steerCrowdContacts(
     IAutoMovieCrowdAgent.ITrajectory["arrival"]
   >(n).fill(null);
   const contacts: IAutoMovieCrowdAgent.IContact[] = [];
-  const open: Map<string, steerCrowdContacts.IOpen> = new Map();
+  // The overlap open between each agent and each later one, and between each
+  // agent and each obstacle.
+  const met: (steerCrowdContacts.IOpen | undefined)[][] = agents.map(
+    (): undefined[] => [],
+  );
+  const struck: (steerCrowdContacts.IOpen | undefined)[][] = agents.map(
+    (): undefined[] => [],
+  );
 
   // Each agent's destination is its own constant, and each obstacle's
   // footprint at a knot is one placement every agent reads.
@@ -51,21 +58,19 @@ export function steerCrowdContacts(
       (o: IAutoMovieCrowdAgent.IObstacle): IAutoMovieVector3[] =>
         steerAutoMovieCrowdGeometry.footprintAt(o, seconds),
     );
-    const seen: Set<string> = new Set();
     function touch(
-      key: string,
+      open: (steerCrowdContacts.IOpen | undefined)[],
       depth: number,
       agent: number,
       other: IAutoMovieCrowdAgent.IContact["other"],
     ): void {
-      seen.add(key);
-      const was: steerCrowdContacts.IOpen = open.get(key) ?? {
+      const was: steerCrowdContacts.IOpen = open[other.index] ?? {
         seconds,
         depth,
         ticks: 0,
       };
       was.ticks += 1;
-      open.set(key, was);
+      open[other.index] = was;
       if (was.ticks === 2)
         contacts.push({
           agent,
@@ -91,17 +96,19 @@ export function steerCrowdContacts(
           agents[j]!.radius -
           Math.hypot(x[4 * b]! - ax, x[4 * b + 1]! - az);
         if (depth > 1e-9)
-          touch(`a${i}:${j}`, depth, i, { kind: "agent", index: j });
+          touch(met[i]!, depth, i, { kind: "agent", index: j });
+        else met[i]![j] = undefined;
       }
       footprints.forEach((footprint: IAutoMovieVector3[], k: number): void => {
         const depth: number =
           agents[i]!.radius -
           steerAutoMovieCrowdGeometry.signedDistance(ax, az, footprint);
         if (depth > 1e-9)
-          touch(`o${i}:${k}`, depth, i, { kind: "obstacle", index: k });
+          touch(struck[i]!, depth, i, { kind: "obstacle", index: k });
+        else struck[i]![k] = undefined;
       });
     }
-    for (const key of [...open.keys()]) if (!seen.has(key)) open.delete(key);
+
   }
   return { arrival, contacts };
 }

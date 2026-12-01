@@ -104,34 +104,27 @@ export namespace AutoMovieEngineMotionSampling {
     maxFrequency: number,
     terms: number = 4,
   ): (u: number) => number {
-    let admitted: boolean = false;
-    let spectrum: SeededSmoothNoiseInternal.ISpectrum | undefined;
+    SeededSmoothNoiseInternal.admit(duration, maxFrequency, terms);
+    const rates: number[] = [];
+    const phases: number[] = [];
+    for (let k: number = 0; k < terms; ++k) {
+      const frequency: number =
+        maxFrequency * (0.3 + 0.7 * random.float(2 * k));
+      rates.push(2 * Math.PI * frequency);
+      phases.push(2 * Math.PI * random.float(2 * k + 1));
+    }
+    const normalizer: number = Math.sqrt(terms);
     return (u: number): number => {
-      if (!admitted) {
-        SeededSmoothNoiseInternal.admit(duration, maxFrequency, terms);
-        admitted = true;
-      }
       if (u <= 0 || u >= 1) return 0;
-      if (spectrum === undefined) {
-        const rates: number[] = [];
-        const phases: number[] = [];
-        for (let k: number = 0; k < terms; ++k) {
-          const frequency: number =
-            maxFrequency * (0.3 + 0.7 * random.float(2 * k));
-          rates.push(2 * Math.PI * frequency);
-          phases.push(2 * Math.PI * random.float(2 * k + 1));
-        }
-        spectrum = { rates, phases, normalizer: Math.sqrt(terms) };
-      }
       let sum: number = 0;
       for (let k: number = 0; k < terms; ++k)
         sum += SeededSmoothNoiseInternal.oscillation(
-          spectrum.rates[k]!,
-          spectrum.phases[k]!,
+          rates[k]!,
+          phases[k]!,
           u,
           duration,
         );
-      return SeededSmoothNoiseInternal.windowed(sum, u, spectrum.normalizer);
+      return SeededSmoothNoiseInternal.windowed(sum, u, normalizer);
     };
   }
 
