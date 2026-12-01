@@ -5,7 +5,7 @@ description: Routes work on action templates, the motion primitives they compose
 
 # Motion
 
-Action templates compose the performance of people, animals, vehicles, fixtures and props from public motion primitives. Every action meets its laws.
+This skill covers people, animals, vehicles, fixtures and props.
 
 | Read | For |
 | --- | --- |
