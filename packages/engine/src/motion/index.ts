@@ -54,3 +54,4 @@ export * from "./AutoMovieEngineMotionTrajectory";
 export * from "./AutoMovieEngineHumanoidLegChains";
 export * from "./AutoMovieEngineLocomoteGroundEpsilon";
 export * from "./AutoMovieEnginePlantResidualEpsilon";
+export * from "./AutoMovieEngineMotionBallistic";

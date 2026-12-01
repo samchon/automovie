@@ -10,3 +10,4 @@ export * from "./AutoMovieEngineVector3";
 
 export * from "./AutoMovieEngineMath";
 export * from "./AutoMovieEngineQuaternionNlerpDotThreshold";
+export * from "./AutoMovieEngineSparseQuadratic";
