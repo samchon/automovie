@@ -24,7 +24,6 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { planPickUpGrasp } from "./planPickUpGrasp";
 
 const authoredPickUp = AutoMovieMotionHumanAuthoring.law({
@@ -123,7 +122,7 @@ function planPickUp(
     : (params.lift ??
       AutoMovieMotionHumanDefaults.number(context, { key: "lift.height" })
         .value);
-  HumanBound.least("lift", lift, 0, "m");
+  AutoMovieMotionHumanRefusal.Bound.least("lift", lift, 0, "m");
   // A grip taken with no lift (a steadying hand, or a hold taken where the
   // prop rests, as both hands take a carton) leaves the prop where it is.
   const lifting: boolean = lift > 0;

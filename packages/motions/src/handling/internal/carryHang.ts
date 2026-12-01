@@ -1,49 +1,40 @@
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
-  AutoMovieMotionHumanChannelClaim,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanArmAngles,
-  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCarryHang,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionPropHold,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
+  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanGrip } from "./HumanGrip";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Loads carried at the sides with the arms hanging, performed over a walk
- * (`AutoMovieMotionHumanChain.over`): a farmer's walk. Each hand that holds a prop is let down
- * until its arm hangs nearly straight from the shoulder, a little out from the
- * thigh, the hand turned as it held the prop (carried round with the body when
- * the walk turns), and holds it there.
+ * (`AutoMovieMotionHumanChain.over`): a farmer's walk. Each hand that holds a
+ * prop is let down until its arm hangs straight from the shoulder, just clear
+ * of the thigh, and holds it there.
  *
- * Each wrist goes `HANG` of the arm (upper arm and forearm) below its shoulder,
- * read on the walk's posture each second, and `OUT` of the half shoulder width
- * out to the side; the arms leave their carrying pose over `SETTLE` seconds and
- * keep the walk's posture otherwise. The props stay in the hands: the law grips
- * them through its whole length and leaves them held after.
+ * Each hand's grip socket goes to the `hang` place (an arm hanging straight
+ * from its shoulder, abducted just enough that the closed hand clears the
+ * thigh's outer surface, read on the walk's posture each second so it rides
+ * the body), reached by the reaching command (`AutoMovieMotionHumanReach.arm`)
+ * over `SETTLE` seconds with the elbow hanging. The load pulls the arm
+ * straight, so the goal takes the arm's whole length, and a hanging load
+ * swings a little about where it hangs: anywhere within half a hand of it, as
+ * `carry`'s one-handed hold allows. The props stay in the hands
+ * (`AutoMovieMotionHumanCustody.carry`): the law grips them through its whole
+ * length and leaves them held after.
+ *
+ * Events: `settled` once the loads hang, `SETTLE` seconds in, or halfway
+ * through a carry shorter than two of them.
  */
 export namespace carryHang {
   /*
@@ -62,18 +53,6 @@ export namespace carryHang {
    * A carry of the arms is performed over a walk.
    */
   export const overlay: boolean = true;
-
-  /*
-   * How far below the shoulder each wrist hangs, a share of the arm
-   * (provisional: nearly straight).
-   */
-  export const HANG: number = 0.97;
-
-  /*
-   * How far out from the shoulder each wrist hangs, a share of the half
-   * shoulder width (provisional: clear of the thigh with a load).
-   */
-  export const OUT: number = 0.25;
 
   /*
    * Seconds the arms take to let the loads down (provisional).
@@ -95,214 +74,89 @@ export namespace carryHang {
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarryHang.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
-    const p: IAutoMovieMotionHumanCarryHang.IParams = context.params;
-    const body: IAutoMovieMotionHumanBody = context.body;
-    const duration: number = p.duration ?? SECONDS;
-    HumanBound.above("duration", duration, 0, "s");
-    const base: IAutoMovieMotionHumanActionPlan =
-      AutoMovieMotionHumanBase.under(context, duration);
-    const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
-      (side: AutoMovieHumanSide): boolean => p[side] !== undefined,
-    );
-    const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-      sides.map(
-        (side: AutoMovieHumanSide): AutoMovieHumanoidBone => `${side}Hand`,
-      ),
-    );
-    const shoulders: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-      sides.map(
-        (side: AutoMovieHumanSide): AutoMovieHumanoidBone => `${side}UpperArm`,
-      ),
-    );
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      context.entry.pose,
-      undefined,
-      requested,
-    );
-    const turns: Partial<Record<AutoMovieHumanSide, IAutoMovieQuaternion>> = {};
-    const fingers: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanPosture["joints"]>
-    > = {};
-    for (const side of sides) {
-      turns[side] = bones.get(`${side}Hand`)!.worldRotation;
-      fingers[side] = HumanGrip.fingers(context.entry.pose, side);
-    }
-    const arm: number = body.measure.upperArm + body.measure.forearm;
-    const entryYaw: number = context.entry.posture.yaw;
-    // The carry's inputs at a second, which the knot course is solved from
-    // once the performance is prepared (`motionHumanArmJointCourse`).
-    let course: motionHumanArmJointCourse.Course | undefined;
-    function inputs(
-      t: number,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-    ): motionHumanArmJointCourse.IInput {
-      const posture: IAutoMovieMotionHumanPosture = base.posture(
-        t,
-        undefined,
-        resolution,
-        projection,
-      );
-      if (sides.length === 0) return { posture, sides: [], held: {}, share: 1 };
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, t / SETTLE),
-      );
-      const trunk: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        HumanTrunk.resolve(body, posture, undefined, resolution, shoulders);
-      const heading: HumanFrame.IPrepared = HumanFrame.prepare({
-        origin: { x: 0, y: 0, z: 0 },
-        yaw: posture.yaw,
-      });
-
-      // The hand keeps the turn it held the prop at relative to the body,
-      // so a walk that turns carries it round with the trunk.
-      const turned: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(UP, posture.yaw - entryYaw);
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
-        ...posture.limbs,
-      };
-      const joints: IAutoMovieMotionHumanPosture["joints"] = {
-        ...posture.joints,
-      };
-      for (const side of sides) {
-        const shoulder: IAutoMovieVector3 = trunk.get(
-          `${side}UpperArm`,
-        )!.worldPosition;
-        const sign: number = side === "left" ? 1 : -1;
-        limbs[`${side}Arm`] = {
-          point: {
-            ...heading.point(
-              { x: sign * OUT * body.measure.shoulderHalfWidth, y: 0, z: 0 },
-              shoulder,
-            ),
-            y: shoulder.y - HANG * arm,
-          },
-          rotation: AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(turned, turns[side]!),
-          ),
-
-          // The hanging arm's elbow: down, a little out and behind.
-          bend: AutoMovieMotionHumanBend.hang(body, posture, side),
-        };
-        Object.assign(joints, fingers[side]);
-      }
-      const carrying: IAutoMovieMotionHumanPosture = {
-        ...posture,
-        joints,
-        limbs,
-      };
-      if (share >= 1) return { posture: carrying, sides, held: {}, share: 1 };
-      // The arms as the walk swings them, read where the carry leaves them:
-      // at the course's knots, and at every second before it is solved.
-      if (course !== undefined)
-        return { posture: carrying, sides, held: {}, share };
-      function swung(): Held {
-        const walked: ReturnType<typeof resolveHumanPosture> =
-          resolveHumanPosture.seeded(
-            body,
-            posture,
-            undefined,
-            undefined,
-            resolution,
-            undefined,
-            projection,
-          ).pose;
-        return Object.fromEntries(
-          sides.map(
-            (
-              side: AutoMovieHumanSide,
-            ): [AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles] => [
-              side,
-              AutoMovieMotionHumanArm.angles(walked, side),
-            ],
-          ),
-        );
-      }
-      return { posture: carrying, sides, held: swung(), share };
-    }
-    return {
-      duration,
-      events: [{ name: "settled", share: Math.min(1, SETTLE / duration) }],
-      // Each hand keeps its prop: a grip from the start, then the hold.
-      contacts: [
-        ...base.contacts,
-        ...sides.map(
-          (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
-            part: `${side}Hand`,
-            kind: "grip",
-            from: 0,
-            to: 1,
-            support: { kind: "prop", subject: p[side]! },
-          }),
-        ),
-      ],
-      hands: sides,
-      holds: sides.map(
-        (side: AutoMovieHumanSide): IAutoMovieMotionPropHold => ({
-          side,
-          prop: p[side]!,
-          from: 0,
-          fingers: fingers[side],
-        }),
-      ),
-      ...(context.carrier === undefined
-        ? {}
-        : {
-            channels: sides.flatMap(
-              (
-                side: AutoMovieHumanSide,
-              ): AutoMovieMotionHumanChannelClaim[] => [
-                `${side}Arm`,
-                `${side}Hand`,
-              ],
-            ),
-          }),
-      posture: (
-        seconds: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
-        const input: motionHumanArmJointCourse.IInput = inputs(
-          t,
-          resolution,
-          projection,
-        );
-        return course === undefined
-          ? AutoMovieMotionHumanArm.carry(
-              body,
-              input.posture,
-              input.held,
-              input.share,
-              undefined,
-              resolution,
-              projection,
-            )
-          : course(t, input.posture, input.share);
-      },
-      prepare: (): void => {
-        base.prepare?.();
-        // The settle, the stretch the arms are carried on.
-        course = motionHumanArmJointCourse(
-          body,
-          [[0, Math.min(duration, SETTLE)]],
-          inputs,
-        );
-      },
-    };
+    return authored.plan(context);
   }
 }
 
 /*
- * Each carried arm's held angles.
+ * The law, composed of the public commands.
  */
-type Held = Partial<
-  Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
->;
+const authored: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCarryHang.IParams> =
+  AutoMovieMotionHumanAuthoring.law({
+    name: carryHang.name,
+    interrupts: carryHang.interrupts,
+    overlay: carryHang.overlay,
+    plan: act,
+  });
 
 /*
- * The world's up, the axis a heading turns about.
+ * The act: the walk beneath, each holding arm let down and its prop kept.
  */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+function act(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarryHang.IParams>,
+): IAutoMovieMotionHumanAuthoring.IAct {
+  const p: IAutoMovieMotionHumanCarryHang.IParams = context.params;
+  const duration: number = p.duration ?? carryHang.SECONDS;
+  AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
+  // The loads settle over `SETTLE`, or half a shorter carry, and hang the rest.
+  const settle: number = Math.min(carryHang.SETTLE, duration / 2);
+  const phases: IAutoMovieMotionHumanPhases<CarryInstant> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "settle", length: settle, fixed: true, event: false },
+        { name: "settled", length: duration - settle, fixed: true },
+      ],
+    });
+  const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
+    (side: AutoMovieHumanSide): boolean => p[side] !== undefined,
+  );
+  return {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: sides.flatMap(
+      (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart[] => [
+        AutoMovieMotionHumanReach.arm(context, {
+          phases,
+          side,
+          stages: [
+            {
+              type: "goal",
+              goal: {
+                effector: { type: "hand", side, surface: "grip" },
+                target: { type: "place", name: "hang", side },
+                margin: { type: "share", share: 1 },
+                tolerance: {
+                  position: {
+                    type: "ball",
+                    radius: context.body.measure.handBreadth / 2,
+                  },
+                },
+              },
+              at: "settled",
+              until: "end",
+            },
+          ],
+          // The hand closes round the handle, as `carry`'s one-handed hold.
+          shape: "fist",
+          elbow: { type: "preset", preset: "hang" },
+          // Over the walk, the arm alone lets the load down: the walk keeps
+          // the root and the trunk.
+          recourse: [],
+        }),
+        AutoMovieMotionHumanCustody.carry(context, {
+          phases,
+          prop: p[side]!,
+          sides: [side],
+          from: "start",
+          to: "end",
+        }),
+      ],
+    ),
+    decisive: "settled",
+  };
+}
+
+/*
+ * The carry's instants.
+ */
+type CarryInstant = "start" | "settle" | "settled" | "end";

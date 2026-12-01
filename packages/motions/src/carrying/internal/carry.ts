@@ -1,4 +1,8 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
@@ -30,7 +34,7 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { loadedWalkPace } from "./loadedWalkPace";
 
 /*
@@ -110,7 +114,7 @@ export namespace carry {
     // A tenth of the body's mass when the author names none, the contract's
     // default (`IAutoMovieMotionHumanCarry.IParams.load`).
     const load: number = p.load ?? 0.1;
-    HumanBound.within("load", load, 0, 0.25, "of the body's mass");
+    AutoMovieMotionHumanRefusal.Bound.within("load", load, 0, 0.25, "of the body's mass");
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     function read(key: IAutoMovieMotionHumanDefault.Key): number {
       const numbered: IAutoMovieMotionHumanDefault.INumbered =
@@ -120,7 +124,6 @@ export namespace carry {
     }
 
     // The walk: to the point, facing along the way, slowed by a held load.
-    const entry: IAutoMovieVector3 = context.entry.posture.root;
     const manner: IAutoMovieMotionManner = {
       ...p.manner,
       pace:
@@ -131,9 +134,11 @@ export namespace carry {
         type: "world",
         transform: {
           position: p.to,
-          rotation: heading(Math.atan2(p.to.x - entry.x, p.to.z - entry.z)),
+          rotation: IDENTITY,
         },
       },
+      // The walker arrives facing along its way.
+      arrivalFacing: "path",
       ...(p.pace === undefined ? {} : { pace: p.pace }),
       manner,
     };
@@ -365,39 +370,34 @@ function places(
  * handle bar held in both hands takes the cart's resistance.
  */
 function between(holds: readonly IHold[]): IAutoMovieMotionFrameTarget {
-  const at: IAutoMovieVector3[] = holds.map(
-    (hold: IHold): IAutoMovieVector3 =>
-      hold.target.type === "offset"
-        ? hold.target.transform.position
-        : { x: 0, y: 0, z: 0 },
-  );
   return {
     type: "offset",
     of: { type: "root" },
     transform: {
-      position: {
-        x: at.reduce((sum: number, p: IAutoMovieVector3): number => sum + p.x, 0) / at.length,
-        y: at.reduce((sum: number, p: IAutoMovieVector3): number => sum + p.y, 0) / at.length,
-        z: at.reduce((sum: number, p: IAutoMovieVector3): number => sum + p.z, 0) / at.length,
-      },
+      position: AutoMovieEngineVector3.lerp(
+        rootPosition(holds[0]!),
+        rootPosition(holds[1]!),
+        0.5,
+      ),
       rotation: IDENTITY,
     },
   };
 }
 
 /*
- * A turn about +Y by an angle in radians.
+ * A hold's place in the body's root frame.
  */
-function heading(radians: number): IAutoMovieQuaternion {
-  return { x: 0, y: Math.sin(radians / 2), z: 0, w: Math.cos(radians / 2) };
+function rootPosition(hold: IHold): IAutoMovieVector3 {
+  return hold.target.type === "offset"
+    ? hold.target.transform.position
+    : { x: 0, y: 0, z: 0 };
 }
 
 /*
  * A turn about +Z by an angle in degrees.
  */
 function turnZ(degrees: number): IAutoMovieQuaternion {
-  const half: number = (degrees * Math.PI) / 360;
-  return { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) };
+  return AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, degrees);
 }
 
 /*
