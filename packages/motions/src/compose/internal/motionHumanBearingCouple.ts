@@ -393,6 +393,14 @@ function borne(
   };
   const rise: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "lift.height" });
+  // The lift leaves the floor: the entry's planted feet go with the body from
+  // the lift's first instant, instead of staying on the floor while the root
+  // rises and crosses onto the bearer (`footloose`).
+  const lifting: IAutoMovieMotionHumanPosture = footloose(
+    context.body,
+    context.entry.posture,
+    context.entry.pose,
+  );
   const resting: IAutoMovieMotionFrameTarget = {
     type: "link",
     entity: props.partners.bearer,
@@ -418,6 +426,7 @@ function borne(
           axes: "world",
         },
       ],
+      before: (): IAutoMovieMotionHumanPosture => lifting,
       from: props.reach ?? props.from,
       to: props.from,
     });
@@ -435,6 +444,59 @@ function borne(
     defaults: [...uses, rise.use],
     ...ends,
   };
+}
+
+/*
+ * A posture whose planted feet go with the body: each leg's world goal (its
+ * point, bend and rotation) re-expressed in the pelvis's frame as the pose
+ * places it (`on: "hips"`), so it lies where it was while the pelvis stays and
+ * rides the pelvis once it moves, as a ridden body's goals ride its frame
+ * (`carryHumanPosture`); it no longer bears on the floor (`planted`). A goal
+ * already attached to a bone is kept as it is.
+ * Parameter body: The body.
+ * Parameter posture: The posture.
+ * Parameter pose: Its resolved pose, which places the pelvis.
+ * Returns: The posture with its legs riding the pelvis.
+ */
+function footloose(
+  body: IAutoMovieMotionHumanBody,
+  posture: IAutoMovieMotionHumanPosture,
+  pose: Parameters<typeof poseBones>[1],
+): IAutoMovieMotionHumanPosture {
+  const hips: IAutoMovieResolvedBone = poseBones(
+    body,
+    pose,
+    undefined,
+    new Set<AutoMovieHumanoidBone>(["hips"]),
+  ).get("hips")!;
+  const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    hips.worldRotation,
+  );
+  function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
+      unturn,
+      AutoMovieEngineVector3.subtract(point, hips.worldPosition),
+    );
+  }
+  const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+  for (const leg of ["leftLeg", "rightLeg"] as const) {
+    const goal: IAutoMovieHumanLimbGoal | undefined = limbs[leg];
+    if (goal === undefined || goal.on !== undefined) continue;
+    const kept: IAutoMovieHumanLimbGoal = { ...goal };
+    delete kept.planted;
+    limbs[leg] = {
+      ...kept,
+      on: "hips",
+      point: local(goal.point),
+      bend: local(goal.bend),
+      ...(goal.rotation === undefined
+        ? {}
+        : {
+            rotation: AutoMovieEngineQuaternion.multiply(unturn, goal.rotation),
+          }),
+    };
+  }
+  return { ...posture, limbs };
 }
 
 /*
