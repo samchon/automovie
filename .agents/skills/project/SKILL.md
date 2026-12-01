@@ -17,7 +17,7 @@ Author and verify the intended performance and interactions on coarse models. En
 
 By default a person is the polygon man, an object comes from `archetypes`, and anything else is a coarse form. An object the hint does not need stays a screenplay description.
 
-Use 2D images, external meshes or crafted forms when they are supported and commissioned. Recover curves only for deformation, parametric control or internalization. Recover from generated views only with independent evidence of calibration and recoverability.
+Use 2D images, external meshes or crafted forms when they are supported and commissioned. Recover curves from a mesh only under [mesh recovery](../3d-modeling/crafting/recovery.md). Recover from generated views only with independent evidence of calibration and recoverability.
 
 ### Commissions
 

@@ -2,7 +2,14 @@
 
 Recover coefficients from a fixed mesh and regenerate an internal model from them.
 
-Recover only for required parameter control, variable resolution or a smooth lofted join. Keep a usable mesh and rig when conditioning meets the requirements.
+Recover only for what the fixed mesh cannot give:
+
+- a parameter that conditioning cannot vary on the mesh;
+- regeneration at another resolution;
+- a smooth join to a lofted body;
+- an internal model the commission requires in place of the mesh.
+
+Recovery costs the most of any route and discards a usable rig. Nearness to the camera, or a deformation that a rig on the mesh can give, is therefore no reason for it. Keep a usable mesh and rig when conditioning meets the requirements.
 
 ## Observation and fitting
 
