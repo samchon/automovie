@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { QuadrupedRigDelta } from "./QuadrupedRigDelta";
@@ -15,16 +14,17 @@ import { QuadrupedRigDelta } from "./QuadrupedRigDelta";
  */
 export namespace ApplyQuadrupedCarrierPose {
   /*
-   * Copy mutable part data while retaining the admitted cell shared with it.
+   * A part's own record for a posed model, for the caller to give its moved
+   * transform. Its geometry, material and other data are shared, not copied:
+   * a model's parts are read and never changed in place, and a mesh keeps the
+   * very geometry its admitted convex cell was built from. Deep-copying every
+   * part with `structuredClone` took about two fifths of posing a ridden
+   * horse at each sample.
+   * Parameter part: The part at rest.
+   * Returns: A new record over the same data.
    */
-  export function copy(
-    part: IAutoMovieModelPart,
-    cells: AutoMovieArchetypeConvexCell.Table,
-  ): IAutoMovieModelPart {
-    if (part.geometry.type !== "mesh" || cells.get(part.id)?.geometry !== part.geometry)
-      return structuredClone(part);
-    const { geometry, ...metadata }: IAutoMovieModelPart = part;
-    return { ...structuredClone(metadata), geometry };
+  export function copy(part: IAutoMovieModelPart): IAutoMovieModelPart {
+    return { ...part };
   }
 
   /*
@@ -62,7 +62,6 @@ export namespace ApplyQuadrupedCarrierPose {
           ): [string, AutoMovieArchetypeQuadrupedBody.Bone] => [bone, bone],
         ),
       );
-    const cells: AutoMovieArchetypeConvexCell.Table = animal.convexCells;
     const moved: IAutoMovieModelPart[] = animal.parts.map(
       (part: IAutoMovieModelPart): IAutoMovieModelPart => {
         const bone: AutoMovieArchetypeQuadrupedBody.Bone | undefined =
@@ -71,7 +70,7 @@ export namespace ApplyQuadrupedCarrierPose {
           part.transform ??
           AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 });
         return {
-          ...copy(part, cells),
+          ...copy(part),
           transform: QuadrupedRigDelta.move(frame, bone, deltas, part.id),
         };
       },

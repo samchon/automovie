@@ -191,6 +191,46 @@ export function rideQuadruped<Affordance extends string, D extends string>(
      */
     sink: number;
   }
+  /*
+   * What carries the body at a second before any limb is read.
+   */
+  interface ICarriage {
+    /*
+     * The course state at the second.
+     */
+    state: AutoMovieArchetypeCourse.IState;
+    /*
+     * The stride clock's phase.
+     */
+    phase: number;
+    /*
+     * The displayed placement.
+     */
+    placement: IAutoMovieTransform;
+    /*
+     * The course state with the displayed placement.
+     */
+    current: AutoMovieArchetypeCourse.IState;
+    /*
+     * How far the trunk sinks below its neutral height, metres.
+     */
+    sink: number;
+    /*
+     * The neck's nod, degrees.
+     */
+    nod: number;
+  }
+  /*
+   * One second's reads, kept while it is among the last read: its carriage,
+   * and once read, its limbs' demands and its posed model.
+   */
+  interface IRecent {
+    carriage: ICarriage;
+    aims?: Readonly<
+      Record<AutoMovieArchetypeQuadrupedBody.Limb, QuadrupedRidePose.IGoal>
+    >;
+    archetype?: AutoMovieArchetype<Affordance, Dimension>;
+  }
 
   const source: AutoMovieArchetypeQuadruped.ISpecies =
     QuadrupedRecord(animal).species;
@@ -459,6 +499,24 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       state: AutoMovieArchetypeCourse.IState,
       seconds: number,
     ): IDemand {
+      const carried: ICarriage = carriage(state, seconds);
+      return {
+        placement: carried.placement,
+        aims: aims(carried, seconds),
+        nod: carried.nod,
+        sink: carried.sink,
+      };
+    }
+
+    /*
+     * What carries the body at a second before any limb is read, all closed
+     * forms of the course and the stride clock: the stride's phase, the
+     * displayed placement, the trunk's sink and the neck's nod.
+     */
+    function carriage(
+      state: AutoMovieArchetypeCourse.IState,
+      seconds: number,
+    ): ICarriage {
       const phase: number = strides.phaseAt(seconds);
       const now: AutoMovieArchetypeQuadrupedGait.Gait = strides.strideOf(
         Math.floor(phase),
@@ -487,6 +545,29 @@ export function rideQuadruped<Affordance extends string, D extends string>(
           Math.cos(
             2 * Math.PI * AutoMovieArchetypeQuadrupedGait.BEATS[now] * phase,
           ));
+      // The neck and the head, with the tack the species names as riding them, pitch about the neck's root, timed to the footfalls as declared.
+      const nod: number =
+        going *
+          AutoMovieArchetypeQuadrupedMotion.nod(
+            species,
+            strides.strideOf(Math.floor(phase)),
+            phase,
+            timing.duty,
+          ) +
+        (lame?.nod ?? 0);
+      return { state, phase, placement, current, sink, nod };
+    }
+
+    /*
+     * The four footprint demands at a second, from its carriage.
+     */
+    function aims(
+      carrying: ICarriage,
+      seconds: number,
+    ): Readonly<
+      Record<AutoMovieArchetypeQuadrupedBody.Limb, QuadrupedRidePose.IGoal>
+    > {
+      const { state, phase, placement, current }: ICarriage = carrying;
       const goals: Map<
         AutoMovieArchetypeQuadrupedBody.Limb,
         QuadrupedRidePose.IGoal
@@ -564,43 +645,63 @@ export function rideQuadruped<Affordance extends string, D extends string>(
             : terrain.goal(limb, seconds, goal, placement),
         );
       }
-
-      // The neck and the head, with the tack the species names as riding them, pitch about the neck's root, timed to the footfalls as declared.
-      const nod: number =
-        going *
-          AutoMovieArchetypeQuadrupedMotion.nod(
-            species,
-            strides.strideOf(Math.floor(phase)),
-            phase,
-            timing.duty,
-          ) +
-        (lame?.nod ?? 0);
-      const aims: Readonly<
-        Record<AutoMovieArchetypeQuadrupedBody.Limb, QuadrupedRidePose.IGoal>
-      > = {
+      return {
         leftFore: goals.get("leftFore")!,
         rightFore: goals.get("rightFore")!,
         leftHind: goals.get("leftHind")!,
         rightHind: goals.get("rightHind")!,
       };
-      return { placement, aims, nod, sink };
     }
 
     /*
-     * The pose at a second, its model posed only when read.
+     * The seconds read last, each with its carriage and, once read, its four
+     * limbs' demands and its posed model. A consumer reads one sample's
+     * placement, contact frames and model in turn, as a rider reads the seat,
+     * the reins and the stirrups at each of its own samples; each of those
+     * reads then solves the sample once. An entry is a pure function of its
+     * second (every caller passes the plan's state at it), so reads in any
+     * order see the same values.
+     */
+    const recent: Map<number, IRecent> = new Map();
+    function read(
+      state: AutoMovieArchetypeCourse.IState,
+      seconds: number,
+    ): IRecent {
+      const known: IRecent | undefined =
+        recent.get(seconds);
+      if (known !== undefined) return known;
+      const entry: IRecent = {
+        carriage: carriage(state, seconds),
+      };
+      recent.set(seconds, entry);
+      if (recent.size > RECENT) recent.delete(recent.keys().next().value!);
+      return entry;
+    }
+
+    /*
+     * The pose at a second, its limbs solved only when a contact or the model
+     * is read, and its model posed only when read.
      */
     const posed: Posed = (
       state: AutoMovieArchetypeCourse.IState,
       seconds: number,
     ): AutoMovieArchetypeRide.IPose<Affordance, Dimension> => {
-      const { placement, aims, nod, sink }: IDemand = demand(state, seconds);
+      const entry: IRecent = read(state, seconds);
+      const { placement, nod, sink }: ICarriage = entry.carriage;
+      function goals(): Readonly<
+        Record<AutoMovieArchetypeQuadrupedBody.Limb, QuadrupedRidePose.IGoal>
+      > {
+        entry.aims ??= aims(entry.carriage, seconds);
+        return entry.aims;
+      }
       return {
         // The whole model is posed only when it is read: a contact's frame
         // reads its carrier's chain alone (`QuadrupedRidePose.IPrepared.frame`).
         get archetype(): AutoMovieArchetype<Affordance, Dimension> {
+          if (entry.archetype !== undefined) return entry.archetype;
           let archetype: AutoMovieArchetype<Affordance, Dimension>;
           try {
-            archetype = pose.sample(aims, nod, -sink);
+            archetype = pose.sample(goals(), nod, -sink);
           } catch (error) {
             throw refuseQuadrupedReach(species.archetype, seconds, error);
           }
@@ -611,12 +712,13 @@ export function rideQuadruped<Affordance extends string, D extends string>(
             archetype = follow(archetype, placement, seconds);
           archetype = terrain.tail(archetype, placement);
           if (!trial) ground?.verify(archetype, placement);
+          entry.archetype = archetype;
           return archetype;
         },
         placement: AutoMovieArchetypeFrame.copy(placement),
         frame: (id: Affordance): IAutoMovieTransform | undefined => {
           try {
-            return pose.frame(aims, nod, -sink, id);
+            return pose.frame(goals(), nod, -sink, id);
           } catch (error) {
             throw refuseQuadrupedReach(species.archetype, seconds, error);
           }
@@ -655,3 +757,11 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     assembly.instants,
   );
 }
+
+/*
+ * How many of the seconds read last a ride keeps solved: a sample's own reads
+ * (placement, each contact frame, the model) and a few neighbours a consumer
+ * reads around it, such as a rate's two ends; a bounded list, so a whole take
+ * read in order keeps no more than this.
+ */
+const RECENT: number = 8;

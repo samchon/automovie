@@ -233,12 +233,17 @@ export namespace AutoMovieArchetypeRide {
         : AutoMovieArchetypeCourse.plan(archetype.archetype, course);
     function at(seconds: number): ISample<Id, D> {
       const state: AutoMovieArchetypeCourse.IState = plan.at(seconds);
-      const sample: IPose<Id, D> = pose?.(state, seconds) ?? {
-        archetype,
-        placement: state.placement,
-      };
+      const sample: IPose<Id, D> | undefined = pose?.(state, seconds);
+      if (sample === undefined)
+        return { archetype, placement: state.placement, course: state };
+      // The posed model is read only when the caller first reads it, and
+      // once: a caller of the placement or the course alone poses nothing.
+      let model: AutoMovieArchetype<Id, D> | undefined;
       return {
-        archetype: sample.archetype,
+        get archetype(): AutoMovieArchetype<Id, D> {
+          model ??= sample.archetype;
+          return model;
+        },
         placement: sample.placement,
         course: state,
       };

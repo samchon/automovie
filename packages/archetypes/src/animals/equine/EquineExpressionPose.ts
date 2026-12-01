@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../AutoMovieArchetypeEquineExpressionCue";
@@ -273,7 +272,6 @@ export namespace EquineExpressionPose {
       posed.get("head")!.rotation,
       AutoMovieEngineQuaternion.inverse(prepared.head),
     );
-    const cells: AutoMovieArchetypeConvexCell.Table = animal.convexCells;
     const parts: IAutoMovieModelPart[] = animal.parts.map(
       (part: IAutoMovieModelPart): IAutoMovieModelPart => {
         const carrier: AutoMovieArchetypeQuadrupedBody.Bone | undefined =
@@ -323,7 +321,7 @@ export namespace EquineExpressionPose {
             ),
           );
         return {
-          ...ApplyQuadrupedCarrierPose.copy(part, cells),
+          ...ApplyQuadrupedCarrierPose.copy(part),
           transform: frame,
         };
       },
