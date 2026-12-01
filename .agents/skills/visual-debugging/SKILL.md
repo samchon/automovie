@@ -7,7 +7,9 @@ description: Captures, compares and corrects pictures.
 
 Judge appearance from captured stills. The subject skill defines what to inspect.
 
-Plan each capture as one request text, which the inspector and the capture host both take, so either host draws the same picture.
+Plan each capture as one request text that both the inspector and the capture host take.
+
+Find the owner of display, capture and each measurement in the [package boundaries](../project/SKILL.md#packages).
 
 | Read | For |
 | --- | --- |
@@ -16,5 +18,3 @@ Plan each capture as one request text, which the inspector and the capture host 
 | [Comparison](comparison.md) | Set two captures against each other |
 | [Correction rounds](correction-rounds.md) | Correct what a capture shows |
 | [Rendering cost](rendering-cost.md) | Measure what drawing costs |
-
-The [package boundaries](../project/SKILL.md#packages) name the owner of display, capture and each measurement.
