@@ -20,261 +20,260 @@ import type {
  * by the rig's own clamp (`AutoMovieEngineKinematics.clampJointToSkeleton`), in the fit's frame (a left
  * arm is solved as its mirror image's right) and named on the arm's own side.
  */
-export namespace AutoMovieMotionHumanArmReachJoints {
+
+/*
+ * The free angles of one family: the root, the hinge and the wrist.
+ */
+export interface IHumanArmReachJointsFreeAngles {
   /*
-   * The free angles of one family: the root, the hinge and the wrist.
+   * The root joint.
    */
-  export interface IFreeAngles {
-    /*
-     * The root joint.
-     */
-    upper: IAutoMovieJointPose;
-
-    /*
-     * The mid joint, its hinge only.
-     */
-    lower: IAutoMovieJointPose;
-
-    /*
-     * The end joint, its twist the distal twist the forearm takes.
-     */
-    effector: IAutoMovieJointPose;
-  }
+  upper: IAutoMovieJointPose;
 
   /*
-   * Each axis's range a chart is read against; null for an immobile axis.
+   * The mid joint, its hinge only.
    */
-  export interface IAxisRanges {
-    /*
-     * The flexion's.
-     */
-    flexion: Range;
-
-    /*
-     * The abduction's.
-     */
-    abduction: Range;
-
-    /*
-     * The twist's.
-     */
-    twist: Range;
-  }
+  lower: IAutoMovieJointPose;
 
   /*
-   * The ranges F reads, in the fit's frame (the right arm's).
+   * The end joint, its twist the distal twist the forearm takes.
    */
-  export interface IRanges {
-    /*
-     * The shoulder's.
-     */
-    upper: IAutoMovieJointConstraint | null;
+  effector: IAutoMovieJointPose;
+}
 
-    /*
-     * The forearm's, whose twist the wrist's distal twist is read against.
-     */
-    lower: IAutoMovieJointConstraint | null;
-
-    /*
-     * The hand's.
-     */
-    hand: IAutoMovieJointConstraint | null;
-  }
+/*
+ * Each axis's range a chart is read against; null for an immobile axis.
+ */
+export interface IHumanArmReachJointsAxisRanges {
+  /*
+   * The flexion's.
+   */
+  flexion: Range;
 
   /*
-   * The rig's clamps of the three played joints, in the fit's frame.
+   * The abduction's.
    */
-  export interface IClamps {
-    /*
-     * The shoulder's.
-     */
-    upper: IClamp;
-
-    /*
-     * The forearm's, which takes the wrist's distal twist.
-     */
-    lower: IClamp;
-
-    /*
-     * The hand's.
-     */
-    hand: IClamp;
-  }
+  abduction: Range;
 
   /*
-   * One joint axis's displacement by its clamp.
+   * The twist's.
    */
-  export interface IDisplaced {
-    /*
-     * The joint, its bone without the side prefix.
-     */
-    part: Part;
+  twist: Range;
+}
 
-    /*
-     * The axis.
-     */
-    axis: Axis;
-
-    /*
-     * How far the clamp moves it, degrees; 0 within the range.
-     */
-    degrees: number;
-  }
+/*
+ * The ranges F reads, in the fit's frame (the right arm's).
+ */
+export interface IHumanArmReachJointsRanges {
+  /*
+   * The shoulder's.
+   */
+  upper: IAutoMovieJointConstraint | null;
 
   /*
-   * A joint's axis past its range.
+   * The forearm's, whose twist the wrist's distal twist is read against.
    */
-  export interface IPast {
-    /*
-     * The bone, on the arm's own side.
-     */
-    bone: AutoMovieHumanoidBone;
-
-    /*
-     * The axis.
-     */
-    axis: Axis;
-
-    /*
-     * How far past its range, degrees.
-     */
-    degrees: number;
-  }
+  lower: IAutoMovieJointConstraint | null;
 
   /*
-   * A chart read at each angle's full-turn alias nearest its axis's range, as
-   * the rig reads a chart (`nearestAngleAlias`).
-   * Parameter joint: The chart's angles, degrees.
-   * Parameter ranges: The axes' ranges; null for an immobile joint.
-   * Returns: The angles at those aliases.
+   * The hand's.
    */
-  export function aliased(
-    joint: IAutoMovieJointPose,
-    ranges: IAxisRanges | null,
-  ): IAutoMovieJointPose {
-    function near(value: Angle, range: Range): number {
-      return AutoMovieEngineMath.nearestAngleAlias(value ?? 0, range ?? null);
-    }
-    return {
-      ...joint,
-      flexion: near(joint.flexion, ranges?.flexion),
-      abduction: near(joint.abduction, ranges?.abduction),
-      twist: near(joint.twist, ranges?.twist),
-    };
-  }
+  hand: IAutoMovieJointConstraint | null;
+}
+
+/*
+ * The rig's clamps of the three played joints, in the fit's frame.
+ */
+export interface IHumanArmReachJointsClamps {
+  /*
+   * The shoulder's.
+   */
+  upper: IClamp;
 
   /*
-   * The ranges of the arm's joints on a body, in the fit's frame.
-   * Parameter body: The body.
-   * Returns: The shoulder's, the forearm's and the hand's.
+   * The forearm's, which takes the wrist's distal twist.
    */
-  export function rangesOf(body: IAutoMovieMotionHumanBody): IRanges {
-    function of(bone: AutoMovieHumanoidBone): IAutoMovieJointConstraint | null {
-      return AutoMovieEngineKinematics.getConstraint(bone, body.bones.get(bone)?.constraint ?? null);
-    }
-    return { upper: of(UPPER), lower: of(LOWER), hand: of(HAND) };
-  }
+  lower: IClamp;
 
   /*
-   * F's terms (section 3.3): the shoulder's three angles, the hand's flexion
-   * and abduction and the distal twist against the forearm's twist range; an
-   * axis with no range (an immobile one) is no term.
-   * Parameter free: The free angles.
-   * Parameter ranges: The joints' ranges.
-   * Returns: Each term's angle and range.
+   * The hand's.
    */
-  export function terms(free: IFreeAngles, ranges: IRanges): Term[] {
-    const out: Term[] = [];
-    function add(value: Angle, range: Range): void {
-      if (range !== null && range !== undefined) out.push([value ?? 0, range]);
-    }
-    add(free.upper.flexion, ranges.upper?.flexion);
-    add(free.upper.abduction, ranges.upper?.abduction);
-    add(free.upper.twist, ranges.upper?.twist);
-    add(free.effector.flexion, ranges.hand?.flexion);
-    add(free.effector.abduction, ranges.hand?.abduction);
-    add(free.effector.twist, ranges.lower?.twist);
-    return out;
-  }
+  hand: IClamp;
+}
+
+/*
+ * One joint axis's displacement by its clamp.
+ */
+export interface IHumanArmReachJointsDisplaced {
+  /*
+   * The joint, its bone without the side prefix.
+   */
+  part: Part;
 
   /*
-   * The rig's clamps of the arm's joints (`AutoMovieEngineKinematics.clampJointToSkeletonOf`).
-   * Parameter body: The body.
-   * Returns: The shoulder's, the forearm's and the hand's.
+   * The axis.
    */
-  export function clampsOf(body: IAutoMovieMotionHumanBody): IClamps {
-    return {
-      upper: AutoMovieEngineKinematics.clampJointToSkeletonOf(UPPER, body.skeleton),
-      lower: AutoMovieEngineKinematics.clampJointToSkeletonOf(LOWER, body.skeleton),
-      hand: AutoMovieEngineKinematics.clampJointToSkeletonOf(HAND, body.skeleton),
-    };
-  }
+  axis: Axis;
 
   /*
-   * Each joint axis's displacement by the rig's own clamp at the free angles:
-   * the shoulder, the forearm with the wrist's distal twist, and the hand
-   * without it, in that order, three axes each.
-   * Parameter free: The free angles.
-   * Parameter clamps: The joints' clamps.
-   * Returns: The nine displacements.
+   * How far the clamp moves it, degrees; 0 within the range.
    */
-  export function displaced(free: IFreeAngles, clamps: IClamps): IDisplaced[] {
-    const effector: IAutoMovieJointPose = free.effector;
-    const joints: readonly IJoint[] = [
-      {
-        part: "UpperArm",
-        joint: { ...free.upper, bone: UPPER },
-        clamp: clamps.upper,
-      },
-      {
-        part: "LowerArm",
-        joint: { ...free.lower, bone: LOWER, twist: effector.twist ?? 0 },
-        clamp: clamps.lower,
-      },
-      {
-        part: "Hand",
-        joint: { ...effector, bone: HAND, twist: 0 },
-        clamp: clamps.hand,
-      },
-    ];
-    const out: IDisplaced[] = [];
-    for (const { part, joint, clamp } of joints) {
-      const clamped: IAutoMovieJointPose = clamp(joint);
-      for (const axis of AXES)
-        out.push({
-          part,
-          axis,
-          degrees: Math.abs((joint[axis] ?? 0) - (clamped[axis] ?? 0)),
-        });
-    }
-    return out;
-  }
+  degrees: number;
+}
+
+/*
+ * A joint's axis past its range.
+ */
+export interface IHumanArmReachJointsPast {
+  /*
+   * The bone, on the arm's own side.
+   */
+  bone: AutoMovieHumanoidBone;
 
   /*
-   * The joint axis farthest past the rig's range, named on the arm's own side
-   * (a left arm is solved as its mirror image's right); null when every one is
-   * within the range tolerance (`AutoMovieEngineRomTolerance`).
-   * Parameter side: The arm.
-   * Parameter displacements: The joints' displacements by their clamps.
-   * Returns: The farthest, or null.
+   * The axis.
    */
-  export function beyond(
-    side: AutoMovieHumanSide,
-    displacements: readonly IDisplaced[],
-  ): IPast | null {
-    let worst: IPast | null = null;
-    for (const d of displacements)
-      if (
-        d.degrees > AutoMovieEngineRomTolerance &&
-        (worst === null || d.degrees > worst.degrees)
-      )
-        worst = {
-          bone: `${side}${d.part}`,
-          axis: d.axis,
-          degrees: d.degrees,
-        };
-    return worst;
+  axis: Axis;
+
+  /*
+   * How far past its range, degrees.
+   */
+  degrees: number;
+}
+
+/*
+ * A chart read at each angle's full-turn alias nearest its axis's range, as
+ * the rig reads a chart (`nearestAngleAlias`).
+ * Parameter joint: The chart's angles, degrees.
+ * Parameter ranges: The axes' ranges; null for an immobile joint.
+ * Returns: The angles at those aliases.
+ */
+export function humanArmReachJointsAliased(
+  joint: IAutoMovieJointPose,
+  ranges: IHumanArmReachJointsAxisRanges | null,
+): IAutoMovieJointPose {
+  function near(value: Angle, range: Range): number {
+    return AutoMovieEngineMath.nearestAngleAlias(value ?? 0, range ?? null);
   }
+  return {
+    ...joint,
+    flexion: near(joint.flexion, ranges?.flexion),
+    abduction: near(joint.abduction, ranges?.abduction),
+    twist: near(joint.twist, ranges?.twist),
+  };
+}
+
+/*
+ * The ranges of the arm's joints on a body, in the fit's frame.
+ * Parameter body: The body.
+ * Returns: The shoulder's, the forearm's and the hand's.
+ */
+export function humanArmReachJointsRangesOf(body: IAutoMovieMotionHumanBody): IHumanArmReachJointsRanges {
+  function of(bone: AutoMovieHumanoidBone): IAutoMovieJointConstraint | null {
+    return AutoMovieEngineKinematics.getConstraint(bone, body.bones.get(bone)?.constraint ?? null);
+  }
+  return { upper: of(UPPER), lower: of(LOWER), hand: of(HAND) };
+}
+
+/*
+ * F's terms (section 3.3): the shoulder's three angles, the hand's flexion
+ * and abduction and the distal twist against the forearm's twist range; an
+ * axis with no range (an immobile one) is no term.
+ * Parameter free: The free angles.
+ * Parameter ranges: The joints' ranges.
+ * Returns: Each term's angle and range.
+ */
+export function humanArmReachJointsTerms(free: IHumanArmReachJointsFreeAngles, ranges: IHumanArmReachJointsRanges): Term[] {
+  const out: Term[] = [];
+  function add(value: Angle, range: Range): void {
+    if (range !== null && range !== undefined) out.push([value ?? 0, range]);
+  }
+  add(free.upper.flexion, ranges.upper?.flexion);
+  add(free.upper.abduction, ranges.upper?.abduction);
+  add(free.upper.twist, ranges.upper?.twist);
+  add(free.effector.flexion, ranges.hand?.flexion);
+  add(free.effector.abduction, ranges.hand?.abduction);
+  add(free.effector.twist, ranges.lower?.twist);
+  return out;
+}
+
+/*
+ * The rig's clamps of the arm's joints (`AutoMovieEngineKinematics.clampJointToSkeletonOf`).
+ * Parameter body: The body.
+ * Returns: The shoulder's, the forearm's and the hand's.
+ */
+export function humanArmReachJointsClampsOf(body: IAutoMovieMotionHumanBody): IHumanArmReachJointsClamps {
+  return {
+    upper: AutoMovieEngineKinematics.clampJointToSkeletonOf(UPPER, body.skeleton),
+    lower: AutoMovieEngineKinematics.clampJointToSkeletonOf(LOWER, body.skeleton),
+    hand: AutoMovieEngineKinematics.clampJointToSkeletonOf(HAND, body.skeleton),
+  };
+}
+
+/*
+ * Each joint axis's displacement by the rig's own clamp at the free angles:
+ * the shoulder, the forearm with the wrist's distal twist, and the hand
+ * without it, in that order, three axes each.
+ * Parameter free: The free angles.
+ * Parameter clamps: The joints' clamps.
+ * Returns: The nine displacements.
+ */
+export function humanArmReachJointsDisplaced(free: IHumanArmReachJointsFreeAngles, clamps: IHumanArmReachJointsClamps): IHumanArmReachJointsDisplaced[] {
+  const effector: IAutoMovieJointPose = free.effector;
+  const joints: readonly IJoint[] = [
+    {
+      part: "UpperArm",
+      joint: { ...free.upper, bone: UPPER },
+      clamp: clamps.upper,
+    },
+    {
+      part: "LowerArm",
+      joint: { ...free.lower, bone: LOWER, twist: effector.twist ?? 0 },
+      clamp: clamps.lower,
+    },
+    {
+      part: "Hand",
+      joint: { ...effector, bone: HAND, twist: 0 },
+      clamp: clamps.hand,
+    },
+  ];
+  const out: IHumanArmReachJointsDisplaced[] = [];
+  for (const { part, joint, clamp } of joints) {
+    const clamped: IAutoMovieJointPose = clamp(joint);
+    for (const axis of AXES)
+      out.push({
+        part,
+        axis,
+        degrees: Math.abs((joint[axis] ?? 0) - (clamped[axis] ?? 0)),
+      });
+  }
+  return out;
+}
+
+/*
+ * The joint axis farthest past the rig's range, named on the arm's own side
+ * (a left arm is solved as its mirror image's right); null when every one is
+ * within the range tolerance (`AutoMovieEngineRomTolerance`).
+ * Parameter side: The arm.
+ * Parameter displacements: The joints' displacements by their clamps.
+ * Returns: The farthest, or null.
+ */
+export function humanArmReachJointsBeyond(
+  side: AutoMovieHumanSide,
+  displacements: readonly IHumanArmReachJointsDisplaced[],
+): IHumanArmReachJointsPast | null {
+  let worst: IHumanArmReachJointsPast | null = null;
+  for (const d of displacements)
+    if (
+      d.degrees > AutoMovieEngineRomTolerance &&
+      (worst === null || d.degrees > worst.degrees)
+    )
+      worst = {
+        bone: `${side}${d.part}`,
+        axis: d.axis,
+        degrees: d.degrees,
+      };
+  return worst;
 }
 
 /*

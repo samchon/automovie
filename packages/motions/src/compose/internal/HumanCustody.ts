@@ -114,7 +114,7 @@ export function humanCustodyWorn(
  * bone (with its tie), a mount on its socket; a rest leaves the prop where it
  * was laid, so it leaves none.
  *
- * Throws the refusals of `worn` and `link`.
+ * Throws the refusals of `humanCustodyWorn` and `humanCustodyLink`.
  */
 export function humanCustodyPlaced(
   context: IAutoMovieMotionHumanActionContext,
@@ -122,35 +122,39 @@ export function humanCustodyPlaced(
   destination: IAutoMovieMotionHumanCustody.IDestination,
   bond: IAutoMovieMotionHumanCustody.IBond | undefined,
   share: number,
-): IAutoMovieMotionHumanAuthoring.IAttachment[] {
+): Pick<IAutoMovieMotionHumanPreparedPart, "wears" | "mounts"> {
   switch (destination.type) {
     case "rest":
-      return [];
+      return { wears: [], mounts: [] };
     case "wear": {
       const wearing: IHumanCustodyWorn = humanCustodyWorn(context, destination);
-      return [
-        {
-          type: "wear",
-          prop,
-          bone: wearing.bone,
-          from: share,
-          ...(wearing.wearer === context.subject
-            ? {}
-            : { wearer: wearing.wearer }),
-          ...(bond === undefined ? {} : { link: humanCustodyLink(bond) }),
-        },
-      ];
+      return {
+        wears: [
+          {
+            prop,
+            bone: wearing.bone,
+            from: share,
+            ...(wearing.wearer === context.subject
+              ? {}
+              : { wearer: wearing.wearer }),
+            ...(bond === undefined ? {} : { link: humanCustodyLink(bond) }),
+          },
+        ],
+        mounts: [],
+      };
     }
     case "mount":
-      return [
-        {
-          type: "mount",
-          prop,
-          onto: destination.entity,
-          point: destination.site,
-          from: share,
-        },
-      ];
+      return {
+        wears: [],
+        mounts: [
+          {
+            prop,
+            onto: destination.entity,
+            point: destination.site,
+            from: share,
+          },
+        ],
+      };
   }
 }
 

@@ -8,38 +8,37 @@ import type { AutoMovieHumanLimb, IAutoMovieHumanLimbGoal, IAutoMovieMotionHuman
  * (segments a palm lies on), so the arm planner keeps the arm out of the
  * partner the way it keeps it out of its own trunk (`HumanArmClearance`).
  */
-export namespace AutoMovieMotionHumanPartnerClear {
 
-  /*
-   * A posture whose limb goal also keeps clear of, or rests on, a partner's
-   * segments.
-   * Parameter posture: The law's posture.
-   * Parameter limb: The arm whose goal is extended; a posture without that goal is
-   * returned unchanged.
-   * Parameter clear: Segments the forearm keeps clear of.
-   * Parameter rests: Segments the palm lies on; none when absent.
-   * Returns: The posture with the goal's `clear` and `rests` extended.
-   */
-  export function onto(
-    posture: IAutoMovieMotionHumanPosture,
-    limb: AutoMovieHumanLimb,
-    clear: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-    rests: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
-  ): IAutoMovieMotionHumanPosture {
-    const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
-    if (goal === undefined) return posture;
-    return {
-      ...posture,
-      limbs: {
-        ...posture.limbs,
-        [limb]: {
-          ...goal,
-          clear: [...(goal.clear ?? []), ...clear],
-          ...(rests.length === 0 && goal.rests === undefined
-            ? {}
-            : { rests: [...(goal.rests ?? []), ...rests] }),
-        },
+/*
+ * A posture whose limb goal also keeps clear of, or rests on, a partner's
+ * segments.
+ * Parameter posture: The law's posture.
+ * Parameter limb: The arm whose goal is extended; a posture without that goal is
+ * returned unchanged.
+ * Parameter clear: Segments the forearm keeps clear of.
+ * Parameter rests: Segments the palm lies on; none when absent.
+ * Returns: The posture with the goal's `clear` and `rests` extended.
+ */
+export function humanPartnerClearOnto(
+  posture: IAutoMovieMotionHumanPosture,
+  limb: AutoMovieHumanLimb,
+  clear: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+  rests: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
+): IAutoMovieMotionHumanPosture {
+  const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
+  if (goal === undefined) return posture;
+  return {
+    ...posture,
+    limbs: {
+      ...posture.limbs,
+      [limb]: {
+        ...goal,
+        clear: [...(goal.clear ?? []), ...clear],
+        ...(rests.length === 0 && goal.rests === undefined
+          ? {}
+          : { rests: [...(goal.rests ?? []), ...rests] }),
       },
-    };
-  }
+    },
+  };
 }
+

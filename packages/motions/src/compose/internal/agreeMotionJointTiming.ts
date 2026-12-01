@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * or for phases two roles list in different orders (or one role twice).
  */
 export function agreeMotionJointTiming(
-  roles: readonly agreeMotionJointTiming.IRole[],
+  roles: readonly IAgreeMotionJointTimingRole[],
 ): IAutoMovieMotionJointTiming {
   const order: string[] = [];
   for (const role of roles) {
@@ -57,7 +57,7 @@ export function agreeMotionJointTiming(
       else last = found;
     }
   }
-  function least(role: agreeMotionJointTiming.IRole, name: string): number {
+  function least(role: IAgreeMotionJointTimingRole, name: string): number {
     return (
       role.needs.find(
         (n: IAutoMovieMotionJointTiming.INeed): boolean => n.name === name,
@@ -65,7 +65,7 @@ export function agreeMotionJointTiming(
     );
   }
   const earliest: number = Math.min(
-    ...roles.map((r: agreeMotionJointTiming.IRole): number => r.start),
+    ...roles.map((r: IAgreeMotionJointTimingRole): number => r.start),
   );
   const phases: IAutoMovieMotionJointTiming.IPhase[] = [];
   let end: number = earliest;
@@ -75,13 +75,13 @@ export function agreeMotionJointTiming(
       k === 0
         ? Math.max(
             ...roles.map(
-              (r: agreeMotionJointTiming.IRole): number =>
+              (r: IAgreeMotionJointTimingRole): number =>
                 r.start + least(r, name),
             ),
           )
         : end +
           Math.max(
-            ...roles.map((r: agreeMotionJointTiming.IRole): number =>
+            ...roles.map((r: IAgreeMotionJointTimingRole): number =>
               least(r, name),
             ),
           );
@@ -90,7 +90,7 @@ export function agreeMotionJointTiming(
   return {
     phases,
     starts: Object.fromEntries(
-      roles.map((r: agreeMotionJointTiming.IRole): [string, number] => [
+      roles.map((r: IAgreeMotionJointTimingRole): [string, number] => [
         r.subject,
         r.start,
       ]),
@@ -98,24 +98,23 @@ export function agreeMotionJointTiming(
   };
 }
 
-export namespace agreeMotionJointTiming {
+/*
+ * One role's part in the agreement.
+ */
+export interface IAgreeMotionJointTimingRole {
   /*
-   * One role's part in the agreement.
+   * The performer's subject id.
    */
-  export interface IRole {
-    /*
-     * The performer's subject id.
-     */
-    subject: string;
+  subject: string;
 
-    /*
-     * The film second the role sets out, seconds.
-     */
-    start: number;
+  /*
+   * The film second the role sets out, seconds.
+   */
+  start: number;
 
-    /*
-     * Its least length of each phase, seconds, in the act's phase order.
-     */
-    needs: readonly IAutoMovieMotionJointTiming.INeed[];
-  }
+  /*
+   * Its least length of each phase, seconds, in the act's phase order.
+   */
+  needs: readonly IAutoMovieMotionJointTiming.INeed[];
 }
+

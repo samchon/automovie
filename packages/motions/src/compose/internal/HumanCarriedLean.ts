@@ -43,58 +43,57 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
  * First pass: the layer's lean is a constant of the carry, coming in over the
  * window's fade; it does not follow the carrier's stride.
  */
-export namespace HumanCarriedLean {
 
-  /*
-   * The whole body tipped about the midpoint of its planted feet: the inverted
-   * pendulum a carrier's balance turns. The planted leg goals stay in the
-   * world, so the ankles take the tip and the joints the posture holds are
-   * kept.
-   * Parameter posture: The posture.
-   * Parameter pitch: Degrees added forward.
-   * Parameter roll: Degrees added toward the body's right.
-   * Returns: The tipped posture; about the root when no leg is planted.
-   */
-  export function tipped(
-    posture: IAutoMovieMotionHumanPosture,
-    pitch: number,
-    roll: number,
-  ): IAutoMovieMotionHumanPosture {
-    const legs: IAutoMovieHumanLimbGoal[] = [
-      posture.limbs.leftLeg,
-      posture.limbs.rightLeg,
-    ].filter((g): g is IAutoMovieHumanLimbGoal => g !== undefined);
-    const pivot: IAutoMovieVector3 =
-      legs.length === 0
-        ? posture.root
-        : AutoMovieEngineVector3.scale(
-            legs.reduce(
-              (
-                s: IAutoMovieVector3,
-                g: IAutoMovieHumanLimbGoal,
-              ): IAutoMovieVector3 => AutoMovieEngineVector3.add(s, g.point),
-              { x: 0, y: 0, z: 0 },
-            ),
-            1 / legs.length,
-          );
-    const own: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(humanPostureHeading(posture)),
-      AutoMovieEngineVector3.subtract(pivot, posture.root),
-    );
-    const turned: IAutoMovieMotionHumanPosture = {
-      ...posture,
-      pitch: posture.pitch + pitch,
-      roll: posture.roll + roll,
-    };
-    return {
-      ...turned,
-      root: AutoMovieEngineVector3.subtract(
-        pivot,
-        AutoMovieEngineQuaternion.rotateVector(
-          humanPostureHeading(turned),
-          own,
-        ),
+/*
+ * The whole body tipped about the midpoint of its planted feet: the inverted
+ * pendulum a carrier's balance turns. The planted leg goals stay in the
+ * world, so the ankles take the tip and the joints the posture holds are
+ * kept.
+ * Parameter posture: The posture.
+ * Parameter pitch: Degrees added forward.
+ * Parameter roll: Degrees added toward the body's right.
+ * Returns: The tipped posture; about the root when no leg is planted.
+ */
+export function humanCarriedLeanTipped(
+  posture: IAutoMovieMotionHumanPosture,
+  pitch: number,
+  roll: number,
+): IAutoMovieMotionHumanPosture {
+  const legs: IAutoMovieHumanLimbGoal[] = [
+    posture.limbs.leftLeg,
+    posture.limbs.rightLeg,
+  ].filter((g): g is IAutoMovieHumanLimbGoal => g !== undefined);
+  const pivot: IAutoMovieVector3 =
+    legs.length === 0
+      ? posture.root
+      : AutoMovieEngineVector3.scale(
+          legs.reduce(
+            (
+              s: IAutoMovieVector3,
+              g: IAutoMovieHumanLimbGoal,
+            ): IAutoMovieVector3 => AutoMovieEngineVector3.add(s, g.point),
+            { x: 0, y: 0, z: 0 },
+          ),
+          1 / legs.length,
+        );
+  const own: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.inverse(humanPostureHeading(posture)),
+    AutoMovieEngineVector3.subtract(pivot, posture.root),
+  );
+  const turned: IAutoMovieMotionHumanPosture = {
+    ...posture,
+    pitch: posture.pitch + pitch,
+    roll: posture.roll + roll,
+  };
+  return {
+    ...turned,
+    root: AutoMovieEngineVector3.subtract(
+      pivot,
+      AutoMovieEngineQuaternion.rotateVector(
+        humanPostureHeading(turned),
+        own,
       ),
-    };
-  }
+    ),
+  };
 }
+

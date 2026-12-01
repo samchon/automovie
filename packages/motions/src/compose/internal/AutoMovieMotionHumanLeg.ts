@@ -28,208 +28,207 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
  * knee's rest place along the foot's own heading (Perry and Burnfield, Gait
  * Analysis, 2nd ed.).
  */
-export namespace AutoMovieMotionHumanLeg {
-  /*
-   * A foot on its way from one placement to another: the ankle on the straight
-   * line between them raised by `4 c s (1 - s)`, a parabola that leaves and
-   * lands at the floor and peaks at the clearance `c` half way, and the
-   * rotation turned by spherical interpolation.
-   * Parameter from: The placement at progress 0.
-   * Parameter to: The placement at progress 1.
-   * Parameter clearance: The ankle's greatest rise, metres.
-   * Parameter progress: How far along, in [0, 1].
-   * Returns: The placement.
-   */
-  export function arc(
-    from: IAutoMovieMotionHumanFoot.IPlacement,
-    to: IAutoMovieMotionHumanFoot.IPlacement,
-    clearance: number,
-    progress: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
+
+/*
+ * A foot on its way from one placement to another: the ankle on the straight
+ * line between them raised by `4 c s (1 - s)`, a parabola that leaves and
+ * lands at the floor and peaks at the clearance `c` half way, and the
+ * rotation turned by spherical interpolation.
+ * Parameter from: The placement at progress 0.
+ * Parameter to: The placement at progress 1.
+ * Parameter clearance: The ankle's greatest rise, metres.
+ * Parameter progress: How far along, in [0, 1].
+ * Returns: The placement.
+ */
+export function humanLegArc(
+  from: IAutoMovieMotionHumanFoot.IPlacement,
+  to: IAutoMovieMotionHumanFoot.IPlacement,
+  clearance: number,
+  progress: number,
+): IAutoMovieMotionHumanFoot.IPlacement {
+  const s: number = Math.min(1, Math.max(0, progress));
+  return {
+    ankle: swingAnkle(from.ankle, to.ankle, clearance, s),
+    rotation: AutoMovieEngineQuaternion.slerp(from.rotation, to.rotation, s),
+  };
+}
+
+/*
+ * Prepare repeated actual progress reads of one fixed foot swing.
+ * Parameter from: The unchanged departure placement, borrowed for this reader.
+ * Parameter to: The unchanged landing placement, borrowed for this reader.
+ * Parameter clearance: The unchanged greatest ankle rise, metres.
+ * Returns: Fresh ankle and rotation at every actual share, clamped exactly as
+ * arc.
+ */
+export function prepareHumanLegArc(
+  from: IAutoMovieMotionHumanFoot.IPlacement,
+  to: IAutoMovieMotionHumanFoot.IPlacement,
+  clearance: number,
+): (progress: number) => IAutoMovieMotionHumanFoot.IPlacement {
+  const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
+    AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
+  const ankle: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> = AutoMovieEngineVector3.prepareLerp(
+    from.ankle,
+    to.ankle,
+  );
+  return (progress: number): IAutoMovieMotionHumanFoot.IPlacement => {
     const s: number = Math.min(1, Math.max(0, progress));
-    return {
-      ankle: swingAnkle(from.ankle, to.ankle, clearance, s),
-      rotation: AutoMovieEngineQuaternion.slerp(from.rotation, to.rotation, s),
-    };
-  }
+    return { ankle: raised(ankle(s), clearance, s), rotation: turn(s) };
+  };
+}
 
-  /*
-   * Prepare repeated actual progress reads of one fixed foot swing.
-   * Parameter from: The unchanged departure placement, borrowed for this reader.
-   * Parameter to: The unchanged landing placement, borrowed for this reader.
-   * Parameter clearance: The unchanged greatest ankle rise, metres.
-   * Returns: Fresh ankle and rotation at every actual share, clamped exactly as
-   * arc.
-   */
-  export function prepareArc(
-    from: IAutoMovieMotionHumanFoot.IPlacement,
-    to: IAutoMovieMotionHumanFoot.IPlacement,
-    clearance: number,
-  ): (progress: number) => IAutoMovieMotionHumanFoot.IPlacement {
-    const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
-      AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
-    const ankle: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> = AutoMovieEngineVector3.prepareLerp(
-      from.ankle,
-      to.ankle,
-    );
-    return (progress: number): IAutoMovieMotionHumanFoot.IPlacement => {
-      const s: number = Math.min(1, Math.max(0, progress));
-      return { ankle: raised(ankle(s), clearance, s), rotation: turn(s) };
-    };
-  }
+/*
+ * The limb goal that puts a foot on a placement.
+ * Parameter body: The body.
+ * Parameter posture: The posture whose root carries the knee's rest place.
+ * Parameter side: The leg.
+ * Parameter placement: The foot's placement.
+ * Parameter planted: Whether the foot bears on the floor.
+ * Returns: The goal.
+ */
+export function humanLegGoal(
+  body: IAutoMovieMotionHumanBody,
+  posture: Pick<IAutoMovieMotionHumanPosture, GoalPosture>,
+  side: AutoMovieHumanSide,
+  placement: IAutoMovieMotionHumanFoot.IPlacement,
+  planted: boolean,
+): IAutoMovieHumanLimbGoal {
+  const point: IAutoMovieVector3 = placement.ankle;
+  const rotation: IAutoMovieQuaternion = placement.rotation;
+  return goalAt(
+    body,
+    posture,
+    side,
+    point,
+    rotation,
+    planted,
+    HumanFoot.heading(placement.rotation),
+  );
+}
 
-  /*
-   * The limb goal that puts a foot on a placement.
-   * Parameter body: The body.
-   * Parameter posture: The posture whose root carries the knee's rest place.
-   * Parameter side: The leg.
-   * Parameter placement: The foot's placement.
-   * Parameter planted: Whether the foot bears on the floor.
-   * Returns: The goal.
-   */
-  export function goal(
-    body: IAutoMovieMotionHumanBody,
-    posture: Pick<IAutoMovieMotionHumanPosture, GoalPosture>,
-    side: AutoMovieHumanSide,
+/*
+ * Prepare an unchanged foot placement for current root-dependent leg goals.
+ * Parameter body: The unchanged body supplying the knee and toe rest geometry.
+ * Parameter side: The leg.
+ * Parameter placement: The unchanged ankle point and foot rotation, borrowed
+ * without mutation.
+ * Parameter planted: Whether every emitted goal bears on the floor.
+ * Returns: A fresh goal with an actual current knee hint; point/rotation
+ * retain goal's borrowed placement convention and contacts are fresh
+ * vectors.
+ */
+export function prepareHumanLegGoal(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  placement: IAutoMovieMotionHumanFoot.IPlacement,
+  planted: boolean,
+): (
+  posture: Pick<IAutoMovieMotionHumanPosture, PrepareGoalPostureResult>,
+) => IAutoMovieHumanLimbGoal {
+  const point: IAutoMovieVector3 = placement.ankle;
+  const rotation: IAutoMovieQuaternion = placement.rotation;
+  const read: ReturnType<typeof placementReader> = placementReader(
+    body,
+    side,
+    rotation,
+    planted,
+  );
+  return (
+    posture: Pick<IAutoMovieMotionHumanPosture, PrepareGoalPosture>,
+  ): IAutoMovieHumanLimbGoal => read(posture, point, rotation, planted);
+}
+
+/*
+ * Prepare fixed foot-rotation geometry for varying ankle and bearing goals.
+ * Parameter body: The unchanged body supplying rest knee/toe geometry.
+ * Parameter side: The leg.
+ * Parameter rotation: The copied fixed quaternion values used only when every
+ * current component matches by Object.is.
+ * Returns: A reader of actual posture/root/yaw, ankle/rotation placement and
+ * bearing. Goals/contacts are fresh while ankle/rotation retain goal's
+ * borrowed-reference convention; a changed rotation uses ordinary cold goal
+ * geometry.
+ */
+export function prepareHumanLegPlacement(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  rotation: IAutoMovieQuaternion,
+): (
+  posture: Pick<IAutoMovieMotionHumanPosture, PreparePlacementPostureResult>,
+  placement: IAutoMovieMotionHumanFoot.IPlacement,
+  planted: boolean,
+) => IAutoMovieHumanLimbGoal {
+  const read: ReturnType<typeof placementReader> = placementReader(
+    body,
+    side,
+    rotation,
+  );
+  return (
+    posture: Pick<IAutoMovieMotionHumanPosture, PreparePlacementPosture>,
     placement: IAutoMovieMotionHumanFoot.IPlacement,
     planted: boolean,
-  ): IAutoMovieHumanLimbGoal {
-    const point: IAutoMovieVector3 = placement.ankle;
-    const rotation: IAutoMovieQuaternion = placement.rotation;
-    return goalAt(
-      body,
-      posture,
-      side,
-      point,
-      rotation,
-      planted,
-      HumanFoot.heading(placement.rotation),
-    );
-  }
+  ): IAutoMovieHumanLimbGoal =>
+    read(posture, placement.ankle, placement.rotation, planted);
+}
 
-  /*
-   * Prepare an unchanged foot placement for current root-dependent leg goals.
-   * Parameter body: The unchanged body supplying the knee and toe rest geometry.
-   * Parameter side: The leg.
-   * Parameter placement: The unchanged ankle point and foot rotation, borrowed
-   * without mutation.
-   * Parameter planted: Whether every emitted goal bears on the floor.
-   * Returns: A fresh goal with an actual current knee hint; point/rotation
-   * retain goal's borrowed placement convention and contacts are fresh
-   * vectors.
-   */
-  export function prepareGoal(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    placement: IAutoMovieMotionHumanFoot.IPlacement,
-    planted: boolean,
-  ): (
-    posture: Pick<IAutoMovieMotionHumanPosture, PrepareGoalPostureResult>,
-  ) => IAutoMovieHumanLimbGoal {
-    const point: IAutoMovieVector3 = placement.ankle;
-    const rotation: IAutoMovieQuaternion = placement.rotation;
-    const read: ReturnType<typeof placementReader> = placementReader(
-      body,
-      side,
-      rotation,
-      planted,
-    );
-    return (
-      posture: Pick<IAutoMovieMotionHumanPosture, PrepareGoalPosture>,
-    ): IAutoMovieHumanLimbGoal => read(posture, point, rotation, planted);
-  }
+/*
+ * A leg whose foot follows a placement.
+ * Parameter props: The movement.
+ * Returns: The primitive, on the leg's channel.
+ */
+export function placeHumanLeg(
+  props: IAutoMovieMotionHumanLeg.IPlace,
+): IAutoMovieMotionHumanPrimitive {
+  const limb: PlaceLimb = `${props.side}Leg`;
+  return {
+    channels: [limb],
+    from: props.from,
+    to: props.to,
+    write: (
+      posture: IAutoMovieMotionHumanPosture,
+      seconds: number,
+    ): IAutoMovieMotionHumanPosture => ({
+      ...posture,
+      limbs: {
+        ...posture.limbs,
+        [limb]: humanLegGoal(
+          props.body,
+          posture,
+          props.side,
+          props.placement(posture, seconds),
+          props.planted(seconds),
+        ),
+      },
+    }),
+  };
+}
 
-  /*
-   * Prepare fixed foot-rotation geometry for varying ankle and bearing goals.
-   * Parameter body: The unchanged body supplying rest knee/toe geometry.
-   * Parameter side: The leg.
-   * Parameter rotation: The copied fixed quaternion values used only when every
-   * current component matches by Object.is.
-   * Returns: A reader of actual posture/root/yaw, ankle/rotation placement and
-   * bearing. Goals/contacts are fresh while ankle/rotation retain goal's
-   * borrowed-reference convention; a changed rotation uses ordinary cold goal
-   * geometry.
-   */
-  export function preparePlacement(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    rotation: IAutoMovieQuaternion,
-  ): (
-    posture: Pick<IAutoMovieMotionHumanPosture, PreparePlacementPostureResult>,
-    placement: IAutoMovieMotionHumanFoot.IPlacement,
-    planted: boolean,
-  ) => IAutoMovieHumanLimbGoal {
-    const read: ReturnType<typeof placementReader> = placementReader(
-      body,
-      side,
-      rotation,
-    );
-    return (
-      posture: Pick<IAutoMovieMotionHumanPosture, PreparePlacementPosture>,
-      placement: IAutoMovieMotionHumanFoot.IPlacement,
-      planted: boolean,
-    ): IAutoMovieHumanLimbGoal =>
-      read(posture, placement.ankle, placement.rotation, planted);
-  }
-
-  /*
-   * A leg whose foot follows a placement.
-   * Parameter props: The movement.
-   * Returns: The primitive, on the leg's channel.
-   */
-  export function place(
-    props: IAutoMovieMotionHumanLeg.IPlace,
-  ): IAutoMovieMotionHumanPrimitive {
-    const limb: PlaceLimb = `${props.side}Leg`;
-    return {
-      channels: [limb],
-      from: props.from,
-      to: props.to,
-      write: (
-        posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-      ): IAutoMovieMotionHumanPosture => ({
-        ...posture,
-        limbs: {
-          ...posture.limbs,
-          [limb]: goal(
-            props.body,
-            posture,
-            props.side,
-            props.placement(posture, seconds),
-            props.planted(seconds),
-          ),
-        },
-      }),
-    };
-  }
-
-  /*
-   * A foot kept planted on one placement between two instants.
-   * Parameter body: The body.
-   * Parameter clock: The action's clock.
-   * Parameter side: The leg.
-   * Parameter window: The instants the plant starts and ends at.
-   * Parameter at: Where the foot stands.
-   * Returns: The primitive.
-   */
-  export function plant(
-    body: IAutoMovieMotionHumanBody,
-    clock: IAutoMovieMotionClock,
-    side: AutoMovieHumanSide,
-    window: readonly [string, string],
-    at: IAutoMovieMotionHumanFoot.IPlacement,
-  ): IAutoMovieMotionHumanPrimitive {
-    const primitive: IAutoMovieMotionHumanPrimitive = place({
-      body,
-      side,
-      from: clock.at(window[0]),
-      to: clock.at(window[1]),
-      placement: (): IAutoMovieMotionHumanFoot.IPlacement => at,
-      planted: (): boolean => true,
-    });
-    return { ...primitive, reads: ["root", `${side}Leg`] };
-  }
+/*
+ * A foot kept planted on one placement between two instants.
+ * Parameter body: The body.
+ * Parameter clock: The action's clock.
+ * Parameter side: The leg.
+ * Parameter window: The instants the plant starts and ends at.
+ * Parameter at: Where the foot stands.
+ * Returns: The primitive.
+ */
+export function humanLegPlant(
+  body: IAutoMovieMotionHumanBody,
+  clock: IAutoMovieMotionClock,
+  side: AutoMovieHumanSide,
+  window: readonly [string, string],
+  at: IAutoMovieMotionHumanFoot.IPlacement,
+): IAutoMovieMotionHumanPrimitive {
+  const primitive: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
+    body,
+    side,
+    from: clock.at(window[0]),
+    to: clock.at(window[1]),
+    placement: (): IAutoMovieMotionHumanFoot.IPlacement => at,
+    planted: (): boolean => true,
+  });
+  return { ...primitive, reads: ["root", `${side}Leg`] };
 }
 
 /*
