@@ -4,6 +4,7 @@
 
 - `engine` owns universal kernels: support geometry, kinematics, time queries.
 - The authoring layer in `motions` owns the human commands.
+- `legged/` and `entity/` in `motions` own the non-human commands.
 - The grammar's owner in `motions` owns composition axes and operators.
 
 Put each solver, search, fit and optimization in one of these owners. [Package boundaries](../../project/SKILL.md#packages) give each package's scope.
