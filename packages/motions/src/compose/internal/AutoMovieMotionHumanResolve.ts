@@ -49,30 +49,6 @@ export function placeHumanResolve(
 }
 
 /*
- * A displacement in metres as the shares a place and a nudge state it in.
- * Parameter body: The body.
- * Parameter metres: The displacement in the performer's floor frame.
- * Returns: The shares per axis and the nudge of the left hand.
- */
-export function humanResolveShares(
-  body: Pick<IAutoMovieMotionHumanBody, "measure">,
-  metres: IAutoMovieVector3,
-): IAutoMovieMotionHumanResolve.IShift {
-  const m = body.measure;
-  const arm: number = m.upperArm + m.forearm;
-  return {
-    forward: metres.z / arm,
-    up: metres.y / m.stature,
-    left: metres.x / m.shoulderHalfWidth,
-    nudge: {
-      out: metres.x / arm,
-      up: metres.y / arm,
-      forward: metres.z / arm,
-    },
-  };
-}
-
-/*
  * An elbow preset on a body, in shares and in metres.
  * Parameter body: The body.
  * Parameter preset: A named preset or the shares themselves.

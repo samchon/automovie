@@ -12,73 +12,11 @@ import type {
 
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { humanLimbGoalClear } from "../../posture/internal/humanLimbGoalClear";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
 import { clearHumanArmTrajectory } from "../../posture/internal/HumanArmClearing";
 import { HUMAN_ARM_CLEARING_BESIDE } from "../../posture/internal/HumanArmClearing";
 import { prepareHumanArmClearing } from "../../posture/internal/HumanArmClearing";
-
-/*
- * Prepare or evaluate the correction of a joint-space arm carry. The live carry
- * takes the current solved arm and planning pose. A fixed trajectory owns endpoint
- * triples, the arrival clearance geometry and its correction knots.
- */
-
-/*
- * Prepare a carry whose selected arms are set directly to the same arrival
- * triples on every source posture and have no limb goals at any share. The
- * law supplies an invariant arrival posture and still owns the actual posture
- * at each second, including its changing fingers.
- */
-export function humanArmCarryTrajectoryFixed(
-  body: IAutoMovieMotionHumanBody,
-  arrival: IAutoMovieMotionHumanPosture,
-  from: Partial<
-    Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-  >,
-  sides: readonly AutoMovieHumanSide[],
-): (
-  posture: IAutoMovieMotionHumanPosture,
-  share: number,
-) => IAutoMovieMotionHumanPosture {
-  const resolution: IAutoMoviePoseResolution.Getter =
-    prepareHumanPoseResolution();
-  const pose: IAutoMoviePose = resolveHumanPosture(
-    body,
-    arrival,
-    undefined,
-    undefined,
-    resolution,
-  ).pose;
-  const trajectory: Partial<Record<AutoMovieHumanSide, Arm>> = humanArmCarryTrajectoryArms(
-    body,
-    sides,
-    from,
-    pose,
-    pose,
-    arrival.limbs,
-    resolution,
-    true,
-  );
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-    share: number,
-  ): IAutoMovieMotionHumanPosture => {
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {
-      ...posture.joints,
-    };
-    for (const side of sides) {
-      const arm: IAutoMovieMotionHumanArmClearance.IArm =
-        trajectory[side]!(share);
-      joints[`${side}UpperArm`] = arm.upper;
-      joints[`${side}LowerArm`] = arm.lower;
-      joints[`${side}Hand`] = arm.hand;
-    }
-    return { ...posture, joints };
-  };
-}
 
 /*
  * Build the arm trajectories from the exact goals and plan pose. With fixed input

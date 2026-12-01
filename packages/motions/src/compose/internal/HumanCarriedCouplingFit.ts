@@ -56,32 +56,6 @@ export interface IHumanCarriedCouplingFitRead {
 }
 
 /*
- * Place the borne body's key pose on the bearer while keeping the grips
- * reachable.
- * Parameter bearer: The bearer's body.
- * Parameter borne: The borne body.
- * Parameter row: The carry's key and hold geometry.
- * Parameter held: The borne region each bearer hand holds, left then right.
- * Parameter planted: The additional height fixed by a second bearer standing on
- * the common floor.
- * Parameter bends: Whether the bearer may leave upright to reach the grips.
- * Parameter grips: An optional pair of actual grips, left then right, when the
- * row's nominal regions cannot be reached.
- * Returns: The placement within the bearer's origin frame.
- * When no stance within the ranges reaches the grips.
- */
-export function fitHumanCarriedCouplingFit(
-  bearer: IAutoMovieMotionHumanBody,
-  borne: IAutoMovieMotionHumanBody,
-  row: IAutoMovieMotionHumanCarried.IRow,
-  held: Grip,
-  bends: boolean,
-  grips: Grip = held,
-): IAutoMovieMotionHumanCarriedCouplingFit.IFit {
-  return readHumanCarriedCouplingFit(bearer, borne, row, held, bends, grips).fit;
-}
-
-/*
  * Register the carried region on the bearer at the authored key. If any wrist
  * cannot reach its grip, find the least change to the bearer's stance and
  * borne legs that preserves the resting contact and reaches every grip:

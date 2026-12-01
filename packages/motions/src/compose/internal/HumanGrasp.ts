@@ -235,21 +235,6 @@ export function humanGraspAround(target: IHumanGraspFrame, turn: number): IHuman
 }
 
 /*
- * The width of colliders along an axis: the extent of their union's
- * projection.
- * Parameter colliders: Placed colliders.
- * Parameter axis: A unit direction.
- * Returns: Metres.
- */
-export function humanGraspExtent(
-  colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
-  axis: IAutoMovieVector3,
-): number {
-  const [lo, hi]: readonly [number, number] = humanGraspSpan(colliders, axis);
-  return hi - lo;
-}
-
-/*
  * The interval colliders cover along an axis: the lowest and highest
  * projections of their union onto it, so an object's middle along the
  * vertical is the mean of the two.

@@ -1,4 +1,3 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -164,34 +163,6 @@ export function resolveHumanTarget(
     case "prop":
       return { ...context.aim(target, seconds), solid: true };
   }
-}
-
-/*
- * The horizontal unit direction from a place to a point of the body: the way
- * a body is pushed by what comes from the place, and the way it shrinks from
- * it.
- * Parameter place: The place the threat or the blow comes from.
- * Parameter point: The point of the body, world metres.
- * Parameter yaw: The body's heading, degrees about +Y.
- * Returns: The direction, world; backward of the heading when the point is
- * above or below the place.
- */
-export function humanTargetAway(
-  place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point">,
-  point: IAutoMovieVector3,
-  yaw: number,
-): IAutoMovieVector3 {
-  const d: IAutoMovieVector3 = {
-    x: point.x - place.point.x,
-    y: 0,
-    z: point.z - place.point.z,
-  };
-  return AutoMovieEngineVector3.length(d) > 1e-6
-    ? AutoMovieEngineVector3.normalize(d)
-    : HumanFrame.point(
-        { origin: { x: 0, y: 0, z: 0 }, yaw },
-        { x: 0, y: 0, z: -1 },
-      );
 }
 
 /*

@@ -17,41 +17,6 @@ import { HUMAN_DRINKING_ARM_ABDUCTION, HUMAN_DRINKING_ARM_FLEXION } from "./Auto
 import { humanSwivelBoundAdmits, humanSwivelBoundBounded } from "./AutoMovieMotionHumanSwivelBound";
 
 /*
- * The drinking range as a bound on an elbow's swivel: the places on the circle
- * a wrist's place leaves the elbow whose shoulder lies in the range healthy
- * drinkers use (`AutoMovieMotionHumanDrinkingArm`), in closed form, which the
- * drinking search hints each candidate arm within.
- */
-
-/*
- * An elbow hint moved into the drinking range: on the circle a wrist's place
- * leaves the elbow (the swivel of Tolani, Goswami and Badler 2000), the place
- * nearest the hint's swivel whose shoulder
- * `measureDrinkingShoulder` reads at most
- * `HUMAN_DRINKING_ARM_FLEXION` and `ABDUCTION`, or the hint
- * itself when its swivel lies in the range. Each bound is exact: the elbow on
- * the circle is `C + ρ(u cos ψ + v sin ψ)`, its projection on a plane of the
- * source's measure is linear in it, and an unsigned angle of at most `B` < 90
- * degrees from the projected hip is the meet of two half-planes (the hip
- * turned `B` either way, each side toward the hip), so each bound is one
- * sinusoid of the swivel kept non-negative, whose refused arc is between its
- * roots (`swivelArcs`). The hint keeps its swivel when no place on the circle
- * lies in the range, or the wrist leaves no circle.
- * Parameter body: The body.
- * Parameter posture: The posture the arm is solved on.
- * Parameter side: The arm.
- * Returns: From the wrist's place and a hint, world metres, the hint in the
- * range, world metres.
- */
-export function humanDrinkingSwivelBounded(
-  body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-  side: AutoMovieHumanSide,
-): (point: IAutoMovieVector3, hint: IAutoMovieVector3) => IAutoMovieVector3 {
-  return humanDrinkingSwivelRanged(body, posture, side).hint;
-}
-
-/*
  * The drinking range on one posture's arm, read once: the hint `bounded`
  * gives, and whether a wrist's place leaves any reaching elbow inside the
  * range at all (`humanSwivelBoundAdmits`), which a drink's

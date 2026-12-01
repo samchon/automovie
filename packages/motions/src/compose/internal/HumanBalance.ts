@@ -11,14 +11,10 @@ import type {
   IAutoMoviePose,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanBalanceExtrapolated, prepareHumanBalanceExtrapolatedOf } from "./HumanBalanceExtrapolated";
 import { humanBalanceReadingPlacement, humanBalanceReadingProjected, readHumanBalanceReading } from "./HumanBalanceReading";
 import type { IHumanBalanceReadingPlaced, IHumanBalanceReadingReading } from "./HumanBalanceReading";
-import { prepareHumanBalanceCentre } from "./prepareHumanBalanceCentre";
 import { humanFootBones } from "../../posture/internal/humanFootBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -261,25 +257,6 @@ export function humanBalanceCentre(
       read(),
     ),
   );
-}
-
-/*
- * The dynamic margin of stability at an instant of a movement (Hof, Gazendam
- * and Sinke 2005): the engine's whole-body centre of mass plus its velocity
- * (a central difference over 1/240 s) over the inverted pendulum's
- * eigenfrequency `sqrt(g / l)` with `l` 1.34 hip heights (Hof's leg length),
- * measured to the edge of the feet's base, positive inside.
- * Parameter body: The body.
- * Parameter at: The movement's posture at a second.
- * Parameter seconds: The instant.
- * Returns: Metres.
- */
-export function humanBalanceExtrapolated(
-  body: IAutoMovieMotionHumanBody,
-  at: (seconds: number) => IAutoMovieMotionHumanPosture,
-  seconds: number,
-): number {
-  return HumanBalanceExtrapolated(body, at, seconds);
 }
 
 /*

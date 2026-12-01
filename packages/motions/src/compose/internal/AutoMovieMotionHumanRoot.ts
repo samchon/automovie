@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionClock, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieMotionHumanRoot } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieMotionHumanRoot } from "@automovie/interface";
 
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 
@@ -35,26 +35,6 @@ export function placeHumanRoot(
 }
 
 /*
- * A share of a displacement: its move and its turn both scaled.
- * Parameter offset: The displacement.
- * Parameter share: The share, 0 for none and 1 for all of it.
- * Returns: The scaled displacement.
- */
-export function humanRootScale(
-  offset: IAutoMovieMotionHumanRoot.IOffset,
-  share: number,
-): IAutoMovieMotionHumanRoot.IOffset {
-  return {
-    point: {
-      x: offset.point.x * share,
-      y: offset.point.y * share,
-      z: offset.point.z * share,
-    },
-    yaw: offset.yaw * share,
-  };
-}
-
-/*
  * The body displaced by an offset that varies with time.
  * Parameter props: The window and the offset.
  * Returns: The primitive, on the root.
@@ -72,30 +52,5 @@ export function travelHumanRoot(
       seconds: number,
     ): IAutoMovieMotionHumanPosture => placeHumanRoot(posture, props.offset(seconds)),
   };
-}
-
-/*
- * The body displaced and brought back: the offset's share rises over one
- * window and falls over another on the clock's envelope, and the root is
- * written from the first instant to the last, so it leaves and rejoins the
- * base without a jump.
- * Parameter clock: The action's clock.
- * Parameter rise: The instants the body starts moving and arrives at.
- * Parameter fall: The instants the body starts returning and is back at.
- * Parameter to: The displacement at its fullest.
- * Returns: The primitive.
- */
-export function humanRootExcursion(
-  clock: IAutoMovieMotionClock,
-  rise: readonly [string, string],
-  fall: readonly [string, string],
-  to: IAutoMovieMotionHumanRoot.IOffset,
-): IAutoMovieMotionHumanPrimitive {
-  return travelHumanRoot({
-    from: clock.at(rise[0]),
-    to: clock.at(fall[1]),
-    offset: (seconds: number): IAutoMovieMotionHumanRoot.IOffset =>
-      humanRootScale(to, clock.envelope(rise, fall, seconds)),
-  });
 }
 

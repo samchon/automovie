@@ -114,41 +114,6 @@ export function humanArmPlannedTogether(
 }
 
 /*
- * Run one plan of an action with its handover in scope: every group the plan
- * makes (`together`, the default group of a carry included) reads the
- * action's last plan's solutions and writes its own, keyed by its place among
- * the plan's groups, so a replan at a slower time (`HumanPerformanceTempo`)
- * starts each solve where the last plan's ended. Scopes nest: an inner plan's
- * groups are its own, and the enclosing scope is restored on return or throw.
- * A group of the plan whose solve refuses names itself in `refusal`, so the
- * replan can tell one group's need from another's.
- * Parameter handover: The action's handover (`IHumanActionContext.handover`);
- * absent, the plan runs with no scope.
- * Parameter run: The plan.
- * Parameter refusal: Where the group whose solve refused is named; absent, none
- * is named.
- * Returns: What the plan returns.
- */
-export function humanArmPlannedWithin<T>(
-  handover: IAutoMovieMotionHumanActionContext.IHandover | undefined,
-  run: () => T,
-  refusal?: IHumanArmPlannedRefusal,
-): T {
-  if (handover === undefined) return run();
-  const enclosing: IScope | undefined = scope;
-  scope = {
-    handover,
-    made: 0,
-    ...(refusal === undefined ? {} : { refusal }),
-  };
-  try {
-    return run();
-  } finally {
-    scope = enclosing;
-  }
-}
-
-/*
  * A choice of goals' families decided above the plans that read them
  * (`decided`): a plan whose every family it names reads its goals at these
  * values and searches none of them.
