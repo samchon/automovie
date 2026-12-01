@@ -25,7 +25,7 @@ Finish when:
    - Check the [contracts](../contracts/SKILL.md) even where tests pass.
 2. Check each finding's owner, history and duplicates.
 3. Accept, merge, split or reject each finding.
-4. Repeat full rounds on one baseline until one finds nothing meaningful.
+4. Repeat full rounds on one baseline until one yields no accepted finding.
 
 The last round freezes the accepted set. A target-branch change restarts discovery.
 
