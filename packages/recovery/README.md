@@ -1,19 +1,40 @@
 # @automovie/recovery
 
-Recover editable curves from a reference mesh and use them to reconstruct geometry. Use it when you need a model you can deform or drive with parameters.
+Recovers editable cubic curves from a registered triangle mesh and reconstructs a model from them, so a reference shape can be deformed or driven by parameters.
 
-## Start
+## Recover a mesh
 
-Use Node.js 22.23.2 or later.
+```ts
+import {
+  AutoMovieRecoveryObservation,
+  AutoMovieRecoveryReconstruction,
+} from "@automovie/recovery";
 
-```powershell
-npm install @automovie/recovery @automovie/interface
+const prepared = AutoMovieRecoveryObservation.prepareInput(registered);
+if (prepared.success === false) throw new Error(prepared.type);
+const observed = AutoMovieRecoveryObservation.observeMesh(
+  prepared.value.observation,
+);
+if (observed.success === false) throw new Error(observed.type);
+const model = AutoMovieRecoveryReconstruction.reconstructModel(observed.value);
 ```
 
-1. Pass registered indexed triangles in millimetres to `AutoMovieRecoveryObservation.prepareInput`.
-2. Fit and save the curve artifact returned by `AutoMovieRecoveryObservation.observeMesh`.
-3. Pass the saved artifact to `AutoMovieRecoveryReconstruction.reconstructModel` for a model in metres.
+- `registered` is an `IAutoMovieRecoveryRegisteredInput` in millimetres.
+- `observed.value` is the curve artifact to save.
+- `model` is a result whose `value` holds the geometry in metres.
 
-A result with `success: true` carries the model, and its `type` is `complete` or `partial`; a partial result includes usable geometry and diagnostics about unresolved domains. Check `success`, `type` and the diagnostics before adopting the model. See the [recovery guide](https://github.com/samchon/automovie/blob/master/.agents/skills/3d-modeling/crafting/recovery.md) and [API reference](https://samchon.github.io/automovie/api/).
+These three operations return an `IAutoMovieRecoveryResult`. With `success: true`, its `type` is `complete` or `partial`. A partial result carries a usable `value`, and its `diagnostics` name what was not resolved. With `success: false`, its `type` is `refused`, `failed` or `cancelled`.
 
-Import shared data contracts such as `IAutoMovieRecoveryRegisteredInput` and `IAutoMovieRecoveryResult` from `@automovie/interface`. For file publication, use `IAutoMovieFileReceipt` and `IAutoMovieFilePublicationOptions` in place of the former `IAutoMovieRecoveryPublication` and `IAutoMovieRecoveryPublicationOptions` names.
+## Other entry points
+
+| Entry | Use |
+| --- | --- |
+| `AutoMovieRecoveryObservation` | Observe meshes, images and camera views |
+| `AutoMovieRecoveryReconstruction` | Rebuild models from saved curves |
+| `AutoMovieRecoveryCompilation` | Compile saved loft recipes into models |
+| `AutoMovieRecoveryFitting` | Fit measured image supports to loft recipes |
+| `AutoMovieRecoveryBezierFit` | Fit ordered observations with cubic curves |
+| `AutoMovieRecoveryCurveConversion` | Convert cubics to Bézier or Hermite |
+| `AutoMovieRecoveryCameraGeometry` | Fit camera models and measure residuals |
+
+Input and result types come from `@automovie/interface`.
