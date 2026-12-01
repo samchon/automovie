@@ -224,13 +224,6 @@ export namespace HumanBodyFitRows {
   export const MM: number = 1000;
 
   /*
-   * How far above a part's lowest point a support candidate of it still touches
-   * the floor, metres: the foot's bearing height (`HumanFoot.BEARING`), the one
-   * the base of support and the contact audit read a bearing point by.
-   */
-  export const MARGIN: number = HumanFoot.BEARING;
-
-  /*
    * The floor's rows under the support candidates given one: none under the
    * floor.
    * Parameter step: The step.
@@ -295,22 +288,6 @@ export namespace HumanBodyFitRows {
     });
     return out.filter((c: number): boolean => c >= 0);
   }
-
-  /*
-   * Signed goal-frame misses, including the excess outside a physical point
-   * radius.
-   *
-   * Uses the physical-radius miss convention of the delegated owner.
-   */
-  export const misses: typeof HumanFitTargets.misses = HumanFitTargets.misses;
-
-  /*
-   * Actual target distance and turn, read by the same owner as the rows.
-   *
-   * Reports actual distance rather than a radius-subtracted value.
-   */
-  export const residual: typeof HumanFitTargets.residual =
-    HumanFitTargets.residual;
 }
 
 /*

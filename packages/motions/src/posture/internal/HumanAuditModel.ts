@@ -23,13 +23,6 @@ import { HumanLinkCertificate } from "./HumanLinkCertificate";
  * than the take is judged by.
  */
 export namespace HumanAuditModel {
-  /*
-   * How far past its reference depth a probe may lie in a shape, metres: the
-   * audit's skin (`AutoMovieMotionHumanAuditSkin.BUILT`) less the arm solver's
-   * own tolerance (`HumanArmTrajectoryTerms.DEPTH`), so what a consumer admits
-   * the audit admits.
-   */
-  export const ALLOWANCE: number = HumanArmTrajectoryTerms.DEPTH;
 
   /*
    * A body placed as the audit reads it, beside what else it is read against.
@@ -127,12 +120,4 @@ export namespace HumanAuditModel {
       ),
     );
   }
-
-  /*
-   * A lower bound on the signed distance from every probe of a segment to a
-   * convex shape, the link pair's certificate (`HumanLinkCertificate.certify`),
-   * read before any probe.
-   */
-  export const certify: typeof HumanLinkCertificate.certify =
-    HumanLinkCertificate.certify;
 }

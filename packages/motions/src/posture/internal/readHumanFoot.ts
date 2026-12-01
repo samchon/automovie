@@ -3,6 +3,7 @@ import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 
 import { HumanFoot } from "./HumanFoot";
+import { HumanFootOutline } from "./HumanFootOutline";
 
 /*
  * Share actual foot socket/outline placement within one synchronous reading.
@@ -40,7 +41,7 @@ export function readHumanFoot(
       sides.flatMap((side: AutoMovieHumanSide): IAutoMovieVector3[] => {
         let corners: IAutoMovieVector3[] | undefined = outlines.get(side);
         if (corners === undefined) {
-          corners = HumanFoot.outline(body, side).map(
+          corners = HumanFootOutline(body, side).map(
             (frame: IAutoMovieHumanoidSurfaces.IFrame): IAutoMovieVector3 =>
               AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
                 frame,

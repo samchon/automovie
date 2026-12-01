@@ -14,17 +14,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFootOutline } from "./HumanFootOutline";
 import { HumanFootRotation } from "./HumanFootRotation";
-import { humanFootBones } from "./humanFootBones";
 import { humanFootOffset } from "./humanFootOffset";
-import { prepareHumanFootAnkle } from "./prepareHumanFootAnkle";
-import { prepareHumanFootAt } from "./prepareHumanFootAt";
-import { prepareHumanFootHeight } from "./prepareHumanFootHeight";
-import { prepareHumanFootPivot } from "./prepareHumanFootPivot";
-import { prepareHumanFootPoint } from "./prepareHumanFootPoint";
 import { prepareHumanFootSole } from "./prepareHumanFootSole";
-import { readHumanFoot } from "./readHumanFoot";
 
 /*
  * A foot on the floor as a rigid rocker: where its ankle and its sole points
@@ -52,24 +44,19 @@ import { readHumanFoot } from "./readHumanFoot";
  */
 export namespace HumanFoot {
   /*
-   * Bound base/socket geometry for one unchanged synchronous displayed-bone
-   * reading (`readHumanFoot`); release it with that evaluation.
+   * A foot's heading and toes-up pitch, degrees.
    */
-  export const reading: typeof readHumanFoot = readHumanFoot;
+  export interface IHeadingPitch {
+    /*
+     * Degrees about +Y.
+     */
+    heading: number;
 
-  /*
-   * The ankle alone of a foot pivoting about a fixed sole point, for a search
-   * over pitches (`prepareHumanFootAnkle`); the reader overwrites the record it
-   * returns.
-   */
-  export const prepareAnkle: typeof prepareHumanFootAnkle =
-    prepareHumanFootAnkle;
-
-  /*
-   * A fixed-articulation reader over a varying world contact
-   * (`prepareHumanFootAt`), preserving fresh placement outputs.
-   */
-  export const prepareAt: typeof prepareHumanFootAt = prepareHumanFootAt;
+    /*
+     * Degrees about the foot's lateral axis, positive toes up.
+     */
+    pitch: number;
+  }
 
   /*
    * The sole sockets of Socket, as data.
@@ -123,47 +110,6 @@ export namespace HumanFoot {
   export const BEARING: number = 0.006;
 
   /*
-   * The base of support of displayed bones: the area within the outlines of the
-   * feet where they bear on the floor (Winter, Biomechanics and Motor Control
-   * of Human Movement, 4th ed., ch. 4: the base of support is the area bounded
-   * by the outline of the feet in contact with the ground), the points whose
-   * convex hull a margin of stability is measured to (Hof, Gazendam and Sinke
-   * 2005).
-   *
-   * Place the sole collider outline on the displayed bones. A foot without a
-   * collider outline uses its sole sockets. Points within `BEARING` of the
-   * lowest point bear, so lifting the heel shifts support to the forefoot.
-   * Parameter body: The body.
-   * Parameter bones: The displayed bones.
-   * Parameter sides: The feet that bear; both when absent.
-   * Returns: The left foot's bearing points, then the right foot's, world
-   * metres.
-   */
-  export function base(
-    body: IAutoMovieMotionHumanBody,
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    sides: readonly AutoMovieHumanSide[] = ["left", "right"],
-  ): IAutoMovieVector3[] {
-    return readHumanFoot(body, bones).base(sides);
-  }
-
-  /*
-   * The points a placed foot stands on, flat with its toes flat: its sole
-   * sockets and the corners of its outline (`outline`), world metres.
-   * Parameter body: The body.
-   * Parameter side: The foot.
-   * Parameter foot: The foot's placement.
-   * Returns: The heel, the ball and the toe, then the outline's corners.
-   */
-  export function sole(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    foot: IAutoMovieMotionHumanFoot.IPlacement,
-  ): IAutoMovieVector3[] {
-    return prepareHumanFootSole(body, side)(foot);
-  }
-
-  /*
    * The height of a placed foot's lowest sole point, flat-toed (`sole`): the
    * point a swing's clearance is measured at, as gait measures the swinging
    * foot's clearance at its lowest point (Winter 1992).
@@ -178,23 +124,11 @@ export namespace HumanFoot {
     foot: IAutoMovieMotionHumanFoot.IPlacement,
   ): number {
     return Math.min(
-      ...sole(body, side, foot).map(
+      ...prepareHumanFootSole(body, side)(foot).map(
         (point: IAutoMovieVector3): number => point.y,
       ),
     );
   }
-
-  /*
-   * Flat-toed sole geometry over changing foot placements
-   * (`prepareHumanFootSole`), shared only for unchanged body-local geometry.
-   */
-  export const prepareSole: typeof prepareHumanFootSole = prepareHumanFootSole;
-
-  /*
-   * A foot's outline on its sole, the corners of its colliders seen from below
-   * as frames on its bones (`HumanFootOutline`).
-   */
-  export const outline: typeof HumanFootOutline = HumanFootOutline;
 
   /*
    * A placement turned on the floor about its ankle's vertical.
@@ -214,33 +148,6 @@ export namespace HumanFoot {
       ),
     };
   }
-
-  /*
-   * The foot's rotation from rest for a heading, a pitch and a roll.
-   * Parameter heading: Degrees about +Y.
-   * Parameter pitch: Degrees, positive toes up.
-   * Parameter roll: Degrees about the foot's forward axis, positive lifting its
-   * outer border on the left foot's side (+X at rest); none when absent.
-   * Returns: The rotation.
-   */
-  export const rotation: (
-    heading: number,
-    pitch: number,
-    roll?: number,
-  ) => IAutoMovieQuaternion = HumanFootRotation;
-
-  /*
-   * Prepare the exact height component of one fixed articulated socket for
-   * actual clearance-only queries.
-   */
-  export const prepareHeight: typeof prepareHumanFootHeight =
-    prepareHumanFootHeight;
-
-  /*
-   * Actual socket/outline frame bone membership for one unchanged
-   * displayed-foot observation.
-   */
-  export const bones: typeof humanFootBones = humanFootBones;
 
   /*
    * The roll of a foot's rotation about its forward axis, degrees, as
@@ -305,7 +212,7 @@ export namespace HumanFoot {
    */
   export function headingPitch(
     rotation: IAutoMovieQuaternion,
-  ): IHeadingPitchResult {
+  ): HumanFoot.IHeadingPitch {
     const angle: number = heading(rotation);
     const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       rotation,
@@ -317,24 +224,6 @@ export namespace HumanFoot {
     );
     return { heading: angle, pitch: pitchAt(toes, angle) };
   }
-
-  /*
-   * A sole point's offset from the ankle in the foot's rest frame, the toes
-   * flexed by an angle.
-   * Parameter body: The body.
-   * Parameter side: The foot.
-   * Parameter point: Which sole point.
-   * Parameter toes: The toes' flexion, degrees, positive lifting them.
-   * Returns: The offset, metres.
-   */
-  export const offset: typeof humanFootOffset = humanFootOffset;
-
-  /*
-   * Fixed body/socket geometry over varying actual toe angles, owned by
-   * humanFootOffset.prepare.
-   */
-  export const prepareOffset: typeof humanFootOffset.prepare =
-    humanFootOffset.prepare;
 
   /*
    * A forefoot edge in the foot's rest frame from the ankle: the ball's sole
@@ -360,8 +249,8 @@ export namespace HumanFoot {
     // The edge runs along the forefoot from the ball to the toe; a foot
     // rolled about its long axis bears on whichever of its two ends lies
     // lower in the foot's frame, the other standing no lower.
-    const ball: IAutoMovieVector3 = offset(body, side, "ball", 0);
-    const toe: IAutoMovieVector3 = offset(body, side, "toe", 0);
+    const ball: IAutoMovieVector3 = humanFootOffset(body, side, "ball", 0);
+    const toe: IAutoMovieVector3 = humanFootOffset(body, side, "toe", 0);
     const low: IAutoMovieVector3 = toe.y < ball.y ? toe : ball;
     return { ...low, x: low.x + Math.sign(border) * half };
   }
@@ -388,11 +277,11 @@ export namespace HumanFoot {
     toes: number = 0,
     roll: number = 0,
   ): IAutoMovieMotionHumanFoot.IPlacement {
-    const r: IAutoMovieQuaternion = rotation(heading, pitch, roll);
+    const r: IAutoMovieQuaternion = HumanFootRotation(heading, pitch, roll);
     let local: IAutoMovieVector3;
     switch (pivot.type) {
       case "socket":
-        local = offset(body, side, pivot.socket, toes);
+        local = humanFootOffset(body, side, pivot.socket, toes);
         break;
       case "offset":
         local = pivot.offset;
@@ -408,13 +297,6 @@ export namespace HumanFoot {
       rotation: r,
     };
   }
-
-  /*
-   * Prepare rigid sole geometry for repeated pitch trials under one fixed
-   * heading, toe flexion, roll and default contact (`prepareHumanFootPivot`).
-   */
-  export const preparePivot: typeof prepareHumanFootPivot =
-    prepareHumanFootPivot;
 
   /*
    * Where the ankle goes, and how far the toes extend, when a planted foot
@@ -447,32 +329,6 @@ export namespace HumanFoot {
   }
 
   /*
-   * A sole point's world position for a placed foot.
-   * Parameter body: The body.
-   * Parameter side: The foot.
-   * Parameter point: Which sole point.
-   * Parameter foot: The foot's placement.
-   * Parameter toes: The toes' flexion, degrees, positive lifting them.
-   * Returns: The point, world metres.
-   */
-  export function point(
-    body: humanFootOffset.IBody,
-    side: AutoMovieHumanSide,
-    point: PointPoint,
-    foot: IAutoMovieMotionHumanFoot.IPlacement,
-    toes: number = 0,
-  ): IAutoMovieVector3 {
-    return prepareHumanFootPoint(body, side, point, toes)(foot);
-  }
-
-  /*
-   * Prepare a sole point whose body, socket and toe flexion remain fixed
-   * (`prepareHumanFootPoint`).
-   */
-  export const preparePoint: typeof prepareHumanFootPoint =
-    prepareHumanFootPoint;
-
-  /*
    * Pitch projected along the same lateral-axis heading, in clinical degrees.
    */
   function pitchAt(toes: IAutoMovieVector3, angle: number): number {
@@ -485,18 +341,7 @@ export namespace HumanFoot {
   }
 }
 
-/*
- * The alternatives of `PointPoint`'s site.
- */
-type PointPoint = "heel" | "ball" | "toe" | "sole" | "mtp";
 
-/*
- * The record of `IHeadingPitchResult`'s site.
- */
-type IHeadingPitchResult = {
-  heading: number;
-  pitch: number;
-};
 
 /*
  * The unchanged world-up axis shared only as axis-angle scalar preparation.

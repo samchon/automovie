@@ -3,6 +3,7 @@ import type { AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotio
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanFoot } from "./HumanFoot";
+import { readHumanFoot } from "./readHumanFoot";
 
 /*
  * A planted sole contributes its bearing outline, and a named region
@@ -19,7 +20,7 @@ export function HumanSupportPatch(
     (contact.material === undefined || contact.support.kind === "ground") &&
     (contact.part === "leftFoot" || contact.part === "rightFoot")
   )
-    return HumanFoot.base(body, bones, [
+    return readHumanFoot(body, bones).base([
       contact.part === "leftFoot" ? "left" : "right",
     ]);
   if (contact.material !== undefined && support !== undefined)

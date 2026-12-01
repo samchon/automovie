@@ -8,6 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "./HumanFoot";
+import { HumanFootRotation } from "./HumanFootRotation";
+import { humanFootOffset } from "./humanFootOffset";
 
 /*
  * Prepare a foot's fixed articulation while its sole contact moves in space.
@@ -30,14 +32,14 @@ export function prepareHumanFootAt(
   toes: number = 0,
   roll: number = 0,
 ): (at: IAutoMovieVector3) => IAutoMovieMotionHumanFoot.IPlacement {
-  const rotation: IAutoMovieQuaternion = HumanFoot.rotation(
+  const rotation: IAutoMovieQuaternion = HumanFootRotation(
     heading,
     pitch,
     roll,
   );
   const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rotation,
-    HumanFoot.offset(body, side, pivot, toes),
+    humanFootOffset(body, side, pivot, toes),
   );
   return (at: IAutoMovieVector3): IAutoMovieMotionHumanFoot.IPlacement => ({
     ankle: AutoMovieEngineVector3.subtract(at, offset),

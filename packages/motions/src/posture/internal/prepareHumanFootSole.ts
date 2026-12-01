@@ -11,6 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "./HumanFoot";
+import { humanFootOffset } from "./humanFootOffset";
+import { HumanFootOutline } from "./HumanFootOutline";
 
 /*
  * Prepare a flat-toed foot's ankle-local sole points for changing placements.
@@ -58,9 +60,9 @@ function prepare(
   const local: IAutoMovieVector3[] = [
     ...HumanFoot.SOCKETS.map(
       (socket: IAutoMovieMotionHumanFoot.Socket): IAutoMovieVector3 =>
-        HumanFoot.offset(body, side, socket),
+        humanFootOffset(body, side, socket),
     ),
-    ...HumanFoot.outline(body, side).map(
+    ...HumanFootOutline(body, side).map(
       (frame: IAutoMovieHumanoidSurfaces.IFrame): IAutoMovieVector3 =>
         frame.bone === `${side}Foot`
           ? frame.point

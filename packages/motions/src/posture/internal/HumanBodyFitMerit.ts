@@ -18,6 +18,8 @@ import { HumanFitVariables } from "./HumanFitVariables";
 import { HumanFloorReading } from "./HumanFloorReading";
 import { HumanSequentialConvex } from "./HumanSequentialConvex";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
+import { HumanFoot } from "./HumanFoot";
+import { HumanFitTargets } from "./HumanFitTargets";
 
 /*
  * The merit of a fit.
@@ -58,7 +60,7 @@ export function HumanBodyFitMerit(
       if (!named.has(part.source)) return;
       const mine: Set<number> = new Set(r.members[k] ?? []);
       r.heights.forEach((h: number, c: number): void => {
-        if (mine.has(r.of[c]!) && h <= r.parts[k]! + HumanBodyFitRows.MARGIN) {
+        if (mine.has(r.of[c]!) && h <= r.parts[k]! + HumanFoot.BEARING) {
           out.push(r.spots[c]!);
           owners.push(r.owners[r.of[c]!]!);
         }
@@ -119,7 +121,7 @@ export function HumanBodyFitMerit(
     );
     const goals: number[][] = targets.map(
       (t: IAutoMovieMotionHumanBodyFitTypes.ITarget, k: number): number[] =>
-        HumanBodyFitRows.misses(t, r, k),
+        HumanFitTargets.misses(t, r, k),
     );
     return {
       floor,

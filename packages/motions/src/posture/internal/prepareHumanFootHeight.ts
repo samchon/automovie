@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "./HumanFoot";
+import { humanFootOffset } from "./humanFootOffset";
 
 /*
  * Prepare only the world height of one fixed articulated sole socket.
@@ -23,7 +24,7 @@ export function prepareHumanFootHeight(
   point: PrepareHumanFootHeightPoint,
   toes: number = 0,
 ): (foot: IAutoMovieMotionHumanFoot.IPlacement) => number {
-  const local: ReturnType<typeof HumanFoot.offset> = HumanFoot.offset(
+  const local: ReturnType<typeof humanFootOffset> = humanFootOffset(
     body,
     side,
     point,
@@ -49,8 +50,8 @@ export namespace prepareHumanFootHeight {
     side: AutoMovieHumanSide,
     point: PrepareHumanFootHeightArticulatedPoint,
   ): (toes: number) => (foot: IAutoMovieMotionHumanFoot.IPlacement) => number {
-    const offset: ReturnType<typeof HumanFoot.prepareOffset> =
-      HumanFoot.prepareOffset(body, side, point);
+    const offset: ReturnType<typeof humanFootOffset.prepare> =
+      humanFootOffset.prepare(body, side, point);
     return (
       toes: number,
     ): ((foot: IAutoMovieMotionHumanFoot.IPlacement) => number) => {

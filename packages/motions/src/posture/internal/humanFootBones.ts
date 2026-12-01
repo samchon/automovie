@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "./HumanFoot";
+import { HumanFootOutline } from "./HumanFootOutline";
 
 /*
  * Collect the actual bones used by displayed foot sockets and sole outlines.
@@ -25,7 +26,7 @@ export function humanFootBones(
         body.surfaces.sockets[`${socket}${side === "left" ? "Left" : "Right"}`]
           .bone,
       );
-    for (const frame of HumanFoot.outline(body, side)) bones.add(frame.bone);
+    for (const frame of HumanFootOutline(body, side)) bones.add(frame.bone);
   }
   return bones;
 }

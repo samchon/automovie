@@ -21,6 +21,8 @@ import type { HumanQuadraticInteriorSession } from "./HumanQuadraticInteriorSess
 import { HumanQuadraticProgram } from "./HumanQuadraticProgram";
 import { HumanQuadraticValue } from "./HumanQuadraticValue";
 import { HumanSequentialConvex } from "./HumanSequentialConvex";
+import { HumanFoot } from "./HumanFoot";
+import { HumanFitTargets } from "./HumanFitTargets";
 
 /*
  * A whole-body fit: the static posture nearest a preferred one in which points
@@ -63,11 +65,6 @@ export namespace HumanBodyFit {
    * one weighs the merit coefficient itself.
    */
   export const PRICE: number = 100;
-
-  /*
-   * The shared acceptance precision, metres or radians, owned by the merit.
-   */
-  export const TOLERANCE: number = HumanBodyFitMerit.TOLERANCE;
 
   /*
    * The fit and what it misses by.
@@ -150,7 +147,7 @@ export namespace HumanBodyFit {
         let violation: number = current.violation;
         let greatest: number = current.greatest;
         for (const pair of gaps) {
-          const miss: number = HumanFitExterior.miss(pair) * MM;
+          const miss: number = HumanFitExterior.miss(pair) * HumanBodyFitRows.MM;
           violation += miss;
           greatest = Math.max(greatest, miss);
         }
@@ -239,7 +236,7 @@ export namespace HumanBodyFit {
           const low: number = at.lows[at.of[c]!]!;
           if (
             !e.touchingSet.has(c) &&
-            (h < 0 || (low <= NEAR && h <= low + HumanBodyFitRows.MARGIN))
+            (h < 0 || (low <= NEAR && h <= low + HumanFoot.BEARING))
           )
             rowed.add(c);
         });
@@ -255,11 +252,11 @@ export namespace HumanBodyFit {
         // Misses holds actual negative gaps for this same ordered pair list.
         pairs.forEach((pair: HumanFitPairs.IPair, k: number): void => {
           if (-e.misses.pairs[k]! <= NEAR)
-            rows.push(HumanFitPairs.row(step, pair, BAND, MM, e.gaps[k]!).row);
+            rows.push(HumanFitPairs.row(step, pair, HumanBodyFitRows.BAND, HumanBodyFitRows.MM, e.gaps[k]!).row);
         });
         if (e.exterior !== undefined)
           for (const pair of e.exterior)
-            rows.push(HumanFitExterior.row(step, pair, MM));
+            rows.push(HumanFitExterior.row(step, pair, HumanBodyFitRows.MM));
 
         // The objective's slope at the iterate, in solved units.
         const q: Float64Array = Float64Array.from(
@@ -347,7 +344,7 @@ export namespace HumanBodyFit {
           t: IAutoMovieMotionHumanBodyFitTypes.ITarget,
           k: number,
         ): IAutoMovieMotionHumanBodyFitTypes.IResidual =>
-          HumanBodyFitRows.residual(t, r, k),
+          HumanFitTargets.residual(t, r, k),
       ),
       angles: angles.map(
         (target: IAutoMovieMotionHumanFitGoals.IAngle, k: number): number => {
@@ -368,28 +365,17 @@ export namespace HumanBodyFit {
                   (r.centre!.y - props.centre!.point.y) * axis.y +
                   (r.centre!.z - props.centre!.point.z) * axis.z,
               ),
-            ) * MM,
+            ) * HumanBodyFitRows.MM,
       balance:
         Math.max(
           0,
           ...(r.balance?.inside ?? []).map((d: number): number => -d),
-        ) * MM,
+        ) * HumanBodyFitRows.MM,
       feasible,
       converged: solved.status === "converged" && feasible,
       reason: solved.status,
     };
   }
-
-  /*
-   * How far a row may miss unpriced, metres, in each step's rows and in the
-   * merit alike; half the tolerance, so a step that meets its rows holds.
-   */
-  const BAND: number = HumanBodyFitRows.BAND;
-
-  /*
-   * The rows are written in millimetres.
-   */
-  const MM: number = HumanBodyFitRows.MM;
 
   /*
    * A collider or a pair farther than this beyond contact is left out of a

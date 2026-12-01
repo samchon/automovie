@@ -21,6 +21,7 @@ import { poseBones } from "./poseBones";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import type { solveHumanLimbFit } from "./solveHumanLimbFit";
+import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
 
 /*
  * Fit one person's already placed pose in attachment order, with independent
@@ -164,7 +165,7 @@ export function refitHumanPosture(
     const rival: IAutoMovieVector3 | undefined =
       coming === undefined || other === undefined
         ? undefined
-        : HumanLimbFit.world(
+        : humanLimbGoalWorld(
             body,
             pose,
             other,

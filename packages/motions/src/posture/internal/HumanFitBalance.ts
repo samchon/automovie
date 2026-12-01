@@ -15,13 +15,14 @@ import type {
 import { HumanFitBalanceBase } from "./HumanFitBalanceBase";
 import { HumanFoot } from "./HumanFoot";
 import { HumanJacobian } from "./HumanJacobian";
+import { readHumanFoot } from "./readHumanFoot";
 
 /*
  * The balance of a posed body.
  * Parameter body: The body.
  * Parameter bones: Its resolved bones.
  * Parameter points: The points that bear, world metres, whose convex hull on the
- * floor is the base; the feet's bearing outline (`HumanFoot.base`) when
+ * floor is the base; the feet's bearing outline (`readHumanFoot`) when
  * absent.
  * Parameter com: Optional already computed centre for this unchanged body and
  * bones, borrowed without mutation; computed here when absent.
@@ -33,7 +34,7 @@ import { HumanJacobian } from "./HumanJacobian";
 export function HumanFitBalance(
   body: IAutoMovieMotionHumanBody,
   bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  points: readonly IAutoMovieVector3[] = HumanFoot.base(body, bones),
+  points: readonly IAutoMovieVector3[] = readHumanFoot(body, bones).base(),
   com: IAutoMovieVector3 = HumanFitBalance.centre(body, bones),
   owners?: readonly AutoMovieHumanoidBone[],
 ): HumanFitBalance.IReading {
@@ -74,7 +75,7 @@ export function HumanFitBalance(
 /*
  * A posed body's static balance as rows of a whole-body fit (`HumanBodyFit`):
  * its centre of mass over the floor kept inside the outline of the feet where
- * they bear (`HumanFoot.base`), the base of support (Winter, Biomechanics and
+ * they bear (`readHumanFoot`), the base of support (Winter, Biomechanics and
  * Motor Control of Human Movement, ch. 4).
  *
  * The base is the convex hull of the bearing points on the floor, and each of
