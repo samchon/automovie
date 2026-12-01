@@ -13,10 +13,9 @@ import {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { AutoMovieRenderSceneMotion } from "../AutoMovieRenderSceneMotion";
 import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderModelObject } from "../IAutoMovieRenderModelObject";
-import { applyTransform } from "./applyTransform";
-import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
 import { morphTargetDriversOf } from "./morphTargetDriversOf";
 
 /*
@@ -96,7 +95,7 @@ export function applyPose(
 
   // Bones and correctives moved: skinned bounds and vertex queries take a new
   // pose revision, so culling, shadows and picking read this pose.
-  invalidateSkinnedPose(target.object);
+  AutoMovieRenderSceneMotion.invalidateSkinnedPose(target.object);
 
   // A null root means "at the node's staged base", the engine's convention
   // (`resolvePose`/`animatedBaseAt` default it to identity, #1046). Keeping
@@ -106,7 +105,7 @@ export function applyPose(
   // so a rendered root scale would be invisible to every validator that
   // measured the pose. The rig convention is rotation + translation only.
   const root: IAutoMovieTransform = pose.root ?? IDENTITY_ROOT;
-  applyTransform(target.object, { ...root, scale: UNIT_SCALE });
+  AutoMovieRenderSceneMotion.applyTransform(target.object, { ...root, scale: UNIT_SCALE });
   return skipped;
 }
 

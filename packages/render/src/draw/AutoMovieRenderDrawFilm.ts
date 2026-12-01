@@ -14,8 +14,7 @@ import { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
 import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "./IAutoMovieRenderAccumulateFilmSamplesProps";
 import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
 import type { AutoMovieDrawBeauty } from "./internal/AutoMovieDrawBeauty";
-import { accumulateFilmSamples as accumulateFilmSamplesImplementation } from "./internal/accumulateFilmSamples";
-import { placeDrawLayer } from "./internal/placeDrawLayer";
+import { accumulateFilmSamples } from "./internal/accumulateFilmSamples";
 
 /**
  * One draw call's picture of a subject: which shot it shows, and for a film
@@ -106,7 +105,7 @@ export class AutoMovieRenderDrawFilm<
   public static accumulateSamples(
     props: IAutoMovieRenderAccumulateFilmSamplesProps,
   ): Promise<IAutoMoviePlanFilmSamples.ISample[]> {
-    return accumulateFilmSamplesImplementation(props);
+    return accumulateFilmSamples(props);
   }
   /** Whether the picture composites a transition's layers. */
   public get composites(): boolean {
@@ -216,7 +215,7 @@ export class AutoMovieRenderDrawFilm<
   ): (seconds: number) => Promise<void> {
     const props: AutoMovieRenderDrawFilm.IProps<TRenderer> = this.props;
     return async (at: number): Promise<void> => {
-      await placeDrawLayer(props.name, props.scene, layer, at);
+      await AutoMovieRenderDraw.placeAutoMovieDrawLayer(props.name, props.scene, layer, at);
       props.scene.beforeDraw?.(props.renderer, at);
     };
   }

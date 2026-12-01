@@ -1,6 +1,6 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type {
-  IAutoMovieSceneCollision as Collision,
+  IAutoMovieSceneCollision,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -78,7 +78,7 @@ function touching(
   const budget: readCollisionTopology.ILazySurfaceBudget = {
     posedVertices: Number.MAX_SAFE_INTEGER,
   };
-  const parts: Map<string, Collision.IPart> = new Map();
+  const parts: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
   const surfaces: Map<string, AutoMovieRenderInspectionGeometry.IPartSurface> =
     new Map();
   const boxes: { id: string; box: IAutoMovieSubjectBox }[] = [];

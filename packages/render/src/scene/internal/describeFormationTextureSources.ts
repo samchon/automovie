@@ -4,8 +4,8 @@ import type {
   IAutoMovieRenderTextureSource,
 } from "@automovie/interface";
 
+import { AutoMovieRenderSceneTexture } from "../AutoMovieRenderSceneTexture";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
-import { readTextureSource } from "./readTextureSource";
 
 /*
  * Describe every retained, reachable gait table from its actual owned texture.
@@ -32,7 +32,7 @@ export function describeFormationTextureSources(
     for (const take of representation.cycle.takes.values()) {
       const owner: string = `formation-cycle:${JSON.stringify([formation, tier, take.gait])}`;
       const { asset: _asset, ...texture }: IAutoMovieRenderTextureSource =
-        readTextureSource(owner, take.texture);
+        AutoMovieRenderSceneTexture.readSource(owner, take.texture);
       sources.push({ owner, texture });
     }
   }

@@ -3,14 +3,13 @@ import * as THREE from "three";
 import { AutoMovieRenderDualQuaternionSkinning } from "../AutoMovieRenderDualQuaternionSkinning";
 import { AutoMovieRenderEdgeShellName } from "../AutoMovieRenderEdgeShellName";
 import { AutoMovieRenderFormationCycle } from "../AutoMovieRenderFormationCycle";
+import { AutoMovieRenderSceneRenderMode } from "../AutoMovieRenderSceneRenderMode";
 import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderFormationCycle } from "../IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderModeHandle } from "../IAutoMovieRenderModeHandle";
 import type { AutoMovieRenderModeMesh } from "./AutoMovieRenderModeMesh";
 import { collectRenderModeMeshes } from "./collectRenderModeMeshes";
-import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { overrideRenderModeMaterials } from "./overrideRenderModeMaterials";
-import { restoreRenderModeOnce } from "./restoreRenderModeOnce";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /*
@@ -40,7 +39,7 @@ export function applyEdgeMode(
   scene: THREE.Scene,
   edgeWidth: number,
 ): IAutoMovieRenderModeHandle {
-  guardRenderModeRetirement(scene);
+  AutoMovieRenderSceneRenderMode.guardRetirement(scene);
   const background:
     | THREE.Color
     | THREE.Texture<unknown, THREE.TextureEventMap>
@@ -98,8 +97,8 @@ export function applyEdgeMode(
     update: (): void => {
       for (const { mesh, shell } of shells) followEdgeShell(mesh, shell);
     },
-    restore: restoreRenderModeOnce((): void => {
-      guardRenderModeRetirement(scene, {
+    restore: AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
+      AutoMovieRenderSceneRenderMode.guardRetirement(scene, {
         run: (): void => {
           restoreRenderModeState([
             ...shells.map(

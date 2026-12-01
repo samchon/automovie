@@ -7,7 +7,7 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderHumanPolygon } from "../../AutoMovieRenderHumanPolygon";
-import { reportResourceRetirement } from "../../internal/reportResourceRetirement";
+import { AutoMovieRenderSceneResource } from "../../AutoMovieRenderSceneResource";
 import { applyHumanPolygonPose } from "./applyHumanPolygonPose";
 import { buildHumanPolygonModule } from "./buildHumanPolygonModule";
 import { buildHumanPolygonParts } from "./buildHumanPolygonParts";
@@ -215,7 +215,7 @@ export function buildHumanPolygon(
     disposed = true;
     samplePresentation = undefined;
     try {
-      reportResourceRetirement(
+      AutoMovieRenderSceneResource.reportRetirement(
         [
           ...geometries.map(
             (geometry: THREE.BufferGeometry): (() => void) =>

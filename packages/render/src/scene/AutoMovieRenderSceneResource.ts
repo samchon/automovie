@@ -1,11 +1,8 @@
 import type * as THREE from "three";
 
-import { collectOwnedResources as collectOwnedResourcesImplementation } from "./internal/collectOwnedResources";
-import { constructOwnedResources as constructOwnedResourcesImplementation } from "./internal/constructOwnedResources";
-import { createResourceRetirement as createRetirementImplementation } from "./internal/createResourceRetirement";
-import { releaseViewerRenderer as releaseViewerRendererImplementation } from "./internal/releaseViewerRenderer";
-import { reportResourceRetirement as reportRetirementImplementation } from "./internal/reportResourceRetirement";
-import { restoreRenderModeOnce } from "./internal/restoreRenderModeOnce";
+import { AutoMovieRenderSceneRenderMode } from "./AutoMovieRenderSceneRenderMode";
+import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
+import { createResourceRetirement } from "./internal/createResourceRetirement";
 import { restoreRenderModeState } from "./internal/restoreRenderModeState";
 
 /** Public operations for Auto Movie Scene Resource. */
@@ -31,7 +28,11 @@ export namespace AutoMovieRenderSceneResource {
    * lifecycle.
    */
   export function releaseRenderer(renderer: THREE.WebGLRenderer): void {
-    releaseViewerRendererImplementation(renderer);
+    return restoreRenderModeState([
+      (): void => {
+        renderer.dispose();
+      },
+    ]);
   }
 
   /**
@@ -53,9 +54,38 @@ export namespace AutoMovieRenderSceneResource {
    */
   export function collectOwnedResources(
     group: THREE.Object3D,
-    ownTextures?: boolean,
-  ): readonly IOwnedResource[] {
-    return collectOwnedResourcesImplementation(group, ownTextures);
+    ownTextures: boolean = false,
+  ): readonly ICollectOwnedResourcesResultItem[] {
+    const geometries: Set<
+      THREE.BufferGeometry<
+        THREE.NormalBufferAttributes,
+        THREE.BufferGeometryEventMap
+      >
+    > = new Set<THREE.BufferGeometry>();
+    const materials: Set<THREE.Material<THREE.MaterialEventMap>> =
+      new Set<THREE.Material>();
+    const textures: Set<THREE.Texture<unknown, THREE.TextureEventMap>> =
+      new Set<THREE.Texture>();
+    const skeletons: Set<THREE.Skeleton> = new Set<THREE.Skeleton>();
+    group.traverse((object: THREE.Object3D<THREE.Object3DEventMap>): void => {
+      // A skinned mesh's skeleton owns the bone texture the renderer uploads its
+      // bone matrices into; it is retired with the subtree that bound it.
+      if (AutoMovieRenderThreeKind.isSkinnedMesh(object))
+        skeletons.add(object.skeleton);
+      if (!AutoMovieRenderThreeKind.isMesh(object)) return;
+      const mesh: THREE.Mesh = object;
+      geometries.add(mesh.geometry);
+      for (const material of [mesh.material].flat()) materials.add(material);
+      if (mesh.customDepthMaterial !== undefined)
+        materials.add(mesh.customDepthMaterial);
+      if (mesh.customDistanceMaterial !== undefined)
+        materials.add(mesh.customDistanceMaterial);
+    });
+    if (ownTextures)
+      for (const material of materials)
+        for (const value of Object.values(material))
+          if (value?.isTexture === true) textures.add(value);
+    return [...geometries, ...materials, ...textures, ...skeletons];
   }
 
   /**
@@ -77,8 +107,8 @@ export namespace AutoMovieRenderSceneResource {
     // The constructed model owns these resources even if an inspection later
     // substitutes a material or a disposal event changes the scene graph.
     const resources: readonly IOwnedResource[] =
-      collectOwnedResourcesImplementation(group);
-    return restoreRenderModeOnce((): void => {
+      AutoMovieRenderSceneResource.collectOwnedResources(group);
+    return AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
       restoreRenderModeState(
         resources.map(
           (resource: IOwnedResource): (() => void) =>
@@ -106,10 +136,29 @@ export namespace AutoMovieRenderSceneResource {
    */
   export function constructOwnedResources<Value>(
     construct: (
-      own: <Resource extends IOwnedResource>(resource: Resource) => Resource,
+      own: <Resource extends { dispose(): void }>(resource: Resource) => Resource,
     ) => Value,
   ): Value {
-    return constructOwnedResourcesImplementation(construct);
+    const owned: Set<IConstructOwnedResourcesOwnedItem> = new Set<{
+      dispose(): void;
+    }>();
+    try {
+      return construct(
+        <Resource extends { dispose(): void }>(resource: Resource): Resource => {
+          owned.add(resource);
+          return resource;
+        },
+      );
+    } catch (error) {
+      return restoreRenderModeState(
+        [...owned].map(
+          (resource: { dispose(): void }): (() => void) =>
+            (): void =>
+              resource.dispose(),
+        ),
+        { error },
+      );
+    }
   }
 
   /**
@@ -142,8 +191,8 @@ export namespace AutoMovieRenderSceneResource {
     primary?: IPrimaryFailure,
   ): () => Promise<void> {
     if (primary === undefined)
-      return createRetirementImplementation(operations);
-    return createRetirementImplementation(operations, primary);
+      return createResourceRetirement(operations);
+    return createResourceRetirement(operations, primary);
   }
   /**
    * Report completed retirement causes synchronously, without opening another
@@ -156,8 +205,47 @@ export namespace AutoMovieRenderSceneResource {
    */
   export function reportRetirement(
     reporting: readonly (() => void)[],
-    primary?: IPrimaryFailure,
+    primary?: IReportResourceRetirementPrimary,
   ): void {
-    reportRetirementImplementation(reporting, primary);
+    try {
+      if (primary === undefined) restoreRenderModeState(reporting);
+      else restoreRenderModeState(reporting, primary);
+    } catch (error) {
+      const causes: unknown[] | undefined =
+        error instanceof AggregateError &&
+        error !== primary?.error &&
+        error.errors.length !== 0
+          ? [...error.errors]
+          : undefined;
+      if (causes === undefined) throw error;
+      throw new AggregateError(
+        causes,
+        "Resource retirement failed: " +
+          causes.map((cause: unknown): string => describeCause(cause)).join("; "),
+      );
+    }
   }
+}
+
+interface ICollectOwnedResourcesResultItem {
+  dispose(): void;
+}
+
+interface IConstructOwnedResourcesOwnedItem {
+  dispose(): void;
+}
+
+/*
+ * A diagnostic description must not replace an original unprintable cause.
+ */
+function describeCause(cause: unknown): string {
+  try {
+    return cause instanceof Error ? cause.message : String(cause);
+  } catch {
+    return "Unprintable retirement cause";
+  }
+}
+
+interface IReportResourceRetirementPrimary {
+  error: unknown;
 }

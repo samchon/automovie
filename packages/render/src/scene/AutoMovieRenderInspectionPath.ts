@@ -1,9 +1,9 @@
-import type * as THREE from "three";
+import * as THREE from "three";
 
-import { type IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
+import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
+import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
 import { inspectionEntityPathOfImplementation } from "./inspection/internal/inspectionEntityPathOfImplementation";
 import { inspectionPathOfImplementation } from "./inspection/internal/inspectionPathOfImplementation";
-import { listInspectionPaths as listInspectionPathsImplementation } from "./inspection/internal/listInspectionPaths";
 
 /** Public operations for Auto Movie Render Inspection Path. */
 export namespace AutoMovieRenderInspectionPath {
@@ -69,7 +69,19 @@ export namespace AutoMovieRenderInspectionPath {
    * for (const { path } of listInspectionPaths(scene)) console.log(path);
    * ```
    */
-  export function list(root: THREE.Object3D): IAutoMovieRenderInspectionPath[] {
-    return listInspectionPathsImplementation(root);
+  export function list(
+    root: THREE.Object3D,
+  ): IAutoMovieRenderInspectionPath[] {
+    const paths: IAutoMovieRenderInspectionPath[] = [];
+    root.traverse((object: THREE.Object3D): void => {
+      if (
+        AutoMovieRenderThreeKind.isMesh(object) ||
+        AutoMovieRenderThreeKind.isLine(object) ||
+        AutoMovieRenderThreeKind.isPoints(object) ||
+        AutoMovieRenderThreeKind.isSprite(object)
+      )
+        paths.push({ path: AutoMovieRenderInspectionPath.pathOf({ root, object }), object });
+    });
+    return paths;
   }
 }

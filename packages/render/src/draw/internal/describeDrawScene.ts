@@ -7,11 +7,11 @@ import type {
 import * as THREE from "three";
 
 import { AutoMovieRenderInspectionPalette } from "../../scene/AutoMovieRenderInspectionPalette";
+import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
+import { AutoMovieRenderSubjectViewpoint } from "../../scene/AutoMovieRenderSubjectViewpoint";
 import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
-import { listInspectionPaths } from "../../scene/inspection/internal/listInspectionPaths";
 import { readInspectionIdentities } from "../../scene/inspection/internal/readInspectionIdentities";
-import { viewerNamedViewpoints } from "../../scene/subjectViewpoint/internal/viewerNamedViewpoints";
 import type { IAutoMovieRenderDrawScene } from "../IAutoMovieRenderDrawScene";
 
 /*
@@ -42,7 +42,7 @@ export function describeDrawScene(
   scene.scene.updateMatrixWorld(true);
   const boxes: Map<string, THREE.Box3> = new Map();
   const identified: Map<string, Set<string>> = new Map();
-  const entries: IAutoMovieRenderInspectionPath[] = listInspectionPaths(
+  const entries: IAutoMovieRenderInspectionPath[] = AutoMovieRenderInspectionPath.list(
     scene.scene,
   );
   const identities: readInspectionIdentities.IIdentities =
@@ -88,7 +88,7 @@ export function describeDrawScene(
     ...(scene.cut === undefined ? {} : { cut: scene.cut }),
     views: [
       ...Object.keys(scene.views ?? {}),
-      ...viewerNamedViewpoints().map(
+      ...AutoMovieRenderSubjectViewpoint.autoMovieViewerNamedViewpoints().map(
         (viewpoint: IAutoMovieRenderViewerViewpoint): string => viewpoint.id,
       ),
     ],

@@ -1,6 +1,9 @@
 import * as THREE from "three";
 
-import { applySubsurfaceShadingImplementation } from "./subsurfaceShading/internal/applySubsurfaceShadingImplementation";
+import { AutoMovieRenderMaterial } from "./AutoMovieRenderMaterial";
+import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
+import { getSubsurfaceTexture } from "./subsurfaceShading/internal/getSubsurfaceTexture";
+import { subsurfaceFragment } from "./subsurfaceShading/internal/subsurfaceFragment";
 
 /** Public operations for Auto Movie Render Subsurface Shading. */
 export namespace AutoMovieRenderSubsurfaceShading {
@@ -13,9 +16,24 @@ export namespace AutoMovieRenderSubsurfaceShading {
    */
   export function apply(
     material: THREE.MeshPhysicalMaterial,
-    radius: AutoMovieRenderSubsurfaceShading.IScatteringRadius,
+    radius: IApplySubsurfaceShadingImplementationRadius,
   ): void {
-    applySubsurfaceShadingImplementation(material, radius);
+    const radiusUniform: IApplySubsurfaceShadingImplementationRadiusUniform = {
+      value: new THREE.Vector3(radius.r, radius.g, radius.b),
+    };
+    const tableUniform: IApplySubsurfaceShadingImplementationTableUniform = {
+      value: getSubsurfaceTexture(),
+    };
+    material.userData.autoMovieSubsurfaceTexture = tableUniform.value;
+    material.userData.subsurfaceRadius = { ...radius };
+    AutoMovieRenderMaterial.addShaderPatch(material, {
+      key: "automovie-subsurface",
+      apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
+        shader.uniforms.subsurfaceRadius = radiusUniform;
+        shader.uniforms.subsurfaceTable = tableUniform;
+        shader.fragmentShader = subsurfaceFragment(shader.fragmentShader);
+      },
+    });
   }
 
   /**
@@ -30,4 +48,18 @@ export namespace AutoMovieRenderSubsurfaceShading {
     /** Blue channel's scattering distance, metres. */
     b: number;
   }
+}
+
+interface IApplySubsurfaceShadingImplementationRadius {
+  r: number;
+  g: number;
+  b: number;
+}
+
+interface IApplySubsurfaceShadingImplementationRadiusUniform {
+  value: THREE.Vector3;
+}
+
+interface IApplySubsurfaceShadingImplementationTableUniform {
+  value: THREE.DataTexture;
 }

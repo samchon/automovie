@@ -7,17 +7,16 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderMedium } from "../AutoMovieRenderMedium";
+import { AutoMovieRenderSceneEnvironment } from "../AutoMovieRenderSceneEnvironment";
+import { AutoMovieRenderSceneMotion } from "../AutoMovieRenderSceneMotion";
+import { AutoMovieRenderSceneShadow } from "../AutoMovieRenderSceneShadow";
 import type { IAutoMovieRenderModelObject } from "../IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderSceneObject } from "../IAutoMovieRenderSceneObject";
 import type { IAutoMovieRenderSceneSoftProps } from "../IAutoMovieRenderSceneSoftProps";
 import { AutoMovieRenderSceneSpace } from "../buildSpace";
-import { applySceneEnvironment } from "../internal/applySceneEnvironment";
-import { applySceneFog } from "../internal/applySceneFog";
-import { applyTransform } from "../internal/applyTransform";
 import { buildLight } from "../internal/buildLight";
 import { buildSceneSoftProps } from "../internal/buildSceneSoftProps";
-import { applySceneMedium } from "../medium/internal/applySceneMedium";
-import { applyShadowParticipation } from "./applyShadowParticipation";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /*
@@ -95,7 +94,7 @@ export function buildScene(
     // loop appends in design order, which a host that prepends anything of its
     // own silently breaks.
     nodeGroup.name = node.id;
-    applyTransform(nodeGroup, node.transform);
+    AutoMovieRenderSceneMotion.applyTransform(nodeGroup, node.transform);
     nodeGroup.add(built.object);
     // Static posing (node.pose) is done by the caller via `applyPose`, since it
     // needs the model's skeleton, which buildScene does not resolve here.
@@ -118,11 +117,11 @@ export function buildScene(
 
   // The atmosphere is a scene property, not an object: it takes no top-level
   // child, so the mask palette's child indices are untouched by declaring it.
-  applySceneFog(root, scene.fog);
-  applySceneMedium(root, scene.medium);
-  applySceneEnvironment(root, scene.environment, environmentTexture);
+  AutoMovieRenderSceneEnvironment.applySceneFog(root, scene.fog);
+  AutoMovieRenderMedium.apply(root, scene.medium);
+  AutoMovieRenderSceneEnvironment.applySceneEnvironment(root, scene.environment, environmentTexture);
 
-  applyShadowParticipation(root);
+  AutoMovieRenderSceneShadow.applyParticipation(root);
 
   const cameras: THREE.PerspectiveCamera[] = scene.cameras.map(buildCamera);
   if (softFrame === undefined) return { scene: root, cameras, lights };
@@ -142,6 +141,6 @@ function buildCamera(cam: IAutoMovieCamera): THREE.PerspectiveCamera {
     cam.near,
     cam.far,
   );
-  applyTransform(camera, cam.transform);
+  AutoMovieRenderSceneMotion.applyTransform(camera, cam.transform);
   return camera;
 }

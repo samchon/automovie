@@ -2,10 +2,9 @@ import type {
   IAutoMovieScript,
   IAutoMovieScriptNode,
 } from "@automovie/interface";
-import {
-  beatCaptions
-} from "../../../../../packages/render/src/caption/internal/beatCaptions";
 import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieRenderCaption } from "../../../../../packages/render/src/caption/AutoMovieRenderCaption";
 
 /**
  * `beatCaptions` indexes each beat's caption and enclosing scene slug.
@@ -55,14 +54,14 @@ export function test_render_scene_beat_captions(): void {
       },
     ],
   };
-  TestValidator.equals("indexed", [...beatCaptions(script)], [
+  TestValidator.equals("indexed", [...AutoMovieRenderCaption.beatCaptions(script)], [
     ["b1", { caption: "Hello", slug: "INT. HALL - NIGHT" }],
     ["b2", { caption: null, slug: null }],
   ]);
-  TestValidator.equals("none", beatCaptions({ ...script, tree: null }).size, 0);
+  TestValidator.equals("none", AutoMovieRenderCaption.beatCaptions({ ...script, tree: null }).size, 0);
   TestValidator.equals(
     "absent",
-    beatCaptions({ logline: "l", theme: "t", cast: [], beats: [] }).size,
+    AutoMovieRenderCaption.beatCaptions({ logline: "l", theme: "t", cast: [], beats: [] }).size,
     0,
   );
 }

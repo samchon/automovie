@@ -1,10 +1,10 @@
 import type { IAutoMovieSoftBodySurface } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderSceneRenderMode } from "../AutoMovieRenderSceneRenderMode";
 import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderSoftBodyObject } from "../IAutoMovieRenderSoftBodyObject";
 import type { IBuildSoftBodyObjectProps } from "./IBuildSoftBodyObjectProps";
-import { restoreRenderModeOnce } from "./restoreRenderModeOnce";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /*
@@ -30,7 +30,7 @@ export function buildSoftBodyObject(
   let material: THREE.Material | undefined;
   const owned: boolean = props.material === undefined;
   let closed: boolean = false;
-  const dispose: () => void = restoreRenderModeOnce((): void => {
+  const dispose: () => void = AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
     closed = true;
     restoreRenderModeState([
       ...(failedRetirement === undefined ? [] : [failedRetirement]),
@@ -143,7 +143,7 @@ export function buildSoftBodyObject(
  * A geometry incarnation shares one original public-disposal attempt.
  */
 function retirement(geometry: THREE.BufferGeometry): () => void {
-  return restoreRenderModeOnce((): void => {
+  return AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
     geometry.dispose();
   });
 }

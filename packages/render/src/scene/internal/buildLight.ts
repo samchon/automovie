@@ -2,8 +2,8 @@ import { RectAreaLightUniformsLib } from "#three-addon/lights/RectAreaLightUnifo
 import type { IAutoMovieLight } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderSceneLighting } from "../AutoMovieRenderSceneLighting";
 import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
-import { applyLightState } from "./applyLightState";
 
 /*
  * Build the `three.js` light one staged light plays on, aimed the way the
@@ -28,7 +28,7 @@ import { applyLightState } from "./applyLightState";
 export function buildLight(light: IAutoMovieLight): THREE.Light {
   if (light.type === "point") {
     const built: THREE.PointLight = new THREE.PointLight();
-    applyLightState(built, light);
+    AutoMovieRenderSceneLighting.applyLightState(built, light);
     applyShadow(built, light);
     return built;
   }
@@ -45,7 +45,7 @@ export function buildLight(light: IAutoMovieLight): THREE.Light {
       light.width,
       light.height,
     );
-    applyLightState(built, light);
+    AutoMovieRenderSceneLighting.applyLightState(built, light);
     // No `aimLight`: a `RectAreaLight` has no target object and emits from the
     // face its own local −Z points at, which is already the forward axis
     // `stageScene` rotated onto the authored direction.
@@ -55,7 +55,7 @@ export function buildLight(light: IAutoMovieLight): THREE.Light {
     light.type === "directional"
       ? new THREE.DirectionalLight()
       : new THREE.SpotLight();
-  applyLightState(built, light);
+  AutoMovieRenderSceneLighting.applyLightState(built, light);
   applyShadow(built, light);
   return aimLight(built);
 }

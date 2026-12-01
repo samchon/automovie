@@ -6,7 +6,7 @@ import type {
   IAutoMovieSemanticMask,
 } from "@automovie/interface";
 
-import { guidePassFrameName } from "../../internal/guidePassFrameName";
+import { AutoMovieRenderMedia } from "../../capture/AutoMovieRenderMedia";
 import { guidePassFramePattern } from "../../internal/guidePassFramePattern";
 import { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
 import { controlConvention } from "../internal/controlConvention";
@@ -91,7 +91,7 @@ export class AutoMovieControlChannelWriter {
         },
       );
       await this.write(
-        `${this.frameDir}/${guidePassFrameName(index, pass)}`,
+        `${this.frameDir}/${AutoMovieRenderMedia.guidePassFrameName(index, pass)}`,
         bytes,
       );
       this.frames[slot]!.push({

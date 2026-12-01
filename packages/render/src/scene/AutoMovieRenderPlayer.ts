@@ -13,8 +13,8 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import { AutoMovieRenderSceneMotion } from "./AutoMovieRenderSceneMotion";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
-import { applyExpression } from "./internal/applyExpression";
 import { applyPose } from "./internal/applyPose";
 
 /**
@@ -102,7 +102,7 @@ export class AutoMovieRenderPlayer {
       this.jointAxes,
       this.restFrames,
     );
-    applyExpression(this.target, sample.expression);
+    AutoMovieRenderSceneMotion.applyExpression(this.target, sample.expression);
     this.target.afterAutoMovieFrame?.({
       seconds,
       deltaSeconds,

@@ -1,4 +1,4 @@
-import type { IAutoMovieSceneCollision as Collision } from "@automovie/interface";
+import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
 import { findCollisionWitness } from "./findCollisionWitness";
@@ -66,7 +66,7 @@ export namespace resolveCollisionHit {
     /*
      * The Engine search's observation of the pair.
      */
-    readonly hit: Collision.IFinding;
+    readonly hit: IAutoMovieSceneCollision.IFinding;
     /*
      * Lazy drawn surfaces by part.
      */
@@ -78,7 +78,7 @@ export namespace resolveCollisionHit {
     /*
      * The layer's named windows.
      */
-    readonly allowances: readonly Collision.IAllowance[];
+    readonly allowances: readonly IAutoMovieSceneCollision.IAllowance[];
     /*
      * Layer-local seconds of the placement.
      */
@@ -113,12 +113,12 @@ export namespace resolveCollisionHit {
  * windows that leave it unscoped.
  */
 function allowanceLaw(
-  allowances: readonly Collision.IAllowance[],
+  allowances: readonly IAutoMovieSceneCollision.IAllowance[],
   seconds: number,
-  pair: Pick<Collision.IFinding, "first" | "second">,
+  pair: Pick<IAutoMovieSceneCollision.IFinding, "first" | "second">,
 ): findCollisionWitness.IProps["allowance"] {
-  const active: Collision.IAllowance[] = allowances.filter(
-    (entry: Collision.IAllowance): boolean =>
+  const active: IAutoMovieSceneCollision.IAllowance[] = allowances.filter(
+    (entry: IAutoMovieSceneCollision.IAllowance): boolean =>
       seconds >= entry.startSeconds &&
       seconds < entry.endSeconds &&
       ((entry.first === pair.first && entry.second === pair.second) ||

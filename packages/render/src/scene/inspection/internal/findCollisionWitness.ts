@@ -1,6 +1,6 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
-  IAutoMovieSceneCollision as Collision,
+  IAutoMovieSceneCollision,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -85,7 +85,7 @@ export namespace findCollisionWitness {
     /*
      * The candidate pair.
      */
-    readonly pair: Pick<Collision.IFinding, "first" | "second">;
+    readonly pair: Pick<IAutoMovieSceneCollision.IFinding, "first" | "second">;
     /*
      * Lazy drawn surfaces by part.
      */
@@ -198,7 +198,7 @@ export namespace findCollisionWitness {
    * work when its surface exceeds the vertex allowance.
    */
   export function createSolidLookup(
-    parts: ReadonlyMap<string, Collision.IPart>,
+    parts: ReadonlyMap<string, IAutoMovieSceneCollision.IPart>,
     surfaces: AutoMovieRenderInspectionGeometry.IResult["surfaces"],
   ): IProps["solidOf"] {
     // Each evaluated layer and placement owns its memo, including misses.
@@ -219,10 +219,10 @@ export namespace findCollisionWitness {
   }
 
   function solid(
-    part: Collision.IPart | undefined,
+    part: IAutoMovieSceneCollision.IPart | undefined,
     surface: AutoMovieRenderInspectionGeometry.IPartSurface | undefined,
   ): ISolidResult {
-    const geometry: Collision.IPart["geometry"] | undefined = part?.geometry;
+    const geometry: IAutoMovieSceneCollision.IPart["geometry"] | undefined = part?.geometry;
     if (geometry?.kind === "shape" && geometry.basis === "displayed") {
       const distance: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number =
         AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(

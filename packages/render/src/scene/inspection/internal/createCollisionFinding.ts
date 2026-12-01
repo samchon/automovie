@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieInspectionDiagnostics as Diagnostic,
+  IAutoMovieInspectionDiagnostics,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -24,8 +24,8 @@ export function createCollisionFinding(
   separation: number | null,
   tolerance: number,
   point: IAutoMovieVector3 | null,
-  time: Pick<Diagnostic.IWitness, "time" | "interval">,
-): Diagnostic.IFinding {
+  time: Pick<IAutoMovieInspectionDiagnostics.IWitness, "time" | "interval">,
+): IAutoMovieInspectionDiagnostics.IFinding {
   return {
     check: "collision",
     key,

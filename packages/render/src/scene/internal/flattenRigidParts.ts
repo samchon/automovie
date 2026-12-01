@@ -1,9 +1,9 @@
 import { mergeGeometries } from "#three-addon/utils/BufferGeometryUtils";
 import * as THREE from "three";
 
+import { AutoMovieRenderSceneResource } from "../AutoMovieRenderSceneResource";
 import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import type { IAutoMovieInstancedGeometry } from "../IAutoMovieInstancedGeometry";
-import { reportResourceRetirement } from "./reportResourceRetirement";
 
 /*
  * Clone rigid parts into world-rest geometry in their shared traversal order.
@@ -133,7 +133,7 @@ export function flattenRigidParts(
     if (geometry === null || materials.length === 0)
       throw new Error(`${owner} cannot be flattened for instancing.`);
   } catch (error) {
-    reportResourceRetirement(
+    AutoMovieRenderSceneResource.reportRetirement(
       [
         ...geometries.map(
           (geometry: THREE.BufferGeometry): (() => void) =>
@@ -147,7 +147,7 @@ export function flattenRigidParts(
     throw error;
   }
   try {
-    reportResourceRetirement(
+    AutoMovieRenderSceneResource.reportRetirement(
       geometries.map(
         (geometry: THREE.BufferGeometry): (() => void) =>
           (): void =>
@@ -155,7 +155,7 @@ export function flattenRigidParts(
       ),
     );
   } catch (error) {
-    reportResourceRetirement([(): void => merged!.dispose()], {
+    AutoMovieRenderSceneResource.reportRetirement([(): void => merged!.dispose()], {
       error,
     });
     throw error;

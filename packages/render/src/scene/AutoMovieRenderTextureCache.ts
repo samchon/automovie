@@ -6,9 +6,9 @@ import {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderSceneTexture } from "./AutoMovieRenderSceneTexture";
 import { IAutoMovieRenderTextureLoader } from "./IAutoMovieRenderTextureLoader";
 import { decodeImage } from "./internal/decodeImage";
-import { readTextureSource } from "./internal/readTextureSource";
 
 /**
  * One shot's decoded texture assets: loaded once, handed out per binding, and
@@ -227,12 +227,12 @@ export class AutoMovieRenderTextureCache {
    * this observation checks every owned wrapper's actual tuple/version;
    * clone-created shared Source.version increments do not invalidate it.
    */
-  public describeSources(): ReturnType<typeof readTextureSource>[] {
+  public describeSources(): ReturnType<typeof AutoMovieRenderSceneTexture.readSource>[] {
     this.assertLive();
     return [...this.sources].map(
       ([asset, texture]: [string, THREE.Texture]): ReturnType<
-        typeof readTextureSource
-      > => readTextureSource(asset, texture),
+        typeof AutoMovieRenderSceneTexture.readSource
+      > => AutoMovieRenderSceneTexture.readSource(asset, texture),
     );
   }
 

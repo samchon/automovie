@@ -17,8 +17,7 @@ import { AutoMovieRenderDialogueMouthRecorder } from "./AutoMovieRenderDialogueM
 import { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
 import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderReplaceDrawInspectionProps } from "./IAutoMovieRenderReplaceDrawInspectionProps";
-import { placeDrawLayer } from "./internal/placeDrawLayer";
-import { replaceDrawInspection as replaceDrawInspectionImplementation } from "./internal/replaceDrawInspection";
+import { replaceDrawInspection } from "./internal/replaceDrawInspection";
 
 /**
  * The draw page's placement of its subject: the current inspection, the framing
@@ -53,7 +52,7 @@ export class AutoMovieRenderDrawPlacement {
   public static replaceInspection(
     props: IAutoMovieRenderReplaceDrawInspectionProps,
   ): Promise<IAutoMovieRenderInspectionHandle> {
-    return replaceDrawInspectionImplementation(props);
+    return replaceDrawInspection(props);
   }
   /*
    * The current inspection, or null when none is applied.
@@ -175,7 +174,7 @@ export class AutoMovieRenderDrawPlacement {
       AutoMovieRenderDraw.planPicture(this.name, scene, seconds).placed;
     const name: string = this.name;
     function seek(at: number): Promise<void> {
-      return placeDrawLayer(name, scene, placed, at);
+      return AutoMovieRenderDraw.placeAutoMovieDrawLayer(name, scene, placed, at);
     }
     const trails: IAutoMovieInspectionTrail[] =
       request.trail.length === 0

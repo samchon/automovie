@@ -6,20 +6,19 @@ import * as THREE from "three";
 
 import { AutoMovieRenderDepthNormalizationRange } from "../AutoMovieRenderDepthNormalizationRange";
 import { AutoMovieRenderEdgeWidth } from "../AutoMovieRenderEdgeWidth";
+import { AutoMovieRenderSceneRenderMode } from "../AutoMovieRenderSceneRenderMode";
 import { AutoMovieRenderSemanticMask } from "../AutoMovieRenderSemanticMask";
+import { AutoMovieRenderSurfaceGraphic } from "../AutoMovieRenderSurfaceGraphic";
 import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderModeHandle } from "../IAutoMovieRenderModeHandle";
 import { applyGraphicsMode } from "../surfaceGraphic/internal/applyGraphicsMode";
-import { hideSurfaceGraphics } from "../surfaceGraphic/internal/hideSurfaceGraphics";
 import { applyDepthMode } from "./applyDepthMode";
 import { applyEdgeMode } from "./applyEdgeMode";
 import { applyMaskMode } from "./applyMaskMode";
 import { applyPoseMode } from "./applyPoseMode";
 import { applySemanticMaskMode } from "./applySemanticMaskMode";
 import { createAlbedoMaterial } from "./createAlbedoMaterial";
-import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { overrideRenderModeMaterials } from "./overrideRenderModeMaterials";
-import { restoreRenderModeOnce } from "./restoreRenderModeOnce";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /*
@@ -87,7 +86,7 @@ export const applyRenderMode: (
   mode: AutoMovieGuidePass,
   options?: IApplyRenderModeOptionsShape,
 ): IAutoMovieRenderModeHandle => {
-  guardRenderModeRetirement(scene);
+  AutoMovieRenderSceneRenderMode.guardRetirement(scene);
   if (mode === "beauty")
     return { mode, semantic: null, restore: (): void => {} };
   // Resolve (and validate) the structural pass builder BEFORE touching the
@@ -159,7 +158,7 @@ export const applyRenderMode: (
   const restoreGraphics: () => void =
     mode === "mask" || mode === "graphics"
       ? (): void => {}
-      : hideSurfaceGraphics(scene);
+      : AutoMovieRenderSurfaceGraphic.hide(scene);
   // A builder that throws returns no handle, so the three suspensions above
   // would have no way back and the scene would keep drawing on black with its
   // atmosphere off for the rest of the session. The semantic mask pass is the
@@ -180,8 +179,8 @@ export const applyRenderMode: (
     mode,
     semantic: handle.semantic,
     ...(handle.update === undefined ? {} : { update: handle.update }),
-    restore: restoreRenderModeOnce((): void => {
-      guardRenderModeRetirement(scene, {
+    restore: AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
+      AutoMovieRenderSceneRenderMode.guardRetirement(scene, {
         run: (): void => {
           restoreRenderModeState([
             handle.restore,

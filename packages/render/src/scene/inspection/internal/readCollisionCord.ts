@@ -1,4 +1,4 @@
-import type { IAutoMovieSceneCollision as Collision } from "@automovie/interface";
+import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderCollisionSource } from "../../AutoMovieRenderCollisionSource";
@@ -28,7 +28,7 @@ export function readCollisionCord(
   budget: IReadCollisionCordBudget,
   add: readCollisionMesh.IAdd,
 ): void {
-  const group: Collision.IGroup = { id: identity, kind: "deformable-body" };
+  const group: IAutoMovieSceneCollision.IGroup = { id: identity, kind: "deformable-body" };
   const e: number[] = mesh.matrixWorld.elements;
   // The largest singular value of the linear part, bounded by its Frobenius norm.
   const stretch: number = Math.hypot(
@@ -74,7 +74,7 @@ export function readCollisionCord(
       : null;
   for (let i: number = 0; i + 1 < points.length; ++i) {
     if (budget.parts !== undefined && budget.parts <= 0) return;
-    const part: Collision.IPart | null = capsule(
+    const part: IAutoMovieSceneCollision.IPart | null = capsule(
       `${identity}/segment/${i}`,
       group,
       points[i]!,
@@ -118,11 +118,11 @@ const UP: THREE.Vector3 = new THREE.Vector3(0, 1, 0);
  */
 function capsule(
   id: string,
-  group: Collision.IGroup,
+  group: IAutoMovieSceneCollision.IGroup,
   a: THREE.Vector3,
   b: THREE.Vector3,
   radius: number,
-): Collision.IPart | null {
+): IAutoMovieSceneCollision.IPart | null {
   const axis: THREE.Vector3 = new THREE.Vector3().subVectors(b, a);
   const length: number = axis.length();
   if (length <= 0) return null;

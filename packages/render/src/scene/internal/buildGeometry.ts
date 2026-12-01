@@ -8,7 +8,7 @@ import type {
 import * as THREE from "three";
 
 import { AutoMovieRenderGeometryPhysicalVertices } from "../AutoMovieRenderGeometryPhysicalVertices";
-import { constructOwnedResources } from "./constructOwnedResources";
+import { AutoMovieRenderSceneResource } from "../AutoMovieRenderSceneResource";
 
 /*
  * Build a `three.js` geometry from a automovie geometry node: tessellating a
@@ -24,7 +24,7 @@ import { constructOwnedResources } from "./constructOwnedResources";
 export function buildGeometry(
   geometry: IAutoMovieGeometry,
 ): THREE.BufferGeometry {
-  return constructOwnedResources(
+  return AutoMovieRenderSceneResource.constructOwnedResources(
     (
       own: <Resource extends { dispose(): void }>(
         resource: Resource,

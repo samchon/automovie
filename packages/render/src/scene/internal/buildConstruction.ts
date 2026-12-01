@@ -1,7 +1,7 @@
 import type { IAutoMovieConstructionPolyline } from "@automovie/interface";
 import * as THREE from "three";
 
-import { constructOwnedResources } from "./constructOwnedResources";
+import { AutoMovieRenderSceneResource } from "../AutoMovieRenderSceneResource";
 import { createResourceRetirement } from "./createResourceRetirement";
 
 /*
@@ -43,7 +43,7 @@ export function buildConstruction(
         throw new Error("Construction points need three metre coordinates");
     }
   }
-  return constructOwnedResources(
+  return AutoMovieRenderSceneResource.constructOwnedResources(
     (
       own: <Resource extends { dispose(): void }>(
         resource: Resource,

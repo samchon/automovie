@@ -1,8 +1,7 @@
-import { type AutoMovieGuidePass } from "@automovie/interface";
+import type { AutoMovieGuidePass } from "@automovie/interface";
 
 import { AUTOMOVIE_GUIDE_PASSES } from "../AUTOMOVIE_GUIDE_PASSES";
-import { frameName as frameNameImpl } from "../frameName";
-import { guidePassFrameName as guidePassFrameNameImplementation } from "../internal/guidePassFrameName";
+import { passExtension } from "../guidePassesInternal/internal/passExtension";
 
 /** Utilities that name rendered media and output locations. */
 export namespace AutoMovieRenderMedia {
@@ -15,14 +14,18 @@ export namespace AutoMovieRenderMedia {
   export function guidePassFrameName(
     index: number,
     pass: AutoMovieGuidePass,
-    ext?: string,
-    pad?: number,
+    ext: string = "png",
+    pad: number = 5,
   ): string {
-    return guidePassFrameNameImplementation(index, pass, ext, pad);
+    return AutoMovieRenderMedia.frameName(index, passExtension(pass, ext), pad);
   }
 
   /** Name one frame in an FFmpeg image sequence. */
-  export function frameName(index: number, ext?: string, pad?: number): string {
-    return frameNameImpl(index, ext, pad);
+  export function frameName(
+    index: number,
+    ext: string = "png",
+    pad: number = 5,
+  ): string {
+    return `frame_${String(index).padStart(pad, "0")}.${ext}`;
   }
 }

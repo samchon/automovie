@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { AutoMovieRenderInspectionRequest } from "../../AutoMovieRenderInspectionRequest";
 import type { IAutoMovieRenderInspectionMeasured } from "../../IAutoMovieRenderInspectionMeasured";
 import type { IAutoMovieRenderInspectionPath } from "../../IAutoMovieRenderInspectionPath";
-import { listInspectionKindOptions } from "./listInspectionKindOptions";
 import { matchInspectionPath } from "./matchInspectionPath";
 
 /*
@@ -29,7 +29,7 @@ export function admitInspectionPatterns(
   identify: (path: string) => string,
 ) => void {
   const available: string[] = [
-    ...listInspectionKindOptions({ request, marks: supplied }, declared).keys(),
+    ...AutoMovieRenderInspectionRequest.listKindOptions({ request, marks: supplied }, declared).keys(),
   ];
   const unknown: string[] = request.marks.filter(
     (pattern: string): boolean =>

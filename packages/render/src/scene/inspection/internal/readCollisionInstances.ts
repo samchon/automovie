@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieSceneCollision as Collision,
-  IAutoMoviePreparePhysicalGeometry as Geometry,
+  IAutoMoviePreparePhysicalGeometry,
+  IAutoMovieSceneCollision,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -59,7 +59,7 @@ export function readCollisionInstances(
       source === undefined
         ? `${identity}/instance/${index}`
         : `${source.id}/slot/${slot}`;
-    const owner: Omit<Collision.IPart, "geometry"> = {
+    const owner: Omit<IAutoMovieSceneCollision.IPart, "geometry"> = {
       id,
       ...(source?.group === undefined ? {} : { group: source.group }),
       ...(source?.group === undefined || source.region === undefined
@@ -78,7 +78,7 @@ export function readCollisionInstances(
       continue;
     }
     if (cycle === undefined) {
-      const box: Geometry.ICollider | null = readDisplayedBox(
+      const box: IAutoMoviePreparePhysicalGeometry.ICollider | null = readDisplayedBox(
         mesh,
         id,
         placement,

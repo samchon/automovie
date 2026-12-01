@@ -1,6 +1,6 @@
 import type {
-  IAutoMoviePreparePhysicalGeometry as Geometry,
   IAutoMoviePhysicalShape,
+  IAutoMoviePreparePhysicalGeometry,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -8,11 +8,11 @@ import * as THREE from "three";
 import { AutoMovieRenderSkinnedMesh } from "../../AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../IAutoMovieRenderMaterialShaderPatch";
-import "../../dualQuaternionSkinning/internal/createDualQuaternionSkinningShaderPatch";
 import { readMaterialShaderPatches } from "../../internal/readMaterialShaderPatches";
 import { ReadAutoMovieDisplayedBoxData } from "./ReadAutoMovieDisplayedBoxData";
 import { hasMaterialDisplacement } from "./hasMaterialDisplacement";
 
+import "../../dualQuaternionSkinning/internal/createDualQuaternionSkinningShaderPatch";
 /*
  * Read the original twelve triangles as one affine closed box. The caller
  * admits the stock opaque material. The placement defaults to the mesh's
@@ -23,7 +23,7 @@ export function readDisplayedBox(
   mesh: THREE.Mesh,
   id: string,
   placement: THREE.Matrix4 = mesh.matrixWorld,
-): Geometry.ICollider | null {
+): IAutoMoviePreparePhysicalGeometry.ICollider | null {
   const box: THREE.Box3 | null = proveLocalBox(mesh.geometry);
   return box === null ? null : placeBox(id, box, placement);
 }
@@ -195,7 +195,7 @@ function placeBox(
   id: string,
   box: THREE.Box3,
   matrix: THREE.Matrix4,
-): Geometry.ICollider | null {
+): IAutoMoviePreparePhysicalGeometry.ICollider | null {
   const e: readonly number[] = matrix.elements;
   if (!finiteAffine(matrix)) return null;
   const center: THREE.Vector3 = box

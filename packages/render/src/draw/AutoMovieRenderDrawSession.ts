@@ -13,8 +13,8 @@ import type {
   IAutoMovieInspectionRequest,
 } from "@automovie/interface";
 
+import { AutoMovieRenderInspectionRequest } from "../scene/AutoMovieRenderInspectionRequest";
 import { formatInspectionCameraView } from "../scene/inspection/internal/formatInspectionCameraView";
-import { parseInspectionRequest } from "../scene/inspection/internal/parseInspectionRequest";
 import { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
 import { AutoMovieRenderDrawGlobals } from "./AutoMovieRenderDrawGlobals";
 import type { IAutoMovieRenderDrawActivity } from "./IAutoMovieRenderDrawActivity";
@@ -273,7 +273,7 @@ export class AutoMovieRenderDrawSession {
     inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
     background?: IAutoMovieDrawCall["background"],
   ): Promise<IAutoMovieDrawnPass[]> {
-    const plain: IAutoMovieInspectionRequest = parseInspectionRequest(
+    const plain: IAutoMovieInspectionRequest = AutoMovieRenderInspectionRequest.parseRequest(
       (): undefined => undefined,
     );
     const pictures: IAutoMovieDrawnPass[] = [];

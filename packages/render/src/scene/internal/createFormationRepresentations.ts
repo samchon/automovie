@@ -4,14 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieRenderFormationCycle } from "../AutoMovieRenderFormationCycle";
+import { AutoMovieRenderSceneResource } from "../AutoMovieRenderSceneResource";
 import type { IAutoMovieInstancedModelRepresentation } from "../IAutoMovieInstancedModelRepresentation";
 import type { IAutoMovieRenderFormationCycle } from "../IAutoMovieRenderFormationCycle";
 import type { IBuildInstancedFormationProps } from "./IBuildInstancedFormationProps";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
-import { applyFormationCycleMaterial } from "./applyFormationCycleMaterial";
 import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
 import { flattenInstancedModel } from "./flattenInstancedModel";
-import { reportResourceRetirement } from "./reportResourceRetirement";
 
 /*
  * Construct the tier resources and bind their declared repertoire once. A
@@ -57,7 +56,7 @@ export function createFormationRepresentations(
           );
       if (cycle !== null)
         for (const material of new Set(tier.materials))
-          applyFormationCycleMaterial(material, cycle);
+          AutoMovieRenderFormationCycle.applyFormationCycleMaterial(material, cycle);
     }
     const repertoire: Set<string> = new Set(
       [...representations.values()].flatMap(
@@ -77,7 +76,7 @@ export function createFormationRepresentations(
           );
     return representations;
   } catch (error) {
-    reportResourceRetirement(
+    AutoMovieRenderSceneResource.reportRetirement(
       [(): void => disposeFormationRepresentations(representations.values())],
       { error },
     );

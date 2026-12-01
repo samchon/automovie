@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieSceneCollision as Collision,
-  IAutoMoviePreparePhysicalGeometry as Geometry,
+  IAutoMoviePreparePhysicalGeometry,
+  IAutoMovieSceneCollision,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -29,7 +29,7 @@ import { readDisplayedBox } from "./readDisplayedBox";
  */
 export function readCollisionMesh(
   mesh: THREE.Mesh,
-  identity: Omit<Collision.IPart, "geometry">,
+  identity: Omit<IAutoMovieSceneCollision.IPart, "geometry">,
   budget: IReadCollisionMeshBudget,
   add: readCollisionMesh.IAdd,
 ): void {
@@ -64,7 +64,7 @@ export function readCollisionMesh(
       .fromBufferAttribute(topology!.positions, vertex)
       .applyMatrix4(world);
   }
-  const box: Geometry.ICollider | null = readDisplayedBox(mesh, identity.id);
+  const box: IAutoMoviePreparePhysicalGeometry.ICollider | null = readDisplayedBox(mesh, identity.id);
   if (box !== null)
     return add(
       {
@@ -103,7 +103,7 @@ export namespace readCollisionMesh {
    * reason.
    */
   export type IAdd = (
-    part: Collision.IPart,
+    part: IAutoMovieSceneCollision.IPart,
     surface?: AutoMovieRenderInspectionGeometry.IPartSurface,
     reason?: string,
   ) => void;

@@ -1,7 +1,7 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
-  IAutoMovieSceneCollision as Collision,
   IAutoMoviePhysicalShape,
+  IAutoMovieSceneCollision,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -18,9 +18,9 @@ import * as THREE from "three";
  * Returns: Its pose, or null when the part has no geometry.
  */
 export function readCollisionMotion(
-  part: Collision.IPart,
+  part: IAutoMovieSceneCollision.IPart,
 ): readCollisionMotion.IPose | null {
-  const geometry: Collision.IPart["geometry"] = part.geometry;
+  const geometry: IAutoMovieSceneCollision.IPart["geometry"] = part.geometry;
   if (geometry === null) return null;
   if (geometry.kind === "envelope") {
     const { min, max } = geometry.bounds;

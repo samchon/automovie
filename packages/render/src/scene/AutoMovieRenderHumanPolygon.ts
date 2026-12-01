@@ -1,17 +1,20 @@
+import { AutoMovieEngineFilm } from "@automovie/engine";
 import type {
   IAutoMovieHumanSkeleton,
   IAutoMoviePhysicalProfile,
   IAutoMoviePolygonBodyCue,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionRenderLayer,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieShot,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import type * as THREE from "three";
-import type { AutoMovieRenderHumanCartoon } from "./AutoMovieRenderHumanCartoon";
-import { buildHumanPolygon as buildHumanPolygonImplementation } from "./human-polygon/internal/buildHumanPolygon";
-import { buildPolygonShotActor as buildPolygonShotActorImplementation } from "./human-polygon/internal/buildPolygonShotActor";
-import { createHumanPolygonFigure as createFigureImplementation } from "./human-polygon/internal/createHumanPolygonFigure";
+import { Quaternion, Vector3 } from "three";
+
+import { AutoMovieRenderHumanCartoon } from "./AutoMovieRenderHumanCartoon";
+import { buildHumanPolygon } from "./human-polygon/internal/buildHumanPolygon";
 
 /**
  * Actual Three drawing handles for the original polygon mannequin. Inputs use
@@ -222,7 +225,7 @@ export namespace AutoMovieRenderHumanPolygon {
     output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">,
     options: IBuildOptions = {},
   ): IDrawing {
-    return buildHumanPolygonImplementation(output, options);
+    return buildHumanPolygon(output, options);
   }
 
   /**
@@ -234,8 +237,68 @@ export namespace AutoMovieRenderHumanPolygon {
    * coincide with the drawing's axes at the origin. Dispose the drawing with the
    * usual polygon drawing owner.
    */
-  export function buildShotActor(input: IBuildShotActorProps): IShotActor {
-    return buildPolygonShotActorImplementation(input);
+  export function buildShotActor(
+    input: IBuildPolygonShotActorInput,
+  ): IBuildPolygonShotActorResult {
+    const {
+      shot,
+      subject,
+      opening,
+      poseAt,
+      actorFrameAt,
+      frameRate,
+      partColors,
+    } = input;
+    const drawing: AutoMovieRenderHumanPolygon.IDrawing = buildHumanPolygon(
+      opening,
+      {
+        ...(partColors === undefined ? {} : { partColors }),
+        presentation: {
+          subject,
+          cues: shot.polygonBodyCues ?? [],
+          poseAt,
+          ...(actorFrameAt === undefined ? {} : { actorFrameAt }),
+        },
+      },
+    );
+    const shotId: string = shot.id;
+    return {
+      drawing,
+      drawLayer: (layer: IAutoMovieProductionRenderLayer): void => {
+        if (layer.shot !== shotId)
+          throw new Error(`Polygon actor ${subject} belongs to shot ${shotId}`);
+        const seconds: number =
+          AutoMovieEngineFilm.productionFrameBoundaryToSeconds({
+            frame: layer.sourceFrame,
+            frameRate,
+          });
+        if (actorFrameAt === undefined) {
+          drawing.drawAt!(seconds);
+          return;
+        }
+        const {
+          position: translation,
+          rotation: orientation,
+        }: IAutoMovieRigidTransform = actorFrameAt(seconds);
+        const { x: tx, y: ty, z: tz }: IAutoMovieVector3 = translation;
+        const { x, y, z, w }: IAutoMovieQuaternion = orientation;
+        if (Math.abs(x ** 2 + y ** 2 + z ** 2 + w ** 2 - 1) > 1e-6)
+          throw new Error(`Invalid staging frame for polygon actor ${subject}`);
+        const position: Vector3 = new Vector3(tx, ty, tz);
+        const rotation: Quaternion = new Quaternion(x, y, z, w).normalize();
+        const parent = drawing.object.parent;
+        if (parent !== null) {
+          parent.worldToLocal(position);
+          rotation.premultiply(
+            parent.getWorldQuaternion(new Quaternion()).invert(),
+          );
+        }
+        drawing.drawAt!(seconds);
+        drawing.object.position.copy(position);
+        drawing.object.quaternion.copy(rotation);
+        drawing.object.updateWorldMatrix(true, true);
+      },
+    };
   }
 
   /**
@@ -255,7 +318,106 @@ export namespace AutoMovieRenderHumanPolygon {
    *
    * @returns The figure's root object, its drawing, the pose port and disposal.
    */
-  export function createFigure(input: ICreateFigureProps): IFigure {
-    return createFigureImplementation(input);
+  export function createFigure(
+    input: ICreateHumanPolygonFigureInput,
+  ): AutoMovieRenderHumanPolygon.IFigure {
+    const drawing: AutoMovieRenderHumanPolygon.IDrawing = buildHumanPolygon(
+      input.evaluate({}),
+      input.partColors === undefined ? {} : { partColors: input.partColors },
+    );
+    let face: ReturnType<typeof AutoMovieRenderHumanCartoon.buildFace> | null = null;
+    let key: string | null = null;
+    let disposed: boolean = false;
+    const figure: AutoMovieRenderHumanPolygon.IFigure = {
+      object: drawing.object,
+      drawing,
+      unsupported: [],
+      place: (
+        output: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
+        head?: AutoMovieRenderHumanCartoon.IHeadPose,
+        expression?: AutoMovieRenderHumanCartoon.IExpression,
+      ): void => {
+        if (disposed) throw new Error("The polygon figure is disposed");
+        drawing.setPose(output);
+        const next: string = JSON.stringify([head ?? null, expression ?? null]);
+        if (next === key) return;
+        const built: ReturnType<typeof AutoMovieRenderHumanCartoon.buildFace> =
+          AutoMovieRenderHumanCartoon.buildFace(drawing.head, expression, head);
+        if (face !== null) {
+          drawing.head.object.remove(face.object);
+          face.dispose();
+        }
+        face = built;
+        key = next;
+        drawing.head.object.add(built.object);
+        figure.unsupported = built.unsupported;
+      },
+      dispose: (): void => {
+        if (disposed) return;
+        disposed = true;
+        if (face !== null) {
+          drawing.head.object.remove(face.object);
+          face.dispose();
+          face = null;
+        }
+        drawing.dispose();
+      },
+    };
+    return figure;
   }
+}
+
+interface IBuildPolygonShotActorInput {
+  /*
+   * Compiled shot and its optional body presentation cues.
+   */
+  shot: Pick<IAutoMovieShot, "id" | "polygonBodyCues">;
+  /*
+   * Staged actor id.
+   */
+  subject: string;
+  /*
+   * Bind bones and placements used to build the polygon drawing.
+   */
+  opening: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">;
+  /*
+   * Canonical body-frame pose at a shot-local time.
+   */
+  poseAt: (seconds: number) => Pick<IAutoMovieHumanSkeleton.IOutput, "posed">;
+  /*
+   * Deterministic, synchronous actor rigid frame at shot-local time in
+   * scene-world axes. Detach sampling can read the same time again.
+   */
+  actorFrameAt?: (seconds: number) => IAutoMovieRigidTransform;
+  /*
+   * Production frame grid used by the layer's source frame.
+   */
+  frameRate: IAutoMovieProductionFrameRate;
+  /*
+   * Optional palette by emitted bone name.
+   */
+  partColors?: Readonly<Record<string, number>>;
+}
+
+interface IBuildPolygonShotActorResult {
+  /*
+   * Drawing to mount in the shot scene and dispose when finished.
+   */
+  drawing: AutoMovieRenderHumanPolygon.IDrawing;
+  /*
+   * Evaluate the visible actor for an admitted render layer of this shot.
+   */
+  drawLayer: (layer: IAutoMovieProductionRenderLayer) => void;
+}
+
+interface ICreateHumanPolygonFigureInput {
+  /*
+   * Evaluate a pose to rest bones and placements; called once with the neutral
+   * pose.
+   */ evaluate: (
+    pose: Readonly<Record<string, never>>,
+  ) => Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">;
+  /*
+   * RGB overrides by emitted bone.
+   */ partColors?: Readonly<Record<string, number>>;
 }

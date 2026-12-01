@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { reportResourceRetirement } from "../../internal/reportResourceRetirement";
+import { AutoMovieRenderSceneResource } from "../../AutoMovieRenderSceneResource";
 
 /*
  * Own the optional part-colour materials beside an existing polygon drawing.
@@ -68,7 +68,7 @@ export function createHumanPolygonPalette(
     } catch (error: unknown) {
       for (const tinted of next.values()) uncertainMaterials.add(tinted);
       try {
-        reportResourceRetirement(
+        AutoMovieRenderSceneResource.reportRetirement(
           [...next.values()].map(
             (tinted: THREE.MeshStandardMaterial): (() => void) =>
               (): void =>
@@ -85,7 +85,7 @@ export function createHumanPolygonPalette(
     colorMaterials = next;
     for (const [mesh, selected] of assignments) mesh.material = selected;
     try {
-      reportResourceRetirement(
+      AutoMovieRenderSceneResource.reportRetirement(
         [...previous.values()].map(
           (tinted: THREE.MeshStandardMaterial): (() => void) =>
             (): void =>
@@ -105,7 +105,7 @@ export function createHumanPolygonPalette(
       return colorFailure;
     },
     dispose: (): void => {
-      reportResourceRetirement(
+      AutoMovieRenderSceneResource.reportRetirement(
         [...colorMaterials.values()].map(
           (tinted: THREE.MeshStandardMaterial): (() => void) =>
             (): void =>

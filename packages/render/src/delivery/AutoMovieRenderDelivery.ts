@@ -1,24 +1,24 @@
-import {
-  type IAutoMovieAssertProductionPngPictureProps,
-  type IAutoMovieAssertProductionVideoProfileProps,
-  type IAutoMovieAuditEncodedPresentationExpected,
-  type IAutoMovieAuditEncodedPresentationProbe,
-  type IAutoMovieDecodedFrameAudit,
-  type IAutoMovieDeliveryContentAudit,
-  type IAutoMovieInspectionDiagnostics,
-  type IAutoMovieProductionAudioProbe,
-  type IAutoMovieProductionPngProfile,
-  type IAutoMovieProductionVideoProfile,
-  type IAutoMovieResolveProductionPngProfileProps,
-  type IAutoMovieResolveProductionVideoProfileProps,
+import type {
+  IAutoMovieAssertProductionPngPictureProps,
+  IAutoMovieAssertProductionVideoProfileProps,
+  IAutoMovieAuditEncodedPresentationExpected,
+  IAutoMovieAuditEncodedPresentationProbe,
+  IAutoMovieDecodedFrameAudit,
+  IAutoMovieDeliveryContentAudit,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieProductionAudioProbe,
+  IAutoMovieProductionPngProfile,
+  IAutoMovieProductionVideoProfile,
+  IAutoMovieResolveProductionPngProfileProps,
+  IAutoMovieResolveProductionVideoProfileProps,
 } from "@automovie/interface";
 
 import { assertProductionAacProfile } from "./internal/assertProductionAacProfile";
 import { assertProductionPngPicture } from "./internal/assertProductionPngPicture";
 import { assertProductionVideoProfile } from "./internal/assertProductionVideoProfile";
-import { auditDecodedFrames as auditDecodedFramesImplementation } from "./internal/auditDecodedFrames";
-import { auditDeliveryContent as auditDeliveryContentImplementation } from "./internal/auditDeliveryContent";
-import { auditEncodedPresentation as auditEncodedPresentationImplementation } from "./internal/auditEncodedPresentation";
+import { auditDecodedFrames } from "./internal/auditDecodedFrames";
+import { auditDeliveryContent } from "./internal/auditDeliveryContent";
+import { auditEncodedPresentation } from "./internal/auditEncodedPresentation";
 import { resolveProductionPngProfile } from "./internal/resolveProductionPngProfile";
 import { resolveProductionVideoProfile } from "./internal/resolveProductionVideoProfile";
 
@@ -73,14 +73,14 @@ export class AutoMovieRenderDelivery {
     expectedFrames: number,
     fps: number,
   ): IAutoMovieDecodedFrameAudit {
-    return auditDecodedFramesImplementation(text, expectedFrames, fps);
+    return auditDecodedFrames(text, expectedFrames, fps);
   }
 
   /** Audit decoded delivery evidence against its commissioned content rules. */
   public static auditContent(
     props: IAutoMovieDeliveryContentAudit.IProps,
   ): IAutoMovieDeliveryContentAudit.IResult {
-    return auditDeliveryContentImplementation(props);
+    return auditDeliveryContent(props);
   }
 
   /**
@@ -91,7 +91,7 @@ export class AutoMovieRenderDelivery {
     probe: IAutoMovieAuditEncodedPresentationProbe,
     expected: IAutoMovieAuditEncodedPresentationExpected,
   ): void {
-    auditEncodedPresentationImplementation(probe, expected);
+    auditEncodedPresentation(probe, expected);
   }
 
   private constructor() {}

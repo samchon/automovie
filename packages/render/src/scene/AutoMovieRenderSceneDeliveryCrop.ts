@@ -1,10 +1,6 @@
-import { type IAutoMovieDeliveryCrop } from "@automovie/interface";
+import { AutoMovieEngineFilm } from "@automovie/engine";
+import type { IAutoMovieDeliveryCrop } from "@automovie/interface";
 import type * as THREE from "three";
-
-import {
-  applyDeliveryCrop as applyDeliveryCropImplementation,
-} from "./internal/applyDeliveryCrop";
-import { readDeliveryCrop as readDeliveryCropImplementation } from "./internal/readDeliveryCrop";
 
 /** Public camera operations for the normalized delivery window. */
 export namespace AutoMovieRenderSceneDeliveryCrop {
@@ -13,7 +9,27 @@ export namespace AutoMovieRenderSceneDeliveryCrop {
     camera: THREE.PerspectiveCamera,
     crop: IAutoMovieDeliveryCrop | undefined,
   ): void {
-    applyDeliveryCropImplementation(camera, crop);
+    const resolved: IAutoMovieDeliveryCrop =
+      AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop(crop);
+    if (
+      resolved.left === 0 &&
+      resolved.top === 0 &&
+      resolved.right === 1 &&
+      resolved.bottom === 1
+    )
+      camera.clearViewOffset();
+    else {
+      const fullWidth: number = camera.aspect;
+      camera.setViewOffset(
+        fullWidth,
+        1,
+        resolved.left * fullWidth,
+        resolved.top,
+        (resolved.right - resolved.left) * fullWidth,
+        resolved.bottom - resolved.top,
+      );
+    }
+    camera.updateProjectionMatrix();
   }
 
   /**
@@ -24,6 +40,20 @@ export namespace AutoMovieRenderSceneDeliveryCrop {
   export function read(
     camera: THREE.PerspectiveCamera,
   ): IAutoMovieDeliveryCrop | undefined {
-    return readDeliveryCropImplementation(camera);
+    const view: THREE.PerspectiveCamera["view"] = camera.view;
+    if (view === null || view.enabled === false) return undefined;
+    const crop: IAutoMovieDeliveryCrop =
+      AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop({
+        left: view.offsetX / view.fullWidth,
+        top: view.offsetY / view.fullHeight,
+        right: (view.offsetX + view.width) / view.fullWidth,
+        bottom: (view.offsetY + view.height) / view.fullHeight,
+      });
+    return crop.left === 0 &&
+      crop.top === 0 &&
+      crop.right === 1 &&
+      crop.bottom === 1
+      ? undefined
+      : crop;
   }
 }

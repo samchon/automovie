@@ -5,9 +5,9 @@ import type {
   IAutoMovieResolveCapturePatternsProps,
 } from "@automovie/interface";
 
+import { AutoMovieRenderInspectionRequest } from "../../scene/AutoMovieRenderInspectionRequest";
 import { identifyInspectionPath } from "../../scene/inspection/internal/identifyInspectionPath";
 import { matchInspectionIdentity } from "../../scene/inspection/internal/matchInspectionIdentity";
-import { parseInspectionView } from "../../scene/inspection/internal/parseInspectionView";
 
 /*
  * Resolve every pattern a cell's request and view carry against the paths a
@@ -44,7 +44,7 @@ export function resolveCapturePatterns(
           ),
     ]),
   );
-  const view: IAutoMovieInspectionView = parseInspectionView(props.view);
+  const view: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(props.view);
   const patterns: [IAutoMovieCaptureResolution["role"], string][] = [
     ...props.request.parts.map((pattern: string): ["parts", string] => [
       "parts",

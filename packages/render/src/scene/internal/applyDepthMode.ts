@@ -1,9 +1,8 @@
 import * as THREE from "three";
 
+import { AutoMovieRenderSceneRenderMode } from "../AutoMovieRenderSceneRenderMode";
 import type { IAutoMovieRenderModeHandle } from "../IAutoMovieRenderModeHandle";
-import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { overrideRenderModeMaterials } from "./overrideRenderModeMaterials";
-import { restoreRenderModeOnce } from "./restoreRenderModeOnce";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /*
@@ -23,7 +22,7 @@ export function applyDepthMode(
   scene: THREE.Scene,
   range: number,
 ): IAutoMovieRenderModeHandle {
-  guardRenderModeRetirement(scene);
+  AutoMovieRenderSceneRenderMode.guardRetirement(scene);
   const background:
     | THREE.Color
     | THREE.Texture<unknown, THREE.TextureEventMap>
@@ -37,8 +36,8 @@ export function applyDepthMode(
   return {
     mode: "depth",
     semantic: null,
-    restore: restoreRenderModeOnce((): void => {
-      guardRenderModeRetirement(scene, {
+    restore: AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
+      AutoMovieRenderSceneRenderMode.guardRetirement(scene, {
         run: (): void => {
           restoreRenderModeState([
             materials.restore,

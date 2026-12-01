@@ -4,8 +4,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieInspectionTrail,
   IAutoMovieVector3,
-  IAutoMovieInspectionTrail as Trail,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -15,17 +15,17 @@ import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "../../scene/inspection/interna
 import { isAffineMatrix } from "../../scene/inspection/internal/isAffineMatrix";
 import { readNativeRigidFrame } from "../../scene/inspection/internal/readNativeRigidFrame";
 import type { sampleInspectionTrails } from "../../scene/inspection/internal/sampleInspectionTrails";
-import type { IAutoMovieRenderMotionTrailSource as Source } from "../IAutoMovieRenderMotionTrailSource";
+import type { IAutoMovieRenderMotionTrailSource } from "../IAutoMovieRenderMotionTrailSource";
 
 /* Read optional source facts and the selected native node without another pose solve. */
 export function readMotionTrailSample(
   subject: IReadMotionTrailSampleSubject,
-  query: Source.ISample,
+  query: IAutoMovieRenderMotionTrailSource.ISample,
   origin: THREE.Vector3,
-  evidence: Source.IObservation | undefined,
-  admitted: WeakMap<Trail.IAuthoredRoute, boolean>,
+  evidence: IAutoMovieRenderMotionTrailSource.IObservation | undefined,
+  admitted: WeakMap<IAutoMovieInspectionTrail.IAuthoredRoute, boolean>,
 ): sampleInspectionTrails.IRead {
-  const route: Trail.IAuthoredRoute | undefined = verifiedRoute(
+  const route: IAutoMovieInspectionTrail.IAuthoredRoute | undefined = verifiedRoute(
     evidence?.route,
     admitted,
   );
@@ -78,9 +78,9 @@ export function readMotionTrailSample(
 
 /* The producer supplies immutable route data. Check each descriptor once. */
 function verifiedRoute(
-  route: Trail.IAuthoredRoute | undefined,
-  admitted: WeakMap<Trail.IAuthoredRoute, boolean>,
-): Trail.IAuthoredRoute | undefined {
+  route: IAutoMovieInspectionTrail.IAuthoredRoute | undefined,
+  admitted: WeakMap<IAutoMovieInspectionTrail.IAuthoredRoute, boolean>,
+): IAutoMovieInspectionTrail.IAuthoredRoute | undefined {
   if (route === undefined) return undefined;
   let valid: boolean | undefined = admitted.get(route);
   if (valid === undefined) {
@@ -99,7 +99,7 @@ function verifiedRoute(
 function project(
   camera: THREE.PerspectiveCamera,
   origin: THREE.Vector3,
-): Trail.IProjection {
+): IAutoMovieInspectionTrail.IProjection {
   const clip: THREE.Vector4 = new THREE.Vector4(origin.x, origin.y, origin.z, 1)
     .applyMatrix4(camera.matrixWorldInverse)
     .applyMatrix4(camera.projectionMatrix);
@@ -125,8 +125,8 @@ function project(
 /* Read one author-bound socket and its displayed support frame from the same pose. */
 function observeSupport(
   scene: THREE.Scene,
-  binding: NonNullable<Source.IObservation["support"]>,
-): Trail.ISupport {
+  binding: NonNullable<IAutoMovieRenderMotionTrailSource.IObservation["support"]>,
+): IAutoMovieInspectionTrail.ISupport {
   const socket = placedMatrix(scene, binding.socket);
   const frame = readNativeRigidFrame(
     placedMatrix(scene, binding.support),

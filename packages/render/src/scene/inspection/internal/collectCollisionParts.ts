@@ -1,4 +1,4 @@
-import type { IAutoMovieSceneCollision as Collision } from "@automovie/interface";
+import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
 import { AutoMovieRenderCollisionSource } from "../../AutoMovieRenderCollisionSource";
@@ -34,7 +34,7 @@ export function collectCollisionParts(
   layer: collectCollisionParts.ILayer,
   budget: ICollectCollisionPartsBudget,
 ): collectCollisionParts.IResult {
-  const parts: Collision.IPart[] = [];
+  const parts: IAutoMovieSceneCollision.IPart[] = [];
   const surfaces: Map<string, collectCollisionParts.IPartSurface> = new Map();
   const reasons: Map<string, string> = new Map();
   const frontiers: Map<
@@ -48,7 +48,7 @@ export function collectCollisionParts(
   while (pending.length) {
     const { object, assembly: outer } = pending.pop()!;
     if (!object.visible) continue;
-    const opaque: readonly Collision.IPart[] | undefined =
+    const opaque: readonly IAutoMovieSceneCollision.IPart[] | undefined =
       layer.opaque?.get(object);
     if (opaque !== undefined) {
       for (const part of opaque) parts.push(part);
@@ -72,10 +72,10 @@ export function collectCollisionParts(
         object,
         frontiers,
       });
-      const groups: Map<THREE.Object3D, Collision.IGroup> = new Map();
+      const groups: Map<THREE.Object3D, IAutoMovieSceneCollision.IGroup> = new Map();
       grouped.forEach(
         (members: ReadonlySet<THREE.Object3D>, k: number): void => {
-          const group: Collision.IGroup = {
+          const group: IAutoMovieSceneCollision.IGroup = {
             id: k === 0 ? path : `${path}#${k}`,
             kind: "rigid-assembly",
           };
@@ -85,7 +85,7 @@ export function collectCollisionParts(
       assembly = { groups };
     }
     if (AutoMovieRenderThreeKind.isMesh(object)) {
-      const group: Collision.IGroup | undefined = assembly?.groups.get(object);
+      const group: IAutoMovieSceneCollision.IGroup | undefined = assembly?.groups.get(object);
       meshes.push({ mesh: object, ...(group === undefined ? {} : { group }) });
     }
     for (let i: number = object.children.length - 1; i >= 0; --i)
@@ -95,10 +95,10 @@ export function collectCollisionParts(
       });
   }
   const declared: Set<string> = new Set(
-    parts.map((part: Collision.IPart): string => part.id),
+    parts.map((part: IAutoMovieSceneCollision.IPart): string => part.id),
   );
   const add: readCollisionMesh.IAdd = (
-    part: Collision.IPart,
+    part: IAutoMovieSceneCollision.IPart,
     surface?: collectCollisionParts.IPartSurface,
     reason?: string,
   ): void => {
@@ -114,7 +114,7 @@ export function collectCollisionParts(
       truncated = true;
       break;
     }
-    const ownership: Omit<Collision.IPart, "geometry"> | undefined =
+    const ownership: Omit<IAutoMovieSceneCollision.IPart, "geometry"> | undefined =
       layer.ownership?.get(mesh);
     const identity: string =
       ownership?.id ??
@@ -224,13 +224,13 @@ export namespace collectCollisionParts {
     /*
      * Named identities and exemptions given by a model or formation owner.
      */
-    ownership?: ReadonlyMap<THREE.Object3D, Omit<Collision.IPart, "geometry">>;
+    ownership?: ReadonlyMap<THREE.Object3D, Omit<IAutoMovieSceneCollision.IPart, "geometry">>;
 
     /*
      * Roots whose source already supplied placed parts. Their descendants are
      * not scanned.
      */
-    opaque?: ReadonlyMap<THREE.Object3D, readonly Collision.IPart[]>;
+    opaque?: ReadonlyMap<THREE.Object3D, readonly IAutoMovieSceneCollision.IPart[]>;
   }
 
   /*
@@ -339,7 +339,7 @@ export namespace collectCollisionParts {
     /*
      * Parts in traversal order.
      */
-    readonly parts: Collision.IPart[];
+    readonly parts: IAutoMovieSceneCollision.IPart[];
     /*
      * Lazy drawn surfaces by part identity.
      */
@@ -413,7 +413,7 @@ interface ICollectCollisionPartsDeclaration {
 
 interface ICollectCollisionPartsMesh {
   mesh: THREE.Mesh;
-  group?: Collision.IGroup;
+  group?: IAutoMovieSceneCollision.IGroup;
 }
 
 /*
@@ -434,11 +434,11 @@ interface ICollectCollisionPartsMember {
 }
 
 interface ICollectCollisionPartsPendingItemAssembly {
-  groups: ReadonlyMap<THREE.Object3D, Collision.IGroup>;
+  groups: ReadonlyMap<THREE.Object3D, IAutoMovieSceneCollision.IGroup>;
 }
 
 interface ICollectCollisionPartsAssembly {
-  groups: ReadonlyMap<THREE.Object3D, Collision.IGroup>;
+  groups: ReadonlyMap<THREE.Object3D, IAutoMovieSceneCollision.IGroup>;
 }
 
 interface ICollectCollisionPartsPendingItem {

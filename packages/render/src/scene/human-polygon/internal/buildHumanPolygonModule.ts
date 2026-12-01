@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { humanPolygonTopology as LoftMesh } from "./humanPolygonTopology";
+import { humanPolygonTopology } from "./humanPolygonTopology";
 
 /*
  * Assemble one rigid display module from its already selected sections.
@@ -71,7 +71,7 @@ export function buildHumanPolygonModule(
   const positions: number[] = [];
   const indices: number[] = [];
   // These helpers only connect indices; registered positions stay in metres.
-  const mesh: LoftMesh.IContext = { positions, indices };
+  const mesh: humanPolygonTopology.IContext = { positions, indices };
   const diagnostic: THREE.Group = new THREE.Group();
   const group: THREE.Group = new THREE.Group();
   group.name = `human.polygon.${bone.bone}`;
@@ -188,7 +188,7 @@ export function buildHumanPolygonModule(
       rings[layer + 1]!.displayCoordinates;
     if (lower !== undefined && upper !== undefined) {
       const start: number = indices.length;
-      LoftMesh.zipper(
+      humanPolygonTopology.zipper(
         mesh,
         Array.from(
           { length: sides },
@@ -285,14 +285,14 @@ export function buildHumanPolygonModule(
       (_: unknown, i: number): number => (rings.length - 1) * sides + i,
     );
     const start: number = indices.length;
-    LoftMesh.cap(mesh, ring, apex, true);
+    humanPolygonTopology.cap(mesh, ring, apex, true);
     if (!reverse)
       for (let i: number = start; i < indices.length; i += 3)
         [indices[i + 1], indices[i + 2]] = [indices[i + 2]!, indices[i + 1]!];
     const spokes: THREE.BufferGeometry =
       new THREE.BufferGeometry().setFromPoints(
         ring.flatMap((index: number): THREE.Vector3[] => [
-          new THREE.Vector3(...LoftMesh.position(mesh, index)),
+          new THREE.Vector3(...humanPolygonTopology.position(mesh, index)),
           pole,
         ]),
       );

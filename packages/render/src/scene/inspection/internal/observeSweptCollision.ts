@@ -1,8 +1,8 @@
 import { AutoMovieEngineValidation } from "@automovie/engine";
 import type {
-  IAutoMovieSceneCollision as Collision,
-  IAutoMovieInspectionDiagnostics as Diagnostic,
-  IAutoMovieSweptCapsuleCollision as Sweep,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieSceneCollision,
+  IAutoMovieSweptCapsuleCollision,
 } from "@automovie/interface";
 
 import { createCollisionFinding } from "./createCollisionFinding";
@@ -44,10 +44,10 @@ export function observeSweptCollision(
     for (const group of new Set(
       [...groups.values()]
         .filter(
-          (group: Collision.IGroup): boolean =>
+          (group: IAutoMovieSceneCollision.IGroup): boolean =>
             group.kind === "deformable-body",
         )
-        .map((group: Collision.IGroup): string => group.id),
+        .map((group: IAutoMovieSceneCollision.IGroup): string => group.id),
     ))
       report(
         key("sweeps", group),
@@ -71,8 +71,8 @@ export function observeSweptCollision(
     if (cells.has(identity)) throw new Error("Repeated collision motion cell");
     cells.add(identity);
     const location = { paths, basis: "swept" as const };
-    const group: Collision.IGroup | undefined = groups.get(paths[0]);
-    const other: Collision.IGroup | undefined = groups.get(paths[1]);
+    const group: IAutoMovieSceneCollision.IGroup | undefined = groups.get(paths[0]);
+    const other: IAutoMovieSceneCollision.IGroup | undefined = groups.get(paths[1]);
     if (
       group !== undefined &&
       other !== undefined &&
@@ -105,7 +105,7 @@ export function observeSweptCollision(
       );
       continue;
     }
-    const sweep: Sweep.IResult =
+    const sweep: IAutoMovieSweptCapsuleCollision.IResult =
       AutoMovieEngineValidation.measureSweptCapsuleCollision({
         ...interval.props,
         maxPenetration: allowance,
@@ -168,7 +168,7 @@ export namespace observeSweptCollision {
     /*
      * The Engine cell, without the depth the layer's windows decide.
      */
-    readonly props: Omit<Sweep.IProps, "maxPenetration">;
+    readonly props: Omit<IAutoMovieSweptCapsuleCollision.IProps, "maxPenetration">;
     /*
      * Film seconds minus layer seconds.
      */
@@ -186,11 +186,11 @@ export namespace observeSweptCollision {
     /*
      * The layer's named windows.
      */
-    readonly allowances: readonly Collision.IAllowance[];
+    readonly allowances: readonly IAutoMovieSceneCollision.IAllowance[];
     /*
      * The managed group of each collected part.
      */
-    readonly groups: ReadonlyMap<string, Collision.IGroup>;
+    readonly groups: ReadonlyMap<string, IAutoMovieSceneCollision.IGroup>;
     /*
      * The parts each collected part never collides with, both ways: the pairs
      * jointed bodies declared (`collectCollisionParts`' `exclusions`).
@@ -215,15 +215,15 @@ export namespace observeSweptCollision {
      */
     readonly report: (
       identity: string,
-      status: "checked" | Diagnostic.IUnperformedCoverage["type"],
+      status: "checked" | IAutoMovieInspectionDiagnostics.IUnperformedCoverage["type"],
       reason: string,
       required?: boolean,
-      location?: Pick<Diagnostic.ICoverage, "paths" | "basis">,
+      location?: Pick<IAutoMovieInspectionDiagnostics.ICoverage, "paths" | "basis">,
     ) => void;
     /*
      * The frame's finding sink.
      */
-    readonly findings: Diagnostic.IFinding[];
+    readonly findings: IAutoMovieInspectionDiagnostics.IFinding[];
     /*
      * The layer's shot path, when known.
      */
@@ -242,7 +242,7 @@ export namespace observeSweptCollision {
  * inside it. Joint-scoped windows cannot attribute a capsule cell.
  */
 function cellAllowance(
-  allowances: readonly Collision.IAllowance[],
+  allowances: readonly IAutoMovieSceneCollision.IAllowance[],
   [first, second]: readonly [string, string],
   start: number,
   end: number,

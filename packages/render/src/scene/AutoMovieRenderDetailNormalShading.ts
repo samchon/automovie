@@ -1,9 +1,9 @@
-import type * as THREE from "three";
+import * as THREE from "three";
 
+import { AutoMovieRenderDetailNormalTarget } from "./AutoMovieRenderDetailNormalTarget";
+import { AutoMovieRenderMaterial } from "./AutoMovieRenderMaterial";
 import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
-import { applyDetailNormal as applyDetailNormalImplementation } from "./detailNormalShading/internal/applyDetailNormal";
-import { createDetailNormalShaderPatch as createDetailNormalShaderPatchImplementation } from "./detailNormalShading/internal/createDetailNormalShaderPatch";
-import { spliceTangentNormal as spliceTangentNormalImplementation } from "./detailNormalShading/internal/spliceTangentNormal";
+import { createDetailNormalShaderPatch } from "./detailNormalShading/internal/createDetailNormalShaderPatch";
 
 /** Public operations for Auto Movie Render Detail Normal Shading. */
 export namespace AutoMovieRenderDetailNormalShading {
@@ -20,7 +20,10 @@ export namespace AutoMovieRenderDetailNormalShading {
     texture: THREE.Texture,
     scale: number,
   ): void {
-    applyDetailNormalImplementation(material, texture, scale);
+    const patch: IApplyDetailNormalPatch =
+      AutoMovieRenderDetailNormalShading.createShaderPatch(texture, scale);
+    material.userData.detailNormal = { texture, scale };
+    AutoMovieRenderMaterial.addShaderPatch(material, patch);
   }
 
   /** One captured detail-normal compile operation. */
@@ -42,7 +45,7 @@ export namespace AutoMovieRenderDetailNormalShading {
     texture: THREE.Texture,
     scale: number,
   ): IShaderPatch {
-    return createDetailNormalShaderPatchImplementation(texture, scale);
+    return createDetailNormalShaderPatch(texture, scale);
   }
 
   /**
@@ -55,6 +58,31 @@ export namespace AutoMovieRenderDetailNormalShading {
     fragmentShader: string,
     code: string,
   ): string {
-    return spliceTangentNormalImplementation(fragmentShader, code);
+    const expanded: string = fragmentShader.includes(
+      "#include <normal_fragment_maps>",
+    )
+      ? fragmentShader.replace(
+          "#include <normal_fragment_maps>",
+          THREE.ShaderChunk.normal_fragment_maps,
+        )
+      : fragmentShader;
+    if (!expanded.includes(AutoMovieRenderDetailNormalTarget))
+      throw new Error(
+        "The normal-map chunk no longer has the tangent-space line normal blends splice into.",
+      );
+    return expanded.replace(
+      AutoMovieRenderDetailNormalTarget,
+      `${code}\n\t${AutoMovieRenderDetailNormalTarget}`,
+    );
   }
+}
+
+interface IApplyDetailNormalPatch {
+  key: string;
+  apply: (
+    shader: Pick<
+      IAutoMovieRenderMaterialShaderSource,
+      "vertexShader" | "fragmentShader" | "uniforms"
+    >,
+  ) => void;
 }

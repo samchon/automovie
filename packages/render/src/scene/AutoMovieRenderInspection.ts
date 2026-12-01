@@ -1,47 +1,177 @@
 import {
-  type AutoMovieInspectionShade,
-  type IAutoMovieInspectionDiagnostics,
-  type IAutoMovieInspectionFocus,
-  type IAutoMovieInspectionLabelPlacement,
-  type IAutoMovieInspectionPick,
-  type IAutoMovieInspectionPickPoint,
-  type IAutoMovieInspectionTrail,
-  type IAutoMovieMark,
-  type IAutoMovieObservedRenderResult,
-  type IAutoMoviePlanInspectionTrailTimesProps,
-  type IAutoMoviePreparePhysicalGeometry,
-  type IAutoMovieSceneCollision,
-  type IAutoMovieSectionPlane,
-  type IAutoMovieSweptCapsuleCollision,
-  type IAutoMovieVector3,
+  AutoMovieEngineFilm,
+  AutoMovieEngineGeometry,
+  AutoMovieEngineValidation,
+} from "@automovie/engine";
+import type {
+  AutoMovieInspectionShade,
+  IAutoMovieClassifyPlaybackBoundary,
+  IAutoMovieConstraintViolation,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionDroppedLabel,
+  IAutoMovieInspectionFocus,
+  IAutoMovieInspectionLabel,
+  IAutoMovieInspectionLabelPlacement,
+  IAutoMovieInspectionLegendEntry,
+  IAutoMovieInspectionPick,
+  IAutoMovieInspectionPickPoint,
+  IAutoMovieInspectionRequest,
+  IAutoMovieInspectionTrail,
+  IAutoMovieMark,
+  IAutoMovieMeshDefect,
+  IAutoMovieObservedRenderResult,
+  IAutoMoviePlacedContinuity,
+  IAutoMoviePlacedContinuityTransformProps,
+  IAutoMoviePlanInspectionTrailTimesProps,
+  IAutoMoviePreparePhysicalGeometry,
+  IAutoMovieRigidTransform,
+  IAutoMovieSceneCollision,
+  IAutoMovieSectionPlane,
+  IAutoMovieSubjectBox,
+  IAutoMovieSweptCapsuleCollision,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import type * as THREE from "three";
+import * as THREE from "three";
+import type { Matrix4, Object3D } from "three";
 
-import type { AutoMovieRenderInspectionGeometry } from "./AutoMovieRenderInspectionGeometry";
-import { type IAutoMovieRenderApplyInspectionProps } from "./IAutoMovieRenderApplyInspectionProps";
-import { type IAutoMovieRenderInspectionHandle } from "./IAutoMovieRenderInspectionHandle";
+import { AutoMovieRenderPicture } from "../picture/AutoMovieRenderPicture";
+import { AutoMovieRenderInspectionGeometry } from "./AutoMovieRenderInspectionGeometry";
+import { AutoMovieRenderInspectionKinds } from "./AutoMovieRenderInspectionKinds";
+import { AutoMovieRenderInspectionMarks } from "./AutoMovieRenderInspectionMarks";
+import { AutoMovieRenderInspectionMaterial } from "./AutoMovieRenderInspectionMaterial";
+import { AutoMovieRenderInspectionPalette } from "./AutoMovieRenderInspectionPalette";
+import { AutoMovieRenderInspectionPath } from "./AutoMovieRenderInspectionPath";
+import { AutoMovieRenderSceneRenderMode } from "./AutoMovieRenderSceneRenderMode";
+import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
+import type { IAutoMovieRenderApplyInspectionProps } from "./IAutoMovieRenderApplyInspectionProps";
+import type { IAutoMovieRenderInspectionHandle } from "./IAutoMovieRenderInspectionHandle";
+import type { IAutoMovieRenderInspectionMarkSet } from "./IAutoMovieRenderInspectionMarkSet";
+import type { IAutoMovieRenderInspectionMeasured } from "./IAutoMovieRenderInspectionMeasured";
+import type { IAutoMovieRenderInspectionOverlay } from "./IAutoMovieRenderInspectionOverlay";
 import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "./IAutoMovieRenderObservePlacedSceneCheck";
 import type { IAutoMovieRenderObservePlacedSceneProps } from "./IAutoMovieRenderObservePlacedSceneProps";
 import type { IAutoMovieRenderObservePlacedSceneResult } from "./IAutoMovieRenderObservePlacedSceneResult";
 import type { IAutoMovieRenderSectionRenderer } from "./IAutoMovieRenderSectionRenderer";
+import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "./IAutoMovieRenderSelectPlacedChecksContinuity";
+import type { IAutoMovieRenderSelectPlacedChecksCustody } from "./IAutoMovieRenderSelectPlacedChecksCustody";
+import type { IAutoMovieRenderSelectPlacedChecksGripWindow } from "./IAutoMovieRenderSelectPlacedChecksGripWindow";
 import type { IAutoMovieRenderSelectPlacedChecksProps } from "./IAutoMovieRenderSelectPlacedChecksProps";
+import type { IAutoMovieRenderSelectPlacedChecksRule } from "./IAutoMovieRenderSelectPlacedChecksRule";
+import type { IAutoMovieRenderSelectPlacedChecksSupportPhase } from "./IAutoMovieRenderSelectPlacedChecksSupportPhase";
+import type { IAutoMovieRenderSelectPlacedChecksTrack } from "./IAutoMovieRenderSelectPlacedChecksTrack";
 import type { IAutoMovieRenderViewerSubjectBounds } from "./IAutoMovieRenderViewerSubjectBounds";
 import type { IAutoMovieRendererFrameCounters } from "./IAutoMovieRendererFrameCounters";
-import { applyInspection as applyInspectionImplementation } from "./inspection/internal/applyInspection";
-import { applyInspectionSectionImplementation } from "./inspection/internal/applyInspectionSectionImplementation";
+import type { IAutoMoviePlacedObligation } from "./inspection/IAutoMoviePlacedObligation";
+import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "./inspection/internal/MAXIMUM_INSPECTION_TRAIL_SAMPLES";
+import { admitInspectionPatterns } from "./inspection/internal/admitInspectionPatterns";
 import { applyInspectionShadeImplementation } from "./inspection/internal/applyInspectionShadeImplementation";
-import { focusInspection as focusInspectionImplementation } from "./inspection/internal/focusInspection";
-import { markInspectionTrails as markInspectionTrailsImplementation } from "./inspection/internal/markInspectionTrails";
-import { observeCollisionMotionImplementation } from "./inspection/internal/observeCollisionMotionImplementation";
-import { observePlacedSceneImplementation } from "./inspection/internal/observePlacedSceneImplementation";
+import { buildInspectionMarks } from "./inspection/internal/buildInspectionMarks";
+import { collectCollisionParts } from "./inspection/internal/collectCollisionParts";
+import { createCollisionFinding } from "./inspection/internal/createCollisionFinding";
+import { createInspectionUnderlay } from "./inspection/internal/createInspectionUnderlay";
+import { findCollisionWitness } from "./inspection/internal/findCollisionWitness";
+import { identifyInspectionPath } from "./inspection/internal/identifyInspectionPath";
+import { inspectNativePlacement } from "./inspection/internal/inspectNativePlacement";
+import { legendInspectionMarks } from "./inspection/internal/legendInspectionMarks";
+import { matchInspectionIdentity } from "./inspection/internal/matchInspectionIdentity";
+import { matchInspectionPath } from "./inspection/internal/matchInspectionPath";
+import { measureInspectionGrid } from "./inspection/internal/measureInspectionGrid";
+import { measurePlacedObligation } from "./inspection/internal/measurePlacedObligation";
 import { observeRendererFrameImplementation } from "./inspection/internal/observeRendererFrameImplementation";
-import { observeSceneCollisionImplementation } from "./inspection/internal/observeSceneCollisionImplementation";
+import { observeSweptCollision } from "./inspection/internal/observeSweptCollision";
 import { pickInspection } from "./inspection/internal/pickInspection";
-import { placeInspectionLabels as placeInspectionLabelsImplementation } from "./inspection/internal/placeInspectionLabels";
-import { planInspectionTrailTimes as planInspectionTrailTimesImplementation } from "./inspection/internal/planInspectionTrailTimes";
-import { sampleInspectionTrails as sampleInspectionTrailsImplementation } from "./inspection/internal/sampleInspectionTrails";
-import { selectPlacedChecks as selectPlacedChecksImplementation } from "./inspection/internal/selectPlacedChecks";
+import { placeInspectionUnderlay } from "./inspection/internal/placeInspectionUnderlay";
+import { readCollisionMotion } from "./inspection/internal/readCollisionMotion";
+import { readInspectionIdentities } from "./inspection/internal/readInspectionIdentities";
+import { resolveCollisionHit } from "./inspection/internal/resolveCollisionHit";
+import { resolveInspectionColors } from "./inspection/internal/resolveInspectionColors";
+import { sampleInspectionTrails } from "./inspection/internal/sampleInspectionTrails";
+import { applySectionPlanes } from "./internal/applySectionPlanes";
+import { restoreRenderModeState } from "./internal/restoreRenderModeState";
+
+/*
+ * Every mesh defect kind the palette colours, in the palette's order.
+ */
+const DEFECT_KINDS: readonly IAutoMovieMeshDefect.Kind[] = [
+  "open",
+  "non-manifold",
+  "inconsistent",
+  "degenerate",
+  "sliver",
+];
+
+/*
+ * Legend entry of the trail kind.
+ */
+const TRAIL: ITrail = AutoMovieRenderInspectionKinds.trail!;
+
+/*
+ * Legend entry of the emphasised tick.
+ */
+const NOW: INow = AutoMovieRenderInspectionKinds["trail/now"]!;
+
+const ROUTE: IRoute = AutoMovieRenderInspectionKinds["trail/route"]!;
+
+/*
+ * Every kind of work an observation may spend.
+ */
+const OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS: readonly (keyof ObserveCollisionMotionImplementationILimits)[] = [
+  "placements",
+  "depth",
+  "comparisons",
+  "posedVertices",
+  "surfaceTriangles",
+  "parts",
+];
+
+/*
+ * Every kind of work an observation may spend.
+ */
+const LIMIT_KINDS: readonly (keyof ILimits)[] = [
+  "comparisons",
+  "posedVertices",
+  "surfaceTriangles",
+  "sweptCells",
+  "parts",
+];
+
+/*
+ * Check name of the native placement and physical frame findings.
+ */
+const NATIVE_CHECK: string = "placed-transform";
+
+/*
+ * Check name of a rule's received contact evidence.
+ */
+const RECEIVED_CHECK: string = "received-contact";
+
+/*
+ * Check name of each obligation kind.
+ */
+const CHECK_NAMES: Readonly<Record<IInput["kind"], string>> = {
+  support: "support",
+  "scene-support": "support",
+  grip: "grip",
+  "scene-grip": "grip",
+  step: "transform-continuity",
+  custody: "custody",
+  transform: "authored-transform",
+  track: "authored-track",
+};
+
+/*
+ * Source checks reported as optional and unsupported when no rule supplies
+ * them.
+ */
+const SOURCE_CHECKS: readonly string[] = [
+  "support",
+  "grip",
+  "transform-continuity",
+  "custody",
+  "authored-track",
+];
 
 /** Public operations for Auto Movie Render Inspection. */
 export namespace AutoMovieRenderInspection {
@@ -98,8 +228,42 @@ export namespace AutoMovieRenderInspection {
     restore: () => void;
   }
   /** Cut drawn scene materials and return a restoration callback. */
-  export function applySection(props: IApplySectionProps): () => void {
-    return applyInspectionSectionImplementation(props);
+  export function applySection(
+    props: AutoMovieRenderInspection.IApplySectionProps,
+  ): () => void {
+    const enabled: boolean = props.renderer.localClippingEnabled;
+    const clipping: Map<
+      THREE.Material,
+      IApplyInspectionSectionImplementationClippingEntry
+    > = new Map<
+      THREE.Material,
+      { planes: THREE.Plane[] | null; intersection: boolean }
+    >();
+    props.scene.traverse((object: THREE.Object3D): void => {
+      if (!AutoMovieRenderThreeKind.isDrawn(object)) return;
+      for (const one of [object.material].flat())
+        if (!clipping.has(one))
+          clipping.set(one, {
+            planes: one.clippingPlanes,
+            intersection: one.clipIntersection,
+          });
+    });
+    applySectionPlanes({
+      renderer: props.renderer,
+      root: props.scene,
+      planes: [props.section],
+    });
+    return (): void => {
+      for (const [material, prior] of clipping) {
+        if (
+          (material.clippingPlanes?.length ?? 0) !== (prior.planes?.length ?? 0)
+        )
+          material.needsUpdate = true;
+        material.clippingPlanes = prior.planes;
+        material.clipIntersection = prior.intersection;
+      }
+      props.renderer.localClippingEnabled = enabled;
+    };
   }
   /** Apply a named inspection shade and return update and restore operations. */
   export function applyShade(props: IApplyShadeProps): IApplyShadeResult {
@@ -134,9 +298,53 @@ export namespace AutoMovieRenderInspection {
    * flagged.
    */
   export function focus(
-    props: IFocusProps,
+    props: AutoMovieRenderInspection.IFocusProps,
   ): IAutoMovieRenderViewerSubjectBounds {
-    return focusInspectionImplementation(props);
+    const focus: IAutoMovieInspectionFocus = props.focus;
+    const flagged: boolean = focus.type === "flagged";
+    const boxes: IFocusInspectionBox[] =
+      AutoMovieRenderInspectionGeometry.measurePaths({
+        objects: flagged ? [] : props.objects,
+        marks: flagged
+          ? props.marks.filter(
+              (entry: { mark: IAutoMovieMark }): boolean => entry.mark.flagged,
+            )
+          : props.marks,
+        choose:
+          focus.type === "pattern"
+            ? (path: string): boolean => matchInspectionPath(path, focus.pattern)
+            : (): boolean => true,
+      });
+    if (boxes.length === 0)
+      throw new Error(
+        focus.type === "flagged"
+          ? "Inspection focus @flagged has nothing to frame: no mark is flagged"
+          : `Inspection focus "${focus.pattern}" matches nothing drawn`,
+      );
+    return {
+      min: {
+        x: Math.min(
+          ...boxes.map((box: { min: { x: number } }): number => box.min.x),
+        ),
+        y: Math.min(
+          ...boxes.map((box: { min: { y: number } }): number => box.min.y),
+        ),
+        z: Math.min(
+          ...boxes.map((box: { min: { z: number } }): number => box.min.z),
+        ),
+      },
+      max: {
+        x: Math.max(
+          ...boxes.map((box: { max: { x: number } }): number => box.max.x),
+        ),
+        y: Math.max(
+          ...boxes.map((box: { max: { y: number } }): number => box.max.y),
+        ),
+        z: Math.max(
+          ...boxes.map((box: { max: { z: number } }): number => box.max.z),
+        ),
+      },
+    };
   }
   /** Operations for production policy active on a placed scene. */
   /** Named inputs for checking collisions between consecutive placed frames. */
@@ -282,8 +490,82 @@ export namespace AutoMovieRenderInspection {
    */
   export function selectPlacedChecks(
     props: IAutoMovieRenderSelectPlacedChecksProps,
-  ): IAutoMovieRenderObservePlacedSceneCheck[] {
-    return selectPlacedChecksImplementation(props);
+  ): ICheck[] {
+    const seconds: number = props.time.filmSeconds;
+    const checks: ICheck[] = [];
+    for (const support of props.supports ?? []) {
+      const index: number = support.phases.findIndex(
+        (phase: IAutoMovieRenderSelectPlacedChecksSupportPhase): boolean =>
+          contains(phase, seconds),
+      );
+      const phase: IAutoMovieRenderSelectPlacedChecksSupportPhase | undefined =
+        support.phases[index];
+      if (phase === undefined) continue;
+      checks.push({
+        ...envelope(support, seconds),
+        input: {
+          kind: "scene-support",
+          path: `${support.path}.phases[${index}]`,
+          maxGap: support.maxGap,
+          maxSlip: support.maxSlip,
+          sample: {
+            socket: phase.socket,
+            support: phase.support,
+            anchor: phase.anchor,
+          },
+        },
+      });
+    }
+    for (const grip of props.grips ?? []) {
+      const index: number = grip.windows.findIndex(
+        (window: IAutoMovieRenderSelectPlacedChecksGripWindow): boolean =>
+          contains(window, seconds),
+      );
+      const window: IAutoMovieRenderSelectPlacedChecksGripWindow | undefined =
+        grip.windows[index];
+      if (window === undefined) continue;
+      checks.push({
+        ...envelope(grip, seconds),
+        input: {
+          kind: "scene-grip",
+          path: `${grip.path}.windows[${index}]`,
+          maxDistance: grip.maxDistance,
+          maxAngle: grip.maxAngle,
+          sample: {
+            hand: window.hand,
+            prop: window.prop,
+            expected: readGripExpected(window.expected, seconds),
+          },
+        },
+      });
+    }
+    for (const custody of props.custody ?? []) {
+      const entry: IScheduleEntry | undefined = custody.schedule.reduce<
+        IScheduleEntry | undefined
+      >(
+        (current: IScheduleEntry | undefined, next: IScheduleEntry) =>
+          next.from <= seconds &&
+          (current === undefined || next.from >= current.from)
+            ? next
+            : current,
+        undefined,
+      );
+      if (entry === undefined) continue;
+      const holder: string | null | undefined = holderOf(props.scene, custody);
+      checks.push({
+        ...envelope(custody, seconds),
+        input: {
+          kind: "custody",
+          path: custody.path,
+          allowed: [entry.holder],
+          ...(holder === undefined ? {} : { holder }),
+        },
+      });
+    }
+    if (props.continuity !== undefined)
+      for (const track of props.continuity.tracks)
+        checks.push(...trackChecks(props, props.continuity, track));
+    return checks;
   }
   /**
    * Observe displayed native placement and the source checks selected for a
@@ -295,8 +577,106 @@ export namespace AutoMovieRenderInspection {
    */
   export function observePlacedScene(
     props: IAutoMovieRenderObservePlacedSceneProps,
-  ): IAutoMovieRenderObservePlacedSceneResult {
-    return observePlacedSceneImplementation(props);
+  ): IReport {
+    /*
+     * Audit the actual visible native placement and any independent source rules.
+     * Default coverage reads active native transforms and the available physical
+     * snapshot. Unavailable source intent is reported as optional coverage.
+     *
+     * Precondition: the host has settled every world matrix of the scene and the
+     * camera, as `observePlacedInspection` does. The observer reads each
+     * displayed `matrixWorld` as drawn and never recomposes it. Native findings
+     * address a node by `autoMovieInspectionEntityPathOf`, which stays unique when
+     * names repeat.
+     */
+    const { scene, camera, physicalFrame, checks, time } = props;
+    const findings: IFinding[] = [];
+    const coverage: ICoverage[] = [
+      { check: NATIVE_CHECK, key: "scene", required: true, success: true },
+    ];
+    inspectNativePlacement(scene, camera, findings);
+    if (physicalFrame !== undefined)
+      for (const [body, segments] of Object.entries(physicalFrame.bodies))
+        for (const [bone, segment] of Object.entries(segments)) {
+          const result: IAutoMoviePlacedContinuity.IResult =
+            AutoMovieEngineValidation.measurePlacedContinuity({
+              kind: "transform",
+              path: `physical.bodies[${JSON.stringify(body)}][${JSON.stringify(bone)}]`,
+              observation: {
+                kind: "present",
+                transform: {
+                  translation: segment.position,
+                  rotation: segment.rotation,
+                  scale: { x: 1, y: 1, z: 1 },
+                },
+              },
+            });
+          if (result.success)
+            appendViolations(
+              findings,
+              NATIVE_CHECK,
+              "scene",
+              [],
+              result.violations,
+              {},
+            );
+        }
+
+    const matrices: Map<Object3D, Matrix4 | undefined> = new Map();
+    const provided: Set<string> = new Set();
+    for (const rule of checks ?? []) {
+      const check: string = CHECK_NAMES[rule.input.kind];
+      provided.add(check);
+      const identity: IIdentity = {
+        check,
+        key: rule.key,
+        required: rule.required,
+        ...(rule.paths === undefined ? {} : { paths: rule.paths }),
+      };
+      const evidence: ICoverage | undefined = receivedCoverage(rule, check, time);
+      if (evidence !== undefined) coverage.push(evidence);
+      const observed: IAutoMoviePlacedObligation = measurePlacedObligation(
+        scene,
+        matrices,
+        rule.input,
+      );
+      if (!observed.success) {
+        coverage.push({
+          ...identity,
+          success: false,
+          type: observed.type,
+          reason: observed.reason,
+        });
+        continue;
+      }
+      coverage.push({ ...identity, success: true });
+      if (observed.violations.length === 0) continue;
+      const located: IWitness =
+        time !== undefined &&
+        observed.witness.time?.filmSeconds === time.filmSeconds
+          ? { ...observed.witness, time }
+          : observed.witness;
+      appendViolations(
+        findings,
+        check,
+        rule.key,
+        rule.paths ?? [],
+        observed.violations,
+        withReceivedContact(located, rule, time),
+      );
+    }
+    for (const check of SOURCE_CHECKS)
+      if (!provided.has(check))
+        coverage.push({
+          check,
+          key: "source",
+          required: false,
+          success: false,
+          type: "unsupported",
+          reason:
+            "This placed occurrence supplies no authored observation or expectation for this check.",
+        });
+    return { findings, coverage };
   }
   /**
    * Observe one already placed scene frame for external contact and certified
@@ -308,9 +688,30 @@ export namespace AutoMovieRenderInspection {
    * @returns Findings and coverage rows for the frame.
    */
   export function observePlacedSceneCollisions(
-    props: IPlacedSceneCollisionProps,
-  ): IPlacedSceneCollisionResult {
-    return observeSceneCollisionImplementation(props);
+    props: ObserveSceneCollisionImplementationIProps,
+  ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
+    const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
+    const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
+    const budget: ILimits = { ...props.limits };
+    if (!Object.values(budget).every((n: number): boolean => n >= 0))
+      throw new Error("Invalid placed collision clock or work limit");
+    const layers: Set<string> = new Set();
+    for (const layer of props.layers) {
+      if (!layer.id.trim() || layers.has(layer.id))
+        throw new Error(
+          "Placed collision layers need distinct nonempty identities",
+        );
+      layers.add(layer.id);
+      observeLayer(props, layer, budget, findings, coverage);
+    }
+    if (props.spent !== undefined)
+      for (const kind of LIMIT_KINDS) {
+        const limit: number | undefined = props.limits[kind];
+        const left: number | undefined = budget[kind];
+        if (limit !== undefined && left !== undefined)
+          props.spent[kind] = limit - left;
+      }
+    return { findings, coverage };
   }
   /**
    * Check the motion between the preceding output instant and the placed one
@@ -333,9 +734,162 @@ export namespace AutoMovieRenderInspection {
    *   row per layer and per unresolved pair.
    */
   export function observePlacedSceneCollisionMotion(
-    props: IPlacedSceneCollisionMotionProps,
-  ): IPlacedSceneCollisionResult {
-    return observeCollisionMotionImplementation(props);
+    props: ObserveCollisionMotionImplementationIProps,
+  ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
+    const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
+    const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
+    const to: number = props.time.filmSeconds;
+    const from: number = props.fromSeconds;
+    const required: Map<string, boolean> = new Map();
+    for (const layer of props.layers(to))
+      required.set(layer.id, layer.required ?? false);
+    function row(
+      key: string,
+      layer: string,
+      status: "checked" | IAutoMovieInspectionDiagnostics.IUnperformedCoverage["type"],
+      reason: string,
+      paths?: readonly string[],
+    ): void {
+      const obligation: boolean = required.get(layer) ?? false;
+      const location = {
+        basis: "swept" as const,
+        ...(paths === undefined ? {} : { paths }),
+      };
+      coverage.push(
+        status === "checked"
+          ? {
+              check: "collision",
+              key,
+              required: obligation,
+              success: true,
+              ...location,
+            }
+          : {
+              check: "collision",
+              key,
+              required: obligation,
+              success: false,
+              type: status,
+              reason,
+            },
+      );
+    }
+    function layerRow(
+      status: "checked" | IAutoMovieInspectionDiagnostics.IUnperformedCoverage["type"],
+      reason: string,
+    ): void {
+      for (const id of required.keys())
+        row(JSON.stringify([id, "motion"]), id, status, reason);
+    }
+    if (from >= to) {
+      layerRow("excluded", "no-preceding-motion");
+      return { findings, coverage };
+    }
+    if (!props.continuous) {
+      layerRow("excluded", "cut");
+      return { findings, coverage };
+    }
+    const budget: ObserveCollisionMotionImplementationILimits = { ...props.limits };
+    const instants: Map<number, IInstant> = new Map();
+    let placed: IInstant;
+    function readPlaced(seconds: number): IInstant {
+      return readInstant(seconds, props.layers(seconds), budget, props.geometry);
+    }
+    function place(seconds: number): IInstant | "budget" {
+      if (budget.placements === 0) return "budget";
+      --budget.placements;
+      props.place(seconds);
+      return (placed = readPlaced(seconds));
+    }
+    function exact(state: ILayerState): ILayerState | "budget" | undefined {
+      if (placed.seconds !== state.seconds && place(state.seconds) === "budget")
+        return "budget";
+      const current: ILayerState | undefined = placed.layers.get(state.layerId);
+      return current?.localSeconds === state.localSeconds ? current : undefined;
+    }
+    function at(seconds: number): IInstant | "budget" {
+      const known: IInstant | undefined = instants.get(seconds);
+      if (known !== undefined) return known;
+      const instant: IInstant | "budget" = place(seconds);
+      if (instant === "budget") return instant;
+      instants.set(seconds, instant);
+      return instant;
+    }
+    const limited: Set<string> = new Set();
+    try {
+      const end: IInstant = (placed = readPlaced(to));
+      instants.set(to, end);
+      const start: IInstant | "budget" = at(from);
+      if (start === "budget") {
+        layerRow("deferred", "motion-placement-limit");
+        return { findings, coverage };
+      }
+      for (const [id, last] of end.layers) {
+        const first: ILayerState | undefined = start.layers.get(id);
+        if (first === undefined) continue;
+        if (first.collected.truncated || last.collected.truncated) {
+          limited.add(id);
+          continue;
+        }
+        for (const [a, b] of candidates(first, last)) {
+          const paths: readonly string[] = [a, b];
+          const key: string = JSON.stringify([id, "motion", ...paths]);
+          const begin: IAtOutcome = witnessAt(first, a, b, budget, exact);
+          if (begin.kind === "witness") continue;
+          const finish: IAtOutcome = witnessAt(last, a, b, budget, exact);
+          if (finish.kind === "witness") continue;
+          const outcome: IOutcome =
+            begin.kind === "limit"
+              ? begin
+              : finish.kind === "limit"
+                ? finish
+                : bisect(
+                    { id, a, b, at, exact, budget, depth: props.limits.depth },
+                    from,
+                    to,
+                  );
+          if (outcome.kind === "clear") continue;
+          if (outcome.kind === "limit") {
+            limited.add(id);
+            row(key, id, "deferred", outcome.reason, paths);
+            continue;
+          }
+          row(key, id, "checked", "", paths);
+          findings.push(
+            createCollisionFinding(
+              key,
+              paths,
+              "sweep",
+              true,
+              outcome.separation,
+              0,
+              outcome.point,
+              {
+                time: { filmSeconds: outcome.seconds },
+                interval: { from: outcome.from, to: outcome.to },
+              },
+            ),
+          );
+        }
+      }
+    } finally {
+      props.place(to);
+    }
+    for (const id of required.keys())
+      row(
+        JSON.stringify([id, "motion"]),
+        id,
+        limited.has(id) ? "deferred" : "checked",
+        "motion-subdivision-limit",
+      );
+    if (props.spent !== undefined)
+      for (const kind of OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS) {
+        const limit: number | undefined = props.limits[kind];
+        const left: number | undefined = budget[kind];
+        if (limit !== undefined && left !== undefined)
+          props.spent[kind] = limit - left;
+      }
+    return { findings, coverage };
   }
   /**
    * Draw sampled trails as marks for one drawn second: each moving object's
@@ -365,7 +919,71 @@ export namespace AutoMovieRenderInspection {
     trails: readonly IAutoMovieInspectionTrail[],
     seconds: number,
   ): IAutoMovieMark[] {
-    return markInspectionTrailsImplementation(trails, seconds);
+    const marks: IAutoMovieMark[] = [];
+    for (const trail of trails) {
+      const path: string = trail.path === "" ? "trail" : `${trail.path}/trail`;
+      let nearest: number = 0;
+      trail.times.forEach((time: number, i: number): void => {
+        if (Math.abs(time - seconds) < Math.abs(trail.times[nearest]! - seconds))
+          nearest = i;
+      });
+      const route = trail.motion?.route;
+      if (route !== undefined && trail.times[nearest] === seconds)
+        marks.push({
+          path: path + "/route",
+          kind: "trail/route",
+          label: ROUTE.label,
+          color: ROUTE.color,
+          shape: {
+            type: "polyline",
+            points: route.points.flatMap(({ x, y, z }) => [x, y, z]),
+            closed: false,
+          },
+          flagged: false,
+          anchor: null,
+        });
+      if (!trail.stationary)
+        marks.push({
+          path,
+          kind: "trail",
+          label: TRAIL.label,
+          color: TRAIL.color,
+          shape: { type: "polyline", points: trail.positions, closed: false },
+          flagged: false,
+          anchor: null,
+        });
+      marks.push({
+        path,
+        kind: "trail",
+        label: TRAIL.label,
+        color: TRAIL.color,
+        shape: {
+          type: "points",
+          points: trail.stationary
+            ? trail.positions.slice(0, 3)
+            : trail.positions,
+        },
+        flagged: false,
+        anchor: null,
+      });
+      if (
+        seconds >= trail.times[0]! &&
+        seconds <= trail.times[trail.times.length - 1]!
+      )
+        marks.push({
+          path,
+          kind: "trail/now",
+          label: NOW.label,
+          color: NOW.color,
+          shape: {
+            type: "points",
+            points: trail.positions.slice(nearest * 3, nearest * 3 + 3),
+          },
+          flagged: false,
+          anchor: null,
+        });
+    }
+    return marks;
   }
 
   /**
@@ -452,7 +1070,454 @@ export namespace AutoMovieRenderInspection {
   export function apply(
     props: IAutoMovieRenderApplyInspectionProps,
   ): IAutoMovieRenderInspectionHandle {
-    return applyInspectionImplementation(props);
+    const scene: THREE.Scene = props.scene;
+    const request: IAutoMovieInspectionRequest = props.request;
+    if (request.stroke <= 0)
+      throw new Error(
+        `Inspection stroke ${request.stroke} is not a positive width`,
+      );
+
+    // Kind admission includes names declared for frames outside the current one.
+    const supplied: readonly IAutoMovieMark[] = props.marks ?? [];
+    const defects: IAutoMovieMeshDefect.Kind[] = DEFECT_KINDS.filter(
+      (kind: IAutoMovieMeshDefect.Kind): boolean =>
+        kind !== "sliver" || request.sliver !== null,
+    );
+    const admitPaths: ReturnType<typeof admitInspectionPatterns> =
+      admitInspectionPatterns(request, supplied, props.markKinds);
+    function asks(kind: string): boolean {
+      return request.marks.some((pattern: string): boolean =>
+        matchInspectionPath(kind, pattern),
+      );
+    }
+
+    // An object is matched by its inspection path or by its identity path, and a
+    // path without an object, such as a mark's, by the identity its leading
+    // object path gives it.
+    const identities: readInspectionIdentities.IIdentities =
+      readInspectionIdentities(scene);
+    function identityOf(object: THREE.Object3D): string {
+      return identities.objects.get(object)!;
+    }
+    function identify(path: string): string {
+      return identifyInspectionPath(path, (prefix: string): string | undefined =>
+        identities.aliases.get(prefix),
+      );
+    }
+    function hiddenAt(path: string, identity: string): boolean {
+      return request.hide.some((pattern: string): boolean =>
+        matchInspectionIdentity(path, identity, pattern),
+      );
+    }
+    function hidden(path: string): boolean {
+      return hiddenAt(path, identify(path));
+    }
+
+    // The underlay's image must exist, and its placement hold, before anything
+    // is measured or changed.
+    const underlayTexture: THREE.Texture | null =
+      request.underlay === null
+        ? null
+        : (props.references?.[request.underlay.name] ?? null);
+    if (request.underlay !== null && underlayTexture === null)
+      throw new Error(
+        `Inspection underlay "${request.underlay.name}" names no reference image of the subject; the references available are ${Object.keys(props.references ?? {}).join(", ") || "none"}`,
+      );
+    const underlayPlacement: placeInspectionUnderlay.IPlacement | null =
+      request.underlay === null || underlayTexture === null
+        ? null
+        : placeInspectionUnderlay(request.underlay, {
+            width: underlayTexture.width,
+            height: underlayTexture.height,
+          });
+
+    // Measured marks on every drawn, visible mesh the request does not hide, and
+    // the floor grid, read before any state changes.
+    const drawn: IAutoMovieRenderInspectionPath[] = AutoMovieRenderInspectionPath.list(scene);
+    const measuredMeshes: AutoMovieRenderInspectionGeometry.IMeasureMeshesResult =
+      AutoMovieRenderInspectionGeometry.measureMeshes({
+        drawn,
+        defects,
+        sliver: request.sliver,
+        asks,
+        hidden: (path: string, mesh: THREE.Mesh): boolean =>
+          hiddenAt(path, identityOf(mesh)),
+      });
+    const meshes: AutoMovieRenderInspectionGeometry.IMeasureMeshesResult["meshes"] =
+      measuredMeshes.meshes;
+    // The grid is fixed in the scene root's frame, so its marks never move.
+    const measured: IAutoMovieRenderInspectionMeasured[] =
+      request.grid === null
+        ? measuredMeshes.measured
+        : [
+            ...measuredMeshes.measured,
+            {
+              anchor: scene,
+              marks: measureInspectionGrid(request.grid, asks),
+              refresh: (): void => {},
+            },
+          ];
+
+    admitPaths(drawn, measured, asks, identityOf, identify);
+    function selectsAt(path: string, identity: string): boolean {
+      return (
+        (request.parts.length === 0 ||
+          request.parts.some((pattern: string): boolean =>
+            matchInspectionIdentity(path, identity, pattern),
+          )) &&
+        !hiddenAt(path, identity)
+      );
+    }
+    function selects(path: string): boolean {
+      return selectsAt(path, identify(path));
+    }
+    function selectsObject(path: string, object: THREE.Object3D): boolean {
+      return selectsAt(path, identityOf(object));
+    }
+    const anchors: Map<string, THREE.Object3D> = new Map<
+      string,
+      THREE.Object3D
+    >();
+    scene.traverse((object: THREE.Object3D): void => {
+      const path: string = AutoMovieRenderInspectionPath.pathOf({
+        root: scene,
+        object,
+      });
+      if (!anchors.has(path)) anchors.set(path, object);
+    });
+
+    // The supplied marks a picture draws, grouped by the object their frame belongs to.
+    function choose(marks: readonly IAutoMovieMark[]): IChosen {
+      return AutoMovieRenderInspectionMarks.choose({
+        marks,
+        asks,
+        selects,
+        hidden,
+        anchors,
+      });
+    }
+    const ownMarks: IAutoMovieMark[] = measured.flatMap(
+      (set: IAutoMovieRenderInspectionMeasured): IAutoMovieMark[] =>
+        set.marks.filter((mark: IAutoMovieMark): boolean => selects(mark.path)),
+    );
+    const reserved: IApplyInspectionReservedItem[] = [
+      { use: "the flag", color: AutoMovieRenderInspectionPalette.flagged },
+      ...(request.shade === "clay"
+        ? [
+            {
+              use: "the clay shade",
+              color: AutoMovieRenderInspectionPalette.clay,
+            },
+          ]
+        : request.shade === "faces"
+          ? [
+              {
+                use: "the front of a surface",
+                color: AutoMovieRenderInspectionPalette.front,
+              },
+              {
+                use: "the back of a surface",
+                color: AutoMovieRenderInspectionPalette.back,
+              },
+            ]
+          : []),
+    ];
+    const style: IApplyInspectionStyle = {
+      stroke: request.stroke,
+      xray: request.xray,
+    };
+    function paint(
+      sets: Iterable<[THREE.Object3D | null, readonly IAutoMovieMark[]]>,
+      kinds: ReadonlyMap<string, IApplyInspectionPaintKindsEntry>,
+    ): IAutoMovieRenderInspectionMarkSet[] {
+      return [...sets].map(
+        ([anchor, marks]: [
+          THREE.Object3D | null,
+          readonly IAutoMovieMark[],
+        ]): IAutoMovieRenderInspectionMarkSet => ({
+          anchor,
+          marks: marks.map(
+            (mark: IAutoMovieMark): { mark: IAutoMovieMark; color: number } => ({
+              mark,
+              color: mark.flagged
+                ? AutoMovieRenderInspectionPalette.flagged
+                : kinds.get(mark.kind)!.color,
+            }),
+          ),
+        }),
+      );
+    }
+    const shownObjects: IAutoMovieRenderInspectionPath[] = drawn.filter(
+      (entry: IAutoMovieRenderInspectionPath): boolean =>
+        selectsObject(entry.path, entry.object),
+    );
+    const shownMeshes: AutoMovieRenderInspectionGeometry.IMeasuredMesh[] =
+      meshes.filter(
+        ({
+          path,
+          mesh,
+        }: AutoMovieRenderInspectionGeometry.IMeasuredMesh): boolean =>
+          selectsObject(path, mesh),
+      );
+    const objectPaths: string[] = [
+      ...new Set<string>(
+        shownObjects.map(
+          (entry: IAutoMovieRenderInspectionPath): string => entry.path,
+        ),
+      ),
+    ];
+    const surfaces: IAutoMovieInspectionLegendEntry[] = surfaceLegend(
+      request,
+      shownMeshes.length,
+    );
+
+    const undo: (() => void)[] = [];
+    try {
+      // Isolation: off every layer, which leaves the objects beneath as selected.
+      const masks: Map<THREE.Object3D, number> = new Map<
+        THREE.Object3D,
+        number
+      >();
+      undo.push((): void => {
+        for (const [object, mask] of masks) object.layers.mask = mask;
+      });
+      for (const { path, object } of drawn)
+        if (
+          !selectsObject(path, object) ||
+          (!request.surface && AutoMovieRenderThreeKind.isMesh(object))
+        ) {
+          masks.set(object, object.layers.mask);
+          object.layers.mask = 0;
+        }
+
+      // Shade: the override owns its own failure, so the undo is recorded once it stands.
+      const shade: IApplyInspectionShade = AutoMovieRenderInspection.applyShade({
+        scene,
+        shade: request.shade,
+      });
+      undo.push(shade.restore);
+
+      // Colours: the meshes the request colours take their colour over the shade.
+      if (request.color.length !== 0)
+        undo.push(
+          AutoMovieRenderInspectionMaterial.colorObjects({
+            meshes: shownMeshes.map(
+              ({
+                path,
+                mesh,
+              }: AutoMovieRenderInspectionGeometry.IMeasuredMesh): AutoMovieRenderInspectionMaterial.IColorObjectsMesh => ({
+                path,
+                identity: identityOf(mesh),
+                mesh,
+              }),
+            ),
+            shade: request.shade,
+            color: request.color,
+          }),
+        );
+
+      // Marks: one group at the scene root holding the measured marks and the current supplied ones.
+      const group: THREE.Group = new THREE.Group();
+      scene.add(group);
+      undo.push((): void => {
+        scene.remove(group);
+      });
+      let current: IChosen = choose(supplied);
+      let kinds: Map<string, IApplyInspectionKindsEntry> =
+        resolveInspectionColors({
+          marks: [...current.marks, ...ownMarks],
+          reserved,
+          recolor: request.color,
+        });
+      const own: IAutoMovieRenderInspectionOverlay = buildInspectionMarks(
+        paint(
+          measured.map(
+            (
+              set: IAutoMovieRenderInspectionMeasured,
+            ): [THREE.Object3D, IAutoMovieMark[]] => [
+              set.anchor,
+              set.marks.filter((mark: IAutoMovieMark): boolean =>
+                selects(mark.path),
+              ),
+            ],
+          ),
+          kinds,
+        ),
+        style,
+      );
+      undo.push(own.dispose);
+      group.add(own.object);
+      let overlay: IAutoMovieRenderInspectionOverlay = buildInspectionMarks(
+        paint(current.sets, kinds),
+        style,
+      );
+      undo.push((): void => overlay.dispose());
+      group.add(overlay.object);
+
+      // Underlay: the reference image on the floor, in the inspection's own group.
+      if (
+        request.underlay !== null &&
+        underlayTexture !== null &&
+        underlayPlacement !== null
+      ) {
+        const plane: createInspectionUnderlay.IResult = createInspectionUnderlay(
+          request.underlay,
+          underlayPlacement,
+          underlayTexture,
+        );
+        undo.push(plane.dispose);
+        group.add(plane.object);
+      }
+
+      // Section: the cut and the restore of the clipping state it borrows belong to the section owner.
+      const renderer: IAutoMovieRenderSectionRenderer = props.renderer ?? {
+        localClippingEnabled: false,
+      };
+      if (request.section !== null)
+        undo.push(
+          AutoMovieRenderInspection.applySection({
+            scene,
+            renderer,
+            section: request.section,
+          }),
+        );
+
+      // The legend and the selection are rewritten in place whenever the supplied marks change.
+      const legend: IAutoMovieInspectionLegendEntry[] = [];
+      const selected: string[] = [];
+      function describe(): void {
+        const marks: IAutoMovieMark[] = [...current.marks, ...ownMarks];
+        legend.splice(
+          0,
+          legend.length,
+          ...AutoMovieRenderInspectionMarks.mergeLegends([
+            legendInspectionMarks(marks, kinds),
+            surfaces,
+            underlayLegend(request, underlayPlacement),
+          ]),
+        );
+        selected.splice(
+          0,
+          selected.length,
+          ...objectPaths,
+          ...new Set<string>(
+            marks.map((mark: IAutoMovieMark): string => mark.path),
+          ),
+        );
+      }
+      describe();
+
+      let size: [number, number] | null = null;
+      function update(marks?: readonly IAutoMovieMark[]): void {
+        if (marks !== undefined) {
+          // Check the new marks before the current ones are released.
+          const next: IChosen = choose(marks);
+          const nextKinds: Map<string, IApplyInspectionNextKindsEntry> =
+            resolveInspectionColors({
+              marks: [...next.marks, ...ownMarks],
+              reserved,
+              recolor: request.color,
+            });
+          const built: IAutoMovieRenderInspectionOverlay = buildInspectionMarks(
+            paint(next.sets, nextKinds),
+            style,
+          );
+          if (request.section !== null)
+            applySectionPlanes({
+              renderer,
+              root: built.object,
+              planes: [request.section],
+            });
+          if (size !== null) built.resize(size[0], size[1]);
+          overlay.dispose();
+          overlay = built;
+          group.add(overlay.object);
+          current = next;
+          kinds = nextKinds;
+          describe();
+        }
+        shade.update();
+        scene.updateMatrixWorld();
+        for (const set of measured) set.refresh();
+        own.update();
+        overlay.update();
+      }
+      update();
+
+      // The drawn marks with the objects their frames belong to, for labels and focus.
+      function placed(): IPlaced[] {
+        return [
+          ...[...current.sets].flatMap(
+            ([anchor, marks]: [
+              THREE.Object3D | null,
+              IAutoMovieMark[],
+            ]): IPlaced[] =>
+              marks.map((mark: IAutoMovieMark): IPlaced => ({ mark, anchor })),
+          ),
+          ...measured.flatMap(
+            (set: IAutoMovieRenderInspectionMeasured): IPlaced[] =>
+              set.marks
+                .filter((mark: IAutoMovieMark): boolean => selects(mark.path))
+                .map(
+                  (mark: IAutoMovieMark): IPlaced => ({
+                    mark,
+                    anchor: set.anchor,
+                  }),
+                ),
+          ),
+        ];
+      }
+
+      return {
+        legend,
+        selected,
+        update,
+        labels: (
+          camera: THREE.Camera,
+          width: number,
+          height: number,
+          scale: number,
+        ): IAutoMovieInspectionLabelPlacement =>
+          AutoMovieRenderInspection.placeLabels({
+            boxes: AutoMovieRenderInspectionGeometry.measurePaths({
+              objects: shownObjects,
+              marks: placed(),
+              choose: (path: string): boolean =>
+                request.label.some((pattern: string): boolean =>
+                  matchInspectionIdentity(path, identify(path), pattern),
+                ),
+            }),
+            camera,
+            width,
+            height,
+            scale,
+          }),
+        resize: (width: number, height: number): void => {
+          if (width <= 0 || height <= 0)
+            throw new Error(
+              `Inspection target ${width} x ${height} is not a positive size`,
+            );
+          size = [width, height];
+          own.resize(width, height);
+          overlay.resize(width, height);
+        },
+        bounds: (
+          focus?: IAutoMovieInspectionFocus | null,
+        ): IAutoMovieRenderViewerSubjectBounds | null =>
+          focus === undefined || focus === null
+            ? AutoMovieRenderInspectionGeometry.measureBounds(scene)
+            : AutoMovieRenderInspection.focus({
+                focus,
+                objects: shownObjects,
+                marks: placed(),
+              }),
+        restore: AutoMovieRenderSceneRenderMode.restoreOnce((): void =>
+          restoreRenderModeState([...undo].reverse()),
+        ),
+      };
+    } catch (error) {
+      return restoreRenderModeState([...undo].reverse(), { error });
+    }
   }
 
   /**
@@ -464,7 +1529,38 @@ export namespace AutoMovieRenderInspection {
   export function planTrailTimes(
     props: IAutoMoviePlanInspectionTrailTimesProps,
   ): number[] {
-    return planInspectionTrailTimesImplementation(props);
+    const reach: number = props.request.reach;
+    const ticks: number = props.request.ticks;
+    if (props.durationSeconds <= 0)
+      throw new Error(
+        `Trail running time ${props.durationSeconds} is not a positive number of seconds`,
+      );
+    if (props.seconds < 0 || props.seconds > props.durationSeconds)
+      throw new Error(
+        `Trail second ${props.seconds} is outside the subject's ${props.durationSeconds} seconds`,
+      );
+    if (reach <= 0 || ticks <= 0)
+      throw new Error(
+        `Trail reach ${reach} and ticks ${ticks} are not positive numbers`,
+      );
+
+    // Offsets are whole tick counts; the small allowance keeps a reach that is an exact multiple of the interval.
+    const before: number = Math.floor(
+      Math.min(reach, props.seconds) * ticks + 1e-9,
+    );
+    const after: number = Math.floor(
+      Math.min(reach, props.durationSeconds - props.seconds) * ticks + 1e-9,
+    );
+    if (before + after + 1 > MAXIMUM_INSPECTION_TRAIL_SAMPLES)
+      throw new Error(
+        `A trail can request at most ${MAXIMUM_INSPECTION_TRAIL_SAMPLES} samples`,
+      );
+    const times: number[] = [];
+    for (let k: number = -before; k <= after; k++) {
+      const time: number = k === 0 ? props.seconds : props.seconds + k / ticks;
+      if (time >= 0 && time <= props.durationSeconds) times.push(time);
+    }
+    return times;
   }
 
   /** Explicit input for sequential scene-trail sampling. */
@@ -490,7 +1586,7 @@ export namespace AutoMovieRenderInspection {
   export function sampleTrails(
     props: ISampleTrailsProps,
   ): Promise<IAutoMovieInspectionTrail[]> {
-    return sampleInspectionTrailsImplementation({
+    return sampleInspectionTrails({
       scene: props.scene,
       patterns: [props.pattern],
       times: props.times,
@@ -525,9 +1621,87 @@ export namespace AutoMovieRenderInspection {
    * integers. Returned coordinates identify the projected pixel anchors.
    */
   export function placeLabels(
-    props: IPlaceLabelsProps,
+    props: IPlaceInspectionLabelsProps,
   ): IAutoMovieInspectionLabelPlacement {
-    return placeInspectionLabelsImplementation(props);
+    for (const [name, value] of [
+      ["width", props.width],
+      ["height", props.height],
+      ["scale", props.scale],
+    ] as const)
+      if (value <= 0)
+        throw new Error(`Label ${name} ${value} is not a positive integer`);
+
+    const labels: IAutoMovieInspectionLabel[] = [];
+    const dropped: IAutoMovieInspectionDroppedLabel[] = [];
+    const boxes: [number, number, number, number][] = [];
+    const point: THREE.Vector3 = new THREE.Vector3();
+    const eye: THREE.Vector3 = new THREE.Vector3();
+    for (const box of props.boxes) {
+      point.set(
+        (box.min.x + box.max.x) / 2,
+        (box.min.y + box.max.y) / 2,
+        (box.min.z + box.max.z) / 2,
+      );
+      // A perspective division maps points behind the eye past the far plane,
+      // so the view-space depth tells them apart before projecting.
+      eye.copy(point).applyMatrix4(props.camera.matrixWorldInverse);
+      point.project(props.camera);
+      const x: number = ((point.x + 1) / 2) * props.width;
+      const y: number = ((1 - point.y) / 2) * props.height;
+      // The in-range tests are written positively so an anchor without a
+      // number fails them and is dropped rather than painted.
+      const reason: IAutoMovieInspectionDroppedLabel.Reason | null =
+        AutoMovieRenderThreeKind.isPerspectiveCamera(props.camera) && eye.z >= 0
+          ? "behind-camera"
+          : point.z < -1 || point.z > 1
+            ? "depth-clipped"
+            : x < 0 || x >= props.width || y < 0 || y >= props.height
+              ? "offscreen"
+              : null;
+      const label: IAutoMovieInspectionLabel = {
+        path: box.path,
+        text: box.path.split("/").at(-1) || "(root)",
+        x:
+          reason === null
+            ? Math.min(props.width - 1, Math.round(x))
+            : Math.round(x),
+        y:
+          reason === null
+            ? Math.min(props.height - 1, Math.round(y))
+            : Math.round(y),
+      };
+      if (reason !== null) {
+        dropped.push({ ...label, reason });
+        continue;
+      }
+      const paint: AutoMovieRenderPicture.ILabelBox = AutoMovieRenderPicture.labelBox(
+        props,
+        label.text,
+        props.scale,
+        label,
+      );
+      const area: [number, number, number, number] = [
+        paint.left,
+        paint.top,
+        paint.left + paint.width,
+        paint.top + paint.height,
+      ];
+      if (
+        boxes.some(
+          (kept: [number, number, number, number]): boolean =>
+            area[0] < kept[2] &&
+            kept[0] < area[2] &&
+            area[1] < kept[3] &&
+            kept[1] < area[3],
+        )
+      ) {
+        dropped.push({ ...label, reason: "overlap" });
+        continue;
+      }
+      boxes.push(area);
+      labels.push(label);
+    }
+    return { labels, dropped };
   }
 
   /** One path to label and its world-space bounds. */
@@ -577,4 +1751,1081 @@ export namespace AutoMovieRenderInspection {
   export function pick(props: IPickProps): IAutoMovieInspectionPick {
     return pickInspection(props);
   }
+}
+
+interface IApplyInspectionSectionImplementationClippingEntry {
+  planes: THREE.Plane[] | null;
+  intersection: boolean;
+}
+
+interface IFocusInspectionBoxMin {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IFocusInspectionBoxMax {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IFocusInspectionBox {
+  min: IFocusInspectionBoxMin;
+  max: IFocusInspectionBoxMax;
+}
+
+type ICheck = IAutoMovieRenderObservePlacedSceneCheck;
+
+type IObservation = Exclude<
+  IAutoMoviePlacedContinuityTransformProps["observation"],
+  undefined
+>;
+
+type IScheduleEntry =
+  IAutoMovieRenderSelectPlacedChecksCustody["schedule"][number];
+
+type IEnvelope = Pick<ICheck, "key" | "required" | "paths" | "observedContact">;
+
+/*
+ * The expected hand-relative frame at one film second; a sampled law is read
+ * only for the second actually checked.
+ */
+function readGripExpected(
+  value: IAutoMovieRenderSelectPlacedChecksGripWindow.Expected,
+  seconds: number,
+): IAutoMovieRigidTransform {
+  return value.type === "static" ? value.transform : value.sample(seconds);
+}
+
+/*
+ * Whether a half-open window owns the film second.
+ */
+function contains(window: IContainsWindow, seconds: number): boolean {
+  return window.from <= seconds && seconds < window.to;
+}
+
+/*
+ * The observer envelope of a rule at a film second, with its received evidence
+ * when the producer has some.
+ */
+function envelope(
+  rule: IAutoMovieRenderSelectPlacedChecksRule,
+  seconds: number,
+): IEnvelope {
+  const observedContact: ICheck["observedContact"] = rule.contact?.(seconds);
+  return {
+    key: rule.key,
+    required: rule.required,
+    ...(rule.paths === undefined ? {} : { paths: rule.paths }),
+    ...(observedContact === undefined ? {} : { observedContact }),
+  };
+}
+
+/*
+ * The nearest declared holder carrying the prop, null when the prop hangs from
+ * the scene without one, and undefined when the prop is not displayed beneath
+ * the scene.
+ */
+function holderOf(
+  scene: Object3D,
+  custody: IAutoMovieRenderSelectPlacedChecksCustody,
+): string | null | undefined {
+  const names: Map<Object3D, string> = new Map(
+    Object.entries(custody.holders).map(
+      ([name, node]: [string, Object3D]): [Object3D, string] => [node, name],
+    ),
+  );
+  for (
+    let node: Object3D | null = custody.prop.parent;
+    node !== null;
+    node = node.parent
+  ) {
+    const name: string | undefined = names.get(node);
+    if (name !== undefined) return name;
+    if (node === scene) return null;
+  }
+  return undefined;
+}
+
+/*
+ * A track's record check at the live shot clock and, after the first output
+ * frame, its step from the previous output frame with source-time limits.
+ */
+function trackChecks(
+  props: IAutoMovieRenderSelectPlacedChecksProps,
+  continuity: IAutoMovieRenderSelectPlacedChecksContinuity,
+  track: IAutoMovieRenderSelectPlacedChecksTrack,
+): ICheck[] {
+  const after: number = props.time.filmSeconds;
+  const frame: number | undefined = props.time.outputFrame;
+  const before: number =
+    frame === undefined ? after - 1 / props.fps : (frame - 1) / props.fps;
+  function classify(from: number): IAutoMovieClassifyPlaybackBoundary.IResult {
+    return AutoMovieEngineFilm.classifyAutoMoviePlaybackBoundary({
+      sequence: continuity.sequence,
+      timeline: continuity.timeline,
+      before: from,
+      after,
+      ...(continuity.discontinuities === undefined
+        ? {}
+        : { discontinuities: continuity.discontinuities }),
+    });
+  }
+  const base: IEnvelope = envelope(track, after);
+  const live: IAutoMovieClassifyPlaybackBoundary.IResult = classify(after);
+  const current: IObservation | null | undefined = !live.success
+    ? undefined
+    : track.observe(live.after.shot, live.after.seconds);
+  if (current === null) return [];
+  const checks: ICheck[] = [
+    {
+      ...base,
+      input: {
+        kind: "transform",
+        path: track.path,
+        ...(current === undefined ? {} : { observation: current }),
+      },
+    },
+  ];
+  const incoming: IAutoMovieTransform | undefined = admitted(
+    current,
+    track.path,
+  );
+  if (before < 0 || incoming === undefined) return checks;
+
+  const edge: IAutoMovieClassifyPlaybackBoundary.IResult = classify(before);
+  const step: ITrackChecksStep = {
+    kind: "step",
+    path: track.path,
+  };
+  if (!edge.success || edge.boundary !== "continuous")
+    return [
+      ...checks,
+      {
+        ...base,
+        input: {
+          ...step,
+          boundary: edge.success ? edge.boundary : "unavailable",
+        },
+      },
+    ];
+  const previous: IObservation | null | undefined = track.observe(
+    edge.before.shot,
+    edge.before.seconds,
+  );
+  if (previous === null) return checks;
+  const outgoing: IAutoMovieTransform | undefined = admitted(
+    previous,
+    track.path,
+  );
+  if (previous !== undefined && outgoing === undefined) return checks;
+  const elapsed: number = Math.abs(edge.after.seconds - edge.before.seconds);
+  const tolerance: ITrackChecksTolerance = track.tolerance ?? {
+    distance: 0,
+    angle: 0,
+  };
+  return [
+    ...checks,
+    {
+      ...base,
+      input: {
+        ...step,
+        boundary: "continuous",
+        ...(outgoing === undefined
+          ? {}
+          : { before: { seconds: before, transform: outgoing } }),
+        after: { seconds: after, transform: incoming },
+        ...(track.maxSpeed === undefined
+          ? {}
+          : { maxDistance: track.maxSpeed * elapsed + tolerance.distance }),
+        ...(track.maxAngularSpeed === undefined
+          ? {}
+          : {
+              maxAngle: Math.min(
+                Math.PI,
+                track.maxAngularSpeed * elapsed + tolerance.angle,
+              ),
+            }),
+      },
+    },
+  ];
+}
+
+/*
+ * The record's transform when it is present and passes the canonical transform
+ * admission, else undefined.
+ */
+function admitted(
+  observation: IObservation | null | undefined,
+  path: string,
+): IAutoMovieTransform | undefined {
+  if (observation?.kind !== "present") return undefined;
+  const result: IAutoMoviePlacedContinuity.IResult =
+    AutoMovieEngineValidation.measurePlacedContinuity({
+      kind: "transform",
+      path,
+      observation,
+    });
+  return result.success && result.violations.length === 0
+    ? observation.transform
+    : undefined;
+}
+
+interface IContainsWindow {
+  readonly from: number;
+  readonly to: number;
+}
+
+interface ITrackChecksStep {
+  readonly kind: "step";
+  readonly path: string;
+}
+
+interface ITrackChecksTolerance {
+  readonly distance: number;
+  readonly angle: number;
+}
+
+type IReport = IAutoMovieRenderObservePlacedSceneResult;
+
+type IFinding = IAutoMovieInspectionDiagnostics.IFinding;
+
+type ICoverage = IAutoMovieInspectionDiagnostics.ICoverage;
+
+type IWitness = IAutoMovieInspectionDiagnostics.IWitness;
+
+type IMeasurement = IAutoMovieInspectionDiagnostics.IMeasurement;
+
+type ObservePlacedSceneImplementationITime = IAutoMovieInspectionDiagnostics.ITime;
+
+type IInput = IAutoMovieRenderObservePlacedSceneCheck["input"];
+
+type IIdentity = {
+  readonly check: string;
+  readonly key: string;
+  readonly required: boolean;
+  readonly paths?: readonly string[];
+};
+
+/*
+ * The optional coverage row of a rule's received contact evidence at this
+ * clock: checked when measured or confirmed absent under complete observation,
+ * unsupported with the producer's reason when the pair was unobservable.
+ */
+function receivedCoverage(
+  rule: IAutoMovieRenderObservePlacedSceneCheck,
+  check: string,
+  time: ObservePlacedSceneImplementationITime | undefined,
+): ICoverage | undefined {
+  const touch: IAutoMovieRenderObservePlacedSceneCheck["observedContact"] =
+    rule.observedContact;
+  if (touch === undefined || touch.seconds !== time?.filmSeconds)
+    return undefined;
+  const identity: IIdentity = {
+    check: RECEIVED_CHECK,
+    key: `${check}:${rule.key}`,
+    required: false,
+    ...(rule.paths === undefined ? {} : { paths: rule.paths }),
+  };
+  return !touch.success
+    ? { ...identity, success: false, type: "unsupported", reason: touch.reason }
+    : { ...identity, success: true };
+}
+
+/*
+ * The witness with the rule's received evidence at this clock: a zero contact
+ * count when confirmed absent, the received separation when measured, and the
+ * normal impulse when the measured pair touched with solver evidence.
+ */
+function withReceivedContact(
+  witness: IWitness,
+  rule: IAutoMovieRenderObservePlacedSceneCheck,
+  time: ObservePlacedSceneImplementationITime | undefined,
+): IWitness {
+  const touch: IAutoMovieRenderObservePlacedSceneCheck["observedContact"] =
+    rule.observedContact;
+  if (touch === undefined || touch.seconds !== time?.filmSeconds)
+    return witness;
+  if (touch.success && touch.type === "absent")
+    return {
+      ...witness,
+      measurements: [
+        ...(witness.measurements ?? []),
+        { name: "received-contacts", value: 0, unit: "count" },
+      ],
+    };
+  if (!touch.success || touch.type !== "measured") return witness;
+  const received: IMeasurement[] = [
+    { name: "received-separation", value: touch.separation, unit: "m" },
+  ];
+  if (touch.separation <= 0 && touch.impulse !== null && touch.impulse >= 0)
+    received.push({
+      name: "received-normal-impulse",
+      value: touch.impulse,
+      unit: "N s",
+    });
+  return {
+    ...witness,
+    measurements: [...(witness.measurements ?? []), ...received],
+  };
+}
+
+/*
+ * Append one confirmed finding per distinct violation of a rule, merging the
+ * expectations of violations that share kind, path and severity, and ranking
+ * each by the magnitude of the measure its path names.
+ */
+function appendViolations(
+  findings: IFinding[],
+  check: string,
+  key: string,
+  paths: readonly string[],
+  violations: readonly IAutoMovieConstraintViolation[],
+  witness: IWitness,
+): void {
+  if (violations.length === 0) return;
+  const unique: Map<string, IAutoMovieConstraintViolation> = new Map();
+  for (const violation of violations) {
+    const identity: string = JSON.stringify([
+      violation.kind,
+      violation.path,
+      violation.severity,
+    ]);
+    const prior: IAutoMovieConstraintViolation | undefined =
+      unique.get(identity);
+    unique.set(
+      identity,
+      prior === undefined || prior.expected === violation.expected
+        ? violation
+        : {
+            ...violation,
+            expected: `${prior.expected}. ${violation.expected}`,
+          },
+    );
+  }
+  for (const violation of unique.values()) {
+    const measure: IMeasurement | undefined = witness.measurements?.find(
+      ({ name }: IMeasurement): boolean => violation.path.endsWith(`.${name}`),
+    );
+    findings.push({
+      check,
+      key,
+      code: `${check}-${violation.kind}-${violation.severity}`,
+      paths: [...new Set([...paths, violation.path])],
+      category: violation.severity,
+      confidence: "confirmed",
+      message: violation.expected,
+      witness:
+        measure === undefined || typeof measure.value !== "number"
+          ? witness
+          : { ...witness, rank: Math.abs(measure.value) },
+    });
+  }
+}
+
+type ILimits = AutoMovieRenderInspection.IPlacedSceneCollisionLimits;
+
+type ObserveSceneCollisionImplementationILayer = AutoMovieRenderInspection.IPlacedSceneCollisionLayer;
+
+type ObserveSceneCollisionImplementationIProps = AutoMovieRenderInspection.IPlacedSceneCollisionProps;
+
+/*
+ * Collect, search and witness one layer, then check its motion cells.
+ */
+function observeLayer(
+  props: ObserveSceneCollisionImplementationIProps,
+  layer: ObserveSceneCollisionImplementationILayer,
+  budget: ILimits,
+  findings: IAutoMovieInspectionDiagnostics.IFinding[],
+  coverage: IAutoMovieInspectionDiagnostics.ICoverage[],
+): void {
+  const required: boolean = layer.required ?? false;
+  const shotPath: string | undefined =
+    layer.shotPath ??
+    (props.layers.length === 1 ? props.time.shot?.path : undefined);
+  function key(...parts: string[]): string {
+    return JSON.stringify([layer.id, ...parts]);
+  }
+  function report(
+    identity: string,
+    status: "checked" | IAutoMovieInspectionDiagnostics.IUnperformedCoverage["type"],
+    reason: string,
+    obligation: boolean = required,
+    location?: Pick<IAutoMovieInspectionDiagnostics.ICoverage, "paths" | "basis">,
+  ): void {
+    coverage.push(
+      status === "checked"
+        ? {
+            check: "collision",
+            key: identity,
+            required: obligation,
+            success: true,
+            ...location,
+          }
+        : {
+            check: "collision",
+            key: identity,
+            required: obligation,
+            success: false,
+            type: status,
+            reason,
+            ...location,
+          },
+    );
+  }
+  const collected: AutoMovieRenderInspectionGeometry.IResult =
+    AutoMovieRenderInspectionGeometry.collectCollisionParts(layer, budget);
+  const byId: Map<string, IAutoMovieSceneCollision.IPart> = new Map(
+    collected.parts.map((part: IAutoMovieSceneCollision.IPart): [string, IAutoMovieSceneCollision.IPart] => [
+      part.id,
+      part,
+    ]),
+  );
+  const result: IAutoMovieSceneCollision.IResult =
+    AutoMovieEngineValidation.measureSceneCollision({
+      parts: collected.parts,
+      geometry: props.geometry,
+      seconds: layer.localSeconds,
+      allowances: layer.allowances,
+      refinement: props.refinement,
+      maxComparisons: budget.comparisons,
+    });
+  budget.comparisons -= Object.values(result.compared).reduce(
+    (a: number, b: number): number => a + b,
+    0,
+  );
+  report(
+    key("layer"),
+    result.budgetExhausted || collected.truncated ? "deferred" : "checked",
+    collected.truncated ? "part-limit" : "comparison-limit",
+  );
+  for (const id of result.unboundedParts)
+    report(
+      key("part", id),
+      "unsupported",
+      collected.reasons.get(id) ?? "no-displayed-geometry",
+      required,
+      { paths: [id], basis: "static" },
+    );
+  for (const id of result.proxyParts)
+    report(
+      key("part", id, "proxy"),
+      "deferred",
+      "proxy-geometry-only",
+      required,
+      { paths: [id], basis: "static" },
+    );
+  for (const group of result.internalGroups)
+    report(key("group", group.kind, group.id), "excluded", group.kind);
+  for (const body of collected.bodies)
+    report(key("body", body), "excluded", "jointed-body");
+  for (const pair of result.unavailablePairs)
+    report(
+      key("frame", pair.first, pair.second),
+      "deferred",
+      "native-query-unavailable",
+      required,
+      { paths: [pair.first, pair.second], basis: "static" },
+    );
+  const solidOf: findCollisionWitness.IProps["solidOf"] =
+    findCollisionWitness.createSolidLookup(byId, collected.surfaces);
+  for (const hit of result.findings) {
+    if (collected.exclusions.get(hit.first)?.has(hit.second) === true) continue;
+    const paths = [hit.first, hit.second];
+    const identity: string = key("frame", ...paths);
+    const location = { paths, basis: "static" as const };
+    const outcome: resolveCollisionHit.IResolution = resolveCollisionHit({
+      hit,
+      surfaces: collected.surfaces,
+      solidOf,
+      allowances: layer.allowances ?? [],
+      seconds: layer.localSeconds,
+      give: collectCollisionParts.give(collected, hit.first, hit.second),
+      budget,
+    });
+    if (outcome.success && outcome.type === "permitted") {
+      report(
+        identity,
+        "excluded",
+        "named-contact-allowance",
+        required,
+        location,
+      );
+      continue;
+    }
+    if (outcome.success && outcome.type === "clear") {
+      report(identity, "checked", "", required, location);
+      continue;
+    }
+    const confirmed: boolean = outcome.success && outcome.type === "witness";
+    report(
+      identity,
+      confirmed ? "checked" : "deferred",
+      !outcome.success && outcome.type === "budget"
+        ? "surface-witness-limit"
+        : hit.basis === "displayed"
+          ? "surface-witness-incomplete"
+          : `${hit.basis}-geometry-without-solid`,
+      required,
+      location,
+    );
+    const separation: number | null =
+      outcome.success && outcome.type === "witness"
+        ? outcome.separation
+        : hit.separation;
+    const point: IAutoMovieVector3 | null =
+      outcome.success && outcome.type === "witness" ? outcome.point : hit.point;
+    if (confirmed || separation === null || separation < 0)
+      findings.push(
+        createCollisionFinding(
+          identity,
+          paths,
+          "frame",
+          confirmed,
+          separation,
+          hit.allowance ?? 0,
+          point,
+          {
+            time: {
+              filmSeconds: props.time.filmSeconds,
+              outputFrame: props.time.outputFrame,
+              ...(shotPath === undefined
+                ? {}
+                : { shot: { path: shotPath, seconds: layer.localSeconds } }),
+            },
+          },
+        ),
+      );
+  }
+  observeSweptCollision({
+    sweeps: layer.sweeps,
+    allowances: layer.allowances ?? [],
+    groups: new Map(
+      collected.parts.flatMap(
+        (part: IAutoMovieSceneCollision.IPart): [string, IAutoMovieSceneCollision.IGroup][] =>
+          part.group === undefined ? [] : [[part.id, part.group]],
+      ),
+    ),
+    exclusions: collected.exclusions,
+    give: (first: string, second: string): number =>
+      collectCollisionParts.give(collected, first, second),
+    budget,
+    key,
+    report,
+    findings,
+    ...(shotPath === undefined ? {} : { shotPath }),
+  });
+}
+
+type ObserveCollisionMotionImplementationILayer = AutoMovieRenderInspection.IPlacedSceneCollisionMotionLayer;
+
+type ObserveCollisionMotionImplementationILimits = AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits;
+
+type ObserveCollisionMotionImplementationIProps = AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps;
+
+/*
+ * One placed instant: the collected parts and their memoized solids per layer.
+ */
+interface IInstant {
+  readonly seconds: number;
+  readonly layers: ReadonlyMap<string, ILayerState>;
+}
+
+/*
+ * One layer at one placed instant.
+ */
+interface ILayerState {
+  readonly seconds: number;
+  readonly layerId: string;
+  readonly localSeconds: number;
+  readonly allowances: readonly IAutoMovieSceneCollision.IAllowance[] | undefined;
+  readonly collected: AutoMovieRenderInspectionGeometry.IResult;
+  readonly parts: ReadonlyMap<string, IAutoMovieSceneCollision.IPart>;
+  readonly motion: ReadonlyMap<string, readCollisionMotion.IPose>;
+  readonly solidOf: findCollisionWitness.IProps["solidOf"];
+  readonly geometry: Pick<IAutoMoviePreparePhysicalGeometry.IQueries, "contact">;
+}
+
+/*
+ * Result of bisecting one pair's span.
+ */
+type IOutcome = IOutcome.IClear | IOutcome.ILimit | IOutcome.IWitness;
+
+/** Named shapes of `IOutcome`. */
+namespace IOutcome {
+  export interface IWitness {
+    kind: "witness";
+    seconds: number;
+    from: number;
+    to: number;
+    point: IAutoMovieVector3;
+    separation: number;
+  }
+
+  export interface IClear {
+    kind: "clear";
+  }
+
+  export interface ILimit {
+    kind: "limit";
+    reason: string;
+  }
+}
+
+/*
+ * Collect every layer at the placed instant and record its feature poses.
+ */
+function readInstant(
+  seconds: number,
+  layers: readonly ObserveCollisionMotionImplementationILayer[],
+  budget: IReadInstantBudget,
+  geometry: Pick<IAutoMoviePreparePhysicalGeometry.IQueries, "contact">,
+): IInstant {
+  const states: Map<string, ILayerState> = new Map();
+  for (const layer of layers) {
+    const collected: AutoMovieRenderInspectionGeometry.IResult =
+      AutoMovieRenderInspectionGeometry.collectCollisionParts(layer, budget);
+    const parts: Map<string, IAutoMovieSceneCollision.IPart> = new Map(
+      collected.parts.map(
+        (part: IAutoMovieSceneCollision.IPart): [string, IAutoMovieSceneCollision.IPart] => [part.id, part],
+      ),
+    );
+    const motion: Map<string, readCollisionMotion.IPose> = new Map();
+    for (const part of collected.parts) {
+      const pose: readCollisionMotion.IPose | null = readCollisionMotion(part);
+      if (pose !== null) motion.set(part.id, pose);
+    }
+    states.set(layer.id, {
+      seconds,
+      layerId: layer.id,
+      localSeconds: layer.localSeconds,
+      allowances: layer.allowances,
+      geometry,
+      collected,
+      parts,
+      motion,
+      solidOf: findCollisionWitness.createSolidLookup(
+        parts,
+        collected.surfaces,
+      ),
+    });
+  }
+  return { seconds, layers: states };
+}
+
+/*
+ * External pairs whose motion over the span can carry one through the other:
+ * moving more than half the thinner part's thickness, with overlapping swept
+ * bounds. A pair inside one managed group, or one a jointed body declares
+ * never colliding (`collectCollisionParts`' `exclusions`), is not external.
+ * Sorted sweep on X keeps the search near-linear.
+ */
+function candidates(
+  first: ILayerState,
+  last: ILayerState,
+): readonly (readonly [string, string])[] {
+  const swept: ICandidatesSweptItem[] = [];
+  for (const [id, end] of last.motion) {
+    const begin: readCollisionMotion.IPose | undefined = first.motion.get(id);
+    if (begin === undefined) continue;
+    const group: IAutoMovieSceneCollision.IGroup | undefined = last.parts.get(id)?.group;
+    swept.push({
+      id,
+      box: readCollisionMotion.swept(begin, end),
+      ...(group === undefined ? {} : { group: `${group.kind}:${group.id}` }),
+    });
+  }
+  swept.sort((x, y): number => x.box.min.x - y.box.min.x);
+  const pairs: [string, string][] = [];
+  for (let i: number = 0; i < swept.length; ++i)
+    for (let j: number = i + 1; j < swept.length; ++j) {
+      const a = swept[i]!;
+      const b = swept[j]!;
+      if (b.box.min.x > a.box.max.x) break;
+      if (a.group !== undefined && a.group === b.group) continue;
+      if (last.collected.exclusions.get(a.id)?.has(b.id) === true) continue;
+      if (!AutoMovieEngineGeometry.subjectBoxesOverlap(a.box, b.box)) continue;
+      const moved: number =
+        readCollisionMotion.displacement(
+          first.motion.get(a.id)!,
+          last.motion.get(a.id)!,
+        ) +
+        readCollisionMotion.displacement(
+          first.motion.get(b.id)!,
+          last.motion.get(b.id)!,
+        );
+      const thinner: number = Math.min(
+        last.motion.get(a.id)!.thickness,
+        last.motion.get(b.id)!.thickness,
+      );
+      if (moved < thinner / 2) continue;
+      pairs.push(a.id < b.id ? [a.id, b.id] : [b.id, a.id]);
+    }
+  return pairs;
+}
+
+/*
+ * Bisect a pair's span at placed instants until a witness, clearance or a
+ * limit.
+ */
+function bisect(pair: IBisectPair, from: number, to: number): IOutcome {
+  const spans: IBisectSpan[] = [{ from, to, depth: 0 }];
+  while (spans.length !== 0) {
+    const span = spans.shift()!;
+    const begin: IInstant | "budget" = pair.at(span.from);
+    const end: IInstant | "budget" = pair.at(span.to);
+    if (begin === "budget" || end === "budget")
+      return { kind: "limit", reason: "motion-placement-limit" };
+    if (!needsSplit(pair, begin, end)) continue;
+    // A span still moving at the depth limit is unproven: it is reported as
+    // deferred coverage, never as clear, so the resolution and every interval
+    // it leaves open are stated.
+    if (span.depth >= pair.depth)
+      return { kind: "limit", reason: "motion-subdivision-limit" };
+    const middle: number = (span.from + span.to) / 2;
+    if (middle <= span.from || middle >= span.to) continue;
+    const placed: IInstant | "budget" = pair.at(middle);
+    if (placed === "budget")
+      return { kind: "limit", reason: "motion-placement-limit" };
+    const state: ILayerState | undefined = placed.layers.get(pair.id);
+    if (state !== undefined) {
+      const found: IAtOutcome = witnessAt(
+        state,
+        pair.a,
+        pair.b,
+        pair.budget,
+        pair.exact,
+      );
+      if (found.kind === "limit") return found;
+      if (found.kind === "witness")
+        return { ...found, seconds: middle, from: span.from, to: span.to };
+    }
+    spans.push(
+      { from: span.from, to: middle, depth: span.depth + 1 },
+      { from: middle, to: span.to, depth: span.depth + 1 },
+    );
+  }
+  return { kind: "clear" };
+}
+
+/*
+ * Whether the pair's motion over a span can still hide a crossing.
+ */
+function needsSplit(
+  pair: INeedsSplitPair,
+  begin: IInstant,
+  end: IInstant,
+): boolean {
+  const first: ILayerState | undefined = begin.layers.get(pair.id);
+  const last: ILayerState | undefined = end.layers.get(pair.id);
+  const a0 = first?.motion.get(pair.a);
+  const a1 = last?.motion.get(pair.a);
+  const b0 = first?.motion.get(pair.b);
+  const b1 = last?.motion.get(pair.b);
+  if (!a0 || !a1 || !b0 || !b1) return false;
+  if (
+    !AutoMovieEngineGeometry.subjectBoxesOverlap(
+      readCollisionMotion.swept(a0, a1),
+      readCollisionMotion.swept(b0, b1),
+    )
+  )
+    return false;
+  const moved: number =
+    readCollisionMotion.displacement(a0, a1) +
+    readCollisionMotion.displacement(b0, b1);
+  return moved >= Math.min(a1.thickness, b1.thickness) / 2;
+}
+
+/* The outcome of resolving one pair at its actual placed instant. */
+type IAtOutcome =
+  | IAtOutcome.IAtOutcomeClear
+  | IAtOutcome.IAtOutcomeLimit
+  | IAtOutcome.IAtOutcomeWitness;
+
+/** Named shapes of `IAtOutcome`. */
+namespace IAtOutcome {
+  export interface IAtOutcomeWitness {
+    kind: "witness";
+    point: IAutoMovieVector3;
+    separation: number;
+  }
+
+  export interface IAtOutcomeClear {
+    kind: "clear";
+  }
+
+  export interface IAtOutcomeLimit {
+    kind: "limit";
+    reason: string;
+  }
+}
+
+/* Resolve the saved broad pair, replaying only when it needs a drawn surface. */
+function witnessAt(
+  state: ILayerState,
+  a: string,
+  b: string,
+  budget: ObserveCollisionMotionImplementationILimits,
+  exact: (state: ILayerState) => ILayerState | "budget" | undefined,
+): IAtOutcome {
+  const first: IAutoMovieSceneCollision.IPart | undefined = state.parts.get(a);
+  const second: IAutoMovieSceneCollision.IPart | undefined = state.parts.get(b);
+  if (first === undefined || second === undefined || state.collected.truncated)
+    return { kind: "limit", reason: "motion-part-unavailable" };
+  const result: IAutoMovieSceneCollision.IResult =
+    AutoMovieEngineValidation.measureSceneCollision({
+      parts: [first, second],
+      geometry: state.geometry,
+      seconds: state.localSeconds,
+      allowances: state.allowances,
+      maxComparisons: Math.min(budget.comparisons, 16),
+    });
+  budget.comparisons -= Object.values(result.compared).reduce(
+    (x: number, y: number): number => x + y,
+    0,
+  );
+  for (const hit of result.findings) {
+    // A drawn surface is read at the state's instant: from its snapshot when
+    // both parts' surfaces were taken at collection, else from the scene
+    // placed there again.
+    if (
+      (hit.status === "proxy" ||
+        (hit.status === "candidate" && hit.basis !== "displayed")) &&
+      !(snapshot(state, a) && snapshot(state, b))
+    ) {
+      const replay: ILayerState | "budget" | undefined = exact(state);
+      if (replay === "budget")
+        return { kind: "limit", reason: "motion-placement-limit" };
+      if (replay === undefined)
+        return { kind: "limit", reason: "motion-layer-unavailable" };
+      // Rebind IDs against the replayed graph; a seek may replace a mesh or a layer root.
+      if (replay !== state) return witnessAt(replay, a, b, budget, exact);
+    }
+    const outcome: resolveCollisionHit.IResolution = resolveCollisionHit({
+      hit,
+      surfaces: state.collected.surfaces,
+      solidOf: state.solidOf,
+      allowances: state.allowances ?? [],
+      seconds: state.localSeconds,
+      give: collectCollisionParts.give(state.collected, a, b),
+      budget,
+    });
+    if (outcome.success && outcome.type === "witness")
+      return {
+        kind: "witness",
+        point: outcome.point,
+        separation: outcome.separation,
+      };
+    if (!outcome.success && outcome.type === "budget")
+      return { kind: "limit", reason: "motion-surface-witness-limit" };
+    if (!outcome.success && outcome.type === "incomplete")
+      return { kind: "limit", reason: "motion-surface-witness-incomplete" };
+  }
+  return result.budgetExhausted || result.unavailablePairs.length !== 0
+    ? {
+        kind: "limit",
+        reason: result.budgetExhausted
+          ? "motion-comparison-limit"
+          : "motion-pair-unavailable",
+      }
+    : { kind: "clear" };
+}
+
+/*
+ * Whether a part's drawn surface reads the same at any later placement: it has
+ * none, or its surface was snapshotted at collection
+ * (`collectCollisionParts.IPartSurface.snapshot`).
+ */
+function snapshot(state: ILayerState, part: string): boolean {
+  const surface: collectCollisionParts.IPartSurface | undefined =
+    state.collected.surfaces.get(part);
+  return surface === undefined || surface.snapshot === true;
+}
+
+interface IReadInstantBudget {
+  posedVertices: number;
+  parts?: number;
+}
+
+interface ICandidatesSweptItem {
+  id: string;
+  box: IAutoMovieSubjectBox;
+  group?: string;
+}
+
+interface IBisectPair {
+  id: string;
+  a: string;
+  b: string;
+  at: (seconds: number) => IInstant | "budget";
+  exact: (state: ILayerState) => ILayerState | "budget" | undefined;
+  budget: ObserveCollisionMotionImplementationILimits;
+  depth: number;
+}
+
+interface IBisectSpan {
+  from: number;
+  to: number;
+  depth: number;
+}
+
+interface INeedsSplitPair {
+  id: string;
+  a: string;
+  b: string;
+}
+
+interface ITrail {
+  readonly label: string;
+  readonly color: number;
+}
+
+interface INow {
+  readonly label: string;
+  readonly color: number;
+}
+
+interface IRoute {
+  readonly label: string;
+  readonly color: number;
+}
+
+/*
+ * Supplied marks a picture draws, and the same marks grouped by the object
+ * their frame belongs to, `null` for world space.
+ */
+interface IChosen {
+  /*
+   * The marks drawn, in the order supplied.
+   */
+  marks: IAutoMovieMark[];
+
+  /*
+   * The same marks by anchor.
+   */
+  sets: Map<THREE.Object3D | null, IAutoMovieMark[]>;
+}
+
+/*
+ * A drawn mark with the object its frame belongs to, `null` for world space.
+ */
+interface IPlaced {
+  /*
+   * The mark.
+   */
+  mark: IAutoMovieMark;
+
+  /*
+   * Its anchor.
+   */
+  anchor: THREE.Object3D | null;
+}
+
+/*
+ * The two surface colours of the faces shade with the number of surfaces
+ * shaded, or nothing under any other shade or with surfaces off.
+ */
+function surfaceLegend(
+  request: IAutoMovieInspectionRequest,
+  count: number,
+): IAutoMovieInspectionLegendEntry[] {
+  if (request.shade !== "faces" || !request.surface || count === 0) return [];
+  return [
+    {
+      label: "surface front",
+      color: AutoMovieRenderInspectionPalette.front,
+      count,
+    },
+    {
+      label: "surface back",
+      color: AutoMovieRenderInspectionPalette.back,
+      count,
+    },
+  ];
+}
+
+/*
+ * The underlay's legend entry, which reads its calibration back from the still:
+ * its metres per pixel and its turn from x toward z in the top view, so a
+ * misread scale bar or a turned plan shows as numbers. It carries the plain
+ * white the unlit plane multiplies the image by.
+ */
+function underlayLegend(
+  request: IAutoMovieInspectionRequest,
+  placement: placeInspectionUnderlay.IPlacement | null,
+): IAutoMovieInspectionLegendEntry[] {
+  if (request.underlay === null || placement === null) return [];
+  const degrees: number = Number(
+    ((placement.turn * 180) / Math.PI).toPrecision(6),
+  );
+  return [
+    {
+      label: `underlay ${request.underlay.name} at ${Number(placement.metresPerPixel.toPrecision(6))} m per pixel, turned ${degrees} degrees`,
+      color: 0xffffff,
+      count: 1,
+    },
+  ];
+}
+
+interface IApplyInspectionReservedItem {
+  use: string;
+  color: number;
+}
+
+interface IApplyInspectionStyle {
+  stroke: number;
+  xray: boolean;
+}
+
+interface IApplyInspectionPaintKindsEntry {
+  color: number;
+}
+
+interface IApplyInspectionShade {
+  update: () => void;
+  restore: () => void;
+}
+
+interface IApplyInspectionKindsEntry {
+  label: string;
+  color: number;
+}
+
+interface IApplyInspectionNextKindsEntry {
+  label: string;
+  color: number;
+}
+
+interface IPlaceInspectionLabelsPropsBox {
+  path: string;
+  min: IAutoMovieVector3;
+  max: IAutoMovieVector3;
+}
+
+interface IPlaceInspectionLabelsProps {
+  /*
+   * What to label: each path with its world box in metres.
+   */
+  boxes: readonly IPlaceInspectionLabelsPropsBox[];
+
+  /*
+   * The camera the picture is drawn through.
+   */
+  camera: THREE.Camera;
+
+  /*
+   * Picture width in pixels.
+   */
+  width: number;
+
+  /*
+   * Picture height in pixels.
+   */
+  height: number;
+
+  /*
+   * Size of one font pixel of the stamp, in picture pixels.
+   */
+  scale: number;
 }

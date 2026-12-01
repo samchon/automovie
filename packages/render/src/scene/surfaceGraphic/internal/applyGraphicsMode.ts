@@ -1,10 +1,10 @@
 import * as THREE from "three";
 
+import { AutoMovieRenderSceneRenderMode } from "../../AutoMovieRenderSceneRenderMode";
 import { AutoMovieRenderSurfaceGraphicKey } from "../../AutoMovieRenderSurfaceGraphicKey";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderModeHandle } from "../../IAutoMovieRenderModeHandle";
 import { overrideRenderModeMaterials } from "../../internal/overrideRenderModeMaterials";
-import { restoreRenderModeOnce } from "../../internal/restoreRenderModeOnce";
 
 /*
  * The `graphics` pass: surface graphics alone, drawn exactly as the beauty pass
@@ -53,7 +53,7 @@ export function applyGraphicsMode(
   return {
     mode: "graphics",
     semantic: null,
-    restore: restoreRenderModeOnce((): void => {
+    restore: AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
       scene.background = background;
       holdout.restore();
     }),

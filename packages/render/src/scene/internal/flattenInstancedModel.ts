@@ -1,18 +1,17 @@
 import type { IAutoMovieModel } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderFormationCycle } from "../AutoMovieRenderFormationCycle";
 import { AutoMovieRenderSceneLayout } from "../AutoMovieRenderSceneLayout";
+import { AutoMovieRenderSceneResource } from "../AutoMovieRenderSceneResource";
 import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import type { IAutoMovieInstancedGeometry } from "../IAutoMovieInstancedGeometry";
 import type { IAutoMovieInstancedModelRepresentation } from "../IAutoMovieInstancedModelRepresentation";
 import type { IAutoMovieRenderBakeFormationCycleProps } from "../IAutoMovieRenderBakeFormationCycleProps";
 import type { IAutoMovieRenderFormationCycle } from "../IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycleTake } from "../IAutoMovieRenderFormationCycleTake";
-import { bakeFormationCycle } from "./bakeFormationCycle";
-import { collectOwnedResources } from "./collectOwnedResources";
 import { flattenRigidParts } from "./flattenRigidParts";
 import { instancedModelParts } from "./instancedModelParts";
-import { reportResourceRetirement } from "./reportResourceRetirement";
 
 /*
  * Flatten one runtime model for a chunked instancing consumer.
@@ -43,7 +42,7 @@ export function flattenInstancedModel(
   const built: ReturnType<typeof AutoMovieRenderSceneLayout.buildModel> =
     AutoMovieRenderSceneLayout.buildModel(model);
   const sourceResources: readonly IFlattenInstancedModelSourceResource[] =
-    collectOwnedResources(built.object);
+    AutoMovieRenderSceneResource.collectOwnedResources(built.object);
   const temporary: Set<THREE.BufferGeometry | THREE.Skeleton> = new Set();
   built.object.traverse((object: THREE.Object3D): void => {
     if (!AutoMovieRenderThreeKind.isMesh(object)) return;
@@ -65,7 +64,7 @@ export function flattenInstancedModel(
     cycle =
       bake === undefined
         ? null
-        : bakeFormationCycle({
+        : AutoMovieRenderFormationCycle.bakeFormationCycle({
             model,
             built,
             parts,
@@ -74,7 +73,7 @@ export function flattenInstancedModel(
           });
   } catch (error) {
     // The source collection already holds the skinned meshes' skeletons.
-    reportResourceRetirement(
+    AutoMovieRenderSceneResource.reportRetirement(
       [
         ...sourceResources.map(
           (resource: { dispose(): void }): (() => void) =>
@@ -90,7 +89,7 @@ export function flattenInstancedModel(
     throw error;
   }
   try {
-    reportResourceRetirement(
+    AutoMovieRenderSceneResource.reportRetirement(
       [...temporary].map(
         (resource: THREE.BufferGeometry | THREE.Skeleton): (() => void) =>
           (): void =>
@@ -108,7 +107,7 @@ export function flattenInstancedModel(
               take.texture,
           )),
     ]);
-    reportResourceRetirement(
+    AutoMovieRenderSceneResource.reportRetirement(
       [
         ...[...transferred].map(
           (resource: { dispose(): void }): (() => void) =>

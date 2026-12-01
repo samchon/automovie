@@ -1,10 +1,10 @@
 import type { IAutoMovieSemanticMaskBinding } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderSceneRenderMode } from "../AutoMovieRenderSceneRenderMode";
 import { AutoMovieRenderSemanticMask } from "../AutoMovieRenderSemanticMask";
 import type { IAutoMovieRenderModeHandle } from "../IAutoMovieRenderModeHandle";
 import type { IAutoMovieRenderSemanticMaskHandle } from "../IAutoMovieRenderSemanticMaskHandle";
-import { restoreRenderModeOnce } from "./restoreRenderModeOnce";
 
 /*
  * Mask pass over the stable semantic palette the scene was handed.
@@ -34,6 +34,6 @@ export function applySemanticMaskMode(
       unaddressed: handle.unaddressed,
       unresolved: handle.unresolved,
     },
-    restore: restoreRenderModeOnce(handle.restore),
+    restore: AutoMovieRenderSceneRenderMode.restoreOnce(handle.restore),
   };
 }

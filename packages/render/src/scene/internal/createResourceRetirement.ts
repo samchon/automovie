@@ -1,4 +1,4 @@
-import { reportResourceRetirement } from "./reportResourceRetirement";
+import { AutoMovieRenderSceneResource } from "../AutoMovieRenderSceneResource";
 
 /*
  * One owned retirement with one completion, shared by repeated and reentrant
@@ -50,7 +50,7 @@ export function createResourceRetirement(
               throw result.reason;
             },
         );
-        reportResourceRetirement(reporting, primary);
+        AutoMovieRenderSceneResource.reportRetirement(reporting, primary);
       });
     return completion;
   };

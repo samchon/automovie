@@ -1,4 +1,4 @@
-import { reportResourceRetirement } from "./internal/reportResourceRetirement";
+import { AutoMovieRenderSceneResource } from "./AutoMovieRenderSceneResource";
 
 /**
  * Retain the actual pending and failed retirements of one resource owner.
@@ -108,7 +108,7 @@ export class AutoMovieRenderResourceRetirementScope {
         else failures.push(outcome.error);
       }
     }
-    reportResourceRetirement(
+    AutoMovieRenderSceneResource.reportRetirement(
       failures.map((error: unknown): (() => never) => (): never => {
         throw error;
       }),

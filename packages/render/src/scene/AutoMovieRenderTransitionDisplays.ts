@@ -6,7 +6,7 @@ import * as THREE from "three";
 
 import { AutoMovieRenderFilmResponseShaders } from "./AutoMovieRenderFilmResponseShaders";
 import { AutoMovieDisplayCompositor } from "./internal/AutoMovieDisplayCompositor";
-import { mixStraightAlpha as mixStraightAlphaImplementation } from "./internal/mixStraightAlpha";
+import { mixStraightAlpha } from "./internal/mixStraightAlpha";
 import { renderFilmFrame } from "./internal/renderFilmFrame";
 
 /**
@@ -118,7 +118,7 @@ export class AutoMovieRenderTransitionDisplays {
     incoming: readonly [number, number, number, number] | null,
     weight: number,
   ): [number, number, number, number] {
-    return mixStraightAlphaImplementation(outgoing, incoming, weight);
+    return mixStraightAlpha(outgoing, incoming, weight);
   }
   /** Put the quad in its scene; nothing is allocated on the GPU yet. */
   public constructor() {

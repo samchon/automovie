@@ -13,10 +13,10 @@ import type * as THREE from "three";
 
 import { resolveCapturePatterns } from "../../capture/internal/resolveCapturePatterns";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
 import { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemanticMask";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
-import { listInspectionPaths } from "../../scene/inspection/internal/listInspectionPaths";
 import { readInspectionIdentities } from "../../scene/inspection/internal/readInspectionIdentities";
 import { encodeDrawPixels } from "./encodeDrawPixels";
 
@@ -98,7 +98,7 @@ export function readDrawResult(
     camera: props.resolved.record,
     resolved: resolveCapturePatterns({
       paths: [
-        ...listInspectionPaths(props.scene).map(
+        ...AutoMovieRenderInspectionPath.list(props.scene).map(
           (entry: IAutoMovieRenderInspectionPath): string => entry.path,
         ),
         ...handle.selected,

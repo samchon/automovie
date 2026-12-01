@@ -3,10 +3,9 @@ import * as THREE from "three";
 
 import { AutoMovieRenderDualQuaternionSkinning } from "../AutoMovieRenderDualQuaternionSkinning";
 import { AutoMovieRenderFormationCycle } from "../AutoMovieRenderFormationCycle";
+import { AutoMovieRenderSceneRenderMode } from "../AutoMovieRenderSceneRenderMode";
 import type { IAutoMovieRenderModeHandle } from "../IAutoMovieRenderModeHandle";
 import { collectRenderModeMeshes } from "./collectRenderModeMeshes";
-import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
-import { restoreRenderModeOnce } from "./restoreRenderModeOnce";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /*
@@ -37,7 +36,7 @@ export function overrideRenderModeMaterials(
   ) => THREE.Material | THREE.Material[],
   keep?: (mesh: THREE.Mesh) => boolean,
 ): IAutoMovieRenderModeHandle {
-  guardRenderModeRetirement(scene);
+  AutoMovieRenderSceneRenderMode.guardRetirement(scene);
   const swaps: IOverrideRenderModeMaterialsSwap[] = [];
   const overrides: Set<THREE.Material> = new Set();
   function restore(): void {
@@ -81,7 +80,7 @@ export function overrideRenderModeMaterials(
       mesh.material = override;
     }
   } catch (error) {
-    guardRenderModeRetirement(scene, {
+    AutoMovieRenderSceneRenderMode.guardRetirement(scene, {
       run: restore,
       primary: { error },
     });
@@ -90,8 +89,8 @@ export function overrideRenderModeMaterials(
   return {
     mode,
     semantic: null,
-    restore: restoreRenderModeOnce((): void =>
-      guardRenderModeRetirement(scene, { run: restore }),
+    restore: AutoMovieRenderSceneRenderMode.restoreOnce((): void =>
+      AutoMovieRenderSceneRenderMode.guardRetirement(scene, { run: restore }),
     ),
   };
 }

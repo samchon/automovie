@@ -1,12 +1,11 @@
 import * as THREE from "three";
 
 import { AutoMovieRenderPoseOverlayName } from "../AutoMovieRenderPoseOverlayName";
+import { AutoMovieRenderSceneRenderMode } from "../AutoMovieRenderSceneRenderMode";
 import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderModeHandle } from "../IAutoMovieRenderModeHandle";
 import type { AutoMovieRenderModeMesh } from "./AutoMovieRenderModeMesh";
 import { collectRenderModeMeshes } from "./collectRenderModeMeshes";
-import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
-import { restoreRenderModeOnce } from "./restoreRenderModeOnce";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /*
@@ -23,7 +22,7 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  * reachable.
  */
 export function applyPoseMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
-  guardRenderModeRetirement(scene);
+  AutoMovieRenderSceneRenderMode.guardRetirement(scene);
   const background:
     | THREE.Color
     | THREE.Texture<unknown, THREE.TextureEventMap>
@@ -82,8 +81,8 @@ export function applyPoseMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
     mode: "pose",
     semantic: null,
     update: place,
-    restore: restoreRenderModeOnce((): void => {
-      guardRenderModeRetirement(scene, {
+    restore: AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
+      AutoMovieRenderSceneRenderMode.guardRetirement(scene, {
         run: (): void => {
           restoreRenderModeState([
             (): void => {
