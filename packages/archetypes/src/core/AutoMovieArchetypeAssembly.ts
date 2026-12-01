@@ -329,7 +329,7 @@ export class AutoMovieArchetypeAssembly<
       );
     if (
       found === undefined ||
-      !AutoMovieArchetypeArticulation.KINDS.has(found.kind)
+      !AutoMovieArchetypeArticulation.KINDS.includes(found.kind)
     )
       throw new AutoMovieArchetypeRefusal({
         kind: "articulation",
@@ -340,7 +340,7 @@ export class AutoMovieArchetypeAssembly<
           kind: "alternatives",
           values: this.#props.affordances
             .filter((a: IAutoMovieAffordance): boolean =>
-              AutoMovieArchetypeArticulation.KINDS.has(a.kind),
+              AutoMovieArchetypeArticulation.KINDS.includes(a.kind),
             )
             .map((a: IAutoMovieAffordance): string => a.id),
         },
@@ -409,7 +409,7 @@ export class AutoMovieArchetypeAssembly<
     > = {};
     for (const affordance of archetype.affordances) {
       if (
-        !AutoMovieArchetypeArticulation.KINDS.has(affordance.kind) ||
+        !AutoMovieArchetypeArticulation.KINDS.includes(affordance.kind) ||
         affordance.follows !== undefined
       )
         continue;
