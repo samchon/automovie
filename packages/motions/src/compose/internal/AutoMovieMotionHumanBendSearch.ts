@@ -172,26 +172,6 @@ export namespace AutoMovieMotionHumanBendSearch {
   }
 
   /*
-   * The ranking that takes the elbow place on a point's side of the
-   * shoulder-to-wrist line. Candidates within one degree of that side come
-   * first, ordered by overshoot then strain plus the radial discrepancy, which
-   * is under 0.0002 there. An elbow place has two arm poses, one per bend
-   * branch, and this order takes the allowed one. Every other candidate
-   * follows, nearer sides first.
-   * Parameter shoulder: The shoulder, world metres.
-   * Parameter wrist: The wrist, world metres.
-   * Parameter bend: The point whose side is taken, world metres.
-   * Returns: The ranking.
-   */
-  export function toward(
-    shoulder: IAutoMovieVector3,
-    wrist: IAutoMovieVector3,
-    bend: IAutoMovieVector3,
-  ): (candidate: ICandidate) => IScore {
-    return motionHumanBendSide(shoulder, wrist, bend);
-  }
-
-  /*
    * The strain `search` ranks an elbow place by, read from the rotations of
    * another fit of the same arm (`fitChainToTarget`'s `strain`): the upper
    * arm's bone-local rotation, read in the arm's own clinical frame, and the

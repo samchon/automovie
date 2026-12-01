@@ -2,22 +2,11 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionClock,
-  IAutoMovieMotionHumanArmTarget,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanEvaluation,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanArmTarget, IAutoMovieMotionHumanEvaluation, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieVector3 } from "@automovie/interface";
 
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { AutoMovieMotionHumanArmTarget } from "./AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
-import { motionClock } from "./motionClock";
 
 /*
  * An arm moved between an origin and a target by a weight, and the three
@@ -102,99 +91,6 @@ export namespace AutoMovieMotionHumanArmMove {
       to: props.to,
       write,
     };
-  }
-
-  /*
-   * A hand carried from an origin to its target between two instants, on the
-   * clock's minimum-jerk progress.
-   * Parameter body: The body.
-   * Parameter clock: The action's clock.
-   * Parameter side: The arm.
-   * Parameter window: The instants the reach starts and arrives at.
-   * Parameter from: Where the hand starts.
-   * Parameter target: The target.
-   * Returns: The primitive.
-   */
-  export function reach(
-    body: IAutoMovieMotionHumanBody,
-    clock: IAutoMovieMotionClock,
-    side: AutoMovieHumanSide,
-    window: readonly [string, string],
-    from: IAutoMovieMotionHumanArmTarget.IOrigin,
-    target: IAutoMovieMotionHumanArmTarget.Frame,
-  ): IAutoMovieMotionHumanPrimitive {
-    const progress: (seconds: number) => number = progressOn(clock, window);
-    return move({
-      body,
-      side,
-      from: clock.at(window[0]),
-      to: clock.at(window[1]),
-      origin: from,
-      target,
-      weight: progress,
-    });
-  }
-
-  /*
-   * A hand kept on its target between two instants; the target may move (a
-   * stroke's path, a partner's hand, a carried prop).
-   * Parameter body: The body.
-   * Parameter clock: The action's clock.
-   * Parameter side: The arm.
-   * Parameter window: The instants the hold starts and ends at.
-   * Parameter target: The target.
-   * Returns: The primitive.
-   */
-  export function hold(
-    body: IAutoMovieMotionHumanBody,
-    clock: IAutoMovieMotionClock,
-    side: AutoMovieHumanSide,
-    window: readonly [string, string],
-    target: IAutoMovieMotionHumanArmTarget.Frame,
-  ): IAutoMovieMotionHumanPrimitive {
-    return move({
-      body,
-      side,
-      from: clock.at(window[0]),
-      to: clock.at(window[1]),
-      origin: {
-        point: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
-      },
-      target,
-      weight: (): number => 1,
-    });
-  }
-
-  /*
-   * A hand taken from its target back to an origin between two instants, on the
-   * clock's minimum-jerk progress.
-   * Parameter body: The body.
-   * Parameter clock: The action's clock.
-   * Parameter side: The arm.
-   * Parameter window: The instants the retraction starts and arrives at.
-   * Parameter target: The target the hand leaves.
-   * Parameter to: Where the hand ends.
-   * Returns: The primitive.
-   */
-  export function retract(
-    body: IAutoMovieMotionHumanBody,
-    clock: IAutoMovieMotionClock,
-    side: AutoMovieHumanSide,
-    window: readonly [string, string],
-    target: IAutoMovieMotionHumanArmTarget.Frame,
-    to: IAutoMovieMotionHumanArmTarget.IOrigin,
-  ): IAutoMovieMotionHumanPrimitive {
-    const progress: (seconds: number) => number = progressOn(clock, window);
-    return move({
-      body,
-      side,
-      from: clock.at(window[0]),
-      to: clock.at(window[1]),
-      origin: to,
-      target,
-      weight: (seconds: number): number => 1 - progress(seconds),
-    });
   }
 
   /*
@@ -306,20 +202,4 @@ function prepareMoveFingers(
   };
   return (shape: IAutoMovieMotionHumanHand.Shape): FingerWriter =>
     writers[shape];
-}
-
-/*
- * The window's minimum-jerk progress, its two instants resolved once
- * (`motionClock.prepare`).
- */
-function progressOn(
-  clock: IAutoMovieMotionClock,
-  window: readonly [string, string],
-): (seconds: number) => number {
-  const read: ReturnType<typeof motionClock.prepare> = motionClock.prepare(
-    clock,
-    window[0],
-    window[1],
-  );
-  return (seconds: number): number => read.progress(seconds);
 }

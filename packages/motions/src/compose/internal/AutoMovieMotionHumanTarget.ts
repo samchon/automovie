@@ -1,21 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanArmTarget,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanTarget,
-  IAutoMovieMotionTarget,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanArmTarget, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanTarget, IAutoMovieMotionTarget, IAutoMovieVector3 } from "@automovie/interface";
 
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -273,39 +260,7 @@ export namespace AutoMovieMotionHumanTarget {
      */
     test: (candidate: Candidate) => Result;
   }
-
-  /*
-   * The foot placement that puts a point of the sole on a place, the foot flat
-   * and pointed along a heading.
-   * Parameter body: The body.
-   * Parameter side: The foot.
-   * Parameter place: The place.
-   * Parameter heading: Where the foot points, degrees about +Y.
-   * Parameter pivot: The point of the sole put on the place; the ball when absent.
-   * Returns: The placement.
-   */
-  export function foot(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point">,
-    heading: number,
-    pivot: FootPivot = "ball",
-  ): IAutoMovieMotionHumanFoot.IPlacement {
-    return HumanFoot.pivot(
-      body,
-      side,
-      { type: "socket", socket: pivot },
-      place.point,
-      heading,
-      0,
-    );
-  }
 }
-
-/*
- * The alternatives of `FootPivot`'s site.
- */
-type FootPivot = "heel" | "ball" | "toe" | "sole";
 
 /*
  * The alternatives of `HandPlace`'s site.

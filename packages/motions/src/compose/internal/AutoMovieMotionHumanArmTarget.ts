@@ -134,44 +134,6 @@ export namespace AutoMovieMotionHumanArmTarget {
   }
 
   /*
-   * Prepare a fixed hand surface, shape, rotation and bend for varying points.
-   * The body's geometry stays unchanged for this reader's lifetime; changed
-   * hand geometry or fixed values require new preparation.
-   * Parameter body: The body that supplies the actual hand surface offset once.
-   * Parameter side: The fixed acting arm.
-   * Parameter target: Fixed world rotation/bend and local surface/shape, without
-   * the varying surface point or curl.
-   * Returns: Fresh original wrist/contact goals for each actual world surface
-   * point in metres.
-   */
-  export function prepareGoal(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    target: Omit<IAutoMovieMotionHumanArmTarget.ITarget, PrepareGoalTarget>,
-  ): (point: IAutoMovieVector3) => IAutoMovieHumanLimbGoal {
-    const contact: IAutoMovieVector3 = {
-      ...HumanHand.offset(body, side, target.surface, target.shape).point,
-    };
-    const place: (
-      point: IAutoMovieVector3,
-    ) => IAutoMovieMotionHumanHand.IWrist = placeHumanHandSurface.prepare(
-      contact,
-      target.rotation,
-    );
-    const bend: IAutoMovieVector3 = { ...target.bend };
-    const hasContact: boolean = AutoMovieEngineVector3.length(contact) >= 1e-9;
-    return (point: IAutoMovieVector3): IAutoMovieHumanLimbGoal => {
-      const wrist: IAutoMovieMotionHumanHand.IWrist = place(point);
-      return assembled(
-        wrist,
-        { ...bend },
-        hasContact ? { ...contact } : contact,
-        hasContact,
-      );
-    };
-  }
-
-  /*
    * Prepare a fixed local hand surface while world placement keeps varying.
    */
   export function prepareSurfaceGoal(
@@ -296,11 +258,6 @@ type PrepareSurfaceGoalTarget = "point" | "rotation" | "bend";
  * The alternatives of `PrepareSurfaceGoalTargetResult`'s site.
  */
 type PrepareSurfaceGoalTargetResult = "point" | "rotation" | "bend";
-
-/*
- * The alternatives of `PrepareGoalTarget`'s site.
- */
-type PrepareGoalTarget = "point" | "curl";
 
 /*
  * The alternatives of `PointPosture`'s site.

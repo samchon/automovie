@@ -1,10 +1,4 @@
-import type {
-  IAutoMovieMotionClock,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanRoot,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionClock, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieMotionHumanRoot } from "@automovie/interface";
 
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 
@@ -102,58 +96,6 @@ export namespace AutoMovieMotionHumanRoot {
       to: clock.at(fall[1]),
       offset: (seconds: number): IAutoMovieMotionHumanRoot.IOffset =>
         scale(to, clock.envelope(rise, fall, seconds)),
-    });
-  }
-
-  /*
-   * A shift: the body moves by a displacement between two instants on the
-   * clock's minimum-jerk progress and stays there until the action's end (the
-   * weight carried onto one foot, a step's advance, a sink into a seat).
-   * Parameter clock: The action's clock.
-   * Parameter window: The instants the body starts moving and arrives at.
-   * Parameter by: The move in the body's own floor frame, metres.
-   * Returns: The primitive, on the root from the first instant to the clock's
-   * end.
-   */
-  export function shift(
-    clock: IAutoMovieMotionClock,
-    window: readonly [string, string],
-    by: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanPrimitive {
-    return travel({
-      from: clock.at(window[0]),
-      to: clock.duration,
-      offset: (seconds: number): IAutoMovieMotionHumanRoot.IOffset =>
-        scale(
-          { point: by, yaw: 0 },
-          clock.progress(window[0], window[1], seconds),
-        ),
-    });
-  }
-
-  /*
-   * A facing turn: the heading turns by an angle between two instants on the
-   * clock's minimum-jerk progress and stays there until the action's end.
-   * Parameter clock: The action's clock.
-   * Parameter window: The instants the turn starts and arrives at.
-   * Parameter yaw: The turn about +Y, degrees; positive toward the performer's
-   * left.
-   * Returns: The primitive, on the root from the first instant to the clock's
-   * end.
-   */
-  export function face(
-    clock: IAutoMovieMotionClock,
-    window: readonly [string, string],
-    yaw: number,
-  ): IAutoMovieMotionHumanPrimitive {
-    return travel({
-      from: clock.at(window[0]),
-      to: clock.duration,
-      offset: (seconds: number): IAutoMovieMotionHumanRoot.IOffset =>
-        scale(
-          { point: { x: 0, y: 0, z: 0 }, yaw },
-          clock.progress(window[0], window[1], seconds),
-        ),
     });
   }
 }

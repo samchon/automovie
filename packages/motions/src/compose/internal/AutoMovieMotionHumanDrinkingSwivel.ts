@@ -14,7 +14,6 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanDrinkingArm } from "./AutoMovieMotionHumanDrinkingArm";
 import { AutoMovieMotionHumanSwivelBound } from "./AutoMovieMotionHumanSwivelBound";
-import { measureDrinkingShoulder } from "./measureDrinkingShoulder";
 
 /*
  * The drinking range as a bound on an elbow's swivel: the places on the circle

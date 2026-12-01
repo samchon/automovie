@@ -1,12 +1,4 @@
-import type {
-  AutoMovieHumanLimb,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieMotionHumanPosture,
-} from "@automovie/interface";
-
-import { HumanColliders } from "../../posture/internal/HumanColliders";
+import type { AutoMovieHumanLimb, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 /*
  * Another performer's body as an arm goal's obstacles: a law whose hand works
@@ -17,21 +9,6 @@ import { HumanColliders } from "../../posture/internal/HumanColliders";
  * partner the way it keeps it out of its own trunk (`HumanArmClearance`).
  */
 export namespace AutoMovieMotionHumanPartnerClear {
-  /*
-   * A performer's posed collider segments at a second.
-   * Parameter partner: The other performer's reader.
-   * Parameter seconds: Film seconds.
-   * Returns: Its placed segments, world frame, in profile order.
-   */
-  export function at(
-    partner: IAutoMovieMotionHumanPerformerReader,
-    seconds: number,
-  ): IAutoMovieMotionHumanColliders.IPlaced[] {
-    return HumanColliders.placed(
-      partner.body,
-      partner.bones(seconds, HumanColliders.bones(partner.body)),
-    );
-  }
 
   /*
    * A posture whose limb goal also keeps clear of, or rests on, a partner's

@@ -51,17 +51,6 @@ export namespace AutoMovieMotionHumanTargetGrid {
   export const OVERHEAD: number = 0.92;
 
   /*
-   * The lateral places of IAutoMovieMotionHumanTargetGrid.Lateral, as
-   * data.
-   */
-  export const LATERAL_NAMES = [
-    "centre",
-    "inside",
-    "shoulder",
-    "outside",
-  ] as const satisfies readonly NonNullable<IAutoMovieMotionHumanTargetGrid.Lateral>[];
-
-  /*
    * The share of the half shoulder width each lateral name is, toward the
    * acting hand's side: `centre` on the midline
    * (`AutoMovieMotionHumanTarget.DEFAULTS`), `inside` at 0.6 (`stopPalm`),
@@ -77,16 +66,6 @@ export namespace AutoMovieMotionHumanTargetGrid {
     shoulder: 1,
     outside: 1.5,
   };
-
-  /*
-   * The distances of IAutoMovieMotionHumanTargetGrid.Distance, as data.
-   */
-  export const DISTANCE_NAMES = [
-    "close",
-    "near",
-    "mid",
-    "far",
-  ] as const satisfies readonly NonNullable<IAutoMovieMotionHumanTargetGrid.Distance>[];
 
   /*
    * The share of the arm (upper arm and forearm) each distance name is: `close`

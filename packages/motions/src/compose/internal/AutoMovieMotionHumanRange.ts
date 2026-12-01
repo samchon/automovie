@@ -1,15 +1,5 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  AutoMovieMotionHumanRangeLevel,
-  AutoMovieMotionHumanRangeShareAmount,
-  IAutoMovieAngleRange,
-  IAutoMovieJointConstraint,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanRange,
-  IAutoMovieMotionHumanRangeExplicit,
-  IAutoMovieMotionHumanRangeLevelSource,
-} from "@automovie/interface";
+import type { AutoMovieHumanoidBone, AutoMovieMotionHumanRangeLevel, IAutoMovieAngleRange, IAutoMovieJointConstraint, IAutoMovieMotionHumanRange, IAutoMovieMotionHumanRangeExplicit, IAutoMovieMotionHumanRangeLevelSource } from "@automovie/interface";
 
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -79,20 +69,6 @@ export namespace AutoMovieMotionHumanRange {
   ] as const satisfies readonly NonNullable<IAutoMovieMotionHumanRange.Motion>[];
 
   /*
-   * The share of a level, scaled or not.
-   * Parameter input: A level, or a level with a scale.
-   * Returns: The share, in (0, 1].
-   * When the scale lies outside [0.5, 1.5] or the scaled share
-   * exceeds 1.
-   */
-  export function share(input: AutoMovieMotionHumanRangeShareAmount): number {
-    const amount: IAutoMovieMotionHumanRange.IAmountSource = admitAmount(input);
-    if (amount.type === "explicit")
-      throw new Error("A range share needs a level or a scaled level");
-    return shareOf(amount);
-  }
-
-  /*
    * The clinical degrees of a joint's motion by an amount.
    * Parameter bone: The joint.
    * Parameter motion: The motion.
@@ -156,19 +132,6 @@ export namespace AutoMovieMotionHumanRange {
     if (amount.type !== "explicit") return shareOf(amount) * end;
     checked(amount, end, "the trunk's lean");
     return amount.degrees;
-  }
-
-  /*
-   * A root shift as a share of the stature.
-   * Parameter body: The body.
-   * Parameter share: The share of the stature.
-   * Returns: Metres.
-   */
-  export function shift(
-    body: Pick<IAutoMovieMotionHumanBody, "measure">,
-    share: number,
-  ): number {
-    return share * body.measure.stature;
   }
 }
 

@@ -3,17 +3,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type {
-  IAutoMovieMotionClock,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanLegPhrase,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { HumanFoot } from "../../posture/internal/HumanFoot";
+import type { IAutoMovieMotionClock, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanLegPhrase, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive } from "@automovie/interface";
 import { AutoMovieMotionHumanLeg } from "./AutoMovieMotionHumanLeg";
 import { motionClock } from "./motionClock";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
@@ -106,86 +96,6 @@ export namespace AutoMovieMotionHumanLegPhrase {
   }
 
   /*
-   * A lift: the foot leaves its stance, is held raised and is set back (a knee
-   * raised, a foot drawn up, a leg crossed). It travels from `start` to
-   * `stroke`, stays until `relax` and stands again at `end`.
-   * Parameter props: The phrase and the raised placement.
-   * Returns: The primitive; the foot is planted only at the two ends.
-   */
-  export function lift(
-    props: IAutoMovieMotionHumanLegPhrase.ILiftProps,
-  ): IAutoMovieMotionHumanPrimitive {
-    return AutoMovieMotionHumanLeg.place({
-      body: props.body,
-      side: props.side,
-      from: 0,
-      to: props.clock.duration,
-      placement: (posture: IAutoMovieMotionHumanPosture, seconds: number) => {
-        const weight: number = props.clock.envelope(
-          ["start", "stroke"],
-          ["relax", "end"],
-          seconds,
-        );
-        return cleared(
-          props,
-          extended(props, props.stance, props.raised(posture, seconds)),
-          weight,
-        );
-      },
-      planted: grounded(props.clock),
-    });
-  }
-
-  /*
-   * A tap: the foot swings to a place on an arc, rests on it and swings back (a
-   * toe tapped ahead, a foot set on a step and taken off). It lands at
-   * `stroke`, stays until `relax` and stands on its stance again at `end`.
-   * Parameter props: The phrase, the place and the ankle's greatest rise on the
-   * way, metres.
-   * Returns: The primitive, with a contact window from `stroke` to `relax` when
-   * the phrase states a contact; the foot is planted on the place only then.
-   */
-  export function tap(
-    props: IAutoMovieMotionHumanLegPhrase.ITapProps,
-  ): IAutoMovieMotionHumanPrimitive {
-    const { clock } = props;
-    return {
-      ...AutoMovieMotionHumanLeg.place({
-        body: props.body,
-        side: props.side,
-        from: 0,
-        to: clock.duration,
-        placement: (posture: IAutoMovieMotionHumanPosture, seconds: number) => {
-          const target: IAutoMovieMotionHumanFoot.IPlacement = extended(
-            props,
-            props.stance,
-            props.target(posture, seconds),
-          );
-          return seconds <= clock.at("relax")
-            ? AutoMovieMotionHumanLeg.arc(
-                props.stance,
-                target,
-                props.clearance,
-                clock.progress("start", "stroke", seconds),
-              )
-            : AutoMovieMotionHumanLeg.arc(
-                target,
-                props.stance,
-                props.clearance,
-                clock.progress("relax", "end", seconds),
-              );
-        },
-        planted: (seconds: number): boolean =>
-          grounded(clock)(seconds) ||
-          (props.contact !== undefined &&
-            seconds >= clock.at("stroke") &&
-            seconds <= clock.at("relax")),
-      }),
-      contacts: bearing(props, "stroke", "relax"),
-    };
-  }
-
-  /*
    * A swing: the foot is drawn to a chamber by `ready`, extends from
    * `strokeStart` and passes its target at `stroke` at speed. With a follow
    * phase it travels on past the target and slows to rest at `strokeEnd` (a
@@ -237,59 +147,6 @@ export namespace AutoMovieMotionHumanLegPhrase {
       }),
       contacts: bearing(props, "stroke", "relax"),
       ...(props.weapons === undefined ? {} : { weapons: props.weapons }),
-    };
-  }
-
-  /*
-   * A pivot: the foot turns about a sole point that stays on the floor and
-   * turns back (the rear foot of a punch on its ball, the support foot of a
-   * round kick, a heel turned out). The turn and the pitch grow from `start` to
-   * `stroke`, stay until `relax` and are gone at `end`.
-   * Parameter props: The phrase, the sole point that stays, the heading's turn at
-   * its fullest in degrees about +Y and the pitch at its fullest in degrees,
-   * positive toes up.
-   * Returns: The primitive, planted throughout, with a pivot window on the
-   * ground over the whole clock.
-   */
-  export function pivot(
-    props: IAutoMovieMotionHumanLegPhrase.IPivotProps,
-  ): IAutoMovieMotionHumanPrimitive {
-    const { clock } = props;
-    const at: IAutoMovieVector3 = prepareHumanFootPoint(props.body, props.side, props.about)(props.stance);
-    const heading: number = HumanFoot.heading(props.stance.rotation);
-    const pitch: number = HumanFoot.pitch(props.stance.rotation);
-    return {
-      ...AutoMovieMotionHumanLeg.place({
-        body: props.body,
-        side: props.side,
-        from: 0,
-        to: clock.duration,
-        placement: (_: IAutoMovieMotionHumanPosture, seconds: number) => {
-          const w: number = clock.envelope(
-            ["start", "stroke"],
-            ["relax", "end"],
-            seconds,
-          );
-          return HumanFoot.pivot(
-            props.body,
-            props.side,
-            { type: "socket", socket: props.about },
-            at,
-            heading + props.turn * w,
-            pitch + props.pitch * w,
-          );
-        },
-        planted: (): boolean => true,
-      }),
-      contacts: bearing(
-        {
-          clock,
-          side: props.side,
-          contact: { kind: "pivot", support: { kind: "ground" } },
-        },
-        "start",
-        "end",
-      ),
     };
   }
 

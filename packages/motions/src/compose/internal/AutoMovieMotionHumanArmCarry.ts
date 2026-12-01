@@ -23,9 +23,7 @@ import { AutoMovieMotionHumanArmPlanned } from "./AutoMovieMotionHumanArmPlanned
 import { AutoMovieMotionHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
 import { motionHumanArmCarryHung } from "./motionHumanArmCarryHung";
 import { motionHumanArmCarrySpan } from "./motionHumanArmCarrySpan";
-import { motionHumanArmJointCarry } from "./motionHumanArmJointCarry";
 import { motionHumanArmJointTrajectory } from "./motionHumanArmJointTrajectory";
-import { motionHumanArmStated } from "./motionHumanArmStated";
 import { motionHumanChannel as HumanChannels } from "./motionHumanChannel";
 
 /*

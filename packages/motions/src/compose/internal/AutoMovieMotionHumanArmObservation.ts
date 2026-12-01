@@ -28,7 +28,6 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
-import { motionHumanArmBase } from "./motionHumanArmBase";
 import { motionHumanTiming } from "./motionHumanTiming";
 import { humanLimbGoalWorld } from "../../posture/internal/humanLimbGoalWorld";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";

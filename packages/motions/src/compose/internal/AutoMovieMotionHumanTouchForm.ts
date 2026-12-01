@@ -21,19 +21,6 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
  * provisional shares of the hand's length.
  */
 export namespace AutoMovieMotionHumanTouchForm {
-  /*
-   * The touch kinds of IAutoMovieMotionHumanTouchForm.Kind, as data.
-   */
-  export const KINDS = [
-    "tap",
-    "pat",
-    "stroke",
-    "rub",
-    "press",
-    "squeeze",
-    "hold",
-    "scratch",
-  ] as const satisfies readonly NonNullable<IAutoMovieMotionHumanTouchForm.Kind>[];
 
   /*
    * The forms (provisional apart from the stroke's speed): a tap lifts a
@@ -72,14 +59,6 @@ export namespace AutoMovieMotionHumanTouchForm {
       curl: 30,
     },
   };
-
-  /*
-   * The tangents of IAutoMovieMotionHumanTouchForm.Tangent, as data.
-   */
-  export const TANGENTS = [
-    "up",
-    "across",
-  ] as const satisfies readonly NonNullable<IAutoMovieMotionHumanTouchForm.Tangent>[];
 
   /*
    * An effector read in the hand as a kind displays it: its fingers curled by

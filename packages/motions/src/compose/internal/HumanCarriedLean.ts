@@ -2,17 +2,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type {
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanCarried,
-  IAutoMovieMotionHumanCarriedLean,
-  IAutoMovieMotionHumanLayer,
-  IAutoMovieMotionHumanLoad,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { HumanLoad } from "../../perform/internal/HumanLoad";
+import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 
 /*
@@ -54,80 +44,6 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
  * window's fade; it does not follow the carrier's stride.
  */
 export namespace HumanCarriedLean {
-  /*
-   * The carrier's whole-body pitch against each carry's load when no mass is
-   * known, degrees; positive leans forward.
-   */
-  export const LEANS: Readonly<
-    Record<IAutoMovieMotionHumanCarried.Carry, number>
-  > = {
-    piggyback: 20,
-    cradle: -10,
-    overShoulder: 10,
-    supported: 0,
-    supportedLeft: 0,
-    waistLift: 0,
-    overheadLift: 0,
-    // A shoulder ride keeps the load over the spine's axis, as head loads do
-    // (Maloiy et al. 1986, Nature 319:668), so the carrier does not pitch.
-    shoulders: 0,
-    twoHandSeat: 0,
-    twoHandSeatRight: 0,
-    fourHandSeat: 0,
-    fourHandSeatRight: 0,
-    armpitDrag: -10,
-    collarDrag: -10,
-    ankleDrag: -10,
-  };
-
-  /*
-   * The lean of a carry as a layer.
-   * Parameter carry: The carry.
-   * Parameter load: The carrier's and the load's masses and the load's distance
-   * ahead, when known: the lean is then the moment balance's
-   * (`HumanLoad.lean`), and the table's angle otherwise or when no lean
-   * balances it.
-   * Returns: The layer, named `carryLean`; schedule it over the carry, with the
-   * take-up as its fade.
-   */
-  export function layer(
-    carry: IAutoMovieMotionHumanCarried.Carry,
-    load?: IAutoMovieMotionHumanLoad.ILeanProps,
-  ): IAutoMovieMotionHumanLayer {
-    // A known load leans the body by its moment; the table's
-    // provisional angle stands only when no mass is known.
-    const balanced: number | null =
-      load === undefined ? null : HumanLoad.lean(load);
-    const lean: number = balanced ?? LEANS[carry];
-    return {
-      name: "carryLean",
-      channels: ["root", "trunk"],
-      apply: (
-        posture: IAutoMovieMotionHumanPosture,
-      ): IAutoMovieMotionHumanPosture => tipped(posture, lean, 0),
-    };
-  }
-
-  /*
-   * The tip of a coupled carry as a layer, for a `bearing` performed over an
-   * action that keeps the trunk for itself (a walk), where the bearing's own
-   * tip is not taken.
-   * Parameter tip: The pair's balance (`HumanCarriedCouplingLoad.lean`), degrees
-   * forward and toward the right.
-   * Returns: The layer, named `carryLean`; schedule it over the carry, with the
-   * take-up as its fade.
-   */
-  export function coupled(
-    tip: IAutoMovieMotionHumanCarriedLean.ICoupledTip,
-  ): IAutoMovieMotionHumanLayer {
-    return {
-      name: "carryLean",
-      channels: ["root", "trunk"],
-      apply: (
-        posture: IAutoMovieMotionHumanPosture,
-      ): IAutoMovieMotionHumanPosture => tipped(posture, tip.pitch, tip.roll),
-    };
-  }
 
   /*
    * The whole body tipped about the midpoint of its planted feet: the inverted

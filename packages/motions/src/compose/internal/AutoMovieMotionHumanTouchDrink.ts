@@ -132,52 +132,6 @@ export namespace AutoMovieMotionHumanTouchDrink {
   }
 
   /*
-   * Whether a lean admits a drinking arm, and with which facing: every
-   * candidate facing is screened by its arm fitted on the posture alone, head
-   * on first and then alternately either way, and the best of those that drink
-   * with the vessel where it was asked (`holds`), the one whose hand meets the
-   * vessel's axis best, is fitted again as the stroke fits it, held to the
-   * stroke's reference, and admitted only if that arm drinks too and, with
-   * `after`, the arm still holds the vessel at its asked axis in the drinking
-   * phase.
-   * Parameter body: The body.
-   * Parameter posture: The posture the arm is solved on.
-   * Parameter side: The hand.
-   * Parameter effector: The effector, whose along direction is the vessel's axis.
-   * Parameter place: The region.
-   * Parameter hint: The elbow's hint each candidate starts from, world; moved into
-   * the drinking range where it lies outside
-   * (`AutoMovieMotionHumanDrinkingSwivel`).
-   * Parameter lean: The lean toward the face, degrees.
-   * Parameter after: Where the vessel is held while the drinker drinks; the arrival
-   * alone when absent.
-   * Returns: The facing, the lean, the tilt and the elbow's hint; none when the
-   * lean admits no arm.
-   */
-  export function admitted(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    side: AutoMovieHumanSide,
-    effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-    place: Pick<IAutoMovieMotionHumanTarget.IPlace, AdmittedPlace>,
-    hint: IAutoMovieVector3,
-    lean: number,
-    after?: IAutoMovieMotionHumanTouchDrink.IAfter,
-  ): IAutoMovieMotionHumanTouchDrink.IDrink | undefined {
-    return trial(
-      body,
-      posture,
-      side,
-      effector,
-      place,
-      hint,
-      lean,
-      (): void => {},
-      after,
-    );
-  }
-
-  /*
    * The least lean toward the face at which a vessel the hand holds by a kept
    * grasp is brought to the region by a drinking arm, and the wrist's goal
    * there. The grasp fixes the vessel in the hand, so only its lean is free:
@@ -491,11 +445,6 @@ type TrialPlace = "point" | "normal";
  * The alternatives of `HeldPlace`'s site.
  */
 type HeldPlace = "point" | "normal";
-
-/*
- * The alternatives of `AdmittedPlace`'s site.
- */
-type AdmittedPlace = "point" | "normal";
 
 /*
  * The alternatives of `DrinkingPlace`'s site.

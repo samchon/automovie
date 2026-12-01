@@ -230,44 +230,6 @@ export namespace AutoMovieMotionHumanLeg {
     });
     return { ...primitive, reads: ["root", `${side}Leg`] };
   }
-
-  /*
-   * A foot lifted from one placement and set down on another between two
-   * instants, on the clock's minimum-jerk progress along arc. The foot
-   * is free inside the window and planted at its last instant.
-   * Parameter body: The body.
-   * Parameter clock: The action's clock.
-   * Parameter side: The leg.
-   * Parameter window: The instants the foot leaves and lands at.
-   * Parameter from: Where the foot leaves.
-   * Parameter to: Where the foot lands.
-   * Parameter clearance: The ankle's greatest rise, metres.
-   * Returns: The primitive.
-   */
-  export function step(
-    body: IAutoMovieMotionHumanBody,
-    clock: IAutoMovieMotionClock,
-    side: AutoMovieHumanSide,
-    window: readonly [string, string],
-    from: IAutoMovieMotionHumanFoot.IPlacement,
-    to: IAutoMovieMotionHumanFoot.IPlacement,
-    clearance: number,
-  ): IAutoMovieMotionHumanPrimitive {
-    const primitive: IAutoMovieMotionHumanPrimitive = place({
-      body,
-      side,
-      from: clock.at(window[0]),
-      to: clock.at(window[1]),
-      placement: (
-        _: IAutoMovieMotionHumanPosture,
-        seconds: number,
-      ): IAutoMovieMotionHumanFoot.IPlacement =>
-        arc(from, to, clearance, clock.progress(window[0], window[1], seconds)),
-      planted: (seconds: number): boolean =>
-        clock.linear(window[0], window[1], seconds) >= 1,
-    });
-    return { ...primitive, reads: ["root", `${side}Leg`] };
-  }
 }
 
 /*

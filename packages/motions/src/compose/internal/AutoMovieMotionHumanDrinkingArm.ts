@@ -32,7 +32,6 @@ import { prepareHumanPostureProjection } from "../../posture/internal/prepareHum
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanTouchEffector } from "./AutoMovieMotionHumanTouchEffector";
 import { HumanTouchArmReference } from "./HumanTouchArmReference";
-import { measureDrinkingShoulder } from "./measureDrinkingShoulder";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*

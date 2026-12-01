@@ -1,18 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  AutoMovieMotionHumanRangeLevel,
-  IAutoMovieMotionHumanBend,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanRange,
-  IAutoMovieMotionHumanResolve,
-  IAutoMovieMotionHumanResolveBendPreset,
-  IAutoMovieMotionHumanTarget,
-  IAutoMovieMotionHumanTargetGrid,
-  IAutoMovieMotionHumanTargetGridGrid,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieMotionHumanRangeLevel, IAutoMovieMotionHumanBend, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanResolve, IAutoMovieMotionHumanResolveBendPreset, IAutoMovieMotionHumanTarget, IAutoMovieMotionHumanTargetGrid, IAutoMovieMotionHumanTargetGridGrid, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -116,31 +103,6 @@ export namespace AutoMovieMotionHumanResolve {
         z: shares.forward * length,
       },
     };
-  }
-
-  /*
-   * An amount on a joint, as a share of the motion's limit and in degrees.
-   * Parameter bone: The joint.
-   * Parameter motion: The motion.
-   * Parameter amount: The amount, on any rung.
-   * Returns: Both readings.
-   * When the amount is refused by
-   * `AutoMovieMotionHumanRange.degrees`.
-   */
-  export function amount(
-    bone: AutoMovieHumanoidBone,
-    motion: IAutoMovieMotionHumanRange.Motion,
-    amount: IAutoMovieMotionHumanRange.Amount,
-  ): IAutoMovieMotionHumanResolve.IAmount {
-    const degrees: number = AutoMovieMotionHumanRange.degrees(
-      bone,
-      motion,
-      amount,
-    );
-    const whole: number =
-      AutoMovieMotionHumanRange.degrees(bone, motion, "full") /
-      AutoMovieMotionHumanRange.LEVELS.full;
-    return { share: degrees / whole, degrees };
   }
 
   /*

@@ -3,8 +3,6 @@ import type {
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-
-import { motionClock } from "./motionClock";
 import { AutoMovieMotionHumanJoints } from "./AutoMovieMotionHumanJoints";
 
 /*
@@ -39,40 +37,6 @@ export namespace AutoMovieMotionHumanHead {
   }
 
   /*
-   * A nod: the head flexes and extends about where the posture holds it.
-   * Parameter clock: The action's clock.
-   * Parameter window: The instants the nodding starts and ends at.
-   * Parameter cycles: How many nods; a positive integer.
-   * Parameter degrees: The flexion at its fullest, degrees.
-   * Returns: The primitive, on the head.
-   */
-  export function nod(
-    clock: IAutoMovieMotionClock,
-    window: readonly [string, string],
-    cycles: number,
-    degrees: number,
-  ): IAutoMovieMotionHumanPrimitive {
-    return oscillate(0, clock, window, cycles, degrees);
-  }
-
-  /*
-   * A shake: the head turns left and right about where the posture holds it.
-   * Parameter clock: The action's clock.
-   * Parameter window: The instants the shaking starts and ends at.
-   * Parameter cycles: How many shakes; a positive integer.
-   * Parameter degrees: The twist at its fullest, degrees.
-   * Returns: The primitive, on the head.
-   */
-  export function shake(
-    clock: IAutoMovieMotionClock,
-    window: readonly [string, string],
-    cycles: number,
-    degrees: number,
-  ): IAutoMovieMotionHumanPrimitive {
-    return oscillate(2, clock, window, cycles, degrees);
-  }
-
-  /*
    * A tilt: the head leans to one side and comes back.
    * Parameter clock: The action's clock.
    * Parameter rise: The instants the tilt starts growing and is full at.
@@ -93,38 +57,7 @@ export namespace AutoMovieMotionHumanHead {
       share(1, degrees),
     );
   }
-
-  /*
-   * An oscillation of one head angle over a window.
-   */
-  function oscillate(
-    axis: OscillateAxis,
-    clock: IAutoMovieMotionClock,
-    window: readonly [string, string],
-    cycles: number,
-    degrees: number,
-  ): IAutoMovieMotionHumanPrimitive {
-    const from: number = clock.at(window[0]);
-    const to: number = clock.at(window[1]);
-    const span: readonly [string, string] = [window[0], window[1]];
-
-    const wave: (seconds: number) => number =
-      motionClock.prepareWave(clock, span, cycles);
-    return AutoMovieMotionHumanJoints.add({
-      channels: ["head"],
-      from,
-      to,
-      delta: (seconds: number): IAutoMovieMotionHumanJoints.Angles => {
-        return share(axis, degrees * wave(seconds));
-      },
-    });
-  }
 }
-
-/*
- * The alternatives of `OscillateAxis`'s site.
- */
-type OscillateAxis = 0 | 1 | 2;
 
 /*
  * The alternatives of `ShareAxis`'s site.

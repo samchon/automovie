@@ -157,18 +157,6 @@ export namespace AutoMovieMotionHumanArmReach {
   }
 
   /*
-   * The reachable equivalent of a requested attitude, or none: the same choice
-   * as `attitude`, for a law that chooses the hand's place by whether its
-   * attitude is met there.
-   * Parameter request: What the law asks.
-   * Returns: The attitude, or null where a joint lies past its range.
-   */
-  export function met(request: IRequest): IResult | null {
-    const found: IResolved = resolve(request);
-    return found.past === null ? found.result : null;
-  }
-
-  /*
    * Tolani's section 3.3 choice and its limit check.
    */
   function resolve(request: IRequest): IResolved {

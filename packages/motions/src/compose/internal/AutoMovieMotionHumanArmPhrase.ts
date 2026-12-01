@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmPhrase,
@@ -117,82 +114,6 @@ export namespace AutoMovieMotionHumanArmPhrase {
     ) => void,
   ): IAutoMovieMotionHumanPrimitive {
     return strokePrimitive(props, validateOnset, true);
-  }
-
-  /*
-   * A strike: the hand is drawn to a chamber by `ready`, extends from
-   * `strokeStart` and passes its target at `stroke` at speed. With a follow
-   * phase it travels on past the target and slows to rest at `strokeEnd` (a
-   * punch in the air); with none it is arrested at the target (a fist met by a
-   * body). It stays until `relax` and is back at `end`.
-   * Parameter props: The phrase, the chamber, the target and the weapons the strike
-   * carries.
-   * Returns: The primitive, with a contact window from `stroke` to `relax` when
-   * the phrase states a contact.
-   */
-  export function strike(
-    props: IAutoMovieMotionHumanArmPhrase.IStrikeProps,
-  ): IAutoMovieMotionHumanPrimitive {
-    return {
-      ...AutoMovieMotionHumanArmMove.move({
-        body: props.body,
-        side: props.side,
-        from: 0,
-        to: props.clock.duration,
-        origin: props.origin,
-        target: (
-          posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
-          resolution?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[2],
-          projection?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[3],
-          evaluation?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[4],
-        ): IAutoMovieMotionHumanArmTarget.ITarget => {
-          const chamber: IAutoMovieMotionHumanArmTarget.ITarget = props.chamber(
-            posture,
-            seconds,
-            resolution,
-            projection,
-            evaluation,
-          );
-          const p: number = motionClock.through(
-            props.clock,
-            ["strokeStart", "stroke", "strokeEnd"],
-            seconds,
-          );
-          if (p <= 0) return chamber;
-          const target: IAutoMovieMotionHumanArmTarget.ITarget = extended(
-            props,
-            chamber.point,
-            props.target(posture, seconds, resolution, projection, evaluation),
-          );
-          return {
-            ...target,
-            point: AutoMovieEngineVector3.add(
-              chamber.point,
-              AutoMovieEngineVector3.scale(
-                AutoMovieEngineVector3.subtract(target.point, chamber.point),
-                p,
-              ),
-            ),
-            rotation: AutoMovieEngineQuaternion.slerp(
-              chamber.rotation,
-              target.rotation,
-              Math.min(1, p),
-            ),
-            bend: AutoMovieEngineVector3.lerp(
-              chamber.bend,
-              target.bend,
-              Math.min(1, p),
-            ),
-          };
-        },
-        weight: (seconds: number): number =>
-          props.clock.envelope(["start", "ready"], ["relax", "end"], seconds),
-        curvature: props.manner?.curvature ?? 0,
-      }),
-      contacts: bearing(props, "stroke", "relax"),
-      ...(props.weapons === undefined ? {} : { weapons: props.weapons }),
-    };
   }
 
   /*

@@ -3,20 +3,7 @@ import {
   AutoMovieEngineSwivelArcs,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanSwivelBound,
-  IAutoMovieResolvedBone,
-  IAutoMovieSwivelArcs,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import type { IAutoMovieMotionHumanSwivelBound, IAutoMovieSwivelArcs, IAutoMovieVector3 } from "@automovie/interface";
 
 /*
  * Half-plane bounds on an elbow's place, solved in closed form on the circle a
@@ -28,58 +15,6 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * such bounds (`AutoMovieMotionHumanDrinkingSwivel`).
  */
 export namespace AutoMovieMotionHumanSwivelBound {
-  /*
-   * An arm on a posture's trunk, the limbs left unfitted.
-   * Parameter body: The body.
-   * Parameter posture: The posture.
-   * Parameter side: The arm.
-   * Returns: The arm.
-   */
-  export function arm(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanSwivelBound.IArm {
-    const requested: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([
-        `${side}UpperArm`,
-        `${side}LowerArm`,
-        `${side}Hand`,
-      ]);
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
-      prepareHumanPoseResolution();
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      resolveHumanPosture.seeded(
-        body,
-        { ...posture, limbs: {} },
-        undefined,
-        undefined,
-        resolution,
-        requested,
-      ).pose,
-      resolution(),
-      requested,
-    );
-    function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-      return bones.get(bone)!.worldPosition;
-    }
-    return {
-      shoulder: at(`${side}UpperArm`),
-      upper: AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
-          at(`${side}LowerArm`),
-          at(`${side}UpperArm`),
-        ),
-      ),
-      lower: AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
-          at(`${side}Hand`),
-          at(`${side}LowerArm`),
-        ),
-      ),
-    };
-  }
 
   /*
    * Whether an arm can place its wrist with the elbow inside half-plane bounds:
