@@ -16,6 +16,6 @@ Inspect the original boundary and jets on both sides under their frame and param
 
 Use explicitly licensed public references. Record the exact asset, revision, frame, pose and scale. Keep reference assets and capture outputs out of commits. [Public reference](../../../packages/human/docs/testing/consistency.md#public-reference).
 
-Keep inspection logic in the package's tracked tools, capture with them and keep their evidence in its ignored capture directory.
+Keep inspection logic in the package's tracked tools, and capture with them into a folder outside the repository, set with `--out`.
 
 Keep realistic Human checks in the viewer and capture tools. Add no automated cases for realistic Human geometry, including fixture-driven shape and capture assertions. Keep shared engine operator tests and polygon-man verification with their own owners.

@@ -16,6 +16,6 @@ Export the function and its types from the package entry point. Check from the i
 
 ## Sources
 
-Before designing a primitive, read how the repositories in `D:/github/contributions` solve the same problem, including their unit tests. Start from the entry points listed in `.agents/local/contributions.md`. Adapt the verified algorithm and its tests under [algorithms](../../development/convention.md#algorithms).
+Before designing a primitive, read how the repositories in `D:/github/contributions` solve the same problem, including their unit tests. Adapt the verified algorithm and its tests under [algorithms](../../development/convention.md#algorithms).
 
 Prefer the methods game engines use, because motion serves film, not physics simulation.

@@ -54,9 +54,9 @@ Resume a subagent only under [Continuing](#continuing). Never resume or relaunch
 
 ### Shared checkout
 
-When workers share a checkout, develop a change that moves results or cost in a scratch overlay: a build with the changed files swapped in. Land it once an interleaved A/B shows the gain.
+When workers share a checkout, each keeps its scratch outside the repository and its source code, packages and overlays only in committed files.
 
-Report at once a change that moves results or cost if it sat in the tree during another worker's measurement.
+Commit a change that moves results or cost, then compare interleaved builds of that commit and its parent, outside the repository. Revert the change when the comparison shows no gain. Report it at once if it sat in the tree during another worker's measurement.
 
 ### Audits
 
