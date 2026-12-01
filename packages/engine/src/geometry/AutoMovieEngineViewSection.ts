@@ -259,7 +259,7 @@ export namespace AutoMovieEngineViewSection {
               producer,
               level: 2,
               contract: "girth solve",
-              detail: `girth ${girth} has no admitted residual within ${GIRTH_TOLERANCE: AutoMovieEngineViewSectionRange.TOLERANCE}; residual ${residual}; ${failure ?? "iteration bound exhausted"}`,
+              detail: `girth ${girth} has no admitted residual within ${AutoMovieEngineViewSectionRange.TOLERANCE}; residual ${residual}; ${failure ?? "iteration bound exhausted"}`,
             },
           ],
         };

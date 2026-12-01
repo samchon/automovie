@@ -198,7 +198,7 @@ export function preparePhysicalDisturbanceSpan(
     },
     // A planted limb's outline where its endpoint stands, the weight being
     // split over the support the pivot is held on.
-    AutoMovieEnginePhysicalDisturbanceForm.outline: (bone: string, at: Tools.IFloor): Tools.IFloor[] => {
+    outline: (bone: string, at: Tools.IFloor): Tools.IFloor[] => {
       const foot: Foot = input.feet.find(
         (f: Foot): boolean => f.bone === bone,
       )!;
