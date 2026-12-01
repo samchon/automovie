@@ -2,6 +2,7 @@ import {
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsFaceContactTypes,
 } from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
@@ -315,6 +316,8 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
             1,
             AutoMovieEngineVector3.length(part.transform!.translation),
           );
+        const solid: AutoMovieEnginePhysicsFaceContactTypes.Shape | undefined =
+          QuadrupedFootingClip.solid(part, cells);
         for (const { plane, frame, clearance } of surfaces)
           if (
             minX! < plane.x[1] &&
@@ -323,7 +326,7 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
             -maxZ! > plane.z[0] &&
             lowest(part, frame, cells) <
               -(plane.yield?.depth ?? 0) - roundoff &&
-            clearance(part, cells) < -(plane.yield?.depth ?? 0) - roundoff
+            clearance(part, solid) < -(plane.yield?.depth ?? 0) - roundoff
           )
             throw refusal(
               `Actual ${part.id} enters named surface ${plane.id}.`,
@@ -377,7 +380,10 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
     plane: IPlane;
     normal: IAutoMovieVector3;
     frame: IAutoMovieTransform;
-    clearance: ReturnType<typeof QuadrupedFootingClip.prepare>;
+    clearance: (
+      part: IAutoMovieModelPart,
+      solid: AutoMovieEnginePhysicsFaceContactTypes.Shape | undefined,
+    ) => number;
   }
 }
 
