@@ -60,6 +60,10 @@ const CIRCLING: number = 1e-3;
  *    interval; the fast turn alone is not chased and jumps nothing.
  * 5. A hand swaying 0.3 m at 1 Hz departs from the quadratic predictor by its
  *    fourth derivative, `0.3 (2 pi)^4 / 24^4`, under the 5 mm limit: no jump.
+ * 6. A hand that starts sliding at once at 3 m/s at 1.01 s (a fingertip's at a
+ *    pool edge exit, campaign #4329) jumps less than the limit: its
+ *    displacement halves with the interval, which a step's does not, although
+ *    its frame departs from the predictor by centimetres.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Distinguishes steady and hips-relative travel, a persistent step, a single-frame reversal, a displaced fast turn and a smooth sway.
  * @evidence contracts/development/testing.md#behavioral-verification Calls AuditContinuity.measure with analytic displayed-bone readers whose hand and hips can move independently, then reads speed, jump and reversal.
@@ -181,5 +185,14 @@ export function test_motions_audit_auto_movie_motion_human_audit_continuity_meas
       "a",
     ).jump.value,
     0,
+  );
+  const started: IAutoMovieMotionHumanAuditContinuity.IResult =
+    AutoMovieMotionHumanAuditContinuity.measure(
+      motion((t: number): number => 3 * Math.max(0, t - 1.01)),
+      "a",
+    );
+  TestValidator.predicate(
+    `a slide that starts at once (${(started.jump.value * 1000).toFixed(3)} mm)`,
+    started.jump.value < 0.005,
   );
 }

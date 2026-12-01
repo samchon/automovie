@@ -34,25 +34,65 @@ export namespace AutoMovieMotionHumanVerdictInspection {
    *
    * @param report The report.
    * @param performers The report's performers in order, with authored paths.
+   * @param start The performance second the film's first frame shows: each
+   *   reading's second is reported less it, on the film's clock; 0 when absent.
+   *   The schedule's timing faults carry no reading's second and are kept as
+   *   they are.
    * @returns The findings and coverage of one inspection packet.
    */
   export function fromReport(
     report: IAutoMovieMotionHumanVerdicts.IReport,
     performers: readonly IAutoMovieMotionHumanVerdicts.IPerformer[],
+    start: number = 0,
   ): Packet {
-    return inspectHumanVerdictReport(report, performers);
+    return inspectHumanVerdictReport(
+      start === 0
+        ? report
+        : {
+            ...report,
+            findings: report.findings.map(
+              (
+                finding: IAutoMovieMotionHumanVerdicts.IFinding,
+              ): IAutoMovieMotionHumanVerdicts.IFinding =>
+                finding.check === "timing"
+                  ? finding
+                  : { ...finding, seconds: finding.seconds - start },
+            ),
+          },
+      performers,
+    );
   }
 
   /**
    * Read a performance and its authored paths as an inspection packet.
    *
-   * @param source The performance and the film's entity path of each performer.
+   * A film that shows part of its performance (`start`, `end`) is judged on
+   * the frames it shows: every bound is read over that window as a film of its
+   * own (`AutoMovieMotionHumanVerdicts.read`'s span), so a bound that keeps
+   * one worst reading takes the worst inside the window and a worse lead-in
+   * reading hides nothing the film shows, and each reading is reported on the
+   * film's clock.
+   *
+   * @param source The performance, the film's entity path of each performer
+   *   and the window the film shows.
    * @returns The findings and coverage rows of one inspection packet.
    * @throws {Error} When a performer has no path.
+   * @throws {AutoMovieMotionHumanRefusal} When the window does not lie within
+   *   the performance or ends before it starts.
    */
   export function read(source: AutoMovieMotionHumanVerdicts.ISource): Packet {
+    const start: number = source.start ?? 0;
     return fromReport(
-      AutoMovieMotionHumanVerdicts.read(source.performance),
+      AutoMovieMotionHumanVerdicts.read(
+        source.performance,
+        24,
+        source.start === undefined && source.end === undefined
+          ? undefined
+          : {
+              from: start,
+              to: source.end ?? source.performance.duration,
+            },
+      ),
       source.performance.performers.map(
         (
           person: IAutoMovieMotionHumanPerformer,
@@ -65,6 +105,7 @@ export namespace AutoMovieMotionHumanVerdictInspection {
           ),
         }),
       ),
+      start,
     );
   }
 }

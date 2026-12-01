@@ -41,6 +41,10 @@ const FINEST: number = 0.005;
  * 3. The steady turn with its quaternion negated from 1 s, the same rotation (the
  *    double cover), still spins at 90 deg/s and leaves no turn.
  * 4. A spin that speeds up smoothly, `30 t^2` degrees, leaves no turn.
+ * 5. A twist that starts at once at 865 deg/s at 1.01 s (an upper arm's at a pool
+ *    edge exit, campaign #4329) leaves no turn: its turn halves with the
+ *    interval, which a snap's does not, although a frame's turn exceeds its
+ *    neighbours' mean by more than the limit.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names steady speed, an angular snap, an antipodal quaternion representation and smooth acceleration.
  * @evidence contracts/development/testing.md#behavioral-verification Calls AuditSpin.measure with analytic quaternion readers and samples a step, a continuous turn and a sign-flipped representation of the same turn.
@@ -131,5 +135,14 @@ export function test_motions_audit_auto_movie_motion_human_audit_spin_measure():
       "a",
     ).turn.value,
     0,
+  );
+  const twist: IAutoMovieMotionHumanAuditSpin.IResult =
+    AutoMovieMotionHumanAuditSpin.measure(
+      motion((t: number): number => 865 * Math.max(0, t - 1.01)),
+      "a",
+    );
+  TestValidator.predicate(
+    `a twist that starts at once (${twist.turn.value.toFixed(3)} degrees)`,
+    twist.turn.value < AutoMovieMotionHumanAuditSpin.SNAP,
   );
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionLaw,
@@ -55,7 +55,8 @@ import { solvedHumanAuditSpans } from "./internal/solvedHumanAuditSpans";
  * - `tangle`: no part of a body passes more than 10 mm into another part of it
  *   (the skin's give where a hand rests on the body).
  * - `floor`, `slip`, `lift`: nothing sinks under the floor, and a planted foot
- *   neither slides nor leaves it, each within 5 mm. The floor is the ground the
+ *   neither slides nor leaves it: within the skin's 10 mm give under the floor
+ *   and off it, and within 5 mm of slide, which an eye catches. The floor is the ground the
  *   person's bearing contacts declare (a bank, a slope), none while a prop or a
  *   partner bears them or an action carries them in water (its params name the
  *   water); a foot planted on a prop or a person is read in that support's
@@ -69,11 +70,11 @@ import { solvedHumanAuditSpans } from "./internal/solvedHumanAuditSpans";
  * - `statics`: while a held body's bearing contacts all declare their load, the
  *   load-weighted contact centre lies under the centre of mass within 2 % of
  *   stature (`AutoMovieMotionHumanAuditStatics`).
- * - `range`: every joint stays within its range of motion, within
- *   `AutoMovieEngineRomTolerance` (0.01 degrees).
+ * - `range`: every joint stays within its range of motion, within `RANGE` (1
+ *   degree, the least turn a camera shows on a limb).
  * - `unloaded`: a foot no plant holds dorsiflexes no further than an ankle
  *   bearing no weight does (`AutoMovieEngineAnkleDorsiflexion.unloaded`),
- *   within `AutoMovieEngineRomTolerance`.
+ *   within `RANGE`.
  * - `turn`: no bone snaps by more than 5 degrees, the turn left once an interval
  *   is halved until a smooth turn is gone
  *   (`AutoMovieMotionHumanAuditSpin.SNAP`).
@@ -245,7 +246,7 @@ export namespace AutoMovieMotionHumanVerdicts {
                 who,
                 rate,
               ).overshoot,
-              AutoMovieEngineRomTolerance,
+              AutoMovieMotionHumanVerdicts.RANGE,
             ],
           ] as const)
             measured(
@@ -274,7 +275,7 @@ export namespace AutoMovieMotionHumanVerdicts {
         who,
         "range",
         AutoMovieMotionHumanAuditRange.measure(posed, who, rate).overshoot,
-        AutoMovieEngineRomTolerance,
+        AutoMovieMotionHumanVerdicts.RANGE,
       );
       measured(
         who,
@@ -362,6 +363,14 @@ export namespace AutoMovieMotionHumanVerdicts {
    */
   export const SKIN: number = AutoMovieMotionHumanAuditSkin.BUILT;
 
+  /**
+   * How far a joint may pass its range of motion, or an unloaded ankle its
+   * unloaded dorsiflexion, before the verdict reads it, degrees: 1, the least
+   * turn a camera shows on a limb. A joint read past it by less looks within
+   * its range on film (`AutoMovieEngineFilmTolerance.RANGE`).
+   */
+  export const RANGE: number = AutoMovieEngineFilmTolerance.RANGE;
+
   /** The actions whose body the floor does not carry. */
   export const AIRBORNE: readonly string[] = ["swim", "climbLadder"];
 
@@ -412,6 +421,19 @@ export namespace AutoMovieMotionHumanVerdicts {
 
     /** The film's canonical entity path of each performer, by subject. */
     paths: Readonly<Record<string, string>>;
+
+    /**
+     * The performance second the film's first frame shows, as when a film
+     * opens on a performance after a lead-in; 0 when absent. Nothing before it
+     * is judged, and verdict times read on the film's clock.
+     */
+    start?: number;
+
+    /**
+     * The last performance second the film shows; the performance's end when
+     * absent. Nothing after it is judged.
+     */
+    end?: number;
   }
 }
 
