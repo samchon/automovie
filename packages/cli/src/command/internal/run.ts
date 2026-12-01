@@ -15,7 +15,7 @@ import { check } from "../../production/internal/check";
 import { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import { AutoMovieCliReview } from "../../review/AutoMovieCliReview";
 import { AutoMovieCliScaffold } from "../../scaffold/AutoMovieCliScaffold";
-import { AutoMovieCliTest } from "../../test/AutoMovieCliTest";
+import { AutoMovieCliTest } from "../../testing/AutoMovieCliTest";
 import type { AutoMovieCommand } from "../AutoMovieCommand";
 import { readCommandArguments } from "./readCommandArguments";
 
