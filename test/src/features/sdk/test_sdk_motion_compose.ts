@@ -6,7 +6,7 @@ import type {
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanCue,
-  AutoMovieMotionHumanExpression,
+  AutoMovieMotionHumanSecondary,
   AutoMovieMotionHumanGrammar,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
@@ -92,7 +92,7 @@ export function test_sdk_motion_compose(): void {
       composition,
       cues: { score: AutoMovieMotionHumanCue.beats({ bpm: 90, count: 16 }) },
       layers: {
-        a: [{ type: "wholeFilm", layer: AutoMovieMotionHumanExpression.breath() }],
+        a: [{ type: "wholeFilm", layer: AutoMovieMotionHumanSecondary.breath() }],
       },
     });
   const prepared: number = performance.now() - started;

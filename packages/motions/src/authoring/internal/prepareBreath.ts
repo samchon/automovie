@@ -9,8 +9,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieRandom,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Breathing as an additive layer: the chest, the upper chest and the lumbar
@@ -64,193 +64,71 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * smoothly across action boundaries. The displayed pose evaluates this layer at
  * its own film second, independent of the preceding action.
  */
-export namespace HumanBreath {
-  /*
-   * Resting band, breaths a minute (Cretikos et al. 2008).
-   */
-  export const BAND: readonly [number, number] = [12, 20];
-
-  /*
-   * Share of a cycle spent inhaling (Tobin et al. 1983).
-   */
-  export const INSPIRATION: number = 0.42;
-
-  /*
-   * Mean interval between sighs, seconds (Ramirez 2014).
-   */
-  export const SIGH_INTERVAL: number = 300;
-
-  /*
-   * A sigh's amplitude in tidal breaths (provisional).
-   */
-  export const SIGH: number = 2.5;
-
-  /*
-   * Rate at full exertion, breaths a minute: the peak breathing frequency of
-   * graded treadmill exercise to exhaustion, 44 +- 8 in men and 42 +- 8 in
-   * women, their mean (Loe, Steinshamn and Wisloff 2014, PLoS ONE 9:e113884,
-   * Table 2, 4631 adults).
-   */
-  export const EXERTION_RATE: number = 43;
-
-  /*
-   * Amplitude at full exertion, tidal breaths: the same study's peak tidal
-   * volume, 2.84 L in men and 1.94 L in women (Loe et al. 2014, Table 2), over
-   * a resting tidal volume of about 0.5 L (West, Respiratory Physiology: The
-   * Essentials), about five resting breaths.
-   */
-  export const EXERTION_AMPLITUDE: number = 5;
-
-  /*
-   * Seconds over which a bout with a start comes to its full drive: ventilation
-   * follows exercise onset after a 15 to 20 s delay with a time constant of
-   * about 40 to 60 s (Whipp and Ward 1990, Med Sci Sports Exerc 22:62), so the
-   * ramp spans the slower end.
-   */
-  export const ONSET: number = 60;
-
-  /*
-   * A bout's recovery seconds when it names none: the same span as the onset,
-   * ventilation's off-kinetics mirroring its on-kinetics (Whipp and Ward
-   * 1990).
-   */
-  export const RECOVERY: number = 60;
-
-  /*
-   * Clinical degrees at one tidal breath (provisional).
-   */
-  export const TIDAL: Readonly<
-    Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>>
-  > = {
-    chest: [-1.5, 0, 0],
-    upperChest: [-1, 0, 0],
-    spine: [-0.5, 0, 0],
-    leftShoulder: [0, 1, 0],
-    rightShoulder: [0, 1, 0],
-  };
-
-  /*
-   * A performer's resting rate from a stream: N(15, 2) truncated to the adult
-   * band by redrawing, up to 16 tries, then the band's middle.
-   * Parameter random: The stream.
-   * Returns: Breaths a minute.
-   */
-  export function restingRate(random: IAutoMovieRandom): number {
-    for (let k: number = 0; k < 16; k++) {
-      const u: number = Math.max(1e-12, random.float(2 * k));
-      const v: number = random.float(2 * k + 1);
-      const rate: number =
-        15 + 2 * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
-      if (rate >= BAND[0] && rate <= BAND[1]) return rate;
-    }
-    return (BAND[0] + BAND[1]) / 2;
-  }
-
-  /*
-   * The breathing state at a film second.
-   * Parameter seconds: Film seconds.
-   * Parameter rate: Resting breaths a minute.
-   * Parameter exertion: Bouts of exertion.
-   * Parameter phase0: Phase at film second 0, cycles.
-   * Parameter sigh: The stream deciding which cycles are sighs.
-   * Returns: The rate, the cycle phase and the lung volume in tidal breaths.
-   * When the rate is not positive, or a bout's level
-   * lies outside [0, 1], its recovery is not positive or it ends before it
-   * starts.
-   */
-  export function state(
-    seconds: number,
-    rate: number,
-    exertion: readonly IAutoMovieMotionHumanBreath.IExertion[],
-    phase0: number,
-    sigh: IAutoMovieRandom,
-  ): IAutoMovieMotionHumanBreath.IStateResult {
-    AutoMovieMotionHumanRefusal.Bound.above("rate", rate, 0, "breaths per minute");
-    const bouts: IBout[] = admitExertion(exertion);
-    return readState(seconds, rate, phase0, sigh, {
-      drive: envelope(bouts, seconds) ** 3,
-      driven:
-        seconds >= 0
-          ? integral(bouts, 0, seconds)
-          : -integral(bouts, seconds, 0),
-    });
-  }
-
-  /*
-   * The breathing layer.
-   * Parameter options: The rate and exertion; both optional.
-   * Returns: The layer, named `breath`.
-   */
-  export function layer(
-    options: IAutoMovieMotionHumanBreath.IOptions = {},
-  ): IAutoMovieMotionHumanLayer {
-    const exertion: (seconds: number) => IExertionRead = prepareExertion(
-      admitExertion(options.exertion ?? []),
+export function prepareBreath(
+  options: IAutoMovieMotionHumanBreath.IOptions,
+): IAutoMovieMotionHumanLayer {
+  const exertion: (seconds: number) => IExertionRead = prepareExertion(
+    admitExertion(options.exertion ?? []),
+  );
+  if (options.rate !== undefined)
+    AutoMovieMotionHumanRefusal.Bound.above(
+      "rate",
+      options.rate,
+      0,
+      "breaths per minute",
     );
-    const layer: IAutoMovieMotionHumanLayer = {
-      name: "breath",
-
-      // The spine, the chest and the shoulder girdles (`TIDAL`).
-      channels: ["trunk"],
-
-      // Read on the film clock when the pose is shown (`isNative`).
-      clock: "film",
-      apply: (
-        posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-        context: IAutoMovieMotionHumanLayer.IContext,
-      ): IAutoMovieMotionHumanPosture => {
-        const rate: number =
-          options.rate ?? restingRate(context.random("breath.rate"));
-        AutoMovieMotionHumanRefusal.Bound.above("rate", rate, 0, "breaths per minute");
-        const phase0: number = context.random("breath.phase").float(0);
-        const volume: number = readState(
+  return {
+    name: "breath",
+    channels: ["trunk"],
+    clock: "film",
+    apply: (
+      posture: IAutoMovieMotionHumanPosture,
+      seconds: number,
+      context: IAutoMovieMotionHumanLayer.IContext,
+    ): IAutoMovieMotionHumanPosture =>
+      breathe(
+        posture,
+        volume(
           seconds,
-          rate,
-          phase0,
+          options.rate ?? restingRate(context.random("breath.rate")),
+          context.random("breath.phase").float(0),
           context.random("breath.sigh"),
           exertion(seconds),
-        ).volume;
-        return add(posture, volume);
-      },
-    };
-    return layer;
-  }
+        ),
+      ),
+  };
+}
 
-  /*
-   * Whether the layer still uses the native respiratory contribution: it
-   * declares the film clock (`IAutoMovieMotionHumanLayer.clock`) and adds no
-   * weighted blend of its own.
-   * Parameter layer: A layer from the performance.
-   * Returns: Whether this is a native breath layer.
-   */
-  export function isNative(layer: IAutoMovieMotionHumanLayer): boolean {
-    return layer.clock === "film" && layer.blend === undefined;
+/* A posture with a lung volume's trunk angles added. */
+function breathe(
+  posture: IAutoMovieMotionHumanPosture,
+  volume: number,
+): IAutoMovieMotionHumanPosture {
+  const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
+  for (const [bone, angles] of TIDAL) {
+    const base: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
+    joints[bone] = [
+      base[0] + volume * angles[0],
+      base[1] + volume * angles[1],
+      base[2] + volume * angles[2],
+    ];
   }
+  return { ...posture, joints };
+}
 
-  /*
-   * A posture with a lung volume's trunk angles added.
-   * Parameter posture: The posture.
-   * Parameter volume: Volume in tidal breaths above the end of exhalation.
-   * Returns: The posture with breathing added; its limb goals unchanged.
-   */
-  export function add(
-    posture: IAutoMovieMotionHumanPosture,
-    volume: number,
-  ): IAutoMovieMotionHumanPosture {
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {
-      ...posture.joints,
-    };
-    for (const [bone, angles] of TIDAL_ENTRIES) {
-      const base: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
-      joints[bone] = [
-        base[0] + volume * angles[0],
-        base[1] + volume * angles[1],
-        base[2] + volume * angles[2],
-      ];
-    }
-    return { ...posture, joints };
+/*
+ * A performer's resting breaths a minute: N(15, 2) truncated to the adult band
+ * by redrawing, up to 16 tries, then the band's middle.
+ */
+function restingRate(random: IAutoMovieRandom): number {
+  for (let k: number = 0; k < 16; k++) {
+    const u: number = Math.max(1e-12, random.float(2 * k));
+    const v: number = random.float(2 * k + 1);
+    const rate: number =
+      15 + 2 * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    if (rate >= BAND[0] && rate <= BAND[1]) return rate;
   }
+  return (BAND[0] + BAND[1]) / 2;
 }
 
 interface IExertionRead {
@@ -259,35 +137,30 @@ interface IExertionRead {
   driven: number;
 }
 
-function readState(
+/* The lung volume at a second, tidal breaths above the end of exhalation. */
+function volume(
   seconds: number,
   rate: number,
-  phase0: number,
+  phase: number,
   sigh: IAutoMovieRandom,
   { drive, driven }: IExertionRead,
-): IAutoMovieMotionHumanBreath.IStateResult {
-  const excess: number = HumanBreath.EXERTION_RATE - rate;
-  const perMinute: number = rate + excess * drive;
-  const cycles: number = phase0 + (rate * seconds + excess * driven) / 60;
-  const amplitude: number = 1 + (HumanBreath.EXERTION_AMPLITUDE - 1) * drive;
+): number {
+  const excess: number = EXERTION_RATE - rate;
+  const cycles: number = phase + (rate * seconds + excess * driven) / 60;
   const cycle: number = Math.floor(cycles);
-  const f: number = cycles - cycle;
-  const inhalation: number = HumanBreath.INSPIRATION;
-  const shape: number =
-    f < inhalation
-      ? AutoMovieEngineMotionSampling.minimumJerkShare(f / inhalation)
+  const share: number = cycles - cycle;
+  const inflated: number =
+    share < INSPIRATION
+      ? AutoMovieEngineMotionSampling.minimumJerkShare(share / INSPIRATION)
       : 1 -
         AutoMovieEngineMotionSampling.minimumJerkShare(
-          (f - inhalation) / (1 - inhalation),
+          (share - INSPIRATION) / (1 - INSPIRATION),
         );
-  const period: number = 60 / perMinute;
-  const sighs: boolean =
-    sigh.float(Math.max(0, cycle)) < period / HumanBreath.SIGH_INTERVAL;
-  return {
-    rate: perMinute,
-    phase: cycles,
-    volume: shape * amplitude * (sighs ? HumanBreath.SIGH : 1),
-  };
+  const period: number = 60 / (rate + excess * drive);
+  const sighs: boolean = sigh.float(Math.max(0, cycle)) < period / SIGH_INTERVAL;
+  return (
+    inflated * (1 + (EXERTION_AMPLITUDE - 1) * drive) * (sighs ? SIGH : 1)
+  );
 }
 
 function admitExertion(
@@ -295,7 +168,7 @@ function admitExertion(
 ): IBout[] {
   return exertion.map((bout: IAutoMovieMotionHumanBreath.IExertion): IBout => {
     AutoMovieMotionHumanRefusal.Bound.within("exertion.level", bout.level, 0, 1);
-    const recovery: number = bout.recovery ?? HumanBreath.RECOVERY;
+    const recovery: number = bout.recovery ?? RECOVERY;
     AutoMovieMotionHumanRefusal.Bound.above("exertion.recovery", recovery, 0, "s");
     if (bout.from !== undefined)
       AutoMovieMotionHumanRefusal.Bound.least("exertion.at", bout.at, bout.from, "s");
@@ -344,7 +217,7 @@ function share(bout: IBout, t: number): number {
     0,
     Math.min(
       1,
-      (t - bout.from) / HumanBreath.ONSET,
+      (t - bout.from) / ONSET,
       1 - (t - bout.at) / bout.recovery,
     ),
   );
@@ -360,27 +233,6 @@ function envelope(bouts: readonly IBout[], t: number): number {
   return most;
 }
 
-/*
- * The integral of the hardest bout's drive from `lo` to `hi`, seconds: the
- * envelope's cube integrated exactly. Between the bouts' knots (start, full
- * drive, end, recovered, and where a short bout's rise meets its fall) each
- * bout's `weight × share` is linear; between those and the crossings of two
- * bouts' lines inside them the envelope is one line `v`, whose cube integrates
- * to `(b - a)(v_a^3 + v_a^2 v_b + v_a v_b^2 + v_b^3) / 4`. Cost O(B^3) in the B
- * bouts, a handful.
- */
-function integral(bouts: readonly IBout[], lo: number, hi: number): number {
-  if (bouts.length === 0 || hi <= lo) return 0;
-  const cuts: number[] = exertionCuts(bouts, lo, hi);
-  let total: number = 0;
-  for (let i: number = 1; i < cuts.length; ++i) {
-    const a: number = cuts[i - 1]!;
-    const b: number = cuts[i]!;
-    total += cubicArea(b - a, envelope(bouts, a), envelope(bouts, b));
-  }
-  return total;
-}
-
 /* The analytic envelope is linear between these knots and pairwise crossings. */
 function exertionCuts(
   bouts: readonly IBout[],
@@ -391,11 +243,11 @@ function exertionCuts(
   for (const bout of bouts) {
     const own: number[] = [
       bout.from,
-      bout.from + HumanBreath.ONSET,
+      bout.from + ONSET,
       bout.at,
       bout.at + bout.recovery,
-      (1 + bout.from / HumanBreath.ONSET + bout.at / bout.recovery) /
-        (1 / HumanBreath.ONSET + 1 / bout.recovery),
+      (1 + bout.from / ONSET + bout.at / bout.recovery) /
+        (1 / ONSET + 1 / bout.recovery),
     ];
     for (const t of own) if (t > lo && t < hi) knots.push(t);
   }
@@ -433,7 +285,9 @@ function prepareExertion(
   const values: number[] = times.map((t: number): number => envelope(bouts, t));
   const areas: number[] = times.map((_: number): number => 0);
   const zero: number = times.indexOf(0);
-  const timeAt = (index: number): number => times[index]!;
+  function timeAt(index: number): number {
+    return times[index]!;
+  }
   for (let i: number = zero + 1; i < times.length; ++i)
     areas[i] =
       areas[i - 1]! +
@@ -465,12 +319,64 @@ function cubicArea(seconds: number, a: number, b: number): number {
 const RESTING_EXERTION: IExertionRead = { drive: 0, driven: 0 };
 
 /*
- * The tidal angle table's entries, listed once.
+ * Resting band, breaths a minute (Cretikos et al. 2008).
  */
-const TIDAL_ENTRIES: readonly [
+const BAND: readonly [number, number] = [12, 20];
+
+/*
+ * Share of a cycle spent inhaling (Tobin et al. 1983).
+ */
+const INSPIRATION: number = 0.42;
+
+/*
+ * Mean interval between sighs, seconds (Ramirez 2014).
+ */
+const SIGH_INTERVAL: number = 300;
+
+/*
+ * A sigh's amplitude in tidal breaths (provisional).
+ */
+const SIGH: number = 2.5;
+
+/*
+ * Rate at full exertion, breaths a minute: the peak breathing frequency of
+ * graded treadmill exercise to exhaustion, 44 +- 8 in men and 42 +- 8 in
+ * women, their mean (Loe, Steinshamn and Wisloff 2014, PLoS ONE 9:e113884,
+ * Table 2, 4631 adults).
+ */
+const EXERTION_RATE: number = 43;
+
+/*
+ * Amplitude at full exertion, tidal breaths: the same study's peak tidal
+ * volume, 2.84 L in men and 1.94 L in women (Loe et al. 2014, Table 2), over
+ * a resting tidal volume of about 0.5 L (West, Respiratory Physiology: The
+ * Essentials), about five resting breaths.
+ */
+const EXERTION_AMPLITUDE: number = 5;
+
+/*
+ * Seconds over which a bout with a start comes to its full drive: ventilation
+ * follows exercise onset after a 15 to 20 s delay with a time constant of
+ * about 40 to 60 s (Whipp and Ward 1990, Med Sci Sports Exerc 22:62), so the
+ * ramp spans the slower end.
+ */
+const ONSET: number = 60;
+
+/*
+ * A bout's recovery seconds when it names none: the same span as the onset,
+ * ventilation's off-kinetics mirroring its on-kinetics (Whipp and Ward
+ * 1990).
+ */
+const RECOVERY: number = 60;
+
+/* Clinical degrees at one tidal breath (provisional). */
+const TIDAL: readonly (readonly [
   AutoMovieHumanoidBone,
   readonly [number, number, number],
-][] = Object.entries(HumanBreath.TIDAL) as [
-  AutoMovieHumanoidBone,
-  readonly [number, number, number],
-][];
+])[] = [
+  ["chest", [-1.5, 0, 0]],
+  ["upperChest", [-1, 0, 0]],
+  ["spine", [-0.5, 0, 0]],
+  ["leftShoulder", [0, 1, 0]],
+  ["rightShoulder", [0, 1, 0]],
+];

@@ -1,10 +1,15 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAffect,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBreath,
+  IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanSecondary,
 } from "@automovie/interface";
 
 import { motionHumanSecondaryFollow } from "../compose/internal/motionHumanSecondaryFollow";
+import { prepareAffect } from "./internal/prepareAffect";
+import { prepareBreath } from "./internal/prepareBreath";
 
 /**
  * Lets a part of the body swing after the part it hangs from: a relaxed hand
@@ -74,5 +79,71 @@ export namespace AutoMovieMotionHumanSecondary {
     props: IAutoMovieMotionHumanSecondary.IFollow<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return motionHumanSecondaryFollow(context, props);
+  }
+
+  /**
+   * Breathe: the chest, the upper chest and the lumbar spine extend and the
+   * shoulder girdles rise a little with each inhalation, over any action.
+   *
+   * Use it as a performer's layer over the whole film; it claims the trunk and
+   * runs on film seconds, so it continues across action boundaries. Planted and
+   * gripping limb goals stay where they are. For a laugh, a sigh or a cough use
+   * {@link affect}.
+   *
+   * `rate` is the resting breaths a minute; absent, each performer draws one
+   * from a normal of mean 15 and SD 2 in the adult band, 12 to 20 (Cretikos et
+   * al. 2008). Give a child's own rate (Fleming et al. 2011). `exertion` lists
+   * bouts of exercise on film seconds, each `level` from 0 at rest to 1 at hard
+   * exercise. A bout raises the rate toward 43 a minute and the amplitude
+   * toward 5 tidal breaths (Loe et al. 2014) over a minute from its start and
+   * falls back over its `recovery`, 60 s when absent. Of overlapping bouts the
+   * hardest drives.
+   *
+   * Seed draws the resting rate, the phase and which cycles are sighs, one in
+   * 300 s on average (Ramirez 2014). Skill changes nothing.
+   *
+   * Cost: one exact integral over the bouts in preparation, and a binary search
+   * and one closed form per sample.
+   *
+   * @param options The resting rate and the bouts; a resting adult when absent.
+   * @returns The layer, named `breath`.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `rate` that is not
+   *   positive, on `exertion.level` outside 0 to 1, on `exertion.recovery` that
+   *   is not positive and on `exertion.at` before its `from`: give a positive
+   *   rate and recovery, a level from 0 to 1 and an end after the start.
+   */
+  export function breath(
+    options: IAutoMovieMotionHumanBreath.IOptions = {},
+  ): IAutoMovieMotionHumanLayer {
+    return prepareBreath(options);
+  }
+
+  /**
+   * Show affect over any action: laughing, sighing, yawning, coughing,
+   * sneezing, shivering, sobbing, weeping and gasping, each a short pattern of
+   * trunk, shoulder, head and jaw angles that starts and ends at zero.
+   *
+   * Use it as a performer's layer. It claims the head and the trunk, and a hand
+   * that holds a prop or another hand keeps its hold. Use {@link breath} for
+   * quiet breathing.
+   *
+   * Each display has its `kind`, the film second `at` which it starts, its
+   * `duration` (its own length when absent: a laugh 1.5 s, a sigh 3.5, a yawn 6,
+   * a cough 1.7, a sneeze or a shiver 2, a sob 4, a weep 6, a gasp 1.5) and its
+   * `amplitude`, the scale of its angles, 1 when absent. Overlapping displays
+   * add.
+   *
+   * The seed changes nothing but a sob's or a weep's irregular timing, which
+   * its own `seed` keys, the kind and start when absent. Skill changes nothing.
+   *
+   * @param displays The displays, in any order.
+   * @returns The layer, named `affect`.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `seconds` for a length
+   *   the display does not fit in, with the least that fits: lengthen it.
+   */
+  export function affect(
+    displays: readonly IAutoMovieMotionHumanAffect.IDisplay[],
+  ): IAutoMovieMotionHumanLayer {
+    return prepareAffect(displays);
   }
 }

@@ -67,13 +67,13 @@ export namespace IAutoMovieMotionHumanAffect {
 
     /**
      * How long, seconds, positive; the display's own length when absent
-     * (`HumanAffect.LENGTH`, per kind: a laugh is brief, a weep long).
+     * (a laugh is brief, a weep long).
      */
     duration?: number;
 
     /**
      * Amplitude scale; 1 when absent: every joint angle of the display
-     * (`HumanAffect`) is multiplied by it, so 0.5 is a suppressed or quiet
+     * is multiplied by it, so 0.5 is a suppressed or quiet
      * display and 2 an exaggerated one. For a sob it also sets the interval of
      * its inspirations, 0.5 s at 1, shorter above and longer below, within
      * [0.5, 2] (provisional beyond that range).

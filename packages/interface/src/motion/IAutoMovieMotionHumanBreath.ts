@@ -68,20 +68,4 @@ export namespace IAutoMovieMotionHumanBreath {
     /** Recovery seconds; 60 when absent, the onset's span (Whipp and Ward 1990). */
     recovery?: number;
   }
-
-  /**
-   * The breathing state at a film second. Result returned by HumanBreath.state.
-   * The rate, the cycle phase and the lung volume in tidal breaths.
-   */
-  export type IStateResult = {
-    /** Instantaneous breathing rate in breaths per minute. */
-    rate: number;
-    /**
-     * Integrated breathing phase in cycles, including the performer's
-     * deterministic phase offset.
-     */
-    phase: number;
-    /** Tidal breath volume relative to the resting breath volume. */
-    volume: number;
-  };
 }
