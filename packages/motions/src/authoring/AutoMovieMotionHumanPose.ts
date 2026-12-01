@@ -144,6 +144,8 @@ export namespace AutoMovieMotionHumanPose {
    *
    * Modeled on Unity `Quaternion.eulerAngles`.
    *
+   * No refusal; skill and seed change nothing here.
+   *
    * @param rotation The root's world rotation.
    * @returns Its `yaw`, `pitch` and `roll`, degrees.
    */
@@ -533,6 +535,8 @@ export namespace AutoMovieMotionHumanPose {
    * lying body's attitude in `keys`, as a turn over or a log roll does; read
    * a lying posture's own attitude with {@link lain}. Angles are degrees.
    *
+   * No refusal; skill and seed change nothing here.
+   *
    * @param props The heading and the turn.
    * @returns The posture's yaw, pitch and roll.
    */
@@ -556,6 +560,8 @@ export namespace AutoMovieMotionHumanPose {
    *
    * The heading is read from where the head points, the turn from where the
    * chest faces about that long axis. Angles are degrees.
+   *
+   * No refusal; skill and seed change nothing here.
    *
    * @param posture The lying posture's attitude.
    * @returns Its heading and turn.

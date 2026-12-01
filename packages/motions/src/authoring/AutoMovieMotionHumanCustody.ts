@@ -69,6 +69,8 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * Modeled on three.js `Object3D.attach`, which keeps the held body in the crook's frame.
    *
+   * Skill and seed change nothing here.
+   *
    * @param context The occurrence's context.
    * @param props The phases, instant, prop, crook and sway.
    * @returns The part.
@@ -99,6 +101,8 @@ export namespace AutoMovieMotionHumanCustody {
    * event named `at`; no hold and no support window on the prop.
    *
    * Modeled on an impulse at a contact point (Bullet `btRigidBody::applyImpulse`).
+   *
+   * Skill and seed change nothing here.
    *
    * @param context The occurrence's context.
    * @param props The phases, prop, effector, instant and aim.
@@ -134,6 +138,8 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * Modeled on Discrete Elastic Rods (Bergou et al. 2008), as their reference implementation turns each hinge.
    *
+   * Skill and seed change nothing here.
+   *
    * @param context The occurrence's context.
    * @param props The phases, prop, plant, top hand and window.
    * @returns The part.
@@ -163,6 +169,8 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * Modeled on three.js `Object3D.attach`, re-parenting the prop to the taker's hand at one instant.
    *
+   * Skill and seed change nothing here.
+   *
    * @param context The occurrence's context.
    * @param props The phases, prop, partner, hand, grip and instant.
    * @returns The part.
@@ -190,6 +198,8 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * Modeled on three.js `Object3D.attach`, the prop leaving the holder's hand as the taker's closes.
    *
+   * Skill and seed change nothing here.
+   *
    * @param context The occurrence's context.
    * @param props The phases, prop, partner and instant.
    * @returns The part.
@@ -215,6 +225,8 @@ export namespace AutoMovieMotionHumanCustody {
    * below its rim. No refusal for a site the prop has.
    *
    * Modeled on three.js `Box3.setFromObject`, read along the site's -Y.
+   *
+   * Skill and seed change nothing here.
    *
    * @param context The occurrence's context.
    * @param props The prop and its site.

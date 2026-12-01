@@ -294,6 +294,8 @@ export namespace AutoMovieMotionHumanFrame {
    *
    * Modeled on Unity `Vector3.Angle` between the frame's up and the world's.
    *
+   * Skill and seed change nothing here.
+   *
    * @param context The action's context.
    * @param props The target and the second.
    * @returns Whether it is level.
@@ -323,6 +325,8 @@ export namespace AutoMovieMotionHumanFrame {
    * Pass the result as a segment target's `face`. Ties go in that order.
    *
    * Modeled on Godot `SkeletonModifier3D` reading a bone's faces in its pose.
+   *
+   * Skill and seed change nothing here.
    *
    * @param context The action's context.
    * @param props The link, the share along it and the second.

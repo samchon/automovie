@@ -126,6 +126,8 @@ export namespace AutoMovieMotionHumanBend {
    * arm's length (outward mirrored by side), rotated by the posture's heading
    * and carried to its root. Pure.
    *
+   * No refusal; skill and seed change nothing here.
+   *
    * @param body The body.
    * @param posture The root and the heading that carry the trunk; a pitch and
    *   a roll left out count as 0.
@@ -169,6 +171,8 @@ export namespace AutoMovieMotionHumanBend {
    * The hint of an unloaded arm: `arm` with the `hang` preset, widened by a
    * share.
    *
+   * No refusal; skill and seed change nothing here.
+   *
    * @param body The body.
    * @param posture The root and the heading that carry the trunk.
    * @param side The arm.
@@ -188,6 +192,8 @@ export namespace AutoMovieMotionHumanBend {
   /**
    * A knee's bend hint: one metre ahead of the knee's rest place along a
    * heading, opened away from the midline by a splay. Pure.
+   *
+   * No refusal; skill and seed change nothing here.
    *
    * @param body The body.
    * @param posture The root and the heading that carry the knee's rest place.
@@ -212,6 +218,8 @@ export namespace AutoMovieMotionHumanBend {
    * A knee hint prepared for a fixed foot heading, read on a moving body frame
    * without recomputing the body's own part: the same point `knee` gives.
    *
+   * No refusal; skill and seed change nothing here.
+   *
    * @param body The body.
    * @param side The leg.
    * @param heading Where the foot points, degrees about +Y.
@@ -234,6 +242,8 @@ export namespace AutoMovieMotionHumanBend {
    * `strain` give. Prepare once per body and posture where many hand goals
    * are asked on one trunk.
    *
+   * No refusal; skill and seed change nothing here.
+   *
    * @param fixed The body, the trunk posture and the arm.
    * @returns The prepared search.
    */
@@ -245,6 +255,8 @@ export namespace AutoMovieMotionHumanBend {
 
   /**
    * Both arms' elbow searches prepared on one trunk, sharing its geometry.
+   *
+   * No refusal; skill and seed change nothing here.
    *
    * @param fixed The body and the trunk posture.
    * @param resolution The trunk sampling resolution; the search's own when
@@ -360,6 +372,8 @@ export namespace AutoMovieMotionHumanBend {
    * The strain of a hand goal with its elbow toward a given point: the key
    * `solve` minimises.
    *
+   * No refusal; skill and seed change nothing here.
+   *
    * @param props The request; its `fallback` is not read.
    * @param bend The point the elbow bends toward, world metres.
    * @returns The strain, unitless; `Infinity` when the wrist is out of reach or
@@ -374,6 +388,8 @@ export namespace AutoMovieMotionHumanBend {
 
   /**
    * An elbow place turned about the line from the shoulder to the wrist.
+   *
+   * No refusal; skill and seed change nothing here.
    *
    * @param props The request; its `fallback` is not read.
    * @param elbow The elbow's place, world metres.
@@ -395,6 +411,8 @@ export namespace AutoMovieMotionHumanBend {
    * The strain `solve` ranks elbow places by, for a limb fit that takes its
    * elbow's hint from its own swivel sweep: the fit's legal candidate of least
    * strain is the place `solve` would take, read on the fit's own chain.
+   *
+   * No refusal; skill and seed change nothing here.
    *
    * @param props The body, the arm and the hand's world rotation, when its turn
    *   counts as strain.
@@ -423,6 +441,8 @@ export namespace AutoMovieMotionHumanBend {
    * `solve` minimises is measured from: the wrist under the relaxed elbow, the
    * elbow on the `hang` preset's side of an upright trunk at the origin. A body
    * reads it once per side (`IAutoMovieMotionHumanBody.hanging`).
+   *
+   * No refusal; skill and seed change nothing here.
    *
    * @param body The body.
    * @param side The arm.
@@ -453,6 +473,8 @@ export namespace AutoMovieMotionHumanBend {
    * at every second it is a continued solve of that second's own goal. Where a
    * knot is missing, the two differ in bend branch, the continued place is not
    * allowed or `prepare` has not run, the read is `solve` itself.
+   *
+   * No refusal; skill and seed change nothing here.
    *
    * @param props The body, the arm, the span, the wrist goal and the fallback.
    * @returns The track: `prepare` for the primitive's preparation, `elbow` for

@@ -433,6 +433,8 @@ export namespace AutoMovieMotionHumanMeeting {
    * body keeps the key pose exactly. A law hands each role's limb goals and hip
    * shift to the commands that place its body.
    *
+   * Skill and seed change nothing here.
+   *
    * @param context The occurrence's context, which reads each role's body.
    * @param props The meeting, the two roles, the key pose and its contacts.
    * @returns Each role's adapted pose.

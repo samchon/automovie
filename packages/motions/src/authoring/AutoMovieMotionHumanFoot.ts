@@ -83,6 +83,8 @@ export namespace AutoMovieMotionHumanFoot {
    *
    * Modeled on Final IK `GrounderIK`'s heel lift about the ball.
    *
+   * Skill and seed change nothing here.
+   *
    * @param context The occurrence's context.
    * @param props The phases, window, foot, rate and lift.
    * @returns The part.
@@ -113,6 +115,8 @@ export namespace AutoMovieMotionHumanFoot {
    * declared tangential motion over the window.
    *
    * Modeled on Unity `Animator.MatchTarget` with the contact kept on its surface.
+   *
+   * Skill and seed change nothing here.
    *
    * @param context The occurrence's context.
    * @param props The phases, foot, window, travel and contact part.

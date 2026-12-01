@@ -234,6 +234,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Modeled on Unity `Animator.MatchTarget`, which lands a body part (the seat bones) on a target at a normalized time.
    *
+   * Skill and seed change nothing here.
+   *
    * @param context The occurrence's context.
    * @param props The phases, instants, seat, back and legs.
    * @returns The base plan.
@@ -264,6 +266,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Modeled on Unity `Animator.MatchTarget`'s normalized start and end times, given here in seconds.
    *
+   * Skill and seed change nothing here.
+   *
    * @param context The occurrence's context.
    * @param props The seat and the manner.
    * @returns The lengths.
@@ -293,6 +297,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Modeled on Unity `Animator.MatchTarget`, releasing the seat bones at `at.seatOff`.
    *
+   * Skill and seed change nothing here.
+   *
    * @param context The occurrence's context.
    * @param props The phases, instants, push and facing.
    * @returns The base plan.
@@ -318,6 +324,8 @@ export namespace AutoMovieMotionHumanBase {
    * No refusal.
    *
    * Modeled on Unity `Animator.MatchTarget`'s normalized times, given here in seconds.
+   *
+   * Skill and seed change nothing here.
    *
    * @param context The occurrence's context.
    * @param props The manner.
@@ -349,6 +357,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Modeled on Unity `Animator.MatchTarget` for the knee landing on its target.
    *
+   * Skill and seed change nothing here.
+   *
    * @param context The occurrence's context.
    * @param props The phases, instants, knees, lead, hands and place.
    * @returns The base plan.
@@ -376,6 +386,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Modeled on Unity `Animator.MatchTarget`'s normalized times, given here in seconds.
    *
+   * Skill and seed change nothing here.
+   *
    * @param context The occurrence's context.
    * @param props The knees and the manner.
    * @returns The lengths.
@@ -402,6 +414,8 @@ export namespace AutoMovieMotionHumanBase {
    * lifted, and on the pressing palms.
    *
    * Modeled on Unity `Animator.MatchTarget` for the seat bones' new place on the seat.
+   *
+   * Skill and seed change nothing here.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, distance and side.
@@ -434,6 +448,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Modeled on Final IK `GrounderFBBIK`, which lowers the pelvis over planted feet.
    *
+   * Skill and seed change nothing here.
+   *
    * @param context The occurrence's context.
    * @param props The phases, instant, kind and target.
    * @returns The base plan.
@@ -465,6 +481,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Modeled on Final IK `FullBodyBipedIK` with a hand effector and a pelvis lowered to reach it.
    *
+   * Skill and seed change nothing here.
+   *
    * @param context The occurrence's context.
    * @param props The phases, instants, goal, hand, strategy and brace.
    * @returns The base plan.
@@ -491,6 +509,8 @@ export namespace AutoMovieMotionHumanBase {
    * Result: the base plan; both feet planted.
    *
    * Modeled on Final IK `GrounderFBBIK`'s pelvis offset over planted feet.
+   *
+   * Skill and seed change nothing here.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants and depth.
@@ -526,6 +546,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Modeled on Final IK `GrounderIK`, each foot planted on its footfall and the pelvis following.
    *
+   * Skill and seed change nothing here.
+   *
    * @param context The occurrence's context.
    * @param props The phases, window, footfalls, sink, lift and support.
    * @returns The base plan.
@@ -558,6 +580,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Modeled on arc-length path following, as three.js `Curve.getPointAt` reads a curve by distance.
    *
+   * Skill and seed change nothing here.
+   *
    * @param context The occurrence's context.
    * @param props The phases, route, window and landing.
    * @returns The base plan.
@@ -586,6 +610,8 @@ export namespace AutoMovieMotionHumanBase {
    * thighs and on the feet; it declares the `seated` base.
    *
    * Modeled on Unity `Animator.MatchTarget` for the seat bones landing on the partner's lap.
+   *
+   * Skill and seed change nothing here.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants and partner.
@@ -617,6 +643,8 @@ export namespace AutoMovieMotionHumanBase {
    * partner's region from `to`.
    *
    * Modeled on three.js `Object3D.attach`, which re-parents the settled body to the partner's bone.
+   *
+   * Skill and seed change nothing here.
    *
    * @param context The occurrence's context.
    * @param props The phases, partner, regions, gap and window.
@@ -1723,6 +1751,8 @@ export namespace AutoMovieMotionHumanBase {
    * the back and seat contacts. The base emits no events. Seed and skill can
    * vary its phases through the caller's clock.
    *
+   * Skill and seed change nothing here.
+   *
    * @param context The occurrence and the entry on two planted feet.
    * @param props The act's phases, arrival instants and turn direction.
    * @returns A standing base plan when the turn and rise finish.
@@ -1784,6 +1814,8 @@ export namespace AutoMovieMotionHumanBase {
    * length of the displacement, in entry-local metres, by that limit and round
    * up. The result is at least one, including when staying in place. Skill and
    * seed do not affect this count.
+   *
+   * No refusal; skill and seed change nothing here.
    *
    * @param context The occurrence whose body supplies the stature.
    * @param to The displacement in the performer's entry frame. Y is ignored.

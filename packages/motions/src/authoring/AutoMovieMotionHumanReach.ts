@@ -561,6 +561,11 @@ export namespace AutoMovieMotionHumanReach {
    * larger slack (`measure`); on an exact tie, the hand on the target's side of
    * the body's heading.
    *
+   * Refuses as `arm` does: `parameter` (axis `goal.effector`) for an
+   * effector no arm carries, and `affordance` (axis `goal.effector.prop`) for
+   * a held prop no hand holds; give an arm effector or hold the prop first.
+   * Skill and seed change nothing here.
+   *
    * @param context The occurrence's context.
    * @param props The goal and the second.
    * @returns The side.
@@ -983,6 +988,8 @@ export namespace AutoMovieMotionHumanReach {
    * peak). The modifier, named `reach.redirect` with its limb and instant,
    * writes the limb's channel.
    *
+   * No refusal; skill and seed change nothing here.
+   *
    * @param context The occurrence's context.
    * @param props The phases, the limb, the new target, the instant and the
    *   time.
@@ -1089,6 +1096,8 @@ export namespace AutoMovieMotionHumanReach {
    * left there. A leg leans nothing: its step is the whole shortfall. The
    * travel is the effector's straight-line distance from where the entry
    * posture holds it to the target.
+   *
+   * No refusal; skill and seed change nothing here.
    *
    * @param context The occurrence's context.
    * @param props The limb, the target, the second and the margin.
