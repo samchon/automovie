@@ -93,7 +93,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
       const motions: HumanArmMotionBound.IMotion[] =
         HumanArmMotionBound.motions(p, q);
       const bound: number = HumanArmMotionBound.displacement(
-        HumanArmMotionBound.reach(frame),
+        frame.reach,
         p,
         q,
       );

@@ -18,7 +18,11 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmGeometry } from "./HumanArmGeometry";
-import { HumanArmTrajectoryDistal } from "./HumanArmTrajectoryDistal";
+import {
+  HumanArmTrajectoryDistal,
+  type IHumanArmDistal,
+  prepareHumanArmDistal,
+} from "./HumanArmTrajectoryDistal";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
@@ -64,6 +68,7 @@ export function HumanArmTrajectoryContactCircle(
       ? undefined
       : HumanArmGeometry.placed(setup, c.frames[a]![from]!, reference);
   const interval: number = from === undefined ? k : Math.min(from, k);
+  const distal: IHumanArmDistal = prepareHumanArmDistal(setup);
   const before: ReturnType<typeof HumanArmGeometry.chain> = HumanArmGeometry.chain(setup, frame, reference);
   const contact: IAutoMovieVector3 = HumanArmTrajectoryPairs.pad(before, site.contact);
   const hinge: IAutoMovieVector3 = setup.basis(
@@ -275,6 +280,7 @@ export function HumanArmTrajectoryContactCircle(
       return undefined;
     if (branch.hand !== undefined)
       HumanArmTrajectoryDistal(
+        distal,
         setup,
         HumanArmGeometry.chain(setup, frame, q).upper,
         branch.hand,

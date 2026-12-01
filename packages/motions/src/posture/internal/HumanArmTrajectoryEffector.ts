@@ -17,7 +17,11 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmGeometry } from "./HumanArmGeometry";
-import { HumanArmTrajectoryDistal } from "./HumanArmTrajectoryDistal";
+import {
+  HumanArmTrajectoryDistal,
+  type IHumanArmDistal,
+  prepareHumanArmDistal,
+} from "./HumanArmTrajectoryDistal";
 import { HumanArmTrajectoryLiftTurn } from "./HumanArmTrajectoryLiftTurn";
 import type { IHumanArmTrajectoryEffectorEnd } from "./IHumanArmTrajectoryEffectorEnd";
 
@@ -45,6 +49,7 @@ export function HumanArmTrajectoryEffector(
   to: IHumanArmTrajectoryEffectorEnd,
   contact?: IAutoMovieVector3,
 ): (progress: number, reference: readonly number[]) => number[] | undefined {
+  const distal: IHumanArmDistal = prepareHumanArmDistal(setup);
   const start: Chain = HumanArmGeometry.chain(setup, from.frame, from.coordinates);
   const finish: Chain = HumanArmGeometry.chain(setup, to.frame, to.coordinates);
   const away: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -185,7 +190,7 @@ export function HumanArmTrajectoryEffector(
       const placed: Chain = HumanArmGeometry.chain(setup, from.frame, c);
       if (AutoMovieEngineVector3.distance(placed.wrist, wrist) > precision) continue;
       if (hand !== undefined) {
-        HumanArmTrajectoryDistal(setup, placed.upper, hand, c);
+        HumanArmTrajectoryDistal(distal, setup, placed.upper, hand, c);
         const shown: Chain = HumanArmGeometry.chain(setup, from.frame, c);
         if (
           1 - Math.abs(dot(hand, shown.hand)) > Math.sqrt(Number.EPSILON) ||

@@ -15,7 +15,6 @@ import type {
 import { standStance } from "../../compose/locomotion/standStance";
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanArmClearance } from "./HumanArmClearance";
-import { HumanArmSwingData } from "./HumanArmSwingData";
 import { poseBones } from "./poseBones";
 import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
 import { prepareHumanArmRoom } from "./prepareHumanArmRoom";
@@ -285,15 +284,16 @@ function cleared(
   const joints: IAutoMovieMotionHumanPosture["joints"] = {
     ...posture.joints,
   };
-  function standing(): IPrepareHumanArmRoomRead {
-    const base: IAutoMoviePose = resolveHumanPosture(body, standStance(body, { x: 0, y: 0, z: 0 }, 0, body.relaxed), undefined, {}, resolution).pose;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      base,
-      resolution(),
-    );
-    return { bones, placed: HumanColliderPlacement(body, bones) };
-  }
+  const base: IAutoMoviePose = resolveHumanPosture(body, standStance(body, { x: 0, y: 0, z: 0 }, 0, body.relaxed), undefined, {}, resolution).pose;
+  const standingBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    body,
+    base,
+    resolution(),
+  );
+  const standing: IPrepareHumanArmRoomRead = {
+    bones: standingBones,
+    placed: HumanColliderPlacement(body, standingBones),
+  };
   for (let index: number = 0; index < sides.length; index++) {
     const side: AutoMovieHumanSide = sides[index]!;
     if (posture.limbs[`${side}Arm`] !== undefined) continue;
@@ -311,13 +311,11 @@ function cleared(
     // The least added abduction that keeps the arm's room within its
     // stance baseline, by bisection: the least moves continuously as the
     // swing does, where a local search could jump between frames.
-    const rooms: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmClearance.IBaseline>
-    > = HumanArmSwingData.STANDING_ROOM.get(body) ?? {};
-    const quietRoom: IAutoMovieMotionHumanArmClearance.IBaseline = (rooms[
-      side
-    ] ??= stance(body, side, standing));
-    HumanArmSwingData.STANDING_ROOM.set(body, rooms);
+    const quietRoom: IAutoMovieMotionHumanArmClearance.IBaseline = stance(
+      body,
+      side,
+      standing,
+    );
     // An arm handed on lying deeper may stay as deep as it entered.
     const handed: IAutoMovieMotionHumanArmClearance.IBaseline | undefined =
       entered?.[side];
@@ -440,9 +438,8 @@ function winningAngle(
 function stance(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  read: () => IPrepareHumanArmRoomRead,
+  { bones, placed }: IPrepareHumanArmRoomRead,
 ): IAutoMovieMotionHumanArmClearance.IBaseline {
-  const { bones, placed }: IPrepareHumanArmRoomRead = read();
   return {
     forearm: HumanArmOvershoot(
       body,

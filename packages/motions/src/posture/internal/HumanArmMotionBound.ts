@@ -1,16 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanArmGeometry,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieQuaternion } from "@automovie/interface";
 
 import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
-import { humanShapeFramingSphere } from "./HumanShapeFraming";
 import { readHumanArmCoordinateExcess } from "./HumanArmTrajectoryInvalid";
 
 /*

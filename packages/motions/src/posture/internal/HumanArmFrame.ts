@@ -15,6 +15,7 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { humanGripChain } from "../../compose/internal/HumanGrip";
+import { humanShapeFramingSphere } from "./HumanShapeFraming";
 import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";

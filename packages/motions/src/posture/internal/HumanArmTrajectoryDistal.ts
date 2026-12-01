@@ -19,12 +19,12 @@ import type {
  * wrist axes, writing their clinical coordinates into the trial arm.
  */
 export function HumanArmTrajectoryDistal(
+  fixed: IHumanArmDistal,
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
   upper: IAutoMovieQuaternion,
   hand: IAutoMovieQuaternion,
   c: number[],
 ): void {
-  const fixed: IFixed = prepared(setup);
   // Pronation belongs to the forearm. Assigning all the axial turn
   // to the wrist would reject even the first small approach step.
   const split: ReturnType<
@@ -85,7 +85,7 @@ export function HumanArmTrajectoryDistal(
  * each call from the same setup (`AutoMovieEngineMotionDistalTwist.IProps`),
  * so sharing them across a contact circle's candidates changes no reading.
  */
-interface IFixed {
+export interface IHumanArmDistal {
   /*
    * The forearm's admitted basis.
    */
@@ -125,18 +125,11 @@ interface IFixed {
 }
 
 /*
- * Each setup's fixed readings, prepared at its first distal solve. A setup is
- * immutable for its operation, so its readings live as long as it does.
- */
-const FIXED: WeakMap<IAutoMovieMotionHumanArmGeometry.ISetup, IFixed> =
-  new WeakMap();
-
-/*
  * The setup's fixed readings, as the solve prepares them when none is given.
  */
-function prepared(setup: IAutoMovieMotionHumanArmGeometry.ISetup): IFixed {
-  const known: IFixed | undefined = FIXED.get(setup);
-  if (known !== undefined) return known;
+export function prepareHumanArmDistal(
+  setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+): IHumanArmDistal {
   const lowerBasis: IAutoMovieJointAxes = setup.basis(
     setup.bones.lower,
     "contact transport forearm",
@@ -152,7 +145,7 @@ function prepared(setup: IAutoMovieMotionHumanArmGeometry.ISetup): IFixed {
       setup.bones.hand,
       skeleton,
     );
-  const fixed: IFixed = {
+  const fixed: IHumanArmDistal = {
     lowerBasis,
     effectorBasis,
     effectorRestInverse: AutoMovieEngineQuaternion.inverse(
@@ -190,6 +183,5 @@ function prepared(setup: IAutoMovieMotionHumanArmGeometry.ISetup): IFixed {
       effectorFrame: AutoMovieEngineHumanoidRestFrame[setup.bones.hand],
     }),
   };
-  FIXED.set(setup, fixed);
   return fixed;
 }

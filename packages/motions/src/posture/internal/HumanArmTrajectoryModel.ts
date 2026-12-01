@@ -11,7 +11,6 @@ import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
-import type { IHumanArmTrajectoryLinksPlacement } from "./IHumanArmTrajectoryLinksPlacement";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 import { humanArmSwingRadius } from "./HumanArmTrajectoryInvalid";
 

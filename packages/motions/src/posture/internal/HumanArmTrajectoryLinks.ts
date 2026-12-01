@@ -12,7 +12,6 @@ import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import type { IHumanArmTrajectoryLinksPlacement } from "./IHumanArmTrajectoryLinksPlacement";
 import type { HumanArmTrajectoryLinksOwner } from "./HumanArmTrajectoryLinksOwner";
 import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
 import type { IHumanArmTrajectoryLinksStep } from "./IHumanArmTrajectoryLinksStep";
