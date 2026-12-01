@@ -145,19 +145,49 @@ export namespace leggedPose {
       travels: {},
     });
     const from: number = course.knots[0]!;
-    // The plan runs until the last foot in the air lands after the course.
-    let last: number = course.knots[course.knots.length - 1]!;
+    const ending: number = course.knots[course.knots.length - 1]!;
+    const moving: boolean = course.at(ending).speed > 0;
+    // The plan runs until the last foot in the air lands after a course that
+    // stops; a course that ends moving ends the plan with it, its feet in the
+    // air swinging toward the landings past it (`leggedStances`).
+    let last: number = ending;
     const stancesByEffector: Map<
       Effector,
       IAutoMovieMotionLegged.IStance<Effector>[]
     > = new Map();
     for (const stance of footfalls.stances) {
-      if (Number.isFinite(stance.start)) last = Math.max(last, stance.start);
+      if (!moving && Number.isFinite(stance.start))
+        last = Math.max(last, stance.start);
       const stances: IAutoMovieMotionLegged.IStance<Effector>[] | undefined =
         stancesByEffector.get(stance.effector);
       if (stances === undefined)
         stancesByEffector.set(stance.effector, [stance]);
       else stances.push(stance);
+    }
+
+    // The feet's carrier: the course, run on past the end of a course that
+    // ends moving at its end velocity along its end heading, where a foot in
+    // the air at the end is planted (Cheetah-Software c71c5a1,
+    // ConvexMPCLocomotion.cpp, MIT, places a foothold by the body's velocity
+    // over the remaining swing).
+    const closing: IAutoMovieMotionCourse.IState = course.at(ending);
+    function carrier(seconds: number): IAutoMovieTransform {
+      if (!(moving && seconds > ending)) return course.at(seconds).placement;
+      const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        closing.placement.rotation,
+        {
+          x: 0,
+          y: 0,
+          z: (closing.reverse ? -1 : 1) * closing.speed * (seconds - ending),
+        },
+      );
+      return {
+        ...closing.placement,
+        translation: AutoMovieEngineVector3.add(
+          closing.placement.translation,
+          ahead,
+        ),
+      };
     }
 
     const limbs: ILimb<Link>[] = [];
@@ -208,8 +238,7 @@ export namespace leggedPose {
       const placed:
         | IAutoMovieMotionStride.ISuccess
         | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.place({
-        carrier: (seconds: number): IAutoMovieTransform =>
-          course.at(seconds).placement,
+        carrier,
         mount: { x: sole.x, y: 0, z: sole.z },
         stances: own.map(
           (

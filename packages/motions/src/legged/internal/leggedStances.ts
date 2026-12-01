@@ -24,6 +24,18 @@ import { leggedTable } from "./leggedTable";
  * departing stride lifts it, so the feet lift one by one in the new gait's
  * order, the first at the departure. A stride the course halts in lands
  * nothing after the departure.
+ *
+ * A course that ends moving ends its stride clock with it
+ * (`AutoMovieEngineMotionCycle.fromDistance` reads no distance past the end),
+ * though the gait goes on past the take. There each touchdown and lift-off past
+ * the end is the clock's turn run on at its period at the end, so a foot in the
+ * air at the end swings toward the landing its gait gives it, as a legged
+ * controller predicts the next foothold from the body's velocity over the
+ * remaining swing (Cheetah-Software c71c5a1,
+ * user/MIT_Controller/Controllers/convexMPC/ConvexMPCLocomotion.cpp, MIT: `Pf =
+ * p + R (p_hip + v swingTimeRemaining)`), and a foot down at the end keeps the
+ * plant of its whole stance. Each foot's stances stop at its first touchdown
+ * past the end, and the cues name no touchdown or lift-off past it.
  */
 export namespace leggedStances {
   export interface IResult<Effector extends string> {
@@ -55,6 +67,18 @@ export namespace leggedStances {
         (instant: IAutoMovieMotionCourse.IPlanInstant): number =>
           instant.seconds,
       );
+    // Past the end of a course that ends moving, a stride's clock runs on at
+    // its period at the end; past one that stops, it never turns again.
+    const finish: number = course.knots[course.knots.length - 1]!;
+    const moving: boolean = course.at(finish).speed > 0;
+    function when(stride: leggedStrides.IStride<Gait>, turn: number): number {
+      const seconds: number = stride.cycle.when(turn);
+      if (seconds !== Infinity || !moving) return seconds;
+      return (
+        finish +
+        (turn - stride.cycle.turns(finish)) * stride.cycle.period(finish)
+      );
+    }
 
     const stances: IAutoMovieMotionLegged.IStance<Effector>[] = [];
     // Each stride's touchdown second per limb, for the pairs' cues; NaN where a foot did not land.
@@ -90,8 +114,9 @@ export namespace leggedStances {
       };
       for (const stride of [...strides, after]) {
         const slot: leggedTable.ISlot = stride.slots[e]!;
-        let touchdown: number = stride.cycle.when(stride.base + slot.touchdown);
-        const liftoff: number = stride.cycle.when(
+        let touchdown: number = when(stride, stride.base + slot.touchdown);
+        const liftoff: number = when(
+          stride,
           stride.base + slot.touchdown + slot.duty,
         );
         if (stride.departs) {
@@ -102,7 +127,7 @@ export namespace leggedStances {
           // has already ended, through this stride's own stance.
           const lift: number = stride.base + (slot.touchdown + slot.duty - 1);
           const early: boolean = lift >= stride.cycle.turns(stride.start);
-          const end: number = early ? stride.cycle.when(lift) : liftoff;
+          const end: number = early ? when(stride, lift) : liftoff;
           const standing: IAutoMovieMotionLegged.IStance<Effector> | undefined =
             own[own.length - 1];
           if (standing === undefined)
@@ -153,6 +178,8 @@ export namespace leggedStances {
             liftoff,
           ),
         );
+        // The landing past a moving end is the swing's goal, not a cue.
+        if (moving && touchdown > finish) break;
         if (stride !== after) landed[stride.index]![e] = touchdown;
       }
       own.forEach(
@@ -172,7 +199,14 @@ export namespace leggedStances {
     );
     return {
       stances,
-      instants: cues(reading, strides, stances, landed, start),
+      instants: cues(
+        reading,
+        strides,
+        stances,
+        landed,
+        start,
+        moving ? finish : Infinity,
+      ),
     };
   }
 
@@ -237,7 +271,8 @@ export namespace leggedStances {
   /*
    * The plan's cues in film-second order: each touchdown and lift-off, each
    * pair landing together, and each change of gait or lead where it takes
-   * effect. A foot standing at the start gives no touchdown cue.
+   * effect. A foot standing at the start gives no touchdown cue, and none is
+   * named past the `horizon`, the end of a course that ends moving.
    */
   function cues<Gait extends string, Effector extends string>(
     reading: leggedTable.IReading<Gait, Effector>,
@@ -245,17 +280,18 @@ export namespace leggedStances {
     stances: readonly IAutoMovieMotionLegged.IStance<Effector>[],
     landed: readonly (readonly number[])[],
     start: number,
+    horizon: number,
   ): IAutoMovieMotionEntityPlan.IInstant[] {
     const limbs: readonly IAutoMovieGaitTable.ILimb<Effector>[] =
       reading.table.limbs;
     const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
     for (const entry of stances) {
-      if (entry.start > start)
+      if (entry.start > start && entry.start <= horizon)
         instants.push({
           name: `${entry.effector}On${entry.count}`,
           seconds: entry.start,
         });
-      if (entry.end !== Infinity && entry.end > start)
+      if (entry.end !== Infinity && entry.end > start && entry.end <= horizon)
         instants.push({
           name: `${entry.effector}Off${entry.count}`,
           seconds: entry.end,
