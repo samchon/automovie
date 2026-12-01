@@ -26,7 +26,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanBoneGroups } from "../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_ARMS } from "../posture/internal/HUMAN_BONES_ARMS";
 import { poseBones } from "../posture/internal/poseBones";
 import { prepareHumanAdaptiveKnots } from "../posture/internal/prepareHumanAdaptiveKnots";
 import { humanSampledKnotLimit } from "../posture/internal/prepareHumanSampledTrajectory";
@@ -196,7 +196,7 @@ export namespace AutoMovieMotionHumanClearance {
     props: IAutoMovieMotionHumanClearance.IKeep<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     const arm: AutoMovieHumanoidBone | undefined = props.parts.find(
-      (part: AutoMovieHumanoidBone): boolean => HumanBoneGroups.ARMS.has(part),
+      (part: AutoMovieHumanoidBone): boolean => HUMAN_BONES_ARMS.has(part),
     );
     if (arm !== undefined)
       throw new AutoMovieMotionHumanRefusal({

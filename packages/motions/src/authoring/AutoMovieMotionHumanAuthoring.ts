@@ -86,6 +86,7 @@ export namespace AutoMovieMotionHumanAuthoring {
    *   foot, leg, hand or arm gives way while a part's track closes that limb.
    * - Cues: by second, then entity, then name.
    * - Inputs: one for each name.
+   * - The wielded tool: the one a part records.
    * - Variations: the base's, the phases', then the parts'.
    *
    * Follows ozz-animation `744eb9d`, MIT, `runtime/animation.h`: tracks baked
@@ -102,8 +103,10 @@ export namespace AutoMovieMotionHumanAuthoring {
    *   apart); axis `parts[i].forces[j]` for a window that leaves the motion or
    *   is reversed (give one in `feasible`) and `parts[i].forces[j].subject` for
    *   the performer itself (name the partner); axis `parts[i].ends` for two
-   *   bases (end on one); axis `decisive` for no event of the motion (name one
-   *   in `feasible`).
+   *   bases (end on one); axis `parts[i].wields` for two tools (wield one); axis
+   *   `limits[i].joints.<bone>.<axis>` for two narrowings that leave a joint no
+   *   range (narrow to ranges that overlap, or at other times); axis `decisive`
+   *   for no event of the motion (name one in `feasible`).
    * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis
    *   `parts[i].claims[j]`) for a slot two parts claim at once: claim it in one
    *   part, or at times that do not overlap.

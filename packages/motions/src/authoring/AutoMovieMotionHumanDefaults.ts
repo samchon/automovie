@@ -864,13 +864,24 @@ export namespace AutoMovieMotionHumanDefaults {
     props: IAutoMovieMotionHumanDefault.IValue,
   ): IAutoMovieMotionHumanDefault.IValued {
     const given: IAutoMovieMotionHumanDefault.IEntry = ENTRIES[props.key];
-    const declared: IAutoMovieMotionHumanDefault.IOverride | undefined =
-      OVERRIDES.get(context)?.get(props.key);
+    // An override reaches this read as an overridden use of a part beneath,
+    // the latest one winning, so the occurrence's overrides travel with its
+    // context and nothing is kept between reads.
+    const declared: IAutoMovieMotionHumanDefault.IUse | undefined = (
+      context.beneath ?? []
+    )
+      .flatMap(
+        (
+          part: IAutoMovieMotionHumanPreparedPart,
+        ): readonly IAutoMovieMotionHumanDefault.IUse[] => part.defaults,
+      )
+      .filter(
+        (use: IAutoMovieMotionHumanDefault.IUse): boolean =>
+          use.overridden && use.key === props.key,
+      )
+      .at(-1);
     if (declared !== undefined)
-      return valued(given, declared.value, true, {
-        type: "cited",
-        citation: declared.citation,
-      });
+      return valued(given, declared.value, true, declared.source);
     const scaling: IAutoMovieMotionHumanDefault.IScaling | undefined =
       given.scaling;
     if (scaling === undefined || typeof given.value !== "number")
@@ -936,12 +947,13 @@ export namespace AutoMovieMotionHumanDefaults {
    * Use it when a law's motion is measured to differ from the shared default
    * (a sport's own catch timing, a heavy object's slower lift); a value the
    * scene decides belongs in the law's parameters instead. Call it first in
-   * the law's `plan`, before any command reads the keys it overrides: every
-   * later `value` reading of an overridden key in the same occurrence returns
-   * the override, and other occurrences keep the entries. Add the returned
-   * part to the act's parts, so the report lists each override.
+   * the law's `plan` and pass the returned part beneath the commands that read
+   * the keys it overrides (`AutoMovieMotionHumanAuthoring.over`): every
+   * `value` reading of an overridden key on that context returns the
+   * override, and other contexts keep the entries. Add the returned part to
+   * the act's parts too, so the report lists each override.
    *
-   * @param context The occurrence's context; the overrides hold for it alone.
+   * @param context The occurrence's context.
    * @param props `overrides`, each a `key`, the `value` in that key's unit
    *   (`ENTRIES[key].unit`), and a `citation` (author, year and table or
    *   figure) that must not be empty; each key at most once.
@@ -958,10 +970,6 @@ export namespace AutoMovieMotionHumanDefaults {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanDefault.IOverrides,
   ): IAutoMovieMotionHumanPreparedPart {
-    const declared: Map<
-      IAutoMovieMotionHumanDefault.Key,
-      IAutoMovieMotionHumanDefault.IOverride
-    > = new Map();
     props.overrides.forEach(
       (item: IAutoMovieMotionHumanDefault.IOverride, i: number): void => {
         if (item.citation.trim() === "")
@@ -973,7 +981,12 @@ export namespace AutoMovieMotionHumanDefaults {
             reason: `the override of ${item.key} cites nothing`,
             fix: "cite the study or measurement the overriding value comes from",
           });
-        if (declared.has(item.key))
+        if (
+          props.overrides.some(
+            (other: IAutoMovieMotionHumanDefault.IOverride, j: number): boolean =>
+              j < i && other.key === item.key,
+          )
+        )
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: `overrides[${i}].key`,
@@ -982,12 +995,10 @@ export namespace AutoMovieMotionHumanDefaults {
             reason: `${item.key} is overridden twice`,
             fix: "override each default once",
           });
-        declared.set(item.key, item);
       },
     );
-    OVERRIDES.set(context, declared);
     return prepareHumanPart({
-      defaults: [...declared.values()].map(
+      defaults: props.overrides.map(
         (
           item: IAutoMovieMotionHumanDefault.IOverride,
         ): IAutoMovieMotionHumanDefault.IUse =>
@@ -999,14 +1010,6 @@ export namespace AutoMovieMotionHumanDefaults {
     });
   }
 }
-
-/*
- * The overrides each occurrence declared (`override`), by its context.
- */
-const OVERRIDES: WeakMap<
-  IAutoMovieMotionHumanActionContext,
-  Map<IAutoMovieMotionHumanDefault.Key, IAutoMovieMotionHumanDefault.IOverride>
-> = new WeakMap();
 
 /*
  * One entry.

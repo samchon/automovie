@@ -63,7 +63,7 @@ import { planSupport } from "../compose/locomotion/support";
 import { planHumanRoll } from "../compose/floor/motionHumanRoll";
 import { crabWalkClockCycles } from "../compose/floor/crabWalkClock";
 import { planHumanCrabWalk } from "../compose/floor/motionHumanCrabWalk";
-import { walkWalking } from "../compose/locomotion/walk";
+import { walkWalking } from "../compose/locomotion/walkWalking";
 import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeading";
 import { prepareStand } from "../compose/locomotion/prepareStand";
 import { prepareStandPart } from "../compose/locomotion/prepareStandPart";

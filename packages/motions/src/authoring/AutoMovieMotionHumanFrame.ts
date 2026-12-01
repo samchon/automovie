@@ -1198,7 +1198,7 @@ function limbPlace(
  * on the body's quiet stance (`stand`), its forearm's colliders at least the
  * skin the tangle audit allows (`AutoMovieEngineFilmTolerance.SELF`) from
  * every collider of the trunk, so a carry place never leaves the forearm in
- * the waist. Found once per body, side and angle as the crossing of the
+ * the waist. Found as the crossing of the
  * forearm's signed clearance (its least signed distance to the trunk less that
  * skin, continuous in the abduction) between none and the shoulder's range,
  * closed by the Illinois false position (`AutoMovieEngineMath.bracketedCrossing`,
@@ -1217,11 +1217,6 @@ function carryAbduction(
   side: AutoMovieHumanSide,
   flexion: number,
 ): number {
-  let solved: Map<string, number> | undefined = CARRYING.get(body);
-  if (solved === undefined) CARRYING.set(body, (solved = new Map()));
-  const key: string = `${side}:${flexion}`;
-  const known: number | undefined = solved.get(key);
-  if (known !== undefined) return known;
   const posture: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
@@ -1286,7 +1281,6 @@ function carryAbduction(
             known: { low: plumb, high: widest },
             tolerance: AutoMovieEngineRomTolerance,
           }).high;
-  solved.set(key, abduction);
   return abduction;
 }
 
@@ -1502,8 +1496,7 @@ function behindHeadFingers(
  * midline and turns its fingers back, so the bisection's condition changes
  * once; it is halved to a microradian between straight behind and straight
  * aside. The hand's own extent is read once per side, each trial turning
- * only the direction it is read along, so it depends on the body alone and is
- * measured once per body and side, on the quiet stance.
+ * only the direction it is read along, on the quiet stance.
  * Parameter body: The body.
  * Parameter side: The hand.
  * Returns: Radians.
@@ -1512,95 +1505,90 @@ function behindHeadTurn(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): number {
-  let found: Record<AutoMovieHumanSide, number> | undefined = BESIDE.get(body);
-  if (found === undefined) {
-    const posture: IAutoMovieMotionHumanPosture = standPosture(
-      body,
-      { x: 0, y: 0, z: 0 },
-      0,
-    );
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      resolveHumanPosture(body, posture).pose,
-    );
-    const region: IAutoMovieMotionHumanTrunk.IRegionResult = humanTrunkRegion(
+  const posture: IAutoMovieMotionHumanPosture = standPosture(
+    body,
+    { x: 0, y: 0, z: 0 },
+    0,
+  );
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    body,
+    resolveHumanPosture(body, posture).pose,
+  );
+  const region: IAutoMovieMotionHumanTrunk.IRegionResult = humanTrunkRegion(
+    body,
+    posture,
+    "headBack",
+  );
+  const head: IAutoMovieResolvedBone = bones.get("head")!;
+  const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    head.worldRotation,
+    { x: 1, y: 0, z: 0 },
+  );
+  const turn: (hand: AutoMovieHumanSide) => number = (
+    hand: AutoMovieHumanSide,
+  ): number => {
+    const extent: (direction: IAutoMovieVector3) => number = handReach(
       body,
       posture,
-      "headBack",
+      hand,
+      AutoMovieEngineQuaternion.identity(),
+      "palm",
+      "flat",
     );
-    const head: IAutoMovieResolvedBone = bones.get("head")!;
-    const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      head.worldRotation,
-      { x: 1, y: 0, z: 0 },
+    const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      across,
+      hand === "left" ? -1 : 1,
     );
-    const turn: (hand: AutoMovieHumanSide) => number = (
-      hand: AutoMovieHumanSide,
-    ): number => {
-      const extent: (direction: IAutoMovieVector3) => number = handReach(
-        body,
-        posture,
-        hand,
-        AutoMovieEngineQuaternion.identity(),
-        "palm",
-        "flat",
-      );
-      const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    // How far a hand laid at a turn reaches past the midline, metres.
+    const past: (angle: number) => number = (angle: number): number => {
+      const ray: IBehindHeadRay = behindHeadRay(
+        region.point,
+        region.normal,
         across,
-        hand === "left" ? -1 : 1,
+        body.measure.headRadius,
+        hand,
+        angle,
       );
-      // How far a hand laid at a turn reaches past the midline, metres.
-      const past: (angle: number) => number = (angle: number): number => {
-        const ray: IBehindHeadRay = behindHeadRay(
-          region.point,
-          region.normal,
-          across,
-          body.measure.headRadius,
-          hand,
-          angle,
+      const hit: IAutoMovieMotionHumanColliders.IHit | undefined =
+        humanCollidersCast(
+          body,
+          new Map([["head", head]]),
+          ray.from,
+          ray.direction,
+          2 * OUTSIDE,
         );
-        const hit: IAutoMovieMotionHumanColliders.IHit | undefined =
-          humanCollidersCast(
-            body,
-            new Map([["head", head]]),
-            ray.from,
-            ray.direction,
-            2 * OUTSIDE,
-          );
-        if (hit === undefined) return -Infinity;
-        const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          hit.normal,
-        );
-        const laid: IAutoMovieQuaternion = HumanHand.rotation(hand, {
-          fingers: behindHeadFingers(head.worldRotation, normal, hand),
-          palm: AutoMovieEngineVector3.scale(normal, -1),
-        });
-        return (
-          extent(
-            AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.inverse(laid),
-              inward,
-            ),
-          ) -
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(hit.point, region.point),
-            AutoMovieEngineVector3.scale(inward, -1),
-          )
-        );
-      };
-      let lo: number = 0;
-      let hi: number = Math.PI / 2;
-      if (past(lo) <= 0) return lo;
-      for (let i: number = 0; i < 40 && hi - lo > 1e-6; ++i) {
-        const mid: number = (lo + hi) / 2;
-        if (past(mid) > 0) lo = mid;
-        else hi = mid;
-      }
-      return hi;
+      if (hit === undefined) return -Infinity;
+      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        hit.normal,
+      );
+      const laid: IAutoMovieQuaternion = HumanHand.rotation(hand, {
+        fingers: behindHeadFingers(head.worldRotation, normal, hand),
+        palm: AutoMovieEngineVector3.scale(normal, -1),
+      });
+      return (
+        extent(
+          AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieEngineQuaternion.inverse(laid),
+            inward,
+          ),
+        ) -
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(hit.point, region.point),
+          AutoMovieEngineVector3.scale(inward, -1),
+        )
+      );
     };
-    found = { left: turn("left"), right: turn("right") };
-    BESIDE.set(body, found);
-  }
-  return found[side];
+    let lo: number = 0;
+    let hi: number = Math.PI / 2;
+    if (past(lo) <= 0) return lo;
+    for (let i: number = 0; i < 40 && hi - lo > 1e-6; ++i) {
+      const mid: number = (lo + hi) / 2;
+      if (past(mid) > 0) lo = mid;
+      else hi = mid;
+    }
+    return hi;
+  };
+  return turn(side);
 }
 /*
  * Fists stacked one hand breadth apart under the chin, on the posture so far:
@@ -1733,14 +1721,6 @@ function framed(
 const OUTSIDE: number = 0.5;
 
 /*
- * Each body's carrying arms' abductions, by side and elbow flexion.
- */
-const CARRYING: WeakMap<
-  IAutoMovieMotionHumanBody,
-  Map<string, number>
-> = new WeakMap();
-
-/*
  * The trunk's bones, which a carrying forearm keeps clear of.
  */
 const TRUNK: ReadonlySet<AutoMovieHumanoidBone> =
@@ -1767,14 +1747,6 @@ interface IBehindHeadRay {
   from: IAutoMovieVector3;
   direction: IAutoMovieVector3;
 }
-
-/*
- * Each body's turns about the head at which a palm lies behind it, by side.
- */
-const BESIDE: WeakMap<
-  IAutoMovieMotionHumanBody,
-  Record<AutoMovieHumanSide, number>
-> = new WeakMap();
 
 /*
  * A prop the performer holds at its entry, as an offset on the holding hand:

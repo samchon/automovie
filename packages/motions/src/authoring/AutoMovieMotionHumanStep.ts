@@ -37,7 +37,7 @@ import type {
 
 import { HumanSupportCarry } from "../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
-import { walk } from "../compose/locomotion/walk";
+import { walkLongestStep } from "../compose/locomotion/walkLongestStep";
 import { walkLevelSupport } from "../compose/locomotion/walkLevelSupport";
 import { walkLocomote } from "../compose/locomotion/walkLocomote";
 import { type IPlannedWalk, planHumanWalk } from "../compose/locomotion/planHumanWalk";
@@ -47,7 +47,6 @@ import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { humanBalanceReadingPlacement } from "../compose/internal/HumanBalanceReading";
 import type { IHumanBalanceReadingPlaced } from "../compose/internal/HumanBalanceReading";
 import { humanLegArc } from "../compose/internal/AutoMovieMotionHumanLeg";
-import { walkLongestStep } from "../compose/locomotion/walk";
 import { type IHumanLegKey, prepareHumanLegTrack } from "../compose/prepared/prepareHumanLegTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
