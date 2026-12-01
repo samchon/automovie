@@ -33,6 +33,9 @@ export interface IAutoMovieMotionHumanBody {
   /** The canonical rig at its T-pose rest. */
   skeleton: IAutoMovieSkeleton;
 
+  /** The body this one's ranges were narrowed from; absent, it is its own. */
+  source?: IAutoMovieMotionHumanBody;
+
   /** The physical profile on the rig's bones. */
   profile: IAutoMoviePhysicalProfile;
 

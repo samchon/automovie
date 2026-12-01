@@ -29,45 +29,14 @@ import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
  * 22.5 degrees, all on the shape, so the outline never reaches past it. Each
  * bone's points are dropped to the height of the sole sockets and reduced to
  * the corners of their convex hull in the horizontal plane.
- *
- * The outline reads only the body's rig, colliders and sockets, constants of
- * the body record, so it is made once per body and side and the same read-only
- * frames are returned to every later caller.
  * Parameter body: The body.
  * Parameter side: The foot.
- * Returns: The outline's corners as frames on the foot's bones, shared.
+ * Returns: The outline's corners as frames on the foot's bones.
  */
 export function HumanFootOutline(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): readonly IAutoMovieHumanoidSurfaces.IFrame[] {
-  let sides:
-    | Partial<
-        Record<AutoMovieHumanSide, readonly IAutoMovieHumanoidSurfaces.IFrame[]>
-      >
-    | undefined = OUTLINES.get(body);
-  if (sides === undefined) {
-    sides = {};
-    OUTLINES.set(body, sides);
-  }
-  return (sides[side] ??= outline(body, side));
-}
-
-/*
- * Each body's outlines by side. A body record is immutable, so its identity
- * keys what its rig and colliders give.
- */
-const OUTLINES: WeakMap<
-  IAutoMovieMotionHumanBody,
-  Partial<
-    Record<AutoMovieHumanSide, readonly IAutoMovieHumanoidSurfaces.IFrame[]>
-  >
-> = new WeakMap();
-
-function outline(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-): IAutoMovieHumanoidSurfaces.IFrame[] {
   const tools: ReturnType<typeof AutoMovieEngineHumanoidSurfaceRays.tools> =
     AutoMovieEngineHumanoidSurfaceRays.tools(body.skeleton, body.profile);
   const Side: OfReadSide = side === "left" ? "Left" : "Right";

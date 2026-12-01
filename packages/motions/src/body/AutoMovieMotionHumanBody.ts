@@ -242,16 +242,8 @@ export namespace AutoMovieMotionHumanBody {
     const named: AutoMovieHumanoidBone[] = (
       Object.keys(joints) as AutoMovieHumanoidBone[]
     ).sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0));
-    const source: IAutoMovieMotionHumanBody = SOURCES.get(body) ?? body;
+    const source: IAutoMovieMotionHumanBody = body.source ?? body;
     if (named.length === 0) return source;
-    const key: string = JSON.stringify(
-      named.map((bone: AutoMovieHumanoidBone): unknown => [bone, joints[bone]]),
-    );
-    let memo: Map<string, IAutoMovieMotionHumanBody> | undefined =
-      NARROWED.get(source);
-    if (memo === undefined) NARROWED.set(source, (memo = new Map()));
-    const known: IAutoMovieMotionHumanBody | undefined = memo.get(key);
-    if (known !== undefined) return known;
 
     const skeleton: IAutoMovieSkeleton = {
       ...source.skeleton,
@@ -272,8 +264,9 @@ export namespace AutoMovieMotionHumanBody {
       skeleton,
       source.poseResolution,
     );
-    const result: IAutoMovieMotionHumanBody = {
+    return {
       ...source,
+      source,
       skeleton,
       bones,
       chains,
@@ -281,25 +274,10 @@ export namespace AutoMovieMotionHumanBody {
       settled: humanSettledJoints(skeleton),
       reads: humanLimbReads(skeleton, source.poseResolution, chains),
     };
-    memo.set(key, result);
-    SOURCES.set(result, source);
-    return result;
   }
 }
 
-/*
- * The narrowed bodies of each source body, by their sorted ranges' text.
- */
-const NARROWED: WeakMap<
-  IAutoMovieMotionHumanBody,
-  Map<string, IAutoMovieMotionHumanBody>
-> = new WeakMap();
 
-/*
- * The source body of each narrowed body.
- */
-const SOURCES: WeakMap<IAutoMovieMotionHumanBody, IAutoMovieMotionHumanBody> =
-  new WeakMap();
 
 /*
  * A rig's limb chain constants for every limb it has, on the tables every limb

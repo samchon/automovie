@@ -1,8 +1,17 @@
-import { AutoMovieEngineHumanoidJointAxes, AutoMovieEngineQuaternion, AutoMovieEngineSwingTwistRange, AutoMovieEngineKinematicsJointRotation } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieQuaternion, IAutoMovieResolvedJointAngles } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematicsJointRotation,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSwingTwistRange,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
+} from "@automovie/interface";
 
-import "../../body/internal/readHumanBone";
-import { BlendHumanJointData } from "./BlendHumanJointData";
+import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
+import { prepareHumanJointBlendFrame } from "./prepareHumanJointBlendFrame";
 
 /*
  * A joint's clinical angles part of the way between two readings of them,
@@ -55,13 +64,13 @@ import { BlendHumanJointData } from "./BlendHumanJointData";
  * returned as given.
  */
 export function blendHumanJoint(
-  body: BlendHumanJointData.IBlendBody,
+  body: Pick<IAutoMovieMotionHumanBody, "bones" | "skeleton">,
   bone: AutoMovieHumanoidBone,
   from: readonly [number, number, number],
   to: readonly [number, number, number],
   share: number,
 ): readonly [number, number, number] {
-  return blend(body, bone, from, to, share, BlendHumanJointData.COLD);
+  return blendHumanJointBetween(body, bone, from, to)(share);
 }
 
 /*
@@ -72,30 +81,18 @@ export function blendHumanJoint(
  * and every interior share returns a fresh reading.
  */
 export function blendHumanJointBetween(
-  body: BlendHumanJointData.IBlendBody,
+  body: Pick<IAutoMovieMotionHumanBody, "bones" | "skeleton">,
   bone: AutoMovieHumanoidBone,
   from: readonly [number, number, number],
   to: readonly [number, number, number],
 ): (share: number) => readonly [number, number, number] {
-  const read: (share: number) => readonly [number, number, number] = pair(
-    body,
-    bone,
-    from,
-    to,
-    BlendHumanJointData.COLD,
-  );
-  return (share: number): readonly [number, number, number] => {
-    const s: number = Math.min(1, Math.max(0, share));
-    return s <= 0 ? from : s >= 1 ? to : read(s);
-  };
+  return pair(prepareHumanJointBlendFrame(body, bone), from, to);
 }
 
 /*
- * Prepare the selected joints' constraints, conversion bases and bounded
- * swing regions. A selected hinge needs only its constraint. A name without
- * selected metadata uses the standalone blend, including canonical fallback
- * for an absent bone. The body, axes and ranges stay unchanged for the
- * reader. Each share borrows its input tuples and returns a fresh interior
+ * Prepare the selected joints' blend frames. A name without one is blended in
+ * a frame read for that blend. The body, axes and ranges stay unchanged for
+ * the reader. Each share borrows its input tuples and returns a fresh interior
  * reading.
  * Parameter body: The unchanged body for this operation.
  * Parameter needed: The joints bound before sampling, when known.
@@ -103,190 +100,88 @@ export function blendHumanJointBetween(
  * tuples.
  */
 export function prepareBlendHumanJoint(
-  body: BlendHumanJointData.IBlendBody,
-  needed?: ReadonlySet<AutoMovieHumanoidBone>,
+  body: Pick<IAutoMovieMotionHumanBody, "bones" | "skeleton">,
+  needed: ReadonlySet<AutoMovieHumanoidBone> = new Set(),
 ): (
   bone: AutoMovieHumanoidBone,
   from: readonly [number, number, number],
   to: readonly [number, number, number],
   share: number,
 ) => readonly [number, number, number] {
-  const lookup: BlendHumanJointData.ILookup =
-    needed === undefined || needed.size === 0
-      ? BlendHumanJointData.COLD
-      : prepareLookup(body, needed);
+  const frames: ReadonlyMap<
+    AutoMovieHumanoidBone,
+    IHumanJointBlendFrame | null
+  > = new Map(
+    [...needed].map(
+      (
+        bone: AutoMovieHumanoidBone,
+      ): [AutoMovieHumanoidBone, IHumanJointBlendFrame | null] => [
+        bone,
+        prepareHumanJointBlendFrame(body, bone),
+      ],
+    ),
+  );
   return (
     bone: AutoMovieHumanoidBone,
     from: readonly [number, number, number],
     to: readonly [number, number, number],
     share: number,
-  ): readonly [number, number, number] =>
-    blend(body, bone, from, to, share, lookup);
-}
-
-/*
- * A fixed clinical axis makes interpolation linear in the remaining angles.
- */
-function linear(constraint: IAutoMovieJointConstraint | null): boolean {
-  return (
-    constraint !== null &&
-    (constraint.flexion === null ||
-      constraint.abduction === null ||
-      constraint.twist === null)
-  );
-}
-
-/*
- * Preserve endpoint returns when an interior frame would refuse its axes.
- */
-function preparedFrame(
-  bone: AutoMovieHumanoidBone,
-  axes: IAutoMovieJointAxes | undefined,
-  constraint: IAutoMovieJointConstraint | null,
-): () => BlendHumanJointData.IFrame {
-  try {
-    const frame: BlendHumanJointData.IFrame = BlendHumanJointData.frameOf(bone, axes, constraint);
-    return (): BlendHumanJointData.IFrame => frame;
-  } catch (error) {
-    return (): never => {
-      throw error;
-    };
-  }
-}
-
-/*
- * Bind only the caller's selected metadata before its time reader escapes.
- */
-function prepareLookup(
-  body: BlendHumanJointData.IBlendBody,
-  needed: ReadonlySet<AutoMovieHumanoidBone>,
-): BlendHumanJointData.ILookup {
-  const constraints: Map<
-    AutoMovieHumanoidBone,
-    IAutoMovieJointConstraint | null
-  > = new Map();
-  const axes: Map<AutoMovieHumanoidBone, IAutoMovieJointAxes | undefined> =
-    new Map();
-  for (const bone of needed) {
-    const constraint: IAutoMovieJointConstraint | null = BlendHumanJointData.COLD.constraint(
-      body,
-      bone,
-    );
-    constraints.set(bone, constraint);
-    if (!linear(constraint)) axes.set(bone, AutoMovieEngineHumanoidJointAxes[bone]);
-  }
-
-  if (axes.size !== 0)
-    for (const row of body.skeleton.bones) {
-      if (!axes.has(row.bone)) continue;
-      const declared: IAutoMovieJointAxes | undefined = row.axes;
-      if (declared !== undefined) axes.set(row.bone, declared);
-    }
-  const joints: ReadonlyMap<AutoMovieHumanoidBone, IPreparedJoint> = new Map(
-    [...constraints].map(
-      ([bone, constraint]): [AutoMovieHumanoidBone, IPreparedJoint] => [
-        bone,
-        {
-          constraint,
-          frame: axes.has(bone)
-            ? preparedFrame(bone, axes.get(bone), constraint)
-            : undefined,
-        },
-      ],
-    ),
-  );
-  return {
-    constraint: (
-      current: BlendHumanJointData.IBlendBody,
-      bone: AutoMovieHumanoidBone,
-    ): IAutoMovieJointConstraint | null => {
-      const prepared: IPreparedJoint | undefined = joints.get(bone);
-      return prepared === undefined
-        ? BlendHumanJointData.COLD.constraint(current, bone)
-        : prepared.constraint;
-    },
-    frame: (
-      current: BlendHumanJointData.IBlendBody,
-      bone: AutoMovieHumanoidBone,
-      constraint: IAutoMovieJointConstraint | null,
-    ): BlendHumanJointData.IFrame =>
-      joints.get(bone)?.frame?.() ?? BlendHumanJointData.COLD.frame(current, bone, constraint),
+  ): readonly [number, number, number] => {
+    const frame: IHumanJointBlendFrame | null | undefined = frames.get(bone);
+    return pair(
+      frame === undefined ? prepareHumanJointBlendFrame(body, bone) : frame,
+      from,
+      to,
+    )(share);
   };
 }
 
 /*
- * One interpolation algorithm, with all original endpoint and hinge gates
- * before frame admission.
- */
-function blend(
-  body: BlendHumanJointData.IBlendBody,
-  bone: AutoMovieHumanoidBone,
-  from: readonly [number, number, number],
-  to: readonly [number, number, number],
-  share: number,
-  lookup: BlendHumanJointData.ILookup,
-): readonly [number, number, number] {
-  const s: number = Math.min(1, Math.max(0, share));
-  if (s <= 0) return from;
-  if (s >= 1) return to;
-  const constraint: IAutoMovieJointConstraint | null = lookup.constraint(
-    body,
-    bone,
-  );
-  if (linear(constraint))
-    return [
-      from[0] + (to[0] - from[0]) * s,
-      from[1] + (to[1] - from[1]) * s,
-      from[2] + (to[2] - from[2]) * s,
-    ];
-  const rig: BlendHumanJointData.IFrame = lookup.frame(body, bone, constraint);
-  const range: BlendHumanJointData.IRange | undefined = rig.range;
-  const a: IAutoMovieQuaternion = rotationOf(from, rig);
-  const b: IAutoMovieQuaternion = rotationOf(to, rig);
-  // A joint ranged by swing and twist is blended inside its range
-  // (`AutoMovieEngineSwingTwistRange.blend`); another ball joint on the shorter arc.
-  const blended: IAutoMovieQuaternion =
-    range === undefined
-      ? AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.slerp(a, b, s))
-      : AutoMovieEngineSwingTwistRange.blend(a, b, s, range.constraint, range.joint);
-  return readRotation(blended, rig);
-}
-
-/*
- * One endpoint pair's interior reader, its branch prepared once: a joint with a
- * fixed freedom blends its angles linearly; a ball joint on the shorter arc of
- * its two rotations, or inside its swing-twist range where it declares one.
+ * One endpoint pair's reader, its branch prepared once: a joint with a fixed
+ * freedom (no frame) blends its angles linearly; a ball joint on the shorter
+ * arc of its two rotations, or inside its swing-twist range where it declares
+ * one (`AutoMovieEngineSwingTwistRange.blend`).
  */
 function pair(
-  body: BlendHumanJointData.IBlendBody,
-  bone: AutoMovieHumanoidBone,
+  frame: IHumanJointBlendFrame | null,
   from: readonly [number, number, number],
   to: readonly [number, number, number],
-  lookup: BlendHumanJointData.ILookup,
 ): (share: number) => readonly [number, number, number] {
-  const constraint: IAutoMovieJointConstraint | null = lookup.constraint(
-    body,
-    bone,
-  );
-  if (linear(constraint))
-    return (at: number): readonly [number, number, number] => [
+  if (frame === null)
+    return clipped(from, to, (at: number): readonly [number, number, number] => [
       from[0] + (to[0] - from[0]) * at,
       from[1] + (to[1] - from[1]) * at,
       from[2] + (to[2] - from[2]) * at,
-    ];
-  const rig: BlendHumanJointData.IFrame = lookup.frame(body, bone, constraint);
-  const range: BlendHumanJointData.IRange | undefined = rig.range;
-  const a: IAutoMovieQuaternion = rotationOf(from, rig);
-  const b: IAutoMovieQuaternion = rotationOf(to, rig);
-  const turn: (share: number) => IAutoMovieQuaternion =
-    range === undefined
-      ? AutoMovieEngineQuaternion.prepareSlerp(a, b)
-      : AutoMovieEngineSwingTwistRange.prepareBlend(a, b, range.constraint, range.joint);
-  return (at: number): readonly [number, number, number] =>
-    readRotation(
-      range === undefined ? AutoMovieEngineQuaternion.normalize(turn(at)) : turn(at),
-      rig,
+    ]);
+  const { constraint, range }: IHumanJointBlendFrame = frame;
+  const a: IAutoMovieQuaternion = rotationOf(from, frame);
+  const b: IAutoMovieQuaternion = rotationOf(to, frame);
+  if (constraint === null || range === undefined) {
+    const turn: (share: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp(a, b);
+    return clipped(from, to, (at: number): readonly [number, number, number] =>
+      readRotation(AutoMovieEngineQuaternion.normalize(turn(at)), frame),
     );
+  }
+  const turn: (share: number) => IAutoMovieQuaternion =
+    AutoMovieEngineSwingTwistRange.prepareBlend(a, b, constraint, range);
+  return clipped(from, to, (at: number): readonly [number, number, number] =>
+    readRotation(turn(at), frame),
+  );
+}
+
+/*
+ * A pair's reader clipped to its endpoints, which are returned as given.
+ */
+function clipped(
+  from: readonly [number, number, number],
+  to: readonly [number, number, number],
+  read: (share: number) => readonly [number, number, number],
+): (share: number) => readonly [number, number, number] {
+  return (share: number): readonly [number, number, number] => {
+    const s: number = Math.min(1, Math.max(0, share));
+    return s <= 0 ? from : s >= 1 ? to : read(s);
+  };
 }
 
 /*
@@ -295,7 +190,7 @@ function pair(
  */
 function rotationOf(
   of: readonly [number, number, number],
-  rig: BlendHumanJointData.IFrame,
+  rig: IHumanJointBlendFrame,
 ): IAutoMovieQuaternion {
   return AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
@@ -311,7 +206,7 @@ function rotationOf(
  */
 function readRotation(
   blended: IAutoMovieQuaternion,
-  rig: BlendHumanJointData.IFrame,
+  rig: IHumanJointBlendFrame,
 ): readonly [number, number, number] {
   const read: IAutoMovieResolvedJointAngles = AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
     blended,
@@ -320,19 +215,4 @@ function readRotation(
     rig.domain,
   );
   return [read.flexion, read.abduction, read.twist];
-}
-
-/*
- * Static metadata for one joint selected by the caller.
- */
-interface IPreparedJoint {
-  /*
-   * Its first-match constraint, or null when no constraint applies.
-   */
-  readonly constraint: IAutoMovieJointConstraint | null;
-
-  /*
-   * Its admitted rotation frame or original admission failure.
-   */
-  readonly frame: (() => BlendHumanJointData.IFrame) | undefined;
 }
