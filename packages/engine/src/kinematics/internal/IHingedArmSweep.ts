@@ -2,9 +2,15 @@ import type { AutoMovieEngineHingedArmSwivel } from "../AutoMovieEngineHingedArm
 import type { IHingedArmScored } from "./IHingedArmScored";
 
 /*
- * Completed work on one unchanged branch, shared only with the full fallback.
+ * One bend branch of the least shortfall, prepared for the solve's stages, with
+ * the steps its sweeps have scored.
  */
 export interface IHingedArmSweep {
+  /*
+   * Its index among `AutoMovieEngineHingedArmSwivel.branches`.
+   */
+  branch: number;
+
   /*
    * This branch's unchanged degree-valued swivel poser.
    */
@@ -27,15 +33,7 @@ export interface IHingedArmSweep {
 
   /*
    * The caller's certified refusal of swivel intervals on this branch
-   * (`excluded`), built at its first reading and read by every later stage of
-   * the solve; absent until then or when the caller has none.
+   * (`excluded`); null when the caller has none.
    */
-  refused?: (low: number, high: number) => boolean;
-
-  /*
-   * The caller's certified lower bound of the deviation over swivel intervals
-   * on this branch (`bound`), built at its first reading; absent until then
-   * or when the caller has none.
-   */
-  bound?: (low: number, high: number) => number;
+  refused: ((low: number, high: number) => boolean) | null;
 }

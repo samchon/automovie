@@ -2965,33 +2965,6 @@ export namespace AutoMovieEngineKinematics {
       return hingedSwivelAhead(a, b, props.tie);
     }
 
-    // A failed refusal pass must still run the whole sweep. Its unchanged
-    // branch, step and refinement bracket have already produced the same pure
-    // candidates, so retain that completed work for this solve's fallback.
-    const sweeps: readonly IHingedArmSweep[] = stops.map(
-      (stop: IHingedArmBranch): IHingedArmSweep => {
-        const posed: (
-          swivel: number,
-        ) => AutoMovieEngineHingedArmSwivel.IPoseResult = pose(stop.theta);
-        return { posed, probe: prober(stop, posed), steps: [], refined: [] };
-      },
-    );
-    function record(stop: IHingedArmBranch): IHingedArmSweep {
-      return sweeps[stops.indexOf(stop)]!;
-    }
-
-    // The caller's certified refusal on a branch, built once for the solve:
-    // the closed, pole and sweep stages all read the same unchanged arcs.
-    function refusal(
-      branch: IHingedArmSweep,
-    ): ((low: number, high: number) => boolean) | null {
-      return props.excluded === undefined
-        ? null
-        : (branch.refused ??= props.excluded(
-            (angle: number): IAutoMovieQuaternion => branch.posed(angle).upper,
-          ));
-    }
-
     // The sweep, with or without the steps `excluded` refuses
     // (`hingedSwivelSwept`). With a certified bound, branch and bound gives the
     // same choice from fewer scored steps (`hingedSwivelBounded`); the
@@ -3016,23 +2989,20 @@ export namespace AutoMovieEngineKinematics {
         AutoMovieEngineHingedArmSwivel.REFINEMENTS,
       );
     }
-    function sweep(excluding: boolean): IHingedArmArticulationSweepResult {
-      const branches: ISwivelPass[] = stops
-        .filter(
-          (stop: IHingedArmBranch): boolean => stop.shortfall === shortfall,
-        )
-        .map((stop: IHingedArmBranch): ISwivelPass => {
-          const branch: IHingedArmSweep = record(stop);
-          return {
-            probe: branch.probe,
-            steps: branch.steps,
-            refined: branch.refined,
-            refused: excluding ? refusal(branch) : null,
-            posed: branch.posed,
-            record: branch,
-          };
-        });
-      if (props.bound === undefined)
+    function sweep(
+      swept: readonly IHingedArmSweep[],
+      bounds: readonly ((low: number, high: number) => number)[] | null,
+      excluding: boolean,
+    ): IHingedArmArticulationSweepResult {
+      const branches: readonly IHingedArmSweep[] = excluding
+        ? swept
+        : swept.map(
+            (branch: IHingedArmSweep): IHingedArmSweep => ({
+              ...branch,
+              refused: null,
+            }),
+          );
+      if (bounds === null)
         return hingedSwivelSwept.sweep<IHingedArmScored>({
           branches,
           better,
@@ -3050,17 +3020,9 @@ export namespace AutoMovieEngineKinematics {
       let incumbent: number | undefined;
       const seed: IAutoMovieSwivelSeed | undefined = props.incumbent;
       if (seed !== undefined) {
-        const stop: IHingedArmBranch | undefined = stops.find(
-          (s: IHingedArmBranch): boolean =>
-            s.branch === seed.branch && s.shortfall === shortfall,
+        const on: IHingedArmSweep | undefined = branches.find(
+          (branch: IHingedArmSweep): boolean => branch.branch === seed.branch,
         );
-        const on: ISwivelPass | undefined =
-          stop === undefined
-            ? undefined
-            : branches.find(
-                (branch: ISwivelPass): boolean =>
-                  branch.record === record(stop),
-              );
         if (on !== undefined) {
           const candidate: IHingedArmScored = on.probe(seed.swivel);
           if (candidate.overshoot === 0)
@@ -3071,17 +3033,14 @@ export namespace AutoMovieEngineKinematics {
         ...(incumbent === undefined ? {} : { incumbent }),
         branches: branches.map(
           (
-            branch: ISwivelPass,
+            branch: IHingedArmSweep,
+            at: number,
           ): hingedSwivelBounded.IBranch<IHingedArmScored> => ({
             probe: branch.probe,
             steps: branch.steps,
             refined: branch.refined,
             refused: branch.refused,
-            bound: (branch.record.bound ??= props.bound!(
-              (angle: number): IAutoMovieQuaternion =>
-                branch.posed(angle).upper,
-              branch.posed,
-            )),
+            bound: bounds[at]!,
           }),
         ),
         better,
@@ -3165,25 +3124,23 @@ export namespace AutoMovieEngineKinematics {
     // violated (`least`) starts a local search of the full score
     // (`hingedSwivelPole`, with nothing refused, since everything is), and the
     // better branch result is the answer.
-    function leastOvershoot(): IHingedArmScored | null {
+    function leastOvershoot(
+      swept: readonly IHingedArmSweep[],
+    ): IHingedArmScored | null {
       const least:
         | ((
             upper: (swivel: number) => IAutoMovieQuaternion,
           ) => readonly number[] | null)
         | undefined = props.least;
       if (least === undefined || props.excluded === undefined) return null;
-      const swept: IHingedArmBranch[] = stops.filter(
-        (stop: IHingedArmBranch): boolean => stop.shortfall === shortfall,
-      );
       if (
-        !swept.every((stop: IHingedArmBranch): boolean =>
-          refusal(record(stop))!(0, 360),
+        !swept.every((branch: IHingedArmSweep): boolean =>
+          branch.refused!(0, 360),
         )
       )
         return null;
       const starts: number[] = [];
-      for (const stop of swept) {
-        const branch: IHingedArmSweep = record(stop);
+      for (const branch of swept) {
         const swivels: readonly number[] | null = least(
           (angle: number): IAutoMovieQuaternion => branch.posed(angle).upper,
         );
@@ -3198,17 +3155,17 @@ export namespace AutoMovieEngineKinematics {
       return hingedSwivelPole.search<IHingedArmScored>({
         branches: swept.map(
           (
-            stop: IHingedArmBranch,
-          ): hingedSwivelPole.IBranch<IHingedArmScored> => {
-            const branch: IHingedArmSweep = record(stop);
-            return { probe: branch.probe, posed: branch.posed, refused: null };
-          },
+            branch: IHingedArmSweep,
+          ): hingedSwivelPole.IBranch<IHingedArmScored> => ({
+            probe: branch.probe,
+            posed: branch.posed,
+            refused: null,
+          }),
         ),
         pole: (posed: IHingedArmSweep["posed"]): number | null =>
           starts[
             swept.findIndex(
-              (stop: IHingedArmBranch): boolean =>
-                record(stop).posed === posed,
+              (branch: IHingedArmSweep): boolean => branch.posed === posed,
             )
           ] ?? null,
         better,
@@ -3284,6 +3241,29 @@ export namespace AutoMovieEngineKinematics {
       return answer(seeded, seeded.shortfall);
     }
 
+    // The branches every later stage reads: those of the least shortfall, each
+    // with its poser, scorer and certified refusal. The steps a pruned sweep
+    // scores stand in the branch's own lists, where the full sweep that may
+    // follow reads them.
+    const swept: readonly IHingedArmSweep[] = stops
+      .filter((stop: IHingedArmBranch): boolean => stop.shortfall === shortfall)
+      .map((stop: IHingedArmBranch): IHingedArmSweep => {
+        const posed: (
+          swivel: number,
+        ) => AutoMovieEngineHingedArmSwivel.IPoseResult = pose(stop.theta);
+        return {
+          branch: stop.branch,
+          posed,
+          probe: prober(stop, posed),
+          steps: [],
+          refined: [],
+          refused:
+            props.excluded?.(
+              (angle: number): IAutoMovieQuaternion => posed(angle).upper,
+            ) ?? null,
+        };
+      });
+
     // The feasible swivels of the root joint are the intervals its limits
     // leave (Tolani, Goswami and Badler 2000, section 3.2.3), and the caller's
     // certified refusal (`excluded`) is their complement in closed form. Where
@@ -3291,7 +3271,7 @@ export namespace AutoMovieEngineKinematics {
     // the answer is the least overshoot: searched for locally from the best of
     // the swivels at which each limit is least violated (`least`), instead of
     // by the sweep, which would score every step to find the same basin.
-    const infeasible: IHingedArmScored | null = leastOvershoot();
+    const infeasible: IHingedArmScored | null = leastOvershoot(swept);
     if (infeasible !== null) return answer(infeasible);
 
     // The closed-form candidates (`closed`): where a requested term is met only
@@ -3307,9 +3287,7 @@ export namespace AutoMovieEngineKinematics {
       props.minimum === undefined
     ) {
       let best: IHingedArmScored | null = null;
-      for (const stop of stops) {
-        if (stop.shortfall !== shortfall) continue;
-        const branch: IHingedArmSweep = record(stop);
+      for (const branch of swept) {
         for (const angle of props.closed(branch.posed) ?? []) {
           const candidate: IHingedArmScored = branch.probe(angle);
           if (best === null || better(candidate, best)) best = candidate;
@@ -3337,10 +3315,7 @@ export namespace AutoMovieEngineKinematics {
       !(
         props.met !== undefined &&
         unmet !== undefined &&
-        stops.every(
-          (s: IHingedArmBranch): boolean =>
-            s.shortfall !== shortfall || unmet(record(s).posed),
-        )
+        swept.every((branch: IHingedArmSweep): boolean => unmet(branch.posed))
       )
     ) {
       // A placed pole (`IProps.placed`) is the answer where it is legal, as a
@@ -3351,9 +3326,7 @@ export namespace AutoMovieEngineKinematics {
       // the hand's rotation among it, which that search already weighed.
       if (props.placed === true) {
         let held: IHingedArmScored | null = null;
-        for (const stop of stops) {
-          if (stop.shortfall !== shortfall) continue;
-          const branch: IHingedArmSweep = record(stop);
+        for (const branch of swept) {
           const target: number | null = props.pole(branch.posed);
           if (target === null) continue;
           const at: IHingedArmScored = branch.probe(target);
@@ -3363,20 +3336,7 @@ export namespace AutoMovieEngineKinematics {
       }
       const poled: IHingedArmScored | null =
         hingedSwivelPole.search<IHingedArmScored>({
-          branches: stops
-            .filter((s: IHingedArmBranch): boolean => s.shortfall === shortfall)
-            .map(
-              (
-                stop: IHingedArmBranch,
-              ): hingedSwivelPole.IBranch<IHingedArmScored> => {
-                const branch: IHingedArmSweep = record(stop);
-                return {
-                  probe: branch.probe,
-                  posed: branch.posed,
-                  refused: refusal(branch),
-                };
-              },
-            ),
+          branches: swept,
           pole: props.pole,
           better,
           refine,
@@ -3395,9 +3355,7 @@ export namespace AutoMovieEngineKinematics {
       // ways, the nearest edge kept, the better candidate on a tie.
       if (props.placed === true) {
         let nearest: IPlacedEdge | null = null;
-        for (const stop of stops) {
-          if (stop.shortfall !== shortfall) continue;
-          const branch: IHingedArmSweep = record(stop);
+        for (const branch of swept) {
           const target: number | null = props.pole(branch.posed);
           if (target === null) continue;
           for (const sign of [1, -1]) {
@@ -3438,14 +3396,27 @@ export namespace AutoMovieEngineKinematics {
 
     // Pruned, the sweep is the full one whenever it finds a legal candidate;
     // otherwise the full sweep decides.
+    const bounds: readonly ((low: number, high: number) => number)[] | null =
+      props.bound === undefined
+        ? null
+        : swept.map(
+            (branch: IHingedArmSweep): ((low: number, high: number) => number) =>
+              props.bound!(
+                (angle: number): IAutoMovieQuaternion =>
+                  branch.posed(angle).upper,
+                branch.posed,
+              ),
+          );
     const pruned: IHingedArmArticulationPruned = sweep(
+      swept,
+      bounds,
       props.excluded !== undefined,
     );
     const chosen: IHingedArmScored | null =
       pruned.chosen !== null &&
       (pruned.chosen.overshoot === 0 || !pruned.skipped)
         ? pruned.chosen
-        : sweep(false).chosen;
+        : sweep(swept, bounds, false).chosen;
     // `branches` is never empty and the full sweep scores 360 candidates, so
     // `chosen` is assigned by here.
     return answer(chosen!);
@@ -7020,15 +6991,6 @@ interface IPlacedEdge {
    */
   distance: number;
 }
-
-/*
- * One branch as a sweep pass reads it, with its poser and its completed-work
- * record.
- */
-type ISwivelPass = hingedSwivelSwept.IBranch<IHingedArmScored> & {
-  posed: IHingedArmSweep["posed"];
-  record: IHingedArmSweep;
-};
 
 interface IHingedArmArticulationSweepResult {
   chosen: IHingedArmScored | null;

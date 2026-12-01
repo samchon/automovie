@@ -214,7 +214,7 @@ export namespace AutoMovieEngineKinematicsChains {
                 least,
                 distances[c]!(chain.bones[i]!, a, to, radius),
               );
-          pivot ??= from.worldPosition;
+          if (pivot === undefined) pivot = from.worldPosition;
           far = Math.max(
             far,
             AutoMovieEngineVector3.distance(from.worldPosition, pivot),
