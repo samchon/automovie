@@ -112,7 +112,7 @@ export function descendDigitTasks(
       ? [...primary(at)]
       : [...primary(at), ...secondary(at)];
   }
-  let J: number[][] = jacobian(together, x);
+  let J: number[][] = props.jacobian?.(x) ?? jacobian(together, x);
   let J1: number[][] = J.slice(0, r1.length);
   let J2: number[][] = J.slice(r1.length);
   const all: number[] = Array.from(
@@ -265,7 +265,7 @@ export function descendDigitTasks(
       x = trial;
       r1 = t1;
       r2 = t2;
-      J = jacobian(together, x);
+      J = props.jacobian?.(x) ?? jacobian(together, x);
       J1 = J.slice(0, r1.length);
       J2 = J.slice(r1.length);
       linearization = undefined;

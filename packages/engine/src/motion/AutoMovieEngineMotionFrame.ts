@@ -67,6 +67,13 @@ export namespace AutoMovieEngineMotionFrame {
         transform(scope, target.of, seconds),
         transform(scope, target.plane, seconds),
       );
+    if (target.type === "turn")
+      return turnAbout(
+        transform(scope, target.of, seconds),
+        transform(scope, target.from, seconds).position,
+        transform(scope, target.to, seconds).position,
+        target.degrees,
+      );
     const reader: IAutoMovieMotionEntityReader = scope.reader(
       target.entity ?? scope.actor,
     );
@@ -143,6 +150,9 @@ function analytic(
       transform: compose(base.transform, target.transform, "world"),
     };
   }
+  // A turn about a moving line has no carried rates: its sample is read by
+  // differences of the transform.
+  if (target.type === "turn") return null;
   if (target.type === "mirror") {
     if (target.plane.type !== "world") return null;
     const base: IAutoMovieMotionFrameSample | null = analytic(
@@ -187,6 +197,39 @@ function analytic(
       seconds,
     );
   return reader.rate({ type: "site", site: target.site }, seconds);
+}
+
+/*
+ * A frame turned right-handed by `degrees` about the line through `from`
+ * toward `to`: its origin `a + R (p - a)` and its rotation `R q`, `R` the
+ * axis-angle rotation. A line of no length has no axis and is refused.
+ */
+function turnAbout(
+  frame: IAutoMovieRigidTransform,
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+  degrees: number,
+): IAutoMovieRigidTransform {
+  const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
+  const length: number = AutoMovieEngineVector3.length(line);
+  if (!(length > 0))
+    throw new RangeError(
+      "a turn frame needs its from and to targets apart; fix: name two targets at different points",
+    );
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    AutoMovieEngineVector3.scale(line, 1 / length),
+    degrees,
+  );
+  return {
+    position: AutoMovieEngineVector3.add(
+      from,
+      AutoMovieEngineQuaternion.rotateVector(
+        turn,
+        AutoMovieEngineVector3.subtract(frame.position, from),
+      ),
+    ),
+    rotation: AutoMovieEngineQuaternion.multiply(turn, frame.rotation),
+  };
 }
 
 /*

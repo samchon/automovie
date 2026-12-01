@@ -55,5 +55,16 @@ export namespace IAutoMovieFitDigitDescent {
       x: readonly number[],
       J1: readonly (readonly number[])[],
     ) => number;
+
+    /**
+     * The Jacobian of the stacked primary and secondary residuals at `x`, rows
+     * by residual and columns by variable, in closed form: for a revolute
+     * variable, its column of a point task is the joint's world axis crossed
+     * with the point's offset from the joint, `w x (p - o)`, read from one
+     * forward pass (pinocchio b4a2283, `algorithm/frames.hpp`,
+     * `getFrameJacobian`). Absent, each column is a central difference of two
+     * residual reads, `2n` forward passes an iteration.
+     */
+    jacobian?: (x: readonly number[]) => number[][];
   }
 }

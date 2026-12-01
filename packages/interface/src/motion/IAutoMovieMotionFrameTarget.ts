@@ -26,6 +26,7 @@ export type IAutoMovieMotionFrameTarget =
   | IAutoMovieMotionFrameTarget.ISegment
   | IAutoMovieMotionFrameTarget.IOffset
   | IAutoMovieMotionFrameTarget.IMirror
+  | IAutoMovieMotionFrameTarget.ITurn
   | IAutoMovieMotionFrameTarget.IPlace
   | IAutoMovieMotionFrameTarget.ISurface
   | IAutoMovieMotionFrameTarget.IHeld
@@ -47,7 +48,8 @@ export namespace IAutoMovieMotionFrameTarget {
     | ILink
     | ISegment
     | IOffset<IEntity>
-    | IMirror<IEntity>;
+    | IMirror<IEntity>
+    | ITurn<IEntity>;
 
   /** A fixed world frame. */
   export interface IWorld {
@@ -175,6 +177,30 @@ export namespace IAutoMovieMotionFrameTarget {
     plane: Of;
   }
 
+  /**
+   * Another target's frame turned about a line through two targets, all three
+   * read at the same second: the clasped forearms of an arm-wrestle swaying
+   * about the line through the two planted elbows. Its origin and axes are
+   * `of`'s, rotated right-handed by `degrees` about the axis through `from`'s
+   * origin toward `to`'s. `from` and `to` at one point leave no axis and are
+   * refused.
+   */
+  export interface ITurn<Of = IAutoMovieMotionFrameTarget> {
+    /** The variant. */
+    type: "turn";
+
+    /** The target whose frame is turned. */
+    of: Of;
+
+    /** The target whose origin the axis starts at. */
+    from: Of;
+
+    /** The target whose origin the axis points toward. */
+    to: Of;
+
+    /** The turn, degrees, right-handed about the axis. */
+    degrees: number;
+  }
   /** A default place in the acting performer's proportions. */
   export interface IPlace {
     /** The variant. */
