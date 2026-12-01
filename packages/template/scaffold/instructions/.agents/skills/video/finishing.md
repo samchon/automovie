@@ -6,14 +6,14 @@ Before assembly, repair, upscale, conform and match each accepted take in order.
 
 ### Partial repair
 
-Repair a take that is right except for a local flaw, such as a hand or a failed seam, in place rather than regenerating it, by one of these methods:
+Repair in place, rather than regenerate, a take that is right except for a local flaw, such as a hand or a failed seam. Use one of these methods:
 
 - regenerate a time range and keep the rest;
 - regenerate a masked region over its frames;
 - edit by instruction, saying what changes and that everything else stays;
 - re-sync a face to the accepted dialogue audio with a dubbing model.
 
-A dubbing model regenerates the head and body around the mouth, follows the take's camera only approximately and often returns a lower resolution, so recheck identity and contacts after it; [video models](diffusion/models.md#other-roles) shows examples.
+A dubbing model regenerates the head and body around the mouth, follows the take's camera only approximately and often returns a lower resolution. Recheck identity and contacts after it; [video models](diffusion/models.md#other-roles) shows examples.
 
 Compare untouched frames at matched times and step through the repair boundaries. Re-encoding can affect both.
 
@@ -51,4 +51,4 @@ To composite whole 3D subjects over a generated take, render the film with the r
 
 Record credentials and watermarks under [media records](../production/media-records.md#records). Preserve signed originals and required markers. Include them at handoff.
 
-A film made with generated video may owe a disclosure where it is released, such as under [Article 50 of the EU AI Act](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50) or a video platform's rules. Ask the user which one the release owes, and record it in the [delivery profile](../production/project-context.md#the-delivery-profile).
+A film made with generated video may owe a disclosure where it is released. Examples are [Article 50 of the EU AI Act](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50) and a video platform's rules. Ask the user which one the release owes, and record it in the [delivery profile](../production/project-context.md#the-delivery-profile).

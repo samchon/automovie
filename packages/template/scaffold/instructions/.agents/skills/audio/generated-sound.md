@@ -2,7 +2,7 @@
 
 A generated film's voices, effects and ambience come from the video model, in sync with the picture. Decide each shot's sound from the screenplay's speech and sound decisions, and write it into the request's prompt under [video prompts](../video/diffusion/prompts.md#sound).
 
-The model times and lip-syncs speech inside the clip it generates, so keep each request's lines speakable at a natural pace within its length, about one or two short exchanges per four seconds.
+The model times and lip-syncs speech inside the clip it generates. Keep each request's lines speakable at a natural pace within its length, about one or two short exchanges per four seconds.
 
 A description and seed can yield different voices across requests. Define each voice once in the [shared description](../video/diffusion/prompts.md#shared-description). Supply the user's accepted reference where speaker binding is supported.
 

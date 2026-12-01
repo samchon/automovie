@@ -14,4 +14,4 @@ Lay the views side by side and check that they agree on proportions, parts and c
 
 ## Limits
 
-Generated views carry no camera calibration or scale and disagree with each other at pixel level, so they are never measurements; real dimensions come from the research and the entity's code.
+Generated views carry no camera calibration or scale and disagree with each other at pixel level, so they are never measurements. Real dimensions come from the research and the entity's code.

@@ -42,7 +42,7 @@ The production's own story contracts supplement the shared ones and are cited as
 
 Use the film acceptance record and catalog review for their respective verdicts. Project context owns `PROJECT.md`, and [media records](../production/media-records.md) own generation requests.
 
-A part can be an act, a release block or another division suited to the format, and an episode can hold a sequence of a continuous film without forcing an episodic release. Narrative partition and [source organization](../development/source-layout.md) are separate choices.
+A part can be an act, a release block or another division suited to the format. An episode can hold a sequence of a continuous film without forcing an episodic release. Narrative partition and [source organization](../development/source-layout.md) are separate choices.
 
 ## Canon records
 

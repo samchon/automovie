@@ -6,11 +6,15 @@ Scripts and screenplay share stable [heading identities](#identities). Screenpla
 
 For the screenplay, unless commissioned otherwise, follow [BBC](https://downloads.bbc.co.uk/writersroom/scripts/screenplay.pdf) or [Final Draft](https://www.finaldraft.com/learn/screenplay-formatting-elements/) screenplay blocks. Use a scene heading such as `INT. LOCATION - DAY`, short present-tense paragraphs of visible or audible action, and an uppercase speaker cue on its own line.
 
-Start a new action paragraph at each change of action, response or attention, and mark off-screen speech, voiceover, overlap, screen text and time shifts wherever they would otherwise be ambiguous.
+Start a new action paragraph at each change of action, response or attention. Mark off-screen speech, voiceover, overlap, screen text and time shifts wherever they would otherwise be ambiguous.
 
 Write events in the order the viewer discovers them. When attention shifts during an ongoing action, show what continues underneath. Estimate running time from the performed action, overlapping speech, pauses and edit. Name the clock for a fixed cue when screen time, story time or a replay differ.
 
-Where music is stated, name its usage: `BI` background instrumental, `BV` background vocal, `VI` visual instrumental and `VV` visual vocal, where visual means a source the picture shows, and `MT` main title and `ET` end title music.
+Where music is stated, name its usage, where visual means a source the picture shows:
+
+- `BI` background instrumental and `BV` background vocal;
+- `VI` visual instrumental and `VV` visual vocal;
+- `MT` main title and `ET` end title music.
 
 ## Identities
 

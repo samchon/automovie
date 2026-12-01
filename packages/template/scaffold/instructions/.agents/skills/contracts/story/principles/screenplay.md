@@ -80,7 +80,7 @@ Place cues, action and delivery where they clarify what prompted the line or fol
 
 What does each exchange accomplish through its wording and the listener's response?
 
-Check for speakers explaining what they both already know, arguments recited as lists, theme declarations, action repeated in words and exposition that displaces a revealing reply. Preserve what each speaker wants, knows and discloses. A marked speech habit, a lie or a direct explanation may be exactly what the situation calls for.
+Check for speakers explaining what they both already know and for arguments recited as lists. Check also for theme declarations, action repeated in words and exposition that displaces a revealing reply. Preserve what each speaker wants, knows and discloses. A marked speech habit, a lie or a direct explanation may be exactly what the situation calls for.
 
 ## Execution rhythm
 

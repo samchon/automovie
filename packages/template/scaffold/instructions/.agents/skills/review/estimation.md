@@ -1,6 +1,6 @@
 # Estimation
 
-Estimation is a read-only quality assessment, made only on request. Do not edit files, research external facts, prescribe repairs or change stages, evidence or reviews, and never feed the scores to an approval reviewer or present them as human judgment or approval.
+Estimation is a read-only quality assessment, made only on request. Do not edit files, research external facts, prescribe repairs or change stages, evidence or reviews. Never feed the scores to an approval reviewer or present them as human judgment or approval.
 
 ## Scope
 
@@ -8,7 +8,7 @@ Set the requested scope and artifact role. Unless narrowed, assess every selecte
 
 Use [diagnostic stills](../visual-debugging/capture.md#times) for action, staging and conditioning. Score pace and rhythm from [continuous viewing](delivery-review.md#video).
 
-Before judging the screenplay or video, choose at most two central experience axes from the intended experience [project context](../production/project-context.md) records or links, or state that none was declared.
+Before judging the screenplay or video, choose at most two central experience axes from the intended experience [project context](../production/project-context.md) records or links. If none was declared, say so.
 
 ## Judges
 

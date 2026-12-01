@@ -1,6 +1,6 @@
 # Long route
 
-Long work runs settings, treatments, scripts and screenplay, one layer at a time, and each layer is a pass that closes before the next builds on it.
+Long work runs settings, treatments, scripts and screenplay, one layer at a time. Each layer is a pass that closes before the next builds on it.
 
 Run [discovery](../planning/discovery.md) on the director's [recorded answers](../planning/requirements.md#asking-the-user) before bulk settings and [again after settings](../planning/discovery.md#checkpoints).
 

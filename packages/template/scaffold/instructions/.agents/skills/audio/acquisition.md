@@ -10,7 +10,7 @@ Start with the user's recordings or provider. [Research](../story/planning/resea
 
 Check [all rights layers](../production/media-records.md#records) for commercial use, adaptation, attribution and release. Check synchronization and raw-file distribution separately. For recorded music, clear composition synchronization and recording master use.
 
-Clone or design a voice after a real person only with that person's recorded consent, and through the provider's own voice verification where it has one.
+Clone or design a voice after a real person only with that person's recorded consent. Use the provider's own voice verification where it has one.
 
 ## Speech
 
@@ -30,7 +30,7 @@ Ask the user to play it alongside the motion hint and listen. A preview is never
 
 Keep accepted bytes and their record under [media records](../production/media-records.md#records); a regeneration is a new take until the user has heard it.
 
-Store each generated line in a direct 3D film's sound list as a mono 32-bit float WAVE file at the model's own rate, with a version 7 `IAutoMovieProductionTtsReceipt` beside it, whose JSDoc defines its fields. Generate the file once and keep the bytes, because the receipt pins its samples and the render resamples the line itself. Record a line again rather than editing its file or receipt.
+Store each generated line in a direct 3D film's sound list as a mono 32-bit float WAVE file at the model's own rate. Put a version 7 `IAutoMovieProductionTtsReceipt` beside it, whose JSDoc defines its fields. Generate the file once and keep the bytes, because the receipt pins its samples and the render resamples the line itself. Record a line again rather than editing its file or receipt.
 
 Convert a take for any other output to a format the installed packages admit, at the sample rate that output requires, keeping the original.
 

@@ -36,11 +36,11 @@ Carry appearance beyond the coarse form in canon references and the [shared gene
 
 <!-- @reference `IAutoMovieFlameCue`, `IAutoMovieSurfaceGraphicTrack`, `IAutoMovieSurfaceGraphic`, `IAutoMovieSurfaceGraphicLayer`, `IAutoMovieAffordance` and `IAutoMovieFontSource` in `@automovie/interface`. -->
 
-Show what a prop declares. At a lit candle's, lantern's, torch's, lighter's or fire ring's flame frame, author a flame cue on the shot and bind it to the practical light that frame motivates, so the light flickers with the flame and the flame's brightness follows the light. An unbound flame states its own luminance and color.
+Show what a prop declares. At a lit candle's, lantern's, torch's, lighter's or fire ring's flame frame, author a flame cue on the shot. Bind it to the practical light that frame motivates, so the light flickers with the flame and the flame's brightness follows the light. An unbound flame states its own luminance and color.
 
 Put pictures and text on a prop's `screen` or `face` surface with a surface-graphics track. Make a graphic emissive where the surface glows, as a lit screen does, and printed where the scene lights it, as ink does. Show another staged camera's view with a feed layer. Declare the `outline` of a face that is not a rectangle, such as a STOP sign's octagon. A surface that rides an articulation, such as a book's face or a folded sheet, is refused. `IAutoMovieSurfaceGraphic` and the surface's `IAutoMovieAffordance` set each field's units and effect.
 
-Letter only from a font source the shot lists: a font the production synthesizes in its own code, or a licensed font file it holds as a project asset, recorded under [media records](../production/media-records.md#fonts-and-stills). For raised letters, such as channel letters over a storefront, decode the font in production code and build the lettering mesh as a set piece.
+Letter only from a font source the shot lists, recorded under [media records](../production/media-records.md#fonts-and-stills). The source is a font the production synthesizes in its own code, or a licensed font file it holds as a project asset. For raised letters, such as channel letters over a storefront, decode the font in production code and build the lettering mesh as a set piece.
 
 Mount the flames and surface graphics in the film's shot and film modules.
 
@@ -52,7 +52,7 @@ Author motion, accept catalog cases and review segments on coarse forms.
 
 Enable detail only for commissioned delivery and record it in [project context](../production/project-context.md). Compare both settings on the same segments for proportion, pivots, contacts, deformation, visibility, timing and silhouette.
 
-The 3D modeling skill makes, rigs and verifies a detailed form, and the video skill's direct film page sets what a direct 3D film's detail adds.
+The 3D modeling skill makes, rigs and verifies a detailed form. The video skill's direct film page sets what a direct 3D film's detail adds.
 
 ## Inspection and handoff
 

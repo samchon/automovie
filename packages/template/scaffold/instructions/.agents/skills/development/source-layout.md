@@ -72,7 +72,7 @@ Each settings or brief domain maps onto code:
 
 For a generated film, carry the sound description into video requests. For a commissioned separate soundtrack, follow the soundtrack route. Derive ambience from the set's state where sound is in scope.
 
-A generated film carries its look in the video prompts' shared description, a direct 3D film in the materials of the entities' detail options and the film's grade.
+A generated film carries its look in the video prompts' shared description. A direct 3D film carries it in the materials of the entities' detail options and the film's grade.
 
 ## Dependencies and files
 

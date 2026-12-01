@@ -8,7 +8,7 @@ Test geometry operators on made inputs under [construction](../3d-modeling/craft
 
 ## Motion checks
 
-A production law takes the bounded checks [motion verification](../motion/laws/verification.md) lists: evaluate the resolved plan at the times it names and assert each bound on the result, across the bodies the [relational goals](../contracts/development/behaviors.md#relational-goals) item requires.
+A production law takes the bounded checks [motion verification](../motion/laws/verification.md) lists. Evaluate the resolved plan at the times it names, and assert each bound on the result across the bodies the [relational goals](../contracts/development/behaviors.md#relational-goals) item requires.
 
 Use a stored or synthetic prepared body as the input to motion unit tests.
 

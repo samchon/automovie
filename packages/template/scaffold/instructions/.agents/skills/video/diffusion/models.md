@@ -2,9 +2,15 @@
 
 These current models show how differently a model takes the motion hint, sets adherence and continues a take; the user may choose any other. Read the chosen model's values from its own documentation.
 
-The chosen endpoint decides which channels reach the model: some services accept only RGB video and estimate controls internally, while others accept rendered depth, edge or pose videos.
+The chosen endpoint decides which channels reach the model. Some services accept only RGB video and estimate controls internally, while others accept rendered depth, edge or pose videos.
 
-Read each model's terms and usage policy before adopting it: territory limits, rejected reference content such as real faces or minors, [billing and suspension for refused jobs](https://docs.dev.runwayml.com/api-details/moderation/), revenue thresholds and labeling duties for open weights, and the price per second.
+Read each model's terms and usage policy before adopting it:
+
+- territory limits;
+- rejected reference content, such as real faces or minors;
+- [billing and suspension for refused jobs](https://docs.dev.runwayml.com/api-details/moderation/);
+- revenue thresholds and labeling duties for open weights;
+- the price per second.
 
 ## Hint video and channels
 

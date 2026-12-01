@@ -1,6 +1,6 @@
 # Coarse forms
 
-A coarse form is the few primitives that tell a reader of the hint what a subject is, how big it is and where its parts are. It serves every subject that is neither a person nor an object an installed archetype offers.
+A coarse form is the few primitives that tell a reader of the hint what a subject is. They also show how big it is and where its parts are. It serves every subject that is neither a person nor an object an installed archetype offers.
 
 ## Parts
 

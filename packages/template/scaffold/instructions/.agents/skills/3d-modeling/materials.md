@@ -6,7 +6,7 @@ Use record and canon materials in the installed format, and get other textures f
 
 Give a detailed surface without a sourced image a seeded `procedural` surface on its material, which generates wood, stone, plaster, clay, fabric or brushed metal. Set its `axis` along any grain, warp or brushing, and on a laid surface pattern set its `piece` from the occurrence's sheet.
 
-Give thin glass `transmission` one and leave its `thickness` at zero and `doubleSided` off, so it reflects by Fresnel without refracting and a closed pane's far side adds no second reflection.
+Give thin glass `transmission` one, and leave its `thickness` at zero and `doubleSided` off. It then reflects by Fresnel without refracting, and a closed pane's far side adds no second reflection.
 
 Give a surface built from separate tiles or boards an image without painted joints, because the modeled gaps already draw them.
 

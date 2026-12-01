@@ -14,7 +14,7 @@ Render exact camera placement through [conditioning](conditioning.md).
 
 Number the input images and assign each a role in the prompt. Reuse its label and specify which features to take or exclude.
 
-Order inputs by the chosen endpoint's documented roles, never by another model's order: the first may set the base image, the mask target, identity fidelity or the output aspect.
+Order inputs by the chosen endpoint's documented roles, never by another model's order. The first input may set the base image, the mask target, identity fidelity or the output aspect.
 
 Set output size and aspect explicitly, and keep both the render's structural role and the canon references' identity roles clear when their order changes.
 

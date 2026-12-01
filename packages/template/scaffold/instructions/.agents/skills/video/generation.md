@@ -30,7 +30,7 @@ Repair a take by its cause:
 | --- | --- |
 | Lost action, identity or causality | Fix source, request or selection |
 | A local flaw in an otherwise right take | Repair it under [partial repair](finishing.md#partial-repair) |
-| A framing the takes keep losing | Change the hint's camera under [cameras and lights](../motion/cameras-and-lights.md) |
+| A framing the takes keep losing | Change the hint's [camera](../motion/cameras-and-lights.md) |
 | Drifting motion or camera | Set a stricter adherence or shorten the request |
 
 Preserve action, identity and causality through cuts. Repair framing in the hint's camera within the screenplay entry.

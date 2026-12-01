@@ -6,11 +6,11 @@ For a short's screenplay decision, cite its scene file and anchor. With no narra
 
 ## Settings realization
 
-Does the entity realize the cited facts and measurements and stay identifiable and on-model in every required view and state, on coarse and commissioned detailed forms?
+Does the entity realize the cited facts and measurements? Does it stay identifiable and on-model in every required view and state, on coarse and commissioned detailed forms?
 
 ### Facts and instances
 
-For a cast member, crowd, prop or set, cite its [subject file](../../story/document-layout.md#canon-records) once on the production entity type, including when it uses a shared class or installed motion. State what it realizes, for example `@evidence docs/body/brief/props/ball.md The ball uses the brief's red panels.` For a record outside the filmed scope, give the reason with `@evidenceExclude`.
+For a cast member, crowd, prop or set, cite its [subject file](../../story/document-layout.md#canon-records) once on the production entity type. Cite it also when the entity uses a shared class or installed motion. State what it realizes, for example `@evidence docs/body/brief/props/ball.md The ball uses the brief's red panels.` For a record outside the filmed scope, give the reason with `@evidenceExclude`.
 
 Identify a scene-only instance by its scene section and local name. Show where the cited facts are realized, including appearance that needs the commissioned detail option. When several instances share a model, preserve their distinct positions, holders and histories across cuts and detail settings.
 

@@ -14,4 +14,4 @@ Align nearby caption boundaries to cuts and leave the required gap between capti
 
 Follow the [delivery profile](project-context.md#the-delivery-profile)'s style guide for line length and count, reading speed, duration, speaker identification, bracketed sounds and lyric markers. Take off-screen speech, overlap and music from screenplay [notation](../story/layers/notation.md).
 
-Deliver the format the release takes, such as [WebVTT](https://www.w3.org/TR/webvtt1/), [IMSC](https://www.w3.org/TR/ttml-imsc1.2/) or SRT, as a sidecar file, and burn captions into the picture only where the release asks for that. Check the file by reading it back against the film's frames at matched seconds.
+Deliver the format the release takes, such as [WebVTT](https://www.w3.org/TR/webvtt1/), [IMSC](https://www.w3.org/TR/ttml-imsc1.2/) or SRT, as a sidecar file. Burn captions into the picture only where the release asks for that. Check the file by reading it back against the film's frames at matched seconds.

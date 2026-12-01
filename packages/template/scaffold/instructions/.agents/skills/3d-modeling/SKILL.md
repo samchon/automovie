@@ -9,7 +9,7 @@ Prepare each subject's form and attachments from its production record.
 
 ## Default form
 
-Use [entity work](../development/entities.md#coarse-first) for people and provided objects. A needed subject without a provided model takes a coarse form, and a subject the hint does not need stays a description in the generation prompt.
+Use [entity work](../development/entities.md#coarse-first) for people and provided objects. A needed subject without a provided model takes a coarse form. A subject the hint does not need stays a description in the generation prompt.
 
 | Read | To |
 | --- | --- |

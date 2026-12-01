@@ -69,7 +69,7 @@ A diagnostic view can locate a successful transfer whose cause the delivery came
 
 ### First-candidate record
 
-Keep one `docs/acceptance/<output>.candidate.json` for each commissioned output with `pnpm run candidate`, which prints its usage when run alone. Open it at intake. Mark the production `independent` for an observational benchmark that keeps its own decisions, or `assisted` when anyone besides the commissioning user and the production's agents helped.
+Keep one `docs/acceptance/<output>.candidate.json` for each commissioned output with `pnpm run candidate`, which prints its usage when run alone. Open it at intake. Mark the production `independent` for an observational benchmark that keeps its own decisions. Mark it `assisted` when anyone besides the commissioning user and the production's agents helped.
 
 Run `present` when the director first presents the output to the user. Give the delivered file or render report, your observation mode, the observed scope, your decision, each unresolved question and any recorded cost.
 

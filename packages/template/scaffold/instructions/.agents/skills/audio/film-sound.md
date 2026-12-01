@@ -28,6 +28,6 @@ Record the release's integrated loudness target and tolerance, measurement scope
 
 A direct 3D film sets these targets in its render loudness record.
 
-Measure on the decoded mix, by [ITU-R BS.1770](https://www.itu.int/rec/R-REC-BS.1770) with dialogue gating where the target asks for it, that loudness and true peak meet the target and that every spoken line rises over the bed.
+Measure on the decoded mix that loudness and true peak meet the target and that every spoken line rises over the bed. Measure by [ITU-R BS.1770](https://www.itu.int/rec/R-REC-BS.1770), with dialogue gating where the target asks for it.
 
-Keep dialogue, music and effects on separate tracks through the whole mix, so the stems and any music-and-effects mix the profile asks for can be exported; a generated take's speech reaches its own track only through separation.
+Keep dialogue, music and effects on separate tracks through the whole mix. The stems and any music-and-effects mix the profile asks for can then be exported. A generated take's speech reaches its own track only through separation.

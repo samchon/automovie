@@ -12,7 +12,7 @@ To restyle the render itself, combine image-to-image strength with structural co
 
 ## Shot frames
 
-A video model that starts from a frame takes the look from it while the hint gives the motion, and the take drifts where the two disagree on pose or camera.
+A video model that starts from a frame takes the look from it while the hint gives the motion. The take drifts where the two disagree on pose or camera.
 
 Render the hint's first frame at the video model's output size and aspect, cropping when image-model sizes differ. Align the canon references' aspect where the generator uses an input to set it.
 
@@ -22,7 +22,7 @@ When supported, derive needed last frames or keyframes from matching hint frames
 
 ## Place angles
 
-Make a place's view at each camera angle a scene uses by rendering the set's coarse form from that shot's camera and restyling it against the canon plate, so every angle keeps one layout.
+Make a place's view at each camera angle a scene uses from the set's coarse form, rendered from that shot's camera. Restyle it against the canon plate, so every angle keeps one layout.
 
 ## Control images
 

@@ -18,7 +18,7 @@ Where the commission and guide leave a character's views open, use these default
 
 For a prop reference, use a plain background. For a location plate, show the empty set in the required light. Save each view separately.
 
-Where the chosen model's terms reject references with real human faces or minors, ask the user how to give it identity, and record the answer in [project context](../production/project-context.md).
+Where the chosen model's terms reject references with real human faces or minors, ask the user how to give it identity. Record the answer in [project context](../production/project-context.md).
 
 ## Prompts
 

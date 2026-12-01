@@ -35,45 +35,55 @@ Give the film a `speak` member that keeps the mouths the capture and the render 
 
 The inspector reads no sound and shows the authored mouth.
 
-On stills, check that each shape the installed face performs lands on the frames of its sound, with the mouth closed where the line closes the lips.
+On stills, check that each shape the installed face performs lands on the frames of its sound. The mouth closes where the line closes the lips.
 
-`render-report.json` measures the lip-sync lag of each phoneme-driven line whose actor the film moved by `visemes`, where a phoneme-driven line has phoneme chunks. A line whose sound leads its mouth by more than 45 ms or trails it by more than 125 ms blocks the render, so correct its phoneme chunks or start frame.
+`render-report.json` measures the lip-sync lag of each phoneme-driven line whose actor the film moved by `visemes`, where a phoneme-driven line has phoneme chunks. A line whose sound leads its mouth by more than 45 ms or trails it by more than 125 ms blocks the render. Correct its phoneme chunks or start frame.
 
 The report lists every other line as unmeasured, with a reason `IAutoMovieDialogueLipSync`'s JSDoc in `@automovie/interface` defines. An unmeasured line never blocks. For `mouth-not-drawn`, read the actor's mouth in `seek` and `seekShot`. For `speaker-not-bound`, bind the speaker to one actor in `sound.speakers`.
 
-Ask the user to watch and listen to the sync as a whole, because neither stills nor the lag show whether a line is bound to the right actor.
+Ask the user to watch and listen to the sync as a whole. Neither stills nor the lag show whether a line is bound to the right actor.
 
 ## Light
 
 ### Light sources
 
-[Cameras and lights](../motion/cameras-and-lights.md) place each light at its motivated source, the sun included. A detailed film keys from that source, then adds a fill that sets the look's contrast and an edge or back light where a figure would merge with its background.
+[Cameras and lights](../motion/cameras-and-lights.md) place each light at its motivated source, the sun included. A detailed film keys from that source, then adds a fill that sets the look's contrast. It adds an edge or back light where a figure would merge with its background.
 
 State light in physical units: lux for the sun and other directional lights, candela for lamps and cd/m² for panels. A practical shows its flame or lit screen as [entity work](../development/entities.md#flames-screens-and-lettering) authors it. An emissive surface lights nothing, so give a screen that should light its surroundings a staged area light. Get environment maps for image lighting from [sources](../3d-modeling/sources.md).
 
 ### Indirect light
 
-When the scene has image lighting, return `occlusion` from the film's `shading` beside its `optics`, so creases, corners and the ground under each figure darken as the look's contact shadows require. Set its `radius` to the gaps that should darken, about 0.5 m for a room's corners and a figure's footing and less for close-ups of small props.
+When the scene has image lighting, return `occlusion` from the film's `shading` beside its `optics`. Creases, corners and the ground under each figure then darken as the look's contact shadows require. Set its `radius` to the gaps that should darken. Use about 0.5 m for a room's corners and a figure's footing, and less for close-ups of small props.
 
-Where the set's own light should bounce, as in an interior lit by practical lamps or by sun through a window, add `probes` to the same `shading`. Put the static set and its lights on the probes' `layer`, and keep moving actors off it so they receive the bounce without casting it. Space the probes about 0.5 to 1 m apart over the lit space, at most 2048 in all and out of walls and furniture where possible. Change `revision` whenever a light or set piece of that layer changes.
+Add `probes` to the same `shading` where the set's own light should bounce. An interior lit by practical lamps or by sun through a window needs them. Put the static set and its lights on the probes' `layer`, and keep moving actors off it so they receive the bounce without casting it. Space the probes about 0.5 to 1 m apart over the lit space, at most 2048 in all. Keep them out of walls and furniture where possible. Change `revision` whenever a light or set piece of that layer changes.
 
 ## Renderer
 
-Prepare the light above and the camera response below with the supported renderer settings. Inspect them with the capture command before assembly renders the final picture. Before that render, review the whole film at reduced resolution and samples as contact sheets of at least one frame per second, so a defect costs a preview instead of a full render. Report missing required effects during delivery review.
+Prepare the light above and the camera response below with the supported renderer settings. Inspect them with the capture command before assembly renders the final picture. Before that render, review the whole film at reduced resolution and samples as contact sheets of at least one frame per second. A defect then costs a preview instead of a full render. Report missing required effects during delivery review.
 
 Use an external renderer only through a documented scene export. Report unsupported exports. Use the generated-film route for neural generation.
 
 ### Camera response
 
-Return the camera response from the film's `optics`, in the film module as [source layout](../development/source-layout.md#source) places it. The response holds the exposure in EV100, the white balance as the key light's kelvin, the tone curve, any glare around practical lamps and bright windows, and the adopted grade as ASC CDL values.
+Return the camera response from the film's `optics`, in the film module as [source layout](../development/source-layout.md#source) places it. The response holds:
 
-Choose the tone curve by the look, as `AutoMovieToneMapping`'s JSDoc describes each: `neutral` keeps every input's hue, `agx` rolls highlights off toward white more gently than ACES, and `acesFilmic` desaturates and turns the hue of saturated highlights.
+- the exposure in EV100;
+- the white balance as the key light's kelvin;
+- the tone curve;
+- any glare around practical lamps and bright windows;
+- the adopted grade as ASC CDL values.
+
+Choose the tone curve by the look, as `AutoMovieToneMapping`'s JSDoc describes each:
+
+- `neutral` keeps every input's hue;
+- `agx` rolls highlights off toward white more gently than ACES;
+- `acesFilmic` desaturates and turns the hue of saturated highlights.
 
 Without `optics`, physical light renders white, and the film's `shading` and any staged `medium` are refused.
 
 Meter each scene's key subject with `AutoMovieEngineExposure.meterAutoMovieIlluminance` from `@automovie/engine` under the metering rule [project context](../production/project-context.md#finishing-approach) records, and set `ev100` from `AutoMovieEngineExposure.autoMovieIncidentEv100` of its lux. Run `AutoMovieEngineExposure.checkAutoMovieExposureContinuity` over the film's cuts, grouped by screenplay scene, and mark each exposure change the screenplay decided with `change: true`. Check the camera response against the adopted look, metering rule and screenplay.
 
-Give the optics a `shutter`, 180 degrees unless the look decides otherwise, and `samples`, so motion blurs as on film. Where a shot decides focus, author `fNumber` on its frame action and fill the optics' `lens` from `AutoMovieEngineFilm.resolveAutoMovieLensAt` at each second, so the focus and any focus pull reach the frame.
+Give the optics a `shutter`, 180 degrees unless the look decides otherwise, and `samples`, so motion blurs as on film. Where a shot decides focus, author `fNumber` on its frame action. Fill the optics' `lens` from `AutoMovieEngineFilm.resolveAutoMovieLensAt` at each second, so the focus and any focus pull reach the frame.
 
 ## What to look for
 

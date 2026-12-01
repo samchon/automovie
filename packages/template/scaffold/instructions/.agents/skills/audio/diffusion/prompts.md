@@ -20,7 +20,7 @@ Keep each accepted voice description with its request. Use a reference when pres
 
 Direct the line's intent, emotion, pace and emphasis from the screenplay. Keep sustained delivery separate from momentary breaths, laughter and pauses, and scope a change to the turn or words it affects.
 
-Use the documented instruction input or inline notation. A stage direction or speaker name pasted into ordinary spoken text may be read aloud, and pause tags or phoneme syntax from another model or version may not be supported.
+Use the documented instruction input or inline notation. A stage direction or speaker name pasted into ordinary spoken text may be read aloud. Pause tags or phoneme syntax from another model or version may not be supported.
 
 Bind each speaker to its voice or reference and preserve turn order through the endpoint's speaker roles. Generate an exchange together where supported; use overlaps only where the model supports them.
 

@@ -48,7 +48,7 @@ The film's acceptance record holds its current verdict.
 
 Each attempt writes `render-report.json`. A blocked or failed attempt leaves the previous video in place. A blocked attempt also leaves its refused cut as `film.blocked.mp4`, named by the report's `candidate`, for review only; never deliver it. Before using the files, verify `status: published` and match `source.sha256` to the video's SHA-256. Match `filmSha256` in `controls/record.json` to the same digest. Render again if a check fails.
 
-The trusted report's `cut` lists each entry's output `liveFrames` as `[first, endExclusive)`. An entry starts at its transition's first frame, while the picture still shows mostly the previous shot in a dissolve or only the shot fading out in a fade's first half.
+The trusted report's `cut` lists each entry's output `liveFrames` as `[first, endExclusive)`. An entry starts at its transition's first frame. The picture then still shows mostly the previous shot in a dissolve, or only the shot fading out in a fade's first half.
 
 ## Records
 
@@ -68,4 +68,4 @@ Preserve the original bytes and identify them by their record. Add fields the ge
 
 <!-- @reference `IAutoMovieFontSource` and `IAutoMovieSurfaceGraphicLayer.IImage` in `@automovie/interface`, with the asset ledger's `IAutoMovieAssetProvenance`. -->
 
-Record a font the production synthesizes in its own code as an `"embedded"` font source, with the source file and function that build it as its `origin` and the SHA-256 of its bytes as its `digest`. Record a licensed font file, and every still image a surface graphic shows, as a project asset whose provenance carries its `license`. Commit a font file only with that record, because font admission refuses a font asset whose provenance lacks its license or a `"font"` use under the font source's id.
+Record a font the production synthesizes in its own code as an `"embedded"` font source. Its `origin` is the source file and function that build it, and its `digest` the SHA-256 of its bytes. Record a licensed font file, and every still image a surface graphic shows, as a project asset whose provenance carries its `license`. Commit a font file only with that record. Font admission refuses a font asset whose provenance lacks its license or a `"font"` use under the font source's id.

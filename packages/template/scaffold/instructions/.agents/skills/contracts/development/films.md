@@ -12,7 +12,7 @@ A scene that ends with a [transition block](../../story/layers/notation.md#recor
 
 ## Delivery profile
 
-Does the film take its raster, frame rate and running time from the delivery profile, and does a direct 3D film's loudness record take the profile's targets?
+Does the film take its raster, frame rate and running time from the delivery profile? Does a direct 3D film's loudness record take the profile's targets?
 
 Use the [delivery profile](../../production/project-context.md#the-delivery-profile) for raster, frame rate and running time. The film keeps the profile's values outside a [channel render](../../video/requests.md#inputs).
 
@@ -20,13 +20,13 @@ A direct 3D film's [loudness record](../../audio/soundtrack.md#loudness-record) 
 
 ## Camera response
 
-Does a direct 3D film's camera response follow the adopted look and finishing approach, with each scene's exposure metered from its key subject and each exposure change it marks decided by the screenplay?
+Does a direct 3D film's camera response follow the adopted look and finishing approach? Is each scene's exposure metered from its key subject, and each exposure change it marks decided by the screenplay?
 
 A direct 3D film's [camera response](../../video/direct-film.md#camera-response) takes its grade from the adopted [look](../../production/project-context.md#overview-and-look). It takes its tone curve and metering rule from the [finishing approach](../../production/project-context.md#finishing-approach). Each scene's `ev100` comes from that scene's key subject, metered under that rule. Each exposure change it marks with `change` in its exposure continuity check cites the screenplay decision behind it. Check `optics` against the look, the finishing approach and the metered key subjects, and each marked change against the screenplay.
 
 ## Sound list
 
-Where a direct 3D film declares a sound list, does it carry each line its scenes speak and each cue their beats sound, with each speaker bound to the staged actor who plays that speaker?
+Where a direct 3D film declares a sound list, does it carry each line its scenes speak and each cue their beats sound? Is each speaker bound to the staged actor who plays that speaker?
 
 The [sound list](../../audio/soundtrack.md#sound-list) carries each line its scenes speak, with the screenplay's text and a start frame within its beat. It carries each cue their beats sound. It binds each speaker to the staged actor who plays that speaker. Check `sound.lines`, `sound.cues` and `sound.speakers` against the cited scene files and the subjects their scenes bind.
 
