@@ -19,7 +19,9 @@ import { readMp4Field } from "./internal/readMp4Field";
 import { readMp4TrackHandler } from "./internal/readMp4TrackHandler";
 import { readMp4OnlyChild } from "./internal/readMp4OnlyChild";
 import { readMp4File } from "./internal/readMp4File";
-import { runDeliveryDecode } from "./internal/runDeliveryDecode";
+import { planDeliveryDecode } from "./internal/planDeliveryDecode";
+import { readDeliveryDecode } from "./internal/readDeliveryDecode";
+import { runDeliveryAudioDecode } from "./internal/runDeliveryAudioDecode";
 import { runDeliveryReferenceDecode } from "./internal/runDeliveryReferenceDecode";
 
 /*
@@ -102,8 +104,13 @@ export namespace AutoMovieCliDelivery {
     };
   }
 
-  /** Decodes an encoded delivery for native stream audit evidence. */
-  export function decode(
+  /**
+   * Decodes an encoded delivery for native stream audit evidence. The primary
+   * video decode also inventories the source; audio is decoded only when the
+   * source lists a primary audio stream. Any failure reports both streams as
+   * uncovered with its reason.
+   */
+  export async function decode(
     binary: string,
     artifact: string,
     expected: Expected,
@@ -111,14 +118,35 @@ export namespace AutoMovieCliDelivery {
     run: typeof runFfmpeg = runFfmpeg,
     meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
   ): Promise<IAutoMovieDeliveryContentAudit.IProps["streams"]> {
-    return runDeliveryDecode(
-      binary,
-      artifact,
-      expected,
-      thresholds,
-      run,
-      meter,
-    );
+    try {
+      const log = await run(
+        binary,
+        planDeliveryDecode(artifact, expected.frameRate, thresholds),
+      );
+      const decoded = await readDeliveryDecode(log, expected);
+      const audio =
+        decoded.audioIndex === undefined
+          ? decoded.audio
+          : await runDeliveryAudioDecode(
+              binary,
+              artifact,
+              decoded.audioIndex,
+              thresholds.silence,
+              run,
+              meter,
+            );
+      return { video: decoded.video, audio };
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      return {
+        video: { success: false, type: "uncovered", reason },
+        audio: {
+          success: false,
+          type: "uncovered",
+          reason: "The delivery input stream listing was incomplete",
+        },
+      };
+    }
   }
 
   /** Decodes the picture and soundtrack inputs used to encode a delivery. */
