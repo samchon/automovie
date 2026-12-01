@@ -1,19 +1,41 @@
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieJointConstraint,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanDuck,
-  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionInfluence,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanDuck } from "../posture/internal/HumanDuck";
-import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
+import { HumanTrunkPose } from "../compose/internal/HumanTrunkPose";
+import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
+import { HumanTrunk } from "../everyday/internal/HumanTrunk";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { HumanArmTrajectoryTerms } from "../posture/internal/HumanArmTrajectoryTerms";
+import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
+import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { poseBones } from "../posture/internal/poseBones";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 
 /**
  * Lowers the head under an overhead edge (a lintel, a car's roof rail, a low
@@ -37,7 +59,13 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
  */
 export namespace AutoMovieMotionHumanDuck {
   /** The joints a duck bows, lumbar to the head: spine, chest, upper chest, neck, head. */
-  export const BOW: readonly AutoMovieHumanoidBone[] = HumanDuck.BOW;
+  export const BOW: readonly AutoMovieHumanoidBone[] = [
+    "spine",
+    "chest",
+    "upperChest",
+    "neck",
+    "head",
+  ];
 
   /**
    * Bows a posture: each joint of `BOW` flexed by a share of the flexion its
@@ -60,7 +88,21 @@ export namespace AutoMovieMotionHumanDuck {
     posture: IAutoMovieMotionHumanPosture,
     share: number,
   ): IAutoMovieMotionHumanPosture {
-    return HumanDuck.bowed(posture, share);
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...posture.joints,
+    };
+    for (const bone of BOW) {
+      const [flexion, abduction, twist] = joints[bone] ?? [0, 0, 0];
+      const constraint: IAutoMovieJointConstraint | null =
+        AutoMovieEngineKinematics.getConstraint(bone, null);
+      const most: number = constraint?.flexion?.max ?? flexion;
+      joints[bone] = [
+        flexion + share * Math.max(0, most - flexion),
+        abduction,
+        twist,
+      ];
+    }
+    return { ...posture, joints };
   }
 
   /**
@@ -82,7 +124,10 @@ export namespace AutoMovieMotionHumanDuck {
    * hips must sink. Pure. Skill and seed change nothing.
    *
    * Source: the least bow by bisection on the crown's height below the edge's
-   * plane; the drop in closed form, since a drop lowers the crown one for one.
+   * plane, the crown being the highest point of the head's colliders along
+   * the edge's up; the drop in closed form, since a drop lowers the crown one
+   * for one. The deepest drop is the shank tilted by the crouching ankle's
+   * dorsiflexion and the thigh tilted to the hip's flexion range.
    *
    * @param body The body.
    * @param props The posture, the edge and the margin.
@@ -96,7 +141,46 @@ export namespace AutoMovieMotionHumanDuck {
     body: IAutoMovieMotionHumanBody,
     props: IAutoMovieMotionHumanDuck.IDepth,
   ): IAutoMovieMotionHumanDuck.IDuck {
-    return HumanDuck.depth(body, props);
+    function clear(share: number): number {
+      return clearance(body, bowed(props.posture, share), props.edge);
+    }
+    const upright: number = clear(0);
+    if (upright >= props.margin) return { share: 0, drop: 0 };
+    const full: number = clear(1);
+    if (full >= props.margin) {
+      // The share at which the crown moves the contact tolerance.
+      const resolution: number = CONTACT / Math.max(full - upright, CONTACT);
+      const share: number = AutoMovieEngineMath.bracketedBisection(
+        (s: number): boolean => clear(s) < props.margin,
+        0,
+        1,
+        resolution,
+      );
+      return { share, drop: 0 };
+    }
+    const drop: number = props.margin - full;
+    const deepest: number = deepestDrop(body);
+    if (drop > deepest) {
+      // The edge's height along its up; it passes once raised by the excess.
+      const height: number = AutoMovieEngineVector3.dot(
+        props.edge.position,
+        above(props.edge),
+      );
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "edge",
+        value: height,
+        feasible: {
+          kind: "range",
+          minimum: height + drop - deepest,
+          maximum: Infinity,
+          unit: "m",
+        },
+        reason: `the head stays ${((drop - deepest) * 1000).toFixed(0)} mm too high under the edge with the spine, the neck and the head bowed fully and the hips at the deepest crouch the legs allow`,
+        fix: "raise the edge to the feasible height, or pass beside it",
+      });
+    }
+    return { share: 1, drop };
   }
 
   /**
@@ -105,42 +189,45 @@ export namespace AutoMovieMotionHumanDuck {
    *
    * Inputs:
    *
-   * - `edge`: the edge's frame target, read at every second (a car that rolls
-   *   carries its rail): its origin on the underside, its +Y pointing down from
-   *   it, its +X along the edge.
+   * - `edge`: the edge's frame target: its origin on the underside, its +Y
+   *   pointing down from it, its +X along the edge.
    * - `from` and `to`: the instants the root starts under the edge and is
    *   clear on the far side.
    * - `margin`: the gap kept below the edge, metres; the defaults key
    *   `duck.margin` when absent.
    * - `lead`: seconds the duck grows before `from` and fades after `to`; the
-   *   defaults key `duck.lead` when absent. The ramps stay inside the action.
+   *   defaults key `duck.lead` when absent. The ramps stay inside the action,
+   *   each at most half the widened window.
    *
-   * At every second the duck the posture so far needs under the edge
-   * (`depth`) is solved and applied: the bow on the trunk and the head, and a
-   * drop by a crouch with the feet planted where that second's posture puts
-   * them, so it follows a root that travels.
+   * The duck is keyed: it is fitted (`depth`) once at the end of the growing
+   * ramp, on the edge read at that second, and once at the start of the
+   * fading ramp, on the edge read then, each on the body the action is
+   * entered with. Between the keys and on the ramps it moves on the
+   * minimum-jerk curve between stops (Flash and Hogan 1985). The bow is added
+   * to the trunk and the head beneath, so it rides whatever the body does
+   * there. A drop places the root at the entry's place lowered by the drop,
+   * and holds each foot on the ankle the entry stands it on, its knee fitted
+   * once per key; so duck a body that travels under the edge by the bow, or
+   * stop it under the edge before a drop.
    *
-   * Result: one `clear`-stage modifier named `duck.under` on the trunk, the
-   * head, the root and both legs, its influence the window widened by `lead`
-   * with `lead`-long minimum-jerk ramps; no primitive, event or slot claim;
-   * the defaults it read (`duck.margin`, `duck.lead`).
+   * Result: an added joint track per bowing joint, and with a drop a root
+   * track and both legs' limb tracks, each over the window widened by `lead`;
+   * no event, contact or slot claim; the defaults it read (`duck.margin`,
+   * `duck.lead`).
    *
    * @param context The occurrence's context.
    * @param props The phases, the edge, the window, the margin and the lead.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} As `depth` refuses an edge too low
-   *   at a sampled second, and as `AutoMovieMotionHumanFrame.at` refuses the
-   *   edge's target.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
+   *   at a key, as `AutoMovieMotionHumanFrame.at` refuses the edge's target,
+   *   and as a leg's fit refuses its planted ankle (axis under `keys[i]`).
    */
   export function under<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanDuck.IUnder<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-    const margin: number =
-      props.margin ?? read(context, "duck.margin", uses);
+    const margin: number = props.margin ?? read(context, "duck.margin", uses);
     const lead: number = props.lead ?? read(context, "duck.lead", uses);
     const opens: number = Math.max(0, props.phases.at(props.from) - lead);
     const closes: number = Math.min(
@@ -148,49 +235,242 @@ export namespace AutoMovieMotionHumanDuck {
       props.phases.at(props.to) + lead,
     );
     const ramp: number = Math.min(lead, (closes - opens) / 2);
-    const influence: IAutoMovieMotionInfluence = {
-      from: opens,
-      to: closes,
-      rise: ramp,
-      fall: ramp,
-      peak: 1,
-    };
-    const modifier: IAutoMovieMotionHumanModifier = {
-      name: "duck.under",
-      stage: "clear",
-      channels: ["trunk", "head", "root", "leftLeg", "rightLeg"],
-      influence,
-      write: (
-        write: IAutoMovieMotionHumanModifier.IWrite,
-      ): IAutoMovieMotionHumanPosture => {
-        const edge: IAutoMovieMotionHumanDuck.IEdge =
-          AutoMovieMotionHumanFrame.at(context, {
-            target: props.edge,
-            seconds: write.seconds,
-            before: write.before,
-          });
-        const duck: IAutoMovieMotionHumanDuck.IDuck = HumanDuck.depth(
-          context.body,
-          { posture: write.posture, edge, margin },
-        );
-        return HumanDuck.ducked(context.body, write.posture, duck);
+    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const full: readonly IKey[] = [
+      ...new Set([opens + ramp, closes - ramp]),
+    ].map((seconds: number): IKey => {
+      const duck: IAutoMovieMotionHumanDuck.IDuck = depth(context.body, {
+        posture: entry,
+        edge: AutoMovieMotionHumanFrame.at(context, {
+          target: props.edge,
+          seconds,
+        }),
+        margin,
+      });
+      return { seconds, posture: ducked(context.body, entry, duck), duck };
+    });
+    const rest: readonly IKey[] =
+      ramp > 0
+        ? [opens, closes].map(
+            (seconds: number): IKey => ({
+              seconds,
+              posture: entry,
+              duck: { share: 0, drop: 0 },
+            }),
+          )
+        : [];
+    const keys: readonly IKey[] = [...full, ...rest].sort(
+      (a: IKey, b: IKey): number => a.seconds - b.seconds,
+    );
+    const window: { from: number; to: number } = { from: opens, to: closes };
+    const bow: IAutoMovieMotionHumanPreparedTrack[] = BOW.map(
+      (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack => {
+        const [bent, spread, turned] = entry.joints[bone] ?? [0, 0, 0];
+        return prepareHumanJointTrack({
+          ...window,
+          bone,
+          blend: "add",
+          angles: keys.map(
+            (key: IKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+              const [f, a, t] = key.posture.joints[bone] ?? [0, 0, 0];
+              return {
+                type: "stop",
+                time: key.seconds,
+                value: { x: f - bent, y: a - spread, z: t - turned },
+              };
+            },
+          ),
+        });
       },
-    };
-    return AutoMovieMotionHumanAuthoring.part({
-      modifiers: [modifier],
+    );
+    const drops: boolean = keys.some((key: IKey): boolean => key.duck.drop > 0);
+    return prepareHumanPart({
+      tracks: drops ? [...bow, ...sunk(context, keys, window)] : bow,
       defaults: uses,
     });
   }
 }
 
+/*
+ * One key of a duck: its second, the entry posture ducked as that second's
+ * edge needs, and the duck.
+ */
+interface IKey {
+  /* Action seconds. */
+  seconds: number;
+
+  /* The ducked posture. */
+  posture: IAutoMovieMotionHumanPosture;
+
+  /* The duck. */
+  duck: IAutoMovieMotionHumanDuck.IDuck;
+}
+
+/* The bones whose colliders form the head. */
+const HEAD: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>(
+  ["head"],
+);
+
+/* The contact tolerance a crown is placed to, metres. */
+const CONTACT: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
+
+/*
+ * A drop's root and legs over the keys: the root at each key's ducked place
+ * and heading, and each foot's ankle and turn where the key's posture,
+ * resolved on the entry pose, puts them, its knee fitted at the key.
+ */
+function sunk(
+  context: IAutoMovieMotionHumanActionContext,
+  keys: readonly IKey[],
+  window: { from: number; to: number },
+): IAutoMovieMotionHumanPreparedTrack[] {
+  const poses: IAutoMoviePose[] = keys.map(
+    (key: IKey): IAutoMoviePose =>
+      AutoMovieMotionHumanPose.resolve(context, key.posture, context.entry.pose),
+  );
+  const root: IAutoMovieMotionHumanPreparedTrack = prepareHumanRootTrack({
+    ...window,
+    position: keys.map(
+      (key: IKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+        type: "stop",
+        time: key.seconds,
+        value: key.posture.root,
+      }),
+    ),
+    rotation: keys.map(
+      (key: IKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+        type: "stop",
+        time: key.seconds,
+        value: humanPostureHeading(key.posture),
+      }),
+    ),
+  });
+  const legs: IAutoMovieMotionHumanPreparedTrack[] = (
+    ["left", "right"] as const
+  ).map(
+    (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedTrack =>
+      prepareHumanLimbTrack({
+        ...window,
+        body: context.body,
+        limb: `${side}Leg`,
+        command: "AutoMovieMotionHumanDuck.under",
+        ...(context.work === undefined ? {} : { work: context.work }),
+        keys: keys.map(
+          (key: IKey, i: number): prepareHumanLimbTrack.IKey => {
+            const bones: ReadonlyMap<
+              AutoMovieHumanoidBone,
+              IAutoMovieResolvedBone
+            > = poseBones(
+              context.body,
+              poses[i]!,
+              undefined,
+              new Set<AutoMovieHumanoidBone>([
+                `${side}LowerLeg`,
+                `${side}Foot`,
+              ]),
+            );
+            const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
+            return {
+              type: "stop",
+              time: key.seconds,
+              pose: poses[i]!,
+              goal: {
+                point: foot.worldPosition,
+                rotation: foot.worldRotation,
+                bend: bones.get(`${side}LowerLeg`)!.worldPosition,
+                reach: "exact",
+              },
+            };
+          },
+        ),
+      }),
+  );
+  return [root, ...legs];
+}
+
+/*
+ * How far the head's crown lies below an edge's plane, metres: the plane's
+ * height along the edge's up less the highest point of the head's colliders.
+ */
+function clearance(
+  body: IAutoMovieMotionHumanBody,
+  posture: IAutoMovieMotionHumanPosture,
+  edge: IAutoMovieMotionHumanDuck.IEdge,
+): number {
+  const up: IAutoMovieVector3 = above(edge);
+  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    HumanTrunk.resolve(body, posture, posture.joints, undefined, HEAD);
+  let crown: number = -Infinity;
+  for (const part of HumanColliderPlacement.preparePlaced(body, HEAD)(bones))
+    for (const shape of part.shapes)
+      crown = Math.max(
+        crown,
+        AutoMovieEnginePhysics.physicalShapeSpan(part.pose, shape, up)[1],
+      );
+  return AutoMovieEngineVector3.dot(edge.position, up) - crown;
+}
+
+/*
+ * A posture ducked by a solved duck: bowed by its share, then, with a drop,
+ * crouched by it with the feet planted where the posture puts them
+ * (`HumanTrunkPose.prepareCrouch`).
+ */
+function ducked(
+  body: IAutoMovieMotionHumanBody,
+  posture: IAutoMovieMotionHumanPosture,
+  duck: IAutoMovieMotionHumanDuck.IDuck,
+): IAutoMovieMotionHumanPosture {
+  const bow: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanDuck.bowed(
+    posture,
+    duck.share,
+  );
+  if (duck.drop === 0) return bow;
+  return HumanTrunkPose.prepareCrouch(
+    { body, standing: bow, depth: duck.drop, pitch: 0 },
+    null,
+  )(bow, 1);
+}
+
+/*
+ * The deepest drop of the hips the legs allow with the heels flat: from the
+ * straight leg's height to the shank tilted by the crouching ankle's
+ * dorsiflexion and the thigh tilted to the hip's flexion range.
+ */
+function deepestDrop(body: IAutoMovieMotionHumanBody): number {
+  const ankle: number = Math.min(
+    HumanTrunkPose.CROUCH_ANKLE,
+    flexion("leftFoot"),
+  );
+  const hip: number = flexion("leftUpperLeg");
+  const radians: number = Math.PI / 180;
+  return (
+    body.measure.shank * (1 - Math.cos(ankle * radians)) +
+    body.measure.thigh * (1 - Math.cos(hip * radians))
+  );
+}
+
+/* The direction up out of an edge's underside: its frame's -Y. */
+function above(edge: IAutoMovieMotionHumanDuck.IEdge): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.normalize(
+    AutoMovieEngineQuaternion.rotateVector(edge.rotation, { x: 0, y: -1, z: 0 }),
+  );
+}
+
+/* A joint's flexion range's end, degrees. */
+function flexion(bone: AutoMovieHumanoidBone): number {
+  return (
+    AutoMovieEngineKinematics.getConstraint(bone, null)?.flexion?.max ?? 0
+  );
+}
+
+/* A numeric default, its use reported. */
 function read(
   context: IAutoMovieMotionHumanActionContext,
   key: IAutoMovieMotionHumanDefault.Key,
   uses: IAutoMovieMotionHumanDefault.IUse[],
 ): number {
-  const valued: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key });
-  uses.push(valued.use);
-  // Both keys read here hold a number; only the recourse ladder holds a list.
-  return typeof valued.value === "number" ? valued.value : 0;
+  const numbered: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key });
+  uses.push(numbered.use);
+  return numbered.value;
 }
