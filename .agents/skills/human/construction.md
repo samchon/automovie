@@ -26,6 +26,7 @@ Use [Lofting](../3d-modeling/crafting/lofting.md#connections) for the common con
 | Children leave a parent's end, as fingers, toes, a thumb or an arm | [Root merge](../../../packages/human/docs/techniques/root-merge.md): the parent closes as a dome, each child is lofted back into it and merged |
 | Two children divide one parent end between them | Split along the anatomical saddle, as at the crotch |
 | Two compatible open ends continue one field | Continuation |
+| A part rises from a surface round a closed root and folds back into itself, as an auricle | [Ear rings](../../../packages/human/docs/techniques/ear-rings.md): one loft of closed rings and a port at the first |
 | One defined volume enters another | Seeded merge |
 | A recess or opening removes a defined volume | Difference or trim |
 

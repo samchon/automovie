@@ -27,14 +27,14 @@ The interface's construction types are the vocabulary every proposal below is wr
 | Joint | Present construction |
 | --- | --- |
 | Trunk, neck, head | One `bilateral` family on a straight axis from the floor to the crown, level sections; the jaw, the neck base and the face are reliefs and inflection lines of that family |
-| Shoulder | The trunk is clipped at a sagittal armscye plane; the arm's course leaves square to it and turns down at the shoulder; a `port` band spans from a chart loop (ellipse with shares) to a 24-phase rail curve on the arm, ribbons per column; a `diff` cutter family digs the slit under the arm |
+| Shoulder | The trunk ends at the shoulder without its arm; the arm is lofted back into it and `merge`d along the crossing ([root merge](root-merge.md)) |
 | Elbow, knee, ankle, ball of foot, interphalangeal joints | Turns of one family's `jointed` course (arm 65, 30, 10, 16 mm; leg 40, 62, 10 mm; digits 5 mm), with reliefs for the hollows |
 | Wrist | The arm family ends before the wrist and a `continue` band joins the hand family, which shares the arm's course centres with a wider knuckle turn |
-| Finger and toe rows | The hand's and the foot's open ends are `split` along nested seams whose knots are web depths read every 2 mm on the reference; bands land 3 mm into each digit; fork fairing over half to 0.7 of each seam's chord |
-| Thumb | A capsule closed behind its first joint, `merge`d on the hand's side with a 0.5 mm blend and a 14 mm mesh fairing |
-| Crotch | A `split` of the trunk's bottom end along the median seam, knots read on the reference midline, fork fairing |
+| Finger and toe rows | The hand and the foot close as domes; each digit is lofted back into its limb and `merge`d ([root merge](root-merge.md)) |
+| Thumb | As the fingers, its ray registered on the hand, which it lies along |
+| Crotch | A `split` of the trunk's bottom end along the median seam, one arch under the perineum |
 | Nose | A `port` on the face with a 32-phase rail curve and four depth profiles read on the reference; each nostril a `diff` cutter |
-| Ear | A lens-layout plate `merge`d on the head, helix and antihelix tubes `merge`d on the plate, a concha `diff` cutter, each merge with a mesh fairing |
+| Ear | One loft of rings from the head over the rim to the concha, joined to the head by a `port` ([ear rings](ear-rings.md)) |
 | Breast | A `port` on the chest with a 1 mm rail and a fill at the fan point |
 
 The provisional limb law (`test/src/reference-conics/FamilyConicLimbLaw.ts`) already writes the limbs as functions: a knot keeps its normalized station within its run between two course centres, a reach field is a shape prior times a C2 depth profile through tape sites, and conic shoulders and median shares are carried unchanged because they are affine invariants. The armscye rule beside it cuts the trunk's skin by a plane fixed in the thorax's frame, turned toward the scapular plane and placed a share of the arm's radius medial of the shoulder centre. Both are the pattern the joints below extend.
