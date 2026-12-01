@@ -58,17 +58,17 @@ export namespace IAutoMovieHumanHeadFeatures {
     attachment?: IAutoMovieHumanHeadDomeHost.IHost;
 
     /**
-     * Whether the part lies along its parent, long and thin (a lip, a lid, a
-     * groove), so its curve with the parent crosses the half planes about one
-     * centre twice and is traced by its own arclength.
+     * Whether the part lies along its parent, long and thin, as a lip, a lid or
+     * a groove. Its curve with the parent then crosses the half planes about
+     * one centre twice, so it is traced by its own arclength.
      */
     elongated?: boolean;
 
     /**
      * Where the engine searches the part's station line for its meeting with
      * the parent (`IAutoMovieConstructionSearchSeed`): the phase and the shares
-     * of the station range walked; absent, phase 0 from the base (share 0) to
-     * the apex (share 1), which a dome crosses its parent on.
+     * of the station range walked. Absent, it walks phase 0 from the base
+     * (share 0) to the apex (share 1), where a dome crosses its parent.
      */
     search?: IFeatureSearch;
   }

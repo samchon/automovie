@@ -77,18 +77,17 @@ export namespace IAutoMovieHumanWalkPart {
     roll?: IInputRoll;
 
     /**
-     * Whether the walk closes at its first centre in a G2 dome: the base of a
-     * part whose inner end lies inside its host (a limb in the trunk, a digit
-     * in the palm), so its station lines start inside the host at every phase
-     * and leave it once, as the merge's trace needs. No site may stand at the
-     * first centre then. Absent, the base is an open section.
+     * Whether the walk closes at its first centre in a G2 dome. Use it for a
+     * part whose inner end lies inside its host, as a limb in the trunk or a
+     * digit in the palm. Its station lines then start inside the host at every
+     * phase and leave it once, as the merge's trace needs. No site may stand at
+     * the first centre then. Absent, the base is an open section.
      */
     base?: boolean;
 
     /**
-     * The tip's distance past the last centre, mm (zero closes at the last
-     * centre itself), where the walk closes in a dome; absent, the distal end
-     * is open.
+     * The tip's distance past the last centre, mm, where the walk closes in a
+     * dome; zero closes at the last centre. Absent, the distal end is open.
      */
     tip?: number;
 

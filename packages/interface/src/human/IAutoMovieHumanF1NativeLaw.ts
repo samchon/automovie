@@ -48,11 +48,11 @@ export namespace IAutoMovieHumanF1NativeLaw {
     roots: Record<"arm" | "leg" | "breast" | "nose", ISize>;
 
     /**
-     * Breast projection, carried as the cap's rail-to-pole world chord, mm.
-     * Its ratio to f1's scales the whole mound along the breast's path
-     * about the chest wall's foot, the breast's family and the trunk round
-     * its port loop alike (`AutoMovieHumanF1BreastProjection`). Bust and
-     * underbust girths (ISO 8559-1) are derived checks.
+     * Breast projection, carried as the cap's rail-to-pole world chord, mm. Its
+     * ratio to f1's scales the whole mound along the breast's path about the
+     * chest wall's foot (`AutoMovieHumanF1BreastProjection`). The breast's
+     * family and the trunk round its port loop scale alike. Bust and underbust
+     * girths (ISO 8559-1) are derived checks.
      */
     breastProjection: number;
 
@@ -70,22 +70,22 @@ export namespace IAutoMovieHumanF1NativeLaw {
 
     /**
      * The hand's and the foot's calipers at their sites, and one finger's and
-     * one toe's at their joints' sites (`AutoMovieHumanF1NativeSites`:
-     * `extremities` and `digits`, the representative middle finger and big
-     * toe). Their normalized shape/layout priors retain the existing working
-     * families.
+     * one toe's at their joints' sites. `AutoMovieHumanF1NativeSites` reads
+     * them as `extremities` and `digits`, with the middle finger and big toe as
+     * representatives. Their normalized shape/layout priors retain the existing
+     * working families.
      */
     extremities: Record<"hand" | "foot" | "finger" | "toe", ISize>;
 
     /**
      * The joint-centre segment lengths, mm
      * (`AutoMovieHumanF1SegmentLengths.IFields`). Each moves the joint centre
-     * at its segment's far end, and the stations of the run between its two
-     * centres keep their place within the run (`AutoMovieHumanMaterialPath`).
-     * The limbs', the hand's, the foot's and the phalanges' lengths are
-     * generated, and so are the trunk's and the neck's (`pelvisToThorax`,
-     * `thoraxToHead`), through the trunk's material map of covarying
-     * landmarks and the neck's reliefs (`AutoMovieHumanF1TrunkLength`).
+     * at its segment's far end. The stations of the run between its two centres
+     * keep their place within the run (`AutoMovieHumanMaterialPath`). The
+     * limbs', the hand's, the foot's and the phalanges' lengths are generated.
+     * So are the trunk's and the neck's (`pelvisToThorax`, `thoraxToHead`),
+     * through the trunk's material map of covarying landmarks and the neck's
+     * reliefs (`AutoMovieHumanF1TrunkLength`).
      */
     lengths: IAutoMovieHumanF1SegmentLengths.IFields;
   }

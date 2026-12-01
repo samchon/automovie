@@ -40,9 +40,9 @@ export namespace IAutoMovieHumanFootPrior {
 
     /**
      * Sections of the toe's chain: the reference's bone-normal sections of this
-     * digit, 2 mm apart over its whole length (f1: 29, 29, 25, 21 and 19 for
-     * the hallux to the fifth toe). A toe keeps at least that many whatever its
-     * length; a shorter toe has them closer.
+     * digit, 2 mm apart over its whole length. F1 has 29, 29, 25, 21 and 19
+     * from the hallux to the fifth toe. A toe keeps at least that many whatever
+     * its length; a shorter toe has them closer.
      */
     sections: number;
   }
@@ -64,12 +64,8 @@ export namespace IAutoMovieHumanFootPrior {
     /**
      * Height of the ankle ring, the leg's start, per lateral malleolus height.
      *
-     * Fitted, with no published or measured basis: the ratio that keeps the
-     * leg's start at the height the earlier construction gave it, so the leg
-     * (`AutoMovieHumanLegConstruction`, which reads this ring as its lowest
-     * section) did not move with the foot's rewrite. It is to be replaced by
-     * the ankle girth solved at its own site (the minimum girth above the
-     * malleoli, ISO 8559-1), and every column knot at this height with it.
+     * Fitted, with no published or measured basis. The leg
+     * (`AutoMovieHumanLegConstruction`) reads this ring as its lowest section.
      */
     ring: number;
 
@@ -83,9 +79,9 @@ export namespace IAutoMovieHumanFootPrior {
     first: number;
 
     /**
-     * Maestro's cascade: the second head's lead over the first, and each head
-     * behind the one before from the third to the fifth, mm of a foot of
-     * {@link CASCADE_FOOT} mm (0, 3.3, 6.5, 12).
+     * Maestro's cascade, in mm of a foot of {@link CASCADE_FOOT} mm: the second
+     * head's lead over the first, then each head's lag behind the one before
+     * from the third to the fifth (0, 3.3, 6.5, 12).
      */
     cascade: readonly number[];
 
@@ -99,10 +95,10 @@ export namespace IAutoMovieHumanFootPrior {
     toes: readonly IToe[];
 
     /**
-     * The malleoli as relief windows on the ankle's column: centre height in
-     * lateral malleolus heights (the lateral one is the input's site, 1 by
-     * definition; the medial one stands higher, Gray), prominence and radius in
-     * mm. Convention, awaiting a relief fit on the references: the cuts read no
+     * The malleoli as relief windows on the ankle's column, with prominence and
+     * radius in mm. Centre height is in lateral malleolus heights: the lateral
+     * one is 1 by definition, and the medial one stands higher (Gray).
+     * Convention, awaiting a relief fit on the references: the cuts read no
      * isolated prominence on the borders' extremes beyond 1 to 4 mm.
      */
     malleoli: IPriorMalleoli;

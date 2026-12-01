@@ -25,10 +25,9 @@ export namespace IAutoMovieHumanLoftMesh {
     /** Chain identity used to address this mesh interval. */
     name: string;
     /**
-     * Offset into the flat triangle index buffer at group creation, measured
-     * in index entries (not vertices or triangle count). split reads from
-     * this offset to the next group offset, or indices.length for the last
-     * group.
+     * Offset into the flat triangle index buffer, in index entries rather than
+     * vertices or triangles. The group runs to the next group's offset, or to
+     * `indices.length` for the last group.
      */
     start: number;
   }

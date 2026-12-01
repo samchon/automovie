@@ -4,23 +4,23 @@ import type { IAutoMovieHumanSectionSiteShoulder } from "./IAutoMovieHumanSectio
 import type { IAutoMovieHumanTrunkConnection } from "./IAutoMovieHumanTrunkConnection";
 
 /**
- * The trunk as its views draw it, in calibration millimetres in the body frame
- * (forward +X, up +Y, left +Z): the input of the trunk's view part
- * (`AutoMovieHumanTrunkViewPart`).
+ * The trunk as its views draw it: the input of the trunk's view part
+ * (`AutoMovieHumanTrunkViewPart`). It is in calibration millimetres in the body
+ * frame: forward +X, up +Y, left +Z.
  *
  * Every value is a knot at a named site at that site's height. The front view
- * gives the left half breadth (the right side is its reflection, J6); the side
+ * gives the left half breadth, and the right side is its reflection. The side
  * view gives the front and back profiles as forward places. Each site's values
- * are the person's published measures where they exist (`chestBreadth` at the
- * chest, `waistBreadth` and `waistDepth` at the natural waist, `hipBreadth` and
- * `buttockDepth` at the hip, the heights of ANSUR II and ISO 8559-1) and
- * sourced laws elsewhere; the caller owns which is which, and this type holds
- * only the result, so a law can change without touching the builder.
+ * are the person's published measures where they exist and sourced laws
+ * elsewhere. The measures are `chestBreadth` at the chest, `waistBreadth` and
+ * `waistDepth` at the natural waist, and `hipBreadth` and `buttockDepth` at the
+ * hip, at the heights of ANSUR II and ISO 8559-1. The caller chooses which
+ * applies, and this type holds only the result.
  *
- * The trunk is drawn without its protrusions: at the chest the front profile is
- * the chest wall's (the breasts are parts of their own), and at the buttock the
- * back profile is the base's (the gluteal masses are parts of their own), so no
- * measure is counted twice.
+ * The trunk is drawn without its protrusions, so no measure is counted twice.
+ * At the chest the front profile is the chest wall's, since the breasts are
+ * parts of their own. At the buttock the back profile is the base's, since the
+ * gluteal masses are parts of their own.
  */
 export interface IAutoMovieHumanTrunkViews {
   /**
@@ -90,8 +90,8 @@ export namespace IAutoMovieHumanTrunkViews {
 
     /**
      * What owns the section's fullness here: a taut-tape girth (mm) solved on
-     * the site's box, or a sourced conic shoulder value in `(0, 1)` where no
-     * tape is taken (`AutoMovieEngineViewSection.ELLIPSE` is the ellipse).
+     * the site's box, or a sourced conic shoulder in `(0, 1)` where no tape is
+     * taken. `AutoMovieEngineViewSection.ELLIPSE` is the ellipse's shoulder.
      */
     fullness: IFullness;
   }

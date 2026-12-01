@@ -56,7 +56,7 @@ export namespace IAutoMovieHumanNail {
 
     /**
      * The radius of the plate's upper face at its crown over the plate's width,
-     * as a gauge laid across the plate's open middle reads it: it holds midway
+     * as a gauge laid across the plate's open middle reads it. It holds midway
      * between the fold and the free edge. `null` where none is published for
      * the digit, and the plate is then its bed's own arc all along.
      */
@@ -204,9 +204,9 @@ export namespace IAutoMovieHumanNail {
     frame: IFrame;
 
     /**
-     * The outline's middle on the digit's chart, `[station, phase]`, mm and
-     * radians, and its half extents there along the station and the phase: the
-     * ellipse a declared loop is written about.
+     * The ellipse a declared loop is written about: the outline's middle on the
+     * digit's chart, `[station, phase]` in mm and radians, and its half extents
+     * there.
      */
     outline: INailOutline;
 
@@ -218,10 +218,7 @@ export namespace IAutoMovieHumanNail {
 
     /**
      * The digit's dorsal skin as the nail sees it, at each of the plate's
-     * stations in the nail's frame: the distance along, the middle of the
-     * skin's breadth, the skin's height there, the plate's half width, and the
-     * turn about the long axis that would level the skin's two edges at that
-     * station alone, radians.
+     * stations in the nail's frame.
      */
     profile: INailProfileItem[];
   }

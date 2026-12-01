@@ -10,10 +10,10 @@ export interface IAutoMovieHumanSectionSource {
   name: string;
 
   /**
-   * The part's axis as the construction tree's record, metres; the operator's
+   * The part's axis as the construction tree's record, metres. The operator's
    * frame is the engine's own reading of it
-   * (`AutoMovieEngineConstructionViews.frame`), so the part lofted here is the part
-   * the tree realizes.
+   * (`AutoMovieEngineConstructionViews.frame`), so the part lofted here is the
+   * part the tree realizes.
    */
   axis: IAutoMovieConstructionAxis;
 

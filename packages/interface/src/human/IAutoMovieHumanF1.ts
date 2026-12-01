@@ -144,11 +144,11 @@ export namespace IAutoMovieHumanF1 {
 
     /**
      * A station of a stored family carried to the pose, mm
-     * (`AutoMovieHumanConicPose.map`): `from` when `length` is absent, else the
-     * length at the pose of the stretch `length` mm long that starts at `from`.
-     * A station constant read along a posed family (where a face ends, where a
-     * band lands) goes through it; at the reference pose both are the numbers
-     * given.
+     * (`AutoMovieHumanConicPose.map`). Without `length` it is `from`. With
+     * `length`, it is the posed length of the stretch `length` mm long that
+     * starts at `from`. A station constant read along a posed family, such as
+     * where a face ends or a band lands, goes through it. At the reference pose
+     * both are the numbers given.
      */
     station: (family: string, from: number, length?: number) => number;
 
@@ -223,22 +223,22 @@ export namespace IAutoMovieHumanF1 {
   }
 
   /**
-   * Every stored cutter of the figure: each ear's bowl and each nostril are
-   * lofts cut out of the skin (`construction`), so `FAMILIES` does not hold
-   * them. Each is listed as stored, with `cut`, the family the
-   * figure lofts from it: the nostril is drawn in by its rim and spread past
-   * its mouth (`drawnIn`, `spreadOut`), the others are cut as stored. A reader
-   * that changes a cutter's stored fields reads through `cut` the wall the
-   * figure would cut with them.
+   * Every stored cutter of the figure. Each ear's bowl and each nostril is a
+   * loft cut out of the skin (`construction`), so `FAMILIES` does not hold
+   * them. Each is listed as stored, with `cut`, the family the figure lofts
+   * from it. The nostril is drawn in by its rim and spread past its mouth
+   * (`drawnIn`, `spreadOut`). The others are cut as stored. A reader that
+   * changes a cutter's stored fields reads through `cut` the wall the figure
+   * would cut with them.
    */
   export type Cutters = readonly ICuttersItem[];
 
   /**
    * Where each limb's band lands on it, mm from the limb's first station: the
    * limb keeps its stations beyond. The arm's first station is 2 mm past the
-   * armscye's plane and its path is nearly square to that plane for its first
-   * 25 mm, so its ring 10 mm on lies beside the plane. The nose's band lands on
-   * a curve (`NOSE_RAILS_MM`).
+   * armscye's plane. Its path is nearly square to that plane for its first 25
+   * mm, so its ring 10 mm on lies beside the plane. The nose's band lands on a
+   * curve (`NOSE_RAILS_MM`).
    */
   export interface IRailMm {
     /** Physical connection-band rail reach for the arm, millimetres. */
@@ -251,10 +251,10 @@ export namespace IAutoMovieHumanF1 {
 
   /**
    * The joints argument of AutoMovieHumanF1.valley. Where the plane between two
-   * neighbouring digits crosses a limb's open end: the two host phases at which
-   * the end's ring crosses the plane through the midpoints of the two digits'
-   * first joints and of their second joints that holds `up`, increasing in `[0,
-   * 2 pi)`.
+   * neighbouring digits crosses a limb's open end. The plane holds `up` and
+   * passes through the midpoints of the two digits' first joints and of their
+   * second joints. The result is the two host phases where the end's ring
+   * crosses it, increasing in `[0, 2 pi)`.
    *
    * @param family The limb's family, its end open.
    * @param station The end's station, mm.
@@ -267,10 +267,10 @@ export namespace IAutoMovieHumanF1 {
 
   /**
    * Result of AutoMovieHumanF1.valley. Where the plane between two neighbouring
-   * digits crosses a limb's open end: the two host phases at which the end's
-   * ring crosses the plane through the midpoints of the two digits' first
-   * joints and of their second joints that holds `up`, increasing in `[0, 2
-   * pi)`.
+   * digits crosses a limb's open end. The plane holds `up` and passes through
+   * the midpoints of the two digits' first joints and of their second joints.
+   * The result is the two host phases where the end's ring crosses it,
+   * increasing in `[0, 2 pi)`.
    *
    * @param family The limb's family, its end open.
    * @param station The end's station, mm.
@@ -283,17 +283,17 @@ export namespace IAutoMovieHumanF1 {
 
   /**
    * Result of AutoMovieHumanF1.fanSeams. The seams a limb's open end is split
-   * along between its knuckled digits (`IAutoMovieConstructionSplit.outer`),
-   * from the little finger's or the little toe's valley inward, each a pair of
-   * host phases on the end's ring enclosing the one before; each seam's
-   * heading, toward the middle of the gap between the two digits' facing skins
-   * (`IAutoMovieConstructionSplit.IProfile.heading`); and the end's station,
-   * outward normal and palm or sole normal. The split of a fanned limb's end
-   * (`FANS`) and `FamilyConicScan.ts webs` read it. The joints are the datums
-   * at the pose. The palm's normal is the vector product of the wrist's lines
-   * to the index and the pinky finger's first joints; the sole's is the foot's
-   * stored direction `leg.fan.up`, the floor's normal reversed in the reference
-   * pose.
+   * along between its knuckled digits (`IAutoMovieConstructionSplit.outer`).
+   * They run from the little finger's or the little toe's valley inward. Each
+   * is a pair of host phases on the end's ring, enclosing the one before. Each
+   * seam's heading points toward the middle of the gap between the two digits'
+   * facing skins (`IAutoMovieConstructionSplit.IProfile.heading`). The result
+   * also gives the end's station, outward normal and palm or sole normal. The
+   * split of a fanned limb's end (`FANS`) and `FamilyConicScan.ts webs` read
+   * it. The joints are the datums at the pose. The palm's normal is the vector
+   * product of the wrist's lines to the index and the pinky finger's first
+   * joints. The sole's is the foot's stored direction `leg.fan.up`, the floor's
+   * normal reversed in the reference pose.
    *
    * @param which The limb.
    * @param placed The figure's families at a pose; absent, the reference pose.

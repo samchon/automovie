@@ -130,18 +130,17 @@ export namespace IAutoMovieHumanConicSection {
 
   /**
    * Result of AutoMovieHumanConicSection.frame. The two extremes a feature
-   * anchor `k` stands between: the nearest `u` or `v` anchor before it and the
-   * nearest after it, in the layout's order (round the end of the list for a
-   * closed layout). Every feature of a run shares this frame and its chord.
+   * anchor `k` stands between. They are the nearest `u` or `v` anchors before
+   * and after it in the layout's order, wrapping round a closed layout. Every
+   * feature of a run shares this frame and its chord.
    */
   export type FrameResult = [number, number];
 
   /**
    * Result of AutoMovieHumanConicSection.place. A feature point on the chord
-   * from `p0` to `p2`: at `t` of the way along it, the offset `o` square to it,
-   * millimetres outward (to the right of travel, which is outward on a
-   * counter-clockwise section), and its tangent the chord's direction turned by
-   * `h` radians.
+   * from `p0` to `p2`, at `t` of the way along it. It stands `o` millimetres
+   * off the chord, outward to the right of travel on a counter-clockwise
+   * section. Its tangent is the chord's direction turned by `h` radians.
    */
   export interface IPlaceResult {
     /** Placed feature point in the local section chart, millimetres. */
@@ -155,9 +154,10 @@ export namespace IAutoMovieHumanConicSection {
 
   /**
    * Result of AutoMovieHumanConicSection.unplace. The numbers `[share, o, h]`
-   * of a feature point `p` with the tangent heading `heading` on the chord from
-   * `p0` to `p2`, the feature before it in the run at `previous` of the way
-   * along (`along`, `place`), and how far along the chord `p` itself stands.
+   * of a feature point `p` with tangent heading `heading` on the chord from
+   * `p0` to `p2`. The feature before it in the run stands at `previous` of the
+   * way along (`along`, `place`). The result also gives how far along the chord
+   * `p` stands.
    */
   export interface IUnplaceResult {
     /**
