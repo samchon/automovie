@@ -1,6 +1,6 @@
 import type { AutoMovieBernsteinGrid64 } from "@automovie/interface";
 
-import { AutoMovieEngineCurveMath64 as V } from "../../AutoMovieEngineCurveMath64";
+import { AutoMovieEngineCurveMath64 } from "../../AutoMovieEngineCurveMath64";
 
 /* Estimate the Taylor contributions of a unit bicubic parameter cell. */
 export function boundBicubicSecondDerivatives64(
@@ -17,10 +17,10 @@ export function boundBicubicSecondDerivatives64(
         uu,
         6 *
           Math.hypot(
-            ...V.add(
-              V.sub(
+            ...AutoMovieEngineCurveMath64.add(
+              AutoMovieEngineCurveMath64.sub(
                 grid[row]![column + 2]!,
-                V.scale(grid[row]![column + 1]!, 2),
+                AutoMovieEngineCurveMath64.scale(grid[row]![column + 1]!, 2),
               ),
               grid[row]![column]!,
             ),
@@ -32,10 +32,10 @@ export function boundBicubicSecondDerivatives64(
         vv,
         6 *
           Math.hypot(
-            ...V.add(
-              V.sub(
+            ...AutoMovieEngineCurveMath64.add(
+              AutoMovieEngineCurveMath64.sub(
                 grid[row + 2]![column]!,
-                V.scale(grid[row + 1]![column]!, 2),
+                AutoMovieEngineCurveMath64.scale(grid[row + 1]![column]!, 2),
               ),
               grid[row]![column]!,
             ),
@@ -47,9 +47,9 @@ export function boundBicubicSecondDerivatives64(
         uv,
         9 *
           Math.hypot(
-            ...V.sub(
-              V.sub(grid[row + 1]![column + 1]!, grid[row + 1]![column]!),
-              V.sub(grid[row]![column + 1]!, grid[row]![column]!),
+            ...AutoMovieEngineCurveMath64.sub(
+              AutoMovieEngineCurveMath64.sub(grid[row + 1]![column + 1]!, grid[row + 1]![column]!),
+              AutoMovieEngineCurveMath64.sub(grid[row]![column + 1]!, grid[row]![column]!),
             ),
           ),
       );

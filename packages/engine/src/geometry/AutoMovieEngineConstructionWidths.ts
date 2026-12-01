@@ -295,8 +295,8 @@ export namespace AutoMovieEngineConstructionWidths {
     const face: IAutoMovieSolidSurface = curve.host.faces[p.face]!;
     const h: IAutoMovieSolidSurface.IJet = face.jet(p.y, p.theta);
     const q: IAutoMovieSolidSurface.IJet = curve.part.jet(p.s, p.phi);
-    const nh: Vec3 = AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(h.u, h.v), face.orientation);
-    const np: Vec3 = AutoMovieEngineSolidVector.scale(
+    const nh: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(h.u, h.v), face.orientation);
+    const np: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
       AutoMovieEngineSolidVector.cross(q.u, q.v),
       curve.part.orientation * (curve.diff ? -1 : 1),
     );
@@ -337,7 +337,7 @@ export namespace AutoMovieEngineConstructionWidths {
       side === "part"
         ? curve.part.orientation * (curve.diff ? -1 : 1)
         : face.orientation;
-    const n: Vec3 = AutoMovieEngineSolidVector.cross(j.u, j.v);
+    const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(j.u, j.v);
     const length: number = AutoMovieEngineSolidVector.norm(n);
     const E: number = AutoMovieEngineSolidVector.dot(j.u, j.u);
     const F: number = AutoMovieEngineSolidVector.dot(j.u, j.v);
@@ -393,7 +393,7 @@ export namespace AutoMovieEngineConstructionWidths {
 
     // The curve's curvature vector: the second derivative less its tangential part, over the squared speed.
     const along: number = AutoMovieEngineSolidVector.dot(p.second, p.tangent) / speed;
-    const k: Vec3 = AutoMovieEngineSolidVector.scale(
+    const k: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
       [
         p.second[0] - along * p.tangent[0],
         p.second[1] - along * p.tangent[1],
@@ -404,11 +404,11 @@ export namespace AutoMovieEngineConstructionWidths {
 
     // The side's square direction and the normal the rail turns toward (`AutoMovieEngineSolidRail.at`).
     const own: IAutoMovieSolidSurface.IJet = side === "part" ? a : b;
-    const n: Vec3 = AutoMovieEngineSolidVector.cross(own.u, own.v);
-    const d: Vec3 = AutoMovieEngineSolidVector.cross(n, p.tangent);
+    const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(own.u, own.v);
+    const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(n, p.tangent);
     const length: number = AutoMovieEngineSolidVector.norm(d);
     if (length <= 0) return 0;
-    const target: Vec3 =
+    const target: AutoMovieVector3Tuple =
       side === "part"
         ? AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(b.u, b.v), face.orientation * (curve.diff ? -1 : 1))
         : AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(a.u, a.v), curve.part.orientation);
@@ -425,12 +425,12 @@ export namespace AutoMovieEngineConstructionWidths {
    * Parameter tangent: The curve's tangent there.
    * Returns: The curvature, 1 per mm, 0 where the chart degenerates.
    */
-  function across(j: IAutoMovieSolidSurface.IJet, tangent: Vec3): number {
-    const n: Vec3 = AutoMovieEngineSolidVector.cross(j.u, j.v);
+  function across(j: IAutoMovieSolidSurface.IJet, tangent: AutoMovieVector3Tuple): number {
+    const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(j.u, j.v);
     const ln: number = AutoMovieEngineSolidVector.norm(n);
     if (ln <= 0) return 0;
-    const unit: Vec3 = AutoMovieEngineSolidVector.scale(n, 1 / ln);
-    const d: Vec3 = AutoMovieEngineSolidVector.cross(unit, tangent);
+    const unit: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(n, 1 / ln);
+    const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(unit, tangent);
     // d = a S_u + b S_v by the first fundamental form.
     const E: number = AutoMovieEngineSolidVector.dot(j.u, j.u);
     const F: number = AutoMovieEngineSolidVector.dot(j.u, j.v);
@@ -474,6 +474,3 @@ export namespace AutoMovieEngineConstructionWidths {
     part: number;
   }
 }
-
-
-type Vec3 = AutoMovieVector3Tuple;

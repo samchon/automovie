@@ -15,15 +15,15 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { appendBuiltRegionDefects as appendBuiltRegionDefectsImplementation } from "./internal/appendBuiltRegionDefects";
+import { appendBuiltRegionDefects } from "./internal/appendBuiltRegionDefects";
 import { environmentOpeningClearance as environmentOpeningClearanceImplementation } from "./internal/environmentOpeningClearance";
 import { environmentSupportReport as environmentSupportReportImplementation } from "./internal/environmentSupportReport";
 import { lowerBuiltEnvironment as lowerBuiltEnvironmentImplementation } from "./internal/lowerBuiltEnvironment";
-import { mergeSpaces as mergeSpacesImplementation } from "./internal/mergeSpaces";
-import { requireBuiltConnector as requireBuiltConnectorImplementation } from "./internal/requireBuiltConnector";
-import { requireBuiltOpening as requireBuiltOpeningImplementation } from "./internal/requireBuiltOpening";
-import { requireBuiltSpace as requireBuiltSpaceImplementation } from "./internal/requireBuiltSpace";
-import { resolveBuiltPlacementBody as resolveBuiltPlacementBodyImplementation } from "./internal/resolveBuiltPlacementBody";
+import { mergeSpaces } from "./internal/mergeSpaces";
+import { requireBuiltConnector } from "./internal/requireBuiltConnector";
+import { requireBuiltOpening } from "./internal/requireBuiltOpening";
+import { requireBuiltSpace } from "./internal/requireBuiltSpace";
+import { resolveBuiltPlacementBody } from "./internal/resolveBuiltPlacementBody";
 
 /** Public operations for Auto Movie Engine Built Environment Workflow. */
 export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
@@ -47,7 +47,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
     label: string,
     collector: IAutoMovieViolationAppendSink,
   ): void {
-    appendBuiltRegionDefectsImplementation(region, path, label, collector);
+    appendBuiltRegionDefects(region, path, label, collector);
   }
 
   /**
@@ -195,7 +195,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
     id: string,
     spaces: readonly IAutoMovieSpace[],
   ): IAutoMovieSpace {
-    return mergeSpacesImplementation(id, spaces);
+    return mergeSpaces(id, spaces);
   }
 
   /**
@@ -211,7 +211,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
     environment: IAutoMovieBuiltEnvironment,
     connectorId: string,
   ): IAutoMovieBuiltConnector {
-    return requireBuiltConnectorImplementation(environment, connectorId);
+    return requireBuiltConnector(environment, connectorId);
   }
 
   /**
@@ -232,7 +232,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
     environment: IAutoMovieBuiltEnvironment,
     openingId: string,
   ): IAutoMovieBuiltOpening {
-    return requireBuiltOpeningImplementation(environment, openingId);
+    return requireBuiltOpening(environment, openingId);
   }
 
   /**
@@ -249,7 +249,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): IAutoMovieBuiltSpace {
-    return requireBuiltSpaceImplementation(environment, spaceId);
+    return requireBuiltSpace(environment, spaceId);
   }
 
   /**
@@ -271,6 +271,6 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
   export function resolvePlacementBody(
     props: IAutoMovieResolveBuiltPlacementBody.IProps,
   ): IAutoMovieBuiltPlacementBody | null {
-    return resolveBuiltPlacementBodyImplementation(props);
+    return resolveBuiltPlacementBody(props);
   }
 }

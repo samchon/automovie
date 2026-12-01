@@ -70,7 +70,7 @@ import { markConstructionCurves as markConstructionCurvesImplementation } from "
 import { openSolidMesh as openSolidMeshImplementation } from "./construction/internal/openSolidMesh";
 import { orientSolidChart as orientSolidChartImplementation } from "./construction/internal/orientSolidChart";
 import { probeSolidMesh as probeSolidMeshImplementation } from "./construction/internal/probeSolidMesh";
-import { realizeConstruction as realizeConstructionImplementation } from "./construction/internal/realizeConstruction";
+import { realizeConstruction } from "./construction/internal/realizeConstruction";
 import { rollViewAxis as rollViewAxisImplementation } from "./construction/internal/rollViewAxis";
 import { rootsViewPolynomial as rootsViewPolynomialImplementation } from "./construction/internal/rootsViewPolynomial";
 import { rootsViewSinPolynomial as rootsViewSinPolynomialImplementation } from "./construction/internal/rootsViewSinPolynomial";
@@ -117,7 +117,7 @@ export namespace AutoMovieEngineConstruction {
   ):
     | IAutoMovieConstructionRealization.IRealization
     | IAutoMovieConstructionRealization.IWithoutSkin {
-    return realizeConstructionImplementation(construction, props);
+    return realizeConstruction(construction, props);
   }
 
   /**

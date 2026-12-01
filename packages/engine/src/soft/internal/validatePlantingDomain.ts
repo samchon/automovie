@@ -14,10 +14,10 @@ import { AutoMovieEnginePlantingMaxChildren } from "../AutoMovieEnginePlantingMa
 import { AutoMovieEnginePlantingMaxLeaves } from "../AutoMovieEnginePlantingMaxLeaves";
 import { AutoMovieEnginePlantingMaxLevels } from "../AutoMovieEnginePlantingMaxLevels";
 import { plantingBudget } from "./plantingBudget";
-import { validateSoftIdentity as identity } from "./validateSoftIdentity";
-import { validateSoftInteger as integer } from "./validateSoftInteger";
-import { validateSoftNumeric as numeric } from "./validateSoftNumeric";
-import { validateSoftVector as vector } from "./validateSoftVector";
+import { validateSoftIdentity } from "./validateSoftIdentity";
+import { validateSoftInteger } from "./validateSoftInteger";
+import { validateSoftNumeric } from "./validateSoftNumeric";
+import { validateSoftVector } from "./validateSoftVector";
 
 /*
  * Validate a typed planting recipe's scalar law, child identities, pruning and
@@ -56,7 +56,7 @@ export function validatePlantingDomain(
     );
 
   const structure: IAutoMoviePlantingStructure = domain.structure;
-  integer(
+  validateSoftInteger(
     out,
     `${root}.structure.levels`,
     "branching levels",
@@ -65,7 +65,7 @@ export function validatePlantingDomain(
     AutoMovieEnginePlantingMaxLevels,
   );
   direction(out, `${root}.structure.axis`, "trunk axis", structure.axis);
-  numeric(
+  validateSoftNumeric(
     out,
     `${root}.structure.length`,
     "trunk length",
@@ -74,7 +74,7 @@ export function validatePlantingDomain(
     true,
     Infinity,
   );
-  numeric(
+  validateSoftNumeric(
     out,
     `${root}.structure.radius`,
     "trunk radius",
@@ -83,7 +83,7 @@ export function validatePlantingDomain(
     true,
     Infinity,
   );
-  numeric(
+  validateSoftNumeric(
     out,
     `${root}.structure.lengthRatio`,
     "length ratio",
@@ -92,7 +92,7 @@ export function validatePlantingDomain(
     true,
     1,
   );
-  numeric(
+  validateSoftNumeric(
     out,
     `${root}.structure.radiusRatio`,
     "radius ratio",
@@ -101,7 +101,7 @@ export function validatePlantingDomain(
     true,
     1,
   );
-  numeric(
+  validateSoftNumeric(
     out,
     `${root}.structure.directionJitter`,
     "direction jitter",
@@ -110,7 +110,7 @@ export function validatePlantingDomain(
     false,
     1,
   );
-  numeric(
+  validateSoftNumeric(
     out,
     `${root}.structure.lengthJitter`,
     "length jitter",
@@ -119,7 +119,7 @@ export function validatePlantingDomain(
     false,
     1,
   );
-  numeric(
+  validateSoftNumeric(
     out,
     `${root}.structure.gravitropism`,
     "gravitropism",
@@ -147,13 +147,13 @@ export function validatePlantingDomain(
   structure.children.forEach(
     (child: IAutoMoviePlantingChild, index: number): void => {
       const path: string = `${root}.structure.children[${index}]`;
-      identity(out, path, "child", child.id, childIds);
+      validateSoftIdentity(out, path, "child", child.id, childIds);
       direction(out, `${path}.direction`, "child direction", child.direction);
-      numeric(out, `${path}.offset`, "child offset", child.offset, 0, false, 1);
+      validateSoftNumeric(out, `${path}.offset`, "child offset", child.offset, 0, false, 1);
     },
   );
 
-  numeric(
+  validateSoftNumeric(
     out,
     `${root}.growth.stage`,
     "growth stage",
@@ -162,7 +162,7 @@ export function validatePlantingDomain(
     false,
     1,
   );
-  numeric(
+  validateSoftNumeric(
     out,
     `${root}.growth.onset`,
     "growth onset",
@@ -182,8 +182,8 @@ export function validatePlantingDomain(
     );
 
   if (domain.pruning.kind === "box") {
-    vector(out, `${root}.pruning.min`, domain.pruning.min);
-    vector(out, `${root}.pruning.max`, domain.pruning.max);
+    validateSoftVector(out, `${root}.pruning.min`, domain.pruning.min);
+    validateSoftVector(out, `${root}.pruning.max`, domain.pruning.max);
     for (const axis of ["x", "y", "z"] as const)
       if (domain.pruning.max[axis] <= domain.pruning.min[axis])
         out.push(
@@ -193,8 +193,8 @@ export function validatePlantingDomain(
           domain.pruning.max[axis],
         );
   } else if (domain.pruning.kind === "sphere") {
-    vector(out, `${root}.pruning.center`, domain.pruning.center);
-    numeric(
+    validateSoftVector(out, `${root}.pruning.center`, domain.pruning.center);
+    validateSoftNumeric(
       out,
       `${root}.pruning.radius`,
       "pruning radius",
@@ -206,7 +206,7 @@ export function validatePlantingDomain(
   }
 
   if (domain.foliage !== null) {
-    numeric(
+    validateSoftNumeric(
       out,
       `${root}.foliage.density`,
       "foliage density",
@@ -215,7 +215,7 @@ export function validatePlantingDomain(
       true,
       Infinity,
     );
-    integer(
+    validateSoftInteger(
       out,
       `${root}.foliage.minLevel`,
       "foliage minimum level",
@@ -224,7 +224,7 @@ export function validatePlantingDomain(
       AutoMovieEnginePlantingMaxLevels,
     );
     for (const axis of ["x", "y", "z"] as const)
-      numeric(
+      validateSoftNumeric(
         out,
         `${root}.foliage.size.${axis}`,
         `leaf size ${axis}`,
@@ -233,7 +233,7 @@ export function validatePlantingDomain(
         true,
         Infinity,
       );
-    numeric(
+    validateSoftNumeric(
       out,
       `${root}.foliage.scaleJitter`,
       "leaf scale jitter",
@@ -242,7 +242,7 @@ export function validatePlantingDomain(
       false,
       1,
     );
-    numeric(
+    validateSoftNumeric(
       out,
       `${root}.foliage.rollJitter`,
       "leaf roll jitter",
@@ -253,7 +253,7 @@ export function validatePlantingDomain(
     );
   }
 
-  integer(
+  validateSoftInteger(
     out,
     `${root}.budget.maxBranches`,
     "branch cap",
@@ -261,7 +261,7 @@ export function validatePlantingDomain(
     1,
     AutoMovieEnginePlantingMaxBranches,
   );
-  integer(
+  validateSoftInteger(
     out,
     `${root}.budget.maxLeaves`,
     "leaf cap",
@@ -320,7 +320,7 @@ function direction(
   label: string,
   value: IAutoMovieVector3,
 ): void {
-  vector(out, path, value);
+  validateSoftVector(out, path, value);
   if (value.x * value.x + value.y * value.y + value.z * value.z === 0)
     out.push("type", path, `${label} must be a non-zero vector`, value);
 }

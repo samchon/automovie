@@ -153,10 +153,10 @@ export function compileSweep(sweep: IAutoMovieSweep): IAutoMovieSweepSurface {
             values: radii.map((r: number[]): number => r[d]!),
           }),
       );
-  const guides: ICompiledGuide[] = (sweep.guides ?? [])
+  const guides: IAutoMovieCompileSweepGuideOutput[] = (sweep.guides ?? [])
     .map(compileSweepGuide)
-    .sort((a: ICompiledGuide, b: ICompiledGuide): number => a.angle - b.angle);
-  guides.forEach((g: ICompiledGuide, k: number): void => {
+    .sort((a: IAutoMovieCompileSweepGuideOutput, b: IAutoMovieCompileSweepGuideOutput): number => a.angle - b.angle);
+  guides.forEach((g: IAutoMovieCompileSweepGuideOutput, k: number): void => {
     if (k > 0 && g.angle === guides[k - 1]!.angle)
       throw new Error("sweep guides must have distinct directions");
   });
@@ -451,7 +451,7 @@ function compileLoop(
  */
 function guide(
   base: Float64Array,
-  guides: ICompiledGuide[],
+  guides: IAutoMovieCompileSweepGuideOutput[],
   u: number,
 ): Float64Array {
   const n: number = base.length;
@@ -462,9 +462,9 @@ function guide(
     return base[d]! * (1 - t) + base[(d + 1) % n]! * t;
   }
   const correction: (angle: number) => number = interpolateSpline({
-    knots: guides.map((g: ICompiledGuide): number => g.angle),
+    knots: guides.map((g: IAutoMovieCompileSweepGuideOutput): number => g.angle),
     values: guides.map(
-      (g: ICompiledGuide): number => g.radius(u) - at(g.angle),
+      (g: IAutoMovieCompileSweepGuideOutput): number => g.radius(u) - at(g.angle),
     ),
     period: 2 * Math.PI,
   });
@@ -485,11 +485,6 @@ function guide(
 interface ICompiledLoop {
   point: (u: number, v: number) => IAutoMovieSweepSection.IPoint;
 }
-
-/*
- * One compiled silhouette guide.
- */
-type ICompiledGuide = IAutoMovieCompileSweepGuideOutput;
 
 interface ICompileSweepFeatureResult {
   u: number;

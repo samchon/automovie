@@ -7,9 +7,9 @@ import type {
   IAutoMovieCubicBezierCurve64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBernsteinSubdivision64 as S } from "./AutoMovieEngineBernsteinSubdivision64";
-import { AutoMovieEngineContourSlit64 as Slit } from "./AutoMovieEngineContourSlit64";
-import { AutoMovieEngineCurveMath64 as M } from "./AutoMovieEngineCurveMath64";
+import { AutoMovieEngineBernsteinSubdivision64 } from "./AutoMovieEngineBernsteinSubdivision64";
+import { AutoMovieEngineContourSlit64 } from "./AutoMovieEngineContourSlit64";
+import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
 import { assertCurve64 } from "./curve/internal/assertCurve64";
 import { AutoMovieContourLoftCurves64Data } from "./internal/AutoMovieContourLoftCurves64Data";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
@@ -112,7 +112,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
       t: number,
     ) => void,
   ): AutoMovieVector3Tuple[] {
-    return Slit.join(a, b, inserted);
+    return AutoMovieEngineContourSlit64.join(a, b, inserted);
   }
 
   /**
@@ -134,10 +134,10 @@ export namespace AutoMovieEngineContourLoftCurves64 {
       throw new Error("Source leaf lacks its generating restriction");
     const path: number = leaf.path;
     let net: AutoMovieVector3Tuple[] = leaf.original.map(
-      (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => M.clone(p),
+      (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => AutoMovieEngineCurveMath64.clone(p),
     );
     for (let level: number = leaf.depth - 1; level >= 0; level--)
-      net = S.split(net, 0.5)[Math.floor(path / 2 ** level) % 2];
+      net = AutoMovieEngineBernsteinSubdivision64.split(net, 0.5)[Math.floor(path / 2 ** level) % 2];
     leaf.net = net;
     return net;
   }
@@ -194,7 +194,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
       const halves: [
         AutoMovieBernsteinPolynomial64,
         AutoMovieBernsteinPolynomial64,
-      ] = S.split(p, 0.5);
+      ] = AutoMovieEngineBernsteinSubdivision64.split(p, 0.5);
       visit({
         net: halves[0],
         start: current.start,
@@ -226,7 +226,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): IAutoMovieContourSlit64.IClosestResult {
-    return Slit.closest(p, a, b);
+    return AutoMovieEngineContourSlit64.closest(p, a, b);
   }
 
   /**
@@ -293,7 +293,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
           {
             net: span.map(
               (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple =>
-                M.clone(p),
+                AutoMovieEngineCurveMath64.clone(p),
             ),
             original: span,
             path: 0,
@@ -361,7 +361,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
       const halves: [
         AutoMovieBernsteinPolynomial64,
         AutoMovieBernsteinPolynomial64,
-      ] = S.split(controls(leaf), 0.5);
+      ] = AutoMovieEngineBernsteinSubdivision64.split(controls(leaf), 0.5);
       const replacement: IAutoMovieContourLoftCurves64.ILeaf[] = [
         ...partition(
           {
@@ -398,7 +398,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
       (
         leaf: IAutoMovieContourLoftCurves64.ILeaf,
       ): IAutoMovieContourLoftCurves64.IKnot => ({
-        p: M.clone(controls(leaf)[0]),
+        p: AutoMovieEngineCurveMath64.clone(controls(leaf)[0]),
         phase: leaf.start,
         leaf:
           leaf.original === undefined

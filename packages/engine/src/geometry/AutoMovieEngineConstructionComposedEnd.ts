@@ -60,24 +60,24 @@ export namespace AutoMovieEngineConstructionComposedEnd {
         Math.abs(normal[b]!) < Math.abs(normal[a]!) ? b : a,
       0,
     );
-    const seed: Vec3 = [
+    const seed: AutoMovieVector3Tuple = [
       least === 0 ? 1 : 0,
       least === 1 ? 1 : 0,
       least === 2 ? 1 : 0,
     ];
-    const axis: Vec3 | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(seed, AutoMovieEngineSolidVector.scale(normal, AutoMovieEngineSolidVector.dot(seed, normal))));
+    const axis: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(seed, AutoMovieEngineSolidVector.scale(normal, AutoMovieEngineSolidVector.dot(seed, normal))));
     if (axis === null)
       return {
         success: false,
         reason: "the end plane has no normal",
       };
     // Bound after the refusal, so the hoisted readers below see a present axis.
-    const e1: Vec3 = axis;
-    const e2: Vec3 = AutoMovieEngineSolidVector.cross(normal, e1);
-    function flat(p: Vec3): V2 {
+    const e1: AutoMovieVector3Tuple = axis;
+    const e2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(normal, e1);
+    function flat(p: AutoMovieVector3Tuple): V2 {
       return [AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, input.point), e1), AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, input.point), e2)];
     }
-    function lean(d: Vec3): V2 {
+    function lean(d: AutoMovieVector3Tuple): V2 {
       return [AutoMovieEngineSolidVector.dot(d, e1), AutoMovieEngineSolidVector.dot(d, e2)];
     }
 
@@ -146,8 +146,8 @@ export namespace AutoMovieEngineConstructionComposedEnd {
           ];
           let settled: boolean = false;
           for (let step: number = 0; step < 32 && !settled; ++step) {
-            const A: { point: Vec3; first: Vec3 } = sections[i]!.at(x);
-            const B: { point: Vec3; first: Vec3 } = sections[k]!.at(y);
+            const A: { point: AutoMovieVector3Tuple; first: AutoMovieVector3Tuple } = sections[i]!.at(x);
+            const B: { point: AutoMovieVector3Tuple; first: AutoMovieVector3Tuple } = sections[k]!.at(y);
             const gap: V2 = lean(AutoMovieEngineSolidVector.sub(A.point, B.point));
             const [da, db]: [V2, V2] = [lean(A.first), lean(B.first)];
             const det: number = -da[0] * db[1] + da[1] * db[0];
@@ -232,8 +232,8 @@ export namespace AutoMovieEngineConstructionComposedEnd {
         side(forks[0]!) >= side(forks[1]!)
           ? [forks[0]!, forks[1]!]
           : [forks[1]!, forks[0]!];
-      const chord: Vec3 | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(second.point, first.point));
-      const heading: Vec3 | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.add(lower.axis, upper.axis));
+      const chord: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(second.point, first.point));
+      const heading: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.add(lower.axis, upper.axis));
       if (chord === null)
         return {
           success: false,
@@ -245,15 +245,15 @@ export namespace AutoMovieEngineConstructionComposedEnd {
           reason: `the axes of ${lower.name} and ${upper.name} are opposite, so they have no bisector`,
         };
       // The bisector's part square to the chord, the sine of their angle: at the rounding of two unit vectors it is no direction.
-      const across2: Vec3 = AutoMovieEngineSolidVector.sub(heading, AutoMovieEngineSolidVector.scale(chord, AutoMovieEngineSolidVector.dot(heading, chord)));
-      const square: Vec3 | null =
+      const across2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(heading, AutoMovieEngineSolidVector.scale(chord, AutoMovieEngineSolidVector.dot(heading, chord)));
+      const square: AutoMovieVector3Tuple | null =
         AutoMovieEngineSolidVector.norm(across2) > 64 * Number.EPSILON ? AutoMovieEngineSolidVector.unit(across2) : null;
       if (square === null)
         return {
           success: false,
           reason: `the bisector of the axes of ${lower.name} and ${upper.name} runs along the chord between their forks, so no seam plane stands`,
         };
-      const raw: Vec3 = AutoMovieEngineSolidVector.cross(chord, square);
+      const raw: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(chord, square);
       const toward: number = AutoMovieEngineSolidVector.dot(
         raw,
         AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(e1, across[0]), AutoMovieEngineSolidVector.scale(e2, across[1])),
@@ -374,7 +374,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
       share: number,
     ): ICreateReadResult {
       const span: number = piece.to - piece.from;
-      const r: { point: Vec3; first: Vec3; second?: Vec3 } = sections[
+      const r: { point: AutoMovieVector3Tuple; first: AutoMovieVector3Tuple; second?: AutoMovieVector3Tuple } = sections[
         piece.section
       ]!.at(piece.from + span * share);
       return {
@@ -399,7 +399,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
         list.map((l: Lobe): [number, number] => [l.from, l.to]),
       ),
       centres: centres.map(
-        (c: V2): Vec3 =>
+        (c: V2): AutoMovieVector3Tuple =>
           AutoMovieEngineSolidVector.add(input.point, AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(e1, c[0]), AutoMovieEngineSolidVector.scale(e2, c[1]))),
       ),
       outline: {
@@ -410,7 +410,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
           const i: number = Math.min(pieces.length - 1, Math.floor(x));
           return read(pieces[i]!, x - i);
         },
-        distance: (point: Vec3): number => {
+        distance: (point: AutoMovieVector3Tuple): number => {
           const q: V2 = flat(point);
           // Each piece's nearest sample; then, on the two pieces whose samples stand nearest, the foot on the section itself: each
           // step moves the share by the gap's part along the tangent over the tangent's length, held inside the piece, until it
@@ -436,7 +436,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
               pieces[start.piece]!;
             let share: number = start.share;
             for (let step: number = 0; step < 32; ++step) {
-              const r: { point: Vec3; first: Vec3 } = read(piece, share);
+              const r: { point: AutoMovieVector3Tuple; first: AutoMovieVector3Tuple } = read(piece, share);
               const [p, d]: [V2, V2] = [flat(r.point), lean(r.first)];
               best = Math.min(best, Math.hypot(p[0] - q[0], p[1] - q[1]));
               const speed: number = d[0] * d[0] + d[1] * d[1];
@@ -478,13 +478,13 @@ export namespace AutoMovieEngineConstructionComposedEnd {
     into: 1 | -1,
     samples: number,
   ): IAutoMovieResult<IAutoMovieConstructionComposedEnd.ISection> {
-    let sum: Vec3 = [0, 0, 0];
+    let sum: AutoMovieVector3Tuple = [0, 0, 0];
     for (let k: number = 0; k < samples; ++k) {
       const psi: number = (2 * Math.PI * k) / samples;
-      const along: Vec3 | null = AutoMovieEngineSolidVector.unit(surface.jet(cut.at(psi)[0], psi).u);
+      const along: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(surface.jet(cut.at(psi)[0], psi).u);
       if (along !== null) sum = AutoMovieEngineSolidVector.add(sum, AutoMovieEngineSolidVector.scale(along, into));
     }
-    const axis: Vec3 | null = AutoMovieEngineSolidVector.unit(sum);
+    const axis: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(sum);
     if (axis === null)
       return {
         success: false,
@@ -522,15 +522,15 @@ export namespace AutoMovieEngineConstructionComposedEnd {
   }
 
   interface ICreateReadResult {
-    point: Vec3;
-    first: Vec3;
-    second?: Vec3;
+    point: AutoMovieVector3Tuple;
+    first: AutoMovieVector3Tuple;
+    second?: AutoMovieVector3Tuple;
   }
 
   interface ICreateAtResult {
-    point: Vec3;
-    first: Vec3;
-    second?: Vec3;
+    point: AutoMovieVector3Tuple;
+    first: AutoMovieVector3Tuple;
+    second?: AutoMovieVector3Tuple;
   }
 
   interface ICreateNearestItem {
@@ -540,16 +540,11 @@ export namespace AutoMovieEngineConstructionComposedEnd {
   }
 
   interface ISectionAtResult {
-    point: Vec3;
-    first: Vec3;
-    second: Vec3;
+    point: AutoMovieVector3Tuple;
+    first: AutoMovieVector3Tuple;
+    second: AutoMovieVector3Tuple;
   }
 }
-
-/*
- * World point or direction, mm.
- */
-type Vec3 = AutoMovieVector3Tuple;
 
 /*
  * A point or a derivative in the end plane's own coordinates, mm.

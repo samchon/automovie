@@ -104,7 +104,7 @@ export namespace AutoMovieEngineConstructionSkinCut {
       const jet: IAutoMovieSolidSurface.IJet = surface.jet(u, psi);
       const weights: number[] = [];
       const F: number = field(jet.p, weights);
-      const gradient: Vec3 = [0, 0, 0];
+      const gradient: AutoMovieVector3Tuple = [0, 0, 0];
       planes.forEach(
         (plane: IAutoMovieConstructionSkinCut.IPlane, i: number): void => {
           gradient[0] += weights[i]! * plane.normal[0];
@@ -117,9 +117,9 @@ export namespace AutoMovieEngineConstructionSkinCut {
 
     /* The region's Hessian along two tangent directions. */
     function quadratic(
-      a: Vec3,
-      b: Vec3,
-      gradient: Vec3,
+      a: AutoMovieVector3Tuple,
+      b: AutoMovieVector3Tuple,
+      gradient: AutoMovieVector3Tuple,
       weights: readonly number[],
     ): number {
       if (round === undefined) return 0;
@@ -227,14 +227,8 @@ export namespace AutoMovieEngineConstructionSkinCut {
     u: number;
     jet: IAutoMovieSolidSurface.IJet;
     weights: number[];
-    gradient: Vec3;
+    gradient: AutoMovieVector3Tuple;
     F: number;
     Fu: number;
   }
 }
-
-
-/*
- * World point or direction, mm.
- */
-type Vec3 = AutoMovieVector3Tuple;

@@ -5,7 +5,7 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { validateSoftNumeric as numeric } from "./validateSoftNumeric";
+import { validateSoftNumeric } from "./validateSoftNumeric";
 
 /*
  * Admit a domain's compliance and contact: every compliance not
@@ -33,7 +33,7 @@ export function validateSoftCompliance(
     domain.solver.compliance ?? null;
   if (compliance !== null)
     for (const family of ["structural", "shear", "bend"] as const)
-      numeric(
+      validateSoftNumeric(
         out,
         `${root}.solver.compliance.${family}`,
         `${family} compliance`,
@@ -44,7 +44,7 @@ export function validateSoftCompliance(
       );
   const dihedral: number | null = compliance?.dihedral ?? null;
   if (dihedral !== null) {
-    numeric(
+    validateSoftNumeric(
       out,
       `${root}.solver.compliance.dihedral`,
       "dihedral compliance",
@@ -63,7 +63,7 @@ export function validateSoftCompliance(
   }
   const contact: IAutoMovieSoftContact | null = domain.contact ?? null;
   if (contact !== null) {
-    numeric(
+    validateSoftNumeric(
       out,
       `${root}.contact.thickness`,
       "contact thickness",
@@ -72,7 +72,7 @@ export function validateSoftCompliance(
       true,
       Infinity,
     );
-    numeric(
+    validateSoftNumeric(
       out,
       `${root}.contact.friction`,
       "contact friction",

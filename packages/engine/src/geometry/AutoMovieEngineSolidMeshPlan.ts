@@ -112,7 +112,7 @@ export namespace AutoMovieEngineSolidMeshPlan {
       const selected: number = boundaries.findIndex(
         (component: Component): boolean => !component.outer,
       );
-      const joined: IAutoMovieResult<Candidate> = bridge(
+      const joined: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment> = bridge(
         vertices,
         edges,
         boundaries,
@@ -237,12 +237,6 @@ function refused(reason: string): IAutoMovieSolidMeshPlanConstructionRefusal {
 }
 
 /*
- * One possible straight visibility edge, ordered by original endpoint IDs and
- * turn.
- */
-type Candidate = IAutoMovieSolidMeshConstraints.ISegment;
-
-/*
  * A kept left boundary, classified in its own finite native cover.
  */
 interface Component {
@@ -342,8 +336,8 @@ function bridge(
   period: number | undefined,
   occupied: ReadonlySet<string> | undefined,
   scale: number,
-): IAutoMovieResult<Candidate> {
-  type Ranked = { candidate: Candidate; length: number };
+): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment> {
+  type Ranked = { candidate: IAutoMovieSolidMeshConstraints.ISegment; length: number };
   /*
    * Whether a pair already holds a prior global edge, which no bridge may
    * reuse.
@@ -422,7 +416,7 @@ function bridge(
   function admit(list: Ranked[]): IAutoMovieResult<Ranked | null> {
     list.sort(before);
     for (const ranked of list) {
-      const candidate: Candidate = ranked.candidate;
+      const candidate: IAutoMovieSolidMeshConstraints.ISegment = ranked.candidate;
       const first: Readonly<AutoMovieVector2Tuple> = vertices.get(candidate.a)!;
       const last: Readonly<AutoMovieVector2Tuple> = vertices.get(candidate.b)!;
       const end: Readonly<AutoMovieVector2Tuple> = [
@@ -468,7 +462,7 @@ function bridge(
     if (taken(a, b)) return;
     own.set(a, { candidate: { a, b, turn }, length });
   });
-  function label(c: Candidate): string {
+  function label(c: IAutoMovieSolidMeshConstraints.ISegment): string {
     return `${c.a}/${c.b}/${c.turn}`;
   }
   const tested: Set<string> = new Set(
@@ -483,7 +477,7 @@ function bridge(
   each((a: number, b: number, turn: number, length: number): void => {
     if (found !== null && !sooner(a, b, turn, length, found)) return;
     if (taken(a, b)) return;
-    const candidate: Candidate = { a, b, turn };
+    const candidate: IAutoMovieSolidMeshConstraints.ISegment = { a, b, turn };
     if (!tested.has(label(candidate))) shorter.push({ candidate, length });
   });
   const better: IAutoMovieResult<Ranked | null> = admit(shorter);

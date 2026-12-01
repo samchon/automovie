@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineText } from "../../../text/AutoMovieEngineText";
-import { AutoMovieEngineBernsteinAlgebra64 as B } from "../../AutoMovieEngineBernsteinAlgebra64";
+import { AutoMovieEngineBernsteinAlgebra64 } from "../../AutoMovieEngineBernsteinAlgebra64";
 import type { IAutoMovieSupportLoftPlan64 } from "./IAutoMovieSupportLoftPlan64";
 
 /*
@@ -101,14 +101,14 @@ export function emitSupportLoft64(
       const key: string = `${station}/${representative}`;
       const curve: IAutoMovieSupportLoftPlan64.ICurve = span.curves.get(pair)!;
       const own: [number, number, number] = [
-        B.scalar(curve.x, phase),
+        AutoMovieEngineBernsteinAlgebra64.scalar(curve.x, phase),
         phase === 0
           ? span.field.interval.lowerY
           : phase === 1
             ? span.field.interval.upperY
             : span.field.interval.lowerY +
               phase * (span.field.interval.upperY - span.field.interval.lowerY),
-        B.scalar(curve.z, phase),
+        AutoMovieEngineBernsteinAlgebra64.scalar(curve.z, phase),
       ];
       const sine: number = Math.abs(curve.determinant);
       const roundoff: number =
@@ -189,7 +189,7 @@ export function emitSupportLoft64(
       for (let edge: number = 0; edge < interval.pairs.length; edge++) {
         const face: number = interval.faces[edge];
         const normal: readonly [number, number] = plan.normals[face];
-        const derivative: number[] = B.dScalar(
+        const derivative: number[] = AutoMovieEngineBernsteinAlgebra64.dScalar(
           span.field.offsets[face],
           1 / (span.field.interval.upperY - span.field.interval.lowerY),
         );
@@ -201,7 +201,7 @@ export function emitSupportLoft64(
               : row === interval.segments
                 ? after
                 : before + ((after - before) * row) / interval.segments;
-          const dy: number = B.scalar(derivative, phase);
+          const dy: number = AutoMovieEngineBernsteinAlgebra64.scalar(derivative, phase);
           const length: number = Math.hypot(normal[0], dy, normal[1]);
           if (length <= 0) throw new Error("zero-support-normal");
           for (const vertex of [

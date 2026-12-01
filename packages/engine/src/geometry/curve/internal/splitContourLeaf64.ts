@@ -4,9 +4,9 @@ import type {
   IAutoMovieSplitContourLeaf64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBernsteinSubdivision64 as S } from "../../AutoMovieEngineBernsteinSubdivision64";
-import { AutoMovieEngineContourLoftCurves64 as C } from "../../AutoMovieEngineContourLoftCurves64";
-import { AutoMovieEngineCurveMath64 as M } from "../../AutoMovieEngineCurveMath64";
+import { AutoMovieEngineBernsteinSubdivision64 } from "../../AutoMovieEngineBernsteinSubdivision64";
+import { AutoMovieEngineContourLoftCurves64 } from "../../AutoMovieEngineContourLoftCurves64";
+import { AutoMovieEngineCurveMath64 } from "../../AutoMovieEngineCurveMath64";
 
 /*
  * Split a retained source restriction at its declared interior phase and
@@ -29,18 +29,18 @@ export function splitContourLeaf64(
     (phase - source.start) / (source.end - source.start);
   if (parameter <= 0 || parameter >= 1)
     throw new Error("Interior source slit parameter is not representable");
-  const halves: [AutoMovieVector3Tuple[], AutoMovieVector3Tuple[]] = S.split(
-    C.controls(source),
+  const halves: [AutoMovieVector3Tuple[], AutoMovieVector3Tuple[]] = AutoMovieEngineBernsteinSubdivision64.split(
+    AutoMovieEngineContourLoftCurves64.controls(source),
     parameter,
   );
   const depth: number = source.depth + 1;
-  const before: IAutoMovieContourLoftCurves64.ILeaf[] = C.partition(
+  const before: IAutoMovieContourLoftCurves64.ILeaf[] = AutoMovieEngineContourLoftCurves64.partition(
     { net: halves[0], start: source.start, end: phase, depth },
     toleranceMm,
   );
-  const after: IAutoMovieContourLoftCurves64.ILeaf[] = C.partition(
+  const after: IAutoMovieContourLoftCurves64.ILeaf[] = AutoMovieEngineContourLoftCurves64.partition(
     { net: halves[1], start: phase, end: source.end, depth },
     toleranceMm,
   );
-  return { point: M.clone(halves[0][3]), before, after };
+  return { point: AutoMovieEngineCurveMath64.clone(halves[0][3]), before, after };
 }

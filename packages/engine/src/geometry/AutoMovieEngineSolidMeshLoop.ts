@@ -145,7 +145,7 @@ export namespace AutoMovieEngineSolidMeshLoop {
     mesh: IAutoMovieSolidMesh.IMesh,
     ids: readonly number[],
   ): number[] {
-    function p(v: number): Vec3 {
+    function p(v: number): AutoMovieVector3Tuple {
       return [
         mesh.positions[3 * v]!,
         mesh.positions[3 * v + 1]!,
@@ -181,14 +181,14 @@ export namespace AutoMovieEngineSolidMeshLoop {
     loop: readonly number[],
     cycle: readonly number[],
   ): number[] {
-    function p(v: number): Vec3 {
+    function p(v: number): AutoMovieVector3Tuple {
       return [
         mesh.positions[3 * v]!,
         mesh.positions[3 * v + 1]!,
         mesh.positions[3 * v + 2]!,
       ];
     }
-    const head: Vec3 = p(loop[0]!);
+    const head: AutoMovieVector3Tuple = p(loop[0]!);
     let start: number = 0;
     cycle.forEach((v: number, k: number): void => {
       if (AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(p(v), head)) < AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(p(cycle[start]!), head))) start = k;
@@ -197,12 +197,12 @@ export namespace AutoMovieEngineSolidMeshLoop {
       (_: number, k: number): number => cycle[(start + k) % cycle.length]!,
     );
     const backward: number[] = [forward[0]!, ...forward.slice(1).reverse()];
-    function quarter(ids: readonly number[]): Vec3 {
+    function quarter(ids: readonly number[]): AutoMovieVector3Tuple {
       const a: number[] = arc(mesh, ids);
       const k: number = a.findIndex((x: number): boolean => x >= Math.PI / 2);
       return p(ids[k < 0 ? 0 : k]!);
     }
-    const target: Vec3 = quarter(loop);
+    const target: AutoMovieVector3Tuple = quarter(loop);
     return AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(quarter(forward), target)) <=
       AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(quarter(backward), target))
       ? forward
@@ -362,6 +362,3 @@ export namespace AutoMovieEngineSolidMeshLoop {
     return Math.sqrt(Math.max(0, E * x * x + 2 * F * x * y + G * y * y));
   }
 }
-
-
-type Vec3 = AutoMovieVector3Tuple;

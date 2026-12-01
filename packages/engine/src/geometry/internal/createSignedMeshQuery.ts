@@ -7,7 +7,7 @@ import type {
 
 import { createMeshEdgeKey } from "../../math/internal/createMeshEdgeKey";
 import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
-import { boundMeshQueryPoint as bound } from "./boundMeshQueryPoint";
+import { boundMeshQueryPoint } from "./boundMeshQueryPoint";
 import { buildMeshQueryHierarchy } from "./buildMeshQueryHierarchy";
 import { triangleIndicesOf } from "./triangleIndicesOf";
 
@@ -247,7 +247,7 @@ export function createSignedMeshQuery(
       boundary: false,
     };
     if (recent !== undefined) consider(point, recent, vertexNormals, rim, best);
-    visit(root, bound(root, point), point, vertexNormals, rim, best);
+    visit(root, boundMeshQueryPoint(root, point), point, vertexNormals, rim, best);
     const distance: number = Math.sqrt(best.distance2);
     const signedDistance: number =
       Math.sign(dot(subtract(point, best.point), best.normal)) * distance;
@@ -391,13 +391,13 @@ function visit(
     for (const triangle of node.triangles)
       if (
         triangle !== best.seed &&
-        bound(triangle, point, best.distance2) <= best.distance2
+        boundMeshQueryPoint(triangle, point, best.distance2) <= best.distance2
       )
         consider(point, triangle, vertexNormals, rim, best);
     return;
   }
-  const left: number = bound(node.left, point);
-  const right: number = bound(node.right, point);
+  const left: number = boundMeshQueryPoint(node.left, point);
+  const right: number = boundMeshQueryPoint(node.right, point);
   if (left <= right) {
     visit(node.left, left, point, vertexNormals, rim, best);
     visit(node.right, right, point, vertexNormals, rim, best);

@@ -136,13 +136,13 @@ export namespace AutoMovieEngineSolidRail {
         quantities,
       };
     }
-    const a: IJet | null = AutoMovieEngineSolidDomain.jet(
+    const a: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
       part,
       curve.s,
       curve.phi,
     );
     const surface: IAutoMovieSolidSurface = host.faces[curve.face]!;
-    const b: IJet | null = AutoMovieEngineSolidDomain.jet(
+    const b: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
       surface,
       curve.y,
       curve.theta,
@@ -189,7 +189,7 @@ export namespace AutoMovieEngineSolidRail {
       partAcross = [side / AutoMovieEngineSolidVector.norm(a.u), 0];
       if (width.type === "chord") {
         const lambda: number | null = offset(
-          (l: number): IJet | null =>
+          (l: number): IAutoMovieSolidSurface.IJet | null =>
             AutoMovieEngineSolidDomain.jet(part, curve.s + side * l, curve.phi),
           [side, 0],
           curve.point,
@@ -228,7 +228,7 @@ export namespace AutoMovieEngineSolidRail {
       partAcross = e;
       sigma = e[0] >= 0 ? 1 : -1;
       const lambda: number | null = offset(
-        (l: number): IJet | null =>
+        (l: number): IAutoMovieSolidSurface.IJet | null =>
           AutoMovieEngineSolidDomain.jet(
             part,
             curve.s + l * e[0],
@@ -314,8 +314,8 @@ export namespace AutoMovieEngineSolidRail {
     quantities.hostFace = face;
     quantities.hostY = hostChart[0];
     quantities.hostTheta = hostChart[1];
-    const partJet: IJet | null = AutoMovieEngineSolidDomain.jet(part, s, phi);
-    const hostJet: IJet | null = AutoMovieEngineSolidDomain.jet(
+    const partJet: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(part, s, phi);
+    const hostJet: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
       host.faces[face]!,
       hostChart[0],
       hostChart[1],
@@ -345,7 +345,7 @@ export namespace AutoMovieEngineSolidRail {
    * the world image of square chart direction e; failed normalization returns
    * [0,0,0].
    */
-  function plane(j: IJet, e: readonly [number, number]): AutoMovieVector3Tuple {
+  function plane(j: IAutoMovieSolidSurface.IJet, e: readonly [number, number]): AutoMovieVector3Tuple {
     const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
       [e[0], j.u],
       [e[1], j.v],
@@ -384,7 +384,7 @@ export namespace AutoMovieEngineSolidRail {
    * failed metric solve, vanishing speed or zero sidedness.
    */
   function square(
-    j: IJet,
+    j: IAutoMovieSolidSurface.IJet,
     tangent: readonly [number, number],
     toward: Readonly<AutoMovieVector3Tuple>,
     side: number,
@@ -431,7 +431,7 @@ export namespace AutoMovieEngineSolidRail {
    * final unchecked Newton update.
    */
   function offset(
-    along: (l: number) => IJet | null,
+    along: (l: number) => IAutoMovieSolidSurface.IJet | null,
     d: readonly [number, number],
     from: Readonly<AutoMovieVector3Tuple>,
     width: number,
@@ -453,6 +453,3 @@ export namespace AutoMovieEngineSolidRail {
     numbers: Record<string, number>;
   }
 }
-
-
-type IJet = IAutoMovieSolidSurface.IJet;

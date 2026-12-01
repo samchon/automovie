@@ -8,7 +8,7 @@ import type {
   IAutoMoviePreparedContourEvent64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineContourLoftCurves64 as curves } from "../../AutoMovieEngineContourLoftCurves64";
+import { AutoMovieEngineContourLoftCurves64 } from "../../AutoMovieEngineContourLoftCurves64";
 import { admitContourIntervals64 } from "./admitContourIntervals64";
 
 /*
@@ -29,17 +29,17 @@ export function planContourSlabs64(
     if (a.unsupported !== undefined || b.unsupported !== undefined)
       return Infinity;
     if (a === b) return 0;
-    const ap: V3[] = curves.sample(curves.curve(a.points), 16),
-      bp: V3[] = curves.sample(curves.curve(b.points), 16);
-    function directed(p: V3[], q: V3[]): number {
+    const ap: AutoMovieVector3Tuple[] = AutoMovieEngineContourLoftCurves64.sample(AutoMovieEngineContourLoftCurves64.curve(a.points), 16),
+      bp: AutoMovieVector3Tuple[] = AutoMovieEngineContourLoftCurves64.sample(AutoMovieEngineContourLoftCurves64.curve(b.points), 16);
+    function directed(p: AutoMovieVector3Tuple[], q: AutoMovieVector3Tuple[]): number {
       return (
         p.reduce(
-          (sum: number, v: V3): number =>
+          (sum: number, v: AutoMovieVector3Tuple): number =>
             sum +
             Math.min(
               ...q.map(
-                (w: V3, i: number): number =>
-                  curves.closest(v, w, q[(i + 1) % q.length]).distance,
+                (w: AutoMovieVector3Tuple, i: number): number =>
+                  AutoMovieEngineContourLoftCurves64.closest(v, w, q[(i + 1) % q.length]).distance,
               ),
             ),
           0,
@@ -224,11 +224,6 @@ export function planContourSlabs64(
 
   return plans;
 }
-
-/*
- * Shared physical millimetre vector layout.
- */
-type V3 = AutoMovieVector3Tuple;
 /*
  * Retained saved-section coordinate.
  */

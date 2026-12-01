@@ -7,7 +7,7 @@ import type {
   IAutoMoviePreparedContourEvent64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineCurveMath64 as M } from "../../AutoMovieEngineCurveMath64";
+import { AutoMovieEngineCurveMath64 } from "../../AutoMovieEngineCurveMath64";
 import { admitContourEvents64 } from "./admitContourEvents64";
 
 /*
@@ -63,7 +63,7 @@ export function prepareContourDocument64(
         y: event.coordinateMm,
         y0: event.beforeMm,
         y1: event.afterMm,
-        point: event.terminal === null ? null : M.clone(event.terminal),
+        point: event.terminal === null ? null : AutoMovieEngineCurveMath64.clone(event.terminal),
         below: event.before.map(
           (loop: number): IAutoMoviePreparedContourEvent64.IIncident => ({
             loop,

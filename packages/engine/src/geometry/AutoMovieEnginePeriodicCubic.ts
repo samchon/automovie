@@ -1,6 +1,6 @@
 import type { IAutoMoviePeriodicCubic } from "@automovie/interface";
 
-import { adjacentFloat64 as adjacent } from "../math/internal/adjacentFloat64";
+import { adjacentFloat64 } from "../math/internal/adjacentFloat64";
 
 /**
  * The existing periodic cubic's value reader and a local outward range.
@@ -107,14 +107,14 @@ function point(value: number): Interval {
  * rounding.
  */
 function add(a: Interval, b: Interval): Interval {
-  return finite(adjacent(a[0] + b[0], false), adjacent(a[1] + b[1], true));
+  return finite(adjacentFloat64(a[0] + b[0], false), adjacentFloat64(a[1] + b[1], true));
 }
 
 /*
  * Ordered endpoint subtraction preserves both signs.
  */
 function subtract(a: Interval, b: Interval): Interval {
-  return finite(adjacent(a[0] - b[1], false), adjacent(a[1] - b[0], true));
+  return finite(adjacentFloat64(a[0] - b[1], false), adjacentFloat64(a[1] - b[0], true));
 }
 
 /*
@@ -128,8 +128,8 @@ function multiply(a: Interval, b: Interval): Interval {
     a[1] * b[1],
   ];
   return finite(
-    adjacent(Math.min(...products), false),
-    adjacent(Math.max(...products), true),
+    adjacentFloat64(Math.min(...products), false),
+    adjacentFloat64(Math.max(...products), true),
   );
 }
 
@@ -145,8 +145,8 @@ function divide(a: Interval, b: Interval): Interval {
     a[1] / b[1],
   ];
   return finite(
-    adjacent(Math.min(...quotients), false),
-    adjacent(Math.max(...quotients), true),
+    adjacentFloat64(Math.min(...quotients), false),
+    adjacentFloat64(Math.max(...quotients), true),
   );
 }
 
@@ -232,12 +232,12 @@ function enclose(
     Math.max(Math.abs(domain[0]), Math.abs(domain[1])),
   );
   return finite(
-    adjacent(
+    adjacentFloat64(
       Math.min(...controls.map((control: Interval): number => control[0])) -
         error,
       false,
     ),
-    adjacent(
+    adjacentFloat64(
       Math.max(...controls.map((control: Interval): number => control[1])) +
         error,
       true,

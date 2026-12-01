@@ -13,14 +13,14 @@ import { AutoMovieEngineSoftMaxParticles } from "../AutoMovieEngineSoftMaxPartic
 import { AutoMovieEngineSoftMaxSteps } from "../AutoMovieEngineSoftMaxSteps";
 import { softBodyTravelNumber } from "./softBodyTravelNumber";
 import { validateSoftAnchors } from "./validateSoftAnchors";
-import { validateSoftBounded as bounded } from "./validateSoftBounded";
+import { validateSoftBounded } from "./validateSoftBounded";
 import { validateSoftCompliance } from "./validateSoftCompliance";
-import { validateSoftIdentity as identity } from "./validateSoftIdentity";
-import { validateSoftInteger as integer } from "./validateSoftInteger";
-import { validateSoftNumeric as numeric } from "./validateSoftNumeric";
-import { validateSoftRestCoincidence as coincident } from "./validateSoftRestCoincidence";
+import { validateSoftIdentity } from "./validateSoftIdentity";
+import { validateSoftInteger } from "./validateSoftInteger";
+import { validateSoftNumeric } from "./validateSoftNumeric";
+import { validateSoftRestCoincidence } from "./validateSoftRestCoincidence";
 import { validateSoftSkin } from "./validateSoftSkin";
-import { validateSoftVector as vector } from "./validateSoftVector";
+import { validateSoftVector } from "./validateSoftVector";
 
 /*
  * Validate typed soft-body fields, structural rest edges, reference joins and
@@ -54,7 +54,7 @@ export function validateSoftBodyDomain(
 
   const columns: number = domain.lattice.columns;
   const rows: number = domain.lattice.rows;
-  integer(
+  validateSoftInteger(
     out,
     `${root}.lattice.columns`,
     "lattice columns",
@@ -62,7 +62,7 @@ export function validateSoftBodyDomain(
     1,
     Infinity,
   );
-  integer(out, `${root}.lattice.rows`, "lattice rows", rows, 1, Infinity);
+  validateSoftInteger(out, `${root}.lattice.rows`, "lattice rows", rows, 1, Infinity);
   const count: number = columns * rows;
   // Finite rather than a safe integer: a lattice whose particle count has run
   // past the exactly representable integers is the largest lattice anyone can
@@ -84,7 +84,7 @@ export function validateSoftBodyDomain(
       count,
     );
 
-  numeric(
+  validateSoftNumeric(
     out,
     `${root}.solver.fixedStepSeconds`,
     "fixed step",
@@ -94,7 +94,7 @@ export function validateSoftBodyDomain(
     Infinity,
   );
   for (const axis of ["x", "y", "z"] as const)
-    numeric(
+    validateSoftNumeric(
       out,
       `${root}.solver.gravity.${axis}`,
       `gravity ${axis}`,
@@ -103,7 +103,7 @@ export function validateSoftBodyDomain(
       false,
       Infinity,
     );
-  numeric(
+  validateSoftNumeric(
     out,
     `${root}.solver.drag`,
     "drag",
@@ -112,7 +112,7 @@ export function validateSoftBodyDomain(
     false,
     Infinity,
   );
-  integer(
+  validateSoftInteger(
     out,
     `${root}.solver.iterations`,
     "relaxation iterations",
@@ -121,7 +121,7 @@ export function validateSoftBodyDomain(
     AutoMovieEngineSoftMaxIterations,
   );
   for (const family of ["structural", "shear", "bend"] as const)
-    numeric(
+    validateSoftNumeric(
       out,
       `${root}.solver.stiffness.${family}`,
       `${family} stiffness`,
@@ -130,7 +130,7 @@ export function validateSoftBodyDomain(
       false,
       1,
     );
-  numeric(
+  validateSoftNumeric(
     out,
     `${root}.solver.referenceSpeed`,
     "reference speed",
@@ -139,7 +139,7 @@ export function validateSoftBodyDomain(
     true,
     Infinity,
   );
-  integer(
+  validateSoftInteger(
     out,
     `${root}.solver.maxSteps`,
     "max steps",
@@ -151,7 +151,7 @@ export function validateSoftBodyDomain(
   length(out, `${root}.rest`, "rest", domain.rest.length, count * 3);
   length(out, `${root}.mass`, "mass", domain.mass.length, count);
   domain.rest.forEach((value: number, index: number): void =>
-    numeric(
+    validateSoftNumeric(
       out,
       `${root}.rest[${index}]`,
       "rest coordinate",
@@ -162,7 +162,7 @@ export function validateSoftBodyDomain(
     ),
   );
   domain.mass.forEach((value: number, index: number): void =>
-    numeric(
+    validateSoftNumeric(
       out,
       `${root}.mass[${index}]`,
       "particle mass",
@@ -182,9 +182,9 @@ export function validateSoftBodyDomain(
       for (let column: number = 0; column < columns; ++column) {
         const particle: number = row * columns + column;
         if (column + 1 < columns)
-          coincident(out, root, domain, particle, particle + 1);
+          validateSoftRestCoincidence(out, root, domain, particle, particle + 1);
         if (row + 1 < rows)
-          coincident(out, root, domain, particle, particle + columns);
+          validateSoftRestCoincidence(out, root, domain, particle, particle + columns);
       }
 
   validateSoftCompliance(out, root, domain);
@@ -201,7 +201,7 @@ export function validateSoftBodyDomain(
   validateSoftAnchors(out, root, domain, count);
   validateSoftSkin(out, root, domain, count);
 
-  bounded(
+  validateSoftBounded(
     out,
     `${root}.colliders`,
     "colliders",
@@ -212,9 +212,9 @@ export function validateSoftBodyDomain(
   domain.colliders.forEach(
     (collider: IAutoMovieSoftCollider, index: number): void => {
       const path: string = `${root}.colliders[${index}]`;
-      identity(out, path, "collider", collider.id, colliderIds);
+      validateSoftIdentity(out, path, "collider", collider.id, colliderIds);
       if (collider.kind === "plane") {
-        vector(out, `${path}.normal`, collider.normal);
+        validateSoftVector(out, `${path}.normal`, collider.normal);
         if (magnitude(collider.normal) === 0)
           out.push(
             "type",
@@ -222,7 +222,7 @@ export function validateSoftBodyDomain(
             "collider plane normal must be a non-zero vector",
             collider.normal,
           );
-        numeric(
+        validateSoftNumeric(
           out,
           `${path}.offset`,
           "collider plane offset",
@@ -232,8 +232,8 @@ export function validateSoftBodyDomain(
           Infinity,
         );
       } else if (collider.kind === "sphere") {
-        vector(out, `${path}.center`, collider.center);
-        numeric(
+        validateSoftVector(out, `${path}.center`, collider.center);
+        validateSoftNumeric(
           out,
           `${path}.radius`,
           "collider radius",
@@ -243,8 +243,8 @@ export function validateSoftBodyDomain(
           Infinity,
         );
       } else if (collider.kind === "box") {
-        vector(out, `${path}.min`, collider.min);
-        vector(out, `${path}.max`, collider.max);
+        validateSoftVector(out, `${path}.min`, collider.min);
+        validateSoftVector(out, `${path}.max`, collider.max);
         for (const axis of ["x", "y", "z"] as const)
           if (collider.max[axis] <= collider.min[axis])
             out.push(
@@ -261,7 +261,7 @@ export function validateSoftBodyDomain(
             "body-capsule endpoints must name two distinct bones",
             collider.capsule.to,
           );
-        numeric(
+        validateSoftNumeric(
           out,
           `${path}.capsule.radius`,
           "body-capsule radius",
@@ -298,7 +298,7 @@ export function validateSoftBodyDomain(
     );
 
   if (domain.wind !== null) {
-    vector(out, `${root}.wind.direction`, domain.wind.direction);
+    validateSoftVector(out, `${root}.wind.direction`, domain.wind.direction);
     if (magnitude(domain.wind.direction) === 0)
       out.push(
         "type",
@@ -306,7 +306,7 @@ export function validateSoftBodyDomain(
         "wind direction must be a non-zero vector",
         domain.wind.direction,
       );
-    numeric(
+    validateSoftNumeric(
       out,
       `${root}.wind.acceleration`,
       "wind acceleration",
@@ -315,7 +315,7 @@ export function validateSoftBodyDomain(
       false,
       Infinity,
     );
-    numeric(
+    validateSoftNumeric(
       out,
       `${root}.wind.gustAcceleration`,
       "wind gust acceleration",
@@ -324,7 +324,7 @@ export function validateSoftBodyDomain(
       false,
       Infinity,
     );
-    numeric(
+    validateSoftNumeric(
       out,
       `${root}.wind.gustHz`,
       "wind gust frequency",

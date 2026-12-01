@@ -7,7 +7,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstructionPortField as Field } from "./AutoMovieEngineConstructionPortField";
+import { AutoMovieEngineConstructionPortField } from "./AutoMovieEngineConstructionPortField";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { invertConstructionRailPhase } from "./construction/internal/invertConstructionRailPhase";
 
@@ -123,9 +123,9 @@ export namespace AutoMovieEngineConstructionPortBand {
       starts.push((field[k]! * chord) / speed);
       ends.push((field[k]! * chord) / AutoMovieEngineSolidVector.norm(far.u));
     }
-    const ga: IAutoMovieConstructionPortField.IField = Field.periodic(starts);
-    const gb: IAutoMovieConstructionPortField.IField = Field.periodic(ends);
-    const delta: IAutoMovieConstructionPortField.IField = Field.periodic(
+    const ga: IAutoMovieConstructionPortField.IField = AutoMovieEngineConstructionPortField.periodic(starts);
+    const gb: IAutoMovieConstructionPortField.IField = AutoMovieEngineConstructionPortField.periodic(ends);
+    const delta: IAutoMovieConstructionPortField.IField = AutoMovieEngineConstructionPortField.periodic(
       childPhases.map(
         (phase: number, k: number): number => phase - sense * clock(k),
       ),
@@ -251,7 +251,7 @@ export namespace AutoMovieEngineConstructionPortBand {
       domain: [0, L],
       jet: (u: number, c: number): IAutoMovieSolidSurface.IJet => {
         const s: number = u / L;
-        const zero: Vec3 = [0, 0, 0];
+        const zero: AutoMovieVector3Tuple = [0, 0, 0];
         let out: IJet2 = {
           p: zero,
           s: zero,
@@ -332,7 +332,7 @@ export namespace AutoMovieEngineConstructionPortBand {
           IAutoMovieSolidSurface.IJet,
           IAutoMovieSolidSurface.IJet,
         ] = [band.jet(u, c), shaped.jet(u, c), plain.jet(u, c)];
-        function sum(x: Vec3, y: Vec3, z: Vec3): Vec3 {
+        function sum(x: AutoMovieVector3Tuple, y: AutoMovieVector3Tuple, z: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
           return AutoMovieEngineSolidVector.combine([
             [1, x],
             [1, y],
@@ -476,13 +476,13 @@ export namespace AutoMovieEngineConstructionPortBand {
         x.p[0] + lambda * t * m.p[0],
         x.p[1] + lambda * t * m.p[1],
       );
-      function J(a: V2): Vec3 {
+      function J(a: V2): AutoMovieVector3Tuple {
         return AutoMovieEngineSolidVector.combine([
           [a[0], j.u],
           [a[1], j.v],
         ]);
       }
-      function H(a: V2, b: V2): Vec3 {
+      function H(a: V2, b: V2): AutoMovieVector3Tuple {
         return AutoMovieEngineSolidVector.combine([
           [a[0] * b[0], j.uu],
           [a[0] * b[1] + a[1] * b[0], j.uv],
@@ -548,7 +548,7 @@ export namespace AutoMovieEngineConstructionPortBand {
   /*
    * A vector times a number.
    */
-  function scale(a: Vec3, k: number): Vec3 {
+  function scale(a: AutoMovieVector3Tuple, k: number): AutoMovieVector3Tuple {
     return [a[0] * k, a[1] * k, a[2] * k];
   }
 
@@ -558,12 +558,6 @@ export namespace AutoMovieEngineConstructionPortBand {
     second: V2;
   }
 }
-
-
-/*
- * World point or derivative, mm.
- */
-type Vec3 = AutoMovieVector3Tuple;
 
 /*
  * A chart point or chart derivative.
@@ -583,10 +577,10 @@ interface ICurve2 {
  * A field's 2-jet in its cross parameter `s` and the band's clock `v`.
  */
 interface IJet2 {
-  p: Vec3;
-  s: Vec3;
-  v: Vec3;
-  ss: Vec3;
-  sv: Vec3;
-  vv: Vec3;
+  p: AutoMovieVector3Tuple;
+  s: AutoMovieVector3Tuple;
+  v: AutoMovieVector3Tuple;
+  ss: AutoMovieVector3Tuple;
+  sv: AutoMovieVector3Tuple;
+  vv: AutoMovieVector3Tuple;
 }

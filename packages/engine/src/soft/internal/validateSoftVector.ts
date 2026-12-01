@@ -3,7 +3,7 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { validateSoftNumeric as numeric } from "./validateSoftNumeric";
+import { validateSoftNumeric } from "./validateSoftNumeric";
 
 /*
  * Validate three authored vector components through the shared scalar range
@@ -15,7 +15,7 @@ export function validateSoftVector(
   value: IAutoMovieVector3,
 ): void {
   for (const axis of ["x", "y", "z"] as const)
-    numeric(
+    validateSoftNumeric(
       out,
       `${path}.${axis}`,
       `${axis} component`,

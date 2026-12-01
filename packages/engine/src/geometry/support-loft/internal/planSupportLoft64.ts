@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { determinantMatrix3 } from "../../../math/internal/determinantMatrix3";
-import { AutoMovieEngineBernsteinAlgebra64 as B } from "../../AutoMovieEngineBernsteinAlgebra64";
+import { AutoMovieEngineBernsteinAlgebra64 } from "../../AutoMovieEngineBernsteinAlgebra64";
 import { rootsCubicBernstein64 } from "../../curve/internal/rootsCubicBernstein64";
 import { createSupportSectionQuery } from "../../internal/createSupportSectionQuery";
 import type { IAutoMovieSupportLoftPlan64 } from "./IAutoMovieSupportLoftPlan64";
@@ -56,7 +56,7 @@ export function planSupportLoft64(
     };
     const scale: number = Math.max(...field.offsets.flat().map(Math.abs));
     for (const phase of [0, 1])
-      query(field.offsets.map((q: number[]): number => B.scalar(q, phase)));
+      query(field.offsets.map((q: number[]): number => AutoMovieEngineBernsteinAlgebra64.scalar(q, phase)));
     for (let i: number = 0; i < normals.length; i++)
       for (let j: number = i + 1; j < normals.length; j++) {
         const a: readonly [number, number] = normals[i];
@@ -144,14 +144,14 @@ export function planSupportLoft64(
       triple: readonly number[],
     ): boolean {
       const curve: IAutoMovieSupportLoftPlan64.ICurve = span.curves.get(pair)!;
-      const x: number = B.scalar(curve.x, phase),
-        z: number = B.scalar(curve.z, phase);
+      const x: number = AutoMovieEngineBernsteinAlgebra64.scalar(curve.x, phase),
+        z: number = AutoMovieEngineBernsteinAlgebra64.scalar(curve.z, phase);
       const epsilon: number =
         512 * Number.EPSILON * Math.max(scale, Math.abs(x), Math.abs(z));
       return normals.every(
         (normal: readonly [number, number], k: number): boolean => {
           const slack: number =
-            normal[0] * x + normal[1] * z - B.scalar(field.offsets[k], phase);
+            normal[0] * x + normal[1] * z - AutoMovieEngineBernsteinAlgebra64.scalar(field.offsets[k], phase);
           return triple.includes(k)
             ? Math.abs(slack) <= epsilon
             : slack <= epsilon;
@@ -234,7 +234,7 @@ export function planSupportLoft64(
       if (before !== 0) {
         try {
           query(
-            field.offsets.map((q: number[]): number => B.scalar(q, before)),
+            field.offsets.map((q: number[]): number => AutoMovieEngineBernsteinAlgebra64.scalar(q, before)),
           );
         } catch (failure: unknown) {
           if (
@@ -267,7 +267,7 @@ export function planSupportLoft64(
           "unresolved-support-events: interval midpoint is unrepresentable",
         );
       const section: IAutoMovieSupportSectionVertex[] = query(
-        field.offsets.map((q: number[]): number => B.scalar(q, middle)),
+        field.offsets.map((q: number[]): number => AutoMovieEngineBernsteinAlgebra64.scalar(q, middle)),
       );
       const pairs: string[] = section.map(
         (vertex: IAutoMovieSupportSectionVertex): string =>

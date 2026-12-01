@@ -8,9 +8,9 @@ import type {
   IAutoMoviePrepareBicubicAtlasBoundary64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBernsteinSubdivision64 as S } from "../../AutoMovieEngineBernsteinSubdivision64";
-import { AutoMovieEngineCanonicalBoundary64 as Q } from "../../AutoMovieEngineCanonicalBoundary64";
-import { AutoMovieEngineCurveMath64 as V } from "../../AutoMovieEngineCurveMath64";
+import { AutoMovieEngineBernsteinSubdivision64 } from "../../AutoMovieEngineBernsteinSubdivision64";
+import { AutoMovieEngineCanonicalBoundary64 } from "../../AutoMovieEngineCanonicalBoundary64";
+import { AutoMovieEngineCurveMath64 } from "../../AutoMovieEngineCurveMath64";
 import { boundBicubicSecondDerivatives64 } from "./boundBicubicSecondDerivatives64";
 import { prepareBicubicAtlasBoundary64 } from "./prepareBicubicAtlasBoundary64";
 import { AutoMovieEngineSolidVector } from "../../AutoMovieEngineSolidVector";
@@ -68,7 +68,7 @@ export function bicubicAtlasPlan64(
   > = new Map();
   let allocated: number = Math.min(input.maxCells, input.patches.length);
   const plans: IAutoMovieBicubicAtlas64.IPlan[] = input.patches.map(
-    (patch: Patch, p: number): IAutoMovieBicubicAtlas64.IPlan => {
+    (patch: IAutoMovieBicubicAtlas64.IPatch, p: number): IAutoMovieBicubicAtlas64.IPlan => {
       const grid: AutoMovieBernsteinGrid64 = Array.from(
         { length: 4 },
         (_: unknown, r: number): AutoMovieBernsteinPolynomial64 =>
@@ -79,8 +79,8 @@ export function bicubicAtlasPlan64(
                 constructed: AutoMovieVector3Tuple | undefined =
                   canonicalPositions.get(root(`control:${id}`));
               return constructed === undefined
-                ? V.clone(input.controlsMm[id]!)
-                : V.clone(constructed);
+                ? AutoMovieEngineCurveMath64.clone(input.controlsMm[id]!)
+                : AutoMovieEngineCurveMath64.clone(constructed);
             },
           ),
       );
@@ -97,16 +97,16 @@ export function bicubicAtlasPlan64(
           ],
         };
       for (let side: number = 0; side < 4; side++) {
-        const binding: Binding | undefined = bindings.get(
+        const binding: IAutoMovieBicubicAtlas64.Binding | undefined = bindings.get(
           `${patch.id}:${side}`,
         );
         if (!binding) continue;
-        const net: AutoMovieBernsteinPolynomial64 = S.restrict(
+        const net: AutoMovieBernsteinPolynomial64 = AutoMovieEngineBernsteinSubdivision64.restrict(
           authorities
             .get(binding.authority)!
             .map(
               (id: number): AutoMovieVector3Tuple =>
-                V.clone(input.controlsMm[id]!),
+                AutoMovieEngineCurveMath64.clone(input.controlsMm[id]!),
             ),
           Math.min(binding.start, binding.end),
           Math.max(binding.start, binding.end),
@@ -114,11 +114,11 @@ export function bicubicAtlasPlan64(
         if (binding.start > binding.end) net.reverse();
         net[0] = canonicalPoint(
           binding.authority,
-          Q.phase(binding.start, binding.end, 0),
+          AutoMovieEngineCanonicalBoundary64.phase(binding.start, binding.end, 0),
         );
         net[3] = canonicalPoint(
           binding.authority,
-          Q.phase(binding.start, binding.end, 1),
+          AutoMovieEngineCanonicalBoundary64.phase(binding.start, binding.end, 1),
         );
         for (let k: number = 0; k < 4; k++) {
           const slot: number = SIDES[side]![k]!;
@@ -131,7 +131,7 @@ export function bicubicAtlasPlan64(
         );
         if (point) grid[v * 3]![u * 3] = point;
       }
-      const cells: Cell[] = [],
+      const cells: IAutoMovieBicubicAtlas64.ICell[] = [],
         diagnostics: string[] = [];
       if (p >= input.maxCells)
         return {
@@ -139,9 +139,9 @@ export function bicubicAtlasPlan64(
           cells,
           diagnostics: ["resource-unprocessed: no atlas root cell slot"],
         };
-      const stack: Cell[] = [{ u0: 0, u1: 1, v0: 0, v1: 1, grid, error: 0 }];
+      const stack: IAutoMovieBicubicAtlas64.ICell[] = [{ u0: 0, u1: 1, v0: 0, v1: 1, grid, error: 0 }];
       while (stack.length) {
-        const cell: Cell = stack.pop()!;
+        const cell: IAutoMovieBicubicAtlas64.ICell = stack.pop()!;
         try {
           const b: [number, number, number] = boundBicubicSecondDerivatives64(
             cell.grid,
@@ -180,7 +180,7 @@ export function bicubicAtlasPlan64(
               const parts: [
                 AutoMovieBernsteinPolynomial64,
                 AutoMovieBernsteinPolynomial64,
-              ] = S.split(row, 0.5);
+              ] = AutoMovieEngineBernsteinSubdivision64.split(row, 0.5);
               a.push(parts[0]);
               z.push(parts[1]);
             }
@@ -195,7 +195,7 @@ export function bicubicAtlasPlan64(
                 AutoMovieBernsteinPolynomial64,
                 AutoMovieBernsteinPolynomial64,
               ] =>
-                S.split(
+                AutoMovieEngineBernsteinSubdivision64.split(
                   cell.grid.map(
                     (
                       row: AutoMovieBernsteinPolynomial64,
@@ -254,8 +254,3 @@ export function bicubicAtlasPlan64(
 function norm(point: AutoMovieVector3Tuple): number {
   return Math.hypot(...point);
 }
-
-type Patch = IAutoMovieBicubicAtlas64.IPatch;
-
-type Cell = IAutoMovieBicubicAtlas64.ICell;
-type Binding = IAutoMovieBicubicAtlas64.Binding;

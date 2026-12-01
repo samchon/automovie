@@ -14,9 +14,9 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstructionLocalScaleMinorant as Minorant } from "./AutoMovieEngineConstructionLocalScaleMinorant";
-import { AutoMovieEngineConstructionPortCurve as PortCurve } from "./AutoMovieEngineConstructionPortCurve";
-import { AutoMovieEngineConstructionSplitBandTrace as Trace } from "./AutoMovieEngineConstructionSplitBandTrace";
+import { AutoMovieEngineConstructionLocalScaleMinorant } from "./AutoMovieEngineConstructionLocalScaleMinorant";
+import { AutoMovieEngineConstructionPortCurve } from "./AutoMovieEngineConstructionPortCurve";
+import { AutoMovieEngineConstructionSplitBandTrace } from "./AutoMovieEngineConstructionSplitBandTrace";
 import { AutoMovieEngineSolidBlendChain } from "./AutoMovieEngineSolidBlendChain";
 import { AutoMovieEngineSolidChain } from "./AutoMovieEngineSolidChain";
 import { AutoMovieEngineSolidRibbon } from "./AutoMovieEngineSolidRibbon";
@@ -439,11 +439,11 @@ export namespace AutoMovieEngineConstructionSplitBand {
     trace?: IAutoMovieConstructionSplitBandTrace.Sink,
   ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip> {
     const n: number = loop.length;
-    const correspondenceResult: ReturnType<typeof PortCurve.correspondence> =
-      PortCurve.correspondence(child, loop, correspondence);
+    const correspondenceResult: ReturnType<typeof AutoMovieEngineConstructionPortCurve.correspondence> =
+      AutoMovieEngineConstructionPortCurve.correspondence(child, loop, correspondence);
     if (!correspondenceResult.success) {
       if (trace !== undefined)
-        Trace.emit(trace, {
+        AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
           kind: "refusal",
           stage: "correspondence",
           reason: correspondenceResult.reason,
@@ -465,7 +465,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
       if (L <= 0 || childSpeed <= 0) {
         const reason: string = `column ${k}: the loop point and the child's rail point coincide or the child's station speed vanishes`;
         if (trace !== undefined)
-          Trace.emit(trace, {
+          AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
             kind: "refusal",
             stage: "columns",
             reason,
@@ -476,7 +476,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
       const start: IAutoMovieResult<IAutoMovieBlendCrossJet> = near(k, L);
       if (!start.success) {
         if (trace !== undefined)
-          Trace.emit(trace, {
+          AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
             kind: "refusal",
             stage: "columns",
             reason: start.reason,
@@ -550,7 +550,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
         const reason: string =
           "no ribbon scale keeps every column monotone along its chord";
         if (trace !== undefined)
-          Trace.emit(trace, {
+          AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
             kind: "refusal",
             stage: "common",
             reason,
@@ -570,7 +570,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
           const reason: string =
             "no ribbon scale keeps every column monotone along its chord";
           if (trace !== undefined)
-            Trace.emit(trace, {
+            AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
               kind: "refusal",
               stage: "common",
               reason,
@@ -583,7 +583,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
       }
     }
     if (trace !== undefined)
-      Trace.emit(trace, {
+      AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
         kind: "prepared",
         name,
         childPhases,
@@ -648,7 +648,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
       const reason: string =
         "the strip has no positive span or no outward side";
       if (trace !== undefined)
-        Trace.emit(trace, {
+        AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
           kind: "refusal",
           stage: "publication",
           reason,
@@ -661,7 +661,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
     if (surface === null) {
       const reason: string = "the strip chain carries no surface";
       if (trace !== undefined)
-        Trace.emit(trace, {
+        AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
           kind: "refusal",
           stage: "publication",
           reason,
@@ -1331,9 +1331,9 @@ export namespace AutoMovieEngineConstructionSplitBand {
     let hadPredicate: boolean = false;
     for (let pass: number = 0; pass < 64; ++pass) {
       const observedOwn: IAutoMovieConstructionSplitBandTrace.ITarget[] =
-        trace === undefined ? [] : Trace.targets(own, backward);
+        trace === undefined ? [] : AutoMovieEngineConstructionSplitBandTrace.targets(own, backward);
       const observedGoal: IAutoMovieConstructionSplitBandTrace.ITarget[] =
-        trace === undefined ? [] : Trace.targets(goal, backward);
+        trace === undefined ? [] : AutoMovieEngineConstructionSplitBandTrace.targets(goal, backward);
       const adjustments: IAutoMovieConstructionSplitBandTrace.IAdjustment[] =
         [];
       const envelope: number[] = columns.map(
@@ -1383,7 +1383,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
           const reason: string =
             "no ribbon scale keeps every column monotone along its chord";
           if (trace !== undefined) {
-            Trace.emit(trace, {
+            AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
               kind: "local-pass",
               pass,
               backward: [...backward],
@@ -1395,7 +1395,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
               adjustments,
               settled: false,
             });
-            Trace.emit(trace, {
+            AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
               kind: "refusal",
               stage: "local",
               reason,
@@ -1416,7 +1416,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
         settled = false;
       }
       if (trace !== undefined)
-        Trace.emit(trace, {
+        AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
           kind: "local-pass",
           pass,
           backward: [...backward],
@@ -1448,7 +1448,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
         ++forwardIndex;
       }
       const result: IAutoMovieConstructionLocalScaleMinorant.IResult =
-        Minorant.create(
+        AutoMovieEngineConstructionLocalScaleMinorant.create(
           lastField,
           caps,
           (
@@ -1478,11 +1478,11 @@ export namespace AutoMovieEngineConstructionSplitBand {
             return null;
           },
         );
-      if (trace !== undefined) Trace.emit(trace, { kind: "minorant", result });
+      if (trace !== undefined) AutoMovieEngineConstructionSplitBandTrace.emit(trace, { kind: "minorant", result });
       if (result.success) return { success: true, value: result.field };
       const reason: string = `no smooth ribbon scale: ${result.stage}${result.index === null ? "" : " at column " + result.index}: ${result.reason}`;
       if (trace !== undefined)
-        Trace.emit(trace, {
+        AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
           kind: "refusal",
           stage: "local",
           reason,
@@ -1493,7 +1493,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
     const reason: string =
       "no smooth ribbon scale keeps every column monotone along its chord";
     if (trace !== undefined)
-      Trace.emit(trace, { kind: "refusal", stage: "local", reason, pass: 63 });
+      AutoMovieEngineConstructionSplitBandTrace.emit(trace, { kind: "refusal", stage: "local", reason, pass: 63 });
     return { success: false, reason };
   }
 

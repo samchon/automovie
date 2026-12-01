@@ -60,7 +60,7 @@ export namespace AutoMovieEngineLoftViewFullSource {
     /*
      * Value preparation requests no physical-station derivatives.
      */
-    function pointAt(s: number): (t: number) => V {
+    function pointAt(s: number): (t: number) => AutoMovieVector3Tuple {
       admit(s);
       const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues> | null =
         Object.is(pointStation, s)
@@ -87,9 +87,9 @@ export namespace AutoMovieEngineLoftViewFullSource {
         pointStation = s;
         pointSection = read;
       }
-      return (t: number): V => {
+      return (t: number): AutoMovieVector3Tuple => {
         const local: [number, number] | null = read === null ? null : read(t);
-        const p: V =
+        const p: AutoMovieVector3Tuple =
           local === null
             ? [...frame.origin]
             : AutoMovieEngineLoftFrame.place(frame, local[0], local[1]);
@@ -101,7 +101,7 @@ export namespace AutoMovieEngineLoftViewFullSource {
     return {
       domain,
       pointAt,
-      point: (s: number, t: number): V => pointAt(s)(t),
+      point: (s: number, t: number): AutoMovieVector3Tuple => pointAt(s)(t),
       jet: (s: number, t: number): IAutoMovieSolidSurface.IJet => {
         admit(s);
         if (
@@ -139,11 +139,6 @@ export namespace AutoMovieEngineLoftViewFullSource {
     };
   }
 }
-
-/*
- * A fresh world coordinate or derivative vector.
- */
-type V = AutoMovieVector3Tuple;
 
 /*
  * A local section retains one station's conic data independently of its axis.

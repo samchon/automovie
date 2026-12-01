@@ -3,7 +3,7 @@ import type {
   IAutoMovieContourSlit64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineCurveMath64 as M } from "./AutoMovieEngineCurveMath64";
+import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 
 /** Continuous closest-segment slit construction for declared contour walks. */
@@ -109,6 +109,6 @@ export namespace AutoMovieEngineContourSlit64 {
   }
 }
 
-const add: typeof M.add = M.add,
-  sub: typeof M.sub = M.sub,
-  mul: typeof M.scale = M.scale;
+const add: typeof AutoMovieEngineCurveMath64.add = AutoMovieEngineCurveMath64.add,
+  sub: typeof AutoMovieEngineCurveMath64.sub = AutoMovieEngineCurveMath64.sub,
+  mul: typeof AutoMovieEngineCurveMath64.scale = AutoMovieEngineCurveMath64.scale;

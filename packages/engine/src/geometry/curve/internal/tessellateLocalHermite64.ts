@@ -6,9 +6,9 @@ import type {
   IAutoMoviePlanLocalHermite64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBernsteinAlgebra64 as B } from "../../AutoMovieEngineBernsteinAlgebra64";
-import { AutoMovieEngineBernsteinGrid64 as G } from "../../AutoMovieEngineBernsteinGrid64";
-import { AutoMovieEngineCurveMath64 as V } from "../../AutoMovieEngineCurveMath64";
+import { AutoMovieEngineBernsteinAlgebra64 } from "../../AutoMovieEngineBernsteinAlgebra64";
+import { AutoMovieEngineBernsteinGrid64 } from "../../AutoMovieEngineBernsteinGrid64";
+import { AutoMovieEngineCurveMath64 } from "../../AutoMovieEngineCurveMath64";
 import { planLocalHermite64 } from "./planLocalHermite64";
 import { triangulateParameterCell64 } from "./triangulateParameterCell64";
 import { addLineStation } from "./addLineStation";
@@ -183,13 +183,13 @@ export function* tessellateLocalHermite64(
         }
         const cell: IAutoMovieLocalHermiteField64.ICell = current.cells[lo]!,
           x: number = (u - cell.u0) / (cell.u1 - cell.u0);
-        const poly: AutoMovieBernsteinPolynomial64 = G.gridValue(cell.grid, t);
+        const poly: AutoMovieBernsteinPolynomial64 = AutoMovieEngineBernsteinGrid64.gridValue(cell.grid, t);
         return {
-          position: B.value(poly, x),
-          pathPartial: B.value(B.tangent(poly, 1 / (cell.u1 - cell.u0)), x),
-          stationPartial: B.value(
-            G.gridValue(
-              G.gridTangent(
+          position: AutoMovieEngineBernsteinAlgebra64.value(poly, x),
+          pathPartial: AutoMovieEngineBernsteinAlgebra64.value(AutoMovieEngineBernsteinAlgebra64.tangent(poly, 1 / (cell.u1 - cell.u0)), x),
+          stationPartial: AutoMovieEngineBernsteinAlgebra64.value(
+            AutoMovieEngineBernsteinGrid64.gridValue(
+              AutoMovieEngineBernsteinGrid64.gridTangent(
                 cell.grid,
                 1 / (input.stations[j + 1]! - input.stations[j]!),
               ),
@@ -214,8 +214,8 @@ export function* tessellateLocalHermite64(
         const regular: boolean = length > 0;
         const result: Vertex = {
           index: nextIndex++,
-          position: V.scale(value.position, 0.001),
-          normal: regular ? V.scale(n, 1 / length) : [0, 0, 0],
+          position: AutoMovieEngineCurveMath64.scale(value.position, 0.001),
+          normal: regular ? AutoMovieEngineCurveMath64.scale(n, 1 / length) : [0, 0, 0],
           identity:
             t === 0 || t === 1
               ? `${input.topologyDomain}:station:${j + t}:u:${u}`
@@ -292,8 +292,8 @@ export function* tessellateLocalHermite64(
           }
           const area: number = norm(
             AutoMovieEngineSolidVector.cross(
-              V.sub(b.position, a.position),
-              V.sub(c.position, a.position),
+              AutoMovieEngineCurveMath64.sub(b.position, a.position),
+              AutoMovieEngineCurveMath64.sub(c.position, a.position),
             ),
           );
           if (area === 0) {
@@ -336,7 +336,7 @@ export function* tessellateLocalHermite64(
             )
             .map(
               ([, v]: [number, Vertex]): AutoMovieVector3Tuple =>
-                V.clone(v.position),
+                AutoMovieEngineCurveMath64.clone(v.position),
             ),
         });
       qualify();

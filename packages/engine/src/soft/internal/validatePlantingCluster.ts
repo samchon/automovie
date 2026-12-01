@@ -7,9 +7,9 @@ import {
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEnginePlantingMaxAttempts } from "../AutoMovieEnginePlantingMaxAttempts";
 import { AutoMovieEnginePlantingMaxMembers } from "../AutoMovieEnginePlantingMaxMembers";
-import { validateSoftInteger as integer } from "./validateSoftInteger";
-import { validateSoftNumeric as numeric } from "./validateSoftNumeric";
-import { validateSoftVector as vector } from "./validateSoftVector";
+import { validateSoftInteger } from "./validateSoftInteger";
+import { validateSoftNumeric } from "./validateSoftNumeric";
+import { validateSoftVector } from "./validateSoftVector";
 
 /*
  * Admit a typed cluster's region, positive scale intervals, safe seed
@@ -25,7 +25,7 @@ export function validatePlantingCluster(
     new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
-  integer(
+  validateSoftInteger(
     out,
     `${root}.count`,
     "member count",
@@ -33,8 +33,8 @@ export function validatePlantingCluster(
     1,
     AutoMovieEnginePlantingMaxMembers,
   );
-  vector(out, `${root}.anchor`, cluster.anchor);
-  numeric(
+  validateSoftVector(out, `${root}.anchor`, cluster.anchor);
+  validateSoftNumeric(
     out,
     `${root}.extent.x`,
     "extent x",
@@ -43,7 +43,7 @@ export function validatePlantingCluster(
     false,
     Infinity,
   );
-  numeric(
+  validateSoftNumeric(
     out,
     `${root}.extent.z`,
     "extent z",
@@ -60,7 +60,7 @@ export function validatePlantingCluster(
       "cluster seed must be a safe integer",
       cluster.seed,
     );
-  numeric(
+  validateSoftNumeric(
     out,
     `${root}.minSpacing`,
     "minimum spacing",
@@ -69,7 +69,7 @@ export function validatePlantingCluster(
     false,
     Infinity,
   );
-  integer(
+  validateSoftInteger(
     out,
     `${root}.attempts`,
     "placement attempts",
@@ -78,7 +78,7 @@ export function validatePlantingCluster(
     AutoMovieEnginePlantingMaxAttempts,
   );
   for (const axis of ["x", "y", "z"] as const) {
-    numeric(
+    validateSoftNumeric(
       out,
       `${root}.scale.min.${axis}`,
       `minimum scale ${axis}`,
@@ -87,7 +87,7 @@ export function validatePlantingCluster(
       true,
       Infinity,
     );
-    numeric(
+    validateSoftNumeric(
       out,
       `${root}.scale.max.${axis}`,
       `maximum scale ${axis}`,
@@ -97,7 +97,7 @@ export function validatePlantingCluster(
       Infinity,
     );
   }
-  numeric(
+  validateSoftNumeric(
     out,
     `${root}.yawJitter`,
     "yaw jitter",

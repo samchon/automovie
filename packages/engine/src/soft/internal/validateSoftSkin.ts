@@ -7,8 +7,8 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { validateSoftInteger as integer } from "./validateSoftInteger";
-import { validateSoftNumeric as numeric } from "./validateSoftNumeric";
+import { validateSoftInteger } from "./validateSoftInteger";
+import { validateSoftNumeric } from "./validateSoftNumeric";
 
 /*
  * Admit a domain's tethers and skin.
@@ -35,7 +35,7 @@ export function validateSoftSkin(
 ): void {
   const tethers: IAutoMovieSoftTethers | null = domain.tethers ?? null;
   if (tethers !== null)
-    numeric(
+    validateSoftNumeric(
       out,
       `${root}.tethers.stretch`,
       "tether stretch",
@@ -61,7 +61,7 @@ export function validateSoftSkin(
   skin.particles.forEach(
     (entry: IAutoMovieSoftSkin.IParticle, index: number): void => {
       const path: string = `${root}.skin.particles[${index}]`;
-      integer(
+      validateSoftInteger(
         out,
         `${path}.particle`,
         "skinned particle",
@@ -96,7 +96,7 @@ export function validateSoftSkin(
       let sum: number = 0;
       entry.weights.forEach(
         (weight: IAutoMovieSoftSkin.IWeight, at: number): void => {
-          numeric(
+          validateSoftNumeric(
             out,
             `${path}.weights[${at}].weight`,
             "skin weight",
@@ -125,7 +125,7 @@ export function validateSoftSkin(
           Math.abs(sum - 1),
         );
 
-      numeric(
+      validateSoftNumeric(
         out,
         `${path}.maxDistance`,
         "skin max distance",
@@ -137,7 +137,7 @@ export function validateSoftSkin(
       const backStop: IAutoMovieSoftSkin.IBackStop | null =
         entry.backStop ?? null;
       if (backStop === null) return;
-      numeric(
+      validateSoftNumeric(
         out,
         `${path}.backStop.distance`,
         "back-stop distance",
@@ -146,7 +146,7 @@ export function validateSoftSkin(
         false,
         Infinity,
       );
-      numeric(
+      validateSoftNumeric(
         out,
         `${path}.backStop.radius`,
         "back-stop radius",

@@ -10,9 +10,9 @@ import type {
 
 import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../AutoMovieEngineBernsteinAlgebra64";
-import { AutoMovieEngineBernsteinGrid64 as G } from "../../AutoMovieEngineBernsteinGrid64";
-import { AutoMovieEngineBernsteinSubdivision64 as S } from "../../AutoMovieEngineBernsteinSubdivision64";
-import { AutoMovieEngineCurveMath64 as V } from "../../AutoMovieEngineCurveMath64";
+import { AutoMovieEngineBernsteinGrid64 } from "../../AutoMovieEngineBernsteinGrid64";
+import { AutoMovieEngineBernsteinSubdivision64 } from "../../AutoMovieEngineBernsteinSubdivision64";
+import { AutoMovieEngineCurveMath64 } from "../../AutoMovieEngineCurveMath64";
 import { AutoMovieEnginePchipField64 } from "../../AutoMovieEnginePchipField64";
 import { assertCurve64 } from "./assertCurve64";
 import { compileNormalizedPhases64 } from "./compileNormalizedPhases64";
@@ -87,7 +87,7 @@ export function tessellateCurveGrid64(
     (path: IAutoMovieCubicBezierCurve64): AutoMovieBernsteinPolynomial64[] =>
       path.spans.map(
         (span: AutoMovieCubicBezierControls3): AutoMovieBernsteinPolynomial64 =>
-          span.map(V.clone),
+          span.map(AutoMovieEngineCurveMath64.clone),
       ),
   );
   function locate(knots: readonly number[], value: number): number {
@@ -145,7 +145,7 @@ export function tessellateCurveGrid64(
                 sum: number,
                 p: Readonly<AutoMovieVector3Tuple>,
                 i: number,
-              ): number => sum + norm(V.sub(p, span[i]!)),
+              ): number => sum + norm(AutoMovieEngineCurveMath64.sub(p, span[i]!)),
               0,
             ),
         0,
@@ -191,7 +191,7 @@ export function tessellateCurveGrid64(
     for (const u of us)
       displacement = Math.max(
         displacement,
-        norm(V.sub(sourceAt(j + 1, u), sourceAt(j, u))),
+        norm(AutoMovieEngineCurveMath64.sub(sourceAt(j + 1, u), sourceAt(j, u))),
       );
     const steps: number = Math.max(
       1,
@@ -261,7 +261,7 @@ export function tessellateCurveGrid64(
         const k: number = locate(partitions[j]!, a);
         const start: number = partitions[j]![k]!;
         const width: number = partitions[j]![k + 1]! - start;
-        return S.restrict(
+        return AutoMovieEngineBernsteinSubdivision64.restrict(
           nets[j]![k]!,
           (a - start) / width,
           (b - start) / width,
@@ -288,7 +288,7 @@ export function tessellateCurveGrid64(
         Array.from(
           { length: 4 },
           (_unused: unknown, k: number): AutoMovieVector3Tuple =>
-            V.clone(
+            AutoMovieEngineCurveMath64.clone(
               field.derivatives[j + (periodic ? count : 0)]!.slice(
                 k * 3,
                 k * 3 + 3,
@@ -299,7 +299,7 @@ export function tessellateCurveGrid64(
     const grids: AutoMovieBernsteinGrid64[] = Array.from(
       { length: intervalCount },
       (_: unknown, j: number): AutoMovieBernsteinGrid64 =>
-        G.hermite(
+        AutoMovieEngineBernsteinGrid64.hermite(
           controls[j]!,
           controls[(j + 1) % count]!,
           derivatives[j]!,
@@ -324,11 +324,11 @@ export function tessellateCurveGrid64(
       ? { id: `${input.name}.guide.${u}`, closed: periodic, points: [] }
       : undefined;
     for (let j: number = 0; j < count; j++)
-      lines[j]!.points.push(V.scale(sourceAt(j, u), 0.001));
+      lines[j]!.points.push(AutoMovieEngineCurveMath64.scale(sourceAt(j, u), 0.001));
     for (let r: number = 0; r < rows.length; r++) {
       const row: Row = rows[r]!;
-      const p: AutoMovieVector3Tuple = V.scale(
-        AutoMovieEngineBernsteinAlgebra64.value(G.gridValue(family.grids[row.interval]!, row.t), t),
+      const p: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(
+        AutoMovieEngineBernsteinAlgebra64.value(AutoMovieEngineBernsteinGrid64.gridValue(family.grids[row.interval]!, row.t), t),
         0.001,
       );
       const offset: number = (r * us.length + i) * 3;
@@ -341,18 +341,18 @@ export function tessellateCurveGrid64(
         r === 0 ||
         (!periodic && r === rows.length - 1)
       ) {
-        const poly: AutoMovieBernsteinPolynomial64 = G.gridValue(
+        const poly: AutoMovieBernsteinPolynomial64 = AutoMovieEngineBernsteinGrid64.gridValue(
           family.grids[row.interval]!,
           row.t,
         );
-        const du: AutoMovieVector3Tuple = V.scale(
+        const du: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(
           AutoMovieEngineBernsteinAlgebra64.value(AutoMovieEngineBernsteinAlgebra64.tangent(poly, 1 / (common[span + 1]! - common[span]!)), t),
           0.001,
         );
-        const dv: AutoMovieVector3Tuple = V.scale(
+        const dv: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(
           AutoMovieEngineBernsteinAlgebra64.value(
-            G.gridValue(
-              G.gridTangent(
+            AutoMovieEngineBernsteinGrid64.gridValue(
+              AutoMovieEngineBernsteinGrid64.gridTangent(
                 family.grids[row.interval]!,
                 1 / (stationAt(row.interval + 1) - stationAt(row.interval)),
               ),
@@ -370,9 +370,9 @@ export function tessellateCurveGrid64(
         if (!periodic && r === rows.length - 1)
           targets.push(boundaries.stationLast);
         for (const target of targets) {
-          target.positions.push(V.clone(p));
-          target.pathPartials.push(V.clone(du));
-          target.stationPartials.push(V.clone(dv));
+          target.positions.push(AutoMovieEngineCurveMath64.clone(p));
+          target.pathPartials.push(AutoMovieEngineCurveMath64.clone(du));
+          target.stationPartials.push(AutoMovieEngineCurveMath64.clone(dv));
         }
       }
     }
@@ -381,16 +381,16 @@ export function tessellateCurveGrid64(
   let omittedZeroAreaTriangles: number = 0;
   let minimumTriangleAreaMm2: number = Number.MAX_VALUE;
   function emit(a: number, b: number, c: number): void {
-    const pa: AutoMovieVector3Tuple = V.clone(
+    const pa: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.clone(
       positions.slice(a * 3, a * 3 + 3),
     );
-    const pb: AutoMovieVector3Tuple = V.clone(
+    const pb: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.clone(
       positions.slice(b * 3, b * 3 + 3),
     );
-    const pc: AutoMovieVector3Tuple = V.clone(
+    const pc: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.clone(
       positions.slice(c * 3, c * 3 + 3),
     );
-    const n: AutoMovieVector3Tuple | null = cross(V.sub(pb, pa), V.sub(pc, pa));
+    const n: AutoMovieVector3Tuple | null = cross(AutoMovieEngineCurveMath64.sub(pb, pa), AutoMovieEngineCurveMath64.sub(pc, pa));
     const magnitude: number = n === null ? Infinity : norm(n);
     // The upper test detects overflow of this code's own cross product, not
     // an invalid input.
@@ -427,7 +427,7 @@ export function tessellateCurveGrid64(
   let isolatedVertices: number = 0;
   let overflowedNormalSumCount: number = 0;
   for (let i: number = 0; i < vertexCount; i++) {
-    const n: AutoMovieVector3Tuple = V.clone(
+    const n: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.clone(
       normalSums.slice(i * 3, i * 3 + 3),
     );
     // Overflow of this code's own normal sums or norms, never an invalid
@@ -465,9 +465,9 @@ export function tessellateCurveGrid64(
   };
   if (periodic)
     boundaries.stationLast = {
-      positions: boundaries.stationFirst.positions.map(V.clone),
-      pathPartials: boundaries.stationFirst.pathPartials.map(V.clone),
-      stationPartials: boundaries.stationFirst.stationPartials.map(V.clone),
+      positions: boundaries.stationFirst.positions.map(AutoMovieEngineCurveMath64.clone),
+      pathPartials: boundaries.stationFirst.pathPartials.map(AutoMovieEngineCurveMath64.clone),
+      stationPartials: boundaries.stationFirst.stationPartials.map(AutoMovieEngineCurveMath64.clone),
     };
   return {
     mesh,

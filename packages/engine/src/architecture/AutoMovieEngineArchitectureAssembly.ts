@@ -7,9 +7,9 @@ import {
   type IAutoMovieValidateMaterialAssembly,
 } from "@automovie/interface";
 
-import { assemblyOpeningReveal as assemblyOpeningRevealImplementation } from "./internal/assemblyOpeningReveal";
-import { matchAssemblyJunction as matchAssemblyJunctionImplementation } from "./internal/matchAssemblyJunction";
-import { resolveMaterialAssembly as resolveMaterialAssemblyImplementation } from "./internal/resolveMaterialAssembly";
+import { assemblyOpeningReveal } from "./internal/assemblyOpeningReveal";
+import { matchAssemblyJunction } from "./internal/matchAssemblyJunction";
+import { resolveMaterialAssembly } from "./internal/resolveMaterialAssembly";
 
 /** Public operations for Auto Movie Engine Architecture Assembly. */
 export namespace AutoMovieEngineArchitectureAssembly {
@@ -42,7 +42,7 @@ export namespace AutoMovieEngineArchitectureAssembly {
   export function AssemblyOpeningReveal(
     props: IAutoMovieAssemblyOpeningReveal.IProps,
   ): IAutoMovieAssemblyReveal {
-    return assemblyOpeningRevealImplementation(props);
+    return assemblyOpeningReveal(props);
   }
 
   /**
@@ -81,7 +81,7 @@ export namespace AutoMovieEngineArchitectureAssembly {
   export function matchAutoMovieAssemblyJunction(
     props: IAutoMovieMatchAssemblyJunction.IProps,
   ): IAutoMovieAssemblyJunction {
-    return matchAssemblyJunctionImplementation(props);
+    return matchAssemblyJunction(props);
   }
 
   /**
@@ -113,6 +113,6 @@ export namespace AutoMovieEngineArchitectureAssembly {
   export function resolveAutoMovieMaterialAssembly(
     props: IAutoMovieValidateMaterialAssembly.IProps,
   ): IAutoMovieResolvedAssembly {
-    return resolveMaterialAssemblyImplementation(props);
+    return resolveMaterialAssembly(props);
   }
 }

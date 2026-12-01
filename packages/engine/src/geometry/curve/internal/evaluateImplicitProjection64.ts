@@ -3,7 +3,7 @@ import type {
   IAutoMovieEvaluateImplicitProjection64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineCurveMath64 as M } from "../../AutoMovieEngineCurveMath64";
+import { AutoMovieEngineCurveMath64 } from "../../AutoMovieEngineCurveMath64";
 import { AutoMovieEngineSolidVector } from "../../AutoMovieEngineSolidVector";
 
 /*
@@ -45,10 +45,10 @@ export function evaluateImplicitProjection64(
   const length: number = Math.hypot(...props.direction);
   if (length <= 0)
     throw new Error("A non-zero implicit projection direction is required");
-  const direction: AutoMovieVector3Tuple = M.scale(props.direction, 1 / length);
+  const direction: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(props.direction, 1 / length);
   type Field = ReturnType<typeof props.field>;
   let offset: number = 0;
-  let point: AutoMovieVector3Tuple = M.clone(props.point);
+  let point: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.clone(props.point);
   let jet: Field = props.field(point);
   const initial: number = jet.value;
   const tolerance: number = 1e-10;
@@ -89,9 +89,9 @@ export function evaluateImplicitProjection64(
           });
           continue;
         }
-        const position: AutoMovieVector3Tuple = M.add(
+        const position: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.add(
           props.point,
-          M.scale(direction, candidate),
+          AutoMovieEngineCurveMath64.scale(direction, candidate),
         );
         const value: Field = props.field(position);
         trials.push({
@@ -123,9 +123,9 @@ export function evaluateImplicitProjection64(
   if (Math.abs(denominator) <= 1e-12) fail("singular-final-jet-direction");
   const partials: AutoMovieVector3Tuple[] = props.partials.map(
     (p: AutoMovieVector3Tuple, axis: number): AutoMovieVector3Tuple =>
-      M.add(
+      AutoMovieEngineCurveMath64.add(
         p,
-        M.scale(
+        AutoMovieEngineCurveMath64.scale(
           direction,
           (props.target.partials[axis]! -
             AutoMovieEngineSolidVector.dot(jet.gradient, p)) /
@@ -153,7 +153,7 @@ export function evaluateImplicitProjection64(
                     AutoMovieEngineSolidVector.dot(jet.gradient, p) -
                     AutoMovieEngineSolidVector.dot(partials[i]!, h)) /
                   denominator;
-                return M.add(p, M.scale(direction, value));
+                return AutoMovieEngineCurveMath64.add(p, AutoMovieEngineCurveMath64.scale(direction, value));
               },
             ),
         );
@@ -176,7 +176,7 @@ export function evaluateImplicitProjection64(
     for (let i: number = 0; i <= 16; ++i) {
       const distance: number = props.maxDistanceMm * (i / 8 - 1);
       const value: Field = props.field(
-        M.add(props.point, M.scale(direction, distance)),
+        AutoMovieEngineCurveMath64.add(props.point, AutoMovieEngineCurveMath64.scale(direction, distance)),
       );
       raySamples.push({
         offsetMm: distance,

@@ -5,8 +5,8 @@ import type {
   IAutoMovieTessellateParametricAtlas64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineCanonicalBoundary64 as Q } from "../../AutoMovieEngineCanonicalBoundary64";
-import { AutoMovieEngineCurveMath64 as M } from "../../AutoMovieEngineCurveMath64";
+import { AutoMovieEngineCanonicalBoundary64 } from "../../AutoMovieEngineCanonicalBoundary64";
+import { AutoMovieEngineCurveMath64 } from "../../AutoMovieEngineCurveMath64";
 
 /*
  * Sample finite parametric charts with declared boundary incidence. Fields and
@@ -84,25 +84,25 @@ export function tessellateParametricAtlas64(
         if (edge.parameterize === undefined)
           return Array.from({ length: steps + 1 }, (_, index) => {
             const local: number = index / steps;
-            return { local, phase: Q.phase(edge.start, edge.end, local) };
+            return { local, phase: AutoMovieEngineCanonicalBoundary64.phase(edge.start, edge.end, local) };
           });
-        const first: Phase = Q.phase(0, 1, edge.start);
-        const last: Phase = Q.phase(0, 1, edge.end);
+        const first: Phase = AutoMovieEngineCanonicalBoundary64.phase(0, 1, edge.start);
+        const last: Phase = AutoMovieEngineCanonicalBoundary64.phase(0, 1, edge.end);
         const direction: number = edge.end > edge.start ? 1 : -1;
         const parameterize = edge.parameterize;
         let previous: Phase | undefined;
         return Array.from({ length: steps + 1 }, (_, index) => {
           const local: number = index / steps;
           const phase: Phase = parameterize.call(edge, local);
-          const afterFirst: number = direction * Q.compare(phase, first);
-          const beforeLast: number = direction * Q.compare(last, phase);
+          const afterFirst: number = direction * AutoMovieEngineCanonicalBoundary64.compare(phase, first);
+          const beforeLast: number = direction * AutoMovieEngineCanonicalBoundary64.compare(last, phase);
           if (
             afterFirst < 0 ||
             beforeLast < 0 ||
             (index === 0 && afterFirst !== 0) ||
             (index === steps && beforeLast !== 0) ||
             (previous !== undefined &&
-              direction * Q.compare(phase, previous) <= 0)
+              direction * AutoMovieEngineCanonicalBoundary64.compare(phase, previous) <= 0)
           )
             throw new Error(
               "Nonlinear boundary map violates its directed restriction",
@@ -160,7 +160,7 @@ export function tessellateParametricAtlas64(
         Phase[],
       ] => [
         id,
-        Array.from(values.values(), ({ phase }) => phase).sort(Q.compare),
+        Array.from(values.values(), ({ phase }) => phase).sort(AutoMovieEngineCanonicalBoundary64.compare),
       ],
     ),
   );
@@ -187,13 +187,13 @@ export function tessellateParametricAtlas64(
           edge: Patch["edges"][number],
           sideIndex: number,
         ): { t: number; phase: Phase; sample: BoundarySample }[] => {
-          const low: Phase = Q.phase(0, 1, Math.min(edge.start, edge.end)),
-            high: Phase = Q.phase(0, 1, Math.max(edge.start, edge.end));
+          const low: Phase = AutoMovieEngineCanonicalBoundary64.phase(0, 1, Math.min(edge.start, edge.end)),
+            high: Phase = AutoMovieEngineCanonicalBoundary64.phase(0, 1, Math.max(edge.start, edge.end));
           const phases: Phase[] = schedules
             .get(edge.authority)!
             .filter(
               (q: Phase): boolean =>
-                Q.compare(q, low) >= 0 && Q.compare(q, high) <= 0,
+                AutoMovieEngineCanonicalBoundary64.compare(q, low) >= 0 && AutoMovieEngineCanonicalBoundary64.compare(q, high) <= 0,
             );
           if (edge.start > edge.end) phases.reverse();
 
@@ -209,14 +209,14 @@ export function tessellateParametricAtlas64(
               const { key, point }: BoundarySample = edge.sample(phase);
               if (!key.trim())
                 throw new Error("A named canonical point is required");
-              const sample: BoundarySample = { key, point: M.clone(point) };
+              const sample: BoundarySample = { key, point: AutoMovieEngineCurveMath64.clone(point) };
               const own: number | undefined = originalLocals
                 .get(edge)!
                 .get(phase.key);
               const t: number =
                 own ??
                 (edge.localize === undefined
-                  ? Q.local(edge.start, edge.end, phase)
+                  ? AutoMovieEngineCanonicalBoundary64.local(edge.start, edge.end, phase)
                   : edge.localize(phase));
               if (t < 0 || t > 1)
                 throw new Error(
@@ -375,8 +375,8 @@ export function tessellateParametricAtlas64(
           (id: number): AutoMovieVector3Tuple =>
             mesh.positions.slice(3 * id, 3 * id + 3) as AutoMovieVector3Tuple,
         );
-        const a: AutoMovieVector3Tuple = M.sub(p[1]!, p[0]!),
-          b: AutoMovieVector3Tuple = M.sub(p[2]!, p[0]!);
+        const a: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(p[1]!, p[0]!),
+          b: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(p[2]!, p[0]!);
         const scaleA: number = Math.max(...a.map(Math.abs)),
           scaleB: number = Math.max(...b.map(Math.abs));
         const aa: AutoMovieVector3Tuple =
@@ -449,7 +449,7 @@ export function tessellateParametricAtlas64(
           throw new Error(`Inconsistent canonical point ${key}`);
         const source: ITessellateParametricAtlas64Source = held ?? {
           id: physical.size,
-          point: M.clone(point),
+          point: AutoMovieEngineCurveMath64.clone(point),
         };
         if (held === undefined) {
           addedPhysical.push(key);
@@ -490,9 +490,9 @@ export function tessellateParametricAtlas64(
           }
         }
         const id: number = counts.vertices++;
-        mesh.positions.push(...M.scale(source.point, 0.001));
+        mesh.positions.push(...AutoMovieEngineCurveMath64.scale(source.point, 0.001));
         mesh.normals!.push(
-          ...(length > 0 ? M.scale(normal, 1 / length) : [0, 0, 0]),
+          ...(length > 0 ? AutoMovieEngineCurveMath64.scale(normal, 1 / length) : [0, 0, 0]),
         );
         mesh.uvs!.push(u, v);
         mesh.physicalVertices!.vertices.push(source.id);

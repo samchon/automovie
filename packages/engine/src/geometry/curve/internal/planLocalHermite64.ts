@@ -9,8 +9,8 @@ import type {
   IAutoMoviePlanLocalHermite64Plan,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBernsteinSubdivision64 as S } from "../../AutoMovieEngineBernsteinSubdivision64";
-import { AutoMovieEngineLocalHermiteField64 as F } from "../../AutoMovieEngineLocalHermiteField64";
+import { AutoMovieEngineBernsteinSubdivision64 } from "../../AutoMovieEngineBernsteinSubdivision64";
+import { AutoMovieEngineLocalHermiteField64 } from "../../AutoMovieEngineLocalHermiteField64";
 import { boundBicubicSecondDerivatives64 } from "./boundBicubicSecondDerivatives64";
 
 /*
@@ -31,7 +31,7 @@ export function planLocalHermite64(
     throw new Error(
       "Named physical domain, positive tolerance and resource budgets required",
     );
-  const field: IAutoMovieLocalHermiteField64.IPrepared = F.prepare(
+  const field: IAutoMovieLocalHermiteField64.IPrepared = AutoMovieEngineLocalHermiteField64.prepare(
     input.stations,
     input.paths,
     input.stationInterpolation ?? "quadratic",
@@ -91,7 +91,7 @@ export function planLocalHermite64(
             const pieces: [
               AutoMovieBernsteinPolynomial64,
               AutoMovieBernsteinPolynomial64,
-            ] = S.split(row, 0.5);
+            ] = AutoMovieEngineBernsteinSubdivision64.split(row, 0.5);
             a.push(pieces[0]);
             z.push(pieces[1]);
           }
@@ -106,7 +106,7 @@ export function planLocalHermite64(
               AutoMovieBernsteinPolynomial64,
               AutoMovieBernsteinPolynomial64,
             ] =>
-              S.split(
+              AutoMovieEngineBernsteinSubdivision64.split(
                 cell.grid.map(
                   (
                     row: AutoMovieBernsteinPolynomial64,

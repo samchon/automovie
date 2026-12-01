@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { adjacentFloat64 as outward } from "../../math/internal/adjacentFloat64";
+import { adjacentFloat64 } from "../../math/internal/adjacentFloat64";
 
 /*
  * Enclose each point's projection onto a stored direction in an outward rounded
@@ -51,10 +51,10 @@ export function measureProjectionIntervals(
   };
   let norm2: number = 0;
   for (const value of [direction.x, direction.y, direction.z])
-    norm2 = outward(norm2 + outward(value * value, true), true);
+    norm2 = adjacentFloat64(norm2 + adjacentFloat64(value * value, true), true);
   let normUpper: number = Math.sqrt(norm2);
-  while (outward(normUpper * normUpper, false) < norm2)
-    normUpper = outward(normUpper, true);
+  while (adjacentFloat64(normUpper * normUpper, false) < norm2)
+    normUpper = adjacentFloat64(normUpper, true);
   const intervals: [number, number][] = points.map(
     (point: IAutoMovieVector3): [number, number] => {
       let low: number = 0;
@@ -63,10 +63,10 @@ export function measureProjectionIntervals(
         const component: number = direction[axis];
         if (component === 0) continue;
         const difference: number = point[axis] - origin[axis];
-        const below: number = outward(difference, false) * component;
-        const above: number = outward(difference, true) * component;
-        low = outward(low + outward(Math.min(below, above), false), false);
-        high = outward(high + outward(Math.max(below, above), true), true);
+        const below: number = adjacentFloat64(difference, false) * component;
+        const above: number = adjacentFloat64(difference, true) * component;
+        low = adjacentFloat64(low + adjacentFloat64(Math.min(below, above), false), false);
+        high = adjacentFloat64(high + adjacentFloat64(Math.max(below, above), true), true);
       }
       return [low, high];
     },

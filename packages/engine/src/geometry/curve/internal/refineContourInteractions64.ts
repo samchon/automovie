@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { decomposeFiniteBinary64 } from "../../../math/internal/decomposeFiniteBinary64";
-import { AutoMovieEngineBernsteinSubdivision64 as S } from "../../AutoMovieEngineBernsteinSubdivision64";
-import { AutoMovieEngineContourLoftCurves64 as C } from "../../AutoMovieEngineContourLoftCurves64";
-import { AutoMovieEngineCurveMath64 as M } from "../../AutoMovieEngineCurveMath64";
+import { AutoMovieEngineBernsteinSubdivision64 } from "../../AutoMovieEngineBernsteinSubdivision64";
+import { AutoMovieEngineContourLoftCurves64 } from "../../AutoMovieEngineContourLoftCurves64";
+import { AutoMovieEngineCurveMath64 } from "../../AutoMovieEngineCurveMath64";
 
 /*
  * Refine interacting display chords from their retained Bernstein restrictions
@@ -57,10 +57,10 @@ export function refineContourInteractions64<
     (p: AutoMovieVector3Tuple): boolean =>
       p.some((x: number, k: number): boolean => x !== origin[k]),
   )!;
-  const axis: AutoMovieVector3Tuple = M.sub(endpoint, origin);
+  const axis: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(endpoint, origin);
   let normal: AutoMovieVector3Tuple = [0, 0, 0];
   for (const point of points) {
-    const p: AutoMovieVector3Tuple = M.sub(point, origin);
+    const p: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(point, origin);
     const candidate: AutoMovieVector3Tuple = [
       axis[1] * p[2] - axis[2] * p[1],
       axis[2] * p[0] - axis[0] * p[2],
@@ -120,10 +120,10 @@ export function refineContourInteractions64<
   function error(point: AutoMovieVector3Tuple): number {
     const source: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(point);
     if (source === undefined) return 0;
-    const net: AutoMovieVector3Tuple[] = C.controls(source);
+    const net: AutoMovieVector3Tuple[] = AutoMovieEngineContourLoftCurves64.controls(source);
     return Math.max(
-      C.closest(net[1], net[0], net[3]).distance,
-      C.closest(net[2], net[0], net[3]).distance,
+      AutoMovieEngineContourLoftCurves64.closest(net[1], net[0], net[3]).distance,
+      AutoMovieEngineContourLoftCurves64.closest(net[2], net[0], net[3]).distance,
     );
   }
   function refine(ring: R, point: AutoMovieVector3Tuple): boolean {
@@ -137,9 +137,9 @@ export function refineContourInteractions64<
       const halves: [
         AutoMovieBernsteinPolynomial64,
         AutoMovieBernsteinPolynomial64,
-      ] = S.split(C.controls(source), 0.5);
+      ] = AutoMovieEngineBernsteinSubdivision64.split(AutoMovieEngineContourLoftCurves64.controls(source), 0.5);
       children = [
-        ...C.partition(
+        ...AutoMovieEngineContourLoftCurves64.partition(
           {
             net: halves[0],
             start: source.start,
@@ -148,7 +148,7 @@ export function refineContourInteractions64<
           },
           toleranceMm,
         ),
-        ...C.partition(
+        ...AutoMovieEngineContourLoftCurves64.partition(
           {
             net: halves[1],
             start: mid,
@@ -166,9 +166,9 @@ export function refineContourInteractions64<
     }
     if (
       children.some((child: IAutoMovieContourLoftCurves64.ILeaf): boolean =>
-        C.controls(child).every((p: AutoMovieVector3Tuple): boolean =>
+        AutoMovieEngineContourLoftCurves64.controls(child).every((p: AutoMovieVector3Tuple): boolean =>
           p.every(
-            (x: number, k: number): boolean => x === C.controls(child)[0][k],
+            (x: number, k: number): boolean => x === AutoMovieEngineContourLoftCurves64.controls(child)[0][k],
           ),
         ),
       )
@@ -182,7 +182,7 @@ export function refineContourInteractions64<
         child: IAutoMovieContourLoftCurves64.ILeaf,
         i: number,
       ): IAutoMovieContourLoftCurves64.IKnot => ({
-        p: i === 0 ? point : M.clone(C.controls(child)[0]),
+        p: i === 0 ? point : AutoMovieEngineCurveMath64.clone(AutoMovieEngineContourLoftCurves64.controls(child)[0]),
         phase: child.start,
         leaf: child,
       }),

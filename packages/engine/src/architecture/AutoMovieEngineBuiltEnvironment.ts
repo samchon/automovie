@@ -35,53 +35,53 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { builtBoundaryWallCut as builtBoundaryWallCutImplementation } from "./internal/builtBoundaryWallCut";
-import { builtConnectorCarriagePlacements as builtConnectorCarriagePlacementsImplementation } from "./internal/builtConnectorCarriagePlacements";
-import { builtConnectorGeometry as builtConnectorGeometryImplementation } from "./internal/builtConnectorGeometry";
-import { builtConnectorSection as builtConnectorSectionImplementation } from "./internal/builtConnectorSection";
-import { builtConnectorSectionAt as builtConnectorSectionAtImplementation } from "./internal/builtConnectorSectionAt";
-import { builtConnectorStops as builtConnectorStopsImplementation } from "./internal/builtConnectorStops";
-import { builtConvexCellVertices as builtConvexCellVerticesImplementation } from "./internal/builtConvexCellVertices";
-import { builtElementSubtree as builtElementSubtreeImplementation } from "./internal/builtElementSubtree";
-import { builtEnvelopeFaceCorners as builtEnvelopeFaceCornersImplementation } from "./internal/builtEnvelopeFaceCorners";
-import { builtEnvironmentAdjacentSpaces as builtEnvironmentAdjacentSpacesImplementation } from "./internal/builtEnvironmentAdjacentSpaces";
-import { builtEnvironmentBuildingCensus as builtEnvironmentBuildingCensusImplementation } from "./internal/builtEnvironmentBuildingCensus";
-import { builtEnvironmentBuildingOfSpace as builtEnvironmentBuildingOfSpaceImplementation } from "./internal/builtEnvironmentBuildingOfSpace";
-import { builtEnvironmentContainsPoint as builtEnvironmentContainsPointImplementation } from "./internal/builtEnvironmentContainsPoint";
-import { builtEnvironmentDescendantSpaces as builtEnvironmentDescendantSpacesImplementation } from "./internal/builtEnvironmentDescendantSpaces";
-import { builtEnvironmentElementBounds as builtEnvironmentElementBoundsImplementation } from "./internal/builtEnvironmentElementBounds";
-import { builtEnvironmentElementPartBounds as builtEnvironmentElementPartBoundsImplementation } from "./internal/builtEnvironmentElementPartBounds";
-import { builtEnvironmentEnvelopeCorners as builtEnvironmentEnvelopeCornersImplementation } from "./internal/builtEnvironmentEnvelopeCorners";
-import { builtEnvironmentEnvelopeFaces as builtEnvironmentEnvelopeFacesImplementation } from "./internal/builtEnvironmentEnvelopeFaces";
-import { builtEnvironmentPartBoxes as builtEnvironmentPartBoxesImplementation } from "./internal/builtEnvironmentPartBoxes";
-import { builtEnvironmentPlacementBounds as builtEnvironmentPlacementBoundsImplementation } from "./internal/builtEnvironmentPlacementBounds";
-import { builtEnvironmentPlacementOverlap as builtEnvironmentPlacementOverlapImplementation } from "./internal/builtEnvironmentPlacementOverlap";
-import { builtEnvironmentPlacementOverlapSweep as builtEnvironmentPlacementOverlapSweepImplementation } from "./internal/builtEnvironmentPlacementOverlapSweep";
-import { builtEnvironmentSpaceBoundaries as builtEnvironmentSpaceBoundariesImplementation } from "./internal/builtEnvironmentSpaceBoundaries";
-import { builtEnvironmentSpaceConnectors as builtEnvironmentSpaceConnectorsImplementation } from "./internal/builtEnvironmentSpaceConnectors";
-import { builtEnvironmentSpaceContentBounds as builtEnvironmentSpaceContentBoundsImplementation } from "./internal/builtEnvironmentSpaceContentBounds";
-import { builtEnvironmentSpaceFidelity as builtEnvironmentSpaceFidelityImplementation } from "./internal/builtEnvironmentSpaceFidelity";
-import { builtEnvironmentSpaceNodes as builtEnvironmentSpaceNodesImplementation } from "./internal/builtEnvironmentSpaceNodes";
-import { builtEnvironmentSpacePopulations as builtEnvironmentSpacePopulationsImplementation } from "./internal/builtEnvironmentSpacePopulations";
-import { builtEnvironmentSpaceSurfaces as builtEnvironmentSpaceSurfacesImplementation } from "./internal/builtEnvironmentSpaceSurfaces";
-import { builtEnvironmentSupportStatus as builtEnvironmentSupportStatusImplementation } from "./internal/builtEnvironmentSupportStatus";
-import { builtEnvironmentSupportSweep as builtEnvironmentSupportSweepImplementation } from "./internal/builtEnvironmentSupportSweep";
-import { builtEnvironmentUnclaimedElements as builtEnvironmentUnclaimedElementsImplementation } from "./internal/builtEnvironmentUnclaimedElements";
-import { builtEnvironmentWorldMatrices as builtEnvironmentWorldMatricesImplementation } from "./internal/builtEnvironmentWorldMatrices";
-import { builtFootprintsOverlap as builtFootprintsOverlapImplementation } from "./internal/builtFootprintsOverlap";
-import { builtInstanceSetPlacementBounds as builtInstanceSetPlacementBoundsImplementation } from "./internal/builtInstanceSetPlacementBounds";
-import { builtOpeningPanelPlacements as builtOpeningPanelPlacementsImplementation } from "./internal/builtOpeningPanelPlacements";
-import { builtOpeningSweepEnvelope as builtOpeningSweepEnvelopeImplementation } from "./internal/builtOpeningSweepEnvelope";
-import { builtOutlineIsClosed as builtOutlineIsClosedImplementation } from "./internal/builtOutlineIsClosed";
-import { builtPlacedPartBoxes as builtPlacedPartBoxesImplementation } from "./internal/builtPlacedPartBoxes";
-import { builtPointBounds as builtPointBoundsImplementation } from "./internal/builtPointBounds";
-import { builtSpaceContainsPoint as builtSpaceContainsPointImplementation } from "./internal/builtSpaceContainsPoint";
-import { builtSpaceIsConvex as builtSpaceIsConvexImplementation } from "./internal/builtSpaceIsConvex";
-import { builtSpaceObservationStations as builtSpaceObservationStationsImplementation } from "./internal/builtSpaceObservationStations";
-import { builtSpaceShellVolume as builtSpaceShellVolumeImplementation } from "./internal/builtSpaceShellVolume";
-import { builtSpaceStatesVolume as builtSpaceStatesVolumeImplementation } from "./internal/builtSpaceStatesVolume";
-import { builtSpaceSubtree as builtSpaceSubtreeImplementation } from "./internal/builtSpaceSubtree";
-import { builtSpaceVolumeBounds as builtSpaceVolumeBoundsImplementation } from "./internal/builtSpaceVolumeBounds";
+import { builtBoundaryWallCut } from "./internal/builtBoundaryWallCut";
+import { builtConnectorCarriagePlacements } from "./internal/builtConnectorCarriagePlacements";
+import { builtConnectorGeometry } from "./internal/builtConnectorGeometry";
+import { builtConnectorSection } from "./internal/builtConnectorSection";
+import { builtConnectorSectionAt } from "./internal/builtConnectorSectionAt";
+import { builtConnectorStops } from "./internal/builtConnectorStops";
+import { builtConvexCellVertices } from "./internal/builtConvexCellVertices";
+import { builtElementSubtree } from "./internal/builtElementSubtree";
+import { builtEnvelopeFaceCorners } from "./internal/builtEnvelopeFaceCorners";
+import { builtEnvironmentAdjacentSpaces } from "./internal/builtEnvironmentAdjacentSpaces";
+import { builtEnvironmentBuildingCensus } from "./internal/builtEnvironmentBuildingCensus";
+import { builtEnvironmentBuildingOfSpace } from "./internal/builtEnvironmentBuildingOfSpace";
+import { builtEnvironmentContainsPoint } from "./internal/builtEnvironmentContainsPoint";
+import { builtEnvironmentDescendantSpaces } from "./internal/builtEnvironmentDescendantSpaces";
+import { builtEnvironmentElementBounds } from "./internal/builtEnvironmentElementBounds";
+import { builtEnvironmentElementPartBounds } from "./internal/builtEnvironmentElementPartBounds";
+import { builtEnvironmentEnvelopeCorners } from "./internal/builtEnvironmentEnvelopeCorners";
+import { builtEnvironmentEnvelopeFaces } from "./internal/builtEnvironmentEnvelopeFaces";
+import { builtEnvironmentPartBoxes } from "./internal/builtEnvironmentPartBoxes";
+import { builtEnvironmentPlacementBounds } from "./internal/builtEnvironmentPlacementBounds";
+import { builtEnvironmentPlacementOverlap } from "./internal/builtEnvironmentPlacementOverlap";
+import { builtEnvironmentPlacementOverlapSweep } from "./internal/builtEnvironmentPlacementOverlapSweep";
+import { builtEnvironmentSpaceBoundaries } from "./internal/builtEnvironmentSpaceBoundaries";
+import { builtEnvironmentSpaceConnectors } from "./internal/builtEnvironmentSpaceConnectors";
+import { builtEnvironmentSpaceContentBounds } from "./internal/builtEnvironmentSpaceContentBounds";
+import { builtEnvironmentSpaceFidelity } from "./internal/builtEnvironmentSpaceFidelity";
+import { builtEnvironmentSpaceNodes } from "./internal/builtEnvironmentSpaceNodes";
+import { builtEnvironmentSpacePopulations } from "./internal/builtEnvironmentSpacePopulations";
+import { builtEnvironmentSpaceSurfaces } from "./internal/builtEnvironmentSpaceSurfaces";
+import { builtEnvironmentSupportStatus } from "./internal/builtEnvironmentSupportStatus";
+import { builtEnvironmentSupportSweep } from "./internal/builtEnvironmentSupportSweep";
+import { builtEnvironmentUnclaimedElements } from "./internal/builtEnvironmentUnclaimedElements";
+import { builtEnvironmentWorldMatrices } from "./internal/builtEnvironmentWorldMatrices";
+import { builtFootprintsOverlap } from "./internal/builtFootprintsOverlap";
+import { builtInstanceSetPlacementBounds } from "./internal/builtInstanceSetPlacementBounds";
+import { builtOpeningPanelPlacements } from "./internal/builtOpeningPanelPlacements";
+import { builtOpeningSweepEnvelope } from "./internal/builtOpeningSweepEnvelope";
+import { builtOutlineIsClosed } from "./internal/builtOutlineIsClosed";
+import { builtPlacedPartBoxes } from "./internal/builtPlacedPartBoxes";
+import { builtPointBounds } from "./internal/builtPointBounds";
+import { builtSpaceContainsPoint } from "./internal/builtSpaceContainsPoint";
+import { builtSpaceIsConvex } from "./internal/builtSpaceIsConvex";
+import { builtSpaceObservationStations } from "./internal/builtSpaceObservationStations";
+import { builtSpaceShellVolume } from "./internal/builtSpaceShellVolume";
+import { builtSpaceStatesVolume } from "./internal/builtSpaceStatesVolume";
+import { builtSpaceSubtree } from "./internal/builtSpaceSubtree";
+import { builtSpaceVolumeBounds } from "./internal/builtSpaceVolumeBounds";
 
 /** Public operations for Auto Movie Engine Built Environment. */
 export namespace AutoMovieEngineBuiltEnvironment {
@@ -110,7 +110,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     boundaryId: string,
   ): IAutoMovieBoundaryWallCut {
-    return builtBoundaryWallCutImplementation(environment, boundaryId);
+    return builtBoundaryWallCut(environment, boundaryId);
   }
 
   /**
@@ -137,7 +137,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     connectorId: string,
     stateId?: string,
   ): IAutoMovieConnectorCarriagePlacement[] {
-    return builtConnectorCarriagePlacementsImplementation(
+    return builtConnectorCarriagePlacements(
       environment,
       connectorId,
       stateId,
@@ -164,7 +164,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     connectorId: string,
   ): IAutoMovieConnectorGeometry {
-    return builtConnectorGeometryImplementation(environment, connectorId);
+    return builtConnectorGeometry(environment, connectorId);
   }
 
   /**
@@ -189,7 +189,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     connector: IAutoMovieBuiltConnector,
     at: number,
   ): IAutoMovieConnectorSectionAt | null {
-    return builtConnectorSectionImplementation(connector, at);
+    return builtConnectorSection(connector, at);
   }
 
   /**
@@ -209,7 +209,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     connectorId: string,
     at: number,
   ): IAutoMovieConnectorSectionAt {
-    return builtConnectorSectionAtImplementation(environment, connectorId, at);
+    return builtConnectorSectionAt(environment, connectorId, at);
   }
 
   /**
@@ -224,7 +224,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function connectorStops(
     connector: IAutoMovieBuiltConnector,
   ): string[] {
-    return builtConnectorStopsImplementation(connector);
+    return builtConnectorStops(connector);
   }
 
   /**
@@ -247,7 +247,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function convexCellVertices(
     cell: IAutoMovieConvexSpaceCell,
   ): IAutoMovieVector3[] {
-    return builtConvexCellVerticesImplementation(cell);
+    return builtConvexCellVertices(cell);
   }
 
   /**
@@ -268,7 +268,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     elements: readonly IAutoMovieBuiltElement[],
     roots: readonly string[],
   ): Set<string> {
-    return builtElementSubtreeImplementation(elements, roots);
+    return builtElementSubtree(elements, roots);
   }
 
   /**
@@ -290,7 +290,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function envelopeFaceCorners(
     faces: readonly IAutoMovieBuiltEnvelopeFace[],
   ): IAutoMovieBuiltEnvelopeCorner[] {
-    return builtEnvelopeFaceCornersImplementation(faces);
+    return builtEnvelopeFaceCorners(faces);
   }
 
   /**
@@ -312,7 +312,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): string[] {
-    return builtEnvironmentAdjacentSpacesImplementation(environment, spaceId);
+    return builtEnvironmentAdjacentSpaces(environment, spaceId);
   }
 
   /**
@@ -337,7 +337,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentBuildingCensus(
     environment: IAutoMovieBuiltEnvironment,
   ): IAutoMovieBuildingObservationCensus[] {
-    return builtEnvironmentBuildingCensusImplementation(environment);
+    return builtEnvironmentBuildingCensus(environment);
   }
 
   /**
@@ -361,7 +361,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): string {
-    return builtEnvironmentBuildingOfSpaceImplementation(environment, spaceId);
+    return builtEnvironmentBuildingOfSpace(environment, spaceId);
   }
 
   /**
@@ -378,7 +378,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaceId: string,
     point: IAutoMovieVector3,
   ): boolean {
-    return builtEnvironmentContainsPointImplementation(
+    return builtEnvironmentContainsPoint(
       environment,
       spaceId,
       point,
@@ -402,7 +402,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): string[] {
-    return builtEnvironmentDescendantSpacesImplementation(environment, spaceId);
+    return builtEnvironmentDescendantSpaces(environment, spaceId);
   }
 
   /**
@@ -442,7 +442,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     elementId: string,
   ): IAutoMovieSubjectBox | null {
-    return builtEnvironmentElementBoundsImplementation(environment, elementId);
+    return builtEnvironmentElementBounds(environment, elementId);
   }
 
   /**
@@ -478,7 +478,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     elementId: string,
   ): IAutoMovieSubjectBox[] | null {
-    return builtEnvironmentElementPartBoundsImplementation(
+    return builtEnvironmentElementPartBounds(
       environment,
       elementId,
     );
@@ -504,7 +504,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentEnvelopeCorners(
     environment: IAutoMovieBuiltEnvironment,
   ): IAutoMovieBuiltEnvelopeCorner[] {
-    return builtEnvironmentEnvelopeCornersImplementation(environment);
+    return builtEnvironmentEnvelopeCorners(environment);
   }
 
   /**
@@ -524,7 +524,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentEnvelopeFaces(
     environment: IAutoMovieBuiltEnvironment,
   ): IAutoMovieBuiltEnvelopeFace[] {
-    return builtEnvironmentEnvelopeFacesImplementation(environment);
+    return builtEnvironmentEnvelopeFaces(environment);
   }
 
   /**
@@ -549,7 +549,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentPartBoxes(
     environment: IAutoMovieBuiltEnvironment,
   ): Map<string, IAutoMovieSubjectBox[]> {
-    return builtEnvironmentPartBoxesImplementation(environment);
+    return builtEnvironmentPartBoxes(environment);
   }
 
   /**
@@ -582,7 +582,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentPlacementBounds(
     props: IAutoMovieBuiltEnvironmentPlacementBounds.IProps,
   ): IAutoMovieBuiltPlacementBounds | null {
-    return builtEnvironmentPlacementBoundsImplementation(props);
+    return builtEnvironmentPlacementBounds(props);
   }
 
   /**
@@ -607,7 +607,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentPlacementOverlap(
     props: IAutoMovieBuiltEnvironmentPlacementOverlap.IProps,
   ): IAutoMovieBuiltPlacementOverlapResult {
-    return builtEnvironmentPlacementOverlapImplementation(props);
+    return builtEnvironmentPlacementOverlap(props);
   }
 
   /**
@@ -636,7 +636,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentPlacementOverlapSweep(
     props: IAutoMovieBuiltEnvironmentPlacementOverlapSweep.IProps,
   ): IAutoMovieBuiltPlacementOverlapReport {
-    return builtEnvironmentPlacementOverlapSweepImplementation(props);
+    return builtEnvironmentPlacementOverlapSweep(props);
   }
 
   /**
@@ -665,7 +665,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): IAutoMovieBuiltBoundary[] {
-    return builtEnvironmentSpaceBoundariesImplementation(environment, spaceId);
+    return builtEnvironmentSpaceBoundaries(environment, spaceId);
   }
 
   /**
@@ -691,7 +691,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): IAutoMovieBuiltConnector[] {
-    return builtEnvironmentSpaceConnectorsImplementation(environment, spaceId);
+    return builtEnvironmentSpaceConnectors(environment, spaceId);
   }
 
   /**
@@ -743,7 +743,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): IAutoMovieSubjectBox | null {
-    return builtEnvironmentSpaceContentBoundsImplementation(
+    return builtEnvironmentSpaceContentBounds(
       environment,
       spaceId,
     );
@@ -775,7 +775,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): "exact" | "faceted" | "unstated" {
-    return builtEnvironmentSpaceFidelityImplementation(environment, spaceId);
+    return builtEnvironmentSpaceFidelity(environment, spaceId);
   }
 
   /**
@@ -812,7 +812,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): string[] {
-    return builtEnvironmentSpaceNodesImplementation(environment, spaceId);
+    return builtEnvironmentSpaceNodes(environment, spaceId);
   }
 
   /**
@@ -837,7 +837,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): IAutoMovieBuiltPopulation[] {
-    return builtEnvironmentSpacePopulationsImplementation(environment, spaceId);
+    return builtEnvironmentSpacePopulations(environment, spaceId);
   }
 
   /**
@@ -861,7 +861,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): IAutoMovieBuiltEnvironment.ISpaceSurface[] {
-    return builtEnvironmentSpaceSurfacesImplementation(environment, spaceId);
+    return builtEnvironmentSpaceSurfaces(environment, spaceId);
   }
 
   /**
@@ -908,7 +908,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentSupportStatus(
     props: IAutoMovieBuiltEnvironmentSupportStatus.IProps,
   ): IAutoMovieBuiltSupportResult {
-    return builtEnvironmentSupportStatusImplementation(props);
+    return builtEnvironmentSupportStatus(props);
   }
 
   /**
@@ -954,7 +954,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentSupportSweep(
     props: IAutoMovieBuiltEnvironmentSupportSweep.IProps,
   ): IAutoMovieBuiltSupportSweepReport {
-    return builtEnvironmentSupportSweepImplementation(props);
+    return builtEnvironmentSupportSweep(props);
   }
 
   /**
@@ -988,7 +988,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentUnclaimedElements(
     environment: IAutoMovieBuiltEnvironment,
   ): string[] {
-    return builtEnvironmentUnclaimedElementsImplementation(environment);
+    return builtEnvironmentUnclaimedElements(environment);
   }
 
   /**
@@ -1017,7 +1017,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     stateId?: IAutoMovieBuiltEnvironment.StateSelection,
   ): Map<string, number[]> {
-    return builtEnvironmentWorldMatricesImplementation(environment, stateId);
+    return builtEnvironmentWorldMatrices(environment, stateId);
   }
 
   /**
@@ -1036,7 +1036,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     left: IAutoMovieSubjectBox,
     right: IAutoMovieSubjectBox,
   ): boolean {
-    return builtFootprintsOverlapImplementation(left, right);
+    return builtFootprintsOverlap(left, right);
   }
 
   /**
@@ -1070,7 +1070,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     set: IAutoMovieInstanceSetDesign,
     prototypeBounds: IAutoMovieBuiltPopulation["prototypeBounds"],
   ): IAutoMovieSubjectBox {
-    return builtInstanceSetPlacementBoundsImplementation(set, prototypeBounds);
+    return builtInstanceSetPlacementBounds(set, prototypeBounds);
   }
 
   /**
@@ -1105,7 +1105,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     openingId: string,
     stateId?: string,
   ): IAutoMovieOpeningPanelPlacement[] {
-    return builtOpeningPanelPlacementsImplementation(
+    return builtOpeningPanelPlacements(
       environment,
       openingId,
       stateId,
@@ -1148,7 +1148,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     openingId: string,
   ): IAutoMovieOpeningSweep[] {
-    return builtOpeningSweepEnvelopeImplementation(environment, openingId);
+    return builtOpeningSweepEnvelope(environment, openingId);
   }
 
   /**
@@ -1177,7 +1177,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     label: string,
     collector: IAutoMovieViolationAppendSink,
   ): boolean {
-    return builtOutlineIsClosedImplementation(
+    return builtOutlineIsClosed(
       outline,
       least,
       path,
@@ -1213,7 +1213,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     model: IAutoMovieModel | undefined,
     world: number[],
   ): IAutoMovieSubjectBox[] {
-    return builtPlacedPartBoxesImplementation(model, world);
+    return builtPlacedPartBoxes(model, world);
   }
 
   /**
@@ -1229,7 +1229,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function pointBounds(
     points: readonly IAutoMovieVector3[],
   ): IAutoMovieSubjectBox | null {
-    return builtPointBoundsImplementation(points);
+    return builtPointBounds(points);
   }
 
   /**
@@ -1256,7 +1256,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     space: IAutoMovieBuiltSpace,
     point: IAutoMovieVector3,
   ): boolean {
-    return builtSpaceContainsPointImplementation(space, point);
+    return builtSpaceContainsPoint(space, point);
   }
 
   /**
@@ -1275,7 +1275,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * @returns True only for a shell-less space with exactly one cell.
    */
   export function spaceIsConvex(space: IAutoMovieBuiltSpace): boolean {
-    return builtSpaceIsConvexImplementation(space);
+    return builtSpaceIsConvex(space);
   }
 
   /**
@@ -1330,7 +1330,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaceId: string,
     options?: IAutoMovieSpaceObservationStation.IOptions,
   ): IAutoMovieSpaceObservationStation[] {
-    return builtSpaceObservationStationsImplementation(
+    return builtSpaceObservationStations(
       environment,
       spaceId,
       options,
@@ -1358,7 +1358,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
    *   winding.
    */
   export function spaceShellVolume(shell: IAutoMovieSpaceShell): number {
-    return builtSpaceShellVolumeImplementation(shell);
+    return builtSpaceShellVolume(shell);
   }
 
   /**
@@ -1376,7 +1376,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * @returns True when the space states at least one cell or a shell.
    */
   export function spaceStatesVolume(space: IAutoMovieBuiltSpace): boolean {
-    return builtSpaceStatesVolumeImplementation(space);
+    return builtSpaceStatesVolume(space);
   }
 
   /**
@@ -1392,7 +1392,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaces: readonly IAutoMovieBuiltSpace[],
     root: string,
   ): Set<string> {
-    return builtSpaceSubtreeImplementation(spaces, root);
+    return builtSpaceSubtree(spaces, root);
   }
 
   /**
@@ -1413,6 +1413,6 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function spaceVolumeBounds(
     space: IAutoMovieBuiltSpace,
   ): IAutoMovieSubjectBox | null {
-    return builtSpaceVolumeBoundsImplementation(space);
+    return builtSpaceVolumeBounds(space);
   }
 }

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMeasureContourFace64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineCurveMath64 as M } from "../../AutoMovieEngineCurveMath64";
+import { AutoMovieEngineCurveMath64 } from "../../AutoMovieEngineCurveMath64";
 import { AutoMovieEngineSolidVector } from "../../AutoMovieEngineSolidVector";
 
 /*
@@ -15,20 +15,20 @@ export function measureContourFace64(
   r: AutoMovieVector3Tuple,
 ): IAutoMovieMeasureContourFace64.IResult {
   const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
-    M.sub(q, p),
-    M.sub(r, p),
+    AutoMovieEngineCurveMath64.sub(q, p),
+    AutoMovieEngineCurveMath64.sub(r, p),
   );
   const length: number = Math.hypot(...normal);
   const output: AutoMovieVector3Tuple[] = [p, q, r].map(
     (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
-      M.scale(point, 0.001),
+      AutoMovieEngineCurveMath64.scale(point, 0.001),
   );
   return {
     millimetresSquared: length,
     metresSquared: Math.hypot(
       ...AutoMovieEngineSolidVector.cross(
-        M.sub(output[1], output[0]),
-        M.sub(output[2], output[0]),
+        AutoMovieEngineCurveMath64.sub(output[1], output[0]),
+        AutoMovieEngineCurveMath64.sub(output[2], output[0]),
       ),
     ),
   };

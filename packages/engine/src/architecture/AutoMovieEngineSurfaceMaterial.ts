@@ -3,7 +3,7 @@ import {
   type IAutoMovieSurfacePatternResult,
 } from "@automovie/interface";
 
-import { generateSurfacePattern as generateSurfacePatternImplementation } from "./internal/generateSurfacePattern";
+import { generateSurfacePattern } from "./internal/generateSurfacePattern";
 
 /** Public operations for Auto Movie Engine Surface Material. */
 export namespace AutoMovieEngineSurfaceMaterial {
@@ -42,6 +42,6 @@ export namespace AutoMovieEngineSurfaceMaterial {
   export function generateAutoMovieSurfacePattern(
     props: IAutoMovieGenerateSurfacePattern.IProps,
   ): IAutoMovieSurfacePatternResult {
-    return generateSurfacePatternImplementation(props);
+    return generateSurfacePattern(props);
   }
 }

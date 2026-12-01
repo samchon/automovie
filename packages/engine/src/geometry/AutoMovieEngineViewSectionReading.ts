@@ -27,14 +27,14 @@ export namespace AutoMovieEngineViewSectionReading {
       prepared.geometry === null
     )
       return "The section field has no explicit source and numeric preparation.";
-    const source: IAutoMovieViewConic.ICurve<Source> = prepared.source;
+    const source: IAutoMovieViewConic.ICurve<IAutoMovieConicFieldJet.IJet> = prepared.source;
     const geometry: IAutoMovieViewConic.ICurve = prepared.geometry;
     if (source.failure !== null || geometry.failure !== null)
       return source.failure ?? geometry.failure;
     if (source.quarters.length !== 4 || geometry.quarters.length !== 4)
       return "The section field requires four explicit source and numeric quarters.";
     for (let q: number = 0; q < 4; q++) {
-      const a: IAutoMovieViewConic.IQuarter<Source> | undefined =
+      const a: IAutoMovieViewConic.IQuarter<IAutoMovieConicFieldJet.IJet> | undefined =
         source.quarters[q];
       const b: IAutoMovieViewConic.IQuarter | undefined = geometry.quarters[q];
       if (
@@ -93,7 +93,7 @@ export namespace AutoMovieEngineViewSectionReading {
       return failure(
         "The section field has no supported same-geometry numeric ray descriptor.",
       );
-    const quarter: IAutoMovieViewConic.IQuarter<Source> =
+    const quarter: IAutoMovieViewConic.IQuarter<IAutoMovieConicFieldJet.IJet> =
       prepared.source.quarters[ray.quarter]!;
     let reading:
       | IAutoMovieConicArcField.IReading
@@ -105,7 +105,7 @@ export namespace AutoMovieEngineViewSectionReading {
         ray,
       );
     else {
-      const patch: IAutoMovieConicHermite.IPatch<Source> | null =
+      const patch: IAutoMovieConicHermite.IPatch<IAutoMovieConicFieldJet.IJet> | null =
         ray.kind === "start" ? quarter.start : quarter.end;
       if (patch === null)
         return failure(
@@ -118,11 +118,6 @@ export namespace AutoMovieEngineViewSectionReading {
 }
 
 /*
- * Full source Hessian [value,s,p,ss,sp,pp]; p is not the polar clock.
- */
-type Source = IAutoMovieConicFieldJet.IJet;
-
-/*
  * Convert the original numerical premise into its named failure record.
  */
 function failure(detail: string): IAutoMovieConicArcField.IFailure {
@@ -132,7 +127,7 @@ function failure(detail: string): IAutoMovieConicArcField.IFailure {
 /*
  * Compare one explicit tuple primal with the numeric snapshot.
  */
-function same(value: Source, numeric: number): boolean {
+function same(value: IAutoMovieConicFieldJet.IJet, numeric: number): boolean {
   return value[0] === numeric;
 }
 
@@ -141,7 +136,7 @@ function same(value: Source, numeric: number): boolean {
  * Hessians.
  */
 function patchMatches(
-  a: IAutoMovieConicHermite.IPatch<Source> | null,
+  a: IAutoMovieConicHermite.IPatch<IAutoMovieConicFieldJet.IJet> | null,
   b: IAutoMovieConicHermite.IPatch | null,
 ): boolean {
   if (a === null || b === null) return a === null && b === null;
@@ -161,7 +156,7 @@ function patchMatches(
   )
     return false;
   for (let i: number = 0; i < 4; i++) {
-    const point: readonly [Source, Source] | undefined = a.points[i];
+    const point: readonly [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] | undefined = a.points[i];
     const numeric: readonly [number, number] | undefined = b.points[i];
     if (
       point === undefined ||
@@ -200,7 +195,7 @@ function curvatureProduct(
 function lift(
   reading: IAutoMovieConicArcField.IReading,
 ): IAutoMovieViewSectionField.IRead {
-  const [x, y]: readonly [Source, Source] = reading.point;
+  const [x, y]: readonly [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] = reading.point;
   const tx: readonly [number, number, number] = reading.tangent[0];
   const ty: readonly [number, number, number] = reading.tangent[1];
   const length: number = Math.hypot(x[0], y[0]);

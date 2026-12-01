@@ -20,7 +20,7 @@ import type {
 
 import { AutoMovieEngineConstructionPortBand } from "../../AutoMovieEngineConstructionPortBand";
 import { AutoMovieEngineConstructionPortCurve } from "../../AutoMovieEngineConstructionPortCurve";
-import { AutoMovieEngineConstructionPortField as PortField } from "../../AutoMovieEngineConstructionPortField";
+import { AutoMovieEngineConstructionPortField } from "../../AutoMovieEngineConstructionPortField";
 import { AutoMovieEngineConstructionSplitBand } from "../../AutoMovieEngineConstructionSplitBand";
 import { AutoMovieEngineConstructionState } from "../../AutoMovieEngineConstructionState";
 import { AutoMovieEngineConstructionViews } from "../../AutoMovieEngineConstructionViews";
@@ -121,8 +121,8 @@ export function constructionPortRealize(
     // the column strip and the exact band all read this one field.
     const railField: IAutoMovieConstructionPortField.IField =
       node.rails === undefined
-        ? PortField.constant(rail)
-        : PortField.periodic(
+        ? AutoMovieEngineConstructionPortField.constant(rail)
+        : AutoMovieEngineConstructionPortField.periodic(
             node.rails.map((x: number): number => end + into * x * AutoMovieEngineConstructionViews.SCALE),
           );
     const profile: ((psi: number) => number) | undefined =
@@ -170,8 +170,8 @@ export function constructionPortRealize(
       (c: [number, number]): IAutoMovieSolidSurface.IJet =>
         host.jet(c[0], c[1]),
     );
-    const loop: Vec3[] = jets.map(
-      (j: IAutoMovieSolidSurface.IJet): Vec3 => [j.p[0], j.p[1], j.p[2]],
+    const loop: AutoMovieVector3Tuple[] = jets.map(
+      (j: IAutoMovieSolidSurface.IJet): AutoMovieVector3Tuple => [j.p[0], j.p[1], j.p[2]],
     );
     function near(
       k: number,
@@ -202,7 +202,7 @@ export function constructionPortRealize(
         ),
       };
     }
-    const outward: Vec3 | null = AutoMovieEngineSolidVector.unit(
+    const outward: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
       AutoMovieEngineSolidVector.scale(
         AutoMovieEngineSolidVector.cross(jets[0]!.u, jets[0]!.v),
         host.orientation,
@@ -440,8 +440,3 @@ export function constructionPortRealize(
     report(node.name, "port", error.message);
   }
 }
-
-/*
- * World vector, mm.
- */
-type Vec3 = AutoMovieVector3Tuple;

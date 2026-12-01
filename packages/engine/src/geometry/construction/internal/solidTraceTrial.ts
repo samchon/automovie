@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidDomain } from "../../AutoMovieEngineSolidDomain";
-import { AutoMovieSolidTraceObservation as Observation } from "../AutoMovieSolidTraceObservation";
+import { AutoMovieSolidTraceObservation } from "../AutoMovieSolidTraceObservation";
 import type { AutoMovieEngineSolidTraceSolve } from "../../AutoMovieEngineSolidTraceSolve";
 
 /*
@@ -30,16 +30,16 @@ export function solidTraceTrial(
   if (observation !== undefined) observation.trial = null;
   const current: IAutoMovieSolidSurface | undefined = host.faces[face];
   if (current === undefined)
-    return Observation.reject(observation, "invalid-host-chart", [u, v], face);
+    return AutoMovieSolidTraceObservation.reject(observation, "invalid-host-chart", [u, v], face);
   if (AutoMovieEngineSolidDomain.contains(current, u)) {
     const jet: IAutoMovieSolidSurface.IJet | null =
       AutoMovieEngineSolidDomain.jet(current, u, v);
     return jet === null
-      ? Observation.reject(observation, "host-jet-unavailable", [u, v], face)
+      ? AutoMovieSolidTraceObservation.reject(observation, "host-jet-unavailable", [u, v], face)
       : { face, u, v, crossed: false, jet };
   }
   if (!canCross)
-    return Observation.reject(
+    return AutoMovieSolidTraceObservation.reject(
       observation,
       "host-crossing-budget",
       [u, v],
@@ -51,10 +51,10 @@ export function solidTraceTrial(
     v,
   );
   if (next === null)
-    return Observation.reject(observation, "host-open-boundary", [u, v], face);
+    return AutoMovieSolidTraceObservation.reject(observation, "host-open-boundary", [u, v], face);
   const surface: IAutoMovieSolidSurface | undefined = host.faces[next.face];
   if (surface === undefined)
-    return Observation.reject(
+    return AutoMovieSolidTraceObservation.reject(
       observation,
       "host-receiver-unavailable",
       [next.u, next.v],
@@ -63,7 +63,7 @@ export function solidTraceTrial(
   const jet: IAutoMovieSolidSurface.IJet | null =
     AutoMovieEngineSolidDomain.jet(surface, next.u, next.v);
   return jet === null
-    ? Observation.reject(
+    ? AutoMovieSolidTraceObservation.reject(
         observation,
         "host-jet-unavailable",
         [next.u, next.v],

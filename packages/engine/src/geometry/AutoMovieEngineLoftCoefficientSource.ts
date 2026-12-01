@@ -109,7 +109,7 @@ export namespace AutoMovieEngineLoftCoefficientSource {
       ...(bottom === undefined ? {} : { bottom: end(0) }),
       ...(top === undefined ? {} : { top: end(stations.length - 1) }),
     };
-    const layers: Layer[] = [];
+    const layers: IAutoMovieLoftChain.ILayer[] = [];
     for (let k: number = 0; k < chain.layers.length; k++) {
       const layer: IAutoMovieLoftChain.ILayer = chain.layers[k]!;
       const index: number = k + (bottom === undefined ? 0 : 1);
@@ -149,7 +149,7 @@ export namespace AutoMovieEngineLoftCoefficientSource {
     chain: IAutoMovieLoftChain,
     station: number,
   ): IAutoMovieLoftCoefficientSource.IControls | null {
-    const rows: readonly Layer[] = chain.layers;
+    const rows: readonly IAutoMovieLoftChain.ILayer[] = chain.layers;
     let lo: number = 0;
     let hi: number = rows.length - 1;
     while (hi - lo > 1) {
@@ -157,13 +157,13 @@ export namespace AutoMovieEngineLoftCoefficientSource {
       if (rows[middle]!.y <= station) lo = middle;
       else hi = middle;
     }
-    const a: Layer = rows[lo]!;
-    const b: Layer = rows[hi]!;
+    const a: IAutoMovieLoftChain.ILayer = rows[lo]!;
+    const b: IAutoMovieLoftChain.ILayer = rows[hi]!;
     validate(a);
     validate(b);
     const low: boolean = station < rows[0]!.y;
     const high: boolean = station > rows[rows.length - 1]!.y;
-    const anchor: Layer = low ? rows[0]! : rows[rows.length - 1]!;
+    const anchor: IAutoMovieLoftChain.ILayer = low ? rows[0]! : rows[rows.length - 1]!;
     const source: IAutoMovieLoftCoefficientSource.ISource | undefined =
       low || high ? anchor.coefficientSource : a.coefficientSource;
     if (source === undefined) return null;
@@ -242,12 +242,6 @@ export namespace AutoMovieEngineLoftCoefficientSource {
 }
 
 /*
- * Principal coefficient values remain direct data, with optional explicit
- * pole-coordinate derivatives.
- */
-type Layer = IAutoMovieLoftChain.ILayer;
-
-/*
  * Station forward jet computed from the stable inverse map, absent at an actual
  * singularity or nonfinite result.
  */
@@ -269,7 +263,7 @@ function forward(
  * Direct layer endpoint in its retained parameter; no parallel value copy can
  * become stale.
  */
-function endpoint(layer: Layer): IAutoMovieStationHermite.IEnd {
+function endpoint(layer: IAutoMovieLoftChain.ILayer): IAutoMovieStationHermite.IEnd {
   return {
     value: layer.coefficients,
     slope: layer.coefficientSource!.slopes,
@@ -281,7 +275,7 @@ function endpoint(layer: Layer): IAutoMovieStationHermite.IEnd {
  * Present interpolation metadata must carry its declared map and matching
  * derivative widths.
  */
-function validate(layer: Layer): void {
+function validate(layer: IAutoMovieLoftChain.ILayer): void {
   const source: IAutoMovieLoftCoefficientSource.ISource | undefined =
     layer.coefficientSource;
   if (

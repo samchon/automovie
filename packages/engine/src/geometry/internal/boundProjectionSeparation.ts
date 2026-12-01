@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { adjacentFloat64 as outward } from "../../math/internal/adjacentFloat64";
+import { adjacentFloat64 } from "../../math/internal/adjacentFloat64";
 import { measureProjectionIntervals } from "./measureProjectionIntervals";
 
 /*
@@ -60,8 +60,8 @@ export function boundProjectionSeparation(
     },
   );
   const gap: number = Math.max(
-    outward(leftLow - rightHigh, false),
-    outward(rightLow - leftHigh, false),
+    adjacentFloat64(leftLow - rightHigh, false),
+    adjacentFloat64(rightLow - leftHigh, false),
   );
-  return gap > 0 ? Math.max(0, outward(gap / measured.normUpper, false)) : 0;
+  return gap > 0 ? Math.max(0, adjacentFloat64(gap / measured.normUpper, false)) : 0;
 }

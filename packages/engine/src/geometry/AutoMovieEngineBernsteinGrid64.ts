@@ -1,10 +1,10 @@
 import type {
   AutoMovieBernsteinPolynomial64,
   AutoMovieVector3Tuple,
-  AutoMovieBernsteinGrid64 as BernsteinGrid,
+  AutoMovieBernsteinGrid64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBernsteinAlgebra64 as B } from "./AutoMovieEngineBernsteinAlgebra64";
+import { AutoMovieEngineBernsteinAlgebra64 } from "./AutoMovieEngineBernsteinAlgebra64";
 
 /**
  * Longitudinal Bernstein grids: four-row Hermite construction from endpoint
@@ -26,15 +26,15 @@ export namespace AutoMovieEngineBernsteinGrid64 {
     da: readonly AutoMovieVector3Tuple[],
     db: readonly AutoMovieVector3Tuple[],
     length: number,
-  ): BernsteinGrid {
+  ): AutoMovieBernsteinGrid64 {
     const degree: number =
         Math.max(a.length, b.length, da.length, db.length) - 1,
-      aa: AutoMovieBernsteinPolynomial64 = B.elevate(a, degree),
-      bb: AutoMovieBernsteinPolynomial64 = B.elevate(b, degree);
+      aa: AutoMovieBernsteinPolynomial64 = AutoMovieEngineBernsteinAlgebra64.elevate(a, degree),
+      bb: AutoMovieBernsteinPolynomial64 = AutoMovieEngineBernsteinAlgebra64.elevate(b, degree);
     return [
       aa,
-      B.add(aa, B.elevate(da, degree), length / 3),
-      B.add(bb, B.elevate(db, degree), -length / 3),
+      AutoMovieEngineBernsteinAlgebra64.add(aa, AutoMovieEngineBernsteinAlgebra64.elevate(da, degree), length / 3),
+      AutoMovieEngineBernsteinAlgebra64.add(bb, AutoMovieEngineBernsteinAlgebra64.elevate(db, degree), -length / 3),
       bb,
     ];
   }
@@ -43,12 +43,12 @@ export namespace AutoMovieEngineBernsteinGrid64 {
    * coefficients.
    */
   export function gridValue(
-    g: BernsteinGrid,
+    g: AutoMovieBernsteinGrid64,
     t: number,
   ): AutoMovieBernsteinPolynomial64 {
     return g[0]!.map(
       (_: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple =>
-        B.value(
+        AutoMovieEngineBernsteinAlgebra64.value(
           g.map(
             (p: AutoMovieBernsteinPolynomial64): AutoMovieVector3Tuple => p[i]!,
           ),
@@ -58,9 +58,9 @@ export namespace AutoMovieEngineBernsteinGrid64 {
   }
   /** Differentiate the outer grid parameter using the supplied physical scale. */
   export function gridTangent(
-    g: BernsteinGrid,
+    g: AutoMovieBernsteinGrid64,
     scale: number = 1,
-  ): BernsteinGrid {
+  ): AutoMovieBernsteinGrid64 {
     return g
       .slice(1)
       .map(
@@ -68,7 +68,7 @@ export namespace AutoMovieEngineBernsteinGrid64 {
           p: AutoMovieBernsteinPolynomial64,
           i: number,
         ): AutoMovieBernsteinPolynomial64 =>
-          B.scale(B.add(p, g[i]!, -1), (g.length - 1) * scale),
+          AutoMovieEngineBernsteinAlgebra64.scale(AutoMovieEngineBernsteinAlgebra64.add(p, g[i]!, -1), (g.length - 1) * scale),
       );
   }
 }

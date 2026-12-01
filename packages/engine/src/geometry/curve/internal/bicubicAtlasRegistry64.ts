@@ -7,7 +7,7 @@ import type {
   IAutoMovieCanonicalBoundaryPhase64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineCanonicalBoundary64 as Q } from "../../AutoMovieEngineCanonicalBoundary64";
+import { AutoMovieEngineCanonicalBoundary64 } from "../../AutoMovieEngineCanonicalBoundary64";
 
 /*
  * Register shared corners, exact edge phases and incidence before atlas
@@ -29,12 +29,12 @@ export function bicubicAtlasRegistry64(
   const occurrences: (IAutoMovieBicubicAtlas64.IOccurrence | undefined)[][] =
     plans.map((): (IAutoMovieBicubicAtlas64.IOccurrence | undefined)[] => []);
   for (let p: number = 0; p < plans.length; p++) {
-    const plan: Plan = plans[p]!,
-      patch: Patch = input.patches[p]!;
+    const plan: IAutoMovieBicubicAtlas64.IPlan = plans[p]!,
+      patch: IAutoMovieBicubicAtlas64.IPatch = input.patches[p]!;
     for (const [slot, u, v] of CORNERS)
       if (
         plan.cells.some(
-          (c: Cell): boolean =>
+          (c: IAutoMovieBicubicAtlas64.ICell): boolean =>
             (u === 0 ? c.u0 === 0 : c.u1 === 1) &&
             (v === 0 ? c.v0 === 0 : c.v1 === 1),
         )
@@ -51,7 +51,7 @@ export function bicubicAtlasRegistry64(
           });
       }
     for (let side: number = 0; side < 4; side++) {
-      const touching: Cell[] = plan.cells.filter((c: Cell): boolean =>
+      const touching: IAutoMovieBicubicAtlas64.ICell[] = plan.cells.filter((c: IAutoMovieBicubicAtlas64.ICell): boolean =>
         side === 0
           ? c.v0 === 0
           : side === 1
@@ -71,7 +71,7 @@ export function bicubicAtlasRegistry64(
           reverse = ids[i]! > reverseIds[i]!;
           break;
         }
-      const binding: Binding | undefined = bindings.get(`${patch.id}:${side}`);
+      const binding: IAutoMovieBicubicAtlas64.Binding | undefined = bindings.get(`${patch.id}:${side}`);
       const canonical: number[] = binding
           ? [...authorities.get(binding.authority)!]
           : reverse
@@ -109,8 +109,8 @@ export function bicubicAtlasRegistry64(
       for (const c of touching)
         for (const t of side % 2 === 0 ? [c.u0, c.u1] : [c.v0, c.v1]) {
           const phase: IAutoMovieCanonicalBoundaryPhase64 = binding
-            ? Q.phase(binding.start, binding.end, t)
-            : Q.phase(reverse ? 1 : 0, reverse ? 0 : 1, t);
+            ? AutoMovieEngineCanonicalBoundary64.phase(binding.start, binding.end, t)
+            : AutoMovieEngineCanonicalBoundary64.phase(reverse ? 1 : 0, reverse ? 0 : 1, t);
           edge.phases.set(phase.key, phase);
           occurrence.requests.set(phase.key, t);
         }
@@ -181,7 +181,7 @@ export function bicubicAtlasRegistry64(
       }),
     );
     if (
-      Q.partition(uses).atoms.some(
+      AutoMovieEngineCanonicalBoundary64.partition(uses).atoms.some(
         (
           atom: IAutoMovieCanonicalBoundary64.IPartitionResult["atoms"][number],
         ): boolean => atom.uses.length > 2,
@@ -190,15 +190,15 @@ export function bicubicAtlasRegistry64(
       excessiveIncidence.add(edge.key);
   }
   const retainedCoarseCells: number = plans.reduce(
-    (sum: number, plan: Plan): number =>
+    (sum: number, plan: IAutoMovieBicubicAtlas64.IPlan): number =>
       sum +
-      plan.cells.filter((cell: Cell): boolean => cell.error > input.toleranceMm)
+      plan.cells.filter((cell: IAutoMovieBicubicAtlas64.ICell): boolean => cell.error > input.toleranceMm)
         .length,
     0,
   );
   const summary: IAutoMovieBicubicAtlasTessellation64.ISummary = {
     patches: plans.length,
-    omittedPatches: plans.filter((p: Plan): boolean =>
+    omittedPatches: plans.filter((p: IAutoMovieBicubicAtlas64.IPlan): boolean =>
       p.diagnostics.some(
         (message: string): boolean =>
           !message.startsWith("approximation-unqualified:"),
@@ -211,7 +211,7 @@ export function bicubicAtlasRegistry64(
     diagnostics: [],
   };
   const unprocessed: Set<number> = new Set(
-    plans.flatMap((plan: Plan, p: number): number[] =>
+    plans.flatMap((plan: IAutoMovieBicubicAtlas64.IPlan, p: number): number[] =>
       plan.diagnostics.some(
         (message: string): boolean =>
           !message.startsWith("approximation-unqualified:"),
@@ -232,11 +232,6 @@ export function bicubicAtlasRegistry64(
     unprocessed,
   };
 }
-
-type Patch = IAutoMovieBicubicAtlas64.IPatch;
-type Cell = IAutoMovieBicubicAtlas64.ICell;
-type Plan = IAutoMovieBicubicAtlas64.IPlan;
-type Binding = IAutoMovieBicubicAtlas64.Binding;
 
 interface IBicubicAtlasRegistry64Part {
   n: bigint;

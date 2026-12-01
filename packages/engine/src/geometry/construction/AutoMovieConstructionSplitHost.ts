@@ -10,11 +10,11 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstructionSkinCut as SkinCut } from "../AutoMovieEngineConstructionSkinCut";
-import { AutoMovieEngineConstructionSplitCompose as Compose } from "../AutoMovieEngineConstructionSplitCompose";
+import { AutoMovieEngineConstructionSkinCut } from "../AutoMovieEngineConstructionSkinCut";
+import { AutoMovieEngineConstructionSplitCompose } from "../AutoMovieEngineConstructionSplitCompose";
 import { AutoMovieEngineLoftAdmissionError } from "../AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineSolidCycle } from "../AutoMovieEngineSolidCycle";
-import { AutoMovieEngineSolidVector as Vector } from "../AutoMovieEngineSolidVector";
+import { AutoMovieEngineSolidVector } from "../AutoMovieEngineSolidVector";
 
 /** A split's plane cut and its maps to both faces' original charts. */
 export namespace AutoMovieConstructionSplitHost {
@@ -50,7 +50,7 @@ export namespace AutoMovieConstructionSplitHost {
   ): IAutoMovieResult<IBoundary> {
     if (declared.frame === "host" && basis === null)
       return { success: false, reason: "the host end section has no frame" };
-    const plane: IAutoMovieConstructionSkinCut.IPlane | null = Compose.plane(
+    const plane: IAutoMovieConstructionSkinCut.IPlane | null = AutoMovieEngineConstructionSplitCompose.plane(
       declared.plane,
       declared.frame === "tree" ? null : basis,
     );
@@ -68,7 +68,7 @@ export namespace AutoMovieConstructionSplitHost {
       );
     const into: 1 | -1 = out === 1 ? -1 : 1;
     const prepared: IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut> =
-      SkinCut.create({
+      AutoMovieEngineConstructionSkinCut.create({
         surface: host,
         stations,
         into,
@@ -108,7 +108,7 @@ export namespace AutoMovieConstructionSplitHost {
     return {
       success: true,
       value: {
-        normal: Vector.scale(plane.normal, -1),
+        normal: AutoMovieEngineSolidVector.scale(plane.normal, -1),
         out,
         at: (phase: number): number => at(phase)[0],
         surface: {
@@ -128,15 +128,15 @@ export namespace AutoMovieConstructionSplitHost {
             const j: IAutoMovieSolidSurface.IJet = host.jet(u, phase);
             return {
               ...j,
-              v: Vector.combine([
+              v: AutoMovieEngineSolidVector.combine([
                 [1, j.v],
                 [d, j.u],
               ]),
-              uv: Vector.combine([
+              uv: AutoMovieEngineSolidVector.combine([
                 [1, j.uv],
                 [d, j.uu],
               ]),
-              vv: Vector.combine([
+              vv: AutoMovieEngineSolidVector.combine([
                 [1, j.vv],
                 [2 * d, j.uv],
                 [d * d, j.uu],

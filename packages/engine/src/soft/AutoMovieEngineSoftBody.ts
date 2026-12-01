@@ -35,7 +35,7 @@ import { shortestRestLength as shortestRestLengthImplementation } from "./intern
 import { simulateSoftBody as simulateSoftBodyImplementation } from "./internal/simulateSoftBody";
 import { simulateSoftBodyCore as simulateSoftBodyCoreImplementation } from "./internal/simulateSoftBodyCore";
 import { simulateSoftBodyWithBoundaries as simulateSoftBodyWithBoundariesImplementation } from "./internal/simulateSoftBodyWithBoundaries";
-import { simulateWearableSoftBody as simulateWearableSoftBodyImplementation } from "./internal/simulateWearableSoftBody";
+import { simulateWearableSoftBody } from "./internal/simulateWearableSoftBody";
 import { softBodyBudget as softBodyBudgetImplementation } from "./internal/softBodyBudget";
 import { softBodyClosedVolume } from "./internal/softBodyClosedVolume";
 import { softBodyHeldLoads as softBodyHeldLoadsImplementation } from "./internal/softBodyHeldLoads";
@@ -230,7 +230,7 @@ export namespace AutoMovieEngineSoftBody {
   export function simulateAutoMovieWearableSoftBody(
     props: IAutoMovieSimulateWearableSoftBody.IProps,
   ): IAutoMovieWearableSoftResult {
-    return simulateWearableSoftBodyImplementation(props);
+    return simulateWearableSoftBody(props);
   }
 
   /**

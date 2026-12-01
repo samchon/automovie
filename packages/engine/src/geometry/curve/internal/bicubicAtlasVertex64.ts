@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
-import { AutoMovieEngineBernsteinAlgebra64 as B } from "../../AutoMovieEngineBernsteinAlgebra64";
-import { AutoMovieEngineCurveMath64 as V } from "../../AutoMovieEngineCurveMath64";
+import { AutoMovieEngineBernsteinAlgebra64 } from "../../AutoMovieEngineBernsteinAlgebra64";
+import { AutoMovieEngineCurveMath64 } from "../../AutoMovieEngineCurveMath64";
 
 /*
  * Create the current patch vertex owner while reading the live generator chunk
@@ -68,10 +68,10 @@ export function bicubicAtlasVertex64(
     const cornerId: number = isCorner
       ? patch.controlIds[(v === 1 ? 12 : 0) + (u === 1 ? 3 : 0)]!
       : -1;
-    const corner: Corner | undefined = isCorner
+    const corner: IAutoMovieBicubicAtlas64.ICorner | undefined = isCorner
       ? corners.get(root(`control:${cornerId}`))
       : undefined;
-    const edge: Edge | undefined = side >= 0 ? patchEdges[p]![side] : undefined;
+    const edge: IAutoMovieBicubicAtlas64.IEdge | undefined = side >= 0 ? patchEdges[p]![side] : undefined;
     const requested: IAutoMovieCanonicalBoundaryPhase64 | undefined =
       sample.phase ??
       (side >= 0
@@ -85,7 +85,7 @@ export function bicubicAtlasVertex64(
         "canonical edge phase is not representable in this chart",
       );
     const q: number = requested?.value ?? 0;
-    const declared: Occurrence["binding"] =
+    const declared: IAutoMovieBicubicAtlas64.IOccurrence["binding"] =
       side >= 0 ? occurrences[p]![side]?.binding : undefined;
     if (declared && edge) {
       const phase: IAutoMovieCanonicalBoundaryPhase64 = requested!,
@@ -115,7 +115,7 @@ export function bicubicAtlasVertex64(
         throw new Error("Unrepresentable canonical boundary vertex");
       const result: IAutoMovieBicubicAtlas64.IVertex = {
         index: cursor.nextIndex++,
-        position: V.scale(position, 0.001),
+        position: AutoMovieEngineCurveMath64.scale(position, 0.001),
       };
       chunk.positions.push(...result.position);
       chunk.normals.push(...value.normal);
@@ -139,7 +139,7 @@ export function bicubicAtlasVertex64(
     if (corner) {
       owner = corner.owner;
       identity = `${input.topologyDomain}:${root(`control:${cornerId}`)}`;
-      position = V.clone(corner.position);
+      position = AutoMovieEngineCurveMath64.clone(corner.position);
     } else if (edge) {
       const uv: [number, number] = edgeUV(
         edge.owner.side,
@@ -151,7 +151,7 @@ export function bicubicAtlasVertex64(
         (slot: number): AutoMovieVector3Tuple =>
           plans[edge.owner.patch]!.grid[Math.floor(slot / 4)]![slot % 4]!,
       );
-      position = B.value(edge.owner.reverse ? [...net].reverse() : net, q);
+      position = AutoMovieEngineBernsteinAlgebra64.value(edge.owner.reverse ? [...net].reverse() : net, q);
     }
     const value: ReturnType<typeof jet> = jet(owner.patch, owner.u, owner.v);
     position ??= value.position;
@@ -161,7 +161,7 @@ export function bicubicAtlasVertex64(
       throw new Error("resource-unprocessed: global vertex index exhausted");
     const result: IAutoMovieBicubicAtlas64.IVertex = {
       index: cursor.nextIndex++,
-      position: V.scale(position, 0.001),
+      position: AutoMovieEngineCurveMath64.scale(position, 0.001),
     };
     chunk.positions.push(...result.position);
     chunk.normals.push(...value.normal);
@@ -177,10 +177,6 @@ export function bicubicAtlasVertex64(
 
   return vertex;
 }
-
-type Occurrence = IAutoMovieBicubicAtlas64.IOccurrence;
-type Edge = IAutoMovieBicubicAtlas64.IEdge;
-type Corner = IAutoMovieBicubicAtlas64.ICorner;
 
 interface IBicubicAtlasVertex64Owner {
   patch: number;

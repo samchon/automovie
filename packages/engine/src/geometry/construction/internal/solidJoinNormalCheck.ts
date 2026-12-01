@@ -46,21 +46,21 @@ export function solidJoinNormalCheck(
         contract: "rails",
         detail: `no rail beside t ${c.rail.curve.t}`,
       };
-    let previous: Vec3 | null = null;
-    let previousAlong: Vec3 | null = null;
-    let previousFirst: Vec3 | null = null;
+    let previous: AutoMovieVector3Tuple | null = null;
+    let previousAlong: AutoMovieVector3Tuple | null = null;
+    let previousFirst: AutoMovieVector3Tuple | null = null;
     for (let k: number = 0; k <= shares; k++) {
       const w: number = k / shares;
-      const along: Vec3 = AutoMovieEngineSolidVector.sub(
+      const along: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
         AutoMovieEngineSolidBlend.jet(after.start, after.end, w).point,
         AutoMovieEngineSolidBlend.jet(before.start, before.end, w).point,
       );
-      const first: Vec3 = AutoMovieEngineSolidBlend.jet(
+      const first: AutoMovieVector3Tuple = AutoMovieEngineSolidBlend.jet(
         c.start,
         c.end,
         w,
       ).first;
-      const n: Vec3 = AutoMovieEngineSolidVector.cross(along, first);
+      const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(along, first);
       if (previous !== null) {
         const alignment: number = AutoMovieEngineSolidVector.dot(previous, n);
         if (alignment <= 0) {
@@ -68,7 +68,7 @@ export function solidJoinNormalCheck(
            * Encode only this failed observation's three already evaluated
            * components.
            */
-          function vector(value: Readonly<Vec3>): number[] {
+          function vector(value: Readonly<AutoMovieVector3Tuple>): number[] {
             return [...value];
           }
 
@@ -105,9 +105,9 @@ export function solidJoinNormalCheck(
            */
           function observation(
             share: number,
-            alongVector: Vec3,
-            firstVector: Vec3,
-            normal: Vec3,
+            alongVector: AutoMovieVector3Tuple,
+            firstVector: AutoMovieVector3Tuple,
+            normal: AutoMovieVector3Tuple,
           ): object {
             const length: number = AutoMovieEngineSolidVector.norm(normal);
             return {
@@ -163,11 +163,6 @@ export function solidJoinNormalCheck(
   }
   return null;
 }
-
-/*
- * World vectors retain the source reader's millimetre units.
- */
-type Vec3 = AutoMovieVector3Tuple;
 
 /*
  * Only the original neighbouring-rail or sampled-normal premise can fail here.

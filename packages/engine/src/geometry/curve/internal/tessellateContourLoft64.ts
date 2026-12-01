@@ -5,7 +5,7 @@ import type {
   IAutoMovieContourLoftSink64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineCurveMath64 as M } from "../../AutoMovieEngineCurveMath64";
+import { AutoMovieEngineCurveMath64 } from "../../AutoMovieEngineCurveMath64";
 import { computeContourNormals64 } from "./computeContourNormals64";
 import { generateContourLoft64 } from "./generateContourLoft64";
 
@@ -55,7 +55,7 @@ export function tessellateContourLoft64(
     mesh: {
       positions: vertices.flatMap(
         (point: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple =>
-          M.scale(point, 0.001),
+          AutoMovieEngineCurveMath64.scale(point, 0.001),
       ),
       indices: triangles.flat(),
       normals,
@@ -72,7 +72,7 @@ export function tessellateContourLoft64(
         closed: true,
         points: points.map(
           (point: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple =>
-            M.scale(point, 0.001),
+            AutoMovieEngineCurveMath64.scale(point, 0.001),
         ),
         phases,
       }),

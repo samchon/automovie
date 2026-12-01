@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { adjacentFloat64 as outward } from "../../math/internal/adjacentFloat64";
+import { adjacentFloat64 } from "../../math/internal/adjacentFloat64";
 import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { measureProjectionIntervals } from "./measureProjectionIntervals";
 
@@ -89,24 +89,24 @@ export function boundTriangleAttachmentContact(
   // Intervals follow `vertices`: three support corners, the root, two corners.
   const slab: [number, number][] = measured.intervals;
   const top: number = Math.max(slab[0]![1], slab[1]![1], slab[2]![1]);
-  const deficit: number = Math.max(0, outward(top - slab[3]![0], true));
-  const gap: number = outward(Math.min(slab[4]![0], slab[5]![0]) - top, false);
+  const deficit: number = Math.max(0, adjacentFloat64(top - slab[3]![0], true));
+  const gap: number = adjacentFloat64(Math.min(slab[4]![0], slab[5]![0]) - top, false);
   if (gap <= 0)
     return { proved: false, cap: 0, cornerGap: gap, rootDeficit: deficit };
   const fraction: number = Math.min(
     1,
-    outward(deficit / outward(deficit + gap, false), true),
+    adjacentFloat64(deficit / adjacentFloat64(deficit + gap, false), true),
   );
   let length: number = 0;
   for (const corner of [fan[1]!, fan[2]!]) {
     let l1: number = 0;
     for (const axis of ["x", "y", "z"] as const) {
       const difference: number = corner[axis] - fan[0]![axis];
-      l1 = outward(
+      l1 = adjacentFloat64(
         l1 +
           Math.max(
-            Math.abs(outward(difference, false)),
-            Math.abs(outward(difference, true)),
+            Math.abs(adjacentFloat64(difference, false)),
+            Math.abs(adjacentFloat64(difference, true)),
           ),
         true,
       );
@@ -115,7 +115,7 @@ export function boundTriangleAttachmentContact(
   }
   return {
     proved: true,
-    cap: outward(length * fraction, true),
+    cap: adjacentFloat64(length * fraction, true),
     cornerGap: gap,
     rootDeficit: deficit,
   };

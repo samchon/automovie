@@ -3,7 +3,7 @@ import type {
   IAutoMovieViewHermite,
 } from "@automovie/interface";
 
-import { adjacentFloat64 as adjacent } from "../../../math/internal/adjacentFloat64";
+import { adjacentFloat64 } from "../../../math/internal/adjacentFloat64";
 
 /*
  * Enclose the existing Hermite reader's first derivative on its knot span.
@@ -107,8 +107,8 @@ export function viewHermiteDerivativeRange(
         h,
       );
       const bounded: Interval = enclose(
-        adjacent(hull[0] - error, false),
-        adjacent(hull[1] + error, true),
+        adjacentFloat64(hull[0] - error, false),
+        adjacentFloat64(hull[1] + error, true),
       );
       lower = Math.min(lower, bounded[0]);
       upper = Math.max(upper, bounded[1]);
@@ -147,7 +147,7 @@ function enclose(lower: number, upper: number): Interval {
  * Round each exact interval sum outward by the existing adjacent-number owner.
  */
 function add(a: Interval, b: Interval): Interval {
-  return enclose(adjacent(a[0] + b[0], false), adjacent(a[1] + b[1], true));
+  return enclose(adjacentFloat64(a[0] + b[0], false), adjacentFloat64(a[1] + b[1], true));
 }
 
 /*
@@ -161,8 +161,8 @@ function multiply(a: Interval, b: Interval): Interval {
     a[1] * b[1],
   ];
   return enclose(
-    adjacent(Math.min(...products), false),
-    adjacent(Math.max(...products), true),
+    adjacentFloat64(Math.min(...products), false),
+    adjacentFloat64(Math.max(...products), true),
   );
 }
 
@@ -173,7 +173,7 @@ function divide(a: Interval, positive: number): Interval {
   if (positive <= 0)
     throw new Error("outward division needs a positive divisor");
   return enclose(
-    adjacent(a[0] / positive, false),
-    adjacent(a[1] / positive, true),
+    adjacentFloat64(a[0] / positive, false),
+    adjacentFloat64(a[1] / positive, true),
   );
 }

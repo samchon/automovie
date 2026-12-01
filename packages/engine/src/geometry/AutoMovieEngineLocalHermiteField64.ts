@@ -6,10 +6,10 @@ import type {
   IAutoMovieLocalHermiteField64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBernsteinAlgebra64 as B } from "./AutoMovieEngineBernsteinAlgebra64";
-import { AutoMovieEngineBernsteinGrid64 as G } from "./AutoMovieEngineBernsteinGrid64";
-import { AutoMovieEngineBernsteinSubdivision64 as S } from "./AutoMovieEngineBernsteinSubdivision64";
-import { AutoMovieEngineCurveMath64 as V } from "./AutoMovieEngineCurveMath64";
+import { AutoMovieEngineBernsteinAlgebra64 } from "./AutoMovieEngineBernsteinAlgebra64";
+import { AutoMovieEngineBernsteinGrid64 } from "./AutoMovieEngineBernsteinGrid64";
+import { AutoMovieEngineBernsteinSubdivision64 } from "./AutoMovieEngineBernsteinSubdivision64";
+import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
 import { assertCurve64 } from "./curve/internal/assertCurve64";
 import { compileNormalizedPhases64 } from "./curve/internal/compileNormalizedPhases64";
 
@@ -184,7 +184,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
                 width: number = knots[j]![piece + 1]! - start;
               values.set(
                 j,
-                S.restrict(
+                AutoMovieEngineBernsteinSubdivision64.restrict(
                   coefficients(j, piece),
                   (a - start) / width,
                   (b - start) / width,
@@ -201,17 +201,17 @@ export namespace AutoMovieEngineLocalHermiteField64 {
                       (
                         p: AutoMovieVector3Tuple,
                         c: number,
-                      ): AutoMovieVector3Tuple => V.mix(p, last[c]!, 1 / 3),
+                      ): AutoMovieVector3Tuple => AutoMovieEngineCurveMath64.mix(p, last[c]!, 1 / 3),
                     ),
                     first.map(
                       (
                         p: AutoMovieVector3Tuple,
                         c: number,
-                      ): AutoMovieVector3Tuple => V.mix(p, last[c]!, 2 / 3),
+                      ): AutoMovieVector3Tuple => AutoMovieEngineCurveMath64.mix(p, last[c]!, 2 / 3),
                     ),
                     last,
                   ]
-                : G.hermite(
+                : AutoMovieEngineBernsteinGrid64.hermite(
                     first,
                     last,
                     combine(index, values),
@@ -230,7 +230,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
         function point(j: number): AutoMovieVector3Tuple {
           const k: number = locate(j, u),
             width: number = knots[j]![k + 1]! - knots[j]![k]!;
-          return B.value(coefficients(j, k), (u - knots[j]![k]!) / width);
+          return AutoMovieEngineBernsteinAlgebra64.value(coefficients(j, k), (u - knots[j]![k]!) / width);
         }
         const k: number = locate(index, u),
           width: number = knots[index]![k + 1]! - knots[index]![k]!,
@@ -243,8 +243,8 @@ export namespace AutoMovieEngineLocalHermiteField64 {
             stationPartial[axis] = (last[axis]! - first[axis]!) / h[incident]!;
           return {
             position: point(index),
-            pathPartial: B.value(
-              B.tangent(coefficients(index, k), 1 / width),
+            pathPartial: AutoMovieEngineBernsteinAlgebra64.value(
+              AutoMovieEngineBernsteinAlgebra64.tangent(coefficients(index, k), 1 / width),
               (u - knots[index]![k]!) / width,
             ),
             stationPartial,
@@ -262,8 +262,8 @@ export namespace AutoMovieEngineLocalHermiteField64 {
         }
         return {
           position: point(index),
-          pathPartial: B.value(
-            B.tangent(coefficients(index, k), 1 / width),
+          pathPartial: AutoMovieEngineBernsteinAlgebra64.value(
+            AutoMovieEngineBernsteinAlgebra64.tangent(coefficients(index, k), 1 / width),
             (u - knots[index]![k]!) / width,
           ),
           stationPartial,

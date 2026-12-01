@@ -5,7 +5,7 @@ import type {
   IAutoMovieSampleContourRing64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineContourLoftCurves64 as C } from "../../AutoMovieEngineContourLoftCurves64";
+import { AutoMovieEngineContourLoftCurves64 } from "../../AutoMovieEngineContourLoftCurves64";
 
 /*
  * Sample one declared closed polynomial without leaking a local refusal
@@ -21,7 +21,7 @@ export function sampleContourRing64(
 ): IAutoMovieSampleContourRing64.IResult {
   const name: string = curve.name;
   try {
-    const knots: IAutoMovieContourLoftCurves64.IKnot[] = C.tessellate(
+    const knots: IAutoMovieContourLoftCurves64.IKnot[] = AutoMovieEngineContourLoftCurves64.tessellate(
       curve,
       toleranceMm,
     );
@@ -36,7 +36,7 @@ export function sampleContourRing64(
     let unsupported: string | undefined;
     try {
       if (
-        !C.hasArea(points) ||
+        !AutoMovieEngineContourLoftCurves64.hasArea(points) ||
         points.some((point: AutoMovieVector3Tuple, i: number): boolean =>
           point.every(
             (value: number, axis: number): boolean =>

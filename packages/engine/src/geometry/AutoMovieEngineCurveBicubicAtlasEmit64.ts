@@ -10,10 +10,10 @@ import type {
 } from "@automovie/interface";
 
 import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
-import { AutoMovieEngineBernsteinAlgebra64 as B } from "./AutoMovieEngineBernsteinAlgebra64";
-import { AutoMovieEngineBernsteinGrid64 as G } from "./AutoMovieEngineBernsteinGrid64";
-import { AutoMovieEngineCanonicalBoundary64 as Q } from "./AutoMovieEngineCanonicalBoundary64";
-import { AutoMovieEngineCurveMath64 as V } from "./AutoMovieEngineCurveMath64";
+import { AutoMovieEngineBernsteinAlgebra64 } from "./AutoMovieEngineBernsteinAlgebra64";
+import { AutoMovieEngineBernsteinGrid64 } from "./AutoMovieEngineBernsteinGrid64";
+import { AutoMovieEngineCanonicalBoundary64 } from "./AutoMovieEngineCanonicalBoundary64";
+import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
 import { bicubicAtlasVertex64 } from "./curve/internal/bicubicAtlasVertex64";
 import { triangulateParameterCell64 } from "./curve/internal/triangulateParameterCell64";
 import { addLineStation } from "./curve/internal/addLineStation";
@@ -56,10 +56,10 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
     }: IAutoMovieBicubicAtlasRegistry64.IResult = registered;
     function jet(p: number, u: number, v: number): IEmitJetResult {
       const grid: AutoMovieBernsteinGrid64 = plans[p]!.grid,
-        poly: AutoMovieBernsteinPolynomial64 = G.gridValue(grid, v),
-        du: AutoMovieVector3Tuple = B.value(B.tangent(poly), u),
-        dv: AutoMovieVector3Tuple = B.value(
-          G.gridValue(G.gridTangent(grid), v),
+        poly: AutoMovieBernsteinPolynomial64 = AutoMovieEngineBernsteinGrid64.gridValue(grid, v),
+        du: AutoMovieVector3Tuple = AutoMovieEngineBernsteinAlgebra64.value(AutoMovieEngineBernsteinAlgebra64.tangent(poly), u),
+        dv: AutoMovieVector3Tuple = AutoMovieEngineBernsteinAlgebra64.value(
+          AutoMovieEngineBernsteinGrid64.gridValue(AutoMovieEngineBernsteinGrid64.gridTangent(grid), v),
           u,
         ),
         n: AutoMovieVector3Tuple = cross(du, dv),
@@ -67,8 +67,8 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
       // A cross product of finite tangents can overflow binary64.
       const regular: boolean = length > 0 && !overflowsBinary64(length);
       return {
-        position: B.value(poly, u),
-        normal: regular ? V.scale(n, 1 / length) : [0, 0, 0],
+        position: AutoMovieEngineBernsteinAlgebra64.value(poly, u),
+        normal: regular ? AutoMovieEngineCurveMath64.scale(n, 1 / length) : [0, 0, 0],
         regular,
       };
     }
@@ -96,8 +96,8 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
     }
     const cursor: IEmitCursor = { nextIndex: input.vertexOffset ?? 0 };
     for (let p: number = 0; p < plans.length; p++) {
-      const plan: Plan = plans[p]!,
-        patch: Patch = input.patches[p]!;
+      const plan: IAutoMovieBicubicAtlas64.IPlan = plans[p]!,
+        patch: IAutoMovieBicubicAtlas64.IPatch = input.patches[p]!;
       function fresh(): IAutoMovieBicubicAtlasTessellation64.IChunk {
         return {
           patch: patch.id,
@@ -164,7 +164,7 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
       }
       if (
         patchEdges[p]!.some(
-          (edge: Edge | undefined): boolean =>
+          (edge: IAutoMovieBicubicAtlas64.IEdge | undefined): boolean =>
             edge !== undefined && excessiveIncidence.has(edge.key),
         )
       )
@@ -180,29 +180,29 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
               addLineStation(horizontal, v, u);
               addLineStation(vertical, u, v);
             }
-        const phaseMaps: Map<number, Phase[]>[] = [
+        const phaseMaps: Map<number, IAutoMovieCanonicalBoundaryPhase64[]>[] = [
           new Map(),
           new Map(),
           new Map(),
           new Map(),
         ];
         for (let side: number = 0; side < 4; side++) {
-          const edge: Edge | undefined = patchEdges[p]![side],
-            occurrence: Occurrence | undefined = occurrences[p]![side];
+          const edge: IAutoMovieBicubicAtlas64.IEdge | undefined = patchEdges[p]![side],
+            occurrence: IAutoMovieBicubicAtlas64.IOccurrence | undefined = occurrences[p]![side];
           if (!edge || !occurrence) continue;
           if (edge.roundedCollisions)
             chunk.diagnostics.push(
               `Rounded-coincident canonical phase views: ${edge.roundedCollisions}; exact identities remain distinct`,
             );
-          const binding: Occurrence["binding"] = occurrence.binding;
+          const binding: IAutoMovieBicubicAtlas64.IOccurrence["binding"] = occurrence.binding;
           for (const phase of edge.samples) {
             // Exact interval membership is checked by local(), not by its rounded view.
             if (
               binding &&
-              (comparePhase(phase, Q.phase(binding.start, binding.end, 0)) *
+              (comparePhase(phase, AutoMovieEngineCanonicalBoundary64.phase(binding.start, binding.end, 0)) *
                 Math.sign(binding.end - binding.start) <
                 0 ||
-                comparePhase(phase, Q.phase(binding.start, binding.end, 1)) *
+                comparePhase(phase, AutoMovieEngineCanonicalBoundary64.phase(binding.start, binding.end, 1)) *
                   Math.sign(binding.end - binding.start) >
                   0)
             )
@@ -212,7 +212,7 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
               t =
                 occurrence.requests.get(phase.key) ??
                 (binding
-                  ? Q.local(binding.start, binding.end, phase)
+                  ? AutoMovieEngineCanonicalBoundary64.local(binding.start, binding.end, phase)
                   : occurrence.reverse
                     ? 1 - phase.value
                     : phase.value);
@@ -226,7 +226,7 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
               }
               continue;
             }
-            const phases: Phase[] = phaseMaps[side]!.get(t) ?? [];
+            const phases: IAutoMovieCanonicalBoundaryPhase64[] = phaseMaps[side]!.get(t) ?? [];
             phases.push(phase);
             phaseMaps[side]!.set(t, phases);
             if (side % 2 === 0)
@@ -235,7 +235,7 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
           }
           for (const phases of phaseMaps[side]!.values())
             phases.sort(
-              (a: Phase, b: Phase): number =>
+              (a: IAutoMovieCanonicalBoundaryPhase64, b: IAutoMovieCanonicalBoundaryPhase64): number =>
                 comparePhase(a, b) *
                 (binding
                   ? Math.sign(binding.end - binding.start)
@@ -260,8 +260,8 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
             ],
           ),
         );
-        const local: Map<string, Vertex> = new Map();
-        const vertex: (sample: Sample) => Vertex = bicubicAtlasVertex64(
+        const local: Map<string, IAutoMovieBicubicAtlas64.IVertex> = new Map();
+        const vertex: (sample: IAutoMovieBicubicAtlas64.ISample) => IAutoMovieBicubicAtlas64.IVertex = bicubicAtlasVertex64(
           input,
           prepared,
           registered,
@@ -292,8 +292,8 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
               .slice(1, -1)
               .map((v: number): [number, number] => [cell.u0, v]),
           ];
-          const boundary: Sample[] = coordinates.flatMap(
-            ([u, v]: [number, number]): Sample[] => {
+          const boundary: IAutoMovieBicubicAtlas64.ISample[] = coordinates.flatMap(
+            ([u, v]: [number, number]): IAutoMovieBicubicAtlas64.ISample[] => {
               const sides: number[] = [
                 v === 0 ? 0 : -1,
                 u === 1 ? 1 : -1,
@@ -307,30 +307,30 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
                 ) ??
                 sides[0] ??
                 -1;
-              const phases: Phase[] | undefined =
+              const phases: IAutoMovieCanonicalBoundaryPhase64[] | undefined =
                 side < 0
                   ? undefined
                   : phaseMaps[side]!.get(side % 2 === 0 ? u : v);
               if (!phases) return [{ u, v }];
               return (side < 2 ? phases : [...phases].reverse()).map(
-                (phase: Phase): Sample => ({ u, v, side, phase }),
+                (phase: IAutoMovieCanonicalBoundaryPhase64): IAutoMovieBicubicAtlas64.ISample => ({ u, v, side, phase }),
               );
             },
           );
           let counted: boolean = false;
           for (const samples of triangulateParameterCell64(
             boundary,
-            (sample: Sample): [number, number] => [sample.u, sample.v],
+            (sample: IAutoMovieBicubicAtlas64.ISample): [number, number] => [sample.u, sample.v],
           )) {
             if (chunk.counts.vertices + 3 > input.maxVerticesPerChunk) {
               qualify();
               yield chunk;
               chunk = fresh();
             }
-            const a: Vertex = vertex(samples[0]),
-              b: Vertex = vertex(samples[1]),
-              c: Vertex = vertex(samples[2]);
-            let range: Range | undefined = chunk.faceRanges.at(-1);
+            const a: IAutoMovieBicubicAtlas64.IVertex = vertex(samples[0]),
+              b: IAutoMovieBicubicAtlas64.IVertex = vertex(samples[1]),
+              c: IAutoMovieBicubicAtlas64.IVertex = vertex(samples[2]);
+            let range: IAutoMovieBicubicAtlas64.IRange | undefined = chunk.faceRanges.at(-1);
             if (
               !range ||
               range.u0 !== cell.u0 ||
@@ -363,8 +363,8 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
             }
             const area: number = norm(
               cross(
-                V.sub(b.position, a.position),
-                V.sub(c.position, a.position),
+                AutoMovieEngineCurveMath64.sub(b.position, a.position),
+                AutoMovieEngineCurveMath64.sub(c.position, a.position),
               ),
             );
             // A norm is nonnegative unless its cross product overflowed.
@@ -406,18 +406,6 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
     }
     return summary;
   }
-
-  type Patch = IAutoMovieBicubicAtlas64.IPatch;
-
-  type Range = IAutoMovieBicubicAtlas64.IRange;
-
-  type Plan = IAutoMovieBicubicAtlas64.IPlan;
-
-  type Occurrence = IAutoMovieBicubicAtlas64.IOccurrence;
-  type Vertex = IAutoMovieBicubicAtlas64.IVertex;
-  type Phase = IAutoMovieCanonicalBoundaryPhase64;
-  type Sample = IAutoMovieBicubicAtlas64.ISample;
-  type Edge = IAutoMovieBicubicAtlas64.IEdge;
 
   interface IEmitJetResult {
     position: AutoMovieVector3Tuple;

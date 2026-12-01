@@ -6,7 +6,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstructionPortField as Field } from "./AutoMovieEngineConstructionPortField";
+import { AutoMovieEngineConstructionPortField } from "./AutoMovieEngineConstructionPortField";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { invertConstructionRailPhase } from "./construction/internal/invertConstructionRailPhase";
 
@@ -63,7 +63,7 @@ export namespace AutoMovieEngineConstructionSplitEdge {
     const n: number = childPhases.length;
     const turn: number = 2 * Math.PI;
     const sense: number = Math.sign(childPhases[n - 1]! - childPhases[0]!);
-    const delta: IAutoMovieConstructionPortField.IField = Field.periodic(
+    const delta: IAutoMovieConstructionPortField.IField = AutoMovieEngineConstructionPortField.periodic(
       childPhases.map(
         (phase: number, k: number): number => phase - (sense * turn * k) / n,
       ),
@@ -96,11 +96,11 @@ export namespace AutoMovieEngineConstructionSplitEdge {
       const [chi, chi1, chi2]: [number, number, number] = phase(c);
       const [r, r1, r2]: [number, number, number] = rail(chi);
       const j: IAutoMovieSolidSurface.IJet = child.jet(r, chi);
-      const along: Vec3 = AutoMovieEngineSolidVector.combine([
+      const along: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
         [r1, j.u],
         [1, j.v],
       ]);
-      const bend: Vec3 = AutoMovieEngineSolidVector.combine([
+      const bend: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
         [r1 * r1, j.uu],
         [2 * r1, j.uv],
         [1, j.vv],
@@ -128,20 +128,20 @@ export namespace AutoMovieEngineConstructionSplitEdge {
           const V1: number = (30 * s * s * (1 - s) * (1 - s)) / length;
           const V2: number =
             (60 * s * (1 - s) * (1 - 2 * s)) / (length * length);
-          const zero: Vec3 = [0, 0, 0];
+          const zero: AutoMovieVector3Tuple = [0, 0, 0];
 
           // Each edge's displacement onto its owner's curve; its weight vanishes with its first two derivatives at the other edge.
-          let [D, D1, D2]: [Vec3, Vec3, Vec3] = [zero, zero, zero];
+          let [D, D1, D2]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [zero, zero, zero];
           if (s !== 0) {
             const last: IAutoMovieSolidSurface.IJet = strip.jet(length, c);
-            const E: { p: Vec3; d1: Vec3; d2: Vec3 } = edge(c);
+            const E: { p: AutoMovieVector3Tuple; d1: AutoMovieVector3Tuple; d2: AutoMovieVector3Tuple } = edge(c);
             [D, D1, D2] = [
               AutoMovieEngineSolidVector.sub(E.p, last.p),
               AutoMovieEngineSolidVector.sub(E.d1, last.v),
               AutoMovieEngineSolidVector.sub(E.d2, last.vv),
             ];
           }
-          let [A, A1, A2]: [Vec3, Vec3, Vec3] = [zero, zero, zero];
+          let [A, A1, A2]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [zero, zero, zero];
           if (start !== undefined && s !== 1) {
             const first: IAutoMovieSolidSurface.IJet = strip.jet(0, c);
             const E: IAutoMovieConstructionBandEdge.ILoopJet = start(c);
@@ -196,12 +196,8 @@ export namespace AutoMovieEngineConstructionSplitEdge {
   }
 
   interface ICarriedEdgeResult {
-    p: Vec3;
-    d1: Vec3;
-    d2: Vec3;
+    p: AutoMovieVector3Tuple;
+    d1: AutoMovieVector3Tuple;
+    d2: AutoMovieVector3Tuple;
   }
 }
-
-
-/** World point or derivative, mm. */
-type Vec3 = AutoMovieVector3Tuple;

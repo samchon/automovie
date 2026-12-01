@@ -7,10 +7,10 @@ import type {
   IAutoMoviePrepareBicubicAtlasBoundary64Binding,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBernsteinAlgebra64 as B } from "../../AutoMovieEngineBernsteinAlgebra64";
-import { AutoMovieEngineBernsteinSubdivision64 as S } from "../../AutoMovieEngineBernsteinSubdivision64";
-import { AutoMovieEngineCanonicalBoundary64 as Q } from "../../AutoMovieEngineCanonicalBoundary64";
-import { AutoMovieEngineCurveMath64 as V } from "../../AutoMovieEngineCurveMath64";
+import { AutoMovieEngineBernsteinAlgebra64 } from "../../AutoMovieEngineBernsteinAlgebra64";
+import { AutoMovieEngineBernsteinSubdivision64 } from "../../AutoMovieEngineBernsteinSubdivision64";
+import { AutoMovieEngineCanonicalBoundary64 } from "../../AutoMovieEngineCanonicalBoundary64";
+import { AutoMovieEngineCurveMath64 } from "../../AutoMovieEngineCurveMath64";
 
 /*
  * Prepare declared canonical curves, coefficient identities and complete edge
@@ -101,12 +101,12 @@ export function prepareBicubicAtlasBoundary64(
       throw new Error(
         "A patch side requires one valid oriented canonical binding",
       );
-    const first: IAutoMovieCanonicalBoundaryPhase64 = Q.phase(
+    const first: IAutoMovieCanonicalBoundaryPhase64 = AutoMovieEngineCanonicalBoundary64.phase(
         binding.start,
         binding.end,
         0,
       ),
-      last: IAutoMovieCanonicalBoundaryPhase64 = Q.phase(
+      last: IAutoMovieCanonicalBoundaryPhase64 = AutoMovieEngineCanonicalBoundary64.phase(
         binding.start,
         binding.end,
         1,
@@ -115,16 +115,16 @@ export function prepareBicubicAtlasBoundary64(
     const controls: AutoMovieBernsteinPolynomial64 = authorities
       .get(binding.authority)!
       .map(
-        (id: number): AutoMovieVector3Tuple => V.clone(input.controlsMm[id]!),
+        (id: number): AutoMovieVector3Tuple => AutoMovieEngineCurveMath64.clone(input.controlsMm[id]!),
       );
-    const net: AutoMovieBernsteinPolynomial64 = S.restrict(
+    const net: AutoMovieBernsteinPolynomial64 = AutoMovieEngineBernsteinSubdivision64.restrict(
       controls,
       Math.min(binding.start, binding.end),
       Math.max(binding.start, binding.end),
     );
     if (binding.start > binding.end) net.reverse();
-    net[0] = B.value(controls, first.value);
-    net[3] = B.value(controls, last.value);
+    net[0] = AutoMovieEngineBernsteinAlgebra64.value(controls, first.value);
+    net[3] = AutoMovieEngineBernsteinAlgebra64.value(controls, last.value);
     unite(
       `control:${use.ids[0]}`,
       `authority:${binding.authority}:${first.key}`,
@@ -203,7 +203,7 @@ export function prepareBicubicAtlasBoundary64(
         diagnostics.set(use.patch, messages);
       }
       for (const endpoint of [0, 1]) {
-        const phase: IAutoMovieCanonicalBoundaryPhase64 = Q.phase(
+        const phase: IAutoMovieCanonicalBoundaryPhase64 = AutoMovieEngineCanonicalBoundary64.phase(
           owner.start,
           owner.end,
           use.reverse ? 1 - endpoint : endpoint,
@@ -236,11 +236,11 @@ export function prepareBicubicAtlasBoundary64(
     const key: string = root(`authority:${authority}:${phase.key}`),
       previous: AutoMovieVector3Tuple | undefined = positions.get(key);
     if (previous) return previous;
-    const point: AutoMovieVector3Tuple = B.value(
+    const point: AutoMovieVector3Tuple = AutoMovieEngineBernsteinAlgebra64.value(
       authorities
         .get(authority)!
         .map(
-          (id: number): AutoMovieVector3Tuple => V.clone(input.controlsMm[id]!),
+          (id: number): AutoMovieVector3Tuple => AutoMovieEngineCurveMath64.clone(input.controlsMm[id]!),
         ),
       phase.value,
     );

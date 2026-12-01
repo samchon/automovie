@@ -184,9 +184,9 @@ export namespace AutoMovieEngineSolidTrim {
       const j: IAutoMovieSolidSurface.IJet | null =
         AutoMovieEngineSolidDomain.jet(surface, u, v);
       if (j === null) return null;
-      const E: number = dot(j.u, j.u);
-      const F: number = dot(j.u, j.v);
-      const G: number = dot(j.v, j.v);
+      const E: number = AutoMovieEngineSolidVector.dot(j.u, j.u);
+      const F: number = AutoMovieEngineSolidVector.dot(j.u, j.v);
+      const G: number = AutoMovieEngineSolidVector.dot(j.v, j.v);
       const e: [number, number] | null = AutoMovieEngineSolidVector.solve2(
         E,
         F,
@@ -248,5 +248,3 @@ export namespace AutoMovieEngineSolidTrim {
     return -1;
   }
 }
-
-const { dot } = AutoMovieEngineSolidVector;

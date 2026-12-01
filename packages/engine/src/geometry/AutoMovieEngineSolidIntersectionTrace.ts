@@ -57,7 +57,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
     /*
      * Borrow the requested parameter or use the original phase default.
      */
-    const parameter: Parameter = input.parameter ?? { kind: "phase" };
+    const parameter: IAutoMovieSolidIntersection.IParameter = input.parameter ?? { kind: "phase" };
 
     /*
      * Original diagnostic identity for this part/host pair.
@@ -104,7 +104,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
     /*
      * Seed corrected by the existing law-specific solve.
      */
-    let first: IPoint | null;
+    let first: IAutoMovieSolidIntersection.IPoint | null;
 
     /*
      * The last meeting attempt's refusal, named in the diagnostic when the seed
@@ -170,7 +170,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
           "the angle parameter's normal and reference are parallel or zero",
         );
       law = made;
-      const seedJet: IJet | null = AutoMovieEngineSolidDomain.jet(
+      const seedJet: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
         part,
         input.seed.s,
         input.seed.phi,
@@ -203,12 +203,12 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
     /*
      * The same point array later exposed publicly and captured by at.
      */
-    const points: IPoint[] = [first];
+    const points: IAutoMovieSolidIntersection.IPoint[] = [first];
 
     /*
      * Latest accepted point, including the final closure observation.
      */
-    let current: IPoint = first;
+    let current: IAutoMovieSolidIntersection.IPoint = first;
     for (let i: number = 1; i <= count; i++) {
       /*
        * Original uniform target over one turn.
@@ -218,7 +218,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
       /*
        * Next point returned by the unchanged continuation owner.
        */
-      const next: IPoint | null = AutoMovieEngineSolidTraceSolve.advance(
+      const next: IAutoMovieSolidIntersection.IPoint | null = AutoMovieEngineSolidTraceSolve.advance(
         part,
         host,
         law,
@@ -280,7 +280,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
     /*
      * Part metric used by the original closure test.
      */
-    const a0: IJet | null = AutoMovieEngineSolidDomain.jet(
+    const a0: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
       part,
       first.s,
       first.phi,
@@ -289,7 +289,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
     /*
      * Host metric at the original starting chart point.
      */
-    const b0: IJet | null = AutoMovieEngineSolidDomain.jet(
+    const b0: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
       home,
       first.y,
       first.theta,
@@ -346,7 +346,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
     /*
      * Reader capturing the original points array, law and surfaces.
      */
-    const at: ICurve["at"] = (t: number): IPoint | null => {
+    const at: IAutoMovieSolidIntersection.ICurve["at"] = (t: number): IAutoMovieSolidIntersection.IPoint | null => {
       // The nearest traced point by parameter, the loop's own copy of the
       // start closing the turn.
 
@@ -368,7 +368,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
       /*
        * Original stored point or shifted copy used for correction.
        */
-      const from: IPoint =
+      const from: IAutoMovieSolidIntersection.IPoint =
         k >= count
           ? AutoMovieEngineSolidTraceSolve.shifted(
               points[0]!,
@@ -381,7 +381,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
       /*
        * Correction result before restoring whole-turn shifts.
        */
-      const p: IPoint | null = AutoMovieEngineSolidTraceSolve.advance(
+      const p: IAutoMovieSolidIntersection.IPoint | null = AutoMovieEngineSolidTraceSolve.advance(
         part,
         host,
         law,
@@ -462,24 +462,3 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
     };
   }
 }
-
-/*
- * Original world-vector norm used by closure observations.
- */
-/*
- * Original surface jet used by the closure measurement.
- */
-type IJet = IAutoMovieSolidSurface.IJet;
-/*
- * The existing public point and its implicit parameter rates.
- */
-type IPoint = IAutoMovieSolidIntersection.IPoint;
-/*
- * Existing declared parameter kind and angle data.
- */
-type Parameter = IAutoMovieSolidIntersection.IParameter;
-
-/*
- * Original public curve with its shared point array and reader.
- */
-type ICurve = IAutoMovieSolidIntersection.ICurve;

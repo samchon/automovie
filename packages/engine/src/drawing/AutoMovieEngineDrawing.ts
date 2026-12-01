@@ -40,45 +40,45 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
-import { boundaryFacePoint as boundaryFacePointImplementation } from "./internal/boundaryFacePoint";
-import { boundaryShellTriangles as boundaryShellTrianglesImplementation } from "./internal/boundaryShellTriangles";
-import { clipDrawingTriangles as clipDrawingTrianglesImplementation } from "./internal/clipDrawingTriangles";
-import { deriveDrawing as deriveDrawingImplementation } from "./internal/deriveDrawing";
-import { deriveDrawingSchedule as deriveDrawingScheduleImplementation } from "./internal/deriveDrawingSchedule";
-import { draftDrawingLines as draftDrawingLinesImplementation } from "./internal/draftDrawingLines";
-import { drawingCellSection as drawingCellSectionImplementation } from "./internal/drawingCellSection";
-import { drawingCellVolume as drawingCellVolumeImplementation } from "./internal/drawingCellVolume";
-import { drawingCutEdges as drawingCutEdgesImplementation } from "./internal/drawingCutEdges";
-import { drawingElementTriangles as drawingElementTrianglesImplementation } from "./internal/drawingElementTriangles";
-import { drawingExtent as drawingExtentImplementation } from "./internal/drawingExtent";
-import { drawingFrame as drawingFrameImplementation } from "./internal/drawingFrame";
-import { drawingHasCut as drawingHasCutImplementation } from "./internal/drawingHasCut";
-import { drawingIncludedSpaces as drawingIncludedSpacesImplementation } from "./internal/drawingIncludedSpaces";
-import { drawingOpeningMark as drawingOpeningMarkImplementation } from "./internal/drawingOpeningMark";
-import { drawingPartTriangles as drawingPartTrianglesImplementation } from "./internal/drawingPartTriangles";
-import { drawingPlaneDistance as drawingPlaneDistanceImplementation } from "./internal/drawingPlaneDistance";
-import { drawingPolygonArea as drawingPolygonAreaImplementation } from "./internal/drawingPolygonArea";
-import { drawingRange as drawingRangeImplementation } from "./internal/drawingRange";
-import { drawingSilhouetteEdges as drawingSilhouetteEdgesImplementation } from "./internal/drawingSilhouetteEdges";
-import { drawingSpaceBox as drawingSpaceBoxImplementation } from "./internal/drawingSpaceBox";
-import { drawingToSvg as drawingToSvgImplementation } from "./internal/drawingToSvg";
-import { indexDrawingDesign as indexDrawingDesignImplementation } from "./internal/indexDrawingDesign";
-import { measureQuantities as measureQuantitiesImplementation } from "./internal/measureQuantities";
-import { openingArc as openingArcImplementation } from "./internal/openingArc";
-import { openingArea as openingAreaImplementation } from "./internal/openingArea";
-import { openingExtent as openingExtentImplementation } from "./internal/openingExtent";
-import { openingFillExtent as openingFillExtentImplementation } from "./internal/openingFillExtent";
-import { openingHasArc as openingHasArcImplementation } from "./internal/openingHasArc";
-import { openingNominalExtent as openingNominalExtentImplementation } from "./internal/openingNominalExtent";
-import { openingOutlinePoints as openingOutlinePointsImplementation } from "./internal/openingOutlinePoints";
-import { projectDrawingPoint as projectDrawingPointImplementation } from "./internal/projectDrawingPoint";
-import { resolveDrawingFeature as resolveDrawingFeatureImplementation } from "./internal/resolveDrawingFeature";
-import { roundDrawingPoint as roundDrawingPointImplementation } from "./internal/roundDrawingPoint";
-import { roundDrawingScalar as roundDrawingScalarImplementation } from "./internal/roundDrawingScalar";
-import { roundDrawingVector as roundDrawingVectorImplementation } from "./internal/roundDrawingVector";
-import { sectionDrawingSpaces as sectionDrawingSpacesImplementation } from "./internal/sectionDrawingSpaces";
-import { transformDrawingTriangles as transformDrawingTrianglesImplementation } from "./internal/transformDrawingTriangles";
-import { triangulatePolygon as triangulatePolygonImplementation } from "./internal/triangulatePolygon";
+import { boundaryFacePoint } from "./internal/boundaryFacePoint";
+import { boundaryShellTriangles } from "./internal/boundaryShellTriangles";
+import { clipDrawingTriangles } from "./internal/clipDrawingTriangles";
+import { deriveDrawing } from "./internal/deriveDrawing";
+import { deriveDrawingSchedule } from "./internal/deriveDrawingSchedule";
+import { draftDrawingLines } from "./internal/draftDrawingLines";
+import { drawingCellSection } from "./internal/drawingCellSection";
+import { drawingCellVolume } from "./internal/drawingCellVolume";
+import { drawingCutEdges } from "./internal/drawingCutEdges";
+import { drawingElementTriangles } from "./internal/drawingElementTriangles";
+import { drawingExtent } from "./internal/drawingExtent";
+import { drawingFrame } from "./internal/drawingFrame";
+import { drawingHasCut } from "./internal/drawingHasCut";
+import { drawingIncludedSpaces } from "./internal/drawingIncludedSpaces";
+import { drawingOpeningMark } from "./internal/drawingOpeningMark";
+import { drawingPartTriangles } from "./internal/drawingPartTriangles";
+import { drawingPlaneDistance } from "./internal/drawingPlaneDistance";
+import { drawingPolygonArea } from "./internal/drawingPolygonArea";
+import { drawingRange } from "./internal/drawingRange";
+import { drawingSilhouetteEdges } from "./internal/drawingSilhouetteEdges";
+import { drawingSpaceBox } from "./internal/drawingSpaceBox";
+import { drawingToSvg } from "./internal/drawingToSvg";
+import { indexDrawingDesign } from "./internal/indexDrawingDesign";
+import { measureQuantities } from "./internal/measureQuantities";
+import { openingArc } from "./internal/openingArc";
+import { openingArea } from "./internal/openingArea";
+import { openingExtent } from "./internal/openingExtent";
+import { openingFillExtent } from "./internal/openingFillExtent";
+import { openingHasArc } from "./internal/openingHasArc";
+import { openingNominalExtent } from "./internal/openingNominalExtent";
+import { openingOutlinePoints } from "./internal/openingOutlinePoints";
+import { projectDrawingPoint } from "./internal/projectDrawingPoint";
+import { resolveDrawingFeature } from "./internal/resolveDrawingFeature";
+import { roundDrawingPoint } from "./internal/roundDrawingPoint";
+import { roundDrawingScalar } from "./internal/roundDrawingScalar";
+import { roundDrawingVector } from "./internal/roundDrawingVector";
+import { sectionDrawingSpaces } from "./internal/sectionDrawingSpaces";
+import { transformDrawingTriangles } from "./internal/transformDrawingTriangles";
+import { triangulatePolygon } from "./internal/triangulatePolygon";
 
 /** Package-owned drawing and quantity operations. */
 export namespace AutoMovieEngineDrawing {
@@ -109,7 +109,7 @@ export namespace AutoMovieEngineDrawing {
     point: IAutoMoviePlanarPoint,
     depth: number = 0,
   ): IAutoMovieVector3 {
-    return boundaryFacePointImplementation(face, point, depth);
+    return boundaryFacePoint(face, point, depth);
   }
   /**
    * The closed solid one boundary's declared face stands for, as world
@@ -135,7 +135,7 @@ export namespace AutoMovieEngineDrawing {
   export function autoMovieBoundaryShellTriangles(
     face: IAutoMovieBoundaryFace,
   ): IAutoMovieDrawingTriangle[] {
-    return boundaryShellTrianglesImplementation(face);
+    return boundaryShellTriangles(face);
   }
   /**
    * Cross-section of one convex cell on the cut plane, as an unrounded page
@@ -164,7 +164,7 @@ export namespace AutoMovieEngineDrawing {
     frame: IAutoMovieDrawingFrame,
     planes: readonly IAutoMovieHalfSpacePlane[],
   ): IAutoMovieDrawingCellSection.IResult {
-    return drawingCellSectionImplementation(frame, planes);
+    return drawingCellSection(frame, planes);
   }
   /**
    * Volume of one bounded convex cell in cubic metres, from its own
@@ -190,7 +190,7 @@ export namespace AutoMovieEngineDrawing {
   export function autoMovieDrawingCellVolume(
     planes: readonly IAutoMovieHalfSpacePlane[],
   ): number | null {
-    return drawingCellVolumeImplementation(planes);
+    return drawingCellVolume(planes);
   }
   /**
    * Where the cut plane passes through a triangle soup, as world segments.
@@ -212,7 +212,7 @@ export namespace AutoMovieEngineDrawing {
     frame: IAutoMovieDrawingFrame,
     triangles: readonly IAutoMovieDrawingTriangle[],
   ): IAutoMovieDrawingEdge[] {
-    return drawingCutEdgesImplementation(frame, triangles);
+    return drawingCutEdges(frame, triangles);
   }
   /**
    * World triangles of an element's model, or of a chosen subset of its parts.
@@ -234,7 +234,7 @@ export namespace AutoMovieEngineDrawing {
     model: IAutoMovieModel,
     parts: readonly IAutoMovieModelPart[] = model.parts,
   ): IAutoMovieDrawingTriangle[] {
-    return drawingElementTrianglesImplementation(design, element, model, parts);
+    return drawingElementTriangles(design, element, model, parts);
   }
   /**
    * The page box that holds everything a sheet puts on paper, or `null` when
@@ -258,7 +258,7 @@ export namespace AutoMovieEngineDrawing {
       "lines" | "regions" | "openings" | "dimensions" | "annotations"
     >,
   ): IAutoMovieDrawingExtent | null {
-    return drawingExtentImplementation(drawing);
+    return drawingExtent(drawing);
   }
   /**
    * Validate one view's placement and resolve its orthonormal page basis.
@@ -285,7 +285,7 @@ export namespace AutoMovieEngineDrawing {
   export function autoMovieDrawingFrame(
     view: IAutoMovieDrawingView,
   ): IAutoMovieDrawingFrame {
-    return drawingFrameImplementation(view);
+    return drawingFrame(view);
   }
   /**
    * Whether a projection cuts: removes the material on the viewer's side of its
@@ -302,7 +302,7 @@ export namespace AutoMovieEngineDrawing {
   export function autoMovieDrawingHasCut(
     projection: AutoMovieDrawingProjection,
   ): boolean {
-    return drawingHasCutImplementation(projection);
+    return drawingHasCut(projection);
   }
   /**
    * The logical spaces a view draws, descendants included, or `null` for all.
@@ -323,7 +323,7 @@ export namespace AutoMovieEngineDrawing {
     environment: IAutoMovieBuiltEnvironment,
     view: IAutoMovieDrawingView,
   ): Set<string> | null {
-    return drawingIncludedSpacesImplementation(environment, view);
+    return drawingIncludedSpaces(environment, view);
   }
   /**
    * One opening as a drawing can state it, and what that statement rests on.
@@ -348,7 +348,7 @@ export namespace AutoMovieEngineDrawing {
     frame: IAutoMovieDrawingFrame,
     opening: IAutoMovieBuiltOpening,
   ): IAutoMovieDrawingOpeningMark {
-    return drawingOpeningMarkImplementation(design, frame, opening);
+    return drawingOpeningMark(design, frame, opening);
   }
   /**
    * Triangles of one model part in the model's frame, with the part's own
@@ -375,7 +375,7 @@ export namespace AutoMovieEngineDrawing {
     model: IAutoMovieModel,
     part: IAutoMovieModelPart,
   ): IAutoMovieDrawingTriangle[] {
-    return drawingPartTrianglesImplementation(model, part);
+    return drawingPartTriangles(model, part);
   }
   /**
    * Signed distance in metres from a view's cut plane to a world point.
@@ -393,7 +393,7 @@ export namespace AutoMovieEngineDrawing {
     frame: IAutoMovieDrawingFrame,
     point: IAutoMovieVector3,
   ): number {
-    return drawingPlaneDistanceImplementation(frame, point);
+    return drawingPlaneDistance(frame, point);
   }
   /**
    * Unsigned area of a simple page polygon, in square metres.
@@ -409,7 +409,7 @@ export namespace AutoMovieEngineDrawing {
   export function autoMovieDrawingPolygonArea(
     polygon: readonly IAutoMovieDrawingPoint[],
   ): number {
-    return drawingPolygonAreaImplementation(polygon);
+    return drawingPolygonArea(polygon);
   }
   /**
    * The lowest and highest of a run of numbers, folded in one pass.
@@ -430,7 +430,7 @@ export namespace AutoMovieEngineDrawing {
   export function autoMovieDrawingRange(
     values: Iterable<number>,
   ): IAutoMovieDrawingRange.IResult {
-    return drawingRangeImplementation(values);
+    return drawingRange(values);
   }
   /**
    * Silhouette of a triangle soup under the view's orthographic direction.
@@ -457,7 +457,7 @@ export namespace AutoMovieEngineDrawing {
     frame: IAutoMovieDrawingFrame,
     triangles: readonly IAutoMovieDrawingTriangle[],
   ): IAutoMovieDrawingEdge[] {
-    return drawingSilhouetteEdgesImplementation(frame, triangles);
+    return drawingSilhouetteEdges(frame, triangles);
   }
   /**
    * The world box a space's own declared volume fills, on the drawing grid, or
@@ -477,7 +477,7 @@ export namespace AutoMovieEngineDrawing {
   export function autoMovieDrawingSpaceBox(
     space: IAutoMovieBuiltSpace,
   ): IAutoMovieDrawingScheduleBox | null {
-    return drawingSpaceBoxImplementation(space);
+    return drawingSpaceBox(space);
   }
   /**
    * Serialize one derived drawing as a self-describing SVG sheet.
@@ -510,7 +510,7 @@ export namespace AutoMovieEngineDrawing {
   export function autoMovieDrawingToSvg(
     props: IAutoMovieDrawingToSvg.IProps,
   ): string {
-    return drawingToSvgImplementation(props);
+    return drawingToSvg(props);
   }
   /**
    * The circular arc one opening-profile edge bulges along, or `null` when the
@@ -534,7 +534,7 @@ export namespace AutoMovieEngineDrawing {
     to: IAutoMoviePlanarPoint,
     bulge: number,
   ): IAutoMovieOpeningArc | null {
-    return openingArcImplementation(from, to, bulge);
+    return openingArc(from, to, bulge);
   }
   /**
    * The exact area of an opening's void, in square metres, on the drawing grid.
@@ -554,7 +554,7 @@ export namespace AutoMovieEngineDrawing {
   export function autoMovieOpeningArea(
     profile: IAutoMovieOpeningProfile,
   ): number {
-    return openingAreaImplementation(profile);
+    return openingArea(profile);
   }
   /**
    * The width and height of an opening's void, in its host face's metres, on
@@ -574,7 +574,7 @@ export namespace AutoMovieEngineDrawing {
   export function autoMovieOpeningExtent(
     profile: IAutoMovieOpeningProfile,
   ): IAutoMovieOpeningExtent.IResult {
-    return openingExtentImplementation(profile);
+    return openingExtent(profile);
   }
   /**
    * The nominal width and height a set of world corners stands for, on the
@@ -595,7 +595,7 @@ export namespace AutoMovieEngineDrawing {
   export function autoMovieOpeningFillExtent(
     corners: readonly IAutoMovieVector3[],
   ): IAutoMovieOpeningFillExtent.IResult {
-    return openingFillExtentImplementation(corners);
+    return openingFillExtent(corners);
   }
   /**
    * Whether any edge of an opening profile bulges into a visible arc.
@@ -612,7 +612,7 @@ export namespace AutoMovieEngineDrawing {
   export function autoMovieOpeningHasArc(
     profile: IAutoMovieOpeningProfile,
   ): boolean {
-    return openingHasArcImplementation(profile);
+    return openingHasArc(profile);
   }
   /**
    * The nominal width and height of one opening, and what they were measured
@@ -634,7 +634,7 @@ export namespace AutoMovieEngineDrawing {
     design: IAutoMovieDrawingDesignIndex,
     opening: IAutoMovieBuiltOpening,
   ): IAutoMovieOpeningNominalExtent.IResult {
-    return openingNominalExtentImplementation(design, opening);
+    return openingNominalExtent(design, opening);
   }
   /**
    * Flatten a profile outline into the points a drawing drafts it through.
@@ -656,7 +656,7 @@ export namespace AutoMovieEngineDrawing {
   export function autoMovieOpeningOutlinePoints(
     profile: IAutoMovieOpeningProfile,
   ): IAutoMoviePlanarPoint[] {
-    return openingOutlinePointsImplementation(profile);
+    return openingOutlinePoints(profile);
   }
   /**
    * Keep only the part of a triangle soup beyond the cut plane, the side a cut
@@ -676,7 +676,7 @@ export namespace AutoMovieEngineDrawing {
     frame: IAutoMovieDrawingFrame,
     triangles: readonly IAutoMovieDrawingTriangle[],
   ): IAutoMovieDrawingTriangle[] {
-    return clipDrawingTrianglesImplementation(frame, triangles);
+    return clipDrawingTriangles(frame, triangles);
   }
   /**
    * Derive one drawing from one design and one view.
@@ -711,7 +711,7 @@ export namespace AutoMovieEngineDrawing {
   export function deriveAutoMovieDrawing(
     props: IAutoMovieDeriveDrawing.IProps,
   ): IAutoMovieDrawing {
-    return deriveDrawingImplementation(props);
+    return deriveDrawing(props);
   }
   /**
    * Schedule every declared space, opening or connector of one design.
@@ -753,7 +753,7 @@ export namespace AutoMovieEngineDrawing {
   export function deriveAutoMovieDrawingSchedule(
     props: IAutoMovieDeriveDrawingSchedule.IProps,
   ): IAutoMovieDrawingSchedule {
-    return deriveDrawingScheduleImplementation(props);
+    return deriveDrawingSchedule(props);
   }
   /**
    * Draft every line one view draws of one validated design, classified by its
@@ -787,7 +787,7 @@ export namespace AutoMovieEngineDrawing {
   export function draftAutoMovieDrawingLines(
     props: IAutoMovieDraftDrawingLines.IProps,
   ): IAutoMovieDraftDrawingLines.IResult {
-    return draftDrawingLinesImplementation(props);
+    return draftDrawingLines(props);
   }
   /**
    * Index one validated built environment for a drawing derivation.
@@ -807,7 +807,7 @@ export namespace AutoMovieEngineDrawing {
   export function indexAutoMovieDrawingDesign(
     environment: IAutoMovieBuiltEnvironment,
   ): IAutoMovieDrawingDesignIndex {
-    return indexDrawingDesignImplementation(environment);
+    return indexDrawingDesign(environment);
   }
   /**
    * Measure everything the design can answer for, and name everything it
@@ -837,7 +837,7 @@ export namespace AutoMovieEngineDrawing {
   export function measureAutoMovieQuantities(
     props: IAutoMovieMeasureQuantities.IProps,
   ): IAutoMovieQuantityReport {
-    return measureQuantitiesImplementation(props);
+    return measureQuantities(props);
   }
   /**
    * Project one world point orthographically onto the view's page, unrounded.
@@ -854,7 +854,7 @@ export namespace AutoMovieEngineDrawing {
     frame: IAutoMovieDrawingFrame,
     point: IAutoMovieVector3,
   ): IAutoMovieDrawingPoint {
-    return projectDrawingPointImplementation(frame, point);
+    return projectDrawingPoint(frame, point);
   }
   /**
    * Resolve one pinned feature against the design as it stands now.
@@ -884,11 +884,11 @@ export namespace AutoMovieEngineDrawing {
   export function resolveAutoMovieDrawingFeature(
     environment: IAutoMovieBuiltEnvironment,
     feature: IAutoMovieDrawingFeature,
-    design: IAutoMovieDrawingDesignIndex = indexDrawingDesignImplementation(
+    design: IAutoMovieDrawingDesignIndex = indexDrawingDesign(
       environment,
     ),
   ): IAutoMovieDrawingFeatureResolution {
-    return resolveDrawingFeatureImplementation(environment, feature, design);
+    return resolveDrawingFeature(environment, feature, design);
   }
   /**
    * Round both coordinates of a page point onto the drawing grid.
@@ -903,7 +903,7 @@ export namespace AutoMovieEngineDrawing {
   export function roundAutoMovieDrawingPoint(
     point: IAutoMovieDrawingPoint,
   ): IAutoMovieDrawingPoint {
-    return roundDrawingPointImplementation(point);
+    return roundDrawingPoint(point);
   }
   /**
    * Round one drawing scalar onto the fixed output grid of
@@ -919,7 +919,7 @@ export namespace AutoMovieEngineDrawing {
    * @returns The value on the grid, never `-0`.
    */
   export function roundAutoMovieDrawingScalar(value: number): number {
-    return roundDrawingScalarImplementation(value);
+    return roundDrawingScalar(value);
   }
   /**
    * Round all three components of a world vector onto the drawing grid.
@@ -934,7 +934,7 @@ export namespace AutoMovieEngineDrawing {
   export function roundAutoMovieDrawingVector(
     vector: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return roundDrawingVectorImplementation(vector);
+    return roundDrawingVector(vector);
   }
   /**
    * Section every included logical space's convex cells on a cut view's plane.
@@ -960,7 +960,7 @@ export namespace AutoMovieEngineDrawing {
   export function sectionAutoMovieDrawingSpaces(
     props: IAutoMovieSectionDrawingSpaces.IProps,
   ): IAutoMovieSectionDrawingSpaces.IResult {
-    return sectionDrawingSpacesImplementation(props);
+    return sectionDrawingSpaces(props);
   }
   /**
    * Apply a column-major 4x4 affine matrix to a point.
@@ -998,7 +998,7 @@ export namespace AutoMovieEngineDrawing {
     matrix: readonly number[],
     triangles: readonly IAutoMovieDrawingTriangle[],
   ): IAutoMovieDrawingTriangle[] {
-    return transformDrawingTrianglesImplementation(matrix, triangles);
+    return transformDrawingTriangles(matrix, triangles);
   }
   /**
    * Ear-clip one simple planar polygon into triangle index triples.
@@ -1026,6 +1026,6 @@ export namespace AutoMovieEngineDrawing {
   export function triangulateAutoMoviePolygon(
     polygon: readonly IAutoMoviePlanarPoint[],
   ): Array<[number, number, number]> {
-    return triangulatePolygonImplementation(polygon);
+    return triangulatePolygon(polygon);
   }
 }
