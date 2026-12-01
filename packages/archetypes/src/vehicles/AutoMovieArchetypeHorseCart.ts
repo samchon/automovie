@@ -1,6 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { createHorseCart } from "./cart/createHorseCart";
+import { buildCartConstruction } from "./internal/buildCartConstruction";
+import { buildCartHorseCart } from "./internal/buildCartHorseCart";
+import { fitCartHarness } from "./internal/fitCartHarness";
 
 /** Canonical producer and authoring contract for Horse Cart. */
 export namespace AutoMovieArchetypeHorseCart {
@@ -25,7 +27,13 @@ export namespace AutoMovieArchetypeHorseCart {
     AutoMovieArchetypeHorseCart.Affordance,
     AutoMovieArchetypeHorseCart.Dimension
   > {
-    return createHorseCart(params, seed);
+    return buildCartConstruction(
+      "cart",
+      params,
+      seed,
+      buildCartHorseCart,
+      fitCartHarness,
+    );
   }
 
   /**
