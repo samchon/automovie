@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineSchedule,
@@ -13,7 +14,7 @@ import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -103,10 +104,18 @@ export namespace AutoMovieMotionHumanAuditTangle {
     rate: number = 24,
   ): IAutoMovieMotionHumanAuditTangle.IResult {
     const m: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
-    const exempt: IAutoMovieMotionHumanAuditExemption[] = exemptions(motion, subject, body);
+    const exempt: IAutoMovieMotionHumanAuditExemption[] = exemptions(
+      motion,
+      subject,
+      body,
+    );
     const deepest: Map<string, IAutoMovieMotionHumanAuditTangle.IPair> =
       new Map();
-    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(0, motion.duration, rate);
+    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
+      0,
+      motion.duration,
+      rate,
+    );
 
     // Every instant's placed segments and each segment's travel to it, so a
     // pair read at an instant is next read at the first instant its margin
@@ -116,7 +125,8 @@ export namespace AutoMovieMotionHumanAuditTangle {
       (t: number): IAutoMovieMotionHumanColliders.IPlaced[] =>
         HumanColliderPlacement(body, motion.bones(subject, t)),
     );
-    const travelled: Float64Array[] = AutoMovieMotionHumanAuditTangleMargin.travel(m, frames);
+    const travelled: Float64Array[] =
+      AutoMovieMotionHumanAuditTangleMargin.travel(m, frames);
     const count: number = m.parts.length;
     const due: Int32Array = new Int32Array(count * count);
 
@@ -127,13 +137,14 @@ export namespace AutoMovieMotionHumanAuditTangle {
     );
     for (let k: number = 0; k < times.length; k++) {
       const t: number = times[k]!;
-      const skip: Set<string> = new Set();
+      const skip: string[] = [];
       const pressed: Map<string, number> = new Map();
       for (const e of exempt)
         if (t >= e.from && t <= e.to)
           for (const key of e.pairs)
-            if (e.depth === undefined) skip.add(key);
-            else pressed.set(key, Math.max(pressed.get(key) ?? 0, e.depth));
+            if (e.depth === undefined)
+              if (!skip.includes(key)) skip.push(key);
+              else pressed.set(key, Math.max(pressed.get(key) ?? 0, e.depth));
       for (const pair of AutoMovieMotionHumanAuditTangleMargin.within(
         m,
         frames[k]!,
@@ -209,8 +220,8 @@ export namespace AutoMovieMotionHumanAuditTangle {
    */
   export function pose(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    skip: ReadonlySet<string> = new Set(),
+    bones: IAutoMovieResolvedBones,
+    skip: readonly string[] = [],
     pressed: ReadonlyMap<string, number> = new Map(),
   ): IAutoMovieMotionHumanAuditTangle.IPair[] {
     return AutoMovieMotionHumanAuditTangleMargin.within(
@@ -234,9 +245,9 @@ export namespace AutoMovieMotionHumanAuditTangle {
    */
   export function across(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     other: IAutoMovieMotionHumanBody,
-    otherBones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    otherBones: IAutoMovieResolvedBones,
   ): IAutoMovieMotionHumanAuditTangle.IPair[] {
     return AutoMovieMotionHumanAuditTangleMargin.entering(
       body.tangle,
@@ -283,10 +294,12 @@ export namespace AutoMovieMotionHumanAuditTangle {
    */
   export function arm(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     side: AutoMovieHumanSide,
     prepared?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-    targets: NonNullable<Parameters<typeof AutoMovieMotionHumanAuditTangleModel.beyond>[4]> = [],
+    targets: NonNullable<
+      Parameters<typeof AutoMovieMotionHumanAuditTangleModel.beyond>[4]
+    > = [],
     exceeded?: (degrees: number) => boolean,
     among?: IAutoMovieMotionHumanAuditTangle.IAmong,
   ): number {
@@ -294,9 +307,12 @@ export namespace AutoMovieMotionHumanAuditTangle {
     const m: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
     const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
       prepared ?? HumanColliderPlacement(body, bones);
-    const shoulder: IAutoMovieVector3 = bones.get(
-      side === "left" ? "leftUpperArm" : "rightUpperArm",
-    )!.worldPosition;
+    const shoulder: IAutoMovieVector3 =
+      bones[
+        AutoMovieEngineBoneIndex[
+          side === "left" ? "leftUpperArm" : "rightUpperArm"
+        ]
+      ]!.worldPosition;
 
     // Geometry stays fixed for this arm read; share only completed first-use
     // world placements, never depth or score results.
@@ -305,7 +321,10 @@ export namespace AutoMovieMotionHumanAuditTangle {
     function centre(part: number): IAutoMovieVector3 {
       let point: IAutoMovieVector3 | undefined = centres[part];
       if (point === undefined) {
-        point = AutoMovieMotionHumanAuditTangleModel.centre(placed[part]!, m.parts[part]!);
+        point = AutoMovieMotionHumanAuditTangleModel.centre(
+          placed[part]!,
+          m.parts[part]!,
+        );
         centres[part] = point;
       }
       return point;
@@ -342,7 +361,13 @@ export namespace AutoMovieMotionHumanAuditTangle {
       const reach: number = m.parts[i]!.radius + m.parts[j]!.radius;
       if (AutoMovieEngineVector3.distance(centre(i), centre(j)) >= reach)
         continue;
-      const over: Float64Array = AutoMovieMotionHumanAuditTangleModel.beyond(m, placed, i, j, targets);
+      const over: Float64Array = AutoMovieMotionHumanAuditTangleModel.beyond(
+        m,
+        placed,
+        i,
+        j,
+        targets,
+      );
       for (let k: number = 0; k < over.length; k++) {
         const excess: number = over[k]! - allowance;
         if (excess <= 0) continue;
@@ -355,7 +380,13 @@ export namespace AutoMovieMotionHumanAuditTangle {
       // belly lying in the forearm is the same tangle read from the other
       // side, and `pose` takes the deeper of the two, so an arm is clear
       // only when neither direction reads a depth.
-      const under: Float64Array = AutoMovieMotionHumanAuditTangleModel.beyond(m, placed, j, i, targets);
+      const under: Float64Array = AutoMovieMotionHumanAuditTangleModel.beyond(
+        m,
+        placed,
+        j,
+        i,
+        targets,
+      );
       for (let k: number = 0; k < under.length; k++) {
         const excess: number = under[k]! - allowance;
         if (excess <= 0) continue;
@@ -408,10 +439,11 @@ function armPairs(
   const out: number[] = [];
   for (let i: number = 0; i < placed.length; i++) {
     if (!mine[i]) continue;
-    if (among !== undefined && !among.segments.has(placed[i]!.bone)) continue;
+    if (among !== undefined && !among.segments.includes(placed[i]!.bone))
+      continue;
     for (let j: number = 0; j < placed.length; j++) {
       if (m.related[i]![j]! || mine[j]) continue;
-      if (among !== undefined && !among.obstacles.has(placed[j]!.bone))
+      if (among !== undefined && !among.obstacles.includes(placed[j]!.bone))
         continue;
       out.push(i, j);
     }
@@ -429,7 +461,10 @@ function exemptions(
   body: IAutoMovieMotionHumanBody,
 ): IAutoMovieMotionHumanAuditExemption[] {
   const out: IAutoMovieMotionHumanAuditExemption[] = [];
-  for (const window of AutoMovieMotionHumanAuditMotion.windows(motion, subject)) {
+  for (const window of AutoMovieMotionHumanAuditMotion.windows(
+    motion,
+    subject,
+  )) {
     const support: typeof window.contact.support = window.contact.support;
     if (support.kind !== "person" || support.subject !== subject) continue;
 

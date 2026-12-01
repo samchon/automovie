@@ -1,12 +1,11 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAudit,
   IAutoMovieMotionHumanAuditContinuity,
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditTangle,
   IAutoMovieMotionHumanBody,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditBalance } from "./AutoMovieMotionHumanAuditBalance";
@@ -173,14 +172,9 @@ function prepareFrames(
   subject: string,
   rate: number,
 ): IAutoMovieMotionHumanAuditMotion {
-  const frames: Map<
-    number,
-    Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>
-  > = new Map(
+  const frames: Map<number, IAutoMovieResolvedBones> = new Map(
     AutoMovieMotionHumanAuditMotion.grid(0, source.duration, rate).map(
-      (
-        seconds: number,
-      ): [number, Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>] => [
+      (seconds: number): [number, IAutoMovieResolvedBones] => [
         seconds,
         source.bones(subject, seconds),
       ],
@@ -193,10 +187,7 @@ function prepareFrames(
       ? {}
       : { support: source.support.bind(source) }),
     ...(source.water === undefined ? {} : { water: source.water.bind(source) }),
-    bones: (
-      who: string,
-      seconds: number,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+    bones: (who: string, seconds: number): IAutoMovieResolvedBones =>
       (who === subject ? frames.get(seconds) : undefined) ??
       source.bones(who, seconds),
   };

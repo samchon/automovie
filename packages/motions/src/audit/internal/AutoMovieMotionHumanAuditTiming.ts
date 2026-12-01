@@ -46,18 +46,21 @@ export namespace AutoMovieMotionHumanAuditTiming {
           spans[index - 1];
         if (previous !== undefined && previous.end > span.entryTime + eps)
           say(`entered at ${span.entryTime} before ${previous.name} ends`);
-        const names: Set<string> = new Set();
+        const names: string[] = [];
         for (const event of span.plan.events) {
           if (event.share < 0 || event.share > 1)
             say(`event ${event.name} at share ${event.share}`);
-          if (names.has(event.name)) say(`event ${event.name} twice`);
-          names.add(event.name);
+          if (names.includes(event.name)) say(`event ${event.name} twice`);
+          if (!names.includes(event.name)) names.push(event.name);
         }
         for (const c of span.plan.contacts)
           if (c.from < 0 || c.from > c.to || c.to > 1)
             say(`${c.kind} of ${c.part} from ${c.from} to ${c.to}`);
         // The contact is one of the events, whose shares are read above.
-        if (span.plan.contact !== undefined && !names.has(span.plan.contact))
+        if (
+          span.plan.contact !== undefined &&
+          !names.includes(span.plan.contact)
+        )
           say(`contact ${span.plan.contact} is none of its events`);
         const feigned: number | undefined = span.plan.feigned;
         if (feigned !== undefined && (feigned < 0 || feigned > D + eps))

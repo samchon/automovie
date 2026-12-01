@@ -62,7 +62,7 @@ export function solvedHumanAuditSpans(
           solved,
           (window: IAutoMovieMotionHumanContactWindow): boolean =>
             bones(window, body).some((bone: string): boolean =>
-              owned.bones.has(bone),
+              owned.bones.includes(bone),
             ),
         ),
     );
@@ -91,7 +91,7 @@ export namespace solvedHumanAuditSpans {
     /*
      * The segments it owns at some instant of the span.
      */
-    bones: ReadonlySet<string>;
+    bones: readonly string[];
 
     /*
      * Whether it owns the root segment, the body's whole support.
@@ -149,10 +149,8 @@ export namespace solvedHumanAuditSpans {
             joint.child === segment.bone,
         ),
     )!.bone;
-    const bones: Set<string> = new Set(
-      taken.map(
-        (event: IAutoMoviePhysicalOwnershipEvent): string => event.bone,
-      ),
+    const bones: string[] = taken.map(
+      (event: IAutoMoviePhysicalOwnershipEvent): string => event.bone,
     );
     return {
       from: record.window.from + first,
@@ -167,7 +165,7 @@ export namespace solvedHumanAuditSpans {
               ),
             )),
       bones,
-      root: bones.has(root),
+      root: bones.includes(root),
     };
   }
 
@@ -194,7 +192,7 @@ export namespace solvedHumanAuditSpans {
       const taken: IOwned | null = owned(record, subject);
       if (
         taken === null ||
-        !segments.some((bone: string): boolean => taken.bones.has(bone))
+        !segments.some((bone: string): boolean => taken.bones.includes(bone))
       )
         continue;
       pieces = subtractHumanAuditInterval(pieces, taken.from, taken.to);

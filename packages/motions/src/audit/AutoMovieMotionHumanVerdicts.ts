@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
@@ -117,8 +118,20 @@ export namespace AutoMovieMotionHumanVerdicts {
   ): IAutoMovieMotionHumanVerdicts.IReport {
     const from: number = span?.from ?? 0;
     const to: number = span?.to ?? performance.duration;
-    AutoMovieMotionHumanRefusal.Bound.within("span.from", from, 0, performance.duration, "s");
-    AutoMovieMotionHumanRefusal.Bound.within("span.to", to, from, performance.duration, "s");
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "span.from",
+      from,
+      0,
+      performance.duration,
+      "s",
+    );
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "span.to",
+      to,
+      from,
+      performance.duration,
+      "s",
+    );
     const remembered: IAutoMovieMotionHumanAuditMotion = remember(performance);
     const motion: IAutoMovieMotionHumanAuditMotion = HumanVerdictsSpan(
       remembered,
@@ -299,10 +312,11 @@ export namespace AutoMovieMotionHumanVerdicts {
         );
 
     // Every launched prop's flights, those still airborne at the end apart.
-    const launched: Set<string> = new Set();
+    const launched: string[] = [];
     for (const person of people)
       for (const s of performance.segments(person.subject))
-        for (const l of s.plan.launches ?? []) launched.add(l.prop);
+        for (const l of s.plan.launches ?? [])
+          if (!launched.includes(l.prop)) launched.push(l.prop);
     const unended: string[] = [];
     for (const prop of launched)
       for (const f of performance.flights(prop)) {
@@ -494,7 +508,9 @@ function remember(
                 p: IAutoMovieMotionHumanVerdicts.IPerformance["performers"][number],
               ): boolean => p.subject === support.subject,
             )!.body.surfaces.regions[destination.region].bone;
-      return AutoMovieEngineRigidTransform.bone(bones(support.subject, seconds).get(bone)!);
+      return AutoMovieEngineRigidTransform.bone(
+        bones(support.subject, seconds)[AutoMovieEngineBoneIndex[bone]]!,
+      );
     },
     water: (subject: string, seconds: number): boolean =>
       inWater(performance, subject, seconds),

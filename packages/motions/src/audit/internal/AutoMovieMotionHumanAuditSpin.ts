@@ -1,9 +1,13 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditSpin,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
@@ -62,7 +66,11 @@ export namespace AutoMovieMotionHumanAuditSpin {
     rate: number = 24,
     limit: number = SNAP,
   ): IAutoMovieMotionHumanAuditSpin.IResult {
-    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(0, motion.duration, rate);
+    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
+      0,
+      motion.duration,
+      rate,
+    );
     const frames: IBones[] = times.map(
       (t: number): IBones => motion.bones(subject, t),
     );
@@ -145,7 +153,7 @@ export namespace AutoMovieMotionHumanAuditSpin {
 /*
  * A person's displayed bones at an instant.
  */
-type IBones = Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+type IBones = IAutoMovieResolvedBones;
 
 /*
  * The fall of a bisection's excess, from one level to the next, that marks a
@@ -158,8 +166,10 @@ const RICHARDSON: number = 2;
  * The angle between one bone's orientations in two instants, degrees.
  */
 function between(a: IBones, b: IBones, bone: AutoMovieHumanoidBone): number {
-  const first: IAutoMovieResolvedBone | undefined = a.get(bone);
-  const second: IAutoMovieResolvedBone | undefined = b.get(bone);
+  const first: IAutoMovieResolvedBone | undefined =
+    a[AutoMovieEngineBoneIndex[bone]];
+  const second: IAutoMovieResolvedBone | undefined =
+    b[AutoMovieEngineBoneIndex[bone]];
   if (first === undefined || second === undefined)
     throw new Error(`A spin reading lost ${bone} between two instants`);
   return (

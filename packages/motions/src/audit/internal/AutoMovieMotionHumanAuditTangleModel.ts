@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -63,17 +64,15 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
   export function build(
     body: IAutoMovieMotionHumanBody,
   ): IAutoMovieMotionHumanAuditTangleModel.IModel {
-    const parent: Map<AutoMovieHumanoidBone, AutoMovieHumanoidBone | null> =
-      new Map();
-    const children: Map<AutoMovieHumanoidBone, AutoMovieHumanoidBone[]> =
-      new Map();
+    const parent: (AutoMovieHumanoidBone | null | undefined)[] = [];
+    const children: (AutoMovieHumanoidBone[] | undefined)[] = [];
     for (const bone of body.skeleton.bones as IAutoMovieBone[]) {
-      parent.set(bone.bone, bone.parent);
+      parent[AutoMovieEngineBoneIndex[bone.bone]] = bone.parent;
       if (bone.parent !== null)
-        children.set(bone.parent, [
-          ...(children.get(bone.parent) ?? []),
+        children[AutoMovieEngineBoneIndex[bone.parent]] = [
+          ...(children[AutoMovieEngineBoneIndex[bone.parent]] ?? []),
           bone.bone,
-        ]);
+        ];
     }
     const rest: IAutoMovieMotionHumanColliders.IPlaced[] =
       HumanColliderPlacement(
@@ -100,8 +99,9 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
         const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
           p.pose.rotation,
         );
-        const joint: IAutoMovieVector3 = body.rest.get(p.bone)!;
-        for (const child of children.get(p.bone) ?? [])
+        const joint: IAutoMovieVector3 =
+          body.rest[AutoMovieEngineBoneIndex[p.bone]]!;
+        for (const child of children[AutoMovieEngineBoneIndex[p.bone]] ?? [])
           for (const share of [0.25, 0.5, 0.75])
             probes.push(
               AutoMovieEngineQuaternion.rotateVector(
@@ -111,7 +111,7 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
                     joint,
                     AutoMovieEngineVector3.scale(
                       AutoMovieEngineVector3.subtract(
-                        body.rest.get(child)!,
+                        body.rest[AutoMovieEngineBoneIndex[child]]!,
                         joint,
                       ),
                       share,
@@ -189,16 +189,15 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
 
     // The nearest ancestor of a bone that carries a collider: the joint its
     // collider meets, skipping bones (a clavicle) that have none.
-    const collided: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-      parts.map(
-        (
-          p: IAutoMovieMotionHumanAuditTangleModel.IPart,
-        ): AutoMovieHumanoidBone => p.bone,
-      ),
+    const collided: readonly AutoMovieHumanoidBone[] = parts.map(
+      (p: IAutoMovieMotionHumanAuditTangleModel.IPart): AutoMovieHumanoidBone =>
+        p.bone,
     );
     function above(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone | null {
-      let up: AutoMovieHumanoidBone | null = parent.get(bone) ?? null;
-      while (up !== null && !collided.has(up)) up = parent.get(up) ?? null;
+      let up: AutoMovieHumanoidBone | null =
+        parent[AutoMovieEngineBoneIndex[bone]] ?? null;
+      while (up !== null && !collided.includes(up))
+        up = parent[AutoMovieEngineBoneIndex[up]] ?? null;
       return up;
     }
     // A digit hung directly on the hand (the thumb's metacarpal at the
@@ -413,9 +412,7 @@ function baselines(
         shared = Math.max(shared, baseline[k]!);
       for (let k: number = 0; k < surface; k++)
         baseline[k] =
-          shared > AutoMovieEngineFilmTolerance.SELF
-            ? Infinity
-            : shared;
+          shared > AutoMovieEngineFilmTolerance.SELF ? Infinity : shared;
       out[i * parts.length + j] = baseline;
     }
   }

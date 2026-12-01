@@ -4,12 +4,11 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanBody,
   IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -73,7 +72,11 @@ export namespace AutoMovieMotionHumanAuditStatics {
         ),
       );
     const bound: number = SHARE * body.measure.stature;
-    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(0, motion.duration, rate);
+    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
+      0,
+      motion.duration,
+      rate,
+    );
 
     // Each grid instant's centre placed once within this measure:
     // consecutive held instants share their neighbours' centres.
@@ -177,7 +180,7 @@ export namespace AutoMovieMotionHumanAuditStatics {
    */
   function region(
     body: IAutoMovieMotionHumanBody,
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     open: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
     motion: IAutoMovieMotionHumanAuditMotion,
     seconds: number,

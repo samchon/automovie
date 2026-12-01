@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -69,10 +70,8 @@ export namespace AutoMovieMotionHumanAuditGround {
       seconds: 0,
       where: "none",
     };
-    const under: (seconds: number) => number | null = AutoMovieMotionHumanAuditMotion.floors(
-      motion,
-      subject,
-    );
+    const under: (seconds: number) => number | null =
+      AutoMovieMotionHumanAuditMotion.floors(motion, subject);
     // A leg is read against the floor under its own foot, the rest of the
     // body against the floor under the person: a person on two treads has
     // one leg over each.
@@ -81,7 +80,11 @@ export namespace AutoMovieMotionHumanAuditGround {
         left: AutoMovieMotionHumanAuditMotion.feet(motion, subject, "left"),
         right: AutoMovieMotionHumanAuditMotion.feet(motion, subject, "right"),
       };
-    for (const t of AutoMovieMotionHumanAuditMotion.grid(0, motion.duration, rate)) {
+    for (const t of AutoMovieMotionHumanAuditMotion.grid(
+      0,
+      motion.duration,
+      rate,
+    )) {
       const floor: number | null = under(t);
       if (floor === null) continue;
       const leg: Record<AutoMovieHumanSide, number | null> = {
@@ -166,7 +169,8 @@ export namespace AutoMovieMotionHumanAuditGround {
       | IAutoMovieMotionHumanContactWindowSocketSelection
       | undefined = contactWindowSocket(declared);
     if (selection?.type === "point") {
-      const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
+      const foot: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
       return {
         key: "contact",
         point: AutoMovieEngineVector3.add(
@@ -233,8 +237,15 @@ function plants(
     seconds: 0,
     where: "none",
   };
-  const frames: number[] = AutoMovieMotionHumanAuditMotion.grid(0, motion.duration, rate);
-  for (const window of AutoMovieMotionHumanAuditMotion.windows(motion, subject)) {
+  const frames: number[] = AutoMovieMotionHumanAuditMotion.grid(
+    0,
+    motion.duration,
+    rate,
+  );
+  for (const window of AutoMovieMotionHumanAuditMotion.windows(
+    motion,
+    subject,
+  )) {
     const part: string = window.contact.part;
     if (
       window.contact.kind !== "plant" ||

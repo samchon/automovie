@@ -1,6 +1,13 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanAuditMeasure, IAutoMovieMotionHumanAuditMotion, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieResolveCenterOfMass, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanAuditMeasure,
+  IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
@@ -71,11 +78,8 @@ export namespace AutoMovieMotionHumanAuditBalance {
     // any support geometry or mass data.
     const spans: readonly HumanPhysics.ISpan[] = motion.segments(subject);
     const candidates: ISampledInterval[] = [];
-    const times: AutoMovieMotionHumanAuditMotion.IGrid = AutoMovieMotionHumanAuditMotion.lattice(
-      0,
-      motion.duration,
-      rate,
-    );
+    const times: AutoMovieMotionHumanAuditMotion.IGrid =
+      AutoMovieMotionHumanAuditMotion.lattice(0, motion.duration, rate);
     for (const span of spans)
       for (const interval of HumanPhysics.intervals(span)) {
         // Preserve the exact action-clock comparison at an endpoint even
@@ -100,7 +104,9 @@ export namespace AutoMovieMotionHumanAuditBalance {
     const hold: number =
       1 /
       AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(body.measure.hipHeight),
+        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+          body.measure.hipHeight,
+        ),
       );
     const samples: Map<number, IStencilSample> = new Map();
     function sampleAt(seconds: number, bones?: Bones): IStencilSample {
@@ -109,7 +115,10 @@ export namespace AutoMovieMotionHumanAuditBalance {
       const read: Bones = bones ?? motion.bones(subject, seconds);
       const sample: IStencilSample = {
         bones: read,
-        centre: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, read),
+        centre: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+          model,
+          read,
+        ),
       };
       samples.set(seconds, sample);
       return sample;
@@ -238,13 +247,13 @@ export namespace AutoMovieMotionHumanAuditBalance {
           windows,
           seconds,
           until,
-          new Set<IAutoMovieMotionHumanContactWindow["part"]>(
-            open.map(
+          open
+            .map(
               (
                 w: IAutoMovieMotionHumanAuditMotion.IWindow,
               ): IAutoMovieMotionHumanContactWindow["part"] => w.contact.part,
-            ),
-          ),
+            )
+            .filter((value, at, list): boolean => list.indexOf(value) === at),
         )
       );
     if (until > seconds) {
@@ -376,7 +385,9 @@ export namespace AutoMovieMotionHumanAuditBalance {
       AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassExtrapolate(
         seconds === before ? a : seconds === after ? b : centre(seconds, bones),
         velocity,
-        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(body.measure.hipHeight),
+        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+          body.measure.hipHeight,
+        ),
       ),
       support,
     );
@@ -385,9 +396,10 @@ export namespace AutoMovieMotionHumanAuditBalance {
   /*
    * The feet, the parts a standing base bears on.
    */
-  const FEET: ReadonlySet<IAutoMovieMotionHumanContactWindow["part"]> = new Set<
-    IAutoMovieMotionHumanContactWindow["part"]
-  >(["leftFoot", "rightFoot"]);
+  const FEET: readonly IAutoMovieMotionHumanContactWindow["part"][] = [
+    "leftFoot",
+    "rightFoot",
+  ];
 
   /*
    * Whether another support takes the body within the hold: a bearing window of
@@ -405,13 +417,13 @@ export namespace AutoMovieMotionHumanAuditBalance {
     windows: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
     seconds: number,
     until: number,
-    bearing: ReadonlySet<IAutoMovieMotionHumanContactWindow["part"]>,
+    bearing: readonly IAutoMovieMotionHumanContactWindow["part"][],
   ): boolean {
     return (
       until > seconds &&
       windows.some(
         (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-          !bearing.has(w.contact.part) &&
+          !bearing.includes(w.contact.part) &&
           w.contact.kind !== "grip" &&
           w.contact.kind !== "strike" &&
           w.from > seconds &&

@@ -1,14 +1,15 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditDifference,
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import { mirrorHumanBone } from "./mirrorHumanBone";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * How far two displayed motions are apart: the largest distance between the
@@ -51,16 +52,15 @@ export function measureHumanAuditDifference(
     Math.min(a.duration, b.duration),
     options.rate ?? 24,
   )) {
-    const first: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = a.bones(
-      subject,
-      t,
-    );
-    const second: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      b.bones(other, t);
+    const first: IAutoMovieResolvedBones = a.bones(subject, t);
+    const second: IAutoMovieResolvedBones = b.bones(other, t);
     for (const [bone, resolved] of first) {
-      const twin: IAutoMovieResolvedBone | undefined = second.get(
-        options.mirror === undefined ? bone : mirrorHumanBone(bone),
-      );
+      const twin: IAutoMovieResolvedBone | undefined =
+        second[
+          AutoMovieEngineBoneIndex[
+            options.mirror === undefined ? bone : mirrorHumanBone(bone)
+          ]
+        ];
       if (twin === undefined)
         throw new Error(`The second motion has no counterpart of ${bone}`);
       const p: IAutoMovieVector3 = resolved.worldPosition;
@@ -68,8 +68,7 @@ export function measureHumanAuditDifference(
       const x: number =
         options.mirror === undefined ? q.x : 2 * options.mirror - q.x;
       const value: number = Math.hypot(p.x - x, p.y - q.y, p.z - q.z);
-      if (value > distance.value)
-        distance = { value, seconds: t, where: bone };
+      if (value > distance.value) distance = { value, seconds: t, where: bone };
     }
   }
   return { distance, duration: Math.abs(a.duration - b.duration) };

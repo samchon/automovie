@@ -84,7 +84,7 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
   export function within(
     m: IAutoMovieMotionHumanAuditTangleModel.IModel,
     placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-    skip: ReadonlySet<string>,
+    skip: readonly string[],
     pressed: ReadonlyMap<string, number>,
     key: (a: AutoMovieHumanoidBone, b: AutoMovieHumanoidBone) => string,
     read?: IWithinRead,
@@ -94,11 +94,14 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
       (
         p: IAutoMovieMotionHumanColliders.IPlaced,
         i: number,
-      ): IAutoMovieVector3 => AutoMovieMotionHumanAuditTangleModel.centre(p, m.parts[i]!),
+      ): IAutoMovieVector3 =>
+        AutoMovieMotionHumanAuditTangleModel.centre(p, m.parts[i]!),
     );
 
     // Each segment read in is prepared once for this placement.
-    const targets: NonNullable<Parameters<typeof AutoMovieMotionHumanAuditTangleModel.beyond>[4]> = [];
+    const targets: NonNullable<
+      Parameters<typeof AutoMovieMotionHumanAuditTangleModel.beyond>[4]
+    > = [];
     for (let i: number = 0; i < placed.length; i++)
       for (let j: number = i + 1; j < placed.length; j++) {
         if (m.related[i]![j]!) continue;
@@ -120,7 +123,10 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
         }
 
         // A pair's key is built only where some pair is skipped or pressed.
-        if (skip.size !== 0 && skip.has(key(placed[i]!.bone, placed[j]!.bone)))
+        if (
+          skip.length !== 0 &&
+          skip.includes(key(placed[i]!.bone, placed[j]!.bone))
+        )
           continue;
 
         // Two segments their link pair's certificate shows apart hold no
@@ -203,7 +209,9 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
     readonly model: IAutoMovieMotionHumanAuditTangleModel.IModel;
     readonly placed: readonly IAutoMovieMotionHumanColliders.IPlaced[];
     readonly centres: readonly IAutoMovieVector3[];
-    readonly targets: readonly ReturnType<typeof prepareMotionHumanAuditDepths>[];
+    readonly targets: readonly ReturnType<
+      typeof prepareMotionHumanAuditDepths
+    >[];
   }
 
   /*
@@ -219,7 +227,8 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
       (
         p: IAutoMovieMotionHumanColliders.IPlaced,
         i: number,
-      ): IAutoMovieVector3 => AutoMovieMotionHumanAuditTangleModel.centre(p, model.parts[i]!),
+      ): IAutoMovieVector3 =>
+        AutoMovieMotionHumanAuditTangleModel.centre(p, model.parts[i]!),
     );
     return {
       model,
@@ -314,8 +323,16 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
     targets: Parameters<typeof AutoMovieMotionHumanAuditTangleModel.beyond>[4],
   ): IOwnResult {
     const room: Float64Array = new Float64Array(m.parts[i]!.probes.length);
-    const over: Float64Array = AutoMovieMotionHumanAuditTangleModel.beyond(m, placed, i, j, targets, room);
-    const reference: Float64Array = AutoMovieMotionHumanAuditTangleModel.reference(m, i, j);
+    const over: Float64Array = AutoMovieMotionHumanAuditTangleModel.beyond(
+      m,
+      placed,
+      i,
+      j,
+      targets,
+      room,
+    );
+    const reference: Float64Array =
+      AutoMovieMotionHumanAuditTangleModel.reference(m, i, j);
     let excess: number = 0;
     let grows: number = -Infinity;
     for (let k: number = 0; k < over.length; k++) {

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
@@ -9,6 +10,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanSignature,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -97,7 +99,7 @@ export namespace AutoMovieMotionHumanSignature {
   export function bones(
     reader: IAutoMovieMotionHumanSignature.IBones,
     seconds: number,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  ): IAutoMovieResolvedBones {
     return reader.motion.bones(reader.subject, seconds);
   }
 
@@ -115,10 +117,9 @@ export namespace AutoMovieMotionHumanSignature {
     seconds: number,
     bone: AutoMovieHumanoidBone,
   ): IAutoMovieVector3 {
-    const found: IAutoMovieResolvedBone | undefined = bones(
-      reader,
-      seconds,
-    ).get(bone);
+    const found: IAutoMovieResolvedBone | undefined = bones(reader, seconds)[
+      AutoMovieEngineBoneIndex[bone]
+    ];
     if (found === undefined) throw new Error(`No ${bone}`);
     return found.worldPosition;
   }
@@ -229,9 +230,9 @@ export namespace AutoMovieMotionHumanSignature {
     reader: IAutoMovieMotionHumanSignature.IBones,
     seconds: number,
   ): number {
-    const b: IAutoMovieResolvedBone | undefined = bones(reader, seconds).get(
-      "head",
-    );
+    const b: IAutoMovieResolvedBone | undefined = bones(reader, seconds)[
+      AutoMovieEngineBoneIndex.head
+    ];
     if (b === undefined) throw new Error("No head");
     const f: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       b.worldRotation,
@@ -365,13 +366,7 @@ export namespace AutoMovieMotionHumanSignature {
       let before: boolean | undefined;
       let last: number | undefined;
       for (const t of ts) {
-        const now: boolean = bears(
-          reader,
-          t,
-          side,
-          0,
-          from,
-        );
+        const now: boolean = bears(reader, t, side, 0, from);
         if (now) bearing++;
 
         // A foot strikes once a stride: a contact that flickers within a
@@ -468,9 +463,9 @@ export namespace AutoMovieMotionHumanSignature {
     seconds: number,
   ): IAutoMovieVector3 {
     const frame = reader.body.surfaces.regions[name];
-    const bone: IAutoMovieResolvedBone | undefined = bones(reader, seconds).get(
-      frame.bone,
-    );
+    const bone: IAutoMovieResolvedBone | undefined = bones(reader, seconds)[
+      AutoMovieEngineBoneIndex[frame.bone]
+    ];
     if (bone === undefined) throw new Error(`No ${frame.bone}`);
     return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
       frame,
