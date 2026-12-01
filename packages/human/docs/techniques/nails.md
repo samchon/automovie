@@ -15,6 +15,14 @@ How each statement was obtained:
 
 Runs named below, all under `packages/human/.shots/nails`: `survey` is `2026-11-17T12-28-41.521Z` (every digit's distal segment cut in its own frame, reference and generated family), `probe` is the `-realize` run named in the premise table (every digit alone with its nail, realized by the engine).
 
+## In the figure
+
+The figure carries the nails as [Wiring: the package for the round](#wiring-the-package-for-the-round) decides: each digit is lofted with its bed (`AutoMovieHumanF1Nails.bedded`) and nothing is joined. The plate's merge was tried on the tree once more and traced on two of the ten digits; the relief realizes on all twenty with no diagnostic and no self-crossing on the hand or the foot. `AutoMovieHumanF1Nails.attach` is gone.
+
+`FamilyConicNail.ts --figure` draws the forty views and counts the vertices `owns` claims; the two sides agree on every digit.
+
+The middle and the fourth toe came out 12 mm long where the law asks 5: the frame's fit steps its origin sideways while its axis turns, and the steps added up to 7 to 8 mm along the axis, from which the fold's distance is counted. The origin is now the joint's foot on the fitted line, and every plate's length is the law's less its free edge. The lesser toes then came out as slits: the 5.68 mm taken for the plate's length is the nail bed's, without the lunula and the free edge. The toes' rows now hold MakeHuman's own toenail proportions, read on its `toenails` vertex group.
+
 ## Today
 
 **Generated (code, frame).** Each digit is one conic family fitted to the convex hull of the reference's sections (a tape wall) and closed in a cap from its last knot. No relief, line or part stands for a nail: `finger.index.dorsal.generated` of `survey` is a bare dome, and so are the other nine. The hull runs over the nail, so on the dorsal side of a distal segment the wall is the plate's own surface, bridged over the folds.

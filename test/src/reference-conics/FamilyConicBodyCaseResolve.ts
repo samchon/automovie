@@ -45,6 +45,15 @@ export namespace FamilyConicBodyCaseResolve {
   /** The long bones a `limbs` length case moves together. */
   const LIMBS: readonly ("upperArm" | "forearm" | "thigh" | "shank")[] = ["upperArm", "forearm", "thigh", "shank"];
 
+  /**
+   * What a tissue case holds: the skull, the nose, the wrist and the ankle, the hands, the feet and their digits. They are bony breadths,
+   * and the native round's own tissue cases hold the head and the nose too. MakeHuman's weight targets (`macrodetails`, young woman,
+   * least to greatest weight, read on its base mesh) move none of them by over 1 %, the ankle's 3 % at the least weight excepted, where
+   * the thigh's girth moves from 0.90 to 1.13 and the upper arm's from 0.90 to 1.10. Digits widened with their joints held would stand
+   * in one another.
+   */
+  const BONY: readonly string[] = ["headSkin", "nose", "wrist", "ankle", "hand", "foot", "finger", "toe"];
+
   /** A deep copy of the fields a case may edit: every caliper record and the lengths with their bones. */
   function copy(base: IFields): IFields {
     function sizes<K extends string>(group: Record<K, { depth: number; breadth: number }>): Record<K, { depth: number; breadth: number }> {
@@ -77,7 +86,8 @@ export namespace FamilyConicBodyCaseResolve {
       at(fields)[row.kind] *= row.ratio;
     } else if (row.kind === "tissue") {
       for (const group of [fields.wall, fields.roots, fields.arm, fields.leg, fields.extremities] as Record<string, { depth: number; breadth: number }>[])
-        for (const size of Object.values(group)) {
+        for (const [key, size] of Object.entries(group)) {
+          if (BONY.includes(key)) continue;
           size.depth *= row.ratio;
           size.breadth *= row.ratio;
         }

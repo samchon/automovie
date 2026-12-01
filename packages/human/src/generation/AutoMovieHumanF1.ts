@@ -29,6 +29,7 @@ import type {
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import { AutoMovieHumanF1Centres } from "./AutoMovieHumanF1Centres";
+import { AutoMovieHumanF1Nails } from "./AutoMovieHumanF1Nails";
 import { AutoMovieHumanF1NativeLaw } from "./AutoMovieHumanF1NativeLaw";
 import { AutoMovieHumanF1NeutralShoulder } from "./AutoMovieHumanF1NeutralShoulder";
 import { AutoMovieHumanF1NeutralThumb } from "./AutoMovieHumanF1NeutralThumb";
@@ -2183,6 +2184,23 @@ export namespace AutoMovieHumanF1 {
     neutralShoulder?: 1 | -1,
   ): IAutoMovieHumanF1.IConstruction {
     const sources: Map<string, IAutoMovieViewPart> = new Map();
+    const digits: Map<string, IAutoMovieHumanConicLoft.IFamily> = new Map();
+    // A digit with its nail's bed, made once from its own skin; its twin's bed is the reflection's.
+    const bedded = (name: string): IAutoMovieHumanConicLoft.IFamily => {
+      let family: IAutoMovieHumanConicLoft.IFamily | undefined =
+        digits.get(name);
+      if (family === undefined) {
+        const skin: IAutoMovieHumanConicLoft.IFamily = placed.digits.find(
+          (d: IAutoMovieHumanF1.IDigit): boolean => d.family.name === name,
+        )!.family;
+        family = AutoMovieHumanF1Nails.bedded(
+          skin,
+          AutoMovieHumanF1Nails.create(skin, placed.frames),
+        );
+        digits.set(name, family);
+      }
+      return family;
+    };
     const faceLayers: [number, number, number] = [
       placed.station(placed.body.trunk.name, TRUNK_FACE_LAYERS[0]),
       placed.station(placed.body.trunk.name, TRUNK_FACE_LAYERS[1]),
@@ -2598,10 +2616,7 @@ export namespace AutoMovieHumanF1 {
       for (const { digit, chords, places } of AutoMovieHumanF1DigitRoots[which]) {
         const own: IAutoMovieHumanConicLoft.IFamily = {
           ...AutoMovieHumanRootMerge.register(
-            placed.digits.find(
-              (d: IAutoMovieHumanF1.IDigit): boolean =>
-                d.family.name === digit,
-            )!.family,
+            bedded(digit),
             scope.family,
             places ?? [],
           ),

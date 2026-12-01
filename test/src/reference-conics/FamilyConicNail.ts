@@ -446,22 +446,19 @@ namespace FamilyConicNail {
   }
 
   /**
-   * The whole figure with its twenty nails, realized once: the figure's own tree from an assembly whose digits carry their beds
-   * (`AutoMovieHumanF1Nails.bedded`), with every plate and its twin merged on (`AutoMovieHumanF1Nails.attach`). Writes `figure.json`
-   * (the diagnostics, the mesh's size, each nail's owners' vertices on both sides) and stills of every distal segment of both sides
-   * cut out of the figure's skin, in clay and coloured by owner, under cameras fixed in the nail's frame and its reflection.
+   * The whole figure with its twenty nails, realized once. Writes `figure.json` (the diagnostics, the mesh's size, the vertices each
+   * nail's region claims on both sides) and stills of every distal segment of both sides cut out of the figure's skin, in clay and with
+   * the nail's region tinted, under cameras fixed in the nail's frame and its reflection.
    */
   async function figure(out: string): Promise<void> {
     NodeCanvasRaster.initialize();
     const started: number = performance.now();
     const assembled: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
-    const domes: IAutoMovieHumanF1.IDigit[] = assembled.digits.map((digit: IAutoMovieHumanF1.IDigit): IAutoMovieHumanF1.IDigit => ({ ...digit, family: domed(digit.family).family }));
     const nails: IAutoMovieHumanF1Nails.IMade[] = AutoMovieHumanF1Nails.all(
-      domes.map((digit: IAutoMovieHumanF1.IDigit): IAutoMovieHumanConicLoft.IFamily => digit.family),
+      assembled.digits.map((digit: IAutoMovieHumanF1.IDigit): IAutoMovieHumanConicLoft.IFamily => digit.family),
       assembled.frames,
     );
-    const placed: IAutoMovieHumanF1.IAssembly = { ...assembled, digits: domes.map((digit: IAutoMovieHumanF1.IDigit, i: number): IAutoMovieHumanF1.IDigit => ({ ...digit, family: AutoMovieHumanF1Nails.bedded(digit.family, nails[i]!) })) };
-    const declared: IAutoMovieHumanF1.IConstruction = AutoMovieHumanF1.constructionFrom(placed);
+    const declared: IAutoMovieHumanF1.IConstruction = AutoMovieHumanF1.constructionFrom(assembled);
     const lawMilliseconds: number = Math.round(performance.now() - started);
     const sources: Map<string, IAutoMovieViewPart> = new Map(declared.sources);
     const tree: IAutoMovieConstructionNode = declared.root;
@@ -475,9 +472,6 @@ namespace FamilyConicNail {
       const mesh: NonNullable<typeof realized.mesh> = realized.mesh;
       report.vertices = mesh.positions.length / 3;
       report.triangles = mesh.indices.length / 3;
-      const owned: number[] = mesh.owners.map((): number => 0);
-      for (let v: number = 0; v < mesh.positions.length / 3; ++v) owned[mesh.coordinates[v * 3]!]! += 1;
-      report.nailOwners = Object.fromEntries(mesh.owners.map((owner: string, k: number): [string, number] => [owner, owned[k]!]).filter(([owner]: [string, number]): boolean => owner.includes("nail.")));
       // The vertices each nail's region claims on its digit's face and on the twin's, whose points are read reflected in the median plane.
       const claimed: Record<string, number> = {};
       for (const nail of nails)
@@ -489,9 +483,6 @@ namespace FamilyConicNail {
           claimed[face] = count;
         }
       report.nailOwned = claimed;
-      function palette(owner: string): [number, number, number] {
-        return (owner.startsWith("fold.nail.") ? [0.25, 0.4, 0.9] : owner.startsWith("nail.") ? [0.85, 0.25, 0.25] : owner.startsWith("band.") ? [0.25, 0.7, 0.3] : [0.64, 0.65, 0.67]);
-      }
       for (const made of nails)
         for (const side of [1, -1]) {
           function flip(a: readonly number[]): V {
@@ -503,17 +494,16 @@ namespace FamilyConicNail {
             const d: V = sub([mesh.positions[v * 3]! * 1000, mesh.positions[v * 3 + 1]! * 1000, mesh.positions[v * 3 + 2]! * 1000], frame.origin);
             return dot(d, frame.distal) > -6 && Math.hypot(dot(d, frame.dorsal), dot(d, lateral)) < 1.2 * made.nail.readings.breadth;
           }
-          const groups: Map<string, number[]> = new Map();
+          const groups: [string, number[], [number, number, number]][] = [["skin", [], [0.64, 0.65, 0.67]], ["nail", [], [0.85, 0.25, 0.25]]];
           for (let t: number = 0; t < mesh.indices.length; t += 3) {
-            if (!(near(mesh.indices[t]!) && near(mesh.indices[t + 1]!) && near(mesh.indices[t + 2]!))) continue;
-            const owner: string = mesh.owners[mesh.coordinates[mesh.indices[t + 1]! * 3]!]!;
-            const group: number[] = groups.get(owner) ?? [];
-            group.push(mesh.indices[t]!, mesh.indices[t + 1]!, mesh.indices[t + 2]!);
-            groups.set(owner, group);
+            const corners: number[] = [0, 1, 2].map((k: number): number => mesh.indices[t + k]!);
+            if (!corners.every(near)) continue;
+            const centre: number[] = [0, 1, 2].map((d: number): number => corners.reduce((sum: number, v: number): number => sum + (1000 / 3) * mesh.positions[v * 3 + d]!, 0));
+            groups[AutoMovieHumanNail.owns(made.nail, [centre[0]!, centre[1]!, side * centre[2]!]) ? 1 : 0]![1].push(...corners);
           }
           const shown: [string, N.Mesh[]][] = [
-            ["clay", [...groups].map(([owner, indices]: [string, number[]]): N.Mesh => ({ id: owner, positions: mesh.positions, indices, colour: [0.64, 0.65, 0.67] }))],
-            ["owners", [...groups].map(([owner, indices]: [string, number[]]): N.Mesh => ({ id: owner, positions: mesh.positions, indices, colour: palette(owner) }))],
+            ["clay", [{ id: "skin", positions: mesh.positions, indices: groups.flatMap(([, indices]): number[] => indices), colour: [0.64, 0.65, 0.67] }]],
+            ["region", groups.map(([id, indices, colour]): N.Mesh => ({ id, positions: mesh.positions, indices, colour }))],
           ];
           const target: N.Point = [0, 1, 2].map((k: number): number => (frame.origin[k]! + frame.distal[k]! * made.nail.readings.tip * 0.5) / 1000) as N.Point;
           const scale: number = 720 / ((made.nail.readings.tip + 10) / 1000);

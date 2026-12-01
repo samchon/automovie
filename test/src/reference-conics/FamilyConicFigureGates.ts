@@ -140,7 +140,7 @@ namespace FamilyConicFigureGates {
     const crossings = AutoMovieEngineMeshCrossingQuery.measure(mesh, mesh, { interiorTolerance: CONTACT })
       .filter(({ coplanar }): boolean => !coplanar)
       .map(({ triangle, other }) => ({
-        owners: [owner(triangle), owner(other)].sort().join(" x "),
+        owners: [owner(triangle), owner(other)].sort((a, b) => (a < b ? -1 : 1)).join(" x "),
         depth: depth(positions, mesh.indices!, triangle, other),
         at: [0, 1, 2].map((d): number => Math.round(10000 * positions[3 * mesh.indices![3 * triangle]! + d]!) / 10),
       }));

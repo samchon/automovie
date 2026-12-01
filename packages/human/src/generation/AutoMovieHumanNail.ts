@@ -731,12 +731,25 @@ export namespace AutoMovieHumanNail {
         mix(frame.dorsal, Math.cos(move[0]!), cut.lateral, Math.sin(move[0]!)),
       );
       const sideways: AutoMovieVector3Tuple = cross(frame.distal, levelDorsal);
+      // The joint's foot on the fitted line is its origin, so distances along stay counted from the joint: sideways steps taken on
+      // turning axes add up to a step along them.
+      const distal: AutoMovieVector3Tuple = unit(
+        mix(frame.distal, 1, sideways, move[1]!),
+      );
+      const shifted: AutoMovieVector3Tuple = mix(
+        frame.origin,
+        1,
+        sideways,
+        move[2]! * bedLength,
+      );
       frame = {
-        origin: [0, 1, 2].map(
-          (k: number): number =>
-            frame.origin[k]! + sideways[k]! * move[2]! * bedLength,
-        ) as AutoMovieVector3Tuple,
-        distal: unit(mix(frame.distal, 1, sideways, move[1]!)),
+        origin: mix(
+          shifted,
+          1,
+          distal,
+          dot(sub(segment.origin, shifted), distal),
+        ),
+        distal,
         dorsal: levelDorsal,
       };
       // The cap bounds the work, not the answer: where it ends the fit first, what was still asked at the last pass stays in

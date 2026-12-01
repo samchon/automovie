@@ -3,13 +3,11 @@ import { AutoMovieHumanNail } from "./AutoMovieHumanNail";
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionNode,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanF1Nails,
   IAutoMovieHumanNail,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieViewLoft,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 import { AutoMovieHumanF1NailsData } from "./internal/AutoMovieHumanF1NailsData";
 
@@ -33,17 +31,15 @@ import { AutoMovieHumanF1NailsData } from "./internal/AutoMovieHumanF1NailsData"
  *   a woman, which selects the women's rows.
  * - Bellinato F et al. Arch Dermatol Res 2023;315(3):593-600 (read as extracted text): fingernail plate thickness by ultrasound,
  *   right hand, digits I to V: 0.48, 0.47, 0.47, 0.45, 0.42 mm.
- * - Palomo-Lopez P et al. Diagnostics 2020;10(3):147 (read as extracted text): 50 second toes, distal matrix width 8.80 mm and nail
- *   bed length 5.68 mm, so a lesser toe's width over its length is 1.55.
+ * - MakeHuman's base mesh (HM08, `MPFB2`'s `toenails` vertex group, read on the young average woman): a toenail's breadth over its
+ *   toe's, and over the length from its fold to the toe's tip: hallux 0.58 and 0.81, second 0.66 and 0.87, third 0.66 and 1.05,
+ *   fourth 0.63 and 1.03, fifth 0.52 and 0.81. Palomo-Lopez P et al. Diagnostics 2020;10(3):147 gives a second toe's matrix 8.80 mm
+ *   wide and its nail bed 5.68 mm long; the bed excludes the lunula and the free edge, so it is no measure of the plate in view.
  * - Ha GU, Kim JH, Ha D-L, Lee H, Lee S-J. J Dermatol 2024;51(8):1117-1119 (read as extracted text): on axial ultrasound the plate's each is one number for every digit it applies to:
  *
  * - `fold`: the proximal fold's lip stands one fingernail plate's thickness over the plate (0.46 mm, the mean of Bellinato's five).
  * - `lunula`: the proximal fold's arc has a radius of one plate width.
- * - A toe's width share: no source relates a toenail's width to the toe's skin breadth; the fingers' mean share of the women, 0.73,
- *   narrowed by the ratio of the hallux's published nail width (13.9 mm, women, Jung DJ et al. Arch Plast Surg 2015;42(2):207-213) to
- *   the thumb's (13.2 mm) over the ratio of their breadths is not computable without a published hallux breadth, so the toes take
- *   0.65, stated as an estimate.
- * - The hallux's width over length, 1.1, and the toes' plate thickness: a hallux plate of 1.38 mm is cited for women without its
+ * - The toes' plate thickness: a hallux plate of 1.38 mm is cited for women without its
  *   primary source; the lesser toes take the fingernails' mean. The 1.38 mm is the figure widely quoted for a woman's great toenail
  *   and attributed to Hamilton, Terada and Mestler, J Gerontol 1955, which was not read: it is an estimate here. Its check is the
  *   free edge's step on a median cut, which on f1's reference is about 0.7 mm, so it may be about twice too thick.
@@ -57,11 +53,11 @@ export namespace AutoMovieHumanF1Nails {
     AutoMovieHumanF1NailsData.finger("finger.middle", "middle.distal", 11.5 / 15.1, 7.3 / 11.5, 0.47),
     AutoMovieHumanF1NailsData.finger("finger.ring", "ring.distal", 10.7 / 14.4, 6.8 / 10.7, 0.45),
     AutoMovieHumanF1NailsData.finger("finger.pinky", "pinky.distal", 8.8 / 12.0, 5.2 / 8.8, 0.42),
-    AutoMovieHumanF1NailsData.toe("toe.big", "bigtoe.distal", 1.1, null, 1.38, 0.343),
-    AutoMovieHumanF1NailsData.toe("toe.index", "indextoe.distal", 8.8 / 5.68, null, AutoMovieHumanF1NailsData.PLATE, 0.317),
-    AutoMovieHumanF1NailsData.toe("toe.middle", "middletoe.distal", 8.8 / 5.68, null, AutoMovieHumanF1NailsData.PLATE, 0.317),
-    AutoMovieHumanF1NailsData.toe("toe.ring", "ringtoe.distal", 8.8 / 5.68, null, AutoMovieHumanF1NailsData.PLATE, 0.317),
-    AutoMovieHumanF1NailsData.toe("toe.little", "littletoe.distal", 8.8 / 5.68, null, AutoMovieHumanF1NailsData.PLATE, 0.317),
+    AutoMovieHumanF1NailsData.toe("toe.big", "bigtoe.distal", 0.58, 0.81, null, 1.38, 0.343),
+    AutoMovieHumanF1NailsData.toe("toe.index", "indextoe.distal", 0.66, 0.87, null, AutoMovieHumanF1NailsData.PLATE, 0.317),
+    AutoMovieHumanF1NailsData.toe("toe.middle", "middletoe.distal", 0.66, 1.05, null, AutoMovieHumanF1NailsData.PLATE, 0.317),
+    AutoMovieHumanF1NailsData.toe("toe.ring", "ringtoe.distal", 0.63, 1.03, null, AutoMovieHumanF1NailsData.PLATE, 0.317),
+    AutoMovieHumanF1NailsData.toe("toe.little", "littletoe.distal", 0.52, 0.81, null, AutoMovieHumanF1NailsData.PLATE, 0.317),
   ];
 
   /** The chord of the merge's blend either side of the fold's curve, mm: the fold's rounding, a quarter of the bed's ramp. */
@@ -134,9 +130,6 @@ export namespace AutoMovieHumanF1Nails {
     return families.map((family: IAutoMovieHumanConicLoft.IFamily): IAutoMovieHumanF1Nails.IMade => create(family, frames));
   }
 
-  /** Columns of a nail's join round its curve: the curve is some 40 mm long, so they stand 0.4 mm apart, under the bed's cell. */
-  export const COLUMNS: number = 96;
-
   /**
    * A digit's family with its nail's bed: the family every reader of the digit takes, so the skin under the plate is the bed's.
    *
@@ -167,44 +160,6 @@ export namespace AutoMovieHumanF1Nails {
       }),
     );
     return { ...family, reliefs, tips: [family.tips?.[0] ?? null, asked > 0 ? { ...end, rings: asked } : end] };
-  }
-
-  /**
-   * The plates merged onto a tree that holds their digits, both sides: each plate, and its reflection in the median plane, is a view
-   * part of its own lofted at the bed's cell, joined to its digit's face by the traced merge with curvature widths.
-   *
-   * @param root The tree, whose faces include every bedded digit and its twin under the names given.
-   * @param sources The tree's sources; each plate's is added.
-   * @param nails The nails of one side.
-   * @param twin The name of a family's reflection.
-   */
-  export function attach(root: IAutoMovieConstructionNode, sources: Map<string, IAutoMovieViewPart>, nails: readonly IAutoMovieHumanF1Nails.IMade[], twin: (name: string) => string): IAutoMovieConstructionNode {
-    let node: IAutoMovieConstructionNode = root;
-    for (const made of nails)
-      for (const side of [1, -1]) {
-        const plate: IAutoMovieHumanConicLoft.IFamily = side > 0 ? made.nail.plate : AutoMovieHumanConicLoft.mirror(made.nail.plate, twin(made.nail.plate.name));
-        const cell: number = (made.nail.bed.stations.end - made.nail.bed.stations.start) / (made.nail.bed.rows - 3);
-        const last: number = plate.knots[plate.knots.length - 1]!;
-        const count: number = Math.ceil(last / cell) + 1;
-        sources.set(plate.name, AutoMovieHumanConicLoft.part(plate, Array.from({ length: count }, (_: unknown, i: number): number => (i === count - 1 ? last : (last * i) / (count - 1)))));
-        node = {
-          type: "join",
-          kind: "merge",
-          name: "fold." + plate.name,
-          host: node,
-          part: { type: "source", name: plate.name, source: plate.name },
-          seed: { type: "search", partFace: plate.name, hostFace: side > 0 ? made.row.digit : twin(made.row.digit), phase: 0, from: 0, to: 0.7 },
-          parameter: { type: "arc" },
-          partWidth: { type: "curvature", share: 0.5, cap: CHORD_MM / 1000, end: null },
-          hostWidth: { type: "curvature", share: 0.5, cap: CHORD_MM / 1000, end: null },
-          continuity: "G2",
-          count: COLUMNS,
-          rows: 4,
-          tolerance: 1e-12,
-          grazing: 0.04,
-        };
-      }
-    return node;
   }
 
   /** The result of `names`. */
