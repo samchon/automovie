@@ -1,6 +1,7 @@
 export * from "./chain";
 export * from "./actions";
 export * from "./body";
+export * from "./posture";
 export * from "./law";
 export * from "./perform";
 export * from "./audit";
