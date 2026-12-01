@@ -68,20 +68,37 @@ export namespace AquaticExit {
       ground,
     );
     const down: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       entry.posture,
       crouch,
     );
-    const up: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
-      crouch,
-      stand,
-    );
 
     // The plants are under the crouch's feet at the standing key's ankle
-    // height, so the feet reach the bottom from where the crouch has them.
+    // height, so the feet reach the bottom from where the crouch has them,
+    // and the trunk rises over them: the standing key stands on those feet,
+    // its root moved across the ground by the crouch's feet's midpoint less
+    // its own. Standing at the crouch's root instead, it put the hips 0.5 m
+    // behind the plants, where the legs end 0.118 m above the ground for
+    // every act after.
+    const footing: ReturnType<typeof AquaticPosture.markers> =
+      AquaticPosture.markers(body, ["leftFoot", "rightFoot"]);
     const feet: ReturnType<ReturnType<typeof AquaticPosture.markers>> =
-      AquaticPosture.markers(body, ["leftFoot", "rightFoot"])(crouch);
+      footing(crouch);
+    const behind: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      midpoint(feet),
+      midpoint(footing(stand)),
+    );
+    const over: IAutoMovieMotionHumanPosture = AquaticPosture.translate(
+      stand,
+      AutoMovieEngineVector3.add(stand.root, { ...behind, y: 0 }),
+    );
+    const up: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
+      crouch,
+      over,
+    );
     const upright: ReturnType<ReturnType<typeof AquaticPosture.markers>> =
-      AquaticPosture.markers(body, ["leftFoot", "rightFoot"])(stand);
+      footing(over);
     const plants: Record<AutoMovieHumanSide, IResolvedFoot> = {
       left: plant(feet.get("leftFoot")!, upright.get("leftFoot")!),
       right: plant(feet.get("rightFoot")!, upright.get("rightFoot")!),
@@ -155,6 +172,19 @@ export namespace AquaticExit {
      * The standing foot's rotation.
      */
     rotation: IAutoMovieQuaternion;
+  }
+
+  /*
+   * The midpoint of two feet, world metres.
+   */
+  function midpoint(
+    feet: ReadonlyMap<string, IAutoMovieResolvedBone>,
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.lerp(
+      feet.get("leftFoot")!.worldPosition,
+      feet.get("rightFoot")!.worldPosition,
+      0.5,
+    );
   }
 
   /*

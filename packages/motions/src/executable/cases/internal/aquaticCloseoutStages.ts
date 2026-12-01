@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineQuaternion,
+  AutoMovieEngineValidation,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -406,9 +407,15 @@ export namespace aquaticCloseoutStages {
    *
    * The bicycle's three courses start where the athlete's wheeling, riding
    * and reracking start, so the take is staged four times on the same chain,
-   * each pass finding the next start. Nothing the athlete does before an
-   * action reads the bicycle's later course, so each pass keeps the starts the
-   * one before found.
+   * each pass finding the next start. A pass composes the chain only up to
+   * the action whose start it finds: a take plans every action it composes,
+   * and the actions after that start would be planned against a course not
+   * yet placed (the first pass would mount a bicycle still at its rack).
+   * Nothing the athlete does before an action reads the bicycle's later
+   * course, so each pass keeps the starts the one before found. Each course
+   * continues the articulations the one before left (`continuing`), so the
+   * wheels and the crank stay as they stopped through the mount and the
+   * dismount at the courses' ends.
    */
   export function triathlon(
     body: IAutoMovieMotionHumanBody,
@@ -476,20 +483,32 @@ export namespace aquaticCloseoutStages {
     const first: IAutoMovieVector3 = { x: rack.x + 1.2, y: 0, z: rack.z - 0.2 };
     const second: IAutoMovieVector3 = along(home, -0.2, 1.2);
     const lifted: IAutoMovieVector3 = { ...first, y: RACK };
-    const racked: IAutoMovieVector3 = { ...second, y: RACK };
+    // The helmet is left on the second rack's near corner, within reach of a
+    // standing arm: the reracking leaves the athlete about 0.26 m to the
+    // bicycle's left and 0.18 m ahead of its place, the top's middle lies
+    // 0.85 m from her left shoulder, and a put down neither bends nor steps.
+    // The top (1.2 by 0.635 m) spans 0.6 to 1.8 m to the bicycle's left and
+    // 0.52 m behind to 0.12 m ahead of its place.
+    const racked: IAutoMovieVector3 = { ...along(home, -0.05, 0.75), y: RACK };
+
+    const continued: ReturnType<typeof continuing> = continuing(kit.bicycle);
+    const wheeled: ISample["state"] = wheeling.at(wheeling.duration).state;
+    const ridden: ISample["state"] = riding.at(riding.duration).state;
 
     function take(
       guide: number,
       road: number,
       back: number,
+      until?: "guide" | "road" | "rerack",
     ): AutoMovieMotionHumanPerformance {
-      // Each course holds its start before it begins and its end after it.
+      // Each course holds its start before it begins and its end after it,
+      // and continues the articulations the courses before it left.
       function shown(seconds: number): ISample {
         return seconds < road
           ? wheeling.at(seconds - guide)
           : seconds < back
-            ? riding.at(seconds - road)
-            : reracking.at(seconds - back);
+            ? continued(riding.at(seconds - road), [wheeled])
+            : continued(reracking.at(seconds - back), [wheeled, ridden]);
       }
       const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
         "bike",
@@ -547,7 +566,16 @@ export namespace aquaticCloseoutStages {
             yaw: 0,
           }),
         ],
-        composition: AutoMovieMotionHumanChain.subject("athlete")
+        composition: chain(until).node,
+      });
+    }
+
+    // The athlete's chain, up to the action a pass finds the start of.
+    function chain(
+      until?: "guide" | "road" | "rerack",
+    ): AutoMovieMotionHumanChain {
+      let athlete: AutoMovieMotionHumanChain =
+        AutoMovieMotionHumanChain.subject("athlete")
           .swim({ kind: "frontCrawl", count: 2, water: WATER }, "swim")
           .registered("aquatic", { kind: "waterExit", water: WATER }, "exit")
           .walk(
@@ -563,33 +591,40 @@ export namespace aquaticCloseoutStages {
             "bikeGuide",
             { on: "bike", side: "left", duration: wheeling.duration + 0.5 },
             "guide",
-          )
-          .registered(
-            "bikeTransfer",
-            { on: "bike", mode: "mount", line: mount },
-            "mount",
-          )
-          .registered(
-            "ride",
-            {
-              on: "bike",
-              duration: riding.duration,
-              seat: "saddle",
-              hands: { left: "leftGrip", right: "rightGrip" },
-              feet: { left: "leftPedal", right: "rightPedal" },
-            },
-            "road",
-          )
-          .registered(
-            "bikeTransfer",
-            { on: "bike", mode: "dismount", line: dismount },
-            "dismount",
-          )
-          .registered(
-            "bikeGuide",
-            { on: "bike", side: "left", duration: reracking.duration + 0.5 },
-            "rerack",
-          )
+          );
+      if (until === "guide") return athlete;
+      athlete = athlete
+        .registered(
+          "bikeTransfer",
+          { on: "bike", mode: "mount", line: mount },
+          "mount",
+        )
+        .registered(
+          "ride",
+          {
+            on: "bike",
+            duration: riding.duration,
+            seat: "saddle",
+            hands: { left: "leftGrip", right: "rightGrip" },
+            feet: { left: "leftPedal", right: "rightPedal" },
+          },
+          "road",
+        );
+      if (until === "road") return athlete;
+      athlete = athlete
+        .registered(
+          "bikeTransfer",
+          { on: "bike", mode: "dismount", line: dismount },
+          "dismount",
+        )
+        .registered(
+          "bikeGuide",
+          { on: "bike", side: "left", duration: reracking.duration + 0.5 },
+          "rerack",
+        );
+      if (until === "rerack") return athlete;
+      return (
+        athlete
           // A later grip ends the helmet's worn span, so the same hand takes
           // it off the head before leaving it on the second rack.
           .pickUp({ prop: "helmet", handle: "hold", hand: "left" }, "helmetOff")
@@ -597,22 +632,22 @@ export namespace aquaticCloseoutStages {
             { type: "world", prop: "helmet", hand: "left", to: racked },
             "helmetDown",
           )
-          .run({ to: ahead }, "run").node,
-      });
+          .run({ to: ahead }, "run")
+      );
     }
 
     // Parked: find the wheeling start. Wheeled: find the riding start.
     // Ridden: find the reracking start.
     const late: number = 1e6;
-    const guide: number = take(late, late, late).instant({
+    const guide: number = take(late, late, late, "guide").instant({
       of: "guide",
       event: "start",
     });
-    const road: number = take(guide, late, late).instant({
+    const road: number = take(guide, late, late, "road").instant({
       of: "road",
       event: "start",
     });
-    const rerack: number = take(guide, road, late).instant({
+    const rerack: number = take(guide, road, late, "rerack").instant({
       of: "rerack",
       event: "start",
     });
@@ -687,6 +722,81 @@ function glide(
       z: from.z + speed * Math.max(0, seconds),
     },
     rotation: AutoMovieEngineQuaternion.identity(),
+  };
+}
+
+// A course's samples continuing the articulation travels the courses before it
+// left: each travel added to theirs, a knob of one full turn (a wheel's spin)
+// wrapped into its range as the course itself reports it, and each contact read
+// from the model at that state and carried by the course's placement.
+function continuing(
+  model: IAutoMovieMotionHumanObject.IModel,
+): (
+  sample: aquaticCloseoutStages.ISample,
+  before: readonly aquaticCloseoutStages.ISample["state"][],
+) => aquaticCloseoutStages.ISample {
+  const turns: Map<string, number> = new Map();
+  for (const affordance of model.affordances ?? []) {
+    const range: ReturnType<
+      typeof AutoMovieEngineValidation.affordanceTravelRange
+    > = AutoMovieEngineValidation.affordanceTravelRange(affordance);
+    if (
+      affordance.kind === "knob" &&
+      range.minimum !== null &&
+      range.maximum !== null &&
+      range.maximum - range.minimum === 360
+    )
+      turns.set(affordance.id, range.minimum);
+  }
+  const reader: IAutoMovieMotionHumanProp["articulateSite"] =
+    model.prepareArticulateSite?.();
+  return (
+    sample: aquaticCloseoutStages.ISample,
+    before: readonly aquaticCloseoutStages.ISample["state"][],
+  ): aquaticCloseoutStages.ISample => {
+    if (before.length === 0) return sample;
+    const state: Record<string, number> = {};
+    for (const [id, travel] of Object.entries(sample.state)) {
+      const sum: number = before.reduce(
+        (total: number, left: aquaticCloseoutStages.ISample["state"]): number =>
+          total + (left[id] ?? 0),
+        travel ?? 0,
+      );
+      const least: number | undefined = turns.get(id);
+      state[id] =
+        least === undefined
+          ? sum
+          : least + ((((sum - least) % 360) + 360) % 360);
+    }
+    return {
+      placement: sample.placement,
+      state,
+      contact: (id: string): IAutoMovieTransform => {
+        const local: IAutoMovieTransform | undefined = (
+          reader?.(id, state) ??
+          model
+            .articulate?.(state)
+            .affordances?.find(
+              (a: IAutoMovieAffordance): boolean => a.id === id,
+            )
+        )?.frame;
+        if (local === undefined) return sample.contact(id);
+        return {
+          translation: AutoMovieEngineVector3.add(
+            sample.placement.translation,
+            AutoMovieEngineQuaternion.rotateVector(
+              sample.placement.rotation,
+              local.translation,
+            ),
+          ),
+          rotation: AutoMovieEngineQuaternion.multiply(
+            sample.placement.rotation,
+            local.rotation,
+          ),
+          scale: local.scale,
+        };
+      },
+    };
   };
 }
 
