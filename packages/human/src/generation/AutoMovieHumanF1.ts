@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionBandProfile,
   IAutoMovieConstructionFill,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPortLoop,
@@ -53,9 +52,7 @@ import { AutoMovieHumanF1FingerRing } from "./f1/AutoMovieHumanF1FingerRing";
 import { AutoMovieHumanF1FingerThumb } from "./f1/AutoMovieHumanF1FingerThumb";
 import { AutoMovieHumanF1Hand } from "./f1/AutoMovieHumanF1Hand";
 import { AutoMovieHumanF1Leg } from "./f1/AutoMovieHumanF1Leg";
-import { AutoMovieHumanF1Nose } from "./f1/AutoMovieHumanF1Nose";
 import { AutoMovieHumanF1Eye } from "./f1/AutoMovieHumanF1Eye";
-import { AutoMovieHumanF1Nostril } from "./f1/AutoMovieHumanF1Nostril";
 import { AutoMovieHumanF1RootControls } from "./f1/AutoMovieHumanF1RootControls";
 import { AutoMovieHumanF1ToeBig } from "./f1/AutoMovieHumanF1ToeBig";
 import { AutoMovieHumanF1ToeIndex } from "./f1/AutoMovieHumanF1ToeIndex";
@@ -72,23 +69,23 @@ import { AutoMovieHumanHipSupportPlacement } from "./internal/AutoMovieHumanHipS
  * read anywhere on this path.
  *
  * The body is one sewn skin, built by the engine's construction operators: the
- * trunk from the crotch to the crown, the nose's free end, and on each side an
- * arm that runs from the armpit's sagittal plane round the shoulder and through
+ * trunk from the crotch to the crown, and on each side an arm that runs from the armpit's sagittal plane round the shoulder and through
  * the wrist to the finger webs, a leg that runs from below the crotch round the
  * ankle to the toe webs, an ear, five fingers and five toes. The trunk's open
  * lower end is split into the two legs along the midsagittal chord, and each
- * arm, each breast and the nose is attached at a port on the trunk; those bands
+ * arm and each breast is attached at a port on the trunk; those bands
  * span from a curve on the trunk to a ring of the part and meet both G2 without
  * a traced intersection. Each finger and toe is a capsule merged onto its
  * limb's cap along the curve where it comes out, and each ear is one loft
  * of rings from the head's skin over its rim to the concha's floor, joined to the
- * head along the first of them. The crown, each hand, each foot, each ear,
- * the nose and each digit close in a pole.
+ * head along the first of them. Each eye is an opening cut out of the head with
+ * a globe merged into it. The crown, each hand, each foot, each ear and each
+ * digit close in a pole.
  *
  * The hand's sections leave out the thumb past where it stands free, as the
- * trunk's leave out the arms, the ears and the nose. The face's eyes and mouth
- * are height fields over the trunk's wall. A hollow with a wall of its own is a
- * loft cut out: each nostril and each ear's bowl from the head.
+ * trunk's leave out the arms and the ears. The face's lids, nose and mouth are
+ * height fields over the trunk's wall. A hollow with a wall of its own is a loft
+ * cut out: each eye's fissure from the head.
  *
  * Every family is placed through f1's segment frames (`assemble`): its course,
  * its chart's `up` and its reliefs' directions are stored in the frames of the
@@ -115,7 +112,6 @@ export namespace AutoMovieHumanF1 {
     hand: AutoMovieHumanF1Hand,
     leg: AutoMovieHumanF1Leg,
     ear: AutoMovieHumanF1Auricle,
-    nose: AutoMovieHumanF1Nose,
     breast: AutoMovieHumanF1Breast,
   };
 
@@ -275,7 +271,7 @@ export namespace AutoMovieHumanF1 {
     { family: BODY.hand, mirrored: true },
     { family: BODY.leg, mirrored: true },
     { family: BODY.ear, mirrored: true },
-    { family: BODY.nose, mirrored: false },
+    { family: AutoMovieHumanF1Eye.GLOBE, mirrored: true },
     { family: BODY.breast, mirrored: true },
     ...DIGITS.map(
       (digit: IAutoMovieHumanF1.IDigit): IAutoMovieHumanF1.IMember => ({
@@ -287,25 +283,18 @@ export namespace AutoMovieHumanF1 {
   ];
 
   /**
-   * Every stored cutter of the figure: each nostril is a loft cut out of the
-   * skin (`construction`), so `FAMILIES` does not hold it. Each is listed as
-   * stored, with `cut`, the family the figure lofts from it: the nostril is
-   * drawn in by its rim and spread past its mouth (`drawnIn`, `spreadOut`). A
-   * reader that changes a cutter's stored fields reads through `cut` the wall
-   * the figure would cut with them.
+   * Every stored cutter of the figure: each eye's fissure is a loft cut out of
+   * the skin (`construction`), so `FAMILIES` does not hold it. `cut` is the
+   * family the figure lofts from it. A reader that changes a cutter's stored
+   * fields reads through `cut` the wall the figure would cut with them.
    */
   export const CUTTERS: IAutoMovieHumanF1.Cutters = [
     {
-      family: AutoMovieHumanF1Nostril,
+      family: AutoMovieHumanF1Eye.FISSURE,
       mirrored: true,
       cut: (
         family: IAutoMovieHumanConicLoft.IFamily,
-      ): IAutoMovieHumanConicLoft.IFamily =>
-        spreadOut(
-          drawnIn(family, NOSTRIL_RIM_MM),
-          NOSTRIL_MOUTH_MM,
-          NOSTRIL_SPREAD_MM,
-        ),
+      ): IAutoMovieHumanConicLoft.IFamily => family,
     },
   ];
 
@@ -437,7 +426,6 @@ export namespace AutoMovieHumanF1 {
       hand: place(BODY.hand),
       leg: place(BODY.leg),
       ear: place(BODY.ear),
-      nose: place(BODY.nose),
       breast: place(BODY.breast),
     };
     const digits: IAutoMovieHumanF1.IDigit[] = DIGITS.map(
@@ -445,9 +433,6 @@ export namespace AutoMovieHumanF1 {
         ...digit,
         family: place(digit.family),
       }),
-    );
-    const nostril: IAutoMovieHumanConicLoft.IFamily = place(
-      AutoMovieHumanF1Nostril,
     );
     const eye: IAutoMovieHumanF1.IAssembly["eye"] = {
       fissure: place(AutoMovieHumanF1Eye.FISSURE),
@@ -460,7 +445,6 @@ export namespace AutoMovieHumanF1 {
       body,
       digits,
       eye,
-      nostril,
       families: [
         ...Object.values(body),
         ...digits.map(
@@ -469,7 +453,6 @@ export namespace AutoMovieHumanF1 {
         ),
         eye.fissure,
         eye.globe,
-        nostril,
       ],
       reference: (name: string): IAutoMovieHumanConicLoft.IFamily => {
         const family: IAutoMovieHumanConicLoft.IFamily | undefined =
@@ -506,7 +489,6 @@ export namespace AutoMovieHumanF1 {
           roots ??= {
             arm: [legacyArmscye(1, assembled), legacyArmscye(-1, assembled)],
             breast: [legacyMammary(1, assembled), legacyMammary(-1, assembled)],
-            nose: legacyNostril(assembled),
             ear: auricular(assembled),
           };
           return roots;
@@ -749,115 +731,13 @@ export namespace AutoMovieHumanF1 {
    * Where each limb's band lands on it, mm from the limb's first station: the
    * limb keeps its stations beyond. The arm's first station is 2 mm past the
    * armscye's plane and its course is nearly square to that plane for its first
-   * 25 mm, so its ring 10 mm on lies beside the plane. The nose's band lands on
-   * a curve (`NOSE_RAILS_MM`).
+   * 25 mm, so its ring 10 mm on lies beside the plane.
    */
   export const RAIL_MM: IAutoMovieHumanF1.IRailMm = {
     arm: 10,
     leg: 6,
     breast: 1,
   };
-
-  /**
-   * Where the nose's band lands on it, mm from its first station, at its phases
-   * `2 pi j / 32` (0 up, a quarter turn toward -Z, a half turn down), joined by
-   * the periodic cubic: a curve, not one station, because the nose's root lies
-   * in no one plane. The nose's sections start half a millimetre in front of
-   * the alar grooves, so from there its wall is the wings' outer face, but its
-   * first sections are closed by its box's chords at the top, inside the
-   * dorsum, and at the bottom, inside the lip behind the subnasale. Read off
-   * the nose's own wall by its distance to the reference skin
-   * (`FamilyConicScan.ts nose-rail`, the station from which it lies within 0.3
-   * mm of the skin): the wings' faces from the first station, and the dorsum
-   * from 10 mm in (x 123.5). Below, the wall leaves the lip's flesh for the
-   * skin 7 to 10.5 mm in, but there the nostrils lie, back to 117.6 mm forward,
-   * and a cut that crossed the band admitted only a knife-edged blend. Below,
-   * from 135 to 225 degrees round, the band lands on the line where the lip's
-   * front meets the nose's floor at 1,543 mm, read off level sections at 1,542
-   * and 1,544 mm (`FamilyConicScan.ts alar`): x 123 on the median line (9 mm
-   * in), 122.8 at 2.6 mm across (8.5), 122.2 at 5.4 mm (8), 120 at 8.7 mm (5.5,
-   * just behind each nostril's blended rim at 120.2 to 120.9) and 116.5 at 13
-   * mm (3), so the band rises from the lip straight into the floor. Landed 3 mm
-   * in all along, behind the nostrils, the band ran 4 to 6 mm back under the
-   * sill from the lip's front and turned on itself (folds of 110 to 161 degrees
-   * along y 1,543); landed 10.5 mm in at the subnasale alone, between
-   * neighbours at 3 mm, it stood as a notch. Where the wall is skin from the
-   * first station the band still lands 2 mm in, so it rounds the alar groove;
-   * under the back of each wing, where the alar groove is sharpest (110 to 125
-   * and 235 to 250 degrees), only 1.5 mm in, so the crease there is crisp and
-   * softer above. The floor's net (`AutoMovieHumanF1Nose`, `nose.floor`) lifts
-   * the ring between the wings onto the underside's skin, which leaves it no
-   * longer star-shaped about its centroid, so the port matches it to its loop
-   * by length (`correspondence`); by angle it was refused. Above the wings the
-   * face keeps the sidewalls (`FamilyConicBody.ts noseCut`), and the band lands
-   * 5 to 8 mm in, the farther the higher, so its loop, 2.5 mm outside this
-   * curve, stays on the face's own skin.
-   */
-  export const NOSE_RAILS_MM: readonly number[] =
-    AutoMovieHumanF1RootRails.nose;
-
-  /**
-   * The nose's band's cross profiles (`IAutoMovieConstructionPort.IProfile`),
-   * depths in metres along its inward normal, on its loop clock (0 at the
-   * dorsum, a quarter turn at the +Z wing, a half turn under the columella).
-   * Read by `FamilyConicScan.ts band band.nose 64`: the reference skin's depth
-   * below the plain band along its normal at shares 0.1 to 0.9 of its span,
-   * with the sidewall's net (`AutoMovieHumanF1Nose`, `nose.side`) on, averaged
-   * over each window's columns and over the two sides (`+Z` and its mirror
-   * clock):
-   *
-   * - Behind each wing, the alar-facial groove (clocks 1.57 to 2.36 and 3.93 to
-   *   4.71): the plain band stands 0.42, 0.70, 0.45 and 0.09 mm proud of the
-   *   skin at the shares 0.2, 0.4, 0.6 and 0.8, a hollow nearer the face than
-   *   the wing.
-   * - Under each nostril's sill (clocks 2.6 to 3.0 and 3.28 to 3.68): the plain
-   *   band lies 0.12, 0.52 and 0.87 mm inside the skin at 0.4, 0.6 and 0.8,
-   *   where the lip rolls into the floor; the band must end flat on the nose's
-   *   ring, which lies 0.9 to 1.2 mm inside there itself, so the last knot
-   *   takes 0.6 mm and the ring's own share is left to the floor's net. Each
-   *   window fades over 0.2 rad of clock (0.15 under the sill, where the
-   *   columella's columns between the two stand within 0.35 mm).
-   */
-  const NOSE_PROFILES: IAutoMovieConstructionBandProfile[] = [
-    {
-      start: 1.57,
-      end: 2.36,
-      transition: 0.2,
-      knots: [
-        [0.3, 0.0003],
-        [0.5, 0.0004],
-        [0.7, 0.0002],
-      ],
-    },
-    {
-      start: 3.93,
-      end: 4.71,
-      transition: 0.2,
-      knots: [
-        [0.3, 0.0003],
-        [0.5, 0.0004],
-        [0.7, 0.0002],
-      ],
-    },
-    {
-      start: 2.6,
-      end: 3.0,
-      transition: 0.15,
-      knots: [
-        [0.4, -0.0001],
-        [0.6, -0.0002],
-      ],
-    },
-    {
-      start: 3.28,
-      end: 3.68,
-      transition: 0.15,
-      knots: [
-        [0.4, -0.0001],
-        [0.6, -0.0002],
-      ],
-    },
-  ];
 
   /**
    * Spacing of a digit's layers at its root, mm, and how far from its first
@@ -893,25 +773,15 @@ export namespace AutoMovieHumanF1 {
    * not the net's own: a layer interval inside a net's window is cut as fine as
    * `(stations[1] - stations[0]) / (rows - 3)`, and these nets were stored at
    * coarser grids for their numbers' sake (issue #3197, stage B2), which would
-   * have thinned the layers with them (the nose's from 54 to 41). Each entry is
+   * have thinned the layers with them. Each entry is
    * the row count the net had when its family's layers were last accepted, so
    * the mesh stays as it was; a twin and a mirrored family's net read their
    * original's entry. Tessellation, not shape.
    */
   const NET_LAYER_ROWS: Record<string, number> = {
     "leg.hollow.1": 18,
-    "nose.under": 31,
     "auricle.height": 163,
   };
-
-  /**
-   * The nose's largest phase step, radians (`IFamily.phase`): the column of its
-   * finest net as it was last accepted, `nose.under` at 39 columns over its
-   * window of 2.0416 to 4.2416 rad, which gave the nose 104 phases. That net is
-   * stored at 21 columns now (issue #3197, stage B2), and the nose's phases
-   * would have followed it down to 64. Tessellation, not shape.
-   */
-  const NOSE_PHASE: number = (4.2416 - 2.0416) / (39 - 3);
 
   /**
    * Station spacing of a digit's layers, mm. At 4 mm the rings showed as fine
@@ -1010,25 +880,6 @@ export namespace AutoMovieHumanF1 {
    */
   const BREAST_PITCH_MM: number = 1.5;
   /**
-   * Columns round the nose's band. Its rail is a curve on the nose, which the
-   * band's end meets exactly only at its columns; between them the band's own
-   * interpolation stood 0.03 mm off the nose's rail at 96 columns, and a
-   * nostril's cut, which crosses there, could not place its crossing from one
-   * face to the next (`AutoMovieSolidClip.CROSSING`, 0.01 mm).
-   */
-  const NOSE_COLUMNS: number = 192;
-
-  /**
-   * The nostril's rim, mm: the width of its cut's blend on either side of the
-   * curve, and how far its cutter is drawn in so the opening, widened by the
-   * blend, keeps the hollow's own size. The reference's rim, the alar rim and
-   * the sill, is a roll of about 1.5 to 2 mm radius (`FamilyConicFigure.ts
-   * nose`, from below); with a blend of 0.15 mm the generated rim was a knife's
-   * edge.
-   */
-  const NOSTRIL_RIM_MM: number = 1.5;
-
-  /**
    * The eye's blends, mm: the lid margin's edge either side of its curve and
    * the fornix's, where the lid's wall meets the globe; the columns round each
    * and the spacing of the cutter's and the globe's layers.
@@ -1039,51 +890,6 @@ export namespace AutoMovieHumanF1 {
     count: 96,
     layer: 0.5,
   };
-
-  /**
-   * Columns round a nostril's blend and rows across it. An edge with a roll is
-   * resolved only when every sampling across it is at most a quarter of the
-   * roll (lofting.md, Fitting and verification), 0.375 mm of the rim's 1.5. On
-   * 48 columns, equal steps of the cutter's phase, the traced curve, 25.5 mm
-   * long, had its columns 0.28 to 0.98 mm apart, and 4 rows spanned the 2.21 mm
-   * from rail to rail 0.55 mm apart (`FamilyConicScan.ts strips cut.nostril`):
-   * the stepped collar round each nostril, saw-toothed along its outer edge
-   * (`nose.front`, `nose.low-oblique`). The counts stay: on 128 columns, 0.10
-   * to 0.37 mm apart, with 4 rows or 8, the nose's face was refused by the
-   * triangulation ("face has coincident distinct source authorities") and both
-   * cutters stood out of the nose uncut, so the rule is not yet met here.
-   */
-  const NOSTRIL_BLEND: { count: number; rows: number } = { count: 48, rows: 4 };
-
-  /**
-   * Spacing of a nostril cutter's layers over its whole length, mm. The
-   * cutter's wall turns from its flared mouth into the canal within about 2.5
-   * mm of station above the cut (its station line at 0.4 rad round turns 72
-   * degrees between 10.4 and 13 mm along its course, where its knots at 9 and
-   * 11 mm change its section by 7 mm), and on layers 1.6 mm apart there the
-   * mesh folded 64 to 72 degrees along one ring inside each nostril, a faint
-   * streak down its walls (mouth.front px 555..600 x 190..260). On layers 1 mm
-   * apart the folds were 44 degrees.
-   */
-  const NOSTRIL_LAYER_MM: number = 0.5;
-
-  /**
-   * The nostril cutter's mouth, mm along its course: its first fitted knot
-   * (`AutoMovieHumanF1Nostril`, sections read from 9 mm), whose section the
-   * lead carries out of the nose; the cut meets the floor 8 to 10 mm along it.
-   * And how far its later knots and its closed end are moved on (`spreadOut`),
-   * mm: fitted, the section moves 7 mm between the knots at 9 and 11 mm, a
-   * flare whose station line turns 72 degrees into the canal within 2.5 mm, and
-   * that turn stood as a streak inside each nostril however finely it was
-   * layered (folds of 32 to 50 degrees on layers half a millimetre apart).
-   * Spread by this much the canal starts 2 mm higher and the flare is drawn
-   * over 4 mm: the nostril's lateral wall reads as one shadow from the front
-   * and from below, as the reference's does. Spread by 1 or 1.5 mm, one
-   * nostril's face was refused by the triangulation ("interior point hits an
-   * unshared boundary", "does not share one original diagonal").
-   */
-  const NOSTRIL_MOUTH_MM: number = 9;
-  const NOSTRIL_SPREAD_MM: number = 2;
 
   /**
    * The radius the skin is faired over where the breast's band fans against the
@@ -1202,26 +1008,6 @@ export namespace AutoMovieHumanF1 {
    * BREAST_CLIP_MM`).
    */
   const BREAST_CHEST_MM: number[] = [62, 62, 56, 47, 52, 50, 54, 60];
-  /**
-   * How far outside the nose's rail curve its port loop stands on the face, mm:
-   * the rail lies 2 mm in front of the alar groove on the wing's face
-   * (`FamilyConicBody.ts nose`), so 2.5 mm puts the loop in the groove and
-   * outside the box the face leaves to the nose.
-   */
-  const NOSE_MARGIN_MM: number = 2.5;
-  /**
-   * How much farther out the nose's loop stands under the columella, mm, at the
-   * loop's lowest clock, falling off as `(-cos c)^6` (half of it about 10 mm to
-   * either side of the median line, nothing at the wings). The reference's lip
-   * turns forward into the subnasale over 6 mm of height (its front at 120.6,
-   * 121.1, 122.2 and 124 mm forward at 1,538, 1,540, 1,542 and 1,544 mm,
-   * `FamilyConicScan.ts alar`); a loop 2.5 mm below the floor stood on the
-   * face's own skin just under the nose's cut, which its net leaves fair and 1
-   * mm hollow there, and the profile showed a notch under the band (mouth.left
-   * px 580..598 x 235..265). Landed 5 mm below, the band spans the whole turn.
-   */
-  const NOSE_SUBNASAL_MM: number = 2.5;
-
   /**
    * Original non-native pose producer; no supplied native field falls back
    * through this path.
@@ -1378,53 +1164,6 @@ export namespace AutoMovieHumanF1 {
   }
 
   /**
-   * Original non-native pose producer; no supplied native field falls back
-   * through this path.
-   */
-  function legacyNostril(
-    placed: IAutoMovieHumanF1.IAssembly = assemble(),
-  ): IAutoMovieConstructionPortLoop {
-    const family: IAutoMovieHumanConicLoft.IFamily = placed.body.nose;
-    const first: number = family.knots[0]!;
-    const along: (psi: number) => number =
-      AutoMovieEngineNaturalSpline.periodic(
-        NOSE_RAILS_MM.map((rail: number): number => first + rail),
-      );
-    const far: number = first + Math.max(...NOSE_RAILS_MM);
-    const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
-      { ...family, tips: undefined, reliefs: undefined },
-      [first, (first + far) / 2, far, far + LAYER_MM],
-    );
-    if (loft.chain === null)
-      throw new Error("the nose's first stations do not loft");
-    const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
-    const chart: (p: readonly number[]) => IChart = trunkChart(placed);
-    const ring: IChart[] = Array.from(
-      { length: 4 * NOSE_COLUMNS },
-      (_: unknown, j: number): IChart => {
-        const psi: number = (2 * Math.PI * j) / (4 * NOSE_COLUMNS);
-        return chart(AutoMovieEngineLoftChain.point(chain, along(psi), psi));
-      },
-    );
-    const radius: number =
-      ring.reduce(
-        (sum: number, p: IChart): number => sum + Math.hypot(p.u, p.v),
-        0,
-      ) / ring.length;
-    return around(
-      ring.map((p: IChart): [number, number] => [
-        p.station,
-        Math.atan2(p.v, p.u),
-      ]),
-      NOSE_COLUMNS,
-      (clock: number): number =>
-        NOSE_MARGIN_MM + NOSE_SUBNASAL_MM * Math.max(0, -Math.cos(clock)) ** 6,
-      radius,
-      1,
-    );
-  }
-
-  /**
    * The ear's two ports at a pose: the stored loops at the stations the trunk
    * carries them to.
    */
@@ -1547,146 +1286,6 @@ export namespace AutoMovieHumanF1 {
     placed: IAutoMovieHumanF1.IAssembly = assemble(),
   ): IAutoMovieConstructionPortLoop {
     return side > 0 ? placed.roots.arm[0] : placed.roots.arm[1];
-  }
-
-  /**
-   * The share of its lead an extreme may be drawn in by (`drawnIn`): at half,
-   * the extreme keeps as much of its lead over its nearer neighbour as it gives
-   * up, the same margin from the stored section as from the section whose
-   * quarter has closed.
-   */
-  const DRAWN_SHARE: number = 0.5;
-
-  /**
-   * A family with every section drawn in by a distance: at each knot each of
-   * the four extremes moves inward along its own normal, the front and back
-   * ones along `u` and the side ones along `v`, and the shoulders, shares of
-   * their arcs, stay. A curve's parallel at a distance has its extremes on the
-   * normals through the curve's extremes, so the drawn-in extreme keeps its
-   * other coordinate. A cutter whose cut is blended is drawn in by the blend's
-   * width, which moves the opening's edge out again by about as much.
-   *
-   * An extreme stays the extreme only while it leads both its neighbours along
-   * its own axis, so it moves by the distance or by `DRAWN_SHARE` of its lead
-   * over the nearer of them, the smaller. Drawn toward the mean of the extremes
-   * by 1.5 mm, the nostril's front extreme, which leads its lateral neighbour
-   * by 1.05 mm, kept 0.63 mm of that lead while both moved in both coordinates,
-   * and the four extremes left their normals by 0.42 to 1.02 mm. The same move
-   * took a trial section from a 0.2 mm lead to a 0.25 mm deficit.
-   *
-   * @param family The family, whose layout's four extremes come in (u, v)
-   *   pairs: front (+u), side (+v), back (-u), side (-v).
-   * @param mm The distance, mm.
-   */
-  function drawnIn(
-    family: IAutoMovieHumanConicLoft.IFamily,
-    mm: number,
-  ): IAutoMovieHumanConicLoft.IFamily {
-    const units: string[] = AutoMovieHumanConicSection.units(family.layout);
-    const pairs: number[] = units.flatMap(
-      (unit: string, f: number): number[] =>
-        unit === "mm" && units[f + 1] === "mm" && pairsBefore(units, f)
-          ? [f]
-          : [],
-    );
-    if (pairs.length !== 4)
-      throw new Error(
-        "drawnIn: " +
-          family.name +
-          " has " +
-          pairs.length +
-          " extremes, not the four of a limb layout without medians",
-      );
-    const values: number[][] = family.values.map((row: number[]): number[] => [
-      ...row,
-    ]);
-    for (let k: number = 0; k < family.knots.length; ++k)
-      for (let q: number = 0; q < 4; ++q) {
-        // The first two extremes are maxima of their coordinate, `u` then `v`; the last two are minima of them.
-        function field(extreme: number): number {
-          return pairs[extreme]! + (q % 2);
-        }
-        const sign: number = q < 2 ? 1 : -1;
-        const own: number = family.values[field(q)]![k]!;
-        const lead: number = Math.min(
-          ...[1, 3].map(
-            (step: number): number =>
-              sign * (own - family.values[field((q + step) % 4)]![k]!),
-          ),
-        );
-        if (lead <= 0)
-          throw new Error(
-            "drawnIn: " +
-              family.name +
-              "'s extreme " +
-              q +
-              " at knot " +
-              k +
-              " does not lead its neighbours",
-          );
-        values[field(q)]![k] = own - sign * Math.min(mm, DRAWN_SHARE * lead);
-      }
-    return { ...family, values };
-  }
-
-  /**
-   * A family whose knots past `mouth`, and its closed end, are moved on along
-   * its course by a distance: the section at `mouth` and every section before
-   * it stay, and the change from it to the next knot's section is drawn over
-   * that much more station. A cutter whose wall turns from its flared mouth
-   * into its canal within a few millimetres is spread so it turns more gently.
-   *
-   * @param family The family.
-   * @param mouth The station of the last knot that stays, mm.
-   * @param mm The distance, mm.
-   */
-  function spreadOut(
-    family: IAutoMovieHumanConicLoft.IFamily,
-    mouth: number,
-    mm: number,
-  ): IAutoMovieHumanConicLoft.IFamily {
-    function moved(s: number): number {
-      return s > mouth ? s + mm : s;
-    }
-    function end(
-      tip: IAutoMovieHumanConicLoft.ITip | null,
-    ): IAutoMovieHumanConicLoft.ITip | null {
-      return tip === null
-        ? null
-        : { ...tip, from: moved(tip.from), tip: moved(tip.tip) };
-    }
-    return {
-      ...family,
-      knots: family.knots.map(moved),
-      ...(family.tips === undefined
-        ? {}
-        : { tips: [end(family.tips[0]), end(family.tips[1])] }),
-    };
-  }
-
-  /**
-   * Whether the "mm" field at `f` starts a (u, v) pair: an even count of "mm"
-   * fields runs up to it.
-   */
-  function pairsBefore(units: string[], f: number): boolean {
-    let run: number = 0;
-    for (let g: number = f - 1; g >= 0 && units[g] === "mm"; --g) ++run;
-    return run % 2 === 0;
-  }
-
-  /**
-   * The nose's port on the trunk's chart: the nose's own rail curve as the
-   * trunk's chart sees it, each point's height above the axis's foot and its
-   * phase about the axis, pushed out by the margin, as the armscye's loop is
-   * the arm's ring. Its phase is read as millimetres at the ring's mean
-   * distance from the trunk's axis.
-   *
-   * @param placed The figure's families at a pose; absent, the reference pose.
-   */
-  export function nostril(
-    placed: IAutoMovieHumanF1.IAssembly = assemble(),
-  ): IAutoMovieConstructionPortLoop {
-    return placed.roots.nose;
   }
 
   /**
@@ -2167,10 +1766,10 @@ export namespace AutoMovieHumanF1 {
           ? {}
           : { turn: PHASE_TURN[name === "hand" ? "arm" : "leg"] }),
       });
-    if (name === "trunk" || name === "nose")
+    if (name === "trunk")
       return AutoMovieHumanF1SourceScope.resolve(family, {
         kind: name,
-        phase: name === "trunk" ? TRUNK_PHASE : NOSE_PHASE,
+        phase: TRUNK_PHASE,
       });
     return AutoMovieHumanF1SourceScope.resolve(family, { kind: name });
   }
@@ -2768,80 +2367,6 @@ export namespace AutoMovieHumanF1 {
             : breastPort.railDistances[0]! / 1000,
         count: SHOULDER_COLUMNS,
         rows: BAND.rows,
-      };
-    }
-    const nosePort: IAutoMovieHumanF1NativeRoot.IRootSpec | undefined =
-      placed.nativePorts?.get(placed.body.nose.name);
-    root = {
-      type: "port",
-      name: "nostril." + placed.body.nose.name,
-      host: root,
-      hostFace: trunk,
-      loop: nostril(placed),
-      band: "band." + placed.body.nose.name,
-      part: leaf(sourceScope(placed, "nose").family),
-      partFace: placed.body.nose.name,
-      partEnd: "bottom",
-      rail:
-        nosePort === undefined
-          ? reach(placed.body.nose, Math.min(...NOSE_RAILS_MM)) / 1000
-          : Math.min(...nosePort.railDistances) / 1000,
-      rails:
-        nosePort === undefined
-          ? NOSE_RAILS_MM.map(
-              (rail: number): number => reach(placed.body.nose, rail) / 1000,
-            )
-          : nosePort.railDistances.map((mm: number): number => mm / 1000),
-      correspondence: "length",
-      profiles: NOSE_PROFILES,
-      count: NOSE_COLUMNS,
-      rows: BAND.rows,
-    };
-    // Each nostril is cut from the head: its loft comes up out of the nose's underside and closes inside it. The band lands behind it, so the
-    // cut lies wholly on the nose's own face and its blend may be as wide as the rim's roll; while the cut crossed the band at the sill only
-    // a blend 0.15 mm wide found its rails there.
-    for (const side of [1, -1] as const) {
-      const drawn: IAutoMovieHumanConicLoft.IFamily = spreadOut(
-        drawnIn(placed.nostril, NOSTRIL_RIM_MM),
-        placed.station(placed.nostril.name, NOSTRIL_MOUTH_MM),
-        placed.station(
-          placed.nostril.name,
-          NOSTRIL_MOUTH_MM,
-          NOSTRIL_SPREAD_MM,
-        ),
-      );
-      const hollow: IAutoMovieHumanConicLoft.IFamily =
-        side > 0 ? drawn : twin(drawn);
-      root = {
-        type: "join",
-        kind: "diff",
-        name: "cut." + hollow.name,
-        host: root,
-        part: leaf(hollow, Infinity, NOSTRIL_LAYER_MM),
-        seed: placed.nativeSeed?.(
-          hollow,
-          {
-            phase: 0,
-            from: 0,
-            to: 0.9,
-          },
-          placed.body.nose.name,
-        ) ?? {
-          type: "search",
-          partFace: hollow.name,
-          hostFace: placed.body.nose.name,
-          phase: 0,
-          from: 0,
-          to: 0.9,
-        },
-        parameter: { type: "phase" },
-        partWidth: { type: "chord", value: NOSTRIL_RIM_MM / 1000 },
-        hostWidth: { type: "chord", value: NOSTRIL_RIM_MM / 1000 },
-        continuity: "G2",
-        count: NOSTRIL_BLEND.count,
-        rows: NOSTRIL_BLEND.rows,
-        tolerance: 1e-12,
-        grazing: 0.05,
       };
     }
     // Each eye: the lids' opening is cut out of the head, and the globe is merged into the bowl the cut leaves.

@@ -61,7 +61,6 @@ export namespace FamilyConicSourcePreparation {
       hand: family(assembly.body.hand),
       leg: family(assembly.body.leg),
       ear: family(assembly.body.ear),
-      nose: family(assembly.body.nose),
       breast: family(assembly.body.breast),
     };
     const digits: IAutoMovieHumanF1.IDigit[] = assembly.digits.map(
@@ -70,7 +69,10 @@ export namespace FamilyConicSourcePreparation {
         family: family(digit.family),
       }),
     );
-    const nostril: IAutoMovieHumanConicLoft.IFamily = family(assembly.nostril);
+    const eye: typeof assembly.eye = {
+      fissure: family(assembly.eye.fissure),
+      globe: family(assembly.eye.globe),
+    };
     const missing: string[] = names.filter(
       (name: string): boolean => !found.has(name),
     );
@@ -82,11 +84,12 @@ export namespace FamilyConicSourcePreparation {
       ...assembly,
       body,
       digits,
-      nostril,
+      eye,
       families: [
         ...Object.values(body),
         ...digits.map((digit: IAutoMovieHumanF1.IDigit): IAutoMovieHumanConicLoft.IFamily => digit.family),
-        nostril,
+        eye.fissure,
+        eye.globe,
       ],
     };
   }

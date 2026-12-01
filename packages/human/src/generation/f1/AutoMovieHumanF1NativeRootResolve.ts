@@ -238,89 +238,6 @@ export namespace AutoMovieHumanF1NativeRootResolve {
       );
     };
 
-    /*
-     * Retain an original search line only under unchanged root and material
-     * bindings.
-     */
-    const seed: IAutoMovieHumanF1NativeRoot.IRootSpec["seed"] = (
-      beforePart: IAutoMovieViewPart,
-      afterPart: IAutoMovieViewPart,
-      old: IAutoMovieHumanF1NativeRoot.ISeed,
-    ): IAutoMovieHumanF1NativeRoot.ISeedTransport => {
-      if (
-        old.from < 0 || old.to > 1 || old.to <= old.from
-      )
-        throw new Error("original seed window must be ordered");
-      const before: IAutoMovieLoftViewFullSource.IReader =
-        Full.create(beforePart);
-      const after: IAutoMovieLoftViewFullSource.IReader = Full.create(afterPart);
-      const controls: IAutoMovieHumanF1NativeRoot.ISeedTransport["controls"] = [
-        old.from,
-        (old.from + old.to) / 2,
-        old.to,
-      ].map(
-        (
-          share: number,
-        ): IAutoMovieHumanF1NativeRoot.ISeedTransport["controls"][number] => {
-          const s: number =
-            before.domain[0] + share * (before.domain[1] - before.domain[0]);
-          const p: V = point(
-            before,
-            beforePart.name,
-            "original-search-material",
-            s,
-            old.phase,
-          );
-          const q: V = point(
-            after,
-            afterPart.name,
-            "current-search-material",
-            s,
-            old.phase,
-          );
-          return {
-            original: [s, old.phase],
-            actual: [s, old.phase],
-            target: p,
-            point: q,
-            residual: Vector.sub(q, p),
-            sourceClock: 0,
-          };
-        },
-      );
-      const literal: boolean =
-        unchanged &&
-        before.domain[0] === after.domain[0] &&
-        before.domain[1] === after.domain[1] &&
-        controls.every(
-          (
-            c: IAutoMovieHumanF1NativeRoot.ISeedTransport["controls"][number],
-          ): boolean =>
-            c.point.every((v: number, j: number): boolean =>
-              Object.is(v, c.target[j]),
-            ),
-        );
-      const lo: number = controls[0]!.actual[0];
-      const hi: number = controls[2]!.actual[0];
-      if (lo < after.domain[0] || hi > after.domain[1] || hi <= lo)
-        throw new Error(
-          "original physical seed controls leave their current cutter source domain",
-        );
-      const span: number = after.domain[1] - after.domain[0];
-      return {
-        seed: literal
-          ? { ...old }
-          : {
-              phase: old.phase,
-              from: (lo - after.domain[0]) / span,
-              to: (hi - after.domain[0]) / span,
-            },
-        unchanged: literal,
-        controls,
-        qualification:
-          "original physical material search controls; changed production roots use their separately named actual band-chart point prior, never this as a failed-search fallback",
-      };
-    };
     return {
       loop: cut.loop,
       railStations: rails,
@@ -329,7 +246,6 @@ export namespace AutoMovieHumanF1NativeRootResolve {
       rows,
       unchanged,
       inspect,
-      seed,
       qualification:
         "qualified actual parent-source elliptic-level P, original child material rail and actual operator angle/length clock; finite-column branch checks, no all-domain uniqueness or clinical claim; old affine eC/eQ/g remain discarded-hypothesis diagnostics",
     };

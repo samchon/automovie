@@ -2,7 +2,6 @@ import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
-  IAutoMovieConstructionSeed,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanF1,
   IAutoMovieHumanF1NativeLaw,
@@ -29,7 +28,6 @@ import { AutoMovieHumanPeriodicRailRange } from "../AutoMovieHumanPeriodicRailRa
 import { AutoMovieHumanSegmentFrame as F } from "../AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanF1ArmEnd } from "./AutoMovieHumanF1ArmEnd";
 import type { AutoMovieHumanF1NativeBuild as Build } from "./AutoMovieHumanF1NativeBuild";
-import { AutoMovieHumanF1NativeRootContact as Contact } from "./AutoMovieHumanF1NativeRootContact";
 
 /*
  * Create F1 native root sources.
@@ -65,7 +63,7 @@ export namespace AutoMovieHumanF1NativeRoots {
         throw new Error("unrequested candidate family construction");
       return request.fields;
     }
-    function rootField(name: keyof IFields["roots"]): ISize {
+    function rootField(name: "arm" | "leg" | "breast"): ISize {
       return name === "arm" || name === "breast"
         ? fields.roots[name]
         : complete().roots[name];
@@ -115,7 +113,7 @@ export namespace AutoMovieHumanF1NativeRoots {
      * The original root's calibration, read once per side from the original sources.
      */
     function calibrationOf(
-      name: "arm" | "breast" | "nose",
+      name: "arm" | "breast",
       side: 1 | -1,
     ): IAutoMovieHumanF1NativeRoot.ICalibration {
       const key: string =
@@ -128,9 +126,7 @@ export namespace AutoMovieHumanF1NativeRoots {
         if (part === undefined)
           throw new Error("original port source absent: " + key);
         const loop: IAutoMovieConstructionPortLoop =
-          name === "nose"
-            ? original.roots.nose
-            : original.roots[name][side > 0 ? 0 : 1];
+          original.roots[name][side > 0 ? 0 : 1];
         const count: number | undefined = loop.shape?.length;
         if (count === undefined)
           throw new Error(
@@ -139,9 +135,7 @@ export namespace AutoMovieHumanF1NativeRoots {
         const distances: readonly number[] =
           name === "arm"
             ? AutoMovieHumanF1RootRails.forArm(side)
-            : name === "nose"
-              ? AutoMovieHumanF1RootRails.nose
-              : [RAIL.breast];
+            : [RAIL.breast];
         calibration = Root.calibrate({
           name: key,
           parent: originals.get(original.body.trunk.name)!,
@@ -151,7 +145,7 @@ export namespace AutoMovieHumanF1NativeRoots {
             (distance: number): number => prior.knots[0]! + distance,
           ),
           count,
-          correspondence: name === "nose" ? "length" : "angle",
+          correspondence: "angle",
           metric: {
             station: prior.knots[0]! + RAIL[name],
             depth: zero.roots[name].depth,
@@ -170,7 +164,7 @@ export namespace AutoMovieHumanF1NativeRoots {
      * stations multiplies the root's caliper along the trunk (its chart's u, `breast.up`). Moved rigidly by the wall at its anchor
      * instead, the breast stood 8 mm off the wall under it at a tenth more trunk length, a rim round its foot.
      */
-    function wallStretch(name: keyof IFields["roots"]): number {
+    function wallStretch(name: "arm" | "leg" | "breast"): number {
       if (name !== "breast" || trunkMap === Runs.identity) return 1;
       const stations: number[] = calibrationOf(name, 1).charts.map(
         ([station]: [number, number]): number => station,
@@ -184,7 +178,7 @@ export namespace AutoMovieHumanF1NativeRoots {
     /*
      * The root's caliper ratio, with the wall's stretch along the trunk.
      */
-    function rootScale(name: keyof IFields["roots"]): AutoMovieVector2Tuple {
+    function rootScale(name: "arm" | "leg" | "breast"): AutoMovieVector2Tuple {
       const r: AutoMovieVector2Tuple = ratio(rootField(name), zero.roots[name]);
       const k: number = wallStretch(name);
       return k === 1 ? r : [r[0] * k, r[1]];
@@ -204,7 +198,7 @@ export namespace AutoMovieHumanF1NativeRoots {
       return { station: ends[1]! + half + half / 10, window: half / 10 };
     }
     function prepareRoot(
-      name: "arm" | "breast" | "nose",
+      name: "arm" | "breast",
       side: 1 | -1,
     ): IAutoMovieHumanF1NativeRoot.IPrepared {
       const key: string =
@@ -219,10 +213,10 @@ export namespace AutoMovieHumanF1NativeRoots {
       rootPrepared.set(key, prepared);
       return prepared;
     }
-    const requestedRoots: readonly (keyof IFields["roots"])[] =
+    const requestedRoots: readonly ("arm" | "leg" | "breast")[] =
       request.scope === "tapes"
         ? (["breast"] as const)
-        : (["arm", "leg", "breast", "nose"] as const);
+        : (["arm", "leg", "breast"] as const);
     for (const name of requestedRoots) {
       try {
         const prior: IAutoMovieHumanConicLoft.IFamily = original.body[name],
@@ -232,12 +226,8 @@ export namespace AutoMovieHumanF1NativeRoots {
         const first: number = prior.knots[name === "arm" ? 1 : 0]!;
         const rail: number = first + RAIL[name];
         const originalRange: readonly [number, number] =
-          name === "arm" || name === "nose"
-            ? AutoMovieHumanPeriodicRailRange.of(
-                name === "arm"
-                  ? AutoMovieHumanF1RootRails.arm
-                  : AutoMovieHumanF1RootRails.nose,
-              )
+          name === "arm"
+            ? AutoMovieHumanPeriodicRailRange.of(AutoMovieHumanF1RootRails.arm)
             : [RAIL[name], RAIL[name]];
         const originalMinimum: number = first + originalRange[0],
           originalMaximum: number = first + originalRange[1];
@@ -336,8 +326,7 @@ export namespace AutoMovieHumanF1NativeRoots {
         function featureScale(
           net: IAutoMovieLoftRelief,
         ): AutoMovieVector2Tuple {
-          return net.name === name + ".hollow.0" ||
-            (name === "nose" && net.name === "nose.side")
+          return net.name === name + ".hollow.0"
             ? rootRatio
             : own((net.stations.start + net.stations.end) / 2);
         }
@@ -400,7 +389,7 @@ export namespace AutoMovieHumanF1NativeRoots {
               )
             : Profile.constant(rootRatio);
         const requirements: N.IProtection[] =
-          name === "arm" || name === "nose"
+          name === "arm"
             ? [{ type: "interval", domain: [minimumRail, maximumRail] }]
             : [
                 {
@@ -495,46 +484,11 @@ export namespace AutoMovieHumanF1NativeRoots {
           rootFailures.join("\n"),
       );
 
-    const seedControls: Map<
-      string,
-      IAutoMovieHumanF1NativeRoot.ISeedTransport
-    > = new Map();
-    /*
-     * Issue the original search or named material point from this same
-     * root/source owner.
-     */
-    function nativeSeed(
-      family: IAutoMovieHumanConicLoft.IFamily,
-      seed: IAutoMovieHumanF1NativeRoot.ISeed,
-      hostFace: string,
-    ): IAutoMovieConstructionSeed {
-      const spec: IAutoMovieHumanF1NativeRoot.IRootSpec | undefined =
-        family.name.startsWith(original.nostril.name)
-          ? rootPorts.get(original.body.nose.name)
-          : undefined;
-      const before: IAutoMovieViewPart | undefined = originals.get(family.name);
-      const host: IAutoMovieHumanConicLoft.IFamily | undefined =
-        generated.get("nose");
-      if (spec === undefined || before === undefined || host === undefined)
-        throw new Error(
-          "dependent cutter has no shared original root/source: " + family.name,
-        );
-      const result: Contact.IResult = Contact.create(
-        spec,
-        before,
-        H.source(family),
-        seed,
-        hostFace,
-        H.source(host),
-      );
-      seedControls.set(family.name, result.observation);
-      return result.seed;
-    }
     /*
      * Every native port reads the same resolved original-control root definition.
      */
     function rootLoop(
-      name: "breast" | "nose",
+      name: "breast",
       side: 1 | -1,
     ): IAutoMovieConstructionPortLoop {
       const key: string =
@@ -545,7 +499,7 @@ export namespace AutoMovieHumanF1NativeRoots {
         throw new Error("shared root definition absent: " + key);
       return spec.loop;
     }
-    return { rootPorts, rootPrepared, rootLoop, nativeSeed, seedControls };
+    return { rootPorts, rootLoop };
   }
 }
 
@@ -642,28 +596,10 @@ interface IResult {
    */
   rootPorts: Map<string, IAutoMovieHumanF1NativeRoot.IRootSpec>;
   /*
-   * Same range-independent course/seed candidates used by dependent cutters.
-   */
-  rootPrepared: Map<string, IAutoMovieHumanF1NativeRoot.IPrepared>;
-  /*
-   * Same root owner transports actual scoped cutter material controls before
-   * search.
-   */
-  nativeSeed: (
-    family: IAutoMovieHumanConicLoft.IFamily,
-    seed: IAutoMovieHumanF1NativeRoot.ISeed,
-    hostFace: string,
-  ) => IAutoMovieConstructionSeed;
-  /*
    * Strict loop lookup from this same invocation's completed root definitions.
    */
   rootLoop: (
-    name: "breast" | "nose",
+    name: "breast",
     side: 1 | -1,
   ) => IAutoMovieConstructionPortLoop;
-  /*
-   * Invocation-local detached seed endpoint/mid observations, populated by
-   * construction.
-   */
-  seedControls: Map<string, IAutoMovieHumanF1NativeRoot.ISeedTransport>;
 }

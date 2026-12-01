@@ -85,12 +85,16 @@ export namespace AutoMovieHumanF1NativeCalibration {
    * Root caliper offsets past each child's first knot, mm: where its band
    * lands, from the rails' single owner.
    */
-  export const RAIL: Record<keyof IFields["roots"], number> = {
+  export const RAIL: Record<"arm" | "leg" | "breast", number> = {
     arm: AutoMovieHumanF1RootRails.landing.arm,
     leg: AutoMovieHumanF1RootRails.landing.leg,
     breast: AutoMovieHumanF1RootRails.landing.breast,
-    nose: AutoMovieHumanF1RootRails.landing.nose,
   };
+
+  /**
+   * The nose's size, mm, read on the reference: its depth from subnasale to pronasale's frontal plane and its breadth across the wings.
+   */
+  export const NOSE: ISize = { depth: 15.9, breadth: 36.4 };
 
   /**
    * The hand's and the foot's caliper sites, mm on the hand and leg courses,
@@ -213,7 +217,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
      * Nominal material site is fixed on the original family, independent of
      * current rail phase.
      */
-    function root(name: keyof IFields["roots"]): ISize {
+    function root(name: "arm" | "leg" | "breast"): ISize {
       return size(
         figure.body[name].name,
         figure.body[name].knots[0]! + RAIL[name],
@@ -292,7 +296,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
         arm: root("arm"),
         leg: root("leg"),
         breast: root("breast"),
-        nose: root("nose"),
+        nose: NOSE,
       },
       breastProjection: projectionOwner.projection,
       arm: Object.fromEntries(

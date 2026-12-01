@@ -509,14 +509,6 @@ export namespace AutoMovieHumanF1Placing {
       frame: "ear",
       local: [-9.016718932529658, 9.801763237054697, -9.314238716982823],
     },
-    noseRoot: {
-      frame: "nose",
-      local: [-11.10452220289243, 18.945869909969005, 0],
-    },
-    noseTip: {
-      frame: "nose",
-      local: [20.79356671026357, 16.394022796916524, 0],
-    },
     conchaRoot: {
       frame: "ear",
       local: [-9.434009588960976, 3.636354736777111, 5.89851568648512],
@@ -527,14 +519,6 @@ export namespace AutoMovieHumanF1Placing {
     fissureTip: { frame: "eye", local: [35, -3.2, -1.4] },
     globeRoot: { frame: "eye", local: [-3, 0, 0] },
     globeTip: { frame: "eye", local: [14.4, 0, 0] },
-    nostrilRoot: {
-      frame: "nose",
-      local: [6.690624149534474, 1.872417819202348, 7.7],
-    },
-    nostrilTip: {
-      frame: "nose",
-      local: [0.31100636690327543, 22.44668516818797, 7.7],
-    },
     handEnd: {
       frame: "middle.proximal",
       local: [0.3704110771602309, -39.81059309391737, -3.870332433326309],
@@ -649,6 +633,8 @@ export namespace AutoMovieHumanF1Placing {
     "trunk.collar.turn": { frame: "head", local: [0, 0, -1] },
     "trunk.face.axis": { frame: "head", local: [-1, 0, 0] },
     "trunk.face.turn": { frame: "head", local: [0, 0, -1] },
+    "trunk.nose.axis": { frame: "head", local: [-1, 0, 0] },
+    "trunk.nose.turn": { frame: "head", local: [0, 0, -1] },
     "trunk.mouth.axis": { frame: "head", local: [-1, 0, 0] },
     "trunk.mouth.turn": { frame: "head", local: [0, 0, -1] },
     "trunk.navel.axis": { frame: "pelvis", local: [-1, 0, 0] },
@@ -780,23 +766,6 @@ export namespace AutoMovieHumanF1Placing {
       frame: "ear",
       local: [0.09408687512067143, 0.03935402691973933, 0.9947858666543405],
     },
-    "nose.up": {
-      frame: "nose",
-      local: [0.07974522228289005, 0.996815278536125, 0],
-    },
-    "nose.floor.axis": {
-      frame: "nose",
-      local: [0.07974522228289005, 0.996815278536125, 0],
-    },
-    "nose.under.axis": {
-      frame: "nose",
-      local: [0.07974522228289005, 0.996815278536125, 0],
-    },
-    "nose.side.axis": {
-      frame: "nose",
-      local: [-0.07974522228289005, -0.996815278536125, 0],
-    },
-    "nose.side.turn": { frame: "nose", local: [0, 0, 1] },
     "breast.up": {
       frame: "breast",
       local: [0.09290650853366966, 0.9956748368177653, 0],
@@ -844,10 +813,6 @@ export namespace AutoMovieHumanF1Placing {
     "axilla.up": { frame: "thorax", local: [0, 1, 0] },
     "fissure.up": { frame: "eye", local: [0, 1, 0] },
     "globe.up": { frame: "eye", local: [0, 1, 0] },
-    "nostril.up": {
-      frame: "nose",
-      local: [0.996815278536125, -0.07974522228289005, 0],
-    },
     "vault.up": { frame: "thorax", local: [0, 1, 0] },
     "leg.fan.up": { frame: "foot", local: [0, -0.9999999999999994, 0] },
   };
@@ -860,11 +825,9 @@ export namespace AutoMovieHumanF1Placing {
     leg: ["thigh", "calf", "foot", "footBall", "footEnd"],
     plate: ["plate.0", "plate.1", "plate.2", "plate.3", "plate.4"],
     auricle: ["auricle.0", "auricle.1"],
-    nose: ["noseRoot", "noseTip"],
     breast: ["breastRoot", "breastTip"],
     fissure: ["fissureRoot", "fissureTip"],
     globe: ["globeRoot", "globeTip"],
-    nostril: ["nostrilRoot", "nostrilTip"],
     axilla: ["axilla.0", "axilla.1", "axilla.2", "axilla.3"],
     vault: ["vault.0", "vault.1"],
     "finger.index": ["index1", "index2", "index3", "indexEnd"],

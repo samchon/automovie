@@ -135,10 +135,6 @@ namespace FamilyConicRebase {
       conchaRoot: "ear",
       conchaTip: "ear",
       tragion: "ear",
-      noseRoot: "nose",
-      noseTip: "nose",
-      nostrilRoot: "nose",
-      nostrilTip: "nose",
       pronasale: "nose",
       nasion: "nose",
       subnasale: "nose",
@@ -981,7 +977,6 @@ namespace FamilyConicRebase {
       loops: {
         "armscye.+z": AutoMovieHumanF1.armscye(1),
         "armscye.-z": AutoMovieHumanF1.armscye(-1),
-        nostril: AutoMovieHumanF1.nostril(),
         "mammary.+z": AutoMovieHumanF1.mammary(1),
         "mammary.-z": AutoMovieHumanF1.mammary(-1),
         "fanSeams.arm": AutoMovieHumanF1.fanSeams("arm"),

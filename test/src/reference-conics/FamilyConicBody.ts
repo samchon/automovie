@@ -1029,9 +1029,9 @@ export namespace FamilyConicBody {
     .filter((x: string): boolean => x.length > 0)
     .map(Number);
 
-  /** Where the nose's band lands on it at a phase, mm from its first station (`AutoMovieHumanF1.NOSE_RAILS_MM`). */
+  /** Where the nose's band lands on it at a phase, mm from its first station (f1 carries its nose in the face's net since; this is the band its nose loft had). */
   const NOSE_RAIL: (phi: number) => number = AutoMovieEngineNaturalSpline.periodic(
-    AutoMovieHumanF1.NOSE_RAILS_MM,
+    [10, 9.5, 8, 7, 6, 5, 3.5, 2.5, 2, 2, 1.5, 1.5, 3, 5.5, 8, 8.5, 9, 8.5, 8, 5.5, 3, 1.5, 1.5, 2, 2, 2.5, 3.5, 5, 6, 7, 8, 9.5],
   );
 
   /**

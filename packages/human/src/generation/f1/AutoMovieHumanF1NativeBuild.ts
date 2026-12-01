@@ -313,6 +313,10 @@ export namespace AutoMovieHumanF1NativeBuild {
         return ratio(fields.wall.headSkin, zero.wall.headSkin);
       if (net.name === "trunk.fork" || net.name === "trunk.low")
         return ratio(fields.wall.hipSkin, zero.wall.hipSkin);
+      if (net.name === "trunk.nose")
+        return "nose" in fields.roots
+          ? ratio(fields.roots.nose, zero.roots.nose)
+          : [1, 1];
       if (net.name === "trunk.collar")
         return ratio(fields.wall.neckSkin, zero.wall.neckSkin);
       if (net.name.startsWith("trunk.fold"))
@@ -386,10 +390,7 @@ export namespace AutoMovieHumanF1NativeBuild {
     );
     const {
       rootPorts,
-      rootPrepared,
       rootLoop,
-      nativeSeed,
-      seedControls,
     }: ReturnType<typeof AutoMovieHumanF1NativeRoots.create> =
       AutoMovieHumanF1NativeRoots.create({
         request,
@@ -477,15 +478,6 @@ export namespace AutoMovieHumanF1NativeBuild {
       fissure: headGroup(original.eye.fissure, bone.eye.fissure),
       globe: headGroup(original.eye.globe, bone.eye.globe),
     };
-    const nostril: IAutoMovieHumanConicLoft.IFamily = make(
-      original.nostril,
-      bone.nostril,
-      (): AutoMovieVector2Tuple =>
-        ratio(fullFields.roots.nose, zero.roots.nose),
-      rootPrepared
-        .get(original.body.nose.name)!
-        .cutterAxis(H.axis(original.nostril)),
-    );
     const digits: IAutoMovieHumanF1.IDigit[] = bone.digits.map(
       (
         digit: IAutoMovieHumanF1.IDigit,
@@ -532,13 +524,11 @@ export namespace AutoMovieHumanF1NativeBuild {
       hand: family("hand"),
       leg: family("leg"),
       ear: family("ear"),
-      nose: family("nose"),
       breast: family("breast"),
     };
     const roots: IAutoMovieHumanF1.IAssembly["roots"] = {
       arm: original.roots.arm,
       breast: [rootLoop("breast", 1), rootLoop("breast", -1)],
-      nose: rootLoop("nose", 1),
       ear: original.roots.ear,
     };
     // The seam's along coordinate belongs to the AP chord, not the trunk's
@@ -572,11 +562,8 @@ export namespace AutoMovieHumanF1NativeBuild {
         body,
         digits,
         eye,
-        nostril,
         roots,
         nativePorts: rootPorts,
-        nativeSeed,
-        nativeSeedControls: seedControls,
         crotchProfile,
         families: [
           ...Object.values(body),
@@ -587,7 +574,6 @@ export namespace AutoMovieHumanF1NativeBuild {
           ),
           eye.fissure,
           eye.globe,
-          nostril,
         ],
         station: (name: string, from: number, length?: number): number => {
           const map: ICreateMap | undefined = maps.get(name);
