@@ -10,7 +10,7 @@ Follow [scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md) fo
 
 ## What a production owns
 
-The scaffold writes each production file once. AutoMovie's own files in a production are only `AGENTS.md` and `.agents/**`. Keep the shipped configuration files short standard tool configs, and ship no machinery or repository internals. [What a production owns](../../.agents/skills/project/SKILL.md#what-a-production-owns)
+The scaffold writes each production file once. AutoMovie's own files in a production are only `AGENTS.md` and `.agents/**`. Ship configuration files as plain tool configs that import nothing from AutoMovie, and ship no machinery or repository internals. [What a production owns](../../.agents/skills/project/SKILL.md#what-a-production-owns)
 
 ## Verify
 

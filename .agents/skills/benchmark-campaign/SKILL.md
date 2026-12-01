@@ -25,12 +25,11 @@ On a fresh checkout or after a scaffold change, update examples under [scaffold 
    # Only when existing productions need updating:
    pnpm automovie create $unusedProduction --name scaffold-comparison
    ```
-2. Merge them into `examples/`, keeping the links into this checkout:
-   - `AGENTS.md` and `.agents/skills/` at the workspace root;
-   - the dependency catalogs, updating only incompatible shared pins;
-   - each production's `vite.config.ts` and `package.json` scripts;
-   - each production's `src/executable/check.ts`.
-3. Keep local changes, authored source, settings and catalog choices.
+2. Merge only these into `examples/`, keeping the links into this checkout:
+   - `AGENTS.md` and `.agents/skills/`, at the root and in each production;
+   - the catalog entries the workspace lacks.
+3. Keep every other file, such as a production's configuration and source.
+   - `pnpm automovie create <production> --force` makes this merge in place.
 4. Run `pnpm install` and `pnpm peers check` in `examples/`.
 
 To add a production, follow the workspace README.
