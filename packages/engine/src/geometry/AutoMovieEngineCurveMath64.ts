@@ -230,16 +230,24 @@ export namespace AutoMovieEngineCurveMath64 {
    * same station ordering and derivative units; that selected public operation
    * documents admission, arithmetic, cost and ownership.
    */
-  export const slopes: typeof AutoMovieEnginePchip64.slopes =
-    AutoMovieEnginePchip64.slopes;
+  export function slopes(
+    xs: readonly number[],
+    values: readonly number[],
+  ): number[] {
+    return AutoMovieEnginePchip64.slopes(xs, values);
+  }
 
   /**
    * Delegates to the engine slope owner AutoMovieEnginePchip64.fieldSlopes with
    * the same station ordering and derivative units; that selected public
    * operation documents admission, arithmetic, cost and ownership.
    */
-  export const fieldSlopes: typeof AutoMovieEnginePchip64.fieldSlopes =
-    AutoMovieEnginePchip64.fieldSlopes;
+  export function fieldSlopes(
+    xs: readonly number[],
+    rows: readonly (readonly (readonly number[])[])[],
+  ): [number, number, number][][] {
+    return AutoMovieEnginePchip64.fieldSlopes(xs, rows);
+  }
 
   /**
    * Periodic scalar PCHIP over the supplied angular widths, using one wrapped
