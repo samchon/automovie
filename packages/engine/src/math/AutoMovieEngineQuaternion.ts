@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "./AutoMovieEngineQuaternionNlerpDotThreshold";
-import { quaternionNormalizationDivisor as normalizationDivisor } from "./internal/quaternionNormalizationDivisor";
+import { quaternionNormalizationDivisor } from "./internal/quaternionNormalizationDivisor";
 import { readNormalizedQuaternion } from "./internal/readNormalizedQuaternion";
 import { readNormalizedQuaternionScalars } from "./internal/readNormalizedQuaternionScalars";
 import { readQuaternionAngle } from "./internal/readQuaternionAngle";
@@ -150,7 +150,7 @@ export namespace AutoMovieEngineQuaternion {
     const x: number = axis.x;
     const y: number = axis.y;
     const z: number = axis.z;
-    const divisor: number = normalizationDivisor(x, y, z);
+    const divisor: number = quaternionNormalizationDivisor(x, y, z);
     const direction: IAutoMovieVector3 = {
       x: x / divisor,
       y: y / divisor,
@@ -342,7 +342,7 @@ export namespace AutoMovieEngineQuaternion {
     axis: IAutoMovieVector3,
     angleDeg: number,
   ): IAutoMovieQuaternion {
-    const divisor: number = normalizationDivisor(axis.x, axis.y, axis.z);
+    const divisor: number = quaternionNormalizationDivisor(axis.x, axis.y, axis.z);
     const value: IAutoMovieVector3 =
       divisor === 1
         ? axis
