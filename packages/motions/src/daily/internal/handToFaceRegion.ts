@@ -13,8 +13,8 @@ import type {
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionTarget,
   IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { touchRegionFrame } from "../../compose/internal/touchRegionFrame";
@@ -52,7 +52,7 @@ import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHuman
 export function handToFaceRegion(
   context: IAutoMovieMotionHumanActionContext,
   row: IAutoMovieMotionHumanHandToFaceRows.IRow,
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   flat?: AutoMovieHumanSide,
 ): (
   side: AutoMovieHumanSide,
@@ -76,7 +76,7 @@ export function handToFaceRegion(
     // (scene/animation/animation_mixer.cpp).
     const target: IAutoMovieMotionTarget = { kind: "self", region: name };
     const bone: AutoMovieHumanoidBone = body.surfaces.regions[name].bone;
-    const asked: ReadonlySet<AutoMovieHumanoidBone> = new Set([bone]);
+    const asked: readonly AutoMovieHumanoidBone[] = [bone];
     const lateral: boolean = /^(left|right)/.test(bone);
     const placeCollider:
       | ReturnType<typeof prepareHumanCollidersPlaced>
@@ -84,8 +84,8 @@ export function handToFaceRegion(
       flat === side ? prepareHumanCollidersPlaced(body, asked) : undefined;
 
     return (posture: IAutoMovieMotionHumanPosture, seconds: number): Place => {
-      let shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined;
-      function read(): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+      let shown: IAutoMovieResolvedBones | undefined;
+      function read(): IAutoMovieResolvedBones {
         if (!moving) return bones;
         // Resolve only the requested world's bone on this instant's posture.
         return (shown ??= poseBones(

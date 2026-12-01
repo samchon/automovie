@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
@@ -157,8 +158,8 @@ export function createHumanPerformancePerson(
             body,
             posture,
             (
-              requested?: ReadonlySet<AutoMovieHumanoidBone>,
-            ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+              requested?: readonly AutoMovieHumanoidBone[],
+            ): IAutoMovieResolvedBones =>
               poseBones(
                 body,
                 resolveHumanPosture(

@@ -23,6 +23,7 @@ import type {
   IAutoMoviePoseJointCodec,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -168,19 +169,19 @@ export namespace HumanPerformanceSimulation {
     // Each step's displayed bones, read once, and the segments' poses in them.
     const bones: Map<
       string,
-      Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[]
+      IAutoMovieResolvedBones[]
     > = new Map(
       subjects.map(
         (
           subject: string,
-        ): [string, Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[]] => [
+        ): [string, IAutoMovieResolvedBones[]] => [
           subject,
           Array.from(
             { length: count + 1 },
             (
               _: unknown,
               step: number,
-            ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+            ): IAutoMovieResolvedBones =>
               performance.bones(subject, window.from + step / RATE),
           ),
         ],

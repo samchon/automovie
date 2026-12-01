@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -46,23 +47,22 @@ function placeSheet(
   );
   const eyes: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.add(
-      bones.get("leftEye")!.worldPosition,
-      bones.get("rightEye")!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.rightEye]!.worldPosition,
     ),
     0.5,
   );
   if (context.carrier?.name === "walk") {
     const sight: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      bones.get("head")!.worldRotation,
+      bones[AutoMovieEngineBoneIndex.head]!.worldRotation,
       HandToFaceSheetData.WALK_SIGHT,
     );
     const viewed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       eyes,
       AutoMovieEngineVector3.scale(sight, HandToFaceSheetData.WALK_DISTANCE),
     );
-    const upper: IAutoMovieVector3 = bones.get(
-      `${side}UpperArm`,
-    )!.worldPosition;
+    const upper: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
     const heading: IAutoMovieVector3 = humanFrameLocal(
       { origin: upper, yaw: posture.yaw },
       viewed,
@@ -80,7 +80,7 @@ function placeSheet(
   };
   const shoulder: IAutoMovieVector3 = humanFrameLocal(
     frame,
-    bones.get(`${side}UpperArm`)!.worldPosition,
+    bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
   );
   const e: IAutoMovieVector3 = humanFrameLocal(frame, eyes);
 
@@ -189,8 +189,8 @@ export namespace handToFaceSheet {
     );
     const eyes: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.add(
-        bones.get("leftEye")!.worldPosition,
-        bones.get("rightEye")!.worldPosition,
+        bones[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
+        bones[AutoMovieEngineBoneIndex.rightEye]!.worldPosition,
       ),
       0.5,
     );

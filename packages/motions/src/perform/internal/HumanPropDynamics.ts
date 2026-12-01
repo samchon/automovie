@@ -62,13 +62,10 @@ export namespace HumanPropDynamics {
   ): IAutoMovieMotionHumanProp {
     const articulation: string = drive.articulation;
     const subject: string = prop.subject;
-    const byId: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
-      (prop.affordances ?? []).map(
-        (a: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [a.id, a],
-      ),
-    );
     if (
-      byId.get(articulation)?.kind !== "hinge" ||
+      prop.affordances?.findLast(
+        ({ id }: IAutoMovieAffordance): boolean => id === articulation,
+      )?.kind !== "hinge" ||
       prop.articulate === undefined
     )
       throw new Error(`${subject}.${articulation}: expected a poseable hinge`);

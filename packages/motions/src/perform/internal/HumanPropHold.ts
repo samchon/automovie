@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -11,6 +12,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 /*
@@ -125,16 +127,16 @@ export namespace HumanPropHold {
    */
   export function frame(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     grip: IFrameGrip,
   ): IAutoMovieRigidTransform {
     if (grip.bone !== undefined) {
-      const bone: IAutoMovieResolvedBone = bones.get(grip.bone)!;
+      const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[grip.bone]]!;
       return { position: bone.worldPosition, rotation: bone.worldRotation };
     }
     const socket: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["gripLeft"] =
       body.surfaces.sockets[grip.side === "left" ? "gripLeft" : "gripRight"];
-    const bone: IAutoMovieResolvedBone = bones.get(socket.bone)!;
+    const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[socket.bone]]!;
     return {
       position: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         socket,

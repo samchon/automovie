@@ -77,7 +77,7 @@ export namespace HumanPropSweepHands {
     self: IAutoMovieMotionHumanPerformanceState,
     handback: HumanPropSweep.IHandback,
   ): AutoMovieHumanSide[] {
-    const sides: Set<AutoMovieHumanSide> = new Set(handback.hands);
+    const sides: AutoMovieHumanSide[] = [...handback.hands];
     for (const { prop: other } of self.props)
       for (const grip of readHumanGrips(self, other.subject))
         if (
@@ -87,8 +87,11 @@ export namespace HumanPropSweepHands {
           grip.from <= handback.at &&
           grip.to >= handback.at - 1e-6
         )
-          sides.add(grip.side);
-    return [...sides];
+          sides.push(grip.side);
+    return sides.filter(
+      (side: AutoMovieHumanSide, i: number): boolean =>
+        sides.indexOf(side) === i,
+    );
   }
 
   /*

@@ -26,6 +26,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieSchedule,
   IAutoMovieVector3,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { poseBones } from "../posture/internal/poseBones";
@@ -251,7 +252,7 @@ export class AutoMovieMotionHumanPerformance
   public bones(
     subject: string,
     seconds: number,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  ): IAutoMovieResolvedBones {
     const reading: HumanPerformanceSimulation.IReading | undefined =
       this.windows.find(
         (candidate: HumanPerformanceSimulation.IReading): boolean =>

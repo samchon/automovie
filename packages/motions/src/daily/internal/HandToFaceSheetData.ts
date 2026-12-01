@@ -1,4 +1,8 @@
-import type { IAutoMovieVector3, AutoMovieHumanSide, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+} from "@automovie/interface";
 
 export namespace HandToFaceSheetData {
   // Moving readers held the phone 33.3 cm from their eyes at customary speed.
@@ -18,19 +22,9 @@ export namespace HandToFaceSheetData {
   // The only bones a sheet's place reads, by holding side: both eyes, the
   // head that turns the walking sight and the holding shoulder.
   export const SIGHT: Readonly<
-    Record<AutoMovieHumanSide, ReadonlySet<AutoMovieHumanoidBone>>
+    Record<AutoMovieHumanSide, readonly AutoMovieHumanoidBone[]>
   > = {
-    left: new Set<AutoMovieHumanoidBone>([
-      "leftEye",
-      "rightEye",
-      "head",
-      "leftUpperArm",
-    ]),
-    right: new Set<AutoMovieHumanoidBone>([
-      "leftEye",
-      "rightEye",
-      "head",
-      "rightUpperArm",
-    ]),
+    left: ["leftEye", "rightEye", "head", "leftUpperArm"],
+    right: ["leftEye", "rightEye", "head", "rightUpperArm"],
   };
 }

@@ -133,11 +133,12 @@ export namespace HumanPerformanceLayers {
           at.index === undefined ? at.event : `${at.event} (index ${at.index})`,
         feasible: {
           kind: "alternatives",
-          values: [
-            ...new Set(
-              events.map((e: IAutoMovieScheduleCue): string => e.name),
+          values: events
+            .map((e: IAutoMovieScheduleCue): string => e.name)
+            .filter(
+              (name: string, i: number, all: readonly string[]): boolean =>
+                all.indexOf(name) === i,
             ),
-          ],
         },
         // A planned event the realized action never reaches is abandoned,
         // not misspelled: say when the action stopped before it.

@@ -1,4 +1,7 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPreparedWeapon,
@@ -38,7 +41,7 @@ export function sweepHumanWeapon(
               subject,
               seconds,
               [weapon.bone],
-            ).get(weapon.bone)!,
+            )[AutoMovieEngineBoneIndex[weapon.bone]]!,
           )
         : HumanPerformanceRead.prop(self, weapon.prop, seconds);
     return {

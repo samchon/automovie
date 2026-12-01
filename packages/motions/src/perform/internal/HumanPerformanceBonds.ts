@@ -18,6 +18,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
@@ -204,7 +205,7 @@ function layer(
       context: IAutoMovieMotionHumanLayer.IContext,
       window: IAutoMovieMotionHumanLayer.IWindow,
     ): IAutoMovieMotionHumanPreparedPart => {
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+      const bones: IAutoMovieResolvedBones =
         HumanPerformanceRead.bones(self, wearer, from);
       const pose: IAutoMoviePose = HumanPerformanceRead.pose(self, wearer, from);
       const goals: readonly IPreparedLimbGoal[] = limbs.map(
@@ -212,7 +213,11 @@ function layer(
           readPosedLimb(
             context.body,
             bound.limb,
-            bone(bones.get(context.body.chains[bound.limb]!.parent!)!),
+            bone(bones[
+              AutoMovieEngineBoneIndex[
+                context.body.chains[bound.limb]!.parent!
+              ]
+            ]!),
             pose,
           ),
       );
@@ -222,7 +227,7 @@ function layer(
           : { type: "link", link: carrier(limbs) };
       const frame: IAutoMovieRigidTransform =
         target.type === "link"
-          ? bone(bones.get(carrier(limbs))!)
+          ? bone(bones[AutoMovieEngineBoneIndex[carrier(limbs)]]!)
           : bound(self, wearer, target, from);
       return prepareHumanPart({
         inputs: [

@@ -10,6 +10,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
@@ -72,16 +73,24 @@ export namespace HumanPropCatchHands {
    * Remove reserved hands and fingers from the current fresh sweep reading.
    */
   export function omit(
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     approach: readonly IApproach[],
     seconds: number,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    for (const grip of approach) {
-      if (seconds < grip.from || seconds > grip.until) continue;
-      for (const bone of bones.keys())
-        if (catchObjectSphereHands.part(bone, grip.side)) bones.delete(bone);
-    }
-    return bones;
+  ): IAutoMovieResolvedBones {
+    return bones.map(
+      (
+        bone: IAutoMovieResolvedBone | undefined,
+      ): IAutoMovieResolvedBone | undefined =>
+        bone !== undefined &&
+        approach.some(
+          (grip: IApproach): boolean =>
+            seconds >= grip.from &&
+            seconds <= grip.until &&
+            catchObjectSphereHands.part(bone.bone, grip.side),
+        )
+          ? undefined
+          : bone,
+    );
   }
 
   /*
@@ -116,18 +125,20 @@ export namespace HumanPropCatchHands {
       .performer.body;
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
     const fitted: IAutoMovieResolvedBone | undefined =
-      HumanPerformanceRead.bones(self, subject, seconds, [hand]).get(
-        hand,
-      );
-    if (fitted === undefined || !humanColliderBones(body).has(hand))
+      HumanPerformanceRead.bones(self, subject, seconds, [hand])[
+        AutoMovieEngineBoneIndex[hand]
+      ];
+    if (fitted === undefined || !humanColliderBones(body).includes(hand))
       return false;
 
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       frame.position,
       AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
     );
+    const only: (IAutoMovieResolvedBone | undefined)[] = [];
+    only[AutoMovieEngineBoneIndex[hand]] = fitted;
     return (
-      humanCollidersDistance(body, new Map([[hand, fitted]]), centre)
+      humanCollidersDistance(body, only, centre)
         .distance <=
       sphere.radius + HUMAN_ARM_TRAJECTORY_TOUCH / 1000
     );

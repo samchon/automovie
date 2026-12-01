@@ -120,7 +120,7 @@ export function HumanPerformanceSoftBoundary(
       (
         c: IAutoMovieSoftColliderBodyCapsule,
       ): IAutoMovieSoftBodyResolvedCapsule => {
-        const read: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+        const read: IAutoMovieResolvedBones =
           bones(c.actor, k, seconds);
         return {
           id: c.id,
@@ -184,7 +184,7 @@ export namespace HumanPerformanceSoftBoundary {
     person: string,
     k: number,
     seconds: number,
-  ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  ) => IAutoMovieResolvedBones;
 
   /*
    * The displayed bones a soft pass reads, read before its solves: every step
@@ -230,14 +230,14 @@ export namespace HumanPerformanceSoftBoundary {
       );
     const read: Map<
       string,
-      Map<number, ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>>
+      Map<number, IAutoMovieResolvedBones>
     > = new Map(
       [...steps].map(
         ([person, wanted]: [string, Set<number>]): [
           string,
           Map<
             number,
-            ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>
+            IAutoMovieResolvedBones
           >,
         ] => [
           person,
@@ -247,7 +247,7 @@ export namespace HumanPerformanceSoftBoundary {
                 k: number,
               ): [
                 number,
-                ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+                IAutoMovieResolvedBones,
               ] => [k, HumanPerformanceRead.bones(state, person, k * dt)],
             ),
           ),
@@ -257,7 +257,7 @@ export namespace HumanPerformanceSoftBoundary {
     return (
       person: string,
       k: number,
-    ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+    ): IAutoMovieResolvedBones =>
       read.get(person)!.get(k)!;
   }
 

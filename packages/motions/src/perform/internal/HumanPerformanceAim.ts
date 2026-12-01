@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -108,7 +109,7 @@ export namespace HumanPerformanceAim {
             target.subject,
             perceived,
             [region.bone],
-          ).get(region.bone)!,
+          )[AutoMovieEngineBoneIndex[region.bone]]!,
         );
         return { point: placed.point, normal: placed.normal };
       }
@@ -131,7 +132,7 @@ export namespace HumanPerformanceAim {
           typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
         > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           region,
-          frame.bones(new Set([region.bone])).get(region.bone)!,
+          frame.bones([region.bone])[AutoMovieEngineBoneIndex[region.bone]]!,
         );
         return { point: placed.point, normal: placed.normal };
       }

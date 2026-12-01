@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBone,
   IAutoMovieScheduleEntry,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
@@ -61,8 +62,8 @@ export function prepareHumanContext(
     intent.subject,
   );
   function ownBones(
-    requested?: ReadonlySet<AutoMovieHumanoidBone>,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    requested?: readonly AutoMovieHumanoidBone[],
+  ): IAutoMovieResolvedBones {
     return entered.map(requested);
   }
   function named(id: string, otherwise: string): string {

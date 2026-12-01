@@ -102,7 +102,7 @@ export namespace HumanHitTrack {
   ): IAutoMovieInteractionEvent[] {
     const struck = findHumanPerson(self, on);
     if (struck === undefined) return [];
-    const requested: ReadonlySet<AutoMovieHumanoidBone> = humanColliderBones(
+    const requested: readonly AutoMovieHumanoidBone[] = humanColliderBones(
       struck.performer.body,
     );
     function readBones(

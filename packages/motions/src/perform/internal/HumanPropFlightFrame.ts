@@ -143,9 +143,9 @@ export namespace HumanPropFlightFrame {
     switch (struck.kind) {
       case "person":
         return AutoMovieEngineRigidTransform.bone(
-          HumanPerformanceRead.bones(self, struck.subject, seconds).get(
-            struck.bone,
-          )!,
+          HumanPerformanceRead.bones(self, struck.subject, seconds)[
+            AutoMovieEngineBoneIndex[struck.bone]
+          ]!,
         );
       case "prop":
         return HumanPerformanceRead.prop(self, struck.subject, seconds);

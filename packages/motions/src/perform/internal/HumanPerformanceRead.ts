@@ -9,6 +9,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -96,10 +97,10 @@ export namespace HumanPerformanceRead {
     self: IAutoMovieMotionHumanPerformanceState,
     subject: string,
     seconds: number,
-    requested?: Iterable<AutoMovieHumanoidBone>,
+    requested?: readonly AutoMovieHumanoidBone[],
     axis?: BonesAxis,
     met?: number,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  ): IAutoMovieResolvedBones {
     if (axis === undefined)
       return placedBones(
         HumanPerformanceRead.person(self, subject),
@@ -215,11 +216,11 @@ export namespace HumanPerformanceRead {
       placedBones(
         person,
         seconds,
-        new Set([
+        [
           person.performer.body.surfaces.sockets[
             side === "left" ? "gripLeft" : "gripRight"
           ].bone,
-        ]),
+        ],
       ),
       { side },
     );
@@ -394,12 +395,12 @@ export namespace HumanPerformanceRead {
   function placedBones(
     person: IAutoMovieMotionHumanSegment.IPerson,
     seconds: number,
-    requested?: Iterable<AutoMovieHumanoidBone>,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    requested?: readonly AutoMovieHumanoidBone[],
+  ): IAutoMovieResolvedBones {
     return poseBones(
       person.performer.body,
       readHumanFrame(person, seconds).pose,
-      requested === undefined ? undefined : new Set(requested),
+      requested,
     );
   }
 }
@@ -425,8 +426,8 @@ type RootAxis = () => string;
 type IPropOwn = {
   subject: string;
   bones: (
-    requested?: ReadonlySet<AutoMovieHumanoidBone>,
-  ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    requested?: readonly AutoMovieHumanoidBone[],
+  ) => IAutoMovieResolvedBones;
 };
 
 /*

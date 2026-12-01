@@ -61,11 +61,6 @@ export namespace HumanPerformanceObject {
     prop: IAutoMovieMotionHumanProp,
   ): IAutoMovieMotionHumanPerformanceState.IWriter[] {
     const out: IAutoMovieMotionHumanPerformanceState.IWriter[] = [];
-    const byId: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
-      (prop.affordances ?? []).map(
-        (a: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [a.id, a],
-      ),
-    );
     for (const person of self.people)
       for (const segment of [...person.segments, ...person.overlays])
         for (const drive of segment.motion.drives) {
@@ -152,14 +147,28 @@ export namespace HumanPerformanceObject {
     seconds: number,
   ): Record<string, number> {
     const out: Record<string, number> = {};
-    const latest: Map<string, IAutoMovieMotionHumanPerformanceState.IWriter> =
-      new Map();
-    for (const w of ordered) {
-      if (w.from > seconds) break;
-      latest.set(w.leader, w);
-    }
-    for (const w of latest.values())
-      out[w.articulation] = w.travel(Math.min(seconds, w.to));
+    const ahead: number = ordered.findIndex(
+      (w: IAutoMovieMotionHumanPerformanceState.IWriter): boolean =>
+        w.from > seconds,
+    );
+    const begun: readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =
+      ahead === -1 ? ordered : ordered.slice(0, ahead);
+    begun.forEach(
+      (
+        first: IAutoMovieMotionHumanPerformanceState.IWriter,
+        i: number,
+      ): void => {
+        function drives(
+          w: IAutoMovieMotionHumanPerformanceState.IWriter,
+        ): boolean {
+          return w.leader === first.leader;
+        }
+        if (begun.findIndex(drives) !== i) return;
+        const w: IAutoMovieMotionHumanPerformanceState.IWriter =
+          begun.findLast(drives)!;
+        out[w.articulation] = w.travel(Math.min(seconds, w.to));
+      },
+    );
     return out;
   }
 

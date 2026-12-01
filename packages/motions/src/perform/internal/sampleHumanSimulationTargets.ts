@@ -5,6 +5,7 @@ import type {
   IAutoMoviePhysicalSegment,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { admitHumanSimulationTargets } from "./admitHumanSimulationTargets";
@@ -22,7 +23,7 @@ import { weldHumanSimulationProfile } from "./weldHumanSimulationProfile";
  */
 export function sampleHumanSimulationTargets(
   body: IAutoMovieMotionHumanBody,
-  bones: readonly Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[],
+  bones: readonly IAutoMovieResolvedBones[],
 ): sampleHumanSimulationTargets.IResult {
   const carried: ReadonlySet<string> = new Set(
     body.profile.segments.map(
@@ -31,7 +32,7 @@ export function sampleHumanSimulationTargets(
   );
   const displayed: Record<string, IAutoMovieRigidTransform>[] = bones.map(
     (
-      placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+      placed: IAutoMovieResolvedBones,
     ): Record<string, IAutoMovieRigidTransform> =>
       Object.fromEntries(
         [...placed.values()]

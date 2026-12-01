@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
@@ -30,8 +31,8 @@ export function HumanPerformancePlacePerformer(
   self: IAutoMovieMotionHumanPerformanceState,
   own: string,
   ownBones: (
-    requested?: ReadonlySet<AutoMovieHumanoidBone>,
-  ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    requested?: readonly AutoMovieHumanoidBone[],
+  ) => IAutoMovieResolvedBones,
   meetings: readonly (number | undefined)[] | undefined,
   named: (id: string, otherwise: string) => string,
 ): (subject: string) => IAutoMovieMotionHumanPerformerReader {
@@ -57,8 +58,8 @@ export function HumanPerformancePlacePerformer(
       // action are the posture still being solved.
       bones: (
         seconds: number,
-        requested?: ReadonlySet<AutoMovieHumanoidBone>,
-      ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+        requested?: readonly AutoMovieHumanoidBone[],
+      ): IAutoMovieResolvedBones =>
         subject === own
           ? ownBones(requested)
           : HumanPerformanceRead.bones(

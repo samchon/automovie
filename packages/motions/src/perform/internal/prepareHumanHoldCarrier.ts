@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -49,7 +50,7 @@ export function prepareHumanHoldCarrier(
       w.subject,
       at,
       [w.bone],
-    ).get(w.bone)!;
+    )[AutoMovieEngineBoneIndex[w.bone]]!;
     return { position: bone.worldPosition, rotation: bone.worldRotation };
   };
 }

@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanWater,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { HumanWater } from "./internal/HumanWater";
@@ -35,7 +36,7 @@ export namespace AutoMovieMotionHumanWater {
    */
   export function forces(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     velocity: IAutoMovieVector3,
     water: IAutoMovieMotionHumanWater,
   ): IAutoMovieMotionHumanWater.ISum {
@@ -54,7 +55,7 @@ export namespace AutoMovieMotionHumanWater {
    */
   export function float(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     water: IAutoMovieMotionHumanWater,
   ): number | null {
     return HumanWater.float(body, bones, water);
@@ -82,7 +83,7 @@ export namespace AutoMovieMotionHumanWater {
     body: IAutoMovieMotionHumanBody,
     bonesAt: (
       phase: number,
-    ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    ) => IAutoMovieResolvedBones,
     direction: IAutoMovieVector3,
     water: IAutoMovieMotionHumanWater,
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {

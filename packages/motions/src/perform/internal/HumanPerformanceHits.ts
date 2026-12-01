@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineText,
   AutoMovieEngineVector3,
@@ -213,14 +214,20 @@ export namespace HumanPerformanceHits {
   ): IAutoMovieInteractionEvent[] {
     const out: IAutoMovieInteractionEvent[] = [];
     for (const { prop } of self.props) {
-      const launchIds: Map<string, number> = new Map();
-      for (const f of HumanPropFlight.flights(self, prop.subject)) {
+      const flown: readonly IAutoMovieMotionHumanPropFlight.IFlight[] =
+        HumanPropFlight.flights(self, prop.subject);
+      const bases: readonly string[] = flown.map(
+        (f: IAutoMovieMotionHumanPropFlight.IFlight): string =>
+          `flight:${f.prop}:${f.launch.toFixed(6)}`,
+      );
+      for (const [k, f] of flown.entries()) {
         let contact: IAutoMovieMotionHumanPropFlight.IContact | undefined =
           f.contact;
         let time: number = f.end;
-        const base: string = `flight:${f.prop}:${f.launch.toFixed(6)}`;
-        const occurrence: number = launchIds.get(base) ?? 0;
-        launchIds.set(base, occurrence + 1);
+        const base: string = bases[k]!;
+        const occurrence: number = bases
+          .slice(0, k)
+          .filter((other: string): boolean => other === base).length;
         const id: string =
           occurrence === 0 ? base : `${base}:launch:${occurrence}`;
         for (let index: number = 0; contact !== undefined; ++index) {
@@ -287,7 +294,7 @@ export namespace HumanPerformanceHits {
   ): IPersonResult {
     const who: IAutoMovieMotionHumanSegment.IPerson =
       HumanPerformanceRead.person(self, subject);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = read(
+    const bones: IAutoMovieResolvedBones = read(
       who,
       seconds,
       "contact",
@@ -309,7 +316,7 @@ export namespace HumanPerformanceHits {
     who: IAutoMovieMotionHumanSegment.IPerson,
     seconds: number,
     kind: ReadBonesKind,
-  ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  ) => IAutoMovieResolvedBones;
 
   /*
    * Static demand producers live only for this synchronous hit-record build,
@@ -320,7 +327,7 @@ export namespace HumanPerformanceHits {
       who: IAutoMovieMotionHumanSegment.IPerson,
       seconds: number,
       kind: ReadingKind,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
+    ): IAutoMovieResolvedBones => {
       return HumanPerformanceRead.bones(
         self,
         who.performer.subject,
@@ -337,11 +344,11 @@ export namespace HumanPerformanceHits {
   function demand(
     body: IAutoMovieMotionHumanBody,
     kind: DemandKind,
-  ): ReadonlySet<AutoMovieHumanoidBone> {
-    const selected: Set<AutoMovieHumanoidBone> = new Set(
-      kind === "contact" ? humanColliderBones(body) : undefined,
-    );
-    for (const [, frame] of regionFrames(body)) selected.add(frame.bone);
+  ): readonly AutoMovieHumanoidBone[] {
+    const selected: AutoMovieHumanoidBone[] =
+      kind === "contact" ? [...humanColliderBones(body)] : [];
+    for (const [, frame] of regionFrames(body))
+      if (!selected.includes(frame.bone)) selected.push(frame.bone);
     return selected;
   }
 
@@ -350,13 +357,13 @@ export namespace HumanPerformanceHits {
    */
   function nearestRegion(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     point: IAutoMovieVector3,
   ): AutoMovieHumanoidRegion | undefined {
     let best: AutoMovieHumanoidRegion | undefined;
     let nearest: number = Infinity;
     for (const [region, frame] of regionFrames(body)) {
-      const bone: IAutoMovieResolvedBone | undefined = bones.get(frame.bone);
+      const bone: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex[frame.bone]];
       if (bone === undefined) continue;
       const at: IAutoMovieVector3 =
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(

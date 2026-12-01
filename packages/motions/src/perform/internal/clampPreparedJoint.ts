@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
 } from "@automovie/engine";
@@ -28,7 +29,7 @@ export function clampPreparedJoint(
         bone,
         constraint: AutoMovieEngineKinematics.getConstraint(
           bone,
-          body.bones.get(bone)!.constraint,
+          body.bones[AutoMovieEngineBoneIndex[bone]]!.constraint,
         ),
       },
     );

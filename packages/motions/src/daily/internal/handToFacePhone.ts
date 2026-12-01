@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -42,23 +43,27 @@ export function handToFacePhone(
       twist: angles![2],
     }),
   );
-  const requested: Set<AutoMovieHumanoidBone> = new Set([
+  const requested: AutoMovieHumanoidBone[] = [
     wrist,
     ...joints.map((joint) => joint.bone),
-  ]);
+  ].filter(
+    (
+      value: AutoMovieHumanoidBone,
+      at: number,
+      list: readonly AutoMovieHumanoidBone[],
+    ): boolean => list.indexOf(value) === at,
+  );
   const bones = poseBones(
     body,
     { skeleton: body.skeleton.id, root: null, joints },
     requested,
   );
-  const palm: IAutoMovieVector3 = humanTouchEffectorPoint(
-    body,
-    bones,
-    side,
-    { ...effector, tool: undefined },
-  );
+  const palm: IAutoMovieVector3 = humanTouchEffectorPoint(body, bones, side, {
+    ...effector,
+    tool: undefined,
+  });
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    bones.get(wrist)!.worldRotation,
+    bones[AutoMovieEngineBoneIndex[wrist]]!.worldRotation,
     humanTouchEffectorAxis(side, "palm"),
   );
   let extension: number = 0;

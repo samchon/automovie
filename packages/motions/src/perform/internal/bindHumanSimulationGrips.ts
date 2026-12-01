@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -260,7 +263,7 @@ function carrier(
   const segments: ReadonlySet<string> = new Set(
     profile.segments.map((s: IAutoMoviePhysicalSegment): string => s.bone),
   );
-  let at: IAutoMovieBone = body.bones.get(bone)!;
+  let at: IAutoMovieBone = body.bones[AutoMovieEngineBoneIndex[bone]]!;
   while (!segments.has(at.bone) && at.parent !== null)
     at = body.bones.get(at.parent)!;
   return at.bone;

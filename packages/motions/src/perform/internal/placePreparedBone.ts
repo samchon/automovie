@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -30,9 +33,9 @@ export function placePreparedBone(
   for (
     let next: AutoMovieHumanoidBone | null = bone;
     next !== null;
-    next = body.bones.get(next)!.parent
+    next = body.bones[AutoMovieEngineBoneIndex[next]]!.parent
   ) {
-    const own: IAutoMovieBone = body.bones.get(next)!;
+    const own: IAutoMovieBone = body.bones[AutoMovieEngineBoneIndex[next]]!;
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       own.rest.rotation,
       body.poseResolution.joint({

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -14,6 +15,7 @@ import type {
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 /*
@@ -42,7 +44,7 @@ export function placeHumanSimulationImpulses(
   profiles: ReadonlyMap<string, IAutoMoviePhysicalProfile>,
   bones: ReadonlyMap<
     string,
-    readonly Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[]
+    readonly IAutoMovieResolvedBones[]
   >,
   clock: placeHumanSimulationImpulses.IClock,
 ): IAutoMoviePhysicalSimulationInput.IInput["impulses"] {
@@ -66,7 +68,7 @@ export function placeHumanSimulationImpulses(
           Math.round((impulse.seconds - clock.from) * clock.rate) + 1,
         );
         const body: IAutoMovieMotionHumanBody = bodies.get(impulse.subject)!;
-        const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+        const placed: IAutoMovieResolvedBones =
           bones.get(impulse.subject)![step - 1]!;
         const site: IAutoMovieMotionHumanImpulse["at"] = impulse.at;
         const bone: AutoMovieHumanoidBone =
@@ -145,7 +147,7 @@ export namespace placeHumanSimulationImpulses {
         (segment: IAutoMoviePhysicalSegment): string => segment.bone,
       ),
     );
-    let at: IAutoMovieBone = body.bones.get(bone)!;
+    let at: IAutoMovieBone = body.bones[AutoMovieEngineBoneIndex[bone]]!;
     while (!segments.has(at.bone) && at.parent !== null)
       at = body.bones.get(at.parent)!;
     return at.bone;

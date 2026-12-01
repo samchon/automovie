@@ -38,18 +38,25 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 export function resolveHumanoidRingModules(
   bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
 ): IAutoMovieResolveHumanoidRingModules.IModule[] {
-  const byName: Map<string, IAutoMovieResolveHumanoidRingModules.IBone> =
-    new Map();
-  const children: Map<string, IAutoMovieResolveHumanoidRingModules.IBone[]> =
-    new Map();
-  for (const bone of bones) {
-    byName.set(bone.bone, bone);
-    if (bone.parent !== null)
-      children.set(bone.parent, [...(children.get(bone.parent) ?? []), bone]);
+  function find(
+    name: string,
+  ): IAutoMovieResolveHumanoidRingModules.IBone | undefined {
+    return bones.findLast(
+      (bone: IAutoMovieResolveHumanoidRingModules.IBone): boolean =>
+        bone.bone === name,
+    );
+  }
+  function childrenOf(
+    parent: IAutoMovieResolveHumanoidRingModules.IBone,
+  ): IAutoMovieResolveHumanoidRingModules.IBone[] {
+    return bones.filter(
+      (bone: IAutoMovieResolveHumanoidRingModules.IBone): boolean =>
+        bone.parent === parent.bone,
+    );
   }
   function boneAt(name: string): IAutoMovieResolveHumanoidRingModules.IBone {
     const bone: IAutoMovieResolveHumanoidRingModules.IBone | undefined =
-      byName.get(name);
+      find(name);
     if (bone === undefined)
       throw new Error(`Missing ring module skeleton bone: ${name}`);
     return bone;
@@ -70,7 +77,6 @@ export function resolveHumanoidRingModules(
     return AutoMovieEngineVector3.scale(centre, 1 / list.length);
   }
   const modules: IAutoMovieResolveHumanoidRingModules.IModule[] = [];
-  const drawn: Set<string> = new Set();
   function add(
     bone: IAutoMovieResolveHumanoidRingModules.IBone,
     sections: ISection[],
@@ -152,7 +158,6 @@ export function resolveHumanoidRingModules(
         },
       ),
     });
-    drawn.add(bone.bone);
   }
 
   // Shared horizontal boundaries keep the rest torso's adjoining modules
@@ -227,7 +232,7 @@ export function resolveHumanoidRingModules(
   ];
   const headCentre: IAutoMovieVector3 = at(head);
   const jawTip: readonly [number, number, number] | null | undefined =
-    byName.get("jaw")?.tip;
+    find("jaw")?.tip;
   const behind: number = headCentre.x - neckTop;
   let jawRing: ISection = neckRings[1]!;
   if (
@@ -282,7 +287,7 @@ export function resolveHumanoidRingModules(
   );
   add(neck, neckRings, UP, null, null);
 
-  const footAxes: Map<string, IAutoMovieVector3> = new Map();
+  const footAxes: IFootAxes = { left: undefined, right: undefined };
   for (const side of ["left", "right"] as const) {
     const hand: IAutoMovieResolveHumanoidRingModules.IBone = boneAt(
       `${side}Hand`,
@@ -349,12 +354,12 @@ export function resolveHumanoidRingModules(
       `${side}Midfoot`,
     );
     const toes: IAutoMovieResolveHumanoidRingModules.IBone[] =
-      children.get(midfoot.bone) ?? [];
+      childrenOf(midfoot);
     const toeCentre: IAutoMovieVector3 = average(toes);
     const foot: IAutoMovieResolveHumanoidRingModules.IBone | undefined =
-      byName.get(`${side}Foot`);
+      find(`${side}Foot`);
     const tip: readonly [number, number, number] | null | undefined =
-      byName.get(`${side}HalluxDistal`)?.tip;
+      find(`${side}HalluxDistal`)?.tip;
     const heel: IAutoMovieVector3 = at(subtalar);
     let lateral: IAutoMovieVector3 = LEFT;
     let footAxis: IAutoMovieVector3 | undefined;
@@ -369,7 +374,7 @@ export function resolveHumanoidRingModules(
       if (length === 0)
         throw new Error(`Invalid polygon foot outline: ${foot.bone}`);
       footAxis = AutoMovieEngineVector3.scale(axis, 1 / length);
-      footAxes.set(side, footAxis);
+      footAxes[side] = footAxis;
       lateral = AutoMovieEngineVector3.cross(footAxis, UP);
       const retreat: number = AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(rear, heel),
@@ -440,14 +445,18 @@ export function resolveHumanoidRingModules(
   // driving pivots whose descendants carry the form.
   for (const bone of bones) {
     if (
-      drawn.has(bone.bone) ||
+      modules.some(
+        (
+          module: IAutoMovieResolveHumanoidRingModules.IModule,
+        ): boolean => module.bone === bone.bone,
+      ) ||
       /(?:Shoulder|Scapula|Foot|Eye)$/.test(bone.bone) ||
       bone.bone === "jaw" ||
       bone.bone === "atlas"
     )
       continue;
-    const next: IAutoMovieResolveHumanoidRingModules.IBone | undefined = (
-      children.get(bone.bone) ?? []
+    const next: IAutoMovieResolveHumanoidRingModules.IBone | undefined = childrenOf(
+      bone,
     ).find(
       (child: IAutoMovieResolveHumanoidRingModules.IBone): boolean =>
         child.bone !== "jaw" && !child.bone.endsWith("Eye"),
@@ -470,7 +479,7 @@ export function resolveHumanoidRingModules(
       bone.bone,
     );
     const outlineAxis: IAutoMovieVector3 | undefined =
-      toe === null ? undefined : footAxes.get(toe[1]!);
+      toe === null ? undefined : footAxes[toe[1] as "left" | "right"];
     // A hand phalanx collides as the capsule of its girth radius from its
     // joint, whose cap ends at its tip (the profile's capsule phalanges); its
     // other rings lie within that capsule, and a leaf's bevelled end ring is
@@ -588,3 +597,11 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * The lateral axis of the Human frame, shared by both sides.
  */
 const LEFT: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+
+/*
+ * Each foot's own long axis, where the rest pose shows one.
+ */
+interface IFootAxes {
+  left: IAutoMovieVector3 | undefined;
+  right: IAutoMovieVector3 | undefined;
+}

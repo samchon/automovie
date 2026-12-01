@@ -355,7 +355,7 @@ export namespace HumanPerformanceHold {
           .bone;
       const hand: IAutoMovieRigidTransform = HumanPropHold.frame(
         body,
-        own.bones(new Set([bone])),
+        own.bones([bone]),
         w,
       );
       return {

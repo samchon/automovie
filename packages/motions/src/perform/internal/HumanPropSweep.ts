@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineAir,
   AutoMovieEnginePhysicalProjectile,
   AutoMovieEngineQuaternion,
@@ -136,33 +137,21 @@ export namespace HumanPropSweep {
               }),
             ),
           ];
-    const maskedBones:
-      | Map<string, (at: number) => ReturnType<typeof HumanPerformanceRead.bones>>
-      | undefined = approaches.length === 0 ? undefined : new Map();
 
     // How each opaque collider's surface moves at its point nearest a flight
-    // segment, by the collider's id: a person's and a moving prop's.
-    const surfaces: Map<string, HumanPropSweepColliders.Surface> = new Map();
+    // segment, by the collider's place in the list: a person's and a moving
+    // prop's.
+    const surfaces: (HumanPropSweepColliders.Surface | undefined)[] = [];
     for (const person of self.people) {
       const subject: string = person.performer.subject;
       if (subject === launcher || `person:${subject}` === leave) continue;
       const body: typeof person.performer.body = person.performer.body;
       const reach: number = body.measure.stature;
-      function allBones(
+      const bones: (
         at: number,
-      ): ReturnType<typeof HumanPerformanceRead.bones> {
-        return HumanPerformanceRead.bones(self, subject, at);
-      }
-      const reserved: readonly HumanPropCatchHands.IApproach[] | undefined =
-        maskedBones === undefined
-          ? undefined
-          : approaches.filter((grip): boolean => grip.subject === subject);
-      const bones: typeof allBones =
-        reserved === undefined || reserved.length === 0
-          ? allBones
-          : (at: number): ReturnType<typeof allBones> =>
-              HumanPropCatchHands.omit(allBones(at), reserved, at);
-      if (bones !== allBones) maskedBones?.set(subject, bones);
+      ) => ReturnType<typeof HumanPerformanceRead.bones> = (
+        at: number,
+      ): ReturnType<typeof HumanPerformanceRead.bones> => masked(subject, at);
       /*
        * The original root-based rejection, with its centre for a full witness.
        */
@@ -197,7 +186,7 @@ export namespace HumanPropSweep {
       ): HumanPropSweepColliders.ISurface => {
         const near: ReturnType<typeof humanCollidersNearest> =
           humanCollidersNearest(body, bones(seconds + t), a, b);
-        const only: ReadonlySet<AutoMovieHumanoidBone> = new Set([near.bone]);
+        const only: readonly AutoMovieHumanoidBone[] = [near.bone];
         return {
           normal: near.normal,
           velocity: HumanPropSweepColliders.pointVelocity(
@@ -207,7 +196,7 @@ export namespace HumanPropSweep {
                 subject,
                 at,
                 only,
-              ).get(near.bone)!;
+              )[AutoMovieEngineBoneIndex[near.bone]]!;
               return {
                 position: bone.worldPosition,
                 rotation: bone.worldRotation,
@@ -218,7 +207,7 @@ export namespace HumanPropSweep {
           ),
         };
       };
-      surfaces.set(`person:${subject}`, surface);
+      surfaces[colliders.length] = surface;
       colliders.push({
         id: `person:${subject}`,
         // No joint centre of a displayed body moves faster than the audit's
@@ -397,7 +386,7 @@ export namespace HumanPropSweep {
               ),
             };
           };
-          if (fixed === undefined) surfaces.set(id, surface);
+          if (fixed === undefined) surfaces[colliders.length] = surface;
           const collider: IAutoMovieProjectileFirstContact.ICollider =
             fixed !== undefined
               ? placed
@@ -458,7 +447,12 @@ export namespace HumanPropSweep {
     // A moving surface's velocity at the contact, which the bounce leaves
     // relative to; the floor and a prop standing still are at rest.
     const reader: HumanPropSweepColliders.Surface | undefined =
-      surfaces.get(id);
+      surfaces[
+        colliders.findIndex(
+          (collider: IAutoMovieProjectileFirstContact.ICollider): boolean =>
+            collider.id === id,
+        )
+      ];
     const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
       projectile,
       hit.time,
@@ -473,6 +467,22 @@ export namespace HumanPropSweep {
             surface: reader(state.position, end(state), hit.time).velocity,
           }),
     };
+
+    /*
+     * A person's bones at a second, without the hands that approach the prop.
+     */
+    function masked(
+      subject: string,
+      at: number,
+    ): ReturnType<typeof HumanPerformanceRead.bones> {
+      const bones: ReturnType<typeof HumanPerformanceRead.bones> =
+        HumanPerformanceRead.bones(self, subject, at);
+      const reserved: readonly HumanPropCatchHands.IApproach[] =
+        approaches.filter((grip): boolean => grip.subject === subject);
+      return reserved.length === 0
+        ? bones
+        : HumanPropCatchHands.omit(bones, reserved, at);
+    }
 
     /*
      * The flight segment's far end: its tail, or its point.
@@ -495,8 +505,7 @@ export namespace HumanPropSweep {
     ): AutoMovieHumanoidBone {
       return humanCollidersNearest(
         HumanPerformanceRead.person(self, subject).performer.body,
-        maskedBones?.get(subject)?.(at) ??
-          HumanPerformanceRead.bones(self, subject, at),
+        masked(subject, at),
         point,
         point,
       ).bone;

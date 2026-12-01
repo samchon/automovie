@@ -15,6 +15,7 @@ import type {
   IAutoMovieResolveHydrodynamicForce,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 /*
@@ -66,7 +67,7 @@ export namespace HumanWater {
    */
   export function sum(
     body: IBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     velocity: IAutoMovieVector3,
     water: IAutoMovieMotionHumanWater,
   ): IAutoMovieMotionHumanWater.ISum {
@@ -138,7 +139,7 @@ export namespace HumanWater {
    */
   export function float(
     body: IBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     water: IAutoMovieMotionHumanWater,
   ): number | null {
     const weight: number = body.profile.mass * AutoMovieEngineGravity.STANDARD;
@@ -185,7 +186,7 @@ export namespace HumanWater {
    */
   export function glide(
     body: IBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     direction: IAutoMovieVector3,
     v0: number,
     seconds: number,
@@ -236,7 +237,7 @@ export namespace HumanWater {
     body: IBody,
     bonesAt: (
       phase: number,
-    ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    ) => IAutoMovieResolvedBones,
     direction: IAutoMovieVector3,
     water: IAutoMovieMotionHumanWater,
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
@@ -248,7 +249,7 @@ export namespace HumanWater {
     const centres: (readonly IAutoMovieVector3[])[] = [];
     const coefficients: (readonly number[])[] = [];
     for (let index: number = 0; index <= intervals; ++index) {
-      const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+      const bones: IAutoMovieResolvedBones =
         bonesAt(index / intervals);
       const positions: readonly IAutoMovieVector3[] = segments.map(
         (segment: IBody["massModel"]["segments"][number]): IAutoMovieVector3 =>
@@ -358,10 +359,10 @@ export namespace HumanWater {
    * Returns: The moved bones.
    */
   function shifted(
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     dy: number,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    const out: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map();
+  ): IAutoMovieResolvedBones {
+    const out: IAutoMovieResolvedBones = new Map();
     for (const [bone, r] of bones)
       out.set(bone, {
         ...r,

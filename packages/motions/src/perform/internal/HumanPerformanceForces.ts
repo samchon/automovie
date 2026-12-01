@@ -50,11 +50,12 @@ export namespace HumanPerformanceForces {
       throw new AutoMovieMotionHumanRefusal({
         kind: "participant",
         axis: "forces",
-        value: [
-          ...new Set(
-            given.map((f: IAutoMovieMotionHumanSustainedForce): string => f.subject),
+        value: given
+          .map((f: IAutoMovieMotionHumanSustainedForce): string => f.subject)
+          .filter(
+            (subject: string, i: number, all: readonly string[]): boolean =>
+              all.indexOf(subject) === i,
           ),
-        ],
         reason:
           "the forces the people exert change once their subjects answer them, so a pull depends on its own effect",
         fix: "exert the force over a window and at a value that do not depend on the subject's answer",

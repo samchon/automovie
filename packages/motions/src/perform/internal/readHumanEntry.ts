@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -152,7 +153,7 @@ function foot(
 ): IAutoMovieMotionHumanEntryState.IFoot {
   const bones: readonly IAutoMovieResolvedBone[] = frames.map(
     (frame: ReturnType<typeof poseBones>): IAutoMovieResolvedBone =>
-      frame.get(`${side}Foot`)!,
+      frame[AutoMovieEngineBoneIndex[`${side}Foot`]]!,
   );
   const places: readonly IAutoMovieVector3[] = bones.map(
     (bone: IAutoMovieResolvedBone): IAutoMovieVector3 => bone.worldPosition,

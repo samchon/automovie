@@ -21,9 +21,8 @@ import type {
   IAutoMovieMotionHumanTouchDrink,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionManner,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -209,10 +208,7 @@ export namespace handToFace {
       hold =
         lower +
         (upper - lower) *
-          humanVariationDrawUniforms(
-            context.series("seconds"),
-            1,
-          )[0]!;
+          humanVariationDrawUniforms(context.series("seconds"), 1)[0]!;
     } else
       hold = AutoMovieMotionHumanRefusal.Bound.least(
         "hold",
@@ -225,10 +221,7 @@ export namespace handToFace {
       p.manner,
     );
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      context.entry.pose,
-    );
+    const bones: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
     const first: AutoMovieHumanSide = p.hand ?? "right";
 
     // The acting hand's effector: the row's implied tool, or the point of
@@ -244,10 +237,7 @@ export namespace handToFace {
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanTouchEffector.IEffector {
       if (p.prop === undefined || side !== first)
-        return humanTouchFormCurled(
-          phone ?? row.effector,
-          row.kind,
-        );
+        return humanTouchFormCurled(phone ?? row.effector, row.kind);
       if (held === undefined) held = grasped(p.prop);
       return held;
     }
@@ -285,8 +275,10 @@ export namespace handToFace {
       row.region === null
         ? handToFaceSheet.head(context, entry, first)
         : row.head;
-    const turn: IAutoMovieMotionHumanJoints.Angles =
-      humanHeadShare(0, head * modifiers.extent);
+    const turn: IAutoMovieMotionHumanJoints.Angles = humanHeadShare(
+      0,
+      head * modifiers.extent,
+    );
     const rises: readonly [string, string] =
       row.upright === true ? ["ready", "strokeEnd"] : ["start", "ready"];
 
@@ -295,14 +287,12 @@ export namespace handToFace {
     // the turn added to the entry's own head and neck as the pulse adds it.
     // A drinker's head turns after the vessel arrives, so the vessel must
     // also be held there (`turned`).
-    const turned: IAutoMovieMotionHumanPosture = humanJointsAdd(
-      {
-        channels: humanJointsChannels(turn),
-        from: 0,
-        to: 0,
-        delta: (): IAutoMovieMotionHumanJoints.Angles => turn,
-      },
-    ).write(entry, 0);
+    const turned: IAutoMovieMotionHumanPosture = humanJointsAdd({
+      channels: humanJointsChannels(turn),
+      from: 0,
+      to: 0,
+      delta: (): IAutoMovieMotionHumanJoints.Angles => turn,
+    }).write(entry, 0);
     const atFace: IAutoMovieMotionHumanPosture =
       row.upright === true ? entry : turned;
 
@@ -437,9 +427,7 @@ export namespace handToFace {
     const repetition: number = humanTouchFormPeriod(
       body,
       row.kind,
-      humanTimingSeconds(
-        HUMAN_TOUCH_FORM_FORMS[row.kind].period,
-      ),
+      humanTimingSeconds(HUMAN_TOUCH_FORM_FORMS[row.kind].period),
     );
     const support: boolean =
       kept !== null && p.prop !== undefined && p.other !== undefined;
@@ -463,17 +451,11 @@ export namespace handToFace {
 
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     if (head !== 0)
-      primitives.push(
-        humanJointsPulse(clock, rises, ["relax", "end"], turn),
-      );
+      primitives.push(humanJointsPulse(clock, rises, ["relax", "end"], turn));
     // Direct touches can share a trajectory. A tool's secondary grip is
     // prepared separately against the already posed holding arm.
     const together: IAutoMovieMotionHumanArmPlanned.ITogether | undefined =
-      humanArmPlannedTogether(
-        context.handover,
-        true,
-        context.tempo,
-      );
+      humanArmPlannedTogether(context.handover, true, context.tempo);
     for (const [index, { side, name, place }] of hands.entries()) {
       const own: IAutoMovieMotionHumanGrasp.IKey | null =
         side === first ? kept : null;
@@ -530,8 +512,10 @@ export namespace handToFace {
       };
       primitives.push(...touchPrimitive(stroke));
     }
-    const base: IAutoMovieMotionHumanActionPlan =
-      humanBaseUnder(context, clock.duration);
+    const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
+      context,
+      clock.duration,
+    );
     if (support && p.prop !== undefined && p.other !== undefined) {
       // Preparation publishes the lead group's trajectory. The final composer
       // reuses that trajectory and adds the independently admitted support.

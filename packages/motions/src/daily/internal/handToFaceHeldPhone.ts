@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -71,8 +72,10 @@ export function handToFaceHeldPhone(
   );
   // The screen's rigid placement in the acquired grip is fixed. Bind it with
   // the neutral collider selection and read only the displayed frames below.
-  const attached: IAutoMovieMotionHumanHeld.IPointResult =
-    humanHeldPoint(held, screen.id);
+  const attached: IAutoMovieMotionHumanHeld.IPointResult = humanHeldPoint(
+    held,
+    screen.id,
+  );
   const ear: IAutoMovieHumanoidSurfaces.IFrame =
     context.body.surfaces.regions[side === "left" ? "earLeft" : "earRight"];
   const arm: RegExp = new RegExp(
@@ -82,9 +85,9 @@ export function handToFaceHeldPhone(
   const socket: AutoMovieHumanoidBone =
     context.body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"]
       .bone;
-  const requested: Set<AutoMovieHumanoidBone> = new Set([ear.bone, socket]);
+  const requested: AutoMovieHumanoidBone[] = [ear.bone, socket];
   for (const bone of humanColliderBones(context.body))
-    if (arm.test(bone)) requested.add(bone);
+    if (arm.test(bone) && !requested.includes(bone)) requested.push(bone);
   const place: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(context.body, requested);
 
@@ -95,11 +98,13 @@ export function handToFaceHeldPhone(
     const from: number = Math.max(start, interval?.entryTime ?? start);
     const to: number = Math.min(end, interval?.end ?? end);
     if (from > to) return;
-    const witnesses: Set<number> = new Set([from, (from + to) / 2, to]);
-    if (from < stroke && stroke < to) witnesses.add(stroke);
+    const witnesses: number[] = [from, (from + to) / 2, to];
+    if (from < stroke && stroke < to && !witnesses.includes(stroke))
+      witnesses.push(stroke);
     for (const seconds of [...witnesses].sort((a, b) => a - b)) {
       const shown: ReturnType<typeof bones> = bones(seconds, requested);
-      const head: IAutoMovieResolvedBone | undefined = shown.get(ear.bone);
+      const head: IAutoMovieResolvedBone | undefined =
+        shown[AutoMovieEngineBoneIndex[ear.bone]];
       const skin: IAutoMovieMotionHumanColliders.IPlaced[] = place(shown);
       const skull: IAutoMovieMotionHumanColliders.IPlaced | undefined =
         skin.find((part): boolean => part.bone === ear.bone);
@@ -114,7 +119,7 @@ export function handToFaceHeldPhone(
           null,
         );
 
-      if (!shown.has(socket))
+      if (shown[AutoMovieEngineBoneIndex[socket]] === undefined)
         throw refusal(
           seconds,
           "the acquired grip has no displayed wrist",
@@ -133,10 +138,11 @@ export function handToFaceHeldPhone(
         grip.rotation,
         attached.direction,
       );
-      const earPlace: IAutoMovieHumanoidSurfaces.IPlaceResult = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        ear,
-        head,
-      );
+      const earPlace: IAutoMovieHumanoidSurfaces.IPlaceResult =
+        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+          ear,
+          head,
+        );
       const miss: number = AutoMovieEngineVector3.distance(
         point,
         earPlace.point,

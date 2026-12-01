@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -11,6 +12,7 @@ import type {
   IAutoMoviePhysicalShapePairContact,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -58,7 +60,7 @@ export function prepareInitialHoldingArm(
     `^${side}(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)`,
   );
   function reading(abduction: number): IReading {
-    const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const bones: IAutoMovieResolvedBones =
       poseBones(
         body,
         resolveHumanPosture(body, {
@@ -93,8 +95,8 @@ export function prepareInitialHoldingArm(
               }
     return {
       contact: least!,
-      shoulder: bones.get(upper)!.worldPosition,
-      hips: bones.get("hips")!.worldPosition,
+      shoulder: bones[AutoMovieEngineBoneIndex[upper]]!.worldPosition,
+      hips: bones[AutoMovieEngineBoneIndex["hips"]]!.worldPosition,
     };
   }
 

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineSchedule,
@@ -356,7 +357,7 @@ export namespace HumanPerformanceSchedule {
 
     // The effector's bone alone is read at each second: the bone demand
     // keeps that bone's displayed frame and computes no other bone.
-    const demanded: ReadonlySet<AutoMovieHumanoidBone> = new Set([frame.bone]);
+    const demanded: readonly AutoMovieHumanoidBone[] = [frame.bone];
     function gap(seconds: number): number {
       const effector: IAutoMovieVector3 =
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
@@ -366,7 +367,7 @@ export namespace HumanPerformanceSchedule {
             intent.subject,
             seconds,
             demanded,
-          ).get(frame.bone)!,
+          )[AutoMovieEngineBoneIndex[frame.bone]]!,
         ).point;
       return (
         AutoMovieEngineVector3.length(

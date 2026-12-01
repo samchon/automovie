@@ -8,6 +8,7 @@ import type {
   IAutoMovieResolveContactEvents,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
@@ -88,13 +89,9 @@ export function arrestHumanStrikes(
       seconds: event.seconds,
     });
   }
-  for (const person of new Set(
-    strikes.map(
-      (strike: IStriking): IAutoMovieMotionHumanSegment.IPerson =>
-        strike.person,
-    ),
-  ))
-    composeHumanPerson(person);
+  for (const person of self.people)
+    if (strikes.some((strike: IStriking): boolean => strike.person === person))
+      composeHumanPerson(person);
 }
 
 /*
@@ -115,12 +112,13 @@ function body(
   self: IAutoMovieMotionHumanPerformanceState,
   person: IAutoMovieMotionHumanSegment.IPerson,
 ): IAutoMovieResolveContactEvents.IBody {
-  const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    person.performer.body.bones.keys(),
-  );
+  const requested: readonly AutoMovieHumanoidBone[] =
+    person.performer.body.skeleton.bones.map(
+      ({ bone }: IAutoMovieBone): AutoMovieHumanoidBone => bone,
+    );
   function bones(
     seconds: number,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  ): IAutoMovieResolvedBones {
     return HumanPerformanceRead.bones(
       self,
       person.performer.subject,

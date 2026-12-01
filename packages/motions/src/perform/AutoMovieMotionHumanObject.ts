@@ -32,6 +32,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
@@ -179,11 +180,18 @@ export namespace AutoMovieMotionHumanObject {
   ): IAutoMovieMotionHumanProp {
     const affordances: readonly IAutoMovieAffordance[] =
       model.affordances ?? [];
-    const ids: ReadonlySet<string> = new Set(
-      affordances.map(
-        (affordance: IAutoMovieAffordance): string => affordance.id,
-      ),
+    const ids: readonly string[] = affordances.map(
+      (affordance: IAutoMovieAffordance): string => affordance.id,
     );
+    const points: Record<string, IAutoMovieMotionHumanProp.IPointsEntry> = {};
+    for (const affordance of affordances)
+      points[affordance.id] = {
+        point: affordance.frame.translation,
+        normal: AutoMovieEngineQuaternion.rotateVector(
+          affordance.frame.rotation,
+          { x: 0, y: 1, z: 0 },
+        ),
+      };
     const shapes: IAutoMoviePhysicalShape[] | undefined = model.shapes?.();
     const articulate: IAutoMovieMotionHumanProp["articulate"] =
       model.articulate === undefined
@@ -197,22 +205,7 @@ export namespace AutoMovieMotionHumanObject {
     const prop: IAutoMovieMotionHumanProp = {
       subject,
       frame: frame(placement),
-      points: Object.fromEntries(
-        affordances.map((affordance: IAutoMovieAffordance) => [
-          affordance.id,
-          {
-            point: affordance.frame.translation,
-            normal: AutoMovieEngineQuaternion.rotateVector(
-              affordance.frame.rotation,
-              {
-                x: 0,
-                y: 1,
-                z: 0,
-              },
-            ),
-          },
-        ]),
-      ),
+      points,
       affordances,
       ...(placement.fixed === true ? { fixed: true } : {}),
       ...(shapes === undefined ? {} : { shapes }),
@@ -252,7 +245,7 @@ export namespace AutoMovieMotionHumanObject {
               seconds: number,
               state: Readonly<Record<string, number>>,
             ): IAutoMovieMotionHumanProp.IPlacedPoint | undefined => {
-              if (!ids.has(id)) return undefined;
+              if (!ids.includes(id)) return undefined;
               const at: IAutoMovieTransform = contact(id, seconds, state);
               return {
                 point: at.translation,
@@ -421,7 +414,7 @@ export namespace AutoMovieMotionHumanObject {
    */
   export function grip(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     grip: IGrip,
   ): IAutoMovieRigidTransform {
     return HumanPropHold.frame(body, bones, grip);
