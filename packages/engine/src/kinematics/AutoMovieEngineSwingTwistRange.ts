@@ -6,7 +6,6 @@ import type {
   IAutoMovieJointRotationFrame,
   IAutoMoviePreparedJointRotationFrame,
   IAutoMovieQuaternion,
-  IAutoMovieRestFrame,
   IAutoMovieSkeleton,
   IAutoMovieSwingTwistBasis,
   IAutoMovieSwingTwistChartPosition,
@@ -17,11 +16,12 @@ import type {
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineDefaultHumanoidRom } from "../rom/AutoMovieEngineDefaultHumanoidRom";
 import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
 import { AutoMovieEngineRigAngle } from "../rom/internal/AutoMovieEngineRigAngle";
+import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineHumanoidJointAxes } from "./AutoMovieEngineHumanoidJointAxes";
+import { AutoMovieEngineHumanoidSwingTwist } from "./AutoMovieEngineHumanoidSwingTwist";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { AutoMovieEngineSwingTwistBasis } from "./AutoMovieEngineSwingTwistBasis";
 import { AutoMovieEngineSwingTwistRegion } from "./AutoMovieEngineSwingTwistRegion";
@@ -115,7 +115,7 @@ export namespace AutoMovieEngineSwingTwistRange {
   ): IAutoMoviePreparedJointRotationFrame {
     // The humanoid table's own prepared frame serves its default axes and
     // constraint; any other gets its region built here, once.
-    const shared: IAutoMoviePreparedJointRotationFrame | undefined = HUMANOID_RANGES.get(bone);
+    const shared: IAutoMoviePreparedJointRotationFrame | undefined = AutoMovieEngineHumanoidSwingTwist[AutoMovieEngineBoneIndex[bone]];
     return shared !== undefined &&
       shared.axes === joint.axes &&
       shared.frame === joint.frame &&
@@ -124,6 +124,7 @@ export namespace AutoMovieEngineSwingTwistRange {
       : {
           ...joint,
           region: AutoMovieEngineSwingTwistRegion.prepare(constraint, joint),
+          swing: AutoMovieEngineSwingTwistBasis.of(joint.axes),
         };
   }
 
@@ -140,7 +141,7 @@ export namespace AutoMovieEngineSwingTwistRange {
     bone: AutoMovieHumanoidBone,
     constraint: IAutoMovieJointConstraint,
   ): IAutoMoviePreparedJointRotationFrame | undefined {
-    const shared: IAutoMoviePreparedJointRotationFrame | undefined = HUMANOID_RANGES.get(bone);
+    const shared: IAutoMoviePreparedJointRotationFrame | undefined = AutoMovieEngineHumanoidSwingTwist[AutoMovieEngineBoneIndex[bone]];
     if (shared !== undefined && shared.region.constraint === constraint)
       return shared;
     const frame: IAutoMovieJointRotationFrame | undefined = of(bone);
@@ -159,7 +160,7 @@ export namespace AutoMovieEngineSwingTwistRange {
     joint: IAutoMovieJointRotationFrame,
   ): IAutoMovieSwingTwistRange.IReading {
     const basis: IAutoMovieSwingTwistBasis.IBasis =
-      AutoMovieEngineSwingTwistBasis.of(joint.axes);
+      joint.swing ?? AutoMovieEngineSwingTwistBasis.of(joint.axes);
     const unit: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(q);
     const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineQuaternion.rotateVector(unit, basis.u),
@@ -244,7 +245,7 @@ export namespace AutoMovieEngineSwingTwistRange {
     reading: IAutoMovieSwingTwistRange.IReading = read(q, joint),
   ): IAutoMovieQuaternion {
     const basis: IAutoMovieSwingTwistBasis.IBasis =
-      AutoMovieEngineSwingTwistBasis.of(joint.axes);
+      joint.swing ?? AutoMovieEngineSwingTwistBasis.of(joint.axes);
     const interval: IAutoMovieAngleRange = constraint.swingTwist!.twist;
     const turned: number = AutoMovieEngineMath.nearestAngleAlias(
       reading.twist,
@@ -431,43 +432,3 @@ export namespace AutoMovieEngineSwingTwistRange {
  */
 const IDENTITY_TWIST: IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.identity();
-
-/*
- * The humanoid tables' own frame of every bone whose default constraint gates
- * it by swing and twist, prepared once with its region.
- */
-const HUMANOID_RANGES: ReadonlyMap<
-  string,
-  IAutoMoviePreparedJointRotationFrame
-> = new Map(
-  Object.entries(AutoMovieEngineDefaultHumanoidRom).flatMap(
-    ([bone, constraint]: [string, IAutoMovieJointConstraint | undefined]): [
-      string,
-      IAutoMoviePreparedJointRotationFrame,
-    ][] => {
-      const axes: IAutoMovieJointAxes | undefined = new Map(
-        Object.entries(AutoMovieEngineHumanoidJointAxes),
-      ).get(bone);
-      const frame: IAutoMovieRestFrame | undefined = new Map(
-        Object.entries(AutoMovieEngineHumanoidRestFrame),
-      ).get(bone);
-      if (
-        axes === undefined ||
-        constraint === undefined ||
-        constraint.swingTwist === undefined ||
-        constraint.swingTwist === null
-      )
-        return [];
-      const joint: IAutoMovieJointRotationFrame = { axes, frame };
-      return [
-        [
-          bone,
-          {
-            ...joint,
-            region: AutoMovieEngineSwingTwistRegion.prepare(constraint, joint),
-          },
-        ],
-      ];
-    },
-  ),
-);

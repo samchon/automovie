@@ -192,16 +192,16 @@ export namespace swingTwistReachBound {
           // when no other interval reaches into the step's cell past it.
           let low: number = held.low;
           let high: number = held.high;
-          const joined: Set<IInterval> = new Set([held]);
+          const joined: IInterval[] = [held];
           for (let grown: boolean = true; grown; ) {
             grown = false;
             for (const other of reached)
               if (
-                !joined.has(other) &&
+                !joined.includes(other) &&
                 other.high >= low + OVERLAP &&
                 other.low <= high - OVERLAP
               ) {
-                joined.add(other);
+                joined.push(other);
                 low = Math.min(low, other.low);
                 high = Math.max(high, other.high);
                 grown = true;
@@ -210,7 +210,7 @@ export namespace swingTwistReachBound {
           let alone: boolean = true;
           for (const other of reached)
             if (
-              !joined.has(other) &&
+              !joined.includes(other) &&
               other.high > high &&
               other.low < cell + span.grid
             )

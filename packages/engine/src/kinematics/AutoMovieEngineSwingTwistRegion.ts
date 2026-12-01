@@ -33,13 +33,8 @@ export namespace AutoMovieEngineSwingTwistRegion {
   /**
    * Build the region of a constraint on a joint's frame.
    *
-   * The region depends only on the constraint record, the joint's axes record
-   * and its rest-frame record, so it is built once for each such triple of
-   * records and the same read-only region is returned for every later call with
-   * them. Records with equal values but distinct identities get a region of
-   * their own carrying their constraint, sharing the table one build made for
-   * those values. Do not modify a record, or a region's table, after preparing
-   * a region from it.
+   * Each call scans every ray, so a joint is prepared once and carries its
+   * region (`IAutoMoviePreparedJointRotationFrame.region`).
    *
    * @param constraint The constraint.
    * @param joint The joint's axes and rest frame.
@@ -49,78 +44,10 @@ export namespace AutoMovieEngineSwingTwistRegion {
     constraint: IAutoMovieJointConstraint,
     joint: IAutoMovieJointRotationFrame,
   ): IAutoMovieSwingTwistRegion {
-    // Jolt's `ShapeSettings::Create` builds a shape once per settings record
-    // and keeps it (`mCachedResult`; JoltPhysics 7f019b7,
-    // Jolt/Physics/Collision/Shape/ConvexHullShape.cpp:37). The region is that
-    // shape of these three records: a fit that reads its swivel refusals
-    // reads one region hundreds of times (`swingTwistRefusedArcs`), and each
-    // build scans every ray. The keys are weak, so a region lives no longer
-    // than its records.
-    let byAxes:
-      | WeakMap<object, WeakMap<object, IAutoMovieSwingTwistRegion>>
-      | undefined = BUILT.get(constraint);
-    if (byAxes === undefined) BUILT.set(constraint, (byAxes = new WeakMap()));
-    let byFrame: WeakMap<object, IAutoMovieSwingTwistRegion> | undefined =
-      byAxes.get(joint.axes);
-    if (byFrame === undefined)
-      byAxes.set(joint.axes, (byFrame = new WeakMap()));
-    const frame: object = joint.frame ?? NO_FRAME;
-    const built: IAutoMovieSwingTwistRegion | undefined = byFrame.get(frame);
-    if (built !== undefined) return built;
-
-    // Records with equal values build equal tables, so a table is also kept
-    // by value: anny's rig caches are prepared once per rig, not per record
-    // (anny 8f35dc2, scripts/precompute_rig_caches.py).
-    const key: string = JSON.stringify(
-      [constraint, joint.axes, joint.frame ?? null],
-      (_: string, value: unknown): unknown =>
-        Object.is(value, -0) ? "-0" : value,
-    );
-    let shared: IShared | undefined = BY_VALUE.get(key);
-    if (shared === undefined) {
-      const table: Float64Array = build(constraint, joint);
-      shared = { table, greatest: Math.max(...table) };
-      if (BY_VALUE.size >= BY_VALUE_LIMIT) BY_VALUE.clear();
-      BY_VALUE.set(key, shared);
-    }
-    const region: IAutoMovieSwingTwistRegion = {
-      constraint,
-      table: shared.table,
-      greatest: shared.greatest,
-    };
-    byFrame.set(frame, region);
-    return region;
+    const table: Float64Array = build(constraint, joint);
+    return { constraint, table, greatest: Math.max(...table) };
   }
 }
-
-/*
- * A table built once for every record of the same values, read-only.
- */
-interface IShared {
-  table: Float64Array;
-  greatest: number;
-}
-
-/*
- * The tables built so far, by the values of their constraint, axes and rest
- * frame; cleared once it holds `BY_VALUE_LIMIT` of them, far more than a cast
- * of bodies has distinct joints.
- */
-const BY_VALUE: Map<string, IShared> = new Map();
-const BY_VALUE_LIMIT: number = 4096;
-
-/*
- * The regions built so far, by constraint, axes and rest-frame record.
- */
-const BUILT: WeakMap<
-  object,
-  WeakMap<object, WeakMap<object, IAutoMovieSwingTwistRegion>>
-> = new WeakMap();
-
-/*
- * The key of a joint without a rest frame.
- */
-const NO_FRAME: object = {};
 
 /*
  * The fastest the region's radius may change with the azimuth, degrees per
@@ -174,7 +101,7 @@ function reach(
   joint: IAutoMovieJointRotationFrame,
 ): Float64Array {
   const rayBasis: IAutoMovieSwingTwistBasis.IBasis =
-    AutoMovieEngineSwingTwistBasis.of(joint.axes);
+    joint.swing ?? AutoMovieEngineSwingTwistBasis.of(joint.axes);
   const flexionFirst: boolean =
     joint.axes.rotationOrder === "flexion-abduction-twist";
 

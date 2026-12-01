@@ -8,6 +8,7 @@ export * from "./AutoMovieEngineKinematicsJointRotation";
 export * from "./AutoMovieEngineHingedArmSwivel";
 
 export * from "./AutoMovieEngineHumanoidSurfaceRays";
+export * from "./AutoMovieEngineHumanoidSwingTwist";
 export * from "./AutoMovieEngineHumanoidSurfaceRegions";
 
 export * from "./AutoMovieEngineSwingTwistBasis";

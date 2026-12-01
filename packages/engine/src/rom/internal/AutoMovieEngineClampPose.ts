@@ -34,8 +34,7 @@ export namespace AutoMovieEngineClampPose {
    * released; every pose's numerical projection still runs, including when a
    * caller intentionally clamps an earlier clamp's result again.
    *
-   * The shared joint owner lazily indexes B bones and prepares D requested
-   * names once. Each call still costs O(J) projections and creates a fresh
+   * The shared joint owner prepares every bone's clamp once. Each call still costs O(J) projections and creates a fresh
    * wrapper and joint array, borrowing its root and unconstrained records. The
    * caller releases the closure on completion or failure; no pose or projected
    * result is retained between calls.
@@ -47,7 +46,7 @@ export namespace AutoMovieEngineClampPose {
   export function prepareClampPose(
     skeleton: IAutoMovieSkeleton,
   ): IAutoMovieClampPose.IPrepared {
-    const clamp: AutoMovieEngineClampJointToSkeleton.IClampJointToSkeletonPrepared =
+    const clamp: IAutoMovieClampPose.IJoints =
       AutoMovieEngineClampJointToSkeleton.prepareClampJointToSkeleton(skeleton);
     function project(pose: IAutoMoviePose): IAutoMoviePose {
       return {

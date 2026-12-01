@@ -47,7 +47,9 @@ export function swingTwistRefusedArcs(
     !readsSwingTwistFrame(props.basis, props.frame, joint)
   )
     return [];
-  const u: IAutoMovieVector3 = AutoMovieEngineSwingTwistBasis.of(joint.axes).u;
+  const u: IAutoMovieVector3 = (
+    joint.swing ?? AutoMovieEngineSwingTwistBasis.of(joint.axes)
+  ).u;
 
   // The rotation's half-angle readings and its rest direction's cosine at
   // swivels 0, 90 and 180.

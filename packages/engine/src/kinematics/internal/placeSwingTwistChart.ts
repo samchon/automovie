@@ -24,7 +24,7 @@ export function placeSwingTwistChart(
   state?: IState,
 ): IAutoMovieQuaternion {
   const basis: IAutoMovieSwingTwistBasis.IBasis =
-    state?.basis ?? AutoMovieEngineSwingTwistBasis.of(joint.axes);
+    state?.basis ?? joint.swing;
   const k: number = Math.hypot(place.x, place.y);
   const azimuth: number =
     k > 1e-12
@@ -63,8 +63,7 @@ export namespace placeSwingTwistChart {
     joint: IAutoMoviePreparedJointRotationFrame,
     radius: IRadius,
   ): (place: IAutoMovieSwingTwistChartPosition) => IAutoMovieQuaternion {
-    const basis: IAutoMovieSwingTwistBasis.IBasis =
-      AutoMovieEngineSwingTwistBasis.of(joint.axes);
+    const basis: IAutoMovieSwingTwistBasis.IBasis = joint.swing;
     const state: IState = {
       basis,
       aim: AutoMovieEngineMath.prepareRotationBetween(basis.u),

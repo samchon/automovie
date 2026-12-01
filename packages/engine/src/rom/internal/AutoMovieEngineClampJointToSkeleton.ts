@@ -10,6 +10,8 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
+import { AutoMovieEngineBoneNames } from "../../kinematics/AutoMovieEngineBoneNames";
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
@@ -38,21 +40,15 @@ export namespace AutoMovieEngineClampJointToSkeleton {
    */
 
   /*
-   * Prepare actual joint clamps for one unchanged rig operation. The first
-   * requested joint builds a first-bone index; each distinct name then reads
-   * its constraint and frame once, and every incoming joint is projected.
+   * Prepare the joint clamps of one unchanged rig operation: every bone's
+   * constraint and frame, read once from its first record in the rig, and every
+   * incoming joint projected by its bone's.
    *
    * An optional axes table must be the complete result of
    * skeletonJointAxes(skeleton, AutoMovieEngineHumanoidJointAxes) for this same operation.
-   * Without it, that merge is made only when a constrained joint first needs
-   * its frame. Axis admission still occurs inside the actual projection.
-   *
-   * Metadata setup costs O(B+D), followed by the existing projection per input
-   * joint, for B bones and D requested names. The returned function owns at
-   * most B first-bone records, D clamp closures with optional lazy swing-twist
-   * bases and one axes table; release it when the operation ends, including
-   * failure. A later solve creates a new preparation, so no mutable skeleton
-   * identity is cached.
+   * Without it, that merge is made here. The returned function owns one clamp
+   * a bone; release it when the operation ends, including failure. A later
+   * solve creates a new preparation, so no mutable skeleton identity is kept.
    * Parameter skeleton: The rig, unchanged until the returned clamp is released.
    * Parameter resolvedAxes: Its already resolved canonical axes table, when
    * available.
@@ -63,45 +59,33 @@ export namespace AutoMovieEngineClampJointToSkeleton {
     skeleton: IAutoMovieSkeleton,
     resolvedAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   ): IAutoMovieClampPose.IJoints {
-    let bones: Map<AutoMovieHumanoidBone, IAutoMovieBone> | undefined;
-    let axes:
-      | Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>
-      | undefined = resolvedAxes;
-    const clamps: Map<AutoMovieHumanoidBone, IPair> = new Map();
-    function pair(name: AutoMovieHumanoidBone): IPair {
-      if (bones === undefined) {
-        bones = new Map();
-        for (const bone of skeleton.bones)
-          if (!bones.has(bone.bone)) bones.set(bone.bone, bone);
-      }
-      let found: IPair | undefined = clamps.get(name);
-      if (found === undefined) {
+    const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
+      resolvedAxes ??
+      AutoMovieEngineKinematics.skeletonJointAxes(
+        skeleton,
+        AutoMovieEngineHumanoidJointAxes,
+      );
+    const pairs: readonly IPair[] = AutoMovieEngineBoneNames.map(
+      (name: AutoMovieHumanoidBone): IPair => {
         const constraint: IAutoMovieJointConstraint | null =
           AutoMovieEngineKinematics.getConstraint(
             name,
-            bones.get(name)?.constraint ?? null,
+            skeleton.bones.find(
+              (bone: IAutoMovieBone): boolean => bone.bone === name,
+            )?.constraint ?? null,
           );
-        found = prepareConstraintPair(
+        return prepareConstraintPair(
           name,
           constraint,
-          (): IAutoMovieJointRotationFrame | undefined => {
-            if (
-              constraint === null ||
-              constraint.swingTwist === undefined ||
-              constraint.swingTwist === null
-            )
-              return undefined;
-            axes ??= AutoMovieEngineKinematics.skeletonJointAxes(
-              skeleton,
-              AutoMovieEngineHumanoidJointAxes,
-            );
-            return AutoMovieEngineSwingTwistRange.fromAxes(name, axes[name]);
-          },
+          (): IAutoMovieJointRotationFrame | undefined =>
+            constraint === null ||
+            constraint.swingTwist === undefined ||
+            constraint.swingTwist === null
+              ? undefined
+              : AutoMovieEngineSwingTwistRange.fromAxes(name, axes[name]),
         );
-        clamps.set(name, found);
-      }
-      return found;
-    }
+      },
+    );
     // The clamp carries its angle-taking form as its own member (`values`):
     // the same clamps read from a joint's bone and three clinical angles,
     // for a writer that has the angles, each returning the record the
@@ -111,7 +95,7 @@ export namespace AutoMovieEngineClampJointToSkeleton {
     return Object.assign(
       ownClamp(
         (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
-          pair(joint.bone).joint(joint),
+          pairs[AutoMovieEngineBoneIndex[joint.bone]]!.joint(joint),
       ),
       {
         values: (
@@ -120,7 +104,12 @@ export namespace AutoMovieEngineClampJointToSkeleton {
           abduction: number | null,
           twist: number | null,
         ): IAutoMovieJointPose =>
-          pair(bone).values(bone, flexion, abduction, twist),
+          pairs[AutoMovieEngineBoneIndex[bone]]!.values(
+            bone,
+            flexion,
+            abduction,
+            twist,
+          ),
       },
     );
   }
