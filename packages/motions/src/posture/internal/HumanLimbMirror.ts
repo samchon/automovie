@@ -82,12 +82,17 @@ export namespace HumanLimbMirror {
         : { clear: goal.clear.map(by.reflected) }),
       ...(goal.clearExternal === undefined
         ? {}
-        : { clearExternal: goal.clearExternal.map(
-            (
-              external: NonNullable<IAutoMovieHumanLimbGoal["clearExternal"]>[number],
-            ): NonNullable<IAutoMovieHumanLimbGoal["clearExternal"]>[number] =>
-              by.framed(external),
-          ) }),
+        : {
+            clearExternal: goal.clearExternal.map(
+              (
+                external: NonNullable<
+                  IAutoMovieHumanLimbGoal["clearExternal"]
+                >[number],
+              ): NonNullable<
+                IAutoMovieHumanLimbGoal["clearExternal"]
+              >[number] => HumanArmMirror.pressed(by.framed(external)),
+            ),
+          }),
       ...(goal.rests === undefined
         ? {}
         : { rests: goal.rests.map(by.reflected) }),

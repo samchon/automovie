@@ -266,26 +266,30 @@ export function motionHumanArmPlannedReads(
       // shapes (weight 1). So the entry check, the first frame and the played
       // digits read the hand on screen at the cut, and the fingers do not
       // snap to the action's hand a frame later.
+      const shaped: IAutoMovieMotionHumanPosture["joints"][] = carries.map(
+        (
+          c: IAutoMovieMotionHumanArmPlanned.IPlanned,
+          a: number,
+        ): IAutoMovieMotionHumanPosture["joints"] =>
+          AutoMovieMotionHumanArmPlayed.grasp(
+            body,
+            at(t).pose,
+            at(t).posture,
+            c.side,
+            (): IAutoMovieMotionHumanArmAngles.IAngles => fitted(a, t),
+          ),
+      );
       const states: IAutoMovieMotionHumanPosture["joints"][] = carries.map(
         (
           c: IAutoMovieMotionHumanArmPlanned.IPlanned,
           a: number,
-        ): IAutoMovieMotionHumanPosture["joints"] => {
-          const shaped: IAutoMovieMotionHumanPosture["joints"] =
-            AutoMovieMotionHumanArmPlayed.grasp(
-              body,
-              at(t).pose,
-              at(t).posture,
-              c.side,
-              (): IAutoMovieMotionHumanArmAngles.IAngles => fitted(a, t),
-            );
-          return reaching(c, t)
+        ): IAutoMovieMotionHumanPosture["joints"] =>
+          reaching(c, t)
             ? AutoMovieMotionHumanArmPlayed.prepare(
                 [0, 1],
-                [{ ...c.rest.fingers }, shaped],
+                [{ ...c.rest.fingers }, shaped[a]!],
               )(c.weight(t))
-            : shaped;
-        },
+            : shaped[a]!,
       );
       fingers.set(t, states);
       // On the hold the hand lies on what its goal lays it on: those
@@ -306,6 +310,41 @@ export function motionHumanArmPlannedReads(
           holding(c, t),
         ),
       );
+      // The speed bound reads the fingertip of the hand the action shapes, not
+      // the fingers' change of shape the blend shows: no arm joint makes that
+      // change, so the arm is not slowed for it (`IBase.tip`).
+      if (
+        carries.some((c: IAutoMovieMotionHumanArmPlanned.IPlanned): boolean =>
+          reaching(c, t),
+        )
+      ) {
+        const tip: IAutoMoviePose = carries.reduce(
+          (
+            pose: IAutoMoviePose,
+            c: IAutoMovieMotionHumanArmPlanned.IPlanned,
+            a: number,
+          ): IAutoMoviePose =>
+            HumanArmClearance.fingered(pose, c.side, shaped[a]!),
+          at(t).pose,
+        );
+        const own: HumanArmTrajectory.IProblem["bases"][number] = found;
+        found = {
+          ...own,
+          tip,
+          ...(own.arms === undefined
+            ? {}
+            : {
+                arms: own.arms.map(
+                  (
+                    arm: HumanArmTrajectory.IProblem["bases"][number],
+                  ): HumanArmTrajectory.IProblem["bases"][number] => ({
+                    ...arm,
+                    tip,
+                  }),
+                ),
+              }),
+        };
+      }
       bases.set(t, found);
     }
     return found;

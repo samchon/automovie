@@ -49,5 +49,14 @@ export namespace HumanArmGeometryTypes {
      * unless a goal clears it. Every arm reads the base itself when absent.
      */
     arms?: readonly IBase[];
+
+    /*
+     * The pose whose fingers place the fingertip the speed bound reads
+     * (`HumanArmGeometry.TIP`) where the pose's own fingers are a hand changing
+     * shape that no arm joint moves: the action's own hand on a reach whose
+     * shown fingers blend into it from the entry's (`motionHumanArmPlannedReads`).
+     * The pose itself when absent.
+     */
+    tip?: IAutoMoviePose;
   }
 }

@@ -118,6 +118,30 @@ export namespace HumanArmMirror {
   }
 
   /*
+   * A reflected segment no human body carries with the limb parts pressed on
+   * it (`IExternal.pressed`) read on the other side, as its image's frame
+   * already is.
+   * Parameter image: The segment's reflected frame and shapes.
+   * Returns: The image with its pressed parts mirrored; itself without any.
+   */
+  export function pressed(
+    image: IAutoMovieMotionHumanColliders.IExternal,
+  ): IAutoMovieMotionHumanColliders.IExternal {
+    return image.pressed === undefined
+      ? image
+      : {
+          ...image,
+          pressed: {
+            ...image.pressed,
+            bones: image.pressed.bones.map(
+              (bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone =>
+                opposite(bone),
+            ),
+          },
+        };
+  }
+
+  /*
    * A hull's points mirrored.
    * Parameter points: The points.
    * Returns: Their mirror images, a fresh array.
@@ -174,27 +198,9 @@ export namespace HumanArmMirror {
     by: IReflector,
   ): HumanArmGeometry.IBase {
     return {
-      pose: {
-        ...base.pose,
-        root:
-          base.pose.root === null
-            ? null
-            : {
-                ...base.pose.root,
-                translation: flip(base.pose.root.translation),
-                rotation: turn(base.pose.root.rotation),
-              },
-        joints: base.pose.joints.map(
-          (joint: HumanArmGeometry.IBase["pose"]["joints"][number]) =>
-            joint.bone.startsWith("left") || joint.bone.startsWith("right")
-              ? { ...joint, bone: opposite(joint.bone) }
-              : {
-                  ...joint,
-                  abduction: joint.abduction === null ? null : -joint.abduction,
-                  twist: joint.twist === null ? null : -joint.twist,
-                },
-        ),
-      },
+      pose: mirroredPose(base.pose),
+      // The pose the speed bound's fingertip is read on, as its mirror image.
+      ...(base.tip === undefined ? {} : { tip: mirroredPose(base.tip) }),
       ...mirroredOthers(base, by),
       // The own segments the hand rests on, as their mirror images.
       ...(base.restsOwn === undefined
@@ -215,6 +221,36 @@ export namespace HumanArmMirror {
                 mirroredWith(arm, by),
             ),
           }),
+    };
+  }
+
+  /*
+   * A pose's mirror image: the root reflected, each side's joint read on the
+   * other side, and each middle joint's abduction and twist negated.
+   */
+  function mirroredPose(
+    pose: HumanArmGeometry.IBase["pose"],
+  ): HumanArmGeometry.IBase["pose"] {
+    return {
+      ...pose,
+      root:
+        pose.root === null
+          ? null
+          : {
+              ...pose.root,
+              translation: flip(pose.root.translation),
+              rotation: turn(pose.root.rotation),
+            },
+      joints: pose.joints.map(
+        (joint: HumanArmGeometry.IBase["pose"]["joints"][number]) =>
+          joint.bone.startsWith("left") || joint.bone.startsWith("right")
+            ? { ...joint, bone: opposite(joint.bone) }
+            : {
+                ...joint,
+                abduction: joint.abduction === null ? null : -joint.abduction,
+                twist: joint.twist === null ? null : -joint.twist,
+              },
+      ),
     };
   }
 
@@ -261,7 +297,7 @@ export namespace HumanArmMirror {
               (
                 external: IAutoMovieMotionHumanColliders.IExternal,
               ): IAutoMovieMotionHumanColliders.IExternal =>
-                by.framed(external),
+                pressed(by.framed(external)),
             ),
           }),
     };

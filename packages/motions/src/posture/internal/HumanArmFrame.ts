@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -80,10 +81,40 @@ export function HumanArmFrame(
   const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.worldRotation,
   );
-  const tip: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    unturn,
-    AutoMovieEngineVector3.subtract(end, hand.worldPosition),
-  );
+  // The fingertip the speed bound reads, in the hand's frame: on the fingers
+  // of the base's `tip` pose where it gives one, so the bound reads the hand
+  // the arm carries and not a change of the fingers' shape, which no arm
+  // joint makes; the shown fingers' own reach still bounds the corners read.
+  const tip: IAutoMovieVector3 =
+    base.tip === undefined
+      ? AutoMovieEngineQuaternion.rotateVector(
+          unturn,
+          AutoMovieEngineVector3.subtract(end, hand.worldPosition),
+        )
+      : carried(base.tip);
+  function carried(pose: IAutoMoviePose): IAutoMovieVector3 {
+    const shaped: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+      poseBones(body, pose, prepared);
+    const carrier: IAutoMovieResolvedBone = shaped.get(setup.bones.hand)!;
+    const last: IAutoMovieResolvedBone | undefined = shaped.get(
+      `${side}MiddleDistal`,
+    );
+    return AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(carrier.worldRotation),
+      last === undefined
+        ? { x: 0, y: 0, z: 0 }
+        : AutoMovieEngineVector3.subtract(
+            AutoMovieEngineVector3.add(
+              last.worldPosition,
+              AutoMovieEngineQuaternion.rotateVector(
+                last.worldRotation,
+                HumanGrip.chain(body, side, "Middle").tip,
+              ),
+            ),
+            carrier.worldPosition,
+          ),
+    );
+  }
   const model: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
 
   // Frame part indices keep the audit's own parts first, then each placed
@@ -296,6 +327,9 @@ export function HumanArmFrame(
           ),
           external: true,
           ...(segment.rigid === true ? { rigid: true as const } : {}),
+          ...(segment.pressed === undefined
+            ? {}
+            : { pressed: segment.pressed }),
         });
     },
   );

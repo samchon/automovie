@@ -1,0 +1,175 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieMotionHumanArm } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArm";
+import { HumanGrip } from "../../../../../packages/motions/src/handling/internal/HumanGrip";
+import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+
+/**
+ * A part an external segment declares pressed on it may sink into it to the
+ * declared depth, rigid or not; every other part keeps the segment's surface.
+ *
+ * The average man stands with his right arm hanging. A small rigid box sits 2
+ * mm inside the tip of his right index distal phalanx, along the phalanx, and
+ * nowhere near any other part of the arm. The arm is read at rest, a still
+ * configuration, as the planner reads a held instant.
+ *
+ * Scenarios:
+ *
+ * 1. With nothing pressed, the box's surface refuses the fingertip: the reading's
+ *    worst excess passes the planner's tolerance.
+ * 2. With the index distal declared pressed on the box to a pad's 1.83 mm, the
+ *    same rest is admitted.
+ * 3. With only the thumb's distal declared pressed, the index distal still reads
+ *    the box's surface and the rest is refused as in 1.
+ */
+export async function test_motions_posture_arm_pressed_external(): Promise<void> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const standing: IAutoMovieMotionHumanPosture = {
+    root: { x: 0, y: body.measure.hipHeight, z: 0 },
+    yaw: 0,
+    pitch: 0,
+    roll: 0,
+    joints: { rightUpperArm: [0, ABDUCTION, 0] },
+    limbs: {},
+  };
+  const pose: IAutoMoviePose = resolveHumanPosture(body, standing);
+  const rest: IAutoMovieMotionHumanArmAngles.IAngles =
+    AutoMovieMotionHumanArm.angles(pose, "right");
+
+  // The index distal capsule's tip sphere, in the world.
+  const bone: IAutoMovieResolvedBone = poseBones(body, pose).get(
+    "rightIndexDistal",
+  )!;
+  const capsule: Extract<IAutoMoviePhysicalShape, { kind: "capsule" }> =
+    body.profile.segments
+      .find(
+        (s: IAutoMoviePhysicalSegment): boolean =>
+          s.bone === "rightIndexDistal",
+      )!
+      .shapes.find(
+        (
+          s: IAutoMoviePhysicalShape,
+        ): s is Extract<IAutoMoviePhysicalShape, { kind: "capsule" }> =>
+          s.kind === "capsule",
+      )!;
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    bone.worldRotation,
+    capsule.transform.rotation,
+  );
+  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, {
+    x: 0,
+    y: 1,
+    z: 0,
+  });
+  const tip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    AutoMovieEngineVector3.add(
+      bone.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(
+        bone.worldRotation,
+        capsule.transform.position,
+      ),
+    ),
+    AutoMovieEngineVector3.scale(axis, capsule.halfLength),
+  );
+  const box: IAutoMoviePhysicalShape = {
+    id: "box",
+    material: "wood",
+    kind: "box",
+    halfExtents: { x: HALF, y: HALF, z: HALF },
+    transform: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
+  };
+  function read(pressed?: readonly AutoMovieHumanoidBone[]): number {
+    const external: IAutoMovieMotionHumanColliders.IExternal = {
+      subject: "support",
+      part: "top",
+      pose: {
+        position: AutoMovieEngineVector3.add(
+          tip,
+          AutoMovieEngineVector3.scale(axis, capsule.radius - SUNK + HALF),
+        ),
+        rotation: turn,
+      },
+      shapes: [box],
+      rigid: true,
+      ...(pressed === undefined
+        ? {}
+        : { pressed: { bones: pressed, depth: HumanGrip.PAD } }),
+    };
+    const base: HumanArmTrajectoryContext.IProblem["bases"][number] = {
+      pose,
+      others: [],
+      externals: [external],
+    };
+    const context: HumanArmTrajectoryModel.IContext =
+      HumanArmTrajectoryContext.prepare(body, ["right"])({
+        body,
+        times: [0, 0.5, 1],
+        bases: [base, base, base],
+        share: (): number => 0,
+        arms: [
+          { side: "right", rest, sites: [undefined, undefined, undefined] },
+        ],
+        still: true,
+      });
+    const at: number[] = [...context.rest[0]!];
+    return HumanArmTrajectoryModel.evaluate(context, [[at, at, at]]).worst
+      .value;
+  }
+
+  // 1. The box's surface refuses the fingertip.
+  TestValidator.predicate(
+    "a rigid support refuses a fingertip 2 mm inside it",
+    read() > HumanArmTrajectoryModel.TOLERANCE,
+  );
+
+  // 2. Pressed to a pad's depth, it is admitted.
+  TestValidator.predicate(
+    "the pressed index distal sinks 2 mm within its pad",
+    read(["rightIndexDistal"]) <= HumanArmTrajectoryModel.TOLERANCE,
+  );
+
+  // 3. Another part pressed leaves the index distal on the surface.
+  TestValidator.predicate(
+    "the thumb pressed leaves the index distal refused",
+    read(["rightThumbDistal"]) > HumanArmTrajectoryModel.TOLERANCE,
+  );
+}
+
+/** The resting shoulder's abduction, degrees: the upper arm held off the trunk. */
+const ABDUCTION: number = 15;
+
+/**
+ * The box's half size, metres: smaller than a fingertip's spacing from the next
+ * finger, so only the index distal reaches it.
+ */
+const HALF: number = 0.004;
+
+/**
+ * How far the fingertip sits inside the box, metres: past the planner's
+ * millimetre, within a pad's yield (`HumanGrip.PAD`, 1.83 mm).
+ */
+const SUNK: number = 0.002;

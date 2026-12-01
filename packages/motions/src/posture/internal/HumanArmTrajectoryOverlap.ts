@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMoviePhysicalShapePairContact,
@@ -552,7 +553,9 @@ export namespace HumanArmTrajectoryOverlap {
     // (`AutoMovieEnginePhysics.shapePairContact`, GJK and its penetration
     // depth), with no corner to pass between: the pair keeps its deepest
     // solid of the part. A rigid solid keeps its exact surface; another may
-    // take a skin's depth, none where the segment is declared to lie on it.
+    // take a skin's depth, none where the segment is declared to lie on it;
+    // a part the segment declares pressed on it (a pinch's pads on the
+    // support under a small item) may sink to its declared depth either way.
     frame.shapes.forEach(
       (s: IAutoMovieMotionHumanArmGeometry.IShape, index: number): void => {
         if (!exact(c, a, k, s)) return;
@@ -574,7 +577,13 @@ export namespace HumanArmTrajectoryOverlap {
                   ? "lowerArm"
                   : "hand";
             const rested: boolean = c.lying(a, k, own, s.bone);
-            const allowance: number = s.rigid === true || rested ? 0 : -T.DEPTH;
+            const allowance: number = Math.min(
+              s.rigid === true || rested ? 0 : -T.DEPTH,
+              s.pressed !== undefined &&
+                s.pressed.bones.includes(shape.bone as AutoMovieHumanoidBone)
+                ? -s.pressed.depth
+                : 0,
+            );
             const known: IEmbedded | undefined = out.get(key);
             const corner: number = frame.body.length + index;
 
