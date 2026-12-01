@@ -1,5 +1,13 @@
 # Viewer
 
-Mount the same subject record and request as capture, and add missing views, passes and selections in `render`. Keep the cleanup of `release` and the handle's `stop()` identical. Keep `node:` imports out of `src/`.
+`@automovie/viewer` owns the interactive inspector, the imperative canvas mount, transport and audio playback. Views, passes and selections belong to `render`, so the viewer and capture draw the same. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
 
-[Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Validation](../../.agents/skills/development/validation.md)
+## Code
+
+Mount the same subject record and request as capture, and add a missing view, pass or selection in `render` first. Keep the cleanup of `AutoMovieViewer.release` and a mount handle's `stop()` identical.
+
+Depend at runtime only on `interface`, `render` and `three`, with the same `three` version as `render`. Keep React and React DOM as peers and `node:` imports out of `src/`.
+
+## Verify
+
+Run the affected `test_viewer_` and `test_inspector_` cases. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Validation](../../.agents/skills/development/validation.md)

@@ -1,9 +1,15 @@
 # Test program
 
-Put each case in `src/features/<domain>/`, the only tree `src/index.ts` discovers, as one exported `test_<domain>_<topic>_<case>` per file, so a name substring selects a package or topic.
+`@automovie/test` is the repository's test program: `src/index.ts` discovers every exported `test_*` function under `src/features/` and runs the selection, and CI runs it whole through `pnpm test`. How a case is written belongs to [testing](../.agents/skills/development/testing.md) and how runs are chosen to [validation](../.agents/skills/development/validation.md).
 
-Reuse the helpers in `src/features/internal/`, such as `nclose`, `vclose` and `qclose` for floats. Record stored fixtures with `pnpm --filter @automovie/test fixtures`, never in a case.
+## Cases
 
-`pnpm test:esbuild` runs may overlap. They check no types and run no lint, so read the type-check watch and keep each case valid under `pnpm test`, which CI runs. Use `pnpm test` for a case that relies on its source file's `__dirname` or a computed `require` path.
+Put each case in `src/features/<domain>/`, a folder named for the package or topic under test, as one exported `test_<domain>_<topic>_<case>` returning `void` or `Promise<void>`, so a name substring selects a package or topic. Keep benchmarks, sweeps and coverage tools in `src/benchmarks/`, `src/sweep/` and `src/coverage/`, outside discovery.
 
-[Testing](../.agents/skills/development/testing.md) · [Validation](../.agents/skills/development/validation.md) · [Contracts](../.agents/skills/contracts/SKILL.md)
+Reuse the helpers, oracles and stored fixtures in `src/features/internal/`, such as `nclose`, `vclose` and `qclose` for floats. Record the stored Human bodies with `pnpm --filter @automovie/test fixtures`, never in a case.
+
+Cases answer the testing checklist, and the motion helpers `evidence.config.ts` lists answer the declaration checklists. [Contracts](../.agents/skills/contracts/SKILL.md)
+
+## Runs
+
+`pnpm test` compiles the selection from source. `pnpm test:esbuild` bundles it in its own `test/bin/<process id>`, so its runs may overlap, and checks no types and runs no lint. Read the type-check watch and keep every case valid under `pnpm test`, which CI runs. Use `pnpm test` for a case that relies on its source file's `__dirname` or a computed `require` path. `pnpm test:coverage` reports unit coverage.

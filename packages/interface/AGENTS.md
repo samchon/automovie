@@ -1,9 +1,11 @@
 # Interface
 
-Keep `src/` type-only. Put typia schema metadata in `human`, and implementation and frontend types with their consumers.
+`@automovie/interface` owns the authoring AST and the shared TypeScript contracts. Implementation and frontend types belong to their consumers, and typia schema metadata to `human`. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
 
-Prefix contracts with `IAutoMovie` and named tags with `AutoMovie`, without the package name. Keep existing `kind` discriminants; give new ones a literal `type`.
+## Contracts
 
-Verify a contract with `pnpm --filter @automovie/interface evidence`, the type-check watch and its consumers' tests.
+Keep all source type-only, with every import inside `src/` and `export type *` in every barrel. Put a contract in `src/<topic>/IAutoMovie<Name>.ts` and a named tag in `AutoMovie<Name>.ts`, with no package name in either prefix. Keep existing `kind` discriminants when adding `type` ones. [Authorable capability](../../.agents/skills/project/SKILL.md#authorable-capability) · [Declarations](../../.agents/skills/development/convention.md#declarations)
 
-[Authorable capability](../../.agents/skills/project/SKILL.md#authorable-capability) · [Declarations](../../.agents/skills/development/convention.md#declarations) · [Evidence](../../.agents/skills/contracts/SKILL.md) · [Validation](../../.agents/skills/development/validation.md)
+## Verify
+
+Run `pnpm --filter @automovie/interface evidence` after adding a contract; it selects the documentation and type checklists. Check changed contracts with the type-check watch and the affected consumers' tests. [Evidence](../../.agents/skills/contracts/SKILL.md) · [Validation](../../.agents/skills/development/validation.md)
