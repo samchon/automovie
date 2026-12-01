@@ -196,4 +196,195 @@ export namespace AutoMovieMotionHumanRefusal {
     "base",
     "rule",
   ] as const satisfies readonly NonNullable<IAutoMovieMotionHumanRefusal.Kind>[];
+
+  /**
+   * Check an action's numeric parameter and refuse it with the range it
+   * accepts.
+   *
+   * Use it for every count, second and share a law takes, so each refusal has
+   * one shape: kind `parameter`, the parameter's name as the axis, the value
+   * given, the accepted `range` as `feasible` and the fix "set the axis to"
+   * that range. Each check returns the value it passes:
+   *
+   * - `whole(axis, value, minimum = 1)`: a count, rounded to the nearest whole
+   *   number, not below `minimum`;
+   * - `integer(axis, value, minimum = 1)`: an authored whole count, refused
+   *   rather than rounded where rounding would change the act;
+   * - `least(axis, value, minimum, unit = "")`: not below `minimum`;
+   * - `above(axis, value, minimum, unit = "")`: above `minimum`, which is
+   *   excluded;
+   * - `within(axis, value, minimum, maximum, unit = "", open?)`: inside the
+   *   band, `open` naming the excluded ends; an infinite end is unbounded and
+   *   is reported as `null`.
+   *
+   * `unit` names the value's unit in the refusal (`"s"`, `"m"`, `"degrees"`),
+   * a pure number when empty. Skill and seed change nothing here.
+   */
+  export namespace Bound {
+    /**
+     * A count: the value rounded to the nearest whole number, not below a
+     * floor.
+     *
+     * @param axis The parameter's name.
+     * @param value The value given.
+     * @param minimum The least count; 1 when absent.
+     * @returns The whole count.
+     * @throws {AutoMovieMotionHumanRefusal} `parameter` on `axis` when the
+     *   count is below the floor (fix: set the axis to the stated range).
+     */
+    export function whole(
+      axis: string,
+      value: number,
+      minimum: number = 1,
+    ): number {
+      const count: number = Math.round(value);
+      if (count >= minimum) return count;
+      throw countRefusal(axis, value, minimum);
+    }
+
+    /**
+     * An authored whole count, refused rather than rounded where rounding
+     * would change the requested act.
+     *
+     * @param axis The parameter's name.
+     * @param value The value given.
+     * @param minimum The least count; 1 when absent.
+     * @returns The count.
+     * @throws {AutoMovieMotionHumanRefusal} `parameter` on `axis` when the
+     *   value is not a whole number or is below the floor.
+     */
+    export function integer(
+      axis: string,
+      value: number,
+      minimum: number = 1,
+    ): number {
+      if (Number.isInteger(value) && value >= minimum) return value;
+      throw countRefusal(axis, value, minimum);
+    }
+
+    /**
+     * A value not below a floor.
+     *
+     * @param axis The parameter's name.
+     * @param value The value given.
+     * @param minimum The floor.
+     * @param unit The value's unit; a pure number when empty.
+     * @returns The value.
+     * @throws {AutoMovieMotionHumanRefusal} `parameter` on `axis` when the
+     *   value is below the floor.
+     */
+    export function least(
+      axis: string,
+      value: number,
+      minimum: number,
+      unit: string = "",
+    ): number {
+      if (value >= minimum) return value;
+      throw refuse(axis, value, {
+        kind: "range",
+        minimum,
+        maximum: null,
+        unit,
+      });
+    }
+
+    /**
+     * A value above a floor that is itself excluded.
+     *
+     * @param axis The parameter's name.
+     * @param value The value given.
+     * @param minimum The excluded floor.
+     * @param unit The value's unit; a pure number when empty.
+     * @returns The value.
+     * @throws {AutoMovieMotionHumanRefusal} `parameter` on `axis` when the
+     *   value is not above the floor.
+     */
+    export function above(
+      axis: string,
+      value: number,
+      minimum: number,
+      unit: string = "",
+    ): number {
+      if (value > minimum) return value;
+      throw refuse(axis, value, {
+        kind: "range",
+        minimum,
+        maximum: null,
+        unit,
+        open: "minimum",
+      });
+    }
+
+    /**
+     * A value inside a band; an infinite end is unbounded and is reported as
+     * `null`.
+     *
+     * @param axis The parameter's name.
+     * @param value The value given.
+     * @param minimum The band's lower end.
+     * @param maximum The band's upper end.
+     * @param unit The value's unit; a pure number when empty.
+     * @param open Which ends are excluded; none when absent.
+     * @returns The value.
+     * @throws {AutoMovieMotionHumanRefusal} `parameter` on `axis` when the
+     *   value lies outside the band.
+     */
+    export function within(
+      axis: string,
+      value: number,
+      minimum: number,
+      maximum: number,
+      unit: string = "",
+      open?: IAutoMovieMotionHumanRefusal.IRange["open"],
+    ): number {
+      const low: boolean =
+        open === "minimum" || open === "both"
+          ? value > minimum
+          : value >= minimum;
+      const high: boolean =
+        open === "maximum" || open === "both"
+          ? value < maximum
+          : value <= maximum;
+      if (low && high) return value;
+      throw refuse(axis, value, {
+        kind: "range",
+        minimum: minimum === -Infinity ? null : minimum,
+        maximum: maximum === Infinity ? null : maximum,
+        unit,
+        ...(open === undefined ? {} : { open }),
+      });
+    }
+
+    /* The refusal of a count below its floor. */
+    function countRefusal(
+      axis: string,
+      value: number,
+      minimum: number,
+    ): AutoMovieMotionHumanRefusal {
+      return refuse(axis, value, {
+        kind: "range",
+        minimum,
+        maximum: null,
+        unit: "",
+        whole: true,
+      });
+    }
+
+    /* The refusal of a value outside a range. */
+    function refuse(
+      axis: string,
+      value: number,
+      feasible: IAutoMovieMotionHumanRefusal.IRange,
+    ): AutoMovieMotionHumanRefusal {
+      const accepted: string = AutoMovieMotionHumanRefusal.describe(feasible);
+      return new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis,
+        value,
+        feasible,
+        reason: `${value}${feasible.unit === "" ? "" : ` ${feasible.unit}`} is outside what ${axis} accepts`,
+        fix: `set ${axis} to ${accepted}`,
+      });
+    }
+  }
 }
