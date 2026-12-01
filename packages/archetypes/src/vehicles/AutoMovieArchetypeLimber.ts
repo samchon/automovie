@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { createLimber } from "./cart/createLimber";
+import { buildCartConstruction } from "./internal/buildCartConstruction";
+import { buildCartLimber } from "./internal/buildCartLimber";
 
 /** Canonical producer and authoring contract for Limber. */
 export namespace AutoMovieArchetypeLimber {
@@ -25,7 +26,7 @@ export namespace AutoMovieArchetypeLimber {
     AutoMovieArchetypeLimber.Affordance,
     AutoMovieArchetypeLimber.Dimension
   > {
-    return createLimber(params, seed);
+    return buildCartConstruction("limber", params, seed, buildCartLimber);
   }
 
   /**
