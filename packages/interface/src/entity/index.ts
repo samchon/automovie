@@ -9,6 +9,7 @@ export type * from "./IAutoMovieJointPrismatic";
 export type * from "./IAutoMovieJointRevolute";
 export type * from "./IAutoMovieJointSpherical";
 export type * from "./IAutoMovieJointCoupling";
+export type * from "./IAutoMovieJointCouplingCrankSlider";
 export type * from "./IAutoMovieJointCouplingRatio";
 export type * from "./IAutoMovieJointCouplingTable";
 export type * from "./IAutoMovieJointInterlock";

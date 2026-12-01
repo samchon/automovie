@@ -219,3 +219,4 @@ export * from "./AutoMovieEnginePhysicalWorldJointTracking";
 export * from "./AutoMovieEnginePhysicalSkeleton";
 export * from "./AutoMovieEnginePhysicalProp";
 export * from "./AutoMovieEngineWind";
+export * from "./AutoMovieEnginePhysicalFracture";

@@ -1,9 +1,10 @@
+import type { IAutoMovieJointCouplingCrankSlider } from "./IAutoMovieJointCouplingCrankSlider";
 import type { IAutoMovieJointCouplingRatio } from "./IAutoMovieJointCouplingRatio";
 import type { IAutoMovieJointCouplingTable } from "./IAutoMovieJointCouplingTable";
 
 /**
  * How one joint's value is set from another joint of the same rig: a constant
- * ratio, or a table of the leader's values against the follower's.
+ * ratio, a table of the leader's values against the follower's, or a crank.
  *
  * This is the rig-level form of URDF's `<mimic>` and OpenSim's coordinate
  * coupler: a pedal kept level on its crank (ratio -1), the equine reciprocal
@@ -18,7 +19,8 @@ import type { IAutoMovieJointCouplingTable } from "./IAutoMovieJointCouplingTabl
  */
 export type IAutoMovieJointCoupling =
   | IAutoMovieJointCouplingRatio
-  | IAutoMovieJointCouplingTable;
+  | IAutoMovieJointCouplingTable
+  | IAutoMovieJointCouplingCrankSlider;
 
 /** The variants of {@link IAutoMovieJointCoupling}. */
 export namespace IAutoMovieJointCoupling {

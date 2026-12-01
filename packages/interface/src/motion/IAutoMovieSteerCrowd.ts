@@ -38,6 +38,29 @@ export namespace IAutoMovieSteerCrowd {
      * iHORIZONi when absent.
      */
     law?: IPropsLaw;
+
+    /**
+     * Escape-panic contact forces (Helbing, Farkas and Vicsek 2000, Nature
+     * 407:487); none when absent.
+     *
+     * @todo Not implemented: the pass does not read it yet.
+     */
+    panic?: IPanic;
+  }
+
+  /** Body contact between people pressed together. */
+  export interface IPanic {
+    /** The push against overlap, per second squared, not negative. */
+    body: number;
+
+    /** The sliding friction at overlap, per metre second, not negative. */
+    friction: number;
+
+    /** The speed everyone wants while panicking, metres per second. */
+    speed: number;
+
+    /** The film second the panic begins; the pass's first when absent. */
+    from?: number;
   }
 
   /** The law object of {@link IProps}. */

@@ -15,6 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { pendingKernel } from "../../internal/pendingKernel";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { jointToQuaternionOnBasis } from "./jointToQuaternionOnBasis";
@@ -357,6 +358,8 @@ function copyCoupling(
       throw new RangeError(`Articulated ${label} reverses a zero ratio`);
     return { ...coupling };
   }
+  if (coupling.type === "crankSlider")
+    return pendingKernel("A crank-slider coupling", [coupling, label]);
   if (coupling.points.length < 2)
     throw new RangeError(`Articulated ${label} needs two table points`);
   for (let i: number = 1; i < coupling.points.length; i++) {
@@ -489,6 +492,8 @@ function resolveTravels<Bone extends string>(
 function apply(coupling: IAutoMovieJointCoupling, leader: number): number {
   if (coupling.type === "ratio")
     return coupling.ratio * leader + (coupling.offset ?? 0);
+  if (coupling.type === "crankSlider")
+    return pendingKernel("A crank-slider coupling", [coupling, leader]);
   return interpolate(
     coupling.points.map(
       (p: IAutoMovieJointCoupling.IPoint): number => p.leader,
@@ -507,6 +512,8 @@ function apply(coupling: IAutoMovieJointCoupling, leader: number): number {
 function invert(coupling: IAutoMovieJointCoupling, follower: number): number {
   if (coupling.type === "ratio")
     return (follower - (coupling.offset ?? 0)) / coupling.ratio;
+  if (coupling.type === "crankSlider")
+    return pendingKernel("A crank-slider coupling", [coupling, follower]);
   const leaders: number[] = coupling.points.map(
     (p: IAutoMovieJointCoupling.IPoint): number => p.leader,
   );

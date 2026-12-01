@@ -90,3 +90,5 @@ export * from "./AutoMovieEngineMotionOrbit";
 export * from "./AutoMovieEngineMotionJet";
 export * from "./AutoMovieEngineMotionSail";
 export * from "./AutoMovieEngineMotionFoothold";
+export * from "./AutoMovieEngineMotionMechanism";
+export * from "./AutoMovieEngineMotionTraffic";
