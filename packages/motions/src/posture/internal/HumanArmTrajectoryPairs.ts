@@ -12,14 +12,17 @@ import type {
 import type { resolveHumanArmChain } from "./resolveHumanArmChain";
 import { HumanArmShapeBox } from "./HumanArmShapeBox";
 import { HumanArmShapes } from "./HumanArmShapes";
-import { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
+import type { IHumanArmExcess } from "./IHumanArmExcess";
+import { noteHumanArmExcess } from "./noteHumanArmExcess";
+import { noteHumanArmExcessExact } from "./noteHumanArmExcessExact";
+import { readHumanArmExcessBucket } from "./readHumanArmExcessBucket";
 import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import { humanLinkCertificateCertify } from "./humanLinkCertificateCertify";
-import { humanContactFreedomHeld } from "./HumanContactFreedom";
-import { humanContactFreedomPoint } from "./HumanContactFreedom";
+import { humanContactFreedomHeld } from "./humanContactFreedomHeld";
+import { humanContactFreedomPoint } from "./humanContactFreedomPoint";
 import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 import type { HumanArmSegment } from "./HumanArmSegment";
 
@@ -159,7 +162,7 @@ export namespace HumanArmTrajectoryPairs {
    * Parameter stop: A predicate on an established depth that can only stay true as
    * the pair grows deeper, for a reader that needs one rejecting witness.
    * Parameter excess: Receives every bound the reading settles a probe by
-   * (`HumanArmTrajectoryExcess`), complete where `stop` never fires.
+   * (`IHumanArmExcess`), complete where `stop` never fires.
    * Returns: The pairs by part and shape, through the first such witness if any.
    * ://doi.org/10.1177/0278364914528132
    * @see https://doi.org/10.1177/0278364914528132
@@ -171,14 +174,14 @@ export namespace HumanArmTrajectoryPairs {
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     cut: number = Infinity,
     stop?: (short: number) => boolean,
-    excess?: HumanArmTrajectoryExcess.IExcess,
+    excess?: IHumanArmExcess,
   ): Map<number, IPair> {
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
     const out: Map<number, IPair> = new Map();
     const floor: number = cut / 1000;
     const certifies: boolean = floor < Infinity;
     for (const link of HumanArmTrajectoryLinks(c, a, k, placed)) {
-      const bucket: number = HumanArmTrajectoryExcess.bucket(a, link.owner);
+      const bucket: number = readHumanArmExcessBucket(a, link.owner);
       for (const shape of c.reachable[a]![k]!) {
         const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
         if (frame.related[link.part]?.[s.part] === true) continue;
@@ -193,7 +196,7 @@ export namespace HumanArmTrajectoryPairs {
           link.radius -
           s.radius;
         if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
-          HumanArmTrajectoryExcess.note(excess, bucket, -1000 * apart);
+          noteHumanArmExcess(excess, bucket, -1000 * apart);
           continue;
         }
 
@@ -218,7 +221,7 @@ export namespace HumanArmTrajectoryPairs {
               short,
               rested: false,
             });
-            HumanArmTrajectoryExcess.note(
+            noteHumanArmExcess(
               excess,
               bucket,
               -1000 * Math.max(least, apart),
@@ -252,7 +255,7 @@ export namespace HumanArmTrajectoryPairs {
                 r));
           if (known !== undefined && bound <= known.short) continue;
           if (bound < -cut && !rested) {
-            HumanArmTrajectoryExcess.note(excess, bucket, bound);
+            noteHumanArmExcess(excess, bucket, bound);
             if (known === undefined) {
               out.set(key, { probe, shape, short: bound, rested: false });
               if (stop?.(bound)) return out;
@@ -261,7 +264,7 @@ export namespace HumanArmTrajectoryPairs {
           }
           const gap: number = query(p, p) - r;
           const short: number = 1000 * (allowance - gap);
-          HumanArmTrajectoryExcess.exact(excess, bucket, short, gap);
+          noteHumanArmExcessExact(excess, bucket, short, gap);
           if (known === undefined || short > known.short) {
             out.set(key, { probe, shape, short, rested });
             if (stop?.(short)) return out;

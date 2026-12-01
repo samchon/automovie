@@ -15,7 +15,11 @@ import type {
 import { HumanArmShapeBox } from "./HumanArmShapeBox";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryClusters } from "./HumanArmTrajectoryClusters";
-import { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
+import { HUMAN_ARM_EXCESS_CROSSING } from "./HUMAN_ARM_EXCESS_CROSSING";
+import type { IHumanArmExcess } from "./IHumanArmExcess";
+import { noteHumanArmExcess } from "./noteHumanArmExcess";
+import { noteHumanArmExcessExact } from "./noteHumanArmExcessExact";
+import { readHumanArmExcessBucket } from "./readHumanArmExcessBucket";
 import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryShapeOwners } from "./HumanArmTrajectoryShapeOwners";
@@ -130,7 +134,7 @@ export namespace HumanArmTrajectoryOverlap {
    * millimetres (`HumanArmTrajectoryPairs.CUT` where the reading's users need
    * no more); every pair in reach is read when absent.
    * Parameter excess: Receives every bound the reading settles a probe by
-   * (`HumanArmTrajectoryExcess`).
+   * (`IHumanArmExcess`).
    * Returns: The pairs by arm, segment and shape.
    */
   export function crossing(
@@ -139,7 +143,7 @@ export namespace HumanArmTrajectoryOverlap {
     first: IAutoMovieMotionHumanArmGeometry.IPlaced,
     second: IAutoMovieMotionHumanArmGeometry.IPlaced,
     cut: number = Infinity,
-    excess?: HumanArmTrajectoryExcess.IExcess,
+    excess?: IHumanArmExcess,
   ): Map<string, ICrossing> {
     const out: Map<string, ICrossing> = new Map();
     const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = [first, second];
@@ -221,9 +225,9 @@ export namespace HumanArmTrajectoryOverlap {
         theirs.forEach(
           (shape: IAutoMovieMotionHumanArmGeometry.IShape, i: number): void => {
             if (!mine[i]) {
-              HumanArmTrajectoryExcess.note(
+              noteHumanArmExcess(
                 excess,
-                HumanArmTrajectoryExcess.CROSSING,
+                HUMAN_ARM_EXCESS_CROSSING,
                 -1000 * spaced[link.owner][i]!,
               );
               return;
@@ -266,9 +270,9 @@ export namespace HumanArmTrajectoryOverlap {
                     short: -1000 * least,
                     rested: false,
                   });
-                HumanArmTrajectoryExcess.note(
+                noteHumanArmExcess(
                   excess,
-                  HumanArmTrajectoryExcess.CROSSING,
+                  HUMAN_ARM_EXCESS_CROSSING,
                   -1000 * Math.max(least, spaced[link.owner][i]!),
                 );
                 return;
@@ -284,9 +288,9 @@ export namespace HumanArmTrajectoryOverlap {
                 shape.radius -
                 r;
               if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
-                HumanArmTrajectoryExcess.note(
+                noteHumanArmExcess(
                   excess,
-                  HumanArmTrajectoryExcess.CROSSING,
+                  HUMAN_ARM_EXCESS_CROSSING,
                   -1000 * apart,
                 );
                 continue;
@@ -302,9 +306,9 @@ export namespace HumanArmTrajectoryOverlap {
                 (allowance - Math.max(apart, HumanArmShapeBox(shape, p) - r));
               if (known !== undefined && bound <= known.short) continue;
               if (bound < -cut && !rested) {
-                HumanArmTrajectoryExcess.note(
+                noteHumanArmExcess(
                   excess,
-                  HumanArmTrajectoryExcess.CROSSING,
+                  HUMAN_ARM_EXCESS_CROSSING,
                   bound,
                 );
                 if (known === undefined)
@@ -327,9 +331,9 @@ export namespace HumanArmTrajectoryOverlap {
                   p,
                 );
               const short: number = 1000 * (allowance - (distance - r));
-              HumanArmTrajectoryExcess.exact(
+              noteHumanArmExcessExact(
                 excess,
-                HumanArmTrajectoryExcess.CROSSING,
+                HUMAN_ARM_EXCESS_CROSSING,
                 short,
                 distance - r,
               );
@@ -370,7 +374,7 @@ export namespace HumanArmTrajectoryOverlap {
    * no more; negative, how little past it, for a reader that refuses only
    * past a slack); every pair in reach is read when absent.
    * Parameter excess: Receives every bound the reading settles a corner or an
-   * external solid by (`HumanArmTrajectoryExcess`).
+   * external solid by (`IHumanArmExcess`).
    * Returns: The pairs by body part and arm shape.
    */
   export function embedded(
@@ -379,7 +383,7 @@ export namespace HumanArmTrajectoryOverlap {
     k: number,
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     cut: number = Infinity,
-    excess?: HumanArmTrajectoryExcess.IExcess,
+    excess?: IHumanArmExcess,
   ): Map<number, IEmbedded> {
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
     const out: Map<number, IEmbedded> = new Map();
@@ -397,7 +401,7 @@ export namespace HumanArmTrajectoryOverlap {
     // Each shape's bucket of the margin (`excess`): its segment's.
     const held: number[] = owners.map(
       (owner: HumanArmTrajectoryShapeOwnersOwner): number =>
-        HumanArmTrajectoryExcess.bucket(a, owner),
+        readHumanArmExcessBucket(a, owner),
     );
     // Each segment's sphere screens the corners before its shapes.
     const centres: Record<
@@ -456,9 +460,9 @@ export namespace HumanArmTrajectoryOverlap {
       if (excess !== undefined)
         for (const owner of OWNERS)
           if (!close[owner])
-            HumanArmTrajectoryExcess.note(
+            noteHumanArmExcess(
               excess,
-              HumanArmTrajectoryExcess.bucket(a, owner),
+              readHumanArmExcessBucket(a, owner),
               -1000 * (gap[owner] - fixed.overhang[owner]),
             );
       if (!close.upper && !close.lower && !close.hand) return;
@@ -470,7 +474,7 @@ export namespace HumanArmTrajectoryOverlap {
               AutoMovieEngineVector3.subtract(corner.point, shape.centre),
             ) - shape.radius;
           if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
-            HumanArmTrajectoryExcess.note(excess, held[j]!, -1000 * apart);
+            noteHumanArmExcess(excess, held[j]!, -1000 * apart);
             return;
           }
           if (frame.related[corner.part]?.[shape.part] === true) return;
@@ -496,7 +500,7 @@ export namespace HumanArmTrajectoryOverlap {
                 short: -1000 * least,
                 rested: false,
               });
-            HumanArmTrajectoryExcess.note(
+            noteHumanArmExcess(
               excess,
               held[j]!,
               -1000 * Math.max(least, apart),
@@ -515,7 +519,7 @@ export namespace HumanArmTrajectoryOverlap {
               Math.max(apart, HumanArmShapeBox(shape, corner.point)));
           if (known !== undefined && bound <= known.short) return;
           if (bound < -cut && !rested) {
-            HumanArmTrajectoryExcess.note(excess, held[j]!, bound);
+            noteHumanArmExcess(excess, held[j]!, bound);
             if (known === undefined)
               out.set(key, {
                 corner: i,
@@ -537,7 +541,7 @@ export namespace HumanArmTrajectoryOverlap {
               corner.point,
             );
           const short: number = 1000 * (allowance - distance);
-          HumanArmTrajectoryExcess.exact(excess, held[j]!, short, distance);
+          noteHumanArmExcessExact(excess, held[j]!, short, distance);
           if (known === undefined || short > known.short) {
             out.set(key, {
               corner: i,
@@ -572,7 +576,7 @@ export namespace HumanArmTrajectoryOverlap {
               s.radius -
               shape.radius;
             if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
-              HumanArmTrajectoryExcess.note(excess, held[j]!, -1000 * apart);
+              noteHumanArmExcess(excess, held[j]!, -1000 * apart);
               return;
             }
             const key: number = s.part * mine.length + j;
@@ -598,7 +602,7 @@ export namespace HumanArmTrajectoryOverlap {
             const bound: number = 1000 * (allowance - apart);
             if (known !== undefined && bound <= known.short) return;
             if (bound < -cut && !rested) {
-              HumanArmTrajectoryExcess.note(excess, held[j]!, bound);
+              noteHumanArmExcess(excess, held[j]!, bound);
               if (known === undefined)
                 out.set(key, {
                   corner,
@@ -620,7 +624,7 @@ export namespace HumanArmTrajectoryOverlap {
                 shape.shape,
               );
             const short: number = 1000 * (allowance - contact.distance);
-            HumanArmTrajectoryExcess.exact(
+            noteHumanArmExcessExact(
               excess,
               held[j]!,
               short,
@@ -671,9 +675,9 @@ export namespace HumanArmTrajectoryOverlap {
         // each segment's sphere, less the segment's shapes' overhang.
         if (excess !== undefined)
           for (const owner of OWNERS)
-            HumanArmTrajectoryExcess.note(
+            noteHumanArmExcess(
               excess,
-              HumanArmTrajectoryExcess.bucket(a, owner),
+              readHumanArmExcessBucket(a, owner),
               -1000 *
                 (AutoMovieEngineVector3.distance(
                   cluster.centre,

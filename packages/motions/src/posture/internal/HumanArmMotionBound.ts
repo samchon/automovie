@@ -2,7 +2,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieQuaternion } from "@automovie/interface";
 
 import { resolveHumanArmChain } from "./resolveHumanArmChain";
-import { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
+import { HUMAN_ARM_EXCESS_CROSSING } from "./HUMAN_ARM_EXCESS_CROSSING";
+import type { IHumanArmExcess } from "./IHumanArmExcess";
+import { createHumanArmExcess } from "./createHumanArmExcess";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
@@ -20,7 +22,7 @@ import type { HumanArmSegment } from "./HumanArmSegment";
  * include/fcl/narrowphase/continuous_collision-inl.h line 305, BSD-3-Clause).
  *
  * A reading of a configuration settles every pair's excess, `1000 (allowance -
- * gap)`, from above (`HumanArmTrajectoryExcess`), a pair its screen leaves
+ * gap)`, from above (`IHumanArmExcess`), a pair its screen leaves
  * unread by the screen's own gap (every allowance is no more than zero). A
  * pair the waypoint never reads (`reachable`, `related`, a shared grasp) is
  * left unread whatever the coordinates, so it binds no margin. A gap moves no
@@ -89,7 +91,7 @@ export namespace HumanArmMotionBound {
     /*
      * How far, millimetres, the read points may move with every pair kept
      * within `TOLERANCE`, by the bucket of the pairs' moving side
-     * (`HumanArmTrajectoryExcess.bucket`, `.CROSSING`): a segment's own pairs
+     * (`readHumanArmExcessBucket`, `.CROSSING`): a segment's own pairs
      * by that segment's points' motion, the two arms' pairs by both arms'.
      */
     margins: number[];
@@ -199,8 +201,8 @@ export namespace HumanArmMotionBound {
    * Returns: Null where it is invalid; its reading otherwise.
    */
   export function read(c: HumanArmTrajectoryModel.IContext, state: IState): IRead | null {
-    const excess: HumanArmTrajectoryExcess.IExcess =
-      HumanArmTrajectoryExcess.create();
+    const excess: IHumanArmExcess =
+      createHumanArmExcess();
     if (
       !(
         HumanArmTrajectoryInvalid(c, state.k, state.q, false, state.tasks, excess).value <=
@@ -219,7 +221,7 @@ export namespace HumanArmMotionBound {
    * stopped at a witness.
    * Returns: The margins.
    */
-  export function margins(excess: HumanArmTrajectoryExcess.IExcess): number[] {
+  export function margins(excess: IHumanArmExcess): number[] {
     return excess.values.map(
       (value: number): number => HUMAN_ARM_TRAJECTORY_TOLERANCE + HUMAN_ARM_TRAJECTORY_SKIN - value,
     );
@@ -298,7 +300,7 @@ export namespace HumanArmMotionBound {
     }
     return (
       mine.length < 2 ||
-      1000 * moved < from.margins[HumanArmTrajectoryExcess.CROSSING]! - ROUNDING
+      1000 * moved < from.margins[HUMAN_ARM_EXCESS_CROSSING]! - ROUNDING
     );
   }
 

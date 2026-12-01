@@ -5,7 +5,7 @@ import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import { HumanArmRefine } from "./HumanArmRefine";
 import { HumanArmSeed } from "./HumanArmSeed";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
-import type { HumanArmTrajectoryAdmission } from "./HumanArmTrajectoryAdmission";
+import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryMirror } from "./HumanArmTrajectoryMirror";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
@@ -120,7 +120,7 @@ export namespace HumanArmTrajectoryStretch {
     /*
      * The played interpolant's frame-grid reading.
      */
-    played: HumanArmTrajectoryAdmission.IReading;
+    played: IHumanArmTrajectoryReading;
   }
 
   /*
@@ -273,7 +273,7 @@ export namespace HumanArmTrajectoryStretch {
         pinned,
       ),
     );
-    let played: HumanArmTrajectoryAdmission.IReading;
+    let played: IHumanArmTrajectoryReading;
     for (;;) {
       const knotted: boolean = !at.context.still && grid.fine.n > at.context.n;
       const x: number[][][] = knotted

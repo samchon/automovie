@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
 import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
 import { placeHumanArm } from "./placeHumanArm";
-import type { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
+import type { IHumanArmExcess } from "./IHumanArmExcess";
 import { HumanArmTrajectoryLimits } from "./HumanArmTrajectoryLimits";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
@@ -28,7 +28,7 @@ import type { IHumanArmViolation } from "./IHumanArmViolation";
  * approach state read at the hold's waypoint, which keeps its contact
  * allowances but not the task points that bind only the hold.
  * Parameter excess: Receives every bound the pair readings settle a probe or a
- * corner by (`HumanArmTrajectoryExcess`), the margin a reading leaves for
+ * corner by (`IHumanArmExcess`), the margin a reading leaves for
  * conservative advancement (`HumanArmMotionBound`).
  * Returns: The largest excess, millimetres or coordinate units, and what it is.
  */
@@ -38,7 +38,7 @@ export function HumanArmTrajectoryInvalid(
   q: readonly (readonly number[])[],
   forwardCertified: boolean = false,
   tasks: boolean = true,
-  excess?: HumanArmTrajectoryExcess.IExcess,
+  excess?: IHumanArmExcess,
 ): IHumanArmViolation {
   const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = q.map(
     (

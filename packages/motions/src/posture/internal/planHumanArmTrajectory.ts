@@ -10,7 +10,8 @@ import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import { HumanArmRefine } from "./HumanArmRefine";
 import { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmTrajectory } from "./HumanArmTrajectory";
-import { HumanArmTrajectoryAdmission } from "./HumanArmTrajectoryAdmission";
+import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
+import { readHumanArmTrajectoryAdmission } from "./readHumanArmTrajectoryAdmission";
 import { HumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
@@ -264,7 +265,8 @@ export function planHumanArmTrajectory(
       },
     );
     const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(c, seed);
-    const played: HumanArmTrajectoryAdmission.IReading = HumanArmTrajectoryAdmission.read(c, fine, seed, rates);
+    const played: IHumanArmTrajectoryReading =
+      readHumanArmTrajectoryAdmission(c, fine, seed, rates);
     earlier = {
       ...knotted,
       x: seed,
