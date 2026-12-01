@@ -9,7 +9,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { HumanPerformanceCustody } from "./HumanPerformanceCustody";
+import { selectHumanCustody } from "./selectHumanCustody";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
 import type { IHumanHoldSeat } from "./IHumanHoldSeat";
@@ -38,7 +38,7 @@ export function solveHumanHoldSeat(
   // closure, never by an earlier grasp's offset, so the prop does not step at
   // the handover.
   const handed: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
-    HumanPerformanceCustody(grips, w.from - 1e-6, false).active;
+    selectHumanCustody(grips, w.from - 1e-6, false).active;
   const taken: boolean =
     handed !== undefined &&
     handed !== w &&

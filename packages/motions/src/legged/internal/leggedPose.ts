@@ -34,7 +34,7 @@ import type {
 } from "@automovie/interface";
 
 import { leggedArticulation } from "./leggedArticulation";
-import { leggedGround } from "./leggedGround";
+import { prepareLeggedGround } from "./prepareLeggedGround";
 import { leggedRange } from "./leggedRange";
 import { leggedSwingFold } from "./leggedSwingFold";
 import { leggedTable } from "./leggedTable";
@@ -284,7 +284,7 @@ export namespace leggedPose {
         );
       let orientation: ILimb<Link>["orientation"];
       try {
-        orientation = leggedGround.plan(
+        orientation = prepareLeggedGround(
           ground,
           placed.value.stances,
           rest.links[effector.link].rotation,

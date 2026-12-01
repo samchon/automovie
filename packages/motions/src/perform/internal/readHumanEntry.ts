@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanRig } from "../../posture/internal/humanRig";
-import { HumanBase } from "../../law/internal/HumanBase";
+import { readHumanBaseAfter } from "../../law/internal/readHumanBaseAfter";
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanSegmentClock } from "./HumanSegmentClock";
@@ -89,7 +89,7 @@ export function readHumanEntry(
     base:
       previous === undefined
         ? { kind: "standing" }
-        : HumanBase.after({
+        : readHumanBaseAfter({
             declared: previous.motion.ends,
             entered: previous.context.entry.base,
             supports,

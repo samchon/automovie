@@ -1,5 +1,7 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 
+import type { IHumanCustody } from "./IHumanCustody";
+
 /*
  * Select a prop's displayed grip, second hand, rest and flight cutoff at a film
  * second once from its sorted grip spans (`HumanPerformanceHold`): the latest
@@ -12,48 +14,11 @@ import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface
  * the prop, as a supplied pose used for aiming may.
  * Returns: The carriers and the last closure before the second.
  */
-export function HumanPerformanceCustody(
+export function selectHumanCustody(
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
   seconds: number,
   takeSocket: boolean,
-): HumanPerformanceCustody.ICustody {
-  return select(grips, seconds, takeSocket);
-}
-
-/*
- * Companion types of HumanPerformanceCustody.
- */
-export namespace HumanPerformanceCustody {
-  /*
-   * The carriers picked by the frame's usual grip and flight precedence.
-   */
-  export interface ICustody {
-    /*
-     * The latest carrier that still holds the prop.
-     */
-    active: IAutoMovieMotionHumanPerformanceState.IGrip | undefined;
-    /*
-     * The other hand when it steadies the active carrier's grip.
-     */
-    steady: IAutoMovieMotionHumanPerformanceState.IGrip | undefined;
-    /*
-     * The last carrier to let go, whose final frame supplies unlaunched rest.
-     */
-    released: IAutoMovieMotionHumanPerformanceState.IGrip | undefined;
-    /*
-     * Film second of the last closure before the query, which overrides older
-     * flights.
-     */
-    since: number;
-  }
-}
-
-/* The linear selection over a prop's sorted grip spans. */
-function select(
-  grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
-  seconds: number,
-  takeSocket: boolean,
-): HumanPerformanceCustody.ICustody {
+): IHumanCustody {
   // The latest grip still holding carries it; with none holding, the one released last left it.
   let active: IAutoMovieMotionHumanPerformanceState.IGrip | undefined;
   let steady: IAutoMovieMotionHumanPerformanceState.IGrip | undefined;

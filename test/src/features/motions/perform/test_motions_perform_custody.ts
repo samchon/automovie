@@ -1,10 +1,11 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceCustody } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceCustody";
+import type { IHumanCustody } from "../../../../../packages/motions/src/perform/internal/IHumanCustody";
+import { selectHumanCustody } from "../../../../../packages/motions/src/perform/internal/selectHumanCustody";
 
 /**
- * `HumanPerformanceCustody` picks who carries a prop at a second from its
+ * `selectHumanCustody` picks who carries a prop at a second from its
  * sorted grip spans: the latest grip still holding it; the same performer's
  * other hand only steadies it; with none holding, the one released last left
  * it; and `since` is the last closure strictly before the second.
@@ -21,7 +22,7 @@ import { HumanPerformanceCustody } from "../../../../../packages/motions/src/per
  *    it keeps its carrier after the hand withdraws.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The custody cases distinguish an exact closure, a steadying hand, a new performer, the last release, and socket and wear ownership at their boundary.
- * @evidence contracts/development/testing.md#behavioral-verification Sorted typed spans feed `HumanPerformanceCustody` with exact seconds and the socket admission flag. The checks compare returned identities and the earlier closure instant.
+ * @evidence contracts/development/testing.md#behavioral-verification Sorted typed spans feed `selectHumanCustody` with exact seconds and the socket admission flag. The checks compare returned identities and the earlier closure instant.
  * @evidence contracts/development/testing.md#independent-expectations An opening hand at exact closure leaves the previous released carrier current for the query. A second hand by the same performer steadies, but a later performer replaces the carrier. The head takes the wearable exactly at 2 s and keeps it at 3 s.
  */
 export function test_motions_perform_custody(): void {
@@ -63,7 +64,7 @@ export function test_motions_perform_custody(): void {
   ];
 
   // 1. Closing grips carry only after they close.
-  const closing: HumanPerformanceCustody.ICustody = HumanPerformanceCustody(
+  const closing: IHumanCustody = selectHumanCustody(
     [first, grip("ann", "right", 1.2, 2)],
     1.2,
     false,
@@ -76,7 +77,7 @@ export function test_motions_perform_custody(): void {
   );
 
   // 2. Two hands of one performer.
-  const both: HumanPerformanceCustody.ICustody = HumanPerformanceCustody(
+  const both: IHumanCustody = selectHumanCustody(
     grips,
     0.75,
     false,
@@ -87,7 +88,7 @@ export function test_motions_perform_custody(): void {
   );
 
   // 3. A handover.
-  const handed: HumanPerformanceCustody.ICustody = HumanPerformanceCustody(
+  const handed: IHumanCustody = selectHumanCustody(
     grips,
     1.75,
     false,
@@ -98,7 +99,7 @@ export function test_motions_perform_custody(): void {
   );
 
   // 4. After every release.
-  const left: HumanPerformanceCustody.ICustody = HumanPerformanceCustody(
+  const left: IHumanCustody = selectHumanCustody(
     grips,
     4,
     false,
@@ -118,8 +119,8 @@ export function test_motions_perform_custody(): void {
   };
   TestValidator.predicate(
     "a socket closing now carries only when asked",
-    HumanPerformanceCustody([socket], 2, false).active === undefined &&
-      HumanPerformanceCustody([socket], 2, true).active === socket,
+    selectHumanCustody([socket], 2, false).active === undefined &&
+      selectHumanCustody([socket], 2, true).active === socket,
   );
 
   // 6. A wear span carries at closure even though a grip does not.
@@ -142,8 +143,8 @@ export function test_motions_perform_custody(): void {
   ];
   TestValidator.predicate(
     "the head takes the wearable at the stroke and keeps it",
-    HumanPerformanceCustody(wearable, 1.75, false).active === carry &&
-      HumanPerformanceCustody(wearable, 2, false).active === head &&
-      HumanPerformanceCustody(wearable, 3, false).active === head,
+    selectHumanCustody(wearable, 1.75, false).active === carry &&
+      selectHumanCustody(wearable, 2, false).active === head &&
+      selectHumanCustody(wearable, 3, false).active === head,
   );
 }

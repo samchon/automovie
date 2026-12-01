@@ -15,7 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerformanceCustody } from "./HumanPerformanceCustody";
+import type { IHumanCustody } from "./IHumanCustody";
+import { selectHumanCustody } from "./selectHumanCustody";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { readHumanGrips } from "./readHumanGrips";
 import { refuseHumanMissing } from "./refuseHumanMissing";
@@ -70,7 +71,7 @@ export namespace HumanPerformanceHold {
     seconds: number,
   ): Pick<IAutoMovieMotionHumanProp.IMounted, MountResult> | undefined {
     if (self.props.get(subject)?.motion !== undefined) return undefined;
-    const custody: HumanPerformanceCustody.ICustody = HumanPerformanceCustody(
+    const custody: IHumanCustody = selectHumanCustody(
       readHumanGrips(self, subject),
       seconds,
       false,
@@ -98,7 +99,7 @@ export namespace HumanPerformanceHold {
     seconds: number,
   ): IAutoMovieMotionHumanPropReader.IHolder | undefined {
     if (self.props.get(subject)?.motion !== undefined) return undefined;
-    const custody: HumanPerformanceCustody.ICustody = HumanPerformanceCustody(
+    const custody: IHumanCustody = selectHumanCustody(
       readHumanGrips(self, subject),
       seconds,
       false,
@@ -294,7 +295,7 @@ export namespace HumanPerformanceHold {
     if (prop.motion !== undefined) return prop.motion(seconds);
     const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
       readHumanGrips(self, subject);
-    const custody: HumanPerformanceCustody.ICustody = HumanPerformanceCustody(
+    const custody: IHumanCustody = selectHumanCustody(
       grips,
       seconds,
       own !== undefined,
@@ -391,7 +392,7 @@ export namespace HumanPerformanceHold {
       window.bone === undefined &&
       window.mount === undefined
     ) {
-      const ending: HumanPerformanceCustody.ICustody = HumanPerformanceCustody(
+      const ending: IHumanCustody = selectHumanCustody(
         grips,
         at,
         false,
@@ -422,7 +423,7 @@ function guided(
   self: IAutoMovieMotionHumanPerformanceState,
   subject: string,
   seconds: number,
-  custody: HumanPerformanceCustody.ICustody,
+  custody: IHumanCustody,
 ): IAutoMovieMotionHumanSharedCarry.IPreparedEpisode | undefined {
   const episodes:
     | readonly IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[]

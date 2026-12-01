@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceCustody } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceCustody";
+import type { IHumanCustody } from "../../../../../packages/motions/src/perform/internal/IHumanCustody";
+import { selectHumanCustody } from "../../../../../packages/motions/src/perform/internal/selectHumanCustody";
 
 /**
  * The cells of prepared grip spans select the same carriers as the linear scan
@@ -36,18 +37,17 @@ export function test_motions_perform_custody_cells(): void {
     { subject: "cy", side: "right", from: 4, to: 5 },
   ];
   const reference: IGrip[] = [...grips];
-  HumanPerformanceCustody.prepare(grips);
   const seconds: number[] = [
     4.5, -1, 1, 0.5, 1.5, 1.25, 2, 2.5, 2.75, 3, 3.25, 3.5, 4, 5, 6, 3, 1, -1,
   ];
   for (const takeSocket of [false, true])
     for (const at of seconds) {
-      const indexed: HumanPerformanceCustody.ICustody = HumanPerformanceCustody(
+      const indexed: IHumanCustody = selectHumanCustody(
         grips,
         at,
         takeSocket,
       );
-      const linear: HumanPerformanceCustody.ICustody = HumanPerformanceCustody(
+      const linear: IHumanCustody = selectHumanCustody(
         reference,
         at,
         takeSocket,
@@ -62,7 +62,7 @@ export function test_motions_perform_custody_cells(): void {
     }
   TestValidator.predicate(
     "each read is a fresh record",
-    HumanPerformanceCustody(grips, 2, false) !==
-      HumanPerformanceCustody(grips, 2, false),
+    selectHumanCustody(grips, 2, false) !==
+      selectHumanCustody(grips, 2, false),
   );
 }

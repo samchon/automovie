@@ -2,9 +2,7 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
-import {
-  HumanBase
-} from "../../../../../packages/motions/src/law/internal/HumanBase";
+import { readHumanBaseAfter } from "../../../../../packages/motions/src/law/internal/readHumanBaseAfter";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -60,25 +58,25 @@ export function test_motions_law_human_base_after(): void {
   };
   TestValidator.predicate(
     "the current support owns the cut's base and keeps a matching declaration",
-    HumanBase.after({
+    readHumanBaseAfter({
       ...atCut,
       supports: [knees, lying, sitting],
       declared: seat,
     }) === seat &&
-      HumanBase.after({ ...atCut, supports: [knees, lying] }).kind ===
+      readHumanBaseAfter({ ...atCut, supports: [knees, lying] }).kind ===
         "lying" &&
-      HumanBase.after({ ...atCut, supports: [grounded, knees] }).kind ===
+      readHumanBaseAfter({ ...atCut, supports: [grounded, knees] }).kind ===
         "kneeling" &&
-      HumanBase.after({ ...atCut, entered: seat, supports: [grounded] })
+      readHumanBaseAfter({ ...atCut, entered: seat, supports: [grounded] })
         .kind === "standing",
   );
   const crouch: IAutoMovieMotionHumanBase = { kind: "crouched" };
   const hanging: IAutoMovieMotionHumanBase = { kind: "hanging" };
   TestValidator.predicate(
     "an undeclared foot contact retains unsupported base detail until the stated end",
-    HumanBase.after({ ...atCut, entered: crouch, supports: [grounded] }) ===
+    readHumanBaseAfter({ ...atCut, entered: crouch, supports: [grounded] }) ===
       crouch &&
-      HumanBase.after({
+      readHumanBaseAfter({
         ...atCut,
         declared: hanging,
         supports: [grounded],

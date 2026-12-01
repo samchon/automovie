@@ -6,12 +6,13 @@ import type {
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceAhead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceAhead";
+import { prepareHumanAheadDemands } from "../../../../../packages/motions/src/perform/internal/prepareHumanAheadDemands";
+import { readHumanAheadCut } from "../../../../../packages/motions/src/perform/internal/readHumanAheadCut";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
 /**
- * `HumanPerformanceAhead.reader` asks the first later action naming a grip's
+ * `prepareHumanAheadDemands` asks the first later action naming a grip's
  * prop what it demands of the grip, and `cut` states how an action is cut into
  * the next one, with what that action plants.
  *
@@ -30,7 +31,7 @@ import { testAffordance } from "../../internal/fixtures/testAffordance";
  *    by another anchor or by a proximity, or no cut, is none.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names first matching grip demand, resolved parameters, unrequested grips, and the event, share and external cut cases.
- * @evidence contracts/development/testing.md#behavioral-verification Calls `HumanPerformanceAhead` on a staged actor with authored action laws. A recording demand callback reads the grip-frame aim twice, a plant callback records resolved parameters, and the cut assertions compare the resulting event or share records.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls `prepareHumanAheadDemands` and `readHumanAheadCut` on a staged actor with authored action laws. A recording demand callback reads the grip-frame aim twice, a plant callback records resolved parameters, and the cut assertions compare the resulting event or share records.
  * @evidence contracts/development/testing.md#independent-expectations A grip root translated by 2 m in X moves aim (1, 2, 3) to (3, 2, 3). The draw resolves right hand, sword and lean 0.2. The explicit peak event carries the authored tip plant, while the half-share cut returns 0.5 and external or absent cuts return undefined.
  */
 export async function test_motions_perform_ahead(): Promise<void> {
@@ -113,7 +114,7 @@ export async function test_motions_perform_ahead(): Promise<void> {
   }
 
   // 1. The first action naming the sword.
-  const read = HumanPerformanceAhead.reader(self, context, 0);
+  const read = prepareHumanAheadDemands(self, context, 0);
   const first = read(grip("sword"));
   const again = read(grip("sword", 2));
   TestValidator.predicate(
@@ -147,9 +148,9 @@ export async function test_motions_perform_ahead(): Promise<void> {
     "nothing asked",
     read(grip("shield")).length === 0 &&
       read(grip("lamp")).length === 0 &&
-      HumanPerformanceAhead.reader(self, context, 2)(grip("shield")).length ===
+      prepareHumanAheadDemands(self, context, 2)(grip("shield")).length ===
         0 &&
-      HumanPerformanceAhead.reader(
+      prepareHumanAheadDemands(
         { ...self, laws: unknown },
         context,
         0,
@@ -159,7 +160,7 @@ export async function test_motions_perform_ahead(): Promise<void> {
 
   // 3. Cuts.
   function cut(until: IAutoMovieIntent["until"], ordinal: number = 1) {
-    return HumanPerformanceAhead.cut(
+    return readHumanAheadCut(
       self,
       { ...intent("wave"), ...(until === undefined ? {} : { until }) },
       ordinal,

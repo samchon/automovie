@@ -24,7 +24,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanForce } from "./HumanForce";
-import { HumanPerformanceAhead } from "./HumanPerformanceAhead";
+import { prepareHumanAheadDemands } from "./prepareHumanAheadDemands";
+import { readHumanAheadCut } from "./readHumanAheadCut";
 import { HumanPerformanceAim } from "./HumanPerformanceAim";
 import { HumanPerformanceJoint } from "./HumanPerformanceJoint";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
@@ -150,13 +151,13 @@ export function prepareHumanContext(
   };
   const cut: IAutoMovieMotionHumanActionContext.ICut | undefined = over
     ? undefined
-    : HumanPerformanceAhead.cut(self, intent, person.segments.length);
+    : readHumanAheadCut(self, intent, person.segments.length);
   return {
     ...own,
     ...(over
       ? {}
       : {
-          demands: HumanPerformanceAhead.reader(
+          demands: prepareHumanAheadDemands(
             self,
             intent.subject,
             person.segments.length,
