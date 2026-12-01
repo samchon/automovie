@@ -25,6 +25,7 @@ import type {
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { readHumanGrips } from "./readHumanGrips";
 import { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropSweepColliders } from "./HumanPropSweepColliders";
 import { HumanPropSweepHands } from "./HumanPropSweepHands";
@@ -276,7 +277,7 @@ export namespace HumanPropSweep {
       // sweep's step at the muzzle's zero gap, each step a fresh read of
       // the shooter's displayed pose (firearm_shot_launch ran 7 minutes).
       const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
-        HumanPerformanceRead.grips(self, other.subject);
+        readHumanGrips(self, other.subject);
       if (
         grips.some(
           (g): boolean =>

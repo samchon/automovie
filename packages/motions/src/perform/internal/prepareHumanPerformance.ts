@@ -3,8 +3,7 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
-import { HumanPerformanceCustody } from "./HumanPerformanceCustody";
-import { HumanPerformanceGrips } from "./HumanPerformanceGrips";
+import { collectHumanGrips } from "./collectHumanGrips";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
@@ -25,10 +24,8 @@ export function prepareHumanPerformance(
     self.writers.set(prop.subject, HumanPerformanceObject.collect(self, prop));
   for (const prop of self.props.values()) {
     const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
-      HumanPerformanceGrips.assemble(self, prop.subject);
+      collectHumanGrips(self, prop.subject);
     self.grips.set(prop.subject, grips);
-    // Seating fills offsets only, which no custody selection reads.
-    HumanPerformanceCustody.prepare(grips);
     for (const grip of grips)
       if (grip.offset === undefined)
         grip.offset = HumanPerformanceHold.seat(

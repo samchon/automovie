@@ -15,6 +15,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { readHumanGrips } from "./readHumanGrips";
 import { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlightFrame } from "./HumanPropFlightFrame";
 import { HumanPropOutcome } from "./HumanPropOutcome";
@@ -276,7 +277,7 @@ export namespace HumanPropFlight {
     flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[],
   ): void {
     let next: number = 0;
-    for (const grip of HumanPerformanceRead.grips(self, subject)) {
+    for (const grip of readHumanGrips(self, subject)) {
       const caught: IAutoMovieMotionPropLaunch | undefined = grip.caught;
       if (caught === undefined) continue;
 
@@ -445,7 +446,7 @@ export namespace HumanPropFlight {
     let capture: number | undefined;
     let superseded: number | undefined = nextLaunch;
     const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
-      HumanPerformanceRead.grips(self, prop.subject);
+      readHumanGrips(self, prop.subject);
     for (const grip of grips) {
       if (grip.from < seconds && grip.to >= seconds - 1e-6) held = true;
       if (grip.from <= seconds) continue;

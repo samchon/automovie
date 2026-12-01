@@ -18,6 +18,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { readHumanGrips } from "./readHumanGrips";
 
 /*
  * The scene's solids a simulated window can strike, as kinematic bodies of the
@@ -188,7 +189,7 @@ function carried(
 ): boolean {
   if (prop.worn !== undefined && subjects.has(prop.worn.subject)) return true;
   const to: number = clock.from + clock.count / clock.rate;
-  return HumanPerformanceRead.grips(state, prop.subject).some(
+  return readHumanGrips(state, prop.subject).some(
     (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
       subjects.has(grip.subject) && grip.from <= to && clock.from <= grip.to,
   );

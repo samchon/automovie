@@ -83,7 +83,6 @@ export namespace HumanPerformanceSchedule {
                   intent,
                   context.start,
                   context.entries,
-                  where,
                   false,
                 ),
             );
@@ -205,7 +204,6 @@ export namespace HumanPerformanceSchedule {
       intent,
       Math.max(floor, target),
       entries,
-      where,
       true,
     );
     self.meetings.clear();

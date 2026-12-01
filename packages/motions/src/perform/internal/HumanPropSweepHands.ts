@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { readHumanGrips } from "./readHumanGrips";
 import type { HumanPropSweep } from "./HumanPropSweep";
 
 /*
@@ -78,7 +79,7 @@ export namespace HumanPropSweepHands {
   ): AutoMovieHumanSide[] {
     const sides: Set<AutoMovieHumanSide> = new Set(handback.hands);
     for (const other of self.props.values())
-      for (const grip of HumanPerformanceRead.grips(self, other.subject))
+      for (const grip of readHumanGrips(self, other.subject))
         if (
           grip.subject === handback.subject &&
           grip.bone === undefined &&

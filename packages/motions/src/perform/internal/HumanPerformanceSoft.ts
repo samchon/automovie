@@ -17,6 +17,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { readHumanGrips } from "./readHumanGrips";
 import { HumanPerformanceSoftBoundary } from "./HumanPerformanceSoftBoundary";
 import { HumanPerformanceSoftBudget } from "./HumanPerformanceSoftBudget";
 
@@ -225,7 +226,7 @@ export namespace HumanPerformanceSoft {
               ),
           },
         });
-      for (const g of HumanPerformanceRead.grips(state, prop.subject)) {
+      for (const g of readHumanGrips(state, prop.subject)) {
         if (g.bone !== undefined || anchored.has(`${g.subject}:${g.side}`))
           continue;
         out.push({
@@ -404,7 +405,7 @@ function solve(
   // Each grip binds the particle nearest the hand's socket as it closes,
   // read from the solve as it stands then.
   const windows: IAutoMovieMotionHumanPerformanceState.IGrip[] =
-    HumanPerformanceRead.grips(state, subject)
+    readHumanGrips(state, subject)
       .filter(
         (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
           g.bone === undefined,

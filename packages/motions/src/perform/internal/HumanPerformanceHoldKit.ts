@@ -20,6 +20,7 @@ import { HumanPerformanceCustody } from "./HumanPerformanceCustody";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { readHumanGrips } from "./readHumanGrips";
 import { HumanPerformanceReadMissing } from "./HumanPerformanceReadMissing";
 
 /*
@@ -133,7 +134,7 @@ export namespace HumanPerformanceHoldKit {
       for (const episode of episodes) {
         for (const role of episode.roles) admitRole(self, episode, role);
         const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
-          HumanPerformanceRead.grips(self, episode.prop);
+          readHumanGrips(self, episode.prop);
         if (
           grips.some(
             (grip) =>

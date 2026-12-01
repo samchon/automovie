@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerformanceGrips } from "./HumanPerformanceGrips";
+import { readHumanGrips } from "./readHumanGrips";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { humanTetherCatenary } from "./humanTetherCatenary";
 import { humanTetherReach } from "./humanTetherReach";
@@ -187,7 +187,7 @@ function carried(
   subject: string,
   seconds: number,
 ): boolean {
-  return HumanPerformanceGrips(self, subject).some(
+  return readHumanGrips(self, subject).some(
     (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
       g.mount === undefined && g.from <= seconds && seconds <= g.to,
   );

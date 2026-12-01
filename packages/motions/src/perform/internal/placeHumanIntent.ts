@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
@@ -41,7 +40,6 @@ export function placeHumanIntent(
   intent: IAutoMovieIntent,
   start: number,
   entries: readonly IAutoMovieScheduleEntry[],
-  where: IAutoMovieMotionHumanRefusal.IWhere,
   trial: boolean,
 ): IAutoMovieIntentTiming {
   const person: IAutoMovieMotionHumanSegment.IPerson =
@@ -159,10 +157,7 @@ export function placeHumanIntent(
       Object.assign(segment, { subject: intent.subject }),
     );
   composeHumanPerson(person);
-  return AutoMovieMotionHumanRefusal.located(
-    where,
-    (): IAutoMovieIntentTiming => timing,
-  );
+  return timing;
 }
 
 /*

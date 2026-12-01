@@ -4,46 +4,10 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-
-/*
- * Every grip and worn/mounted span on one prop in film order: the spans the
- * performance prepared (`IAutoMovieMotionHumanPerformanceState.grips`), or,
- * while the schedule is resolved, those its placed actions give now.
- * Parameter self: The performance.
- * Parameter subject: The prop whose spans are read.
- * Returns: The spans.
- */
-export function HumanPerformanceGrips(
-  self: IAutoMovieMotionHumanPerformanceState,
-  subject: string,
-): IAutoMovieMotionHumanPerformanceState.IGrip[] {
-  return self.grips.get(subject) ?? HumanPerformanceGrips.assemble(self, subject);
-}
-
-/*
- * The assembly of a prop's spans.
- */
-export namespace HumanPerformanceGrips {
-  /*
-   * Collect every grip and worn/mounted span on one prop in film order from
-   * the placed actions, their holds, wears and mounts and the prop's own
-   * declaration, with no offset yet.
-   * Parameter self: The performance.
-   * Parameter subject: The prop whose spans are collected.
-   * Returns: The spans.
-   */
-  export function assemble(
-    self: IAutoMovieMotionHumanPerformanceState,
-    subject: string,
-  ): IAutoMovieMotionHumanPerformanceState.IGrip[] {
-    return collect(self, subject);
-  }
-}
-
 /*
  * The spans of HumanPerformanceGrips.assemble.
  */
-function collect(
+export function collectHumanGrips(
   self: IAutoMovieMotionHumanPerformanceState,
   subject: string,
 ): IAutoMovieMotionHumanPerformanceState.IGrip[] {

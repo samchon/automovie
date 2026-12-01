@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanSharedCarry,
 } from "@automovie/interface";
 
-import { HumanPerformanceGrips } from "./HumanPerformanceGrips";
+import { readHumanGrips } from "./readHumanGrips";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 
 /*
@@ -41,7 +41,7 @@ export function HumanPerformanceRest(
   )
     return false;
   if (
-    HumanPerformanceGrips(self, subject).some(
+    readHumanGrips(self, subject).some(
       (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
         grip.from <= through,
     )

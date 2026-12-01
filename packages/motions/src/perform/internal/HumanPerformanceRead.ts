@@ -13,7 +13,6 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
-import { HumanPerformanceGrips } from "./HumanPerformanceGrips";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceReadMissing } from "./HumanPerformanceReadMissing";
 import { HumanPerformanceTether } from "./HumanPerformanceTether";
@@ -197,17 +196,6 @@ export namespace HumanPerformanceRead {
     subject: string,
   ): readonly IAutoMovieMotionHumanSegment.IOverlay[] {
     return HumanPerformanceRead.person(self, subject).overlays;
-  }
-
-  /*
-   * Every grip, worn and mounted span on a prop in film order; none for a
-   * fixture.
-   */
-  export function grips(
-    self: IAutoMovieMotionHumanPerformanceState,
-    subject: string,
-  ): IAutoMovieMotionHumanPerformanceState.IGrip[] {
-    return HumanPerformanceGrips(self, subject);
   }
 
   /*

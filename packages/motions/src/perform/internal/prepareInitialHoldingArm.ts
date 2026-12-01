@@ -132,13 +132,7 @@ export function prepareInitialHoldingArm(
     if (!(rate > 0)) break;
     abduction += ((CLEAR - read.contact.distance) / rate) * DEGREES;
   }
-  const solved: readonly [number, number, number] = [
-    relaxed[0],
-    abduction,
-    relaxed[2],
-  ];
-  kept.set(key, solved);
-  return solved;
+  return [relaxed[0], abduction, relaxed[2]];
 }
 
 /*
@@ -163,14 +157,6 @@ const DEGREES: number = 180 / Math.PI;
  * Straight down, the direction the relaxed arm hangs in.
  */
 const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
-
-/*
- * The solved upper arms of each body, by side and elbow.
- */
-const SOLVED: WeakMap<
-  IAutoMovieMotionHumanBody,
-  Map<string, readonly [number, number, number]>
-> = new WeakMap();
 
 /*
  * One reading of the holding arm at an abduction: the forearm's or the hand's

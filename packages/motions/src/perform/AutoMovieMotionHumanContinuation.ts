@@ -47,12 +47,9 @@ export namespace AutoMovieMotionHumanContinuation {
         "choose complete leading groups of a source sequence with an existing tail",
       );
     if (sourceSeconds < 0) refuse("the source second must be nonnegative");
-    if (
-      input.flight === "physical" ||
-      input.props?.some((prop) => prop.soft !== undefined)
-    )
+    if (input.props?.some((prop) => prop.soft !== undefined))
       refuse(
-        "physical rotation and soft props require a different continuation route",
+        "soft props require a different continuation route",
       );
 
     const parts: readonly IAutoMovieComposition[] =
@@ -67,7 +64,6 @@ export namespace AutoMovieMotionHumanContinuation {
 
     const source: AutoMovieMotionHumanPerformance =
       new AutoMovieMotionHumanPerformance(input);
-    checkPhysicalFlights(source);
     const prefix: readonly IAutoMovieScheduleEntry[] =
       source.schedule.entries.filter(
         (entry: IAutoMovieScheduleEntry): boolean => entry.index < retained,
@@ -88,7 +84,6 @@ export namespace AutoMovieMotionHumanContinuation {
         ...input,
         composition: { type: "sequence", parts: [...parts, suffix] },
       });
-    checkPhysicalFlights(branch);
     checkTail(branch, retained, branchStart);
     const kept: readonly IAutoMovieScheduleEntry[] =
       branch.schedule.entries.filter(
@@ -195,23 +190,6 @@ function entryState(
     entry.from?.start,
     entry.from?.share,
   ];
-}
-
-/*
- * Supplied momentum selects physical airborne rotation even in staged mode.
- */
-function checkPhysicalFlights(
-  performance: AutoMovieMotionHumanPerformance,
-): void {
-  for (const person of performance.performers)
-    for (const segment of performance.segments(person.subject))
-      if (
-        segment.motion.airborne !== undefined &&
-        segment.motion.flight?.momentum.kind === "momentum"
-      )
-        refuse(
-          `supplied angular momentum for ${person.subject}/${segment.id} requires a different continuation route`,
-        );
 }
 
 /*

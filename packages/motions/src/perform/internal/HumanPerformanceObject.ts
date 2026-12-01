@@ -135,7 +135,7 @@ export namespace HumanPerformanceObject {
       | undefined = self.writers.get(prop.subject);
     return prepared === undefined
       ? travel(collect(self, prop), seconds)
-      : indexed(prepared, seconds);
+      : travel(prepared, seconds);
   }
 
   /*
@@ -238,7 +238,7 @@ export namespace HumanPerformanceObject {
     if (prepared !== undefined)
       return prepared.length === 0
         ? undefined
-        : prop.articulate(indexed(prepared, seconds));
+        : prop.articulate(travel(prepared, seconds));
     const placed: readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =
       collect(self, prop);
     return placed.length === 0
@@ -307,61 +307,6 @@ export namespace HumanPerformanceObject {
           }
     }
   }
-}
-
-/*
- * The prepared writers of one prop grouped by independent degree: each
- * degree's writers in film order, and the degrees in the order their first
- * writer starts, which is the order the linear read meets them.
- */
-interface IWriterIndex {
-  degrees: readonly (readonly IAutoMovieMotionHumanPerformanceState.IWriter[])[];
-}
-
-const indexes: WeakMap<
-  readonly IAutoMovieMotionHumanPerformanceState.IWriter[],
-  IWriterIndex
-> = new WeakMap();
-
-/*
- * The travel of a prop's prepared writers at a film second, equal to
- * `HumanPerformanceObject.travel` over the same writers: each degree's
- * rightmost begun writer, found by bisection, with the same key order.
- */
-function indexed(
-  ordered: readonly IAutoMovieMotionHumanPerformanceState.IWriter[],
-  seconds: number,
-): Record<string, number> {
-  let index: IWriterIndex | undefined = indexes.get(ordered);
-  if (index === undefined) {
-    const degrees: Map<
-      string,
-      IAutoMovieMotionHumanPerformanceState.IWriter[]
-    > = new Map();
-    for (const w of ordered) {
-      const list: IAutoMovieMotionHumanPerformanceState.IWriter[] | undefined =
-        degrees.get(w.leader);
-      if (list === undefined) degrees.set(w.leader, [w]);
-      else list.push(w);
-    }
-    index = { degrees: [...degrees.values()] };
-    indexes.set(ordered, index);
-  }
-  const out: Record<string, number> = {};
-  for (const list of index.degrees) {
-    // The last writer whose start is not after the second.
-    let low: number = 0;
-    let high: number = list.length;
-    while (low < high) {
-      const middle: number = (low + high) >>> 1;
-      if (list[middle]!.from > seconds) high = middle;
-      else low = middle + 1;
-    }
-    if (low === 0) continue;
-    const w: IAutoMovieMotionHumanPerformanceState.IWriter = list[low - 1]!;
-    out[w.articulation] = w.travel(Math.min(seconds, w.to));
-  }
-  return out;
 }
 
 /*

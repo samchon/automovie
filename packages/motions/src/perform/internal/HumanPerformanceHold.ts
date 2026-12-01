@@ -18,6 +18,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPerformanceCustody } from "./HumanPerformanceCustody";
 import { HumanPerformanceHoldKit } from "./HumanPerformanceHoldKit";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { readHumanGrips } from "./readHumanGrips";
 import { HumanPerformanceReadMissing } from "./HumanPerformanceReadMissing";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { HumanPropHold } from "./HumanPropHold";
@@ -65,7 +66,7 @@ export namespace HumanPerformanceHold {
   ): Pick<IAutoMovieMotionHumanProp.IMounted, MountResult> | undefined {
     if (self.props.get(subject)?.motion !== undefined) return undefined;
     const custody: HumanPerformanceCustody.ICustody = HumanPerformanceCustody(
-      HumanPerformanceRead.grips(self, subject),
+      readHumanGrips(self, subject),
       seconds,
       false,
     );
@@ -93,7 +94,7 @@ export namespace HumanPerformanceHold {
   ): IAutoMovieMotionHumanPropReader.IHolder | undefined {
     if (self.props.get(subject)?.motion !== undefined) return undefined;
     const custody: HumanPerformanceCustody.ICustody = HumanPerformanceCustody(
-      HumanPerformanceRead.grips(self, subject),
+      readHumanGrips(self, subject),
       seconds,
       false,
     );
@@ -282,7 +283,7 @@ export namespace HumanPerformanceHold {
       ]);
     if (prop.motion !== undefined) return prop.motion(seconds);
     const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
-      HumanPerformanceRead.grips(self, subject);
+      readHumanGrips(self, subject);
     const custody: HumanPerformanceCustody.ICustody = HumanPerformanceCustody(
       grips,
       seconds,
