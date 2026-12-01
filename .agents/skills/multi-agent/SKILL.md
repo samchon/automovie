@@ -25,7 +25,7 @@ A worker sends out only results and these needs:
 - A decision the project's instructions reserve for the user
 - A blocker whose cause lies outside its scope
 
-A worker keeps working in its scope while a need is open.
+A worker never stops or waits until its mission is complete. An open need, a running test or background job, another worker's result or a type check never pauses it. While any of them runs, the worker does its next development, a review or research.
 
 ### Roster
 
