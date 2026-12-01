@@ -4,12 +4,14 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionSlot,
 } from "@automovie/interface";
@@ -146,7 +148,7 @@ export function motionHumanSupportBear(
     to: to / duration,
     support: supportOf(context, props.target),
   };
-  const site: IAutoMovieMotionFrameTarget.ISite | null = siteOf(props.target);
+  const site: IAutoMovieMotionFrameTargetSite | null = siteOf(props.target);
   const claims: IAutoMovieMotionSlot.IClaim[] =
     site === null
       ? []
@@ -223,7 +225,7 @@ function windowPart(
  */
 function holdingSide(
   context: IAutoMovieMotionHumanActionContext,
-  effector: IAutoMovieMotionHumanEffector.IHeld,
+  effector: IAutoMovieMotionHumanEffectorHeld,
 ): AutoMovieHumanSide {
   if (context.entry.holds.left === effector.prop) return "left";
   if (context.entry.holds.right === effector.prop) return "right";
@@ -279,7 +281,7 @@ function roleOf(
  */
 function siteOf(
   target: IAutoMovieMotionFrameTarget,
-): IAutoMovieMotionFrameTarget.ISite | null {
+): IAutoMovieMotionFrameTargetSite | null {
   if (target.type === "site") return target;
   if (target.type === "offset") return siteOf(target.of);
   return null;
@@ -293,7 +295,7 @@ function siteOf(
 function supportOf(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
-): IAutoMovieMotionHumanContactWindow.Support {
+): IAutoMovieMotionHumanContactWindow.ISupport {
   if (target.type === "offset") return supportOf(context, target.of);
   if (
     target.type === "site" ||

@@ -6,6 +6,7 @@ import type {
   IAutoMovieConstructionLocalScaleMinorant,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitBand,
+  IAutoMovieConstructionSplitBandStretchSeam,
   IAutoMovieConstructionSplitBandTrace,
   IAutoMovieConstructionSplitSeam,
   IAutoMovieLoftChain,
@@ -187,7 +188,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
           : input.host.surface.jet(input.host.station, phase),
     );
     function share(
-      s: IAutoMovieConstructionSplitBand.IStretchSeam,
+      s: IAutoMovieConstructionSplitBandStretchSeam,
       j: number,
     ): number {
       return s.forward ? j / s.columns : 1 - j / s.columns;
@@ -1329,9 +1330,9 @@ export namespace AutoMovieEngineConstructionSplitBand {
     let lastField: number[] | null = null;
     let hadPredicate: boolean = false;
     for (let pass: number = 0; pass < 64; ++pass) {
-      const observedOwn: IAutoMovieConstructionSplitBandTrace.Target[] =
+      const observedOwn: IAutoMovieConstructionSplitBandTrace.ITarget[] =
         trace === undefined ? [] : Trace.targets(own, backward);
-      const observedGoal: IAutoMovieConstructionSplitBandTrace.Target[] =
+      const observedGoal: IAutoMovieConstructionSplitBandTrace.ITarget[] =
         trace === undefined ? [] : Trace.targets(goal, backward);
       const adjustments: IAutoMovieConstructionSplitBandTrace.IAdjustment[] =
         [];
@@ -1446,7 +1447,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
         });
         ++forwardIndex;
       }
-      const result: IAutoMovieConstructionLocalScaleMinorant.Result =
+      const result: IAutoMovieConstructionLocalScaleMinorant.IResult =
         Minorant.create(
           lastField,
           caps,

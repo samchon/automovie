@@ -381,7 +381,7 @@ export namespace HumanFoot {
   export function pivot(
     body: humanFootOffset.IBody,
     side: AutoMovieHumanSide,
-    pivot: IAutoMovieMotionHumanFoot.Pivot,
+    pivot: IAutoMovieMotionHumanFoot.IPivotPoint,
     at: IAutoMovieVector3,
     heading: number,
     pitch: number,

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionProfile } from "@automovie/interface";
+import type {
+  IAutoMovieMotionProfile,
+  IAutoMovieMotionProfilePendulum,
+} from "@automovie/interface";
 
 import { AutoMovieEngineEllipticFunctions } from "../../math/AutoMovieEngineEllipticFunctions";
 import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
@@ -63,9 +66,7 @@ export namespace motionProfilePendulum {
    * Prepare a release, refusing figures that are not positive and a release
    * at or beyond the inverted balance.
    */
-  export function prepare(
-    profile: IAutoMovieMotionProfile.IPendulum,
-  ): IPrepared {
+  export function prepare(profile: IAutoMovieMotionProfilePendulum): IPrepared {
     const body: IAutoMovieMotionProfile.IBody = profile.pendulum;
     for (const axis of ["mass", "moment", "arm"] as const)
       if (body[axis] <= 0)

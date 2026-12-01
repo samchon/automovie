@@ -2,6 +2,8 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaceRegions,
+  IAutoMovieHumanoidSurfaceRegionsLevel,
+  IAutoMovieHumanoidSurfaceRegionsStation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -33,19 +35,19 @@ export namespace AutoMovieEngineHumanoidSurfaceRegions {
         z,
       };
     }
-    const head: IAutoMovieHumanoidSurfaceRegions.IStation = {
+    const head: IAutoMovieHumanoidSurfaceRegionsStation = {
       type: "station",
       bone: "head",
       toward: "centre",
       share: 0,
     };
-    const neck: IAutoMovieHumanoidSurfaceRegions.IStation = {
+    const neck: IAutoMovieHumanoidSurfaceRegionsStation = {
       type: "station",
       bone: "neck",
       toward: "head",
       share: 0.5,
     };
-    function chest(share: number): IAutoMovieHumanoidSurfaceRegions.IStation {
+    function chest(share: number): IAutoMovieHumanoidSurfaceRegionsStation {
       return {
         type: "station",
         bone: "chest",
@@ -53,7 +55,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRegions {
         share,
       };
     }
-    function spine(share: number): IAutoMovieHumanoidSurfaceRegions.IStation {
+    function spine(share: number): IAutoMovieHumanoidSurfaceRegionsStation {
       return {
         type: "station",
         bone: "spine",
@@ -66,7 +68,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRegions {
     // which a body kick, a hook to the liver or a punch to the kidney lands
     // on or just above. The rig's spine runs from the omphalion to the
     // xiphion, so the margin lies on it, at the tenth rib's height.
-    const costal: IAutoMovieHumanoidSurfaceRegions.ILevel = {
+    const costal: IAutoMovieHumanoidSurfaceRegionsLevel = {
       type: "level",
       bone: "spine",
       toward: "chest",

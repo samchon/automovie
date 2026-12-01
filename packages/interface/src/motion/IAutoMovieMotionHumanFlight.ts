@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieHumanPostureRotation } from "./IAutoMovieHumanPostureRotation";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionHumanFlightMomentum } from "./IAutoMovieMotionHumanFlightMomentum";
 import type { IAutoMovieMotionHumanFlightTurns } from "./IAutoMovieMotionHumanFlightTurns";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
@@ -300,7 +301,7 @@ export namespace IAutoMovieMotionHumanFlight {
     to: Instant;
 
     /** The rope's line the hands hold, a prop's site. */
-    rope: IAutoMovieMotionFrameTarget.ISite;
+    rope: IAutoMovieMotionFrameTargetSite;
   }
 
   /**

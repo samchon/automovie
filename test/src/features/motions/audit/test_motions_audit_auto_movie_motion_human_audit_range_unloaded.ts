@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { AutoMovieMotionHumanAuditRange } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditRange";
 import { nclose } from "../../internal/nclose";
 
@@ -58,7 +57,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_range_unloaded(
   };
   function planted(
     left: number,
-    support: IAutoMovieMotionHumanContactWindow.Support = { kind: "ground" },
+    support: IAutoMovieMotionHumanContactWindow.ISupport = { kind: "ground" },
   ): IAutoMovieMotionHumanAuditMotion {
     return {
       duration: 1,

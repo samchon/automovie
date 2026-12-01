@@ -1,4 +1,5 @@
 import type {
+  AutoMovieMotionHumanRacketPosition,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRacket,
@@ -19,7 +20,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
  */
 export function racketClock(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRacket.IParams>,
-  kind: IAutoMovieMotionHumanRacket.Position,
+  kind: AutoMovieMotionHumanRacketPosition,
   hold: number,
 ): IAutoMovieMotionHumanPhases<string> {
   return AutoMovieMotionHumanPhases.sequence(context, {

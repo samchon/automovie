@@ -37,7 +37,7 @@ export function kneelContacts(
   function span(
     part: IAutoMovieMotionHumanContactWindow["part"],
     kind: IAutoMovieMotionHumanContactWindow["kind"],
-    support: IAutoMovieMotionHumanContactWindow.Support,
+    support: IAutoMovieMotionHumanContactWindow.ISupport,
     bears: (phase: ISpanBearsPhase) => boolean,
     lands?: (phase: ISpanLandsPhase) => number,
     leaves?: (phase: ISpanLeavesPhase) => number,
@@ -70,7 +70,7 @@ export function kneelContacts(
       contacts.push({ part, kind, from: open, to: 1, support });
   }
   for (const side of ["left", "right"] as const) {
-    const floor: IAutoMovieMotionHumanContactWindow.Support =
+    const floor: IAutoMovieMotionHumanContactWindow.ISupport =
       HumanSupportFrame.contact(context, `${side}Foot`);
     span(
       `${side}Foot`,

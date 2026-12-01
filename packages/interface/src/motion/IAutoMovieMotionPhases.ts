@@ -1,6 +1,10 @@
 import type { IAutoMovieMotionClock } from "./IAutoMovieMotionClock";
 import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionInfluence } from "./IAutoMovieMotionInfluence";
+import type { IAutoMovieMotionPhasesAt } from "./IAutoMovieMotionPhasesAt";
+import type {
+  IAutoMovieMotionPhasesCycleSpan,
+} from "./IAutoMovieMotionPhasesCycleSpan";
 
 /**
  * The phases of any entity's action laid out on one action clock. Every
@@ -94,53 +98,7 @@ export namespace IAutoMovieMotionPhases {
    * A phase's length: seconds, a span of an entity's published cycle, or the
    * second the phase ends at.
    */
-  export type Length = number | ICycleSpan | IAt;
-
-  /**
-   * A phase pinned to end at an action second, such as a catch's contact at an
-   * intercept's second or a beat matched to a partner's. The manner never
-   * varies it, so the phases before it absorb their manner and it still ends
-   * there.
-   */
-  export interface IAt {
-    /** The variant's tag. */
-    type: "at";
-
-    /**
-     * The second the phase ends at, since the action's start; at or after the
-     * second it opens.
-     */
-    seconds: number;
-  }
-
-  /**
-   * A span of an entity's published cycle (`IAutoMovieMotionCycle`), in
-   * cycle shares: the phase lasts from its opening until the cycle, having
-   * reached `from` at or after that opening, reaches `to`. Spans laid end to
-   * end on shares that meet (0 to 0.5, then 0.5 to 1) stay locked to the
-   * cycle, so an action phase-locks to a horse's stride, a crank's turn or an
-   * oar's stroke (posting trot, pedalling, rowing). The manner never varies a
-   * cycle span.
-   */
-  export interface ICycleSpan {
-    /** The variant's tag. */
-    type: "cycle";
-
-    /** The entity that publishes the cycle. */
-    entity: string;
-
-    /** The cycle's name on that entity. */
-    cycle: string;
-
-    /** The cycle share the phase opens at, in [0, 1). */
-    from: number;
-
-    /**
-     * The cycle share the phase closes at, above `from`; above 1 runs into
-     * later cycles (1.25 closes a quarter into the next).
-     */
-    to: number;
-  }
+  export type Length = number | IAutoMovieMotionPhasesCycleSpan | IAutoMovieMotionPhasesAt;
 
   /**
    * Named phases laid end to end, for an action whose shape is not a single

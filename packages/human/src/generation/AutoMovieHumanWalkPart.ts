@@ -9,6 +9,7 @@ import type {
   IAutoMovieHumanSourceRealization,
   IAutoMovieHumanWalkPart,
   IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
@@ -67,7 +68,7 @@ export namespace AutoMovieHumanWalkPart {
   ): IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> {
     const producer: string = `walk.${input.name}`;
 
-    function fail(detail: string): IAutoMovieResult.IFailure {
+    function fail(detail: string): IAutoMovieResultFailure {
       return { success: false, reason: `${producer}: ${detail}` };
     }
 

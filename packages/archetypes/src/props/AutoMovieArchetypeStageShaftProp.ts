@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypeStageShaftProp {
   export const KINDS = StageShaftPropRecipe.KINDS;
 
   /** The selected profile within this form. */
-  export type Kind = (typeof KINDS)[number];
+  export type Kind = "pike" | "shuo" | "halberd";
 
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<

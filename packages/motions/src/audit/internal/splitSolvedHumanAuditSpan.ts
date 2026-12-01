@@ -106,7 +106,7 @@ export namespace splitSolvedHumanAuditSpan {
     /*
      * What it bears on.
      */
-    support: IAutoMovieMotionHumanContactWindow.Support;
+    support: IAutoMovieMotionHumanContactWindow.ISupport;
 
     /*
      * First film second.

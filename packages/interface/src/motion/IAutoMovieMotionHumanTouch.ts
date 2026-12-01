@@ -3,6 +3,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
+import type { IAutoMovieHumanLimbGoalAxisRange } from "./IAutoMovieHumanLimbGoalAxisRange";
 import type { IAutoMovieMotionClock } from "./IAutoMovieMotionClock";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
@@ -102,7 +103,7 @@ export namespace IAutoMovieMotionHumanTouch {
      * The admitted turns, degrees about the region's outward normal, the laid
      * direction at 0.
      */
-    axis: IAutoMovieHumanLimbGoal.IAxis.IRange;
+    axis: IAutoMovieHumanLimbGoalAxisRange;
   }
   /** The `touch` parameters a preset fixes: `kind`. */
   export type ITouchKindPreset = Pick<
@@ -460,7 +461,7 @@ export namespace IAutoMovieMotionHumanTouch {
      * the hand, so the hand's fingers are read against the body like any other
      * part).
      */
-    contact?: IAutoMovieMotionHumanContactWindow.Support;
+    contact?: IAutoMovieMotionHumanContactWindow.ISupport;
 
     /**
      * `keep` leaves the fingers as the base holds them, as a hand that grips a

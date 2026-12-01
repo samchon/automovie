@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanMeetingKindHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTargetGrid,
   IAutoMovieMotionHumanVariation,
@@ -493,7 +494,7 @@ function hand(
   shape: IAutoMovieMotionHumanHand.Shape,
   height: IAutoMovieMotionHumanTargetGrid.Height,
   facing: IAutoMovieMotionHumanMeeting.KindFacing,
-): IAutoMovieMotionHumanMeeting.IKindHand {
+): IAutoMovieMotionHumanMeetingKindHand {
   return { type: "hand", surface, shape, height, facing };
 }
 

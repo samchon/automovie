@@ -1,5 +1,4 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
-
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
@@ -233,7 +232,7 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
           source.change,
           "omit automatic transitions for explicit-only gaits",
         );
-      const change: IAutoMovieGaitTable.Change | undefined = automatic
+      const change: IAutoMovieGaitTable.IChange | undefined = automatic
         ? transition(source.change, previous, rows, axis)
         : undefined;
       const current: AutoMovieArchetypeQuadrupedGait.IGait = {
@@ -409,11 +408,11 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
    * vocabulary.
    */
   function transition(
-    rule: IAutoMovieGaitTable.Change | undefined,
+    rule: IAutoMovieGaitTable.IChange | undefined,
     previous: AutoMovieArchetypeQuadrupedGait.IGait | undefined,
     rows: readonly IAutoMovieGaitTable.IRow[],
     axis: string,
-  ): IAutoMovieGaitTable.Change | undefined {
+  ): IAutoMovieGaitTable.IChange | undefined {
     if (previous === undefined) {
       if (rule !== undefined)
         refuse(

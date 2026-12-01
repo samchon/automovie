@@ -5,6 +5,7 @@ import {
   IAutoMoviePropBox,
   IAutoMoviePropRelation,
   IAutoMoviePropRelationTarget,
+  type IAutoMoviePropRelationTargetPropAffordance,
   IAutoMoviePropSpec,
   IAutoMovieStageSetPiece,
   type IAutoMovieValidatePropPlacements,
@@ -215,7 +216,7 @@ type GeometryEntry = [
 
 type BuildingTarget = Exclude<
   IAutoMoviePropRelationTarget,
-  IAutoMoviePropRelationTarget.IPropAffordance
+  IAutoMoviePropRelationTargetPropAffordance
 >;
 
 /*

@@ -1,5 +1,9 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieMotionHumanSurfaceSavedAlpineSnowGlide } from "./IAutoMovieMotionHumanSurfaceSavedAlpineSnowGlide";
+import type { IAutoMovieMotionHumanSurfaceSavedNordicSnowGlide } from "./IAutoMovieMotionHumanSurfaceSavedNordicSnowGlide";
+import type { IAutoMovieMotionHumanSurfaceSavedPlainSnowGlide } from "./IAutoMovieMotionHumanSurfaceSavedPlainSnowGlide";
+import type { IAutoMovieMotionHumanSurfaceSnowGlide } from "./IAutoMovieMotionHumanSurfaceSnowGlide";
 
 /**
  * Authoring inputs for the surface motion laws. A glide shapes a travel path
@@ -157,73 +161,10 @@ export namespace IAutoMovieMotionHumanSurface {
    * The author stages the boots on the slope before entering.
    */
   export type ISnowGlideParams =
-    | SnowGlide
-    | ISavedPlainSnowGlide
-    | ISavedAlpineSnowGlide
-    | ISavedNordicSnowGlide;
-
-  /** A snow glide by its tagged technique. */
-  export type SnowGlide = IPlainSnowGlide | IAlpineSnowGlide | INordicSnowGlide;
-
-  /** A plain glide saved before the technique was tagged. */
-  export interface ISavedPlainSnowGlide extends Omit<IPlainSnowGlide, "type"> {
-    /** Absent: neither `edgeTransfer` nor `nordic` marks a plain glide. */
-    type?: never;
-  }
-
-  /** An alpine glide saved before the technique was tagged. */
-  export interface ISavedAlpineSnowGlide extends Omit<
-    IAlpineSnowGlide,
-    "type"
-  > {
-    /** Absent: the supplied `edgeTransfer` identifies the alpine glide. */
-    type?: never;
-  }
-
-  /** A Nordic glide saved before the technique was tagged. */
-  export interface ISavedNordicSnowGlide extends Omit<
-    INordicSnowGlide,
-    "type"
-  > {
-    /** Absent: the supplied `nordic` identifies the Nordic glide. */
-    type?: never;
-  }
-
-  /** A snow glide with no edge change and no pole stroke. */
-  export interface IPlainSnowGlide extends ISnowGlideBase {
-    /** Discriminant of the plain glide. */
-    type: "plain";
-
-    /** Never present: a plain glide changes no edges. */
-    edgeTransfer?: never;
-
-    /** Never present: a plain glide has no pole stroke. */
-    nordic?: never;
-  }
-
-  /** A snow glide with an alpine edge change. */
-  export interface IAlpineSnowGlide extends ISnowGlideBase {
-    /** Discriminant of the alpine glide. */
-    type: "alpine";
-
-    /** An alpine change between opposing ski edges during the glide. */
-    edgeTransfer: ISkiEdgeTransfer;
-
-    /** Never present: an alpine glide has no pole stroke. */
-    nordic?: never;
-  }
-
-  /** A snow glide with a Nordic pole stroke and kick. */
-  export interface INordicSnowGlide extends ISnowGlideBase {
-    /** Discriminant of the Nordic glide. */
-    type: "nordic";
-
-    /** A Nordic pole stroke and its opposite ski kick. */
-    nordic: INordicStroke;
-
-    /** Never present: a Nordic glide changes no alpine edges. */
-    edgeTransfer?: never;
-  }
+    | IAutoMovieMotionHumanSurfaceSnowGlide
+    | IAutoMovieMotionHumanSurfaceSavedPlainSnowGlide
+    | IAutoMovieMotionHumanSurfaceSavedAlpineSnowGlide
+    | IAutoMovieMotionHumanSurfaceSavedNordicSnowGlide;
 
   /** One selected set of ski edges and the opposite set after an unweighting. */
   export interface ISkiEdgeTransfer {

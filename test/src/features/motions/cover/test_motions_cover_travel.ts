@@ -4,6 +4,8 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCover,
+  IAutoMovieMotionHumanCoverSidle,
+  IAutoMovieMotionHumanCoverWindow,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 import {
@@ -11,7 +13,6 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -79,13 +80,13 @@ export async function test_motions_cover_travel(): Promise<void> {
       });
     return AutoMovieMotionHumanCover.cover.moveInCover.plan(context);
   }
-  const sidle: IAutoMovieMotionHumanCover.ISidle = {
+  const sidle: IAutoMovieMotionHumanCoverSidle = {
     kind: "sidle",
     face: "face",
     wall: "wall",
     along: 1,
   };
-  const passage: IAutoMovieMotionHumanCover.IWindow = {
+  const passage: IAutoMovieMotionHumanCoverWindow = {
     kind: "window",
     window: "wall",
     along: 1,

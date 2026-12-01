@@ -1,5 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionHumanJacobianVariableAngle } from "./IAutoMovieMotionHumanJacobianVariableAngle";
+import type { IAutoMovieMotionHumanJacobianVariableHeading } from "./IAutoMovieMotionHumanJacobianVariableHeading";
+import type { IAutoMovieMotionHumanJacobianVariablePlace } from "./IAutoMovieMotionHumanJacobianVariablePlace";
 
 /**
  * The analytic Jacobian of a posed body: how each of a posture's variables (the
@@ -33,7 +36,10 @@ export namespace IAutoMovieMotionHumanJacobian {
    * A variable of a posture, per its own unit: the root's place per metre, its
    * heading's angles and a joint's angles per degree.
    */
-  export type IVariable = IVariablePlace | IVariableHeading | IVariableAngle;
+  export type IVariable =
+    | IAutoMovieMotionHumanJacobianVariablePlace
+    | IAutoMovieMotionHumanJacobianVariableHeading
+    | IAutoMovieMotionHumanJacobianVariableAngle;
 
   /** How one variable moves the body, per its unit. */
   export interface IMotion {
@@ -60,49 +66,5 @@ export namespace IAutoMovieMotionHumanJacobian {
 
     /** Metres, at the bone's origin. */
     linear: IAutoMovieVector3;
-  }
-
-  /** The `kind: "place"` variant of `IVariable`. */
-  export interface IVariablePlace {
-    /**
-     * Differentiated coordinate family: root translation, root heading or a
-     * clinical joint angle.
-     */
-    kind: "place";
-    /**
-     * Coordinate axis within that family: x/y/z metres, yaw/pitch/roll degrees,
-     * or clinical joint tuple index 0/1/2.
-     */
-    axis: "x" | "y" | "z";
-  }
-
-  /** The `kind: "heading"` variant of `IVariable`. */
-  export interface IVariableHeading {
-    /**
-     * Differentiated coordinate family: root translation, root heading or a
-     * clinical joint angle.
-     */
-    kind: "heading";
-    /**
-     * Coordinate axis within that family: x/y/z metres, yaw/pitch/roll degrees,
-     * or clinical joint tuple index 0/1/2.
-     */
-    axis: "yaw" | "pitch" | "roll";
-  }
-
-  /** The `kind: "angle"` variant of `IVariable`. */
-  export interface IVariableAngle {
-    /**
-     * Differentiated coordinate family: root translation, root heading or a
-     * clinical joint angle.
-     */
-    kind: "angle";
-    /** Bone whose clinical joint angle is differentiated. */
-    bone: AutoMovieHumanoidBone;
-    /**
-     * Coordinate axis within that family: x/y/z metres, yaw/pitch/roll degrees,
-     * or clinical joint tuple index 0/1/2.
-     */
-    axis: 0 | 1 | 2;
   }
 }

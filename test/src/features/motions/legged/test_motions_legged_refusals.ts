@@ -4,8 +4,9 @@ import {
 } from "@automovie/archetypes";
 import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionLegged,
+  IAutoMovieMotionLeggedFailure,
+  IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 import { AutoMovieMotionLegged } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -92,7 +93,7 @@ export function test_motions_legged_refusals(): void {
     "cues[0].gait",
   );
 
-  const tempo: IAutoMovieMotionLegged.IFailure = axis(
+  const tempo: IAutoMovieMotionLeggedFailure = axis(
     "a tempo of 2",
     { ...base, body: { ...base.body, tempo: 2 } },
     "body.tempo",
@@ -127,7 +128,7 @@ export function test_motions_legged_refusals(): void {
     },
     "cues[1].from",
   );
-  const fast: IAutoMovieMotionLegged.IFailure = axis(
+  const fast: IAutoMovieMotionLeggedFailure = axis(
     "a trajectory faster than a gallop",
     { ...base, trajectory: line(12) },
     "trajectory.speed",
@@ -145,10 +146,10 @@ function axis(
     string
   >,
   expected: string,
-): IAutoMovieMotionLegged.IFailure {
+): IAutoMovieMotionLeggedFailure {
   const result:
     | IAutoMovieMotionLegged.ISuccess
-    | IAutoMovieMotionLegged.IFailure = AutoMovieMotionLegged.plan(props);
+    | IAutoMovieMotionLeggedFailure = AutoMovieMotionLegged.plan(props);
   if (result.success) throw new Error(`${title} was not refused`);
   TestValidator.equals(
     `${title} refuses on ${expected}`,

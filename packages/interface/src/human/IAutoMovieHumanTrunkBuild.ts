@@ -1,11 +1,13 @@
 import type { IAutoMovieConstructionView } from "../construction/IAutoMovieConstructionView";
 import type { IAutoMovieLoftContract } from "../construction/IAutoMovieLoftContract";
-import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanBodyTree } from "./IAutoMovieHumanBodyTree";
 import type { IAutoMovieHumanMassPart } from "./IAutoMovieHumanMassPart";
 import type { IAutoMovieHumanNamedSource } from "./IAutoMovieHumanNamedSource";
 import type { IAutoMovieHumanSourceDefinition } from "./IAutoMovieHumanSourceDefinition";
+import type {
+  IAutoMovieHumanTrunkBuildWithHeadHeadValue,
+} from "./IAutoMovieHumanTrunkBuildWithHeadHeadValue";
 import type { IAutoMovieHumanTrunkLegs } from "./IAutoMovieHumanTrunkLegs";
 import type { IAutoMovieHumanTrunkSectionFamily } from "./IAutoMovieHumanTrunkSectionFamily";
 import type { IAutoMovieHumanTrunkViewPart } from "./IAutoMovieHumanTrunkViewPart";
@@ -120,17 +122,6 @@ export namespace IAutoMovieHumanTrunkBuild {
    * shared connection excludes that support's dome from the loft domain.
    */
   export type IWithHeadHead =
-    | IWithHeadHeadValue
+    | IAutoMovieHumanTrunkBuildWithHeadHeadValue
     | undefined;
-
-  /** The `IWithHeadHead`. */
-  export interface IWithHeadHeadValue {
-    /**
-     * Geometric part with its original axis and section laws; its declared
-     * source frame and units apply.
-     */
-    part: Pick<IAutoMovieViewPart, "axis" | "stations">;
-    /** Head crown in the registered source frame, calibration millimetres. */
-    crown: AutoMovieVector3Tuple;
-  }
 }

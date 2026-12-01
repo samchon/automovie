@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSurface,
+  IAutoMovieMotionHumanSurfaceSnowGlide,
   IAutoMoviePose,
   IAutoMoviePoseResolution,
   IAutoMovieVector3,
@@ -42,9 +43,9 @@ import { admitSnowGlide } from "./admitSnowGlide";
  * infeasible.
  */
 export function planSnowGlide(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.SnowGlide>,
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurfaceSnowGlide>,
 ): IAutoMovieMotionHumanActionPlan {
-  const params: IAutoMovieMotionHumanSurface.SnowGlide = context.params;
+  const params: IAutoMovieMotionHumanSurfaceSnowGlide = context.params;
   if (params.type === "alpine")
     admitSnowGlide(params.duration, params.edgeTransfer);
 

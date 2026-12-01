@@ -14,6 +14,7 @@ import type {
   IAutoMovieCurlChainUntilContact,
   IAutoMovieHumanDigitGoal,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanAuthoringDrive,
@@ -1340,7 +1341,7 @@ interface ISolids {
 
 function solidsOf(
   context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionFrameTarget.ISite,
+  target: IAutoMovieMotionFrameTargetSite,
   side: AutoMovieHumanSide,
 ): ISolids {
   const entity: string = target.entity ?? context.subject;

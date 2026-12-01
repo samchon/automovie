@@ -193,7 +193,7 @@ export function prepareSkateboardPhrase(
     HumanSurfaceBoardContact.heading(boardRotation(pushFrame, other)),
     0,
   );
-  const support: IAutoMovieMotionHumanContactWindow.Support = {
+  const support: IAutoMovieMotionHumanContactWindow.ISupport = {
     kind: "prop",
     subject: params.on,
   };

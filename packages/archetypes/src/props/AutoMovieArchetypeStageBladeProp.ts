@@ -73,16 +73,16 @@ export namespace AutoMovieArchetypeStageBladeProp {
   } satisfies Readonly<Record<Kind, unknown>>;
 
   /** Ordered silhouette names in the digital prop catalogue. */
-  export const KINDS = [
+  export const KINDS: readonly Kind[] = [
     "foil",
     "epee",
     "sabre",
     "shinai",
     "longsword",
-  ] as const;
+  ];
 
   /** A foil, épée, sabre, shinai or longsword display silhouette. */
-  export type Kind = (typeof KINDS)[number];
+  export type Kind = "foil" | "epee" | "sabre" | "shinai" | "longsword";
 
   /**
    * The affordance ids:

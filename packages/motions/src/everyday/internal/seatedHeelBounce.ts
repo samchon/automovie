@@ -348,7 +348,7 @@ export namespace seatedHeelBounce {
       from: 0,
       to: 1,
     });
-    const support: IAutoMovieMotionHumanContactWindow.Support = seat.support;
+    const support: IAutoMovieMotionHumanContactWindow.ISupport = seat.support;
     const prop: string | undefined =
       support.kind === "prop" &&
       contacts.every(

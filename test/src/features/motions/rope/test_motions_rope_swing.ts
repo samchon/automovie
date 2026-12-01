@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanRope,
+  IAutoMovieMotionHumanRopeSwing,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -15,7 +15,6 @@ import {
   AutoMovieMotionHumanFrame,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -34,7 +33,7 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_rope_swing(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const params: IAutoMovieMotionHumanRope.ISwing = {
+  const params: IAutoMovieMotionHumanRopeSwing = {
     kind: "swing",
     rope: "rope",
     line: "line",
@@ -43,7 +42,7 @@ export async function test_motions_rope_swing(): Promise<void> {
   };
   const at: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const anchor: IAutoMovieVector3 = { ...at, y: 3.8, z: 0.9 };
-  const entered: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRope.ISwing> =
+  const entered: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRopeSwing> =
     motionActionContext(body, params, { at });
   const hips: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(entered, {
     target: { type: "link", link: "hips" },

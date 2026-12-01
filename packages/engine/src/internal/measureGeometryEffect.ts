@@ -3,7 +3,7 @@ import {
   type IAutoMovieEffectSample,
   type IAutoMovieGeometryActorReader,
   type IAutoMovieGeometryMeasurementInput,
-  type IAutoMovieGeometryQuery,
+  type IAutoMovieGeometryQueryEffect,
   IAutoMovieGeometryResult,
   type IAutoMovieResolvedCamera,
   IAutoMovieVector3,
@@ -23,7 +23,7 @@ import { createGeometryActorReader } from "./createGeometryActorReader";
  */
 export function measureGeometryEffect(
   props: IAutoMovieGeometryMeasurementInput,
-  request: IAutoMovieGeometryQuery.IEffect,
+  request: IAutoMovieGeometryQueryEffect,
 ): IAutoMovieGeometryResult {
   const reader: IAutoMovieGeometryActorReader = createGeometryActorReader(
     props.compiled,

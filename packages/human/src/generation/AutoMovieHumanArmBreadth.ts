@@ -3,9 +3,10 @@ import type {
   IAutoMovieHumanArmBreadth,
   IAutoMovieHumanSectionSite,
   IAutoMovieHumanSectionSource,
-  IAutoMovieViewOutline,
   IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieRootSearch,
+  IAutoMovieViewOutline,
 } from "@automovie/interface";
 
 import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
@@ -102,7 +103,7 @@ export namespace AutoMovieHumanArmBreadth {
     });
     }
     // A refused support has no residual; its refusal is kept for the caller.
-    let failure: IAutoMovieResult.IFailure | null = null;
+    let failure: IAutoMovieResultFailure | null = null;
     function residual(scale: number): number | null {
       const support: ReturnType<typeof maximum> = maximum(
         family(scale),
@@ -115,7 +116,7 @@ export namespace AutoMovieHumanArmBreadth {
       }
       return support.value.radius - target;
     }
-    function refused(): IAutoMovieResult.IFailure {
+    function refused(): IAutoMovieResultFailure {
       return failure ?? fail("Bideltoid fixed source family lost its support");
     }
     const lower: number | null = residual(0);
@@ -154,6 +155,6 @@ export namespace AutoMovieHumanArmBreadth {
 /*
  * A refused deltoid support or fit with its reason.
  */
-function fail(reason: string): IAutoMovieResult.IFailure {
+function fail(reason: string): IAutoMovieResultFailure {
   return { success: false, reason };
 }

@@ -1,4 +1,4 @@
-import type { IAutoMovieLoftSectionJet } from "./IAutoMovieLoftSectionJet";
+import type { IAutoMovieLoftCapReadJetResultValue } from "./IAutoMovieLoftCapReadJetResultValue";
 
 /** Original-cap station preparation shared by the cap reader and loft jet cache. */
 export namespace IAutoMovieLoftCapRead {
@@ -15,23 +15,5 @@ export namespace IAutoMovieLoftCapRead {
    * missing or malformed axis jet cause LoftCapRead.jet to throw. The loft jet
    * cache retains the prepared callback and rows.
    */
-  export type IJetResult = IJetResultValue | null;
-
-  /** The `IJetResult`. */
-  export interface IJetResultValue {
-    /**
-     * Evaluate local [u,v] position and partials at finite polar phase phi in
-     * radians; the closure retains its prepared scalar geometry and returns
-     * fresh mutable vectors. Numeric admission failures throw.
-     */
-    native: (phi: number) => IAutoMovieLoftSectionJet;
-
-    /**
-     * Three copied rows in value, first-station and second-station order, each
-     * [origin.xyz, u.xyz, v.xyz]. Origin units are mm, unitless and 1/mm; axis
-     * units are unitless, 1/mm and 1/mm². Consumers preserve these mutable rows
-     * while the station plan is cached.
-     */
-    f: number[][];
-  }
+  export type IJetResult = IAutoMovieLoftCapReadJetResultValue | null;
 }

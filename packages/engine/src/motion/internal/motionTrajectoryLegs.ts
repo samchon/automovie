@@ -84,7 +84,7 @@ export namespace motionTrajectoryLegs {
     ] as const)
       if (value < 0) refuse(name, value, `${name} must not be negative`);
     const marks: readonly number[] | undefined = trajectory.speeds;
-    const stretches: IAutoMovieSpeedProfile.Stretch[] = [];
+    const stretches: IAutoMovieSpeedProfile.IStretchPlan[] = [];
     const legStretch: number[] = [];
     function reach(
       from: number,

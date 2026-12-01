@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanHand, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanHandAxis,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export namespace HumanHandDirectionData {
   /*
@@ -27,6 +31,6 @@ export namespace HumanHandDirectionData {
    * The unchanged floor directions for one side, before turning by yaw.
    */
   export type IAxes = Readonly<
-    Record<IAutoMovieMotionHumanHand.Axis, Readonly<IAutoMovieVector3>>
+    Record<AutoMovieMotionHumanHandAxis, Readonly<IAutoMovieVector3>>
   >;
 }

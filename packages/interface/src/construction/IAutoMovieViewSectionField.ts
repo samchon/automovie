@@ -1,6 +1,7 @@
 import type { IAutoMovieConicArcField } from "./IAutoMovieConicArcField";
 import type { IAutoMovieConicFieldJet } from "./IAutoMovieConicFieldJet";
 import type { IAutoMovieViewConic } from "./IAutoMovieViewConic";
+import type { IAutoMovieViewSectionFieldReadSuccess } from "./IAutoMovieViewSectionFieldReadSuccess";
 
 /** Data and callback contracts shared by the ViewSectionField operations. */
 export namespace IAutoMovieViewSectionField {
@@ -24,13 +25,8 @@ export namespace IAutoMovieViewSectionField {
    * the named failure and detail.
    */
   export type IRead =
-    | IAutoMovieViewSectionField.IReadSuccess
+    | IAutoMovieViewSectionFieldReadSuccess
     | IAutoMovieConicArcField.IFailure;
-
-  export interface IReadSuccess {
-    success: true;
-    value: IAutoMovieViewSectionField.IRadialJet;
-  }
 
   /**
    * One original regular station's field geometry and derived numeric

@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanBendLower,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionHumanRefusalRange,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -89,7 +89,7 @@ export function bendLowerPitch(
   let hi: number = SCAN;
   while (hi <= DEEPEST && gap(hi) > 0) hi += SCAN;
   if (hi > DEEPEST) {
-    const feasible: IAutoMovieMotionHumanRefusal.IRange = {
+    const feasible: IAutoMovieMotionHumanRefusalRange = {
       kind: "range",
       minimum: lowest,
       maximum: null,

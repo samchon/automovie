@@ -87,7 +87,7 @@ export namespace motionHumanOperate {
    * The width of each part a hand aims at, metres (provisional).
    */
   export const WIDTH: Readonly<
-    Record<IAutoMovieMotionHumanOperate.Mechanism["kind"], number>
+    Record<IAutoMovieMotionHumanOperate.IMechanism["kind"], number>
   > = {
     button: 0.02,
     knob: 0.05,
@@ -116,7 +116,7 @@ export namespace motionHumanOperate {
     if (routed.plan !== undefined) return routed.plan;
     const context: typeof entered = routed.context;
     const body: IAutoMovieMotionHumanBody = context.body;
-    const mechanism: IAutoMovieMotionHumanOperate.Mechanism =
+    const mechanism: IAutoMovieMotionHumanOperate.IMechanism =
       context.params.kind;
     const side: AutoMovieHumanSide = context.params.hand ?? "right";
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(

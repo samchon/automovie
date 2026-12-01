@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieMotionHumanCarryPlaceResultValue } from "./IAutoMovieMotionHumanCarryPlaceResultValue";
 import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
@@ -78,13 +79,7 @@ export namespace IAutoMovieMotionHumanCarry {
    * by carry.place. The point and the outward normal of the place, world, or
    * undefined for a free hand.
    */
-  export type IPlaceResult = IPlaceResultValue | undefined;
-
-  /** The `IPlaceResult`. */
-  export interface IPlaceResultValue {
-    /** Carrying contact point in world metres. */
-    point: IAutoMovieVector3;
-    /** Outward normal of the contacted surface in world coordinates. */
-    normal: IAutoMovieVector3;
-  }
+  export type IPlaceResult =
+    | IAutoMovieMotionHumanCarryPlaceResultValue
+    | undefined;
 }

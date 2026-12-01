@@ -5,6 +5,8 @@ import type {
   IAutoMovieInspectionPickPoint,
   IAutoMovieInspectionRequest,
   IAutoMovieInspectionUnderlay,
+  IAutoMovieInspectionUnderlayCorners,
+  IAutoMovieInspectionUnderlayPins,
   IAutoMovieSectionPlane,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -272,7 +274,7 @@ function underlay(
 function cornerUnderlay(
   text: string,
   colon: number,
-): IAutoMovieInspectionUnderlay.ICorners {
+): IAutoMovieInspectionUnderlayCorners {
   const name: string = text.slice(0, colon).trim();
   const read: IFloorText | null = floor(text.slice(colon + 1), [
     "y",
@@ -305,7 +307,7 @@ function cornerUnderlay(
  * `@opacity=`: exactly two pins, each an image pixel and the floor point it
  * shows, differing in both image and floor.
  */
-function pinUnderlay(text: string): IAutoMovieInspectionUnderlay.IPins {
+function pinUnderlay(text: string): IAutoMovieInspectionUnderlayPins {
   function refuse(): never {
     throw new Error(
       `Inspection underlay "${text}" is neither name:x0,z0,x1,z1 nor name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1, two image pixels from the top-left corner with the floor points in metres they show, differing in both image and floor, each with optional @y= the floor height and @opacity= in (0, 1]`,

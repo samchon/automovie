@@ -3,12 +3,13 @@ import type {
   IAutoMovieConstraintViolation,
   IAutoMovieInspectionDiagnostics,
   IAutoMoviePlacedContact,
+  IAutoMoviePlacedContactGripProps,
+  IAutoMoviePlacedContactSupportProps,
   IAutoMoviePlacedContinuity,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { type Matrix4, type Object3D, Vector3 } from "three";
-
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../IAutoMovieRenderObservePlacedSceneCheck";
 import type { IAutoMovieRenderObservePlacedSceneNativeGrip } from "../../IAutoMovieRenderObservePlacedSceneNativeGrip";
 import type { IAutoMovieRenderObservePlacedSceneNativeSupport } from "../../IAutoMovieRenderObservePlacedSceneNativeSupport";
@@ -78,7 +79,7 @@ function nativeContact(
 ): IAutoMoviePlacedContact.IProps {
   if (input.kind === "scene-support") {
     const { sample, path, maxGap, maxSlip } = input;
-    const request: IAutoMoviePlacedContact.ISupportProps = {
+    const request: IAutoMoviePlacedContactSupportProps = {
       kind: "support",
       path,
       maxGap,
@@ -106,7 +107,7 @@ function nativeContact(
         };
   }
   const { sample, path, maxDistance, maxAngle } = input;
-  const request: IAutoMoviePlacedContact.IGripProps = {
+  const request: IAutoMoviePlacedContactGripProps = {
     kind: "grip",
     path,
     maxDistance,

@@ -1,7 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanLayer,
+  IAutoMovieMotionHumanLayerSource,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPosture,
@@ -38,7 +38,7 @@ export function createHumanPerformancePerson(
   self: IAutoMovieMotionHumanPerformanceState,
   performer: IAutoMovieMotionHumanPerformer,
   seed: string,
-  layers: readonly IAutoMovieMotionHumanLayer.Source[],
+  layers: readonly IAutoMovieMotionHumanLayerSource[],
 ): IAutoMovieMotionHumanSegment.IPerson {
   // The props this performer holds from the film's start, their digits closed
   // on them in the standing posture the first action enters from.
@@ -121,7 +121,7 @@ export function createHumanPerformancePerson(
     // A windowed layer waits until the schedule gives its instants.
     layers: layers.flatMap(
       (
-        source: IAutoMovieMotionHumanLayer.Source,
+        source: IAutoMovieMotionHumanLayerSource,
       ): IAutoMovieMotionHumanSegment.ILayered[] =>
         source.type === "wholeFilm"
           ? [{ layer: source.layer, from: -Infinity, to: Infinity, fade: 0 }]

@@ -6,6 +6,7 @@ import {
   IAutoMovieExpression,
   IAutoMovieJointPose,
   IAutoMovieLookAt,
+  type IAutoMovieLookAtBone,
   type IAutoMovieMotionSample,
 } from "@automovie/interface";
 
@@ -47,7 +48,7 @@ export function resolveLookAt(
   const expression: IAutoMovieExpression | null = sample.expression;
   if (lookAt?.type !== "bone" || expression === null) return sample;
   // A hoisted function declaration does not see the narrowing above.
-  const range: IAutoMovieLookAt.IBone = lookAt;
+  const range: IAutoMovieLookAtBone = lookAt;
 
   const preset: readonly (readonly [AutoMovieArkitChannel, number])[] | null =
     (

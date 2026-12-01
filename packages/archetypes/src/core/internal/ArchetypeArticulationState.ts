@@ -30,7 +30,7 @@ export function ArchetypeArticulationState(
   const inputs: Map<string, number> = new Map();
   if (state.size === 0) return inputs;
   for (const [id, input] of state) {
-    const resolved: IAutoMovieAffordanceArticulation.Input =
+    const resolved: IAutoMovieAffordanceArticulation.IInput =
       AutoMovieEngineAffordanceArticulation.input(byId, id, input);
     if (!resolved.success) {
       const at: IAutoMovieAffordance | undefined = byId.get(resolved.id);

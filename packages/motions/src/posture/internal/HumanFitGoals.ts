@@ -89,7 +89,8 @@ export namespace HumanFitGoals {
   export function bounds(
     target: IAutoMovieMotionHumanFitGoals.IAngle,
   ): readonly [number, number] {
-    const targetDegrees: IAutoMovieMotionHumanFitGoals.Degrees = target.degrees;
+    const targetDegrees: IAutoMovieMotionHumanFitGoals.IDegrees =
+      target.degrees;
     let degrees: readonly [number, number];
     switch (targetDegrees.type) {
       case "exact":
@@ -185,7 +186,7 @@ export namespace HumanFitGoals {
     target: IAutoMovieMotionHumanFitGoals.ICentre,
   ): IAutoMovieVector3[] {
     return (target.axes ?? CENTRE_AXES).map(
-      (axis: IAutoMovieMotionHumanFitGoals.Axis): IAutoMovieVector3 => {
+      (axis: IAutoMovieMotionHumanFitGoals.IAxis): IAutoMovieVector3 => {
         switch (axis.type) {
           case "axis":
             if (axis.axis === "x") return { x: 1, y: 0, z: 0 };
@@ -269,7 +270,7 @@ export namespace HumanFitGoals {
   }
 }
 
-const CENTRE_AXES: readonly IAutoMovieMotionHumanFitGoals.Axis[] = [
+const CENTRE_AXES: readonly IAutoMovieMotionHumanFitGoals.IAxis[] = [
   { type: "axis", axis: "x" },
   { type: "axis", axis: "y" },
   { type: "axis", axis: "z" },

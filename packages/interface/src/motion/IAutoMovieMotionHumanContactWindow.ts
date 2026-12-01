@@ -3,6 +3,11 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
+import type { IAutoMovieMotionHumanContactWindowGround } from "./IAutoMovieMotionHumanContactWindowGround";
+import type { IAutoMovieMotionHumanContactWindowPersonSupport } from "./IAutoMovieMotionHumanContactWindowPersonSupport";
+import type { IAutoMovieMotionHumanContactWindowPropSupport } from "./IAutoMovieMotionHumanContactWindowPropSupport";
+import type { IAutoMovieMotionHumanContactWindowSavedSocketPoint } from "./IAutoMovieMotionHumanContactWindowSavedSocketPoint";
+import type { IAutoMovieMotionHumanContactWindowSocketSelection } from "./IAutoMovieMotionHumanContactWindowSocketSelection";
 import type { IAutoMovieMotionHumanFoot } from "./IAutoMovieMotionHumanFoot";
 
 /**
@@ -55,7 +60,7 @@ export interface IAutoMovieMotionHumanContactWindow {
   to: number;
 
   /** The frame the contact bears on. */
-  support: IAutoMovieMotionHumanContactWindow.Support;
+  support: IAutoMovieMotionHumanContactWindow.ISupport;
 
   /**
    * A grip's in-hand motion of the held object: a rigid displacement in the
@@ -141,39 +146,9 @@ export namespace IAutoMovieMotionHumanContactWindow {
    * `contact` names it (`IAutoMovieHumanLimbGoal.contact`).
    */
   export type Socket =
-    | SocketSelection
+    | IAutoMovieMotionHumanContactWindowSocketSelection
     | IAutoMovieMotionHumanFoot.Socket
-    | ISavedSocketPoint;
-
-  /**
-   * The tagged held point; a bare socket name and a saved bare point are its
-   * untagged forms.
-   */
-  export type SocketSelection = INamedSocket | ISocketPoint;
-
-  /** A held point named as one of the foot's sole sockets. */
-  export interface INamedSocket extends ISocketSelection {
-    /** Discriminant of the named socket. */
-    type: "named";
-
-    /** The sole socket that holds its place. */
-    name: IAutoMovieMotionHumanFoot.Socket;
-
-    /** Never present: a named socket states no point. */
-    point?: never;
-  }
-
-  /** A held point in the foot's rest frame relative to its ankle joint. */
-  export interface ISocketPoint extends ISocketSelection {
-    /** Discriminant of the explicit point. */
-    type: "point";
-
-    /** The point in the foot's rest frame relative to the ankle, metres. */
-    point: IAutoMovieVector3;
-
-    /** Never present: an explicit point names no socket. */
-    name?: never;
-  }
+    | IAutoMovieMotionHumanContactWindowSavedSocketPoint;
 
   /**
    * The frame a contact bears on: the ground, a prop subject, a person's
@@ -181,68 +156,10 @@ export namespace IAutoMovieMotionHumanContactWindow {
    * self-hug's forearm on the other forearm), where a region's point and frame
    * would not say which part of the segment it lies on.
    */
-  export type Support = IGround | IPropSupport | PersonSupport;
-
-  /** A prop subject, or one of its named points, bearing the contact. */
-  export interface IPropSupport {
-    /** Support discriminant: ground, prop or another person. */
-    kind: "prop";
-    /** Whether this grip transports the whole prop. Defaults to true. */
-    carries?: boolean;
-    /** Scene subject id of the supporting prop. */
-    subject: string;
-    /**
-     * The prop's named point whose frame bears the contact, for a contact on a
-     * moving part (a pedal on its crank, a tread's plate); the whole prop's
-     * frame when absent.
-     */
-    point?: string;
-  }
-
-  /**
-   * Another person bearing the contact through one bone segment or one region;
-   * saved records omit the tag.
-   */
-  export type PersonSupport =
-    | IPersonBone
-    | IPersonRegion
-    | ISavedPersonBone
-    | ISavedPersonRegion;
-
-  /**
-   * A person's segment bearing the contact: the bone it lies along, where a
-   * region's point and frame would not say which part of the segment.
-   */
-  export interface IPersonBone extends IPersonSupport {
-    /** Discriminant of the bone-segment support. */
-    type: "bone";
-
-    /** The supporting person's bone whose segment bears the contact. */
-    bone: AutoMovieHumanoidBone;
-
-    /** Never present: a bone support names no region. */
-    region?: never;
-  }
-
-  /** A person's surface region bearing the contact. */
-  export interface IPersonRegion extends IPersonSupport {
-    /** Discriminant of the region support. */
-    type: "region";
-
-    /** The supporting person's region that bears the contact. */
-    region: AutoMovieHumanoidRegion;
-
-    /** Never present: a region support names no bone. */
-    bone?: never;
-  }
-
-  /** A stationary horizontal surface, such as the floor or a stair tread. */
-  export interface IGround {
-    /** Support discriminant. */
-    kind: "ground";
-    /** The surface's world height in metres. Defaults to the world floor. */
-    height?: number;
-  }
+  export type ISupport =
+    | IAutoMovieMotionHumanContactWindowGround
+    | IAutoMovieMotionHumanContactWindowPropSupport
+    | IAutoMovieMotionHumanContactWindowPersonSupport;
 
   /** The result of `IAutoMovieMotionHumanContactWindow.inHand`. */
   export interface IInHandResult {
@@ -261,22 +178,8 @@ export namespace IAutoMovieMotionHumanContactWindow {
     z?: never;
   }
 
-  interface ISavedSocketPoint extends IAutoMovieVector3 {
-    type?: never;
-    name?: never;
-    point?: never;
-  }
-
   interface IPersonSupport {
     kind: "person";
     subject: string;
-  }
-
-  interface ISavedPersonBone extends Omit<IPersonBone, "type"> {
-    type?: never;
-  }
-
-  interface ISavedPersonRegion extends Omit<IPersonRegion, "type"> {
-    type?: never;
   }
 }

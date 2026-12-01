@@ -1,4 +1,4 @@
-import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMoviePhysicalBalanceReferenceResultValue } from "./IAutoMoviePhysicalBalanceReferenceResultValue";
 import type { IAutoMoviePhysicalSimulationInput } from "./IAutoMoviePhysicalSimulationInput";
 import type { IAutoMoviePhysicalTargetInterval } from "./IAutoMoviePhysicalTargetInterval";
 
@@ -33,17 +33,7 @@ export namespace IAutoMoviePhysicalBalanceReference {
    * starts at the preceding native tick of the previous plan. Without a
    * contiguous previous plan there is no completed reference.
    */
-  export type IResult = IResultValue | undefined;
-
-  /** The `IResult`. */
-  export interface IResultValue {
-    /** Fitted placements already delivered at the boundary. */ completed: Record<
-      string,
-      IAutoMovieRigidTransform
-    >;
-    /** Authored placements at the same boundary. */ before: Record<
-      string,
-      IAutoMovieRigidTransform
-    >;
-  }
+  export type IResult =
+    | IAutoMoviePhysicalBalanceReferenceResultValue
+    | undefined;
 }

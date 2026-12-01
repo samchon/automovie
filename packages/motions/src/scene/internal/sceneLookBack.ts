@@ -29,7 +29,7 @@ import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionH
  */
 export function sceneLookBack<Chain extends AutoMovieMotionHumanChainCore>(
   chain: Chain,
-  look: IAutoMovieMotionHumanScene.LookBack,
+  look: IAutoMovieMotionHumanScene.ILookBack,
 ): Chain {
   const gaze: IAutoMovieMotionHumanLook.IParams = {
     target: look.target,

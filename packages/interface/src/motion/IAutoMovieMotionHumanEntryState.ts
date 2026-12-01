@@ -136,7 +136,7 @@ export namespace IAutoMovieMotionHumanEntryState {
     kind: IAutoMovieMotionHumanContactWindow["kind"];
 
     /** The frame it bears on. */
-    support: IAutoMovieMotionHumanContactWindow.Support;
+    support: IAutoMovieMotionHumanContactWindow.ISupport;
   }
 
   /** The interrupted action. */

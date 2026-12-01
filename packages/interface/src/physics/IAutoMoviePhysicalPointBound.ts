@@ -1,4 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMoviePhysicalPointBoundLocalReference } from "./IAutoMoviePhysicalPointBoundLocalReference";
+import type { IAutoMoviePhysicalPointBoundShapeReference } from "./IAutoMoviePhysicalPointBoundShapeReference";
 
 /**
  * An interval for the world-axis projection of one articulated point relative
@@ -42,7 +44,9 @@ export namespace IAutoMoviePhysicalPointBound {
    * An omitted `type` is read from which of `localPoint` and `shape` is
    * present; the two members are exclusive.
    */
-  export type IReference = ILocalReference | IShapeReference;
+  export type IReference =
+    | IAutoMoviePhysicalPointBoundLocalReference
+    | IAutoMoviePhysicalPointBoundShapeReference;
 
   /** The carrier a reference point is read on. */
   export interface IReferenceBone {
@@ -51,30 +55,6 @@ export namespace IAutoMoviePhysicalPointBound {
 
     /** Existing carrier in that body's profile. */
     bone: string;
-  }
-
-  /** A fixed point in the reference bone's local frame. */
-  export interface ILocalReference extends IReferenceBone {
-    /** Discriminator of a fixed local point; optional for earlier records. */
-    type?: "local";
-
-    /** Fixed point in the reference bone's local metre frame. */
-    localPoint: IAutoMovieVector3;
-
-    /** A fixed point excludes a collider support selection. */
-    shape?: never;
-  }
-
-  /** A collider support point along the bound's axis. */
-  export interface IShapeReference extends IReferenceBone {
-    /** Discriminator of a collider support point; optional for earlier records. */
-    type?: "shape";
-
-    /** Collider whose current support point along axis supplies the reference. */
-    shape: string;
-
-    /** A collider support selection excludes a fixed local point. */
-    localPoint?: never;
   }
 
   /** The `source` of `IAutoMoviePhysicalPointBound`. */

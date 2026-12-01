@@ -105,7 +105,7 @@ export namespace auditStanceMotion {
 
     /** The frame of a support at a second; every support fixed when absent. */
     support?: (
-      support: IAutoMovieMotionHumanContactWindow.Support,
+      support: IAutoMovieMotionHumanContactWindow.ISupport,
       seconds: number,
     ) => IAutoMovieRigidTransform;
   }
@@ -118,7 +118,7 @@ export namespace auditStanceMotion {
    * @returns The two windows, left first.
    */
   export function plants(
-    support: IAutoMovieMotionHumanContactWindow.Support = { kind: "ground" },
+    support: IAutoMovieMotionHumanContactWindow.ISupport = { kind: "ground" },
     load?: readonly [number, number],
   ): IAutoMovieMotionHumanContactWindow[] {
     return (["leftFoot", "rightFoot"] as const).map(

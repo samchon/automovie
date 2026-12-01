@@ -1,4 +1,7 @@
-import type { IAutoMovieProductionCheck } from "@automovie/interface";
+import type {
+  IAutoMovieProductionCheck,
+  IAutoMovieProductionCheckReview,
+} from "@automovie/interface";
 import { AutoMovieCliProduction } from "automovie";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -31,7 +34,7 @@ export async function test_cli_production_check_review(): Promise<void> {
     path.join(os.tmpdir(), "automovie-verify-review-"),
   );
   try {
-    const check: IAutoMovieProductionCheck.IReview = {
+    const check: IAutoMovieProductionCheckReview = {
       id: "hold",
       title: "Watch the second hold",
       scope: "second occurrence, frames 0–1",
@@ -69,7 +72,7 @@ export async function test_cli_production_check_review(): Promise<void> {
       previous: null,
     };
     async function evaluate(
-      selected: IAutoMovieProductionCheck.IReview,
+      selected: IAutoMovieProductionCheckReview,
     ): Promise<IAutoMovieProductionCheck.IResult> {
       const report: IAutoMovieProductionCheck.IReport =
         await AutoMovieCliProduction.runCheck({
@@ -82,7 +85,7 @@ export async function test_cli_production_check_review(): Promise<void> {
     }
     async function verify(
       value: unknown,
-      selected: IAutoMovieProductionCheck.IReview = check,
+      selected: IAutoMovieProductionCheckReview = check,
     ): Promise<IAutoMovieProductionCheck.IResult["state"]> {
       await fs.writeFile(receipt, JSON.stringify(value));
       return (await evaluate(selected)).state;
@@ -107,7 +110,7 @@ export async function test_cli_production_check_review(): Promise<void> {
       },
     };
     assert.equal(await verify(still), "awaiting-review");
-    const stillCheck: IAutoMovieProductionCheck.IReview = {
+    const stillCheck: IAutoMovieProductionCheckReview = {
       ...check,
       title: "Inspect the still of the hold",
       scope: "second occurrence, frame 1",
@@ -147,7 +150,7 @@ export async function test_cli_production_check_review(): Promise<void> {
       await verify(accepted, { ...check, file: "other.mp4" }),
       "awaiting-review",
     );
-    const repair: IAutoMovieProductionCheck.IReview = {
+    const repair: IAutoMovieProductionCheckReview = {
       ...check,
       observation: "repair.json",
     };

@@ -10,15 +10,15 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
+  IAutoMovieMotionTrajectory,
   IAutoMovieVector3,
   IAutoMovieVehicle,
+  IAutoMovieVehicleAckermann,
 } from "@automovie/interface";
 import { AutoMovieMotionVehicle } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -46,7 +46,7 @@ export function test_archetypes_vehicles_sheets(): void {
   // 1. The car through a steady arc.
   const car: ReturnType<typeof AutoMovieArchetypeCar.create> =
     AutoMovieArchetypeCar.create({ kind: "hatchback" }, 3);
-  const sheet: IAutoMovieVehicle.IAckermann<AutoMovieArchetypeCar.Affordance> =
+  const sheet: IAutoMovieVehicleAckermann<AutoMovieArchetypeCar.Affordance> =
     AutoMovieArchetypeCar.vehicle(car);
   const L: number = car.dimensions.wheelbase!;
   const R: number = 12;

@@ -3,7 +3,8 @@ import {
   IAutoMovieBuiltEnvironment,
   type IAutoMovieFootprint,
   type IAutoMovieHeightSurface,
-  IAutoMoviePropRelationTarget,
+  type IAutoMoviePropRelationTargetPropAffordance,
+  type IAutoMoviePropRelationTargetSurface,
   IAutoMoviePropSpec,
   type IAutoMoviePropSupportFace,
   IAutoMovieStageSetPiece,
@@ -14,8 +15,6 @@ import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { convexHull2D } from "../../math/internal/convexHull2D";
 import { AutoMovieEngineSpace } from "../../space/index";
-
-
 import { setPieceMatrix } from "../staging/internal/setPieceMatrix";
 
 /*
@@ -50,8 +49,8 @@ export function propSupportFace(
   props: IAutoMoviePropSupportFace.IProps,
 ): IAutoMoviePropSupportFace | null {
   const target:
-    | IAutoMoviePropRelationTarget.ISurface
-    | IAutoMoviePropRelationTarget.IPropAffordance = props.target;
+    | IAutoMoviePropRelationTargetSurface
+    | IAutoMoviePropRelationTargetPropAffordance = props.target;
   if (target.kind === "surface") {
     const environment: IAutoMovieBuiltEnvironment | undefined =
       props.environments.find(

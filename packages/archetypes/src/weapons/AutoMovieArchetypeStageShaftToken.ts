@@ -53,7 +53,7 @@ export namespace AutoMovieArchetypeStageShaftToken {
   export const KINDS = StageShaftTokenRecipe.KINDS;
 
   /** The selected profile within this form. */
-  export type Kind = (typeof KINDS)[number];
+  export type Kind = "arrow" | "bolt";
 
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<

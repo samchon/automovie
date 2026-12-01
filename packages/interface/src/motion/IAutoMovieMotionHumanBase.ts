@@ -1,11 +1,40 @@
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type {
+  IAutoMovieMotionFrameTargetOffset,
+} from "./IAutoMovieMotionFrameTargetOffset";
+import type {
+  IAutoMovieMotionFrameTargetSite,
+} from "./IAutoMovieMotionFrameTargetSite";
+import type {
+  IAutoMovieMotionFrameTargetSurface,
+} from "./IAutoMovieMotionFrameTargetSurface";
+import type {
+  IAutoMovieMotionHumanBasePlain,
+} from "./IAutoMovieMotionHumanBasePlain";
+import type {
+  IAutoMovieMotionHumanBaseSeated,
+} from "./IAutoMovieMotionHumanBaseSeated";
+import type {
+  IAutoMovieMotionHumanEffectorFoot,
+} from "./IAutoMovieMotionHumanEffectorFoot";
+import type {
+  IAutoMovieMotionHumanEffectorHand,
+} from "./IAutoMovieMotionHumanEffectorHand";
+import type {
+  IAutoMovieMotionHumanEffectorKnee,
+} from "./IAutoMovieMotionHumanEffectorKnee";
+import type {
+  IAutoMovieMotionHumanEffectorPelvis,
+} from "./IAutoMovieMotionHumanEffectorPelvis";
+import type {
+  IAutoMovieMotionHumanWalkFacingYaw,
+} from "./IAutoMovieMotionHumanWalkFacingYaw";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanCrabWalk } from "./IAutoMovieMotionHumanCrabWalk";
-import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanEntryState } from "./IAutoMovieMotionHumanEntryState";
 import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanFormation";
 import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
@@ -15,7 +44,6 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
 import type { IAutoMovieMotionHumanWalkCadence } from "./IAutoMovieMotionHumanWalkCadence";
-import type { IAutoMovieMotionHumanWalkFacing } from "./IAutoMovieMotionHumanWalkFacing";
 import type { IAutoMovieMotionHumanWalkGait } from "./IAutoMovieMotionHumanWalkGait";
 import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWalkParams";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
@@ -38,8 +66,8 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * sat on.
  */
 export type IAutoMovieMotionHumanBase =
-  | IAutoMovieMotionHumanBase.ISeated
-  | IAutoMovieMotionHumanBase.IPlain;
+  | IAutoMovieMotionHumanBaseSeated
+  | IAutoMovieMotionHumanBasePlain;
 
 /**
  * The base kinds as data, the props of the base commands
@@ -99,7 +127,7 @@ export namespace IAutoMovieMotionHumanBase {
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > extends IProps<Instant> {
     /** The carrying site, on any entity. */
-    site: IAutoMovieMotionFrameTarget.ISite;
+    site: IAutoMovieMotionFrameTargetSite;
 
     /**
      * How the body rests on the site, the supports its contact windows record:
@@ -145,10 +173,10 @@ export namespace IAutoMovieMotionHumanBase {
   /** Two moving foot sites. */
   export interface IFeet {
     /** The left foot's site. */
-    left: IAutoMovieMotionFrameTarget.ISite;
+    left: IAutoMovieMotionFrameTargetSite;
 
     /** The right foot's site. */
-    right: IAutoMovieMotionFrameTarget.ISite;
+    right: IAutoMovieMotionFrameTargetSite;
   }
 
   /**
@@ -288,7 +316,7 @@ export namespace IAutoMovieMotionHumanBase {
      * a point. The frame's origin is the contact point and its +Y the outward
      * normal.
      */
-    target: IAutoMovieMotionHumanBase.HoldTarget;
+    target: IAutoMovieMotionHumanBase.IHoldTarget;
 
     /**
      * `grip`, a hand closed on a handle, holding as well as pressing; `bear`,
@@ -324,11 +352,11 @@ export namespace IAutoMovieMotionHumanBase {
    * start: the offset frame's origin is the contact point and its +Y the normal
    * the effector presses against.
    */
-  export type HoldTarget =
-    | IAutoMovieMotionFrameTarget.ISite
-    | IAutoMovieMotionFrameTarget.IOffset<IAutoMovieMotionFrameTarget.ISite>
-    | IAutoMovieMotionFrameTarget.ISurface
-    | IAutoMovieMotionFrameTarget.IOffset<IAutoMovieMotionFrameTarget.ISurface>;
+  export type IHoldTarget =
+    | IAutoMovieMotionFrameTargetSite
+    | IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetSite>
+    | IAutoMovieMotionFrameTargetSurface
+    | IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetSurface>;
 
   /**
    * A body point that can hold in a hang: a hand, a foot, a knee, or the pelvis
@@ -336,23 +364,10 @@ export namespace IAutoMovieMotionHumanBase {
    * as a stand-pivot transfer moves it).
    */
   export type IHoldEffector =
-    | IAutoMovieMotionHumanEffector.IHand
-    | IAutoMovieMotionHumanEffector.IFoot
-    | IAutoMovieMotionHumanEffector.IKnee
-    | IAutoMovieMotionHumanEffector.IPelvis;
-
-  /** A body seated on something. */
-  export interface ISeated {
-    /** The discriminator. */
-    kind: "seated";
-
-    /**
-     * The seat sat on, as the action that sat down declared it. Absent when the
-     * body is seated by an action that declares no base, which only its seat
-     * contact shows.
-     */
-    seat?: IAutoMovieMotionHumanBase.ISeat;
-  }
+    | IAutoMovieMotionHumanEffectorHand
+    | IAutoMovieMotionHumanEffectorFoot
+    | IAutoMovieMotionHumanEffectorKnee
+    | IAutoMovieMotionHumanEffectorPelvis;
 
   /**
    * A seat in the world, as the sitting actions take one: enough for the action
@@ -374,12 +389,6 @@ export namespace IAutoMovieMotionHumanBase {
     | "armrests"
     | "handholds"
   >;
-
-  /** A body on any other base. */
-  export interface IPlain {
-    /** The discriminator. */
-    kind: Exclude<IAutoMovieMotionHumanBase.Kind, "seated">;
-  }
 
   /** One base kind. */
   export type Kind =
@@ -459,7 +468,7 @@ export namespace IAutoMovieMotionHumanBase {
     facing?:
       | "path"
       | IAutoMovieMotionFrameTarget
-      | IAutoMovieMotionHumanWalkFacing.IYaw;
+      | IAutoMovieMotionHumanWalkFacingYaw;
 
     /**
      * The performer's manner the gait law steps in (its pace, tempo and
@@ -1196,5 +1205,4 @@ export namespace IAutoMovieMotionHumanBase {
     /** How many samples of the turn the root's travel is integrated over. */
     readonly SAMPLES: number;
   }
-
 }

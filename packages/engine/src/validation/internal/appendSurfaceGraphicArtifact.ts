@@ -1,6 +1,8 @@
 import type {
   IAutoMovieSurfaceGraphic,
   IAutoMovieSurfaceGraphicLayer,
+  IAutoMovieSurfaceGraphicLayerFeed,
+  IAutoMovieSurfaceGraphicLayerText,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -60,7 +62,7 @@ export function appendSurfaceGraphicArtifact(
  * knows.
  */
 function appendTextLayer(
-  layer: IAutoMovieSurfaceGraphicLayer.IText,
+  layer: IAutoMovieSurfaceGraphicLayerText,
   path: string,
   fonts: ReadonlySet<string> | undefined,
   collector: IAutoMovieViolationCollector,
@@ -145,7 +147,7 @@ function appendBox(
  * and an integer height in pixels from 1 to 2048.
  */
 function appendFeedLayer(
-  layer: IAutoMovieSurfaceGraphicLayer.IFeed,
+  layer: IAutoMovieSurfaceGraphicLayerFeed,
   path: string,
   context: IAppendFeedLayerContext,
   collector: IAutoMovieViolationCollector,

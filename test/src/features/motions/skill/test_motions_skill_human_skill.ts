@@ -2,10 +2,11 @@ import { AutoMovieEngineRandom } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanSkill,
   IAutoMovieProficiency,
+  IAutoMovieProficiencyContinuous,
+  IAutoMovieProficiencyLevel,
   IAutoMovieRandom,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
@@ -101,12 +102,12 @@ export function test_motions_skill_human_skill(): void {
     nclose(HumanSkill.scatter(trained, 3, 0.5), 0.0645, ROUNDING),
   );
 
-  const namedInput: IAutoMovieProficiency.ILevel = {
+  const namedInput: IAutoMovieProficiencyLevel = {
     type: "level",
     level: "trained",
     axes: { timing: 0, path: 0.25, power: 1 },
   };
-  const continuousInput: IAutoMovieProficiency.IContinuous = {
+  const continuousInput: IAutoMovieProficiencyContinuous = {
     type: "continuous",
     p: 0.25,
     axes: { timing: 0, power: 1 },

@@ -4,6 +4,16 @@ import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltOpening,
   IAutoMovieBuiltRoute,
+  IAutoMovieBuiltRouteCramped,
+  IAutoMovieBuiltRouteCrampedLanding,
+  IAutoMovieBuiltRouteLandingOffFloor,
+  IAutoMovieBuiltRouteLowHeadroom,
+  IAutoMovieBuiltRouteLowLanding,
+  IAutoMovieBuiltRouteOffFloor,
+  IAutoMovieBuiltRouteOpeningWithoutConnector,
+  IAutoMovieBuiltRouteUnavailable,
+  IAutoMovieBuiltRouteUnavailableLanding,
+  IAutoMovieBuiltRouteUnreachable,
   IAutoMovieBuiltSpace,
   IAutoMovieBuiltSurface,
   IAutoMovieConnectorSectionAt,
@@ -340,10 +350,10 @@ interface ILaterFloor {
  */
 type IPlacedEnd =
   | IPlacedNode
-  | IAutoMovieBuiltRoute.IOffFloor
-  | IAutoMovieBuiltRoute.ICramped
-  | IAutoMovieBuiltRoute.IUnavailable
-  | IAutoMovieBuiltRoute.ILowHeadroom;
+  | IAutoMovieBuiltRouteOffFloor
+  | IAutoMovieBuiltRouteCramped
+  | IAutoMovieBuiltRouteUnavailable
+  | IAutoMovieBuiltRouteLowHeadroom;
 
 interface IPlacedNode {
   success: true;
@@ -356,10 +366,10 @@ interface IPlacedNode {
 interface IStopFault {
   connector: IAutoMovieBuiltConnector;
   blocker:
-    | IAutoMovieBuiltRoute.ILandingOffFloor
-    | IAutoMovieBuiltRoute.ICrampedLanding
-    | IAutoMovieBuiltRoute.IUnavailableLanding
-    | IAutoMovieBuiltRoute.ILowLanding;
+    | IAutoMovieBuiltRouteLandingOffFloor
+    | IAutoMovieBuiltRouteCrampedLanding
+    | IAutoMovieBuiltRouteUnavailableLanding
+    | IAutoMovieBuiltRouteLowLanding;
 }
 
 /*
@@ -876,7 +886,7 @@ function unreachable(
   settled: ReadonlySet<IRouteNode>,
   goal: IRouteNode,
   faults: readonly IStopFault[],
-): IAutoMovieBuiltRoute.IUnreachable {
+): IAutoMovieBuiltRouteUnreachable {
   const radius: number = props.radius;
   const reached: Set<string> = new Set(
     [...settled].map((node: IRouteNode): string => node.floor.space),
@@ -999,7 +1009,7 @@ function openingBlocker(
   opening: IAutoMovieBuiltOpening,
   from: string,
   to: string,
-): IAutoMovieBuiltRoute.IOpeningWithoutConnector {
+): IAutoMovieBuiltRouteOpeningWithoutConnector {
   return { type: "opening-without-connector", opening: opening.id, from, to };
 }
 

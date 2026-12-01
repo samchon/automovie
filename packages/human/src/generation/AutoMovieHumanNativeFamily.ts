@@ -20,6 +20,7 @@ import type {
   IAutoMovieLoftRelief,
   IAutoMovieViewAxis,
   IAutoMovieViewPart,
+  IAutoMovieViewPartTop,
 } from "@automovie/interface";
 
 /** A full native source generated from qualified F1 controls, independently of any loft. */
@@ -271,14 +272,14 @@ export namespace AutoMovieHumanNativeFamily {
         ): IAutoMovieViewPart.IQuarters<T> {
           return items.map(apply) as IAutoMovieViewPart.IQuarters<T>;
         }
-        function top(part: IAutoMovieViewPart): IAutoMovieViewPart.ITop {
+        function top(part: IAutoMovieViewPart): IAutoMovieViewPartTop {
           if (part.fullness.kind !== "top")
             throw new Error(
               "native shared control target requires complete top source",
             );
           return part.fullness;
         }
-        let fullness: IAutoMovieViewPart.Fullness = source.fullness;
+        let fullness: IAutoMovieViewPart.IFullness = source.fullness;
         if (spec.protection.length !== 0) {
           if (fullness.kind !== "top")
             throw new Error(

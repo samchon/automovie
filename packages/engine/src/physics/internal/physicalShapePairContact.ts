@@ -2,8 +2,10 @@ import type {
   IAutoMovieClosestSegmentPoints,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
+  IAutoMoviePhysicalShapeCapsule,
   IAutoMoviePhysicalShapeNearest,
   IAutoMoviePhysicalShapePairContact,
+  IAutoMoviePhysicalShapeSphere,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -192,7 +194,7 @@ function frame(
  */
 function round(
   shape: IAutoMoviePhysicalShape,
-): shape is IAutoMoviePhysicalShape.ISphere | IAutoMoviePhysicalShape.ICapsule {
+): shape is IAutoMoviePhysicalShapeSphere | IAutoMoviePhysicalShapeCapsule {
   return shape.kind === "sphere" || shape.kind === "capsule";
 }
 
@@ -220,9 +222,9 @@ function cored(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape {
  */
 function roundPair(
   poseA: IAutoMovieRigidTransform,
-  shapeA: IAutoMoviePhysicalShape.ISphere | IAutoMoviePhysicalShape.ICapsule,
+  shapeA: IAutoMoviePhysicalShapeSphere | IAutoMoviePhysicalShapeCapsule,
   poseB: IAutoMovieRigidTransform,
-  shapeB: IAutoMoviePhysicalShape.ISphere | IAutoMoviePhysicalShape.ICapsule,
+  shapeB: IAutoMoviePhysicalShapeSphere | IAutoMoviePhysicalShapeCapsule,
 ): IAutoMoviePhysicalShapePairContact {
   const a: IFrame = frame(poseA, shapeA);
   const b: IFrame = frame(poseB, shapeB);
@@ -292,7 +294,7 @@ function roundPair(
  */
 function axis(
   at: IFrame,
-  shape: IAutoMoviePhysicalShape.ISphere | IAutoMoviePhysicalShape.ICapsule,
+  shape: IAutoMoviePhysicalShapeSphere | IAutoMoviePhysicalShapeCapsule,
 ): [IAutoMovieVector3, IAutoMovieVector3] {
   if (shape.kind === "sphere") return [at.centre, at.centre];
   const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

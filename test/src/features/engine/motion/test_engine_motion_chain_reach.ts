@@ -4,14 +4,15 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieJointLimit,
+  IAutoMovieJointLimitRotation,
   IAutoMovieMotionChain,
+  IAutoMovieMotionChainFabrik,
+  IAutoMovieMotionChainTwoBone,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -73,8 +74,8 @@ export function test_engine_motion_chain_reach(): void {
     position: { x: 0, y: 0, z: 0 },
     rotation: IDENTITY,
   };
-  const FREE: IAutoMovieJointLimit.IRotation = { type: "free" };
-  const KNEE: IAutoMovieJointLimit.IRotation = {
+  const FREE: IAutoMovieJointLimitRotation = { type: "free" };
+  const KNEE: IAutoMovieJointLimitRotation = {
     type: "clinical",
     constraint: {
       flexion: { min: 0, max: 135 },
@@ -82,14 +83,14 @@ export function test_engine_motion_chain_reach(): void {
       twist: null,
     },
   };
-  const cone = (swing: number): IAutoMovieJointLimit.IRotation => ({
+  const cone = (swing: number): IAutoMovieJointLimitRotation => ({
     type: "cone",
     swing,
     twist: { min: -180, max: 180 },
   });
   const link = (
     name: string,
-    limit: IAutoMovieJointLimit.IRotation,
+    limit: IAutoMovieJointLimitRotation,
     drop: number,
   ): IAutoMovieMotionChain.ILink => ({
     link: name,
@@ -100,7 +101,7 @@ export function test_engine_motion_chain_reach(): void {
     chain: readonly IAutoMovieMotionChain.ILink[],
     point: number,
     target: IAutoMovieVector3,
-    solver: IAutoMovieMotionChain.Solver,
+    solver: IAutoMovieMotionChain.IMethod,
     extra: Partial<IAutoMovieMotionChain.IReach> = {},
   ): IAutoMovieMotionChain.IReachResult =>
     AutoMovieEngineMotionChain.reach({
@@ -139,7 +140,7 @@ export function test_engine_motion_chain_reach(): void {
   };
   const degrees = (q: IAutoMovieQuaternion): number =>
     (2 * Math.acos(Math.min(1, Math.abs(q.w))) * 180) / Math.PI;
-  const TWO: IAutoMovieMotionChain.ITwoBone = { type: "twoBone" };
+  const TWO: IAutoMovieMotionChainTwoBone = { type: "twoBone" };
 
   // 1. The law of cosines.
   const leg: IAutoMovieMotionChain.ILink[] = [
@@ -407,7 +408,7 @@ export function test_engine_motion_chain_reach(): void {
   const side: IAutoMovieVector3 = { x: 0.3, y: -0.5, z: 0 };
   // A stiff tip slows FABRIK to a linear rate: 256 passes reach the
   // tolerance where 64 leave half a millimetre.
-  const FAB: IAutoMovieMotionChain.IFabrik = {
+  const FAB: IAutoMovieMotionChainFabrik = {
     type: "fabrik",
     iterations: 256,
     tolerance: 1e-6,

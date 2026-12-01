@@ -134,7 +134,7 @@ export function viewLoftInputs(
     part.side.negative,
     true,
   );
-  const fullness: IAutoMovieViewPart.Fullness = part.fullness;
+  const fullness: IAutoMovieViewPart.IFullness = part.fullness;
   const owner: AutoMovieViewLoftInputsScalar | null =
     fullness.kind === "girth"
       ? curve("girth", fullness.girth, true)

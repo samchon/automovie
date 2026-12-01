@@ -4,14 +4,13 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieJointLimit,
+  IAutoMovieJointLimitRotation,
   IAutoMovieMotionChain,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -50,8 +49,8 @@ export function test_engine_motion_chain_aim(): void {
     position: { x: 0, y: 0, z: 0 },
     rotation: IDENTITY,
   };
-  const FREE: IAutoMovieJointLimit.IRotation = { type: "free" };
-  const cone = (swing: number): IAutoMovieJointLimit.IRotation => ({
+  const FREE: IAutoMovieJointLimitRotation = { type: "free" };
+  const cone = (swing: number): IAutoMovieJointLimitRotation => ({
     type: "cone",
     swing,
     twist: { min: -180, max: 180 },
@@ -60,7 +59,7 @@ export function test_engine_motion_chain_aim(): void {
   // swing, which a cone bounds.
   const link = (
     name: string,
-    limit: IAutoMovieJointLimit.IRotation,
+    limit: IAutoMovieJointLimitRotation,
     rise: number = 0,
   ): IAutoMovieMotionChain.ILink => ({
     link: name,

@@ -1,5 +1,4 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
-
 import { motionTrajectoryRatio } from "./motionTrajectoryRatio";
 import { refuseTrajectory } from "./refuseTrajectory";
 
@@ -101,7 +100,7 @@ export namespace motionTrajectoryPath {
     index: number;
 
     /* The leg. */
-    leg: IAutoMovieMotionTrajectory.Leg;
+    leg: IAutoMovieMotionTrajectory.ILeg;
 
     /* Its shape. */
     shape: Shape;
@@ -135,7 +134,7 @@ export namespace motionTrajectoryPath {
 
   /* One leg's stretch of the path. */
   export interface ILegRow {
-    leg: IAutoMovieMotionTrajectory.Leg;
+    leg: IAutoMovieMotionTrajectory.ILeg;
     from: number;
     span: number;
   }
@@ -183,7 +182,7 @@ export namespace motionTrajectoryPath {
     const fix: string =
       "give the trajectory a start, positive lengths, radii, speeds and rates, and nonzero turns";
     const measures: IMeasure[] = trajectory.legs.map(
-      (leg: IAutoMovieMotionTrajectory.Leg, index: number): IMeasure => {
+      (leg: IAutoMovieMotionTrajectory.ILeg, index: number): IMeasure => {
         const size: number = leg.kind === "turn" ? leg.radius : leg.length;
         if (size <= 0)
           refuseTrajectory(
@@ -212,7 +211,7 @@ export namespace motionTrajectoryPath {
     // Curvature at each leg's ends: a clothoid starts where the leg before ends.
     let before: number = 0;
     trajectory.legs.forEach(
-      (leg: IAutoMovieMotionTrajectory.Leg, index: number): void => {
+      (leg: IAutoMovieMotionTrajectory.ILeg, index: number): void => {
         const measure: IMeasure = measures[index]!;
         if (leg.kind === "turn") {
           measure.start = Math.sign(leg.angle) / leg.radius;
@@ -269,7 +268,7 @@ export namespace motionTrajectoryPath {
       progress: 0,
     };
     trajectory.legs.forEach(
-      (leg: IAutoMovieMotionTrajectory.Leg, index: number): void => {
+      (leg: IAutoMovieMotionTrajectory.ILeg, index: number): void => {
         const measure: IMeasure = measures[index]!;
         const legFrom: number = cursor.length;
         const eased: boolean = transition !== undefined;
@@ -524,7 +523,7 @@ export namespace motionTrajectoryPath {
     rows: IRow[],
     cursor: ICursor,
     index: number,
-    leg: IAutoMovieMotionTrajectory.Leg,
+    leg: IAutoMovieMotionTrajectory.ILeg,
     legRun: number,
     run: number,
     shape: Shape,

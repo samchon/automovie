@@ -382,7 +382,7 @@ function preparePath(
   const fixed: boolean[] = [];
   const points: IAutoMovieVector3[] = recipe.points.map(
     (
-      point: IAutoMovieTerrainRecipe.PathPoint,
+      point: IAutoMovieTerrainRecipe.IPathPoint,
       index: number,
     ): IAutoMovieVector3 => {
       const origin: IAutoMovieVector3 = context.frame.translation;

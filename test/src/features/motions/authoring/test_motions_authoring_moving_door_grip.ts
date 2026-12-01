@@ -5,7 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanObjectRigidPlacement,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -15,7 +15,6 @@ import {
   AutoMovieMotionHumanRide,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
@@ -39,9 +38,7 @@ export async function test_motions_authoring_moving_door_grip(): Promise<void> {
   const body = await humanFixtureBody("m-average");
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const pivot: IAutoMovieVector3 = { ...hinge.frame.translation, y: 0 };
-  function placement(
-    angle: number,
-  ): IAutoMovieMotionHumanObject.IRigidPlacement {
+  function placement(angle: number): IAutoMovieMotionHumanObjectRigidPlacement {
     const rotation = AutoMovieEngineQuaternion.fromAxisAngle(
       { x: 0, y: 1, z: 0 },
       180 + angle,

@@ -1,4 +1,6 @@
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
+import type { IAutoMovieHumanSectionSiteGirth } from "./IAutoMovieHumanSectionSiteGirth";
+import type { IAutoMovieHumanSectionSiteShoulder } from "./IAutoMovieHumanSectionSiteShoulder";
 
 /** One site's knots. */
 export interface IAutoMovieHumanSectionSite {
@@ -18,7 +20,7 @@ export interface IAutoMovieHumanSectionSite {
    * A taut-tape girth (mm) solved on the site's box, or a sourced conic
    * shoulder in `(0, 1)`.
    */
-  fullness: IAutoMovieHumanSectionSite.Fullness;
+  fullness: IAutoMovieHumanSectionSite.IFullness;
 
   /**
    * Optional four edge jets in the whole source's normalized parameter, each
@@ -28,19 +30,7 @@ export interface IAutoMovieHumanSectionSite {
 }
 
 export namespace IAutoMovieHumanSectionSite {
-  export type Fullness = IGirth | IShoulder;
-
-  export interface IGirth {
-    type: "girth";
-    girth: number;
-    shoulder?: never;
-    jet?: IAutoMovieViewPart.IKnot["jet"];
-  }
-
-  export interface IShoulder {
-    type: "shoulder";
-    shoulder: number;
-    girth?: never;
-    jet?: IAutoMovieViewPart.IKnot["jet"];
-  }
+  export type IFullness =
+    | IAutoMovieHumanSectionSiteGirth
+    | IAutoMovieHumanSectionSiteShoulder;
 }

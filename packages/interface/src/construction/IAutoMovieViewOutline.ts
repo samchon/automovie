@@ -1,6 +1,8 @@
 import type { IAutoMovieConstructionOutlineParameter } from "./IAutoMovieConstructionOutlineParameter";
 import type { IAutoMovieNaturalCubicSpline } from "./IAutoMovieNaturalCubicSpline";
 import type { IAutoMovieViewHermite } from "./IAutoMovieViewHermite";
+import type { IAutoMovieViewOutlineRefused } from "./IAutoMovieViewOutlineRefused";
+import type { IAutoMovieViewOutlineSuccess } from "./IAutoMovieViewOutlineSuccess";
 import type { IAutoMovieViewPart } from "./IAutoMovieViewPart";
 
 /** Data and callback contracts shared by the ViewOutline operations. */
@@ -84,21 +86,8 @@ export namespace IAutoMovieViewOutline {
    * category.
    */
   export type IResult =
-    | IAutoMovieViewOutline.ISuccess
-    | IAutoMovieViewOutline.IRefused;
-
-  /** A prepared outline. */
-  export interface ISuccess {
-    /** Discriminator of a prepared outline. */
-    success: true;
-    value: IAutoMovieViewOutline.IOutline;
-  }
-
-  /** A source admission refusal. */
-  export interface IRefused extends IAutoMovieViewOutline.IFailure {
-    /** Discriminator of a refusal. */
-    success: false;
-  }
+    | IAutoMovieViewOutlineSuccess
+    | IAutoMovieViewOutlineRefused;
 
   /**
    * Original scalar outline value and derivative information at a physical

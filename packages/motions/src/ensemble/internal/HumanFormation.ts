@@ -306,7 +306,7 @@ export namespace HumanFormation {
   export function prepare(
     formation: IAutoMovieMotionHumanFormation,
   ): IPrepared {
-    const f: IAutoMovieMotionHumanFormation.Frame = formation.frame;
+    const f: IAutoMovieMotionHumanFormation.IFrame = formation.frame;
     const laid: HumanFormationPath.ILaid | null =
       f.kind === "path"
         ? HumanFormationPath.lay(

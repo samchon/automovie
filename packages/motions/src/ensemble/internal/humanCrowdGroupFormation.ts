@@ -1,5 +1,4 @@
 import type { IAutoMovieMotionHumanFormation } from "@automovie/interface";
-
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFormation } from "./HumanFormation";
 
@@ -28,7 +27,7 @@ import { HumanFormation } from "./HumanFormation";
  * invalid.
  */
 export function humanCrowdGroupFormation(
-  frame: IAutoMovieMotionHumanFormation.Frame,
+  frame: IAutoMovieMotionHumanFormation.IFrame,
   halfBreadths: readonly number[],
   density: number,
 ): IAutoMovieMotionHumanFormation {

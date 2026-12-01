@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRope,
+  IAutoMovieMotionHumanRopeSwing,
   IAutoMovieProjectile,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -44,7 +45,7 @@ import { ropeSwingTrajectory } from "./ropeSwingTrajectory";
  */
 export function ropeSwing(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRope.IParams>,
-  p: IAutoMovieMotionHumanRope.ISwing,
+  p: IAutoMovieMotionHumanRopeSwing,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const measure: IAutoMovieMotionHumanBody["measure"] = body.measure;

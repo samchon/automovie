@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionFrameTargetLink } from "./IAutoMovieMotionFrameTargetLink";
 import type { IAutoMovieMotionProfile } from "./IAutoMovieMotionProfile";
 
 /**
@@ -17,7 +17,7 @@ import type { IAutoMovieMotionProfile } from "./IAutoMovieMotionProfile";
  */
 export interface IAutoMovieMotionDrive {
   /** The driven joint, named by the link it moves on its entity. */
-  joint: IAutoMovieMotionFrameTarget.ILink;
+  joint: IAutoMovieMotionFrameTargetLink;
 
   /** The joint's value through the driving act's seconds. */
   profile: IAutoMovieMotionProfile;

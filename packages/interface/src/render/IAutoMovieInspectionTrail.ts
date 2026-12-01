@@ -1,6 +1,10 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMoviePathFrame } from "../motion/IAutoMoviePathFrame";
 import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiagnostics";
+import type { IAutoMovieInspectionTrailObservedSupport } from "./IAutoMovieInspectionTrailObservedSupport";
+import type { IAutoMovieInspectionTrailProjectedPoint } from "./IAutoMovieInspectionTrailProjectedPoint";
+import type { IAutoMovieInspectionTrailUnavailableSupport } from "./IAutoMovieInspectionTrailUnavailableSupport";
+import type { IAutoMovieInspectionTrailUnprojectedPoint } from "./IAutoMovieInspectionTrailUnprojectedPoint";
 
 /**
  * One continuous segment of sampled world origins for an inspection path, as
@@ -70,60 +74,19 @@ export namespace IAutoMovieInspectionTrail {
     readonly forward?: IAutoMovieVector3;
 
     /** Image location under this sample's own delivery camera. */
-    readonly projection: Projection;
+    readonly projection: IProjection;
 
     /** Placed support observation, when the producer addressed a support. */
-    readonly support?: Support;
-  }
-
-  /** A point with finite normalized device coordinates. */
-  export interface IProjectedPoint {
-    /**
-     * Whether the placed point is inside the image, outside it or depth
-     * clipped.
-     */
-    readonly status: "in-frame" | "outside" | "depth-clipped";
-
-    /**
-     * Coordinates in the sample's own delivery camera's normalized device
-     * space.
-     */
-    readonly ndc: IAutoMovieVector3;
-  }
-
-  /** A point without usable image coordinates. */
-  export interface IUnprojectedPoint {
-    /** Behind the camera, or on a projection with no finite image point. */
-    readonly status: "behind" | "unprojectable";
+    readonly support?: ISupport;
   }
 
   /** Projection status of a sampled world origin. */
-  export type Projection = IProjectedPoint | IUnprojectedPoint;
-
-  /** World socket examined in its displayed support's rigid local frame. */
-  export interface IObservedSupport {
-    /** The socket and support were both observed at this sample. */
-    readonly success: true;
-
-    /** Canonical inspection identity of the support. */
-    readonly path: string;
-
-    /** The observed socket in local metres of the support. */
-    readonly local: IAutoMovieVector3;
-
-    /** Signed normal offset from the declared local anchor, in metres. */
-    readonly gap: number;
-
-    /** Magnitude of the tangential offset from that anchor, in metres. */
-    readonly slip: number;
-  }
-
-  /** A producer named a support but the placed sample could not be read. */
-  export interface IUnavailableSupport {
-    /** The selected support observation was unavailable. */
-    readonly success: false;
-  }
+  export type IProjection =
+    | IAutoMovieInspectionTrailProjectedPoint
+    | IAutoMovieInspectionTrailUnprojectedPoint;
 
   /** Result of observing the producer's declared support socket. */
-  export type Support = IObservedSupport | IUnavailableSupport;
+  export type ISupport =
+    | IAutoMovieInspectionTrailObservedSupport
+    | IAutoMovieInspectionTrailUnavailableSupport;
 }

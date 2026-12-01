@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBallPlay,
+  IAutoMovieMotionHumanBallPlayDisc,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieVector3,
@@ -17,7 +18,6 @@ import {
   AutoMovieMotionHumanThrowCatch,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { ballPossessions } from "../../internal/ballPossessions";
 import { motionHumanBody } from "../../internal/motionHumanBody";
@@ -197,7 +197,7 @@ export function test_motions_sport_court_possession_dunk(): void {
   );
 
   // 3.
-  const gate: IAutoMovieMotionHumanBallPlay.IDisc =
+  const gate: IAutoMovieMotionHumanBallPlayDisc =
     AutoMovieMotionHumanThrowCatch.BallPlay.opening(opening, hoop.frame, radius);
   const scored: IAutoMovieMotionHumanBallPlay.ICrossing | undefined =
     AutoMovieMotionHumanThrowCatch.BallPlay.crossing(

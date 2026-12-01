@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieRecoveryCameraConsensus,
   IAutoMovieRecoveryCameraFeaturePopulation,
   IAutoMovieRecoveryCameraMatch,
   IAutoMovieRecoveryCameraPairInput,
-  IAutoMovieRecoveryCameraRelativePose,
   IAutoMovieRecoveryCameraSource,
 } from "..";
+import type { IAutoMovieRecoveryCameraPairEstimateAccepted } from "./IAutoMovieRecoveryCameraPairEstimateAccepted";
+import type { IAutoMovieRecoveryCameraPairEstimateRefused } from "./IAutoMovieRecoveryCameraPairEstimateRefused";
 
 /**
  * Tentative correspondences and the qualification outcome for two calibrated
@@ -14,8 +14,8 @@ import type {
  * remains unknown, and the correspondences remain tentative.
  */
 export type IAutoMovieRecoveryCameraPairEstimate =
-  | IAutoMovieRecoveryCameraPairEstimate.IAccepted
-  | IAutoMovieRecoveryCameraPairEstimate.IRefused;
+  | IAutoMovieRecoveryCameraPairEstimateAccepted
+  | IAutoMovieRecoveryCameraPairEstimateRefused;
 
 export namespace IAutoMovieRecoveryCameraPairEstimate {
   /** Observations retained whether or not the camera qualifies. */
@@ -46,35 +46,5 @@ export namespace IAutoMovieRecoveryCameraPairEstimate {
 
     /** Tentative mutual appearance matches and their fitted support flags. */
     matches: IAutoMovieRecoveryCameraMatch[];
-  }
-
-  /** All relative-pose qualification checks passed. */
-  export interface IAccepted extends IObservations {
-    /** The observation qualifies the returned relative pose. */
-    success: true;
-
-    /** No qualification failures were recorded. */
-    refusalReasons: [];
-
-    /** Measured epipolar support and final qualification statistics. */
-    consensus: IAutoMovieRecoveryCameraConsensus;
-
-    /** Rotation and unit-baseline translation in the first camera's frame. */
-    pose: IAutoMovieRecoveryCameraRelativePose;
-  }
-
-  /** The observation retained its measurements but failed camera qualification. */
-  export interface IRefused extends IObservations {
-    /** The observation does not qualify a relative pose. */
-    success: false;
-
-    /** One or more failed qualifications in evaluation order. */
-    refusalReasons: [string, ...string[]];
-
-    /** Attempted consensus, or `null` with fewer than eight tentative matches. */
-    consensus: IAutoMovieRecoveryCameraConsensus | null;
-
-    /** No pose passed all qualification checks. */
-    pose: null;
   }
 }

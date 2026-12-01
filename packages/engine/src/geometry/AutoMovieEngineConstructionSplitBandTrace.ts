@@ -12,7 +12,7 @@ export namespace AutoMovieEngineConstructionSplitBandTrace {
   /** Copy an event before calling its observer; absent observers retain nothing. */
   export function emit(
     sink: IAutoMovieConstructionSplitBandTrace.Sink | undefined,
-    event: IAutoMovieConstructionSplitBandTrace.Event,
+    event: IAutoMovieConstructionSplitBandTrace.IEvent,
   ): void {
     if (sink === undefined) return;
     if (event.kind === "prepared") {
@@ -43,13 +43,13 @@ export namespace AutoMovieEngineConstructionSplitBandTrace {
         backward: [...event.backward],
         own: event.own.map(
           (
-            value: IAutoMovieConstructionSplitBandTrace.Target,
-          ): IAutoMovieConstructionSplitBandTrace.Target => ({ ...value }),
+            value: IAutoMovieConstructionSplitBandTrace.ITarget,
+          ): IAutoMovieConstructionSplitBandTrace.ITarget => ({ ...value }),
         ),
         goal: event.goal.map(
           (
-            value: IAutoMovieConstructionSplitBandTrace.Target,
-          ): IAutoMovieConstructionSplitBandTrace.Target => ({ ...value }),
+            value: IAutoMovieConstructionSplitBandTrace.ITarget,
+          ): IAutoMovieConstructionSplitBandTrace.ITarget => ({ ...value }),
         ),
         envelope: [...event.envelope],
         smooth: [...event.smooth],
@@ -78,12 +78,12 @@ export namespace AutoMovieEngineConstructionSplitBandTrace {
   export function targets(
     values: readonly number[],
     backward: readonly number[],
-  ): IAutoMovieConstructionSplitBandTrace.Target[] {
+  ): IAutoMovieConstructionSplitBandTrace.ITarget[] {
     return values.map(
       (
         value: number,
         index: number,
-      ): IAutoMovieConstructionSplitBandTrace.Target =>
+      ): IAutoMovieConstructionSplitBandTrace.ITarget =>
         backward.includes(index)
           ? { kind: "backward" }
           : { kind: "finite", value },

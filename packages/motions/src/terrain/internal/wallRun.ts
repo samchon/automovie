@@ -5,7 +5,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanAuthoring,
@@ -295,7 +295,7 @@ interface IWall {
    * A hold at a world point whose outward normal is the given direction,
    * offset from the face's affordance.
    */
-  at(point: IAutoMovieVector3, normal: IAutoMovieVector3): IAutoMovieMotionHumanBase.HoldTarget;
+  at(point: IAutoMovieVector3, normal: IAutoMovieVector3): IAutoMovieMotionHumanBase.IHoldTarget;
 }
 
 /*
@@ -327,7 +327,7 @@ function face(
     target: { type: "root", entity: subject },
     seconds: 0,
   });
-  const site: IAutoMovieMotionFrameTarget.ISite = {
+  const site: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: subject,
     site: id,
@@ -347,7 +347,7 @@ function face(
     at: (
       point: IAutoMovieVector3,
       normal: IAutoMovieVector3,
-    ): IAutoMovieMotionHumanBase.HoldTarget => ({
+    ): IAutoMovieMotionHumanBase.IHoldTarget => ({
       type: "offset",
       of: site,
       transform: {

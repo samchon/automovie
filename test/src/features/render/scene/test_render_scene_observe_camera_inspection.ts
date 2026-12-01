@@ -123,7 +123,7 @@ export function test_render_scene_observe_camera_inspection(): void {
   wall.position.set(0, 0, -3);
   wall.scale.set(2, 2, 0.1);
   scene.add(wall);
-  const blocked: IAutoMovieCameraInspection.Occlusion = observe(24).occlusion;
+  const blocked: IAutoMovieCameraInspection.IOcclusion = observe(24).occlusion;
   TestValidator.predicate(
     "opaque wall gives bounded blocked witnesses",
     blocked.status === "witnesses" &&
@@ -138,7 +138,7 @@ export function test_render_scene_observe_camera_inspection(): void {
     "unmeasured",
   );
   wall.position.x = -1.05;
-  const partial: IAutoMovieCameraInspection.Occlusion = observe(24).occlusion;
+  const partial: IAutoMovieCameraInspection.IOcclusion = observe(24).occlusion;
   TestValidator.predicate(
     "part of the action remains visible",
     partial.status === "witnesses" &&
@@ -156,7 +156,7 @@ export function test_render_scene_observe_camera_inspection(): void {
     isolated: number,
     visible: number,
     maxOcclusionRatio: number,
-  ): IAutoMovieCameraInspection.Occlusion {
+  ): IAutoMovieCameraInspection.IOcclusion {
     return AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
       framing: "possible",
       maxOcclusionRatio,
@@ -168,7 +168,7 @@ export function test_render_scene_observe_camera_inspection(): void {
     exact(100, 75, 0.25).status,
     "within-limit",
   );
-  const exceeded: IAutoMovieCameraInspection.Occlusion = exact(100, 75, 0.2);
+  const exceeded: IAutoMovieCameraInspection.IOcclusion = exact(100, 75, 0.2);
   TestValidator.predicate(
     "pixel ratio above limit",
     exceeded.status === "above-limit" && nclose(exceeded.ratio, 0.25),

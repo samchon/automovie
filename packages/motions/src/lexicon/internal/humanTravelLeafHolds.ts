@@ -7,7 +7,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
@@ -72,7 +72,7 @@ export namespace humanTravelLeafHolds {
     side: AutoMovieHumanSide;
 
     /* The handle's site on the door. */
-    handle: IAutoMovieMotionFrameTarget.ISite;
+    handle: IAutoMovieMotionFrameTargetSite;
 
     /* The second the hand has closed on the handle, from the act's start. */
     take: number;

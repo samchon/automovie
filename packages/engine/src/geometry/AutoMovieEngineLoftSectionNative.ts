@@ -25,7 +25,7 @@ import { AutoMovieEngineViewSectionReading } from "./AutoMovieEngineViewSectionR
  * input getters are not intercepted or reclassified here.
  *
  * A source that declares touch offsets or quarter split points
- * (`IAutoMovieViewPart.ITop`) is read as its conic chain
+ * (`IAutoMovieViewPartTop`) is read as its conic chain
  * (`AutoMovieEngineViewChain`): the guide on support line q stands at its
  * extent along the chart axis and its touch offset across it, with the tangent
  * of that support line; each split point of a quarter stands at its own (u, v)

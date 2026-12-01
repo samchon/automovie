@@ -4,6 +4,9 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionContactFreedomCylinder,
+  IAutoMovieMotionContactFreedomPath,
+  IAutoMovieMotionContactFreedomRing,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -327,11 +330,11 @@ export namespace HumanContactFreedom {
    * Returns: The cylinder, its axis in the hand's frame.
    */
   export function resolved(
-    freedom: IAutoMovieMotionContactFreedom.IPath,
+    freedom: IAutoMovieMotionContactFreedomPath,
     run: IAutoMovieRigidTransform,
     contact: IAutoMovieVector3,
     hand: IAutoMovieQuaternion,
-  ): IAutoMovieMotionContactFreedom.ICylinder {
+  ): IAutoMovieMotionContactFreedomCylinder {
     const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineQuaternion.rotateVector(run.rotation, {
         x: 1,
@@ -498,7 +501,7 @@ function across(n: IAutoMovieVector3): [IAutoMovieVector3, IAutoMovieVector3] {
  * direction to the centre.
  */
 function tangent(
-  freedom: IAutoMovieMotionContactFreedom.IRing,
+  freedom: IAutoMovieMotionContactFreedomRing,
 ): IAutoMovieVector3 {
   return AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.cross(freedom.axis, freedom.inward),

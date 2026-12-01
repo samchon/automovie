@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  AutoMovieMotionHumanRacketPosition,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanRacket,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -54,7 +54,7 @@ export function racketCases(
       "readyPosition",
       "splitStep",
       "golfAddress",
-    ] as const satisfies readonly IAutoMovieMotionHumanRacket.Position[]) {
+    ] as const satisfies readonly AutoMovieMotionHumanRacketPosition[]) {
       const name: string = `racket-${kind}${suffix}`;
       let performance: AutoMovieMotionHumanPerformance.IView;
 

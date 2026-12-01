@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanTarget,
-  IAutoMovieMotionHumanTargetGrid,
+  IAutoMovieMotionHumanTargetGridGrid,
   IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -119,7 +119,7 @@ type PLACESEntryItem = "wave" | "stopPalm";
  * The names `wave` and `stopPalm` state.
  */
 const PLACES: Readonly<
-  Record<PLACESEntryItem, IAutoMovieMotionHumanTargetGrid.IGrid>
+  Record<PLACESEntryItem, IAutoMovieMotionHumanTargetGridGrid>
 > = {
   wave: { height: "eye", lateral: "outside", distance: "near" },
   stopPalm: { height: "shoulder", lateral: "inside", distance: "far" },

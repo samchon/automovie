@@ -13,8 +13,10 @@ import type {
   IAutoMovieSpace,
   IAutoMovieSurface,
   IAutoMovieTerrainRecipe,
+  IAutoMovieTerrainRecipeReliefNoise,
   IAutoMovieTransform,
   IAutoMovieValidation,
+  IAutoMovieValidationFailure,
   IAutoMovieVector3,
   IAutoMovieWorldRoute,
   IAutoMovieWorldSurface,
@@ -147,7 +149,7 @@ export function createTerrain(
     const validation: IAutoMovieValidation =
       AutoMovieEngineValidation.validateSpace({ space });
     if (validation.success === false) {
-      const failure: IAutoMovieValidation.IFailure["violations"][number] =
+      const failure: IAutoMovieValidationFailure["violations"][number] =
         validation.violations[0]!;
       throw new Error(
         `Terrain "${context.id}" ${failure.path}: ${failure.expected}.`,
@@ -320,7 +322,7 @@ function terrainBase(
   recipe: IAutoMovieTerrainRecipe,
 ): ITerrainBase {
   const origin: IAutoMovieVector3 = context.frame.translation;
-  const relief: IAutoMovieTerrainRecipe.Relief = recipe.relief ?? {
+  const relief: IAutoMovieTerrainRecipe.IRelief = recipe.relief ?? {
     kind: "level",
   };
   const base: number = origin.y + (relief.height ?? 0);
@@ -377,7 +379,7 @@ function terrainBase(
  */
 function noiseBase(
   context: IAutoMovieEnvironmentModule.IContext,
-  relief: IAutoMovieTerrainRecipe.IReliefNoise,
+  relief: IAutoMovieTerrainRecipeReliefNoise,
   base: number,
 ): ITerrainBase {
   const origin: IAutoMovieVector3 = context.frame.translation;

@@ -10,10 +10,11 @@ import type {
   IAutoMovieHumanToePart,
   IAutoMovieLoftContract,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieViewOutline,
   IAutoMovieViewParallelAxis,
   IAutoMovieViewPart,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanFootPart } from "./AutoMovieHumanFootPart";
@@ -286,6 +287,6 @@ export namespace AutoMovieHumanFootBreadth {
 /*
  * A refused breadth measure with its reason.
  */
-function fail(reason: string): IAutoMovieResult.IFailure {
+function fail(reason: string): IAutoMovieResultFailure {
   return { success: false, reason };
 }

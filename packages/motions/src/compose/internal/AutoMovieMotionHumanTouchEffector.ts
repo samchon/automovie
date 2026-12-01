@@ -5,10 +5,13 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieMotionHumanTouchEffectorAxis,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanTouchEffector,
+  IAutoMovieMotionHumanTouchEffectorDirectionChoice,
+  IAutoMovieMotionHumanTouchEffectorWeights,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -29,7 +32,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
  */
 export namespace AutoMovieMotionHumanTouchEffector {
   /*
-   * The axes of IAutoMovieMotionHumanTouchEffector.Axis, as data.
+   * The axes of AutoMovieMotionHumanTouchEffectorAxis, as data.
    */
   export const AXES = [
     "fingers",
@@ -40,7 +43,7 @@ export namespace AutoMovieMotionHumanTouchEffector {
     "-palm",
     "-thumb",
     "-grasp",
-  ] as const satisfies readonly NonNullable<IAutoMovieMotionHumanTouchEffector.Axis>[];
+  ] as const satisfies readonly NonNullable<AutoMovieMotionHumanTouchEffectorAxis>[];
 
   /*
    * A hand axis at rest, in the hand's rest frame: the rig rests in a T pose
@@ -53,7 +56,7 @@ export namespace AutoMovieMotionHumanTouchEffector {
    */
   export function axis(
     side: AutoMovieHumanSide,
-    axis: IAutoMovieMotionHumanTouchEffector.Axis,
+    axis: AutoMovieMotionHumanTouchEffectorAxis,
   ): IAutoMovieVector3 {
     const sign: number = axis.startsWith("-") ? -1 : 1;
     const name: string = axis.replace("-", "");
@@ -82,7 +85,7 @@ export namespace AutoMovieMotionHumanTouchEffector {
     side: AutoMovieHumanSide,
     direction: IAutoMovieMotionHumanTouchEffector.Direction,
   ): IAutoMovieVector3 {
-    const mode: IAutoMovieMotionHumanTouchEffector.DirectionChoice =
+    const mode: IAutoMovieMotionHumanTouchEffectorDirectionChoice =
       readDirection(direction);
     if (mode.type === "axis") return axis(side, mode.axis);
     let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -344,7 +347,7 @@ export namespace AutoMovieMotionHumanTouchEffector {
  */
 function readDirection(
   input: IAutoMovieMotionHumanTouchEffector.Direction,
-): IAutoMovieMotionHumanTouchEffector.DirectionChoice {
+): IAutoMovieMotionHumanTouchEffectorDirectionChoice {
   if (typeof input === "string") return { type: "axis", axis: input };
   return "type" in input ? input : { type: "weights", weights: input };
 }
@@ -357,7 +360,7 @@ type PointBonesEntry = "worldPosition" | "worldRotation";
 /*
  * The alternatives of `LocalItem`'s site.
  */
-type LocalItem = keyof IAutoMovieMotionHumanTouchEffector.IWeights;
+type LocalItem = keyof IAutoMovieMotionHumanTouchEffectorWeights;
 
 const WEIGHT_AXES: readonly LocalItem[] = ["fingers", "palm", "thumb"];
 

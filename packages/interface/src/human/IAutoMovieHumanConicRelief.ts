@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftRelief } from "../construction/IAutoMovieLoftRelief";
+import type { IAutoMovieHumanConicReliefDirect } from "./IAutoMovieHumanConicReliefDirect";
+import type { IAutoMovieHumanConicReliefLegacyDirect } from "./IAutoMovieHumanConicReliefLegacyDirect";
+import type { IAutoMovieHumanConicReliefLegacyReflected } from "./IAutoMovieHumanConicReliefLegacyReflected";
+import type { IAutoMovieHumanConicReliefReflected } from "./IAutoMovieHumanConicReliefReflected";
 
 /**
  * Named reflected relief nets whose phase window and directions belong to the
@@ -6,31 +9,13 @@ import type { IAutoMovieLoftRelief } from "../construction/IAutoMovieLoftRelief"
  * AutoMovieHumanConicRelief in Human.
  */
 export namespace IAutoMovieHumanConicRelief {
-  export type Entry = IDirect | IReflected;
+  export type IEntry =
+    | IAutoMovieHumanConicReliefDirect
+    | IAutoMovieHumanConicReliefReflected;
 
-  export interface IDirect {
-    type: "direct";
-    net: IAutoMovieLoftRelief;
-    twin?: never;
-  }
-
-  export interface IReflected extends ITwin {
-    type: "reflected";
-    net?: never;
-    heights?: never;
-  }
-
-  export type LegacyEntry = ILegacyDirect | ILegacyReflected;
-
-  export interface ILegacyDirect extends IAutoMovieLoftRelief {
-    type?: never;
-    twin?: never;
-  }
-
-  export interface ILegacyReflected extends ITwin {
-    type?: never;
-    heights?: never;
-  }
+  export type ILegacyEntry =
+    | IAutoMovieHumanConicReliefLegacyDirect
+    | IAutoMovieHumanConicReliefLegacyReflected;
 
   /** An increasing phase range, radians. */
   export interface IPhaseRange {

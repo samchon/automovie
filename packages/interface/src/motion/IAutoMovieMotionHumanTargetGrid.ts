@@ -1,4 +1,11 @@
-import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget";
+import type { AutoMovieMotionHumanTargetGridBase } from "./AutoMovieMotionHumanTargetGridBase";
+import type { IAutoMovieMotionHumanTargetGridBaseSource } from "./IAutoMovieMotionHumanTargetGridBaseSource";
+import type { IAutoMovieMotionHumanTargetGridBetween } from "./IAutoMovieMotionHumanTargetGridBetween";
+import type { IAutoMovieMotionHumanTargetGridExplicit } from "./IAutoMovieMotionHumanTargetGridExplicit";
+import type { IAutoMovieMotionHumanTargetGridNudged } from "./IAutoMovieMotionHumanTargetGridNudged";
+import type { IAutoMovieMotionHumanTargetGridSavedBetween } from "./IAutoMovieMotionHumanTargetGridSavedBetween";
+import type { IAutoMovieMotionHumanTargetGridSavedExplicit } from "./IAutoMovieMotionHumanTargetGridSavedExplicit";
+import type { IAutoMovieMotionHumanTargetGridSavedNudged } from "./IAutoMovieMotionHumanTargetGridSavedNudged";
 
 /**
  * The places of the air around a performer by name: the heights, lateral
@@ -34,62 +41,20 @@ export namespace IAutoMovieMotionHumanTargetGrid {
    * explicit share record with its source.
    */
   export type Place =
-    | Base
-    | INudged
-    | IBetween
-    | IExplicit
-    | ISavedNudged
-    | ISavedBetween
-    | ISavedExplicit;
+    | AutoMovieMotionHumanTargetGridBase
+    | IAutoMovieMotionHumanTargetGridNudged
+    | IAutoMovieMotionHumanTargetGridBetween
+    | IAutoMovieMotionHumanTargetGridExplicit
+    | IAutoMovieMotionHumanTargetGridSavedNudged
+    | IAutoMovieMotionHumanTargetGridSavedBetween
+    | IAutoMovieMotionHumanTargetGridSavedExplicit;
 
   /** A tagged place on any of the three rungs. */
-  export type PlaceSource = BaseSource | INudged | IBetween | IExplicit;
-
-  /**
-   * A named place: a bare whole-place name, an untagged grid record, or a
-   * tagged named or grid place.
-   */
-  export type Base = IAutoMovieMotionHumanTarget.Name | IGrid | BaseSource;
-
-  /** A tagged named place: a whole-place name or three grid names. */
-  export type BaseSource = INamed | IGridPlace;
-
-  /** A whole place by its name. */
-  export interface INamed
-    extends IWithoutGrid, IWithoutAdjustment, IWithoutExplicit {
-    /** Discriminant of the whole-place name. */
-    type: "named";
-
-    /** The place's name. */
-    name: IAutoMovieMotionHumanTarget.Name;
-  }
-
-  /** A place by its three grid names, tagged. */
-  export interface IGridPlace extends Omit<IGrid, "type"> {
-    /** Discriminant of the grid place. */
-    type: "grid";
-  }
-
-  /** A place of the air around the performer, by three names. */
-  export interface IGrid extends IWithoutAdjustment, IWithoutExplicit {
-    /** Absent: the untagged grid record is identified by its three names. */
-    type?: never;
-
-    /** Never present: a grid place names no whole place. */
-    name?: never;
-
-    /** How high. */
-    height: IAutoMovieMotionHumanTargetGrid.Height;
-
-    /** How far to the acting hand's side. */
-    lateral: IAutoMovieMotionHumanTargetGrid.Lateral;
-
-    /** How far ahead. */
-    distance: IAutoMovieMotionHumanTargetGrid.Distance;
-
-    /** Which way the place faces; back at the performer when absent. */
-    facing?: "performer" | "up";
-  }
+  export type IPlaceSource =
+    | IAutoMovieMotionHumanTargetGridBaseSource
+    | IAutoMovieMotionHumanTargetGridNudged
+    | IAutoMovieMotionHumanTargetGridBetween
+    | IAutoMovieMotionHumanTargetGridExplicit;
 
   /**
    * A height of the standing body, read from its measure: the floor, six
@@ -113,63 +78,6 @@ export namespace IAutoMovieMotionHumanTargetGrid {
   /** How far ahead of the root's vertical axis. */
   export type Distance = "close" | "near" | "mid" | "far";
 
-  /** A named place with a nudge. */
-  export interface INudged extends IWithoutGrid, IWithoutExplicit {
-    /** Discriminant of the nudged place. */
-    type: "nudged";
-
-    /** Never present: the nudged place is given by `at`. */
-    name?: never;
-
-    /** Never present: a nudged place blends no places. */
-    between?: never;
-
-    /** Never present: a nudged place has no blend share. */
-    share?: never;
-
-    /** The place nudged. */
-    at: Base;
-
-    /** The nudge. */
-    nudge: IAutoMovieMotionHumanTargetGrid.INudge;
-  }
-
-  /** A place a share of the way from one named place to another. */
-  export interface IBetween extends IWithoutGrid, IWithoutExplicit {
-    /** Discriminant of the place between two places. */
-    type: "between";
-
-    /** Never present: the places are given by `between`. */
-    name?: never;
-
-    /** Never present: the places are given by `between`. */
-    at?: never;
-
-    /** The two places. */
-    between: readonly [Base, Base];
-
-    /** How far from the first to the second, in [0, 1]. */
-    share: number;
-
-    /** A nudge of the place between; none when absent. */
-    nudge?: IAutoMovieMotionHumanTargetGrid.INudge;
-  }
-
-  /** A place stated as its share record, with where the shares come from. */
-  export interface IExplicit extends IWithoutGrid, IWithoutAdjustment {
-    /** Discriminant of the explicit share record. */
-    type: "explicit";
-
-    /** Never present: an explicit record names no place. */
-    name?: never;
-
-    /** The share record. */
-    explicit: IAutoMovieMotionHumanTarget.IDefault;
-
-    /** A citation, or `provisional: <capture case name>`. */
-    source: string;
-  }
-
   interface IWithoutGrid {
     height?: never;
     lateral?: never;
@@ -187,17 +95,5 @@ export namespace IAutoMovieMotionHumanTargetGrid {
   interface IWithoutExplicit {
     explicit?: never;
     source?: never;
-  }
-
-  interface ISavedNudged extends Omit<INudged, "type"> {
-    type?: never;
-  }
-
-  interface ISavedBetween extends Omit<IBetween, "type"> {
-    type?: never;
-  }
-
-  interface ISavedExplicit extends Omit<IExplicit, "type"> {
-    type?: never;
   }
 }

@@ -1,3 +1,9 @@
+import type { IAutoMovieSweepSectionBSpline } from "./IAutoMovieSweepSectionBSpline";
+import type { IAutoMovieSweepSectionBezier } from "./IAutoMovieSweepSectionBezier";
+import type { IAutoMovieSweepSectionPolygon } from "./IAutoMovieSweepSectionPolygon";
+import type { IAutoMovieSweepSectionRadial } from "./IAutoMovieSweepSectionRadial";
+import type { IAutoMovieSweepSectionSuperellipse } from "./IAutoMovieSweepSectionSuperellipse";
+
 /**
  * Discriminated closed curve types for a local sweep section in metres.
  *
@@ -6,11 +12,11 @@
  * own cyclic parameter and admits simple concave contours and holes.
  */
 export type IAutoMovieSweepSection =
-  | IAutoMovieSweepSection.ISuperellipse
-  | IAutoMovieSweepSection.IBSpline
-  | IAutoMovieSweepSection.IBezier
-  | IAutoMovieSweepSection.IPolygon
-  | IAutoMovieSweepSection.IRadial;
+  | IAutoMovieSweepSectionSuperellipse
+  | IAutoMovieSweepSectionBSpline
+  | IAutoMovieSweepSectionBezier
+  | IAutoMovieSweepSectionPolygon
+  | IAutoMovieSweepSectionRadial;
 
 /** Named closed-curve variants and local point records for sweep sections. */
 export namespace IAutoMovieSweepSection {
@@ -39,116 +45,5 @@ export namespace IAutoMovieSweepSection {
 
     /** Metres along the section's second axis from the spine point. */
     y: number;
-  }
-
-  /**
-   * Four positive signed-axis extents, four exponents and an optional centre
-   * for one closed superellipse.
-   *
-   * For a quadrant parameter p, signed cosine and sine powers `2 / exponent`
-   * are multiplied by the quadrant's metre half-axes. Quadrants share axis
-   * intercepts and close about the supplied centre.
-   */
-  export interface ISuperellipse {
-    /** Selects analytic superellipse quadrant evaluation. */
-    type: "superellipse";
-
-    /**
-     * Positive finite distance from the centre to the positive X intercept, in
-     * metres.
-     */
-    right: number;
-
-    /**
-     * Positive finite distance from the centre to the positive Y intercept, in
-     * metres.
-     */
-    up: number;
-
-    /**
-     * Positive finite distance from the centre to the negative X intercept, in
-     * metres.
-     */
-    left: number;
-
-    /**
-     * Positive finite distance from the centre to the negative Y intercept, in
-     * metres.
-     */
-    down: number;
-
-    /**
-     * Quadrant powers in counterclockwise order. Two gives an ellipse and
-     * higher values round toward a rectangle corner.
-     */
-    exponents: IAutoMovieSweepSection.IQuadrantExponents;
-
-    /**
-     * Optional finite local XY centre in metres. Omission places it at the
-     * spine point.
-     */
-    centre?: IAutoMovieSweepSection.IPoint;
-  }
-
-  /**
-   * Closed uniform cubic B-spline described by a cyclic control polygon.
-   *
-   * The uniform cubic control polygon gives the curve of a compatible
-   * subdivision limit ring.
-   */
-  export interface IBSpline {
-    /** Selects closed uniform cubic B-spline evaluation. */
-    type: "bspline";
-
-    /**
-     * At least three finite section-plane controls in cyclic order, with the
-     * closing connection implicit.
-     */
-    points: IAutoMovieSweepSection.IPoint[];
-  }
-
-  /**
-   * Closed piecewise cubic B?zier with one anchor and two handle entries per
-   * segment.
-   */
-  export interface IBezier {
-    /** Selects periodic piecewise cubic B?zier evaluation. */
-    type: "bezier";
-
-    /**
-     * Finite control entries in triples of anchor, outgoing handle and next
-     * anchor's incoming handle, with a positive number of segments.
-     */
-    points: IAutoMovieSweepSection.IPoint[];
-  }
-
-  /** Closed simple polygon with explicit corners joined by straight sides. */
-  export interface IPolygon {
-    /** Selects piecewise-linear polygon evaluation. */
-    type: "polygon";
-
-    /**
-     * At least three finite corners in boundary order. Supply a simple loop
-     * with implicit closure.
-     */
-    points: IAutoMovieSweepSection.IPoint[];
-  }
-
-  /**
-   * Closed section represented by positive metre radii sampled at even polar
-   * directions.
-   *
-   * The tension selection scans for overshoot. Keep the queried radius positive
-   * when using this profile in a section.
-   */
-  export interface IRadial {
-    /** Selects radii-by-direction evaluation. */
-    type: "radial";
-
-    /**
-     * At least three positive finite metre radii at angles 2?k divided by
-     * sample count, starting on the positive first axis.
-     */
-    radii: number[];
   }
 }

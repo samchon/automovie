@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { AutoMovieMotionHumanAuditBalance } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditBalance";
 
 /**
@@ -32,7 +31,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_balance_standin
     kind: IAutoMovieMotionHumanContactWindow["kind"],
     from: number,
     to: number,
-    support: IAutoMovieMotionHumanContactWindow.Support = { kind: "ground" },
+    support: IAutoMovieMotionHumanContactWindow.ISupport = { kind: "ground" },
   ): IAutoMovieMotionHumanAuditMotion.IWindow {
     return {
       action: "stand",

@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchSite,
+  IAutoMovieMotionHumanTouchSiteSite,
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -53,7 +54,7 @@ export namespace touchRegion {
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     side: AutoMovieHumanSide,
     target: IAutoMovieMotionTarget,
-    site: IAutoMovieMotionHumanTouchSite.Site | undefined,
+    site: IAutoMovieMotionHumanTouchSiteSite | undefined,
   ): (
     target: IAutoMovieMotionTarget,
     legs: boolean,
@@ -187,7 +188,7 @@ export namespace touchRegion {
   export function disc(
     context: Pick<IAutoMovieMotionHumanActionContext, DiscContext>,
     target: IAutoMovieMotionTarget,
-    site: IAutoMovieMotionHumanTouchSite.Site | undefined,
+    site: IAutoMovieMotionHumanTouchSiteSite | undefined,
   ): number | undefined {
     if (site?.type === "draw") return site.draw;
     if (site?.type === "reach") return site.within;

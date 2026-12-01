@@ -2,6 +2,8 @@ import type {
   IAutoMovieInspectionFocus,
   IAutoMovieInspectionView,
   IAutoMovieResult,
+  IAutoMovieResultFailure,
+  IAutoMovieResultSuccess,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -41,7 +43,7 @@ import { readInspectionVector } from "./readInspectionVector";
 export function readInspectionView(
   text: string,
 ): IAutoMovieResult<IAutoMovieInspectionView> {
-  function refuse(problem: string): IAutoMovieResult.IFailure {
+  function refuse(problem: string): IAutoMovieResultFailure {
     return {
       success: false,
       reason: `Inspection view "${text}" ${problem}; a view is ${FORMS}`,
@@ -49,7 +51,7 @@ export function readInspectionView(
   }
   function accept(
     value: IAutoMovieInspectionView,
-  ): IAutoMovieResult.ISuccess<IAutoMovieInspectionView> {
+  ): IAutoMovieResultSuccess<IAutoMovieInspectionView> {
     return { success: true, value };
   }
   if (text.trim() === "") return refuse("is empty");

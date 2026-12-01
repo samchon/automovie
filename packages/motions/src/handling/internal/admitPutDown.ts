@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPutDown } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPutDown,
+  IAutoMovieMotionHumanPutDownPlacement,
+} from "@automovie/interface";
 
 /*
  * The tagged placement of a put-down. Untagged destinations predate the tag;
@@ -7,7 +10,7 @@ import type { IAutoMovieMotionHumanPutDown } from "@automovie/interface";
  */
 export function admitPutDown(
   params: IAutoMovieMotionHumanPutDown.IParams,
-): IAutoMovieMotionHumanPutDown.Placement {
+): IAutoMovieMotionHumanPutDownPlacement {
   if (params.type !== undefined) return params;
   if (params.to !== undefined) return { ...params, type: "world" };
   if (params.on !== undefined) return { ...params, type: "bone" };

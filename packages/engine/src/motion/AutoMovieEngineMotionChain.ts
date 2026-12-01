@@ -1,7 +1,8 @@
 import type {
   IAutoMovieAngleRange,
   IAutoMovieJointAxes,
-  IAutoMovieJointLimit,
+  IAutoMovieJointLimitClinical,
+  IAutoMovieJointLimitRotation,
   IAutoMovieMotionChain,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -276,7 +277,7 @@ interface IReacher {
   point: IAutoMovieVector3;
   target: IAutoMovieVector3;
   pole: IAutoMovieVector3 | undefined;
-  solver: IAutoMovieMotionChain.Solver;
+  solver: IAutoMovieMotionChain.IMethod;
 }
 
 /*
@@ -1171,11 +1172,11 @@ function turn(
  * its share of each turn is taken by.
  */
 function reachOf(link: IAutoMovieMotionChain.ILink): number {
-  const limit: IAutoMovieJointLimit.IRotation = link.limit;
+  const limit: IAutoMovieJointLimitRotation = link.limit;
   if (limit.type === "free") return 180;
   if (limit.type === "cone") return limit.swing;
   if (limit.type === "swing-twist") return limit.limit.reach ?? 180;
-  const c: IAutoMovieJointLimit.IClinical["constraint"] = limit.constraint;
+  const c: IAutoMovieJointLimitClinical["constraint"] = limit.constraint;
   function widest(range: IAutoMovieAngleRange | null): number {
     return range === null
       ? 0
@@ -1198,7 +1199,7 @@ function project(
   q: IAutoMovieQuaternion,
   link: IAutoMovieMotionChain.ILink,
 ): IAutoMovieQuaternion {
-  const limit: IAutoMovieJointLimit.IRotation = link.limit;
+  const limit: IAutoMovieJointLimitRotation = link.limit;
   const axes: IAutoMovieJointAxes =
     link.axes ?? AutoMovieEngineDefaultJointAxes;
   if (limit.type === "free") return q;
@@ -1219,7 +1220,7 @@ function project(
  */
 function clinical(
   q: IAutoMovieQuaternion,
-  constraint: IAutoMovieJointLimit.IClinical["constraint"],
+  constraint: IAutoMovieJointLimitClinical["constraint"],
   axes: IAutoMovieJointAxes,
 ): IAutoMovieQuaternion {
   const read: IClinicalAngles =

@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanCrowd,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanFormationTrajectory,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanSkill,
   IAutoMovieRandom,
@@ -277,10 +278,10 @@ export namespace HumanCrowd {
         samples[a]!.push({ seconds, x: p.x, y: 0, z: p.z });
       }
     }
-    const frames: IAutoMovieMotionHumanFormation.ITrajectory[] = samples.map(
+    const frames: IAutoMovieMotionHumanFormationTrajectory[] = samples.map(
       (
         values: IAutoMovieMotionHumanFormation.ISample[],
-      ): IAutoMovieMotionHumanFormation.ITrajectory => ({
+      ): IAutoMovieMotionHumanFormationTrajectory => ({
         kind: "trajectory",
         samples: values,
       }),
@@ -300,7 +301,7 @@ export namespace HumanCrowd {
       frames: members.map(
         (
           m: IAutoMovieMotionHumanEnsemble.IMember,
-        ): IAutoMovieMotionHumanFormation.ITrajectory => frames[agentOf(m)]!,
+        ): IAutoMovieMotionHumanFormationTrajectory => frames[agentOf(m)]!,
       ),
       arrivals: members.map(
         (m: IAutoMovieMotionHumanEnsemble.IMember): number | null =>

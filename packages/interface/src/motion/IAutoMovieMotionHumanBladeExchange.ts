@@ -1,4 +1,5 @@
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
+import type { IAutoMovieMotionTargetPoint } from "./IAutoMovieMotionTargetPoint";
+import type { IAutoMovieMotionTargetProp } from "./IAutoMovieMotionTargetProp";
 
 /**
  * The authored marks for one staged exchange between two animated performers.
@@ -35,8 +36,8 @@ export interface IAutoMovieMotionHumanBladeExchange {
    * without the staged block.
    */
   readonly openingMark:
-    | IAutoMovieMotionTarget.IProp
-    | IAutoMovieMotionTarget.IPoint;
+    | IAutoMovieMotionTargetProp
+    | IAutoMovieMotionTargetPoint;
 
   /**
    * Follow-through mark for the responding performer. Omit to end their chain

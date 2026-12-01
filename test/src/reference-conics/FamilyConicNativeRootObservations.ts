@@ -35,7 +35,7 @@ export namespace FamilyConicNativeRootObservations {
 
   /** Existing column inputs, with independently read physical chords/dots. */
   function columns(
-    event: Extract<IAutoMovieConstructionSplitBandTrace.Event, { kind: "prepared" }>,
+    event: Extract<IAutoMovieConstructionSplitBandTrace.IEvent, { kind: "prepared" }>,
   ): unknown[] {
     return event.columns.map(
       (column: (typeof event.columns)[number], index: number): unknown => {
@@ -68,7 +68,7 @@ export namespace FamilyConicNativeRootObservations {
     /** Actual prepared/local/refusal events; prepared columns retain normalized-cross units. */
     actualBands: {
       owner: string;
-      event: IAutoMovieConstructionSplitBandTrace.Event;
+      event: IAutoMovieConstructionSplitBandTrace.IEvent;
       columns?: unknown[];
     }[];
     /** Actual full-host seam endpoints and profile/chord values. */
@@ -98,7 +98,7 @@ export namespace FamilyConicNativeRootObservations {
       queries: Query[] = [],
       seams: unknown[] = [];
     const hooks: IObservation["hooks"] = {
-      band(owner: string, event: IAutoMovieConstructionSplitBandTrace.Event): void {
+      band(owner: string, event: IAutoMovieConstructionSplitBandTrace.IEvent): void {
         events.push({
           owner,
           event,

@@ -10,7 +10,7 @@ import { HumanContactFreedom } from "../../posture/internal/HumanContactFreedom"
 
 /*
  * A held contact's freedom as the planners read it at one second: a path
- * (`IAutoMovieMotionContactFreedom.IPath`) resolved into the cylinder it is
+ * (`IAutoMovieMotionContactFreedomPath`) resolved into the cylinder it is
  * then, its run's frame read live in the context (a rein on a horse's moving
  * head, a swaying rope); any other freedom, or none, as it is.
  *

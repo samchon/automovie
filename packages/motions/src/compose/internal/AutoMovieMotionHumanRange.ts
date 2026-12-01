@@ -1,10 +1,14 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  AutoMovieMotionHumanRangeLevel,
+  AutoMovieMotionHumanRangeShareAmount,
   IAutoMovieAngleRange,
   IAutoMovieJointConstraint,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanRange,
+  IAutoMovieMotionHumanRangeExplicit,
+  IAutoMovieMotionHumanRangeLevelSource,
 } from "@automovie/interface";
 
 import { HumanBound } from "../../law/internal/HumanBound";
@@ -37,7 +41,7 @@ import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
  */
 export namespace AutoMovieMotionHumanRange {
   /*
-   * The levels of IAutoMovieMotionHumanRange.Level, as data.
+   * The levels of AutoMovieMotionHumanRangeLevel, as data.
    */
   export const LEVEL_NAMES = [
     "slight",
@@ -45,7 +49,7 @@ export namespace AutoMovieMotionHumanRange {
     "half",
     "deep",
     "full",
-  ] as const satisfies readonly NonNullable<IAutoMovieMotionHumanRange.Level>[];
+  ] as const satisfies readonly NonNullable<AutoMovieMotionHumanRangeLevel>[];
 
   /*
    * The share of each level (provisional; checked by the fit of the gesture
@@ -53,7 +57,7 @@ export namespace AutoMovieMotionHumanRange {
    * the campaign's pull request).
    */
   export const LEVELS: Readonly<
-    Record<IAutoMovieMotionHumanRange.Level, number>
+    Record<AutoMovieMotionHumanRangeLevel, number>
   > = {
     slight: 0.1,
     light: 0.25,
@@ -81,8 +85,8 @@ export namespace AutoMovieMotionHumanRange {
    * When the scale lies outside [0.5, 1.5] or the scaled share
    * exceeds 1.
    */
-  export function share(input: IAutoMovieMotionHumanRange.ShareAmount): number {
-    const amount: IAutoMovieMotionHumanRange.AmountSource = admitAmount(input);
+  export function share(input: AutoMovieMotionHumanRangeShareAmount): number {
+    const amount: IAutoMovieMotionHumanRange.IAmountSource = admitAmount(input);
     if (amount.type === "explicit")
       throw new Error("A range share needs a level or a scaled level");
     return shareOf(amount);
@@ -105,7 +109,7 @@ export namespace AutoMovieMotionHumanRange {
   ): number {
     const end: number | null = limit(bone, motion);
     if (end === null) throw new Error(`${bone} has no range in ${motion}`);
-    const amount: IAutoMovieMotionHumanRange.AmountSource = admitAmount(input);
+    const amount: IAutoMovieMotionHumanRange.IAmountSource = admitAmount(input);
     if (amount.type !== "explicit") return shareOf(amount) * end;
     checked(amount, Math.abs(end), `${bone} ${motion}`);
     return Math.sign(end) * amount.degrees;
@@ -148,7 +152,7 @@ export namespace AutoMovieMotionHumanRange {
    */
   export function lean(input: IAutoMovieMotionHumanRange.Amount): number {
     const end: number = AutoMovieMotionHumanReach.LEAN_LIMIT;
-    const amount: IAutoMovieMotionHumanRange.AmountSource = admitAmount(input);
+    const amount: IAutoMovieMotionHumanRange.IAmountSource = admitAmount(input);
     if (amount.type !== "explicit") return shareOf(amount) * end;
     checked(amount, end, "the trunk's lean");
     return amount.degrees;
@@ -175,7 +179,7 @@ export namespace AutoMovieMotionHumanRange {
  */
 function admitAmount(
   input: IAutoMovieMotionHumanRange.Amount,
-): IAutoMovieMotionHumanRange.AmountSource {
+): IAutoMovieMotionHumanRange.IAmountSource {
   if (typeof input === "string") return { type: "level", level: input };
   if (input.type !== undefined) return input;
   return input.level === undefined
@@ -183,12 +187,12 @@ function admitAmount(
     : { type: "scaled", level: input.level, scale: input.scale };
 }
 
-function shareOf(amount: IAutoMovieMotionHumanRange.LevelSource): number {
+function shareOf(amount: IAutoMovieMotionHumanRangeLevelSource): number {
   const { LEVELS, LEVEL_NAMES }: typeof AutoMovieMotionHumanRange =
     AutoMovieMotionHumanRange;
   if (amount.type === "level") return LEVELS[amount.level];
   if (amount.scale < 0.5 || amount.scale > 1.5) {
-    const next: IAutoMovieMotionHumanRange.Level | undefined =
+    const next: AutoMovieMotionHumanRangeLevel | undefined =
       LEVEL_NAMES[
         LEVEL_NAMES.indexOf(amount.level) + (amount.scale > 1 ? 1 : -1)
       ];
@@ -210,7 +214,7 @@ function shareOf(amount: IAutoMovieMotionHumanRange.LevelSource): number {
  * Refuses explicit degrees that are unsourced, negative or past a limit.
  */
 function checked(
-  amount: IAutoMovieMotionHumanRange.IExplicit,
+  amount: IAutoMovieMotionHumanRangeExplicit,
   most: number,
   what: string,
 ): void {

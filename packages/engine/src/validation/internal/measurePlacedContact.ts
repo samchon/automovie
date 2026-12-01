@@ -1,5 +1,7 @@
 import type {
   IAutoMoviePlacedContact,
+  IAutoMoviePlacedContactGripProps,
+  IAutoMoviePlacedContactSupportProps,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -32,7 +34,7 @@ export function measurePlacedContact(
  * its XZ offset with the slip limit, both in metres.
  */
 function measureSupport(
-  props: IAutoMoviePlacedContact.ISupportProps,
+  props: IAutoMoviePlacedContactSupportProps,
   sample: IAutoMoviePlacedContact.ISupportSample,
 ): IAutoMoviePlacedContact.IResult {
   const { path, maxGap, maxSlip } = props;
@@ -107,7 +109,7 @@ function measureSupport(
  * with the limits, in metres and radians.
  */
 function measureGrip(
-  props: IAutoMoviePlacedContact.IGripProps,
+  props: IAutoMoviePlacedContactGripProps,
   sample: IAutoMoviePlacedContact.IGripSample,
 ): IAutoMoviePlacedContact.IResult {
   const { path, maxDistance, maxAngle } = props;

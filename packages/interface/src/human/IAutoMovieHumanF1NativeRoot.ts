@@ -1,10 +1,21 @@
 import type { IAutoMovieConstructionPointSeed } from "../construction/IAutoMovieConstructionPointSeed";
 import type { IAutoMovieConstructionPortLoop } from "../construction/IAutoMovieConstructionPortLoop";
 import type { IAutoMovieLoftSectionFrame } from "../construction/IAutoMovieLoftSectionFrame";
-import type { IAutoMovieSolidSurface } from "../construction/IAutoMovieSolidSurface";
 import type { IAutoMovieViewAxis } from "../construction/IAutoMovieViewAxis";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
+import type {
+  IAutoMovieHumanF1NativeRootInspected,
+} from "./IAutoMovieHumanF1NativeRootInspected";
+import type {
+  IAutoMovieHumanF1NativeRootProjectedResidual,
+} from "./IAutoMovieHumanF1NativeRootProjectedResidual";
+import type {
+  IAutoMovieHumanF1NativeRootUnavailable,
+} from "./IAutoMovieHumanF1NativeRootUnavailable";
+import type {
+  IAutoMovieHumanF1NativeRootUnavailableProjection,
+} from "./IAutoMovieHumanF1NativeRootUnavailableProjection";
 
 /** Native root controls, original-source calibration and inspection data. */
 export namespace IAutoMovieHumanF1NativeRoot {
@@ -242,89 +253,34 @@ export namespace IAutoMovieHumanF1NativeRoot {
    * A signed residual projected on a regular source normal and tangent plane,
    * or an explicit unavailable reason.
    */
-  export type IProjection = IProjectedResidual | IUnavailableProjection;
+  export type IProjection = IAutoMovieHumanF1NativeRootProjectedResidual | IAutoMovieHumanF1NativeRootUnavailableProjection;
 
-  export interface IProjectedResidual {
-    normal: number;
-    tangent: AutoMovieVector3Tuple;
-  }
-
-  export interface IUnavailableProjection {
-    unavailable: string;
-  }
-
-  /** A root inspection column with source jets and residuals available. */
-  export interface IInspected extends IRootRow {
-    /** The full source2 capabilities used by this row are available. */
-    success: true;
-    /** New target-curve clock2, distinct from physical source derivatives. */
-    targetClock2: IInspectedTargetClock2;
-    /** Emitted rail station minus the raw desired native station, mm. */
-    railReclockStationResidualMm: number;
-    /**
-     * Residual normal/tangent parts at their own actual parent/candidate/final
-     * source.
-     */
-    normalAndTangent: IInspectedNormalAndTangent;
-    /** Actual complete parent physical2 in station-mm/phase-radian coordinates. */
-    physicalParent2: IAutoMovieSolidSurface.IJet;
-    /**
-     * Actual complete provisional candidate physical2 in the same coordinate
-     * units.
-     */
-    physicalCandidate2: IAutoMovieSolidSurface.IJet;
-    /**
-     * Actual complete final source physical2; unavailable orders are not
-     * filled.
-     */
-    physicalFinal2: IAutoMovieSolidSurface.IJet;
-    /** Final minus candidate, by physical derivative order and its own units. */
-    protectedSourceSigned: IAutoMovieSolidSurface.IJet;
-    /** Target residuals of the provisional candidate, world mm. */
-    candidateResidual: IInspectedCandidateResidual;
-    /** Target residuals of the actual final source, world mm. */
-    finalResidual: IInspectedFinalResidual;
-    /**
-     * Actual physical versus new-target/normalized-operator derivative
-     * conventions.
-     */
-    units: string;
-  }
-
-  /** The finalResidual object of {@link IInspected}. */
+  /** The finalResidual object of {@link IAutoMovieHumanF1NativeRootInspected}. */
   export interface IInspectedFinalResidual {
     eC: AutoMovieVector3Tuple;
     eQ: AutoMovieVector3Tuple;
     pairedGap: AutoMovieVector3Tuple;
   }
 
-  /** The candidateResidual object of {@link IInspected}. */
+  /** The candidateResidual object of {@link IAutoMovieHumanF1NativeRootInspected}. */
   export interface IInspectedCandidateResidual {
     eC: AutoMovieVector3Tuple;
     eQ: AutoMovieVector3Tuple;
     pairedGap: AutoMovieVector3Tuple;
   }
 
-  /** The normalAndTangent object of {@link IInspected}. */
+  /** The normalAndTangent object of {@link IAutoMovieHumanF1NativeRootInspected}. */
   export interface IInspectedNormalAndTangent {
     parent: IProjection;
     candidate: IProjection;
     final: IProjection;
   }
 
-  /** The targetClock2 object of {@link IInspected}. */
+  /** The targetClock2 object of {@link IAutoMovieHumanF1NativeRootInspected}. */
   export interface IInspectedTargetClock2 { parent: IClockJet; child: IClockJet }
 
-  /** A root inspection column whose physical source derivatives are unavailable. */
-  export interface IUnavailable extends IRootRow {
-    /** Missing physical source2 remains explicit. */
-    success: false;
-    /** Original reader/admission failure, without a fabricated zero derivative. */
-    unavailable: string;
-  }
-
   /** The closed outcome of reading one emitted root column. */
-  export type IInspection = IInspected | IUnavailable;
+  export type IInspection = IAutoMovieHumanF1NativeRootInspected | IAutoMovieHumanF1NativeRootUnavailable;
 
   /**
    * Original elliptic-radius level controls for one root, with observed radial

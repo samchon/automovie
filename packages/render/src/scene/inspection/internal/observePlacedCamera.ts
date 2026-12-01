@@ -4,7 +4,6 @@ import type {
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
 import type { Mesh, Object3D } from "three";
-
 import type { IAutoMovieRenderDrawScene } from "../../../draw/IAutoMovieRenderDrawScene";
 import type { AutoMovieRenderInspectionCamera } from "../../AutoMovieRenderInspectionCamera";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
@@ -260,7 +259,7 @@ export function observePlacedCamera(
       audit = attempt.reason;
     }
 
-    const observation: IAutoMovieCameraInspection.Occlusion =
+    const observation: IAutoMovieCameraInspection.IOcclusion =
       raster === undefined
         ? initial.occlusion
         : observeCameraInspection({
@@ -542,7 +541,7 @@ function reportPixels(
   maxOcclusionRatio: number,
   grade: IAutoMovieCameraInspection.Framing,
 ): void {
-  const result: IAutoMovieCameraInspection.Occlusion =
+  const result: IAutoMovieCameraInspection.IOcclusion =
     AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
       framing: grade,
       pixels: attempt.pixels,

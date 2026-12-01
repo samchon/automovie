@@ -12,7 +12,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeCapsule,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -507,7 +507,7 @@ function separation(
 type IShape = IAutoMovieMotionHumanPosture["joints"];
 type FingerReader = (share: number) => IShape;
 
-type Capsule = IAutoMoviePhysicalShape.ICapsule;
+type Capsule = IAutoMoviePhysicalShapeCapsule;
 
 type Curve = (share: number) => number[];
 

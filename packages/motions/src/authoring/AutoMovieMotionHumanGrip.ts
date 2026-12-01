@@ -16,6 +16,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
@@ -409,7 +410,7 @@ export namespace AutoMovieMotionHumanGrip {
     // object onto the link by `RobotState::attachBody`, `REMOVE` returns it
     // to the world at its pose then).
     const moves = (
-      stage: IAutoMovieMotionHumanReach.Stage<Instant>,
+      stage: IAutoMovieMotionHumanReach.IStage<Instant>,
     ): boolean => {
       const effector: IAutoMovieMotionHumanEffector | undefined =
         stage.type === "goal" ? stage.goal.effector : stage.effector;
@@ -426,16 +427,16 @@ export namespace AutoMovieMotionHumanGrip {
     // Stages before the closure move the arm on its way to the grip (a held
     // ball let go above a rim before the hand takes the rim); the rest move
     // the gripped prop after it.
-    const given: readonly IAutoMovieMotionHumanReach.Stage<Instant>[] =
+    const given: readonly IAutoMovieMotionHumanReach.IStage<Instant>[] =
       props.stages ?? [];
-    const before: readonly IAutoMovieMotionHumanReach.Stage<Instant>[] =
+    const before: readonly IAutoMovieMotionHumanReach.IStage<Instant>[] =
       given.filter(
-        (stage: IAutoMovieMotionHumanReach.Stage<Instant>): boolean =>
+        (stage: IAutoMovieMotionHumanReach.IStage<Instant>): boolean =>
           props.phases.at(stage.at) < at,
       );
-    let after: readonly IAutoMovieMotionHumanReach.Stage<Instant>[] =
+    let after: readonly IAutoMovieMotionHumanReach.IStage<Instant>[] =
       given.filter(
-        (stage: IAutoMovieMotionHumanReach.Stage<Instant>): boolean =>
+        (stage: IAutoMovieMotionHumanReach.IStage<Instant>): boolean =>
           props.phases.at(stage.at) >= at,
       );
     // A held stage that keeps the prop where the hand closed on it (a load
@@ -451,7 +452,7 @@ export namespace AutoMovieMotionHumanGrip {
       hold = after[0]!.at;
       after = after.slice(1);
     }
-    const later: readonly IAutoMovieMotionHumanReach.Stage<Instant>[] =
+    const later: readonly IAutoMovieMotionHumanReach.IStage<Instant>[] =
       props.place === undefined
         ? after
         : [
@@ -467,7 +468,7 @@ export namespace AutoMovieMotionHumanGrip {
       (take || props.place !== undefined || after.some(moves));
     const until: Instant | undefined =
       later.length === 0 ? (props.release ?? hold) : hold;
-    const stages: IAutoMovieMotionHumanReach.Stage<Instant>[] = [
+    const stages: IAutoMovieMotionHumanReach.IStage<Instant>[] = [
       ...before,
       {
         type: "goal",
@@ -477,9 +478,9 @@ export namespace AutoMovieMotionHumanGrip {
       },
       ...later.map(
         (
-          stage: IAutoMovieMotionHumanReach.Stage<Instant>,
+          stage: IAutoMovieMotionHumanReach.IStage<Instant>,
           i: number,
-        ): IAutoMovieMotionHumanReach.Stage<Instant> =>
+        ): IAutoMovieMotionHumanReach.IStage<Instant> =>
           stage.type === "goal" &&
           stage.goal.effector.type === "held" &&
           stage.goal.effector.prop === prop
@@ -1158,7 +1159,7 @@ export namespace AutoMovieMotionHumanGrip {
       }),
     ];
     if (gripped && props.target.type === "site") {
-      const target: IAutoMovieMotionFrameTarget.ISite = props.target;
+      const target: IAutoMovieMotionFrameTargetSite = props.target;
       parts.push(
         AutoMovieMotionHumanHand.close(context, {
           phases: props.phases,
@@ -1714,7 +1715,7 @@ function placements<Instant extends string>(
  */
 function still<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  stage: IAutoMovieMotionHumanReach.Stage<Instant>,
+  stage: IAutoMovieMotionHumanReach.IStage<Instant>,
   prop: string,
   seconds: number,
 ): boolean {
@@ -1735,7 +1736,7 @@ function still<Instant extends string>(
  */
 function carriedBy<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  stage: IAutoMovieMotionHumanReach.Stage<Instant>,
+  stage: IAutoMovieMotionHumanReach.IStage<Instant>,
   prop: string,
   seconds: number,
 ): IAutoMovieRigidTransform | undefined {
@@ -2775,7 +2776,7 @@ function defaulted(
 }
 
 /** The prop a gripped site lies on, refused for a site that names none. */
-function propOf(target: IAutoMovieMotionFrameTarget.ISite): string {
+function propOf(target: IAutoMovieMotionFrameTargetSite): string {
   if (target.entity !== undefined) return target.entity;
   throw new AutoMovieMotionHumanRefusal({
     kind: "reach",

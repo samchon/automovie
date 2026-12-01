@@ -1,6 +1,6 @@
 import {
   type IAutoMovieGeometryMeasurementInput,
-  type IAutoMovieGeometryQuery,
+  type IAutoMovieGeometryQueryGround,
   IAutoMovieGeometryResult,
   type IAutoMovieReadGeometryGround,
 } from "@automovie/interface";
@@ -13,7 +13,7 @@ import { readGeometryGround } from "./readGeometryGround";
  */
 export function measureGeometryGround(
   props: IAutoMovieGeometryMeasurementInput,
-  request: IAutoMovieGeometryQuery.IGround,
+  request: IAutoMovieGeometryQueryGround,
 ): IAutoMovieGeometryResult {
   const sample: IAutoMovieReadGeometryGround.IResult = readGeometryGround(
     props.design.world,

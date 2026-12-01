@@ -1,4 +1,4 @@
-import type { IAutoMovieSurfaceGraphicLayer } from "@automovie/interface";
+import type { IAutoMovieSurfaceGraphicLayerText } from "@automovie/interface";
 import * as THREE from "three";
 
 /*
@@ -18,7 +18,7 @@ import * as THREE from "three";
 export function createSystemTextTexture(
   faceWidth: number,
   faceDepth: number,
-  layer: IAutoMovieSurfaceGraphicLayer.IText,
+  layer: IAutoMovieSurfaceGraphicLayerText,
 ): THREE.CanvasTexture<OffscreenCanvas> {
   const em: number = layer.size * faceDepth;
   const width: number = (layer.width * faceWidth * EM) / em;

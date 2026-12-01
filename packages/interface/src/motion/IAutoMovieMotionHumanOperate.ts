@@ -1,8 +1,11 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanOperateInsert } from "./IAutoMovieMotionHumanOperateInsert";
+import type { IAutoMovieMotionHumanOperateMechanismButton } from "./IAutoMovieMotionHumanOperateMechanismButton";
+import type { IAutoMovieMotionHumanOperateMechanismHinge } from "./IAutoMovieMotionHumanOperateMechanismHinge";
+import type { IAutoMovieMotionHumanOperateMechanismKnob } from "./IAutoMovieMotionHumanOperateMechanismKnob";
+import type { IAutoMovieMotionHumanOperateMechanismSlider } from "./IAutoMovieMotionHumanOperateMechanismSlider";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
  * Operating an articulated thing with one hand while standing: pressing a
@@ -69,7 +72,7 @@ export namespace IAutoMovieMotionHumanOperate {
     balance?: IAutoMovieMotionHumanBalance;
 
     /** What is operated. */
-    kind: IAutoMovieMotionHumanOperate.Mechanism;
+    kind: IAutoMovieMotionHumanOperate.IMechanism;
 
     /** The hand; `right` when absent. */
     hand?: AutoMovieHumanSide;
@@ -79,60 +82,10 @@ export namespace IAutoMovieMotionHumanOperate {
   }
 
   /** An articulated part and how it moves. */
-  export type Mechanism =
-    | IMechanismButton
-    | IMechanismKnob
-    | IMechanismSlider
-    | IMechanismHinge
+  export type IMechanism =
+    | IAutoMovieMotionHumanOperateMechanismButton
+    | IAutoMovieMotionHumanOperateMechanismKnob
+    | IAutoMovieMotionHumanOperateMechanismSlider
+    | IAutoMovieMotionHumanOperateMechanismHinge
     | IAutoMovieMotionHumanOperateInsert.IMechanism;
-
-  /** The `kind: "button"` variant of `Mechanism`. */
-  export interface IMechanismButton {
-    /** A push button or switch pressed along its axis. */
-    kind: "button";
-    /** The button's face, its normal pointing out. */
-    at: IAutoMovieMotionTarget;
-    /** How far it goes in, metres; 0.005 when absent. */
-    travel?: number;
-  }
-
-  /** The `kind: "knob"` variant of `Mechanism`. */
-  export interface IMechanismKnob {
-    /** A knob, lid, tap or dial turned about its axis. */
-    kind: "knob";
-    /** The knob's centre, its normal along the axis toward the hand. */
-    at: IAutoMovieMotionTarget;
-    /** How far it turns, degrees; positive clockwise as the hand sees it. */
-    turn: number;
-  }
-
-  /** The `kind: "slider"` variant of `Mechanism`. */
-  export interface IMechanismSlider {
-    /** A drawer or slider moved along its axis. */
-    kind: "slider";
-    /** The handle, its normal along the slide toward the hand. */
-    at: IAutoMovieMotionTarget;
-    /** How far it travels, metres; positive pulls toward the hand. */
-    travel: number;
-  }
-
-  /** The `kind: "hinge"` variant of `Mechanism`. */
-  export interface IMechanismHinge {
-    /**
-     * A leaf swung about its hinge line by its handle: a door, a lid, a gun's
-     * cock.
-     */
-    kind: "hinge";
-    /** The handle, its normal out of the leaf toward the hand. */
-    at: IAutoMovieMotionTarget;
-    /**
-     * A point on a vertical hinge line, a door's. Absent, the line is the
-     * operated prop's own hinge articulation
-     * (`IAutoMovieMotionHumanOperateDrive.IPart.line`): its point and its `+Y`
-     * axis, however it lies, a cock's cross pin.
-     */
-    hinge?: IAutoMovieMotionTarget;
-    /** How far the leaf swings, degrees; positive pulls it toward the hand. */
-    swing: number;
-  }
 }

@@ -1,8 +1,8 @@
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
-import type { IAutoMovieMotionTrajectory } from "./IAutoMovieMotionTrajectory";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionProfile } from "./IAutoMovieMotionProfile";
+import type { IAutoMovieMotionTrajectoryFailure } from "./IAutoMovieMotionTrajectoryFailure";
 
 /**
  * Data contracts of the prop laws (`AutoMovieMotionProp`): an entity's own
@@ -52,5 +52,5 @@ export namespace IAutoMovieMotionProp {
   }
 
   /** Why the movement cannot be planned; the trajectory's failure's fields. */
-  export type IFailure = IAutoMovieMotionTrajectory.IFailure;
+  export type IFailure = IAutoMovieMotionTrajectoryFailure;
 }

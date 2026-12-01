@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanAuthoring,
@@ -126,7 +127,7 @@ function planPickUp(
   // A grip taken with no lift (a steadying hand, or a hold taken where the
   // prop rests, as both hands take a carton) leaves the prop where it is.
   const lifting: boolean = lift > 0;
-  const grip: IAutoMovieMotionFrameTarget.ISite = {
+  const grip: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: params.prop,
     site: params.handle,
@@ -203,7 +204,7 @@ function planPickUp(
         ? { end: "upright" }
         : { gripClosed: "lifted", end: "upright" },
     });
-  const stages: IAutoMovieMotionHumanReach.Stage<string>[] = !lifting
+  const stages: IAutoMovieMotionHumanReach.IStage<string>[] = !lifting
     ? []
     : [
         {

@@ -479,7 +479,7 @@ type IPoint = IAutoMovieSolidIntersection.IPoint;
 /*
  * Existing declared parameter kind and angle data.
  */
-type Parameter = IAutoMovieSolidIntersection.Parameter;
+type Parameter = IAutoMovieSolidIntersection.IParameter;
 
 /*
  * Original public curve with its shared point array and reader.

@@ -86,7 +86,7 @@ export function test_engine_validation_classify_camera_inspection(): void {
     ].map(
       (
         result: IAutoMovieCameraInspection.IResult,
-      ): IAutoMovieCameraInspection.Occlusion => result.occlusion,
+      ): IAutoMovieCameraInspection.IOcclusion => result.occlusion,
     ),
     [
       { status: "witnesses", samples: witnesses },

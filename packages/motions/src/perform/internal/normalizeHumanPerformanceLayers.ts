@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanLayer,
+  IAutoMovieMotionHumanLayerSource,
   IAutoMovieMotionHumanPerformance,
 } from "@automovie/interface";
 
@@ -13,8 +14,8 @@ export namespace normalizeHumanPerformanceLayers {
    */
   export function input(
     layers: IAutoMovieMotionHumanPerformance.IInput["layers"],
-  ): ReadonlyMap<string, readonly IAutoMovieMotionHumanLayer.Source[]> {
-    const sources: Map<string, readonly IAutoMovieMotionHumanLayer.Source[]> =
+  ): ReadonlyMap<string, readonly IAutoMovieMotionHumanLayerSource[]> {
+    const sources: Map<string, readonly IAutoMovieMotionHumanLayerSource[]> =
       new Map();
     for (const [subject, layersForSubject] of Object.entries(layers ?? {}))
       sources.set(subject, layersForSubject.map(source));
@@ -27,8 +28,8 @@ export namespace normalizeHumanPerformanceLayers {
    * factory that builds it from its window.
    */
   export function source(
-    input: IAutoMovieMotionHumanLayer.Input,
-  ): IAutoMovieMotionHumanLayer.Source {
+    input: IAutoMovieMotionHumanLayer.IInput,
+  ): IAutoMovieMotionHumanLayerSource {
     if (input.type !== undefined) return input;
     if (input.layer === undefined) return { type: "wholeFilm", layer: input };
     const { layer, from, to, fade, anchor } = input;

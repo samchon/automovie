@@ -1,4 +1,7 @@
-import type { IAutoMovieVehicle } from "@automovie/interface";
+import type {
+  IAutoMovieVehicle,
+  IAutoMovieVehicleHull,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
@@ -368,11 +371,11 @@ export namespace AutoMovieArchetypeBoat {
    */
   export function vehicle(
     boat: AutoMovieArchetype<Affordance, Dimension>,
-  ): IAutoMovieVehicle.IHull<Affordance> {
+  ): IAutoMovieVehicleHull<Affordance> {
     const d: Readonly<Partial<Record<Dimension, number>>> = boat.dimensions;
     const half: number = d.length! / 2;
     const beam: number = d.beam! / 2;
-    const hull: IAutoMovieVehicle.IHull<Affordance> = {
+    const hull: IAutoMovieVehicleHull<Affordance> = {
       type: "hull",
       samples: [
         { x: 0, y: 0, z: half },

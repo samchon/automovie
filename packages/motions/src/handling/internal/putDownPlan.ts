@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPutDown,
+  IAutoMovieMotionHumanPutDownPlacement,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -63,7 +64,7 @@ export function putDownPlan(
   route?: putDownTravel.IRoute,
   rested?: IAutoMovieVector3,
 ): IAutoMovieMotionHumanActionPlan {
-  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.Placement> =
+  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDownPlacement> =
     { ...input, params: admitPutDown(input.params) };
   const side: AutoMovieHumanSide = context.params.hand ?? "right";
   const body: IAutoMovieMotionHumanBody = context.body;

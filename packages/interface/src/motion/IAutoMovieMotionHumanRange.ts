@@ -1,3 +1,8 @@
+import type { AutoMovieMotionHumanRangeShareAmount } from "./AutoMovieMotionHumanRangeShareAmount";
+import type { IAutoMovieMotionHumanRangeExplicit } from "./IAutoMovieMotionHumanRangeExplicit";
+import type { IAutoMovieMotionHumanRangeLevelSource } from "./IAutoMovieMotionHumanRangeLevelSource";
+import type { IAutoMovieMotionHumanRangeSavedExplicit } from "./IAutoMovieMotionHumanRangeSavedExplicit";
+
 /**
  * Amounts by level: how far a joint turns as a share of its range of motion,
  * how far the trunk leans as a share of the reach's lean limit, and how far the
@@ -24,9 +29,6 @@
  * explicit degrees (a magnitude, signed by the motion) with their source.
  */
 export namespace IAutoMovieMotionHumanRange {
-  /** How far, as a named share. */
-  export type Level = "slight" | "light" | "half" | "deep" | "full";
-
   /** A direction a joint turns in, by its clinical name. */
   export type Motion =
     | "flexion"
@@ -36,80 +38,14 @@ export namespace IAutoMovieMotionHumanRange {
     | "external"
     | "internal";
 
-  /** A named level alone. */
-  export interface ILevel {
-    /** Discriminant of the bare level. */
-    type: "level";
-
-    /** The level. */
-    level: Level;
-
-    /** Never present: a bare level is unscaled. */
-    scale?: never;
-
-    /** Never present: a level states no explicit degrees. */
-    degrees?: never;
-
-    /** Never present: a level needs no citation. */
-    source?: never;
-  }
-
-  /** A level with a scale. */
-  export interface IScaled {
-    /** Discriminant of the scaled level. */
-    type: "scaled";
-
-    /** Never present: a scaled level states no explicit degrees. */
-    degrees?: never;
-
-    /** Never present: a scaled level needs no citation. */
-    source?: never;
-
-    /** The level. */
-    level: IAutoMovieMotionHumanRange.Level;
-
-    /** The factor, in [0.5, 1.5]. */
-    scale: number;
-  }
-
-  /** Explicit degrees with where they come from. */
-  export interface IExplicit {
-    /** Discriminant of the explicit degrees. */
-    type: "explicit";
-
-    /** Never present: explicit degrees name no level. */
-    level?: never;
-
-    /** Never present: explicit degrees take no scale. */
-    scale?: never;
-
-    /** The magnitude, degrees; not negative, since the motion gives the sign. */
-    degrees: number;
-
-    /** A citation, or `provisional: <capture case name>`. */
-    source: string;
-  }
-
   /** An amount on one of three rungs. */
-  export type Amount = ShareAmount | IExplicit | ISavedExplicit;
-
-  /**
-   * An amount on the share rungs: a bare level name, a tagged level, or a saved
-   * untagged scaled level.
-   */
-  export type ShareAmount = Level | LevelSource | ISavedScaled;
+  export type Amount =
+    | AutoMovieMotionHumanRangeShareAmount
+    | IAutoMovieMotionHumanRangeExplicit
+    | IAutoMovieMotionHumanRangeSavedExplicit;
 
   /** A tagged amount on any of the three rungs. */
-  export type AmountSource = LevelSource | IExplicit;
-
-  /** A tagged amount on the share rungs: a level, plain or scaled. */
-  export type LevelSource = ILevel | IScaled;
-
-  interface ISavedScaled extends Omit<IScaled, "type"> {
-    type?: never;
-  }
-
-  interface ISavedExplicit extends Omit<IExplicit, "type"> {
-    type?: never;
-  }
+  export type IAmountSource =
+    | IAutoMovieMotionHumanRangeLevelSource
+    | IAutoMovieMotionHumanRangeExplicit;
 }

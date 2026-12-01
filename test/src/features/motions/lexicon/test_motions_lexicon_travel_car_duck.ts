@@ -14,9 +14,7 @@ import {
   AutoMovieMotionHumanRide,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-
 import HumanTravelCar = AutoMovieMotionHumanRide.travelCar;
 
 /**
@@ -42,7 +40,7 @@ export async function test_motions_lexicon_travel_car_duck(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const model: ReturnType<typeof AutoMovieArchetypeCar.create> =
     AutoMovieArchetypeCar.create({ kind: "sedan" });
-  const placement: IAutoMovieMotionHumanObject.Placement = {
+  const placement: IAutoMovieMotionHumanObject.IPlacement = {
     at: { x: 0, y: 0, z: 0 },
     yaw: 0,
   };

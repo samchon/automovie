@@ -7,12 +7,15 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
-  IAutoMovieMotionContactFreedom,
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionContactFreedomSlab,
+  IAutoMovieMotionFrameTargetSegment,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanCustodyWear,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanSlipRing,
   IAutoMovieQuaternion,
@@ -90,13 +93,13 @@ function planSlipRing(
     });
 
   // The seat on the phalanx and the fingertip the ring threads on from.
-  const seat: IAutoMovieMotionFrameTarget.ISegment = {
+  const seat: IAutoMovieMotionFrameTargetSegment = {
     type: "segment",
     entity: params.partner,
     link: base,
     share: SlipRingData.SEAT,
   };
-  const tip: IAutoMovieMotionFrameTarget.ISite = {
+  const tip: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: params.partner,
     site: `${finger}Tip${Hand}`,
@@ -115,14 +118,14 @@ function planSlipRing(
   );
   const setback: number =
     AutoMovieEngineVector3.length(axial) + SlipRingData.LINE_UP;
-  const aligned: IAutoMovieMotionFrameTarget.IWorld = {
+  const aligned: IAutoMovieMotionFrameTargetWorld = {
     type: "world",
     transform: {
       position: seated.position,
       rotation: fingerFrame(axial, seated.rotation),
     },
   };
-  const destination: IAutoMovieMotionHumanCustody.IWear = {
+  const destination: IAutoMovieMotionHumanCustodyWear = {
     type: "wear",
     on: seat,
     offset: AutoMovieMotionHumanFrame.relative(context, {
@@ -132,13 +135,13 @@ function planSlipRing(
     }),
   };
   // The steadying palm under the partner's forearm, halfway along it.
-  const segment: IAutoMovieMotionFrameTarget.ISegment = {
+  const segment: IAutoMovieMotionFrameTargetSegment = {
     type: "segment",
     entity: params.partner,
     link: `${hand}LowerArm`,
     share: 0.5,
   };
-  const forearm: IAutoMovieMotionFrameTarget.ISegment = {
+  const forearm: IAutoMovieMotionFrameTargetSegment = {
     ...segment,
     face: underside(
       AutoMovieMotionHumanFrame.at(context, {
@@ -155,7 +158,7 @@ function planSlipRing(
     seconds: 0,
     effector: { type: "held", prop: params.prop, site: "wear" },
   }).travel;
-  const freedom: IAutoMovieMotionContactFreedom.ISlab | undefined = ringRoll(
+  const freedom: IAutoMovieMotionContactFreedomSlab | undefined = ringRoll(
     context,
     side,
   );
@@ -243,7 +246,7 @@ function planSlipRing(
   };
 }
 
-type Face = NonNullable<IAutoMovieMotionFrameTarget.ISegment["face"]>;
+type Face = NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>;
 
 /*
  * The hole's axis in the hand's frame, for the placement owner to free its
@@ -253,7 +256,7 @@ type Face = NonNullable<IAutoMovieMotionFrameTarget.ISegment["face"]>;
 function ringRoll(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSlipRing>,
   side: AutoMovieHumanSide,
-): IAutoMovieMotionContactFreedom.ISlab | undefined {
+): IAutoMovieMotionContactFreedomSlab | undefined {
   const held: IAutoMovieMotionHumanCustody.ICustody | null =
     AutoMovieMotionHumanCustody.held(context, {
       prop: context.params.prop,

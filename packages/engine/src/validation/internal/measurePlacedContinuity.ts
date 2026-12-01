@@ -1,4 +1,7 @@
-import type { IAutoMoviePlacedContinuity } from "@automovie/interface";
+import type {
+  IAutoMoviePlacedContinuity,
+  IAutoMoviePlacedContinuityStepProps,
+} from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
@@ -65,7 +68,7 @@ export function measurePlacedContinuity(
  * endpoint is unsupported.
  */
 function measureStep(
-  props: IAutoMoviePlacedContinuity.IStepProps,
+  props: IAutoMoviePlacedContinuityStepProps,
 ): IAutoMoviePlacedContinuity.IResult {
   const { path, boundary, before, after, maxDistance, maxAngle } = props;
   if (boundary === "cut" || boundary === "discontinuity")

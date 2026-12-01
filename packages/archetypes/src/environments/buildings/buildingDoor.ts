@@ -13,7 +13,7 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
-  IAutoMovieTravelMotion,
+  IAutoMovieTravelMotionRevolute,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -283,7 +283,7 @@ export namespace buildingDoor {
     /*
      * The hinge in the leaf frame, travelling from rest to the hinge's travel.
      */
-    readonly motion: IAutoMovieTravelMotion.IRevolute;
+    readonly motion: IAutoMovieTravelMotionRevolute;
 
     /*
      * Radians the `open` state turns: the authored swing, else the travel.

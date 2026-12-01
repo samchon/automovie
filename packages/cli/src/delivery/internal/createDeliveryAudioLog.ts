@@ -1,5 +1,4 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
-
 import type { createDeliveryAudioScan } from "./createDeliveryAudioScan";
 
 /*
@@ -132,7 +131,7 @@ export function createDeliveryAudioLog() {
 }
 
 type Observation = IAutoMovieDeliveryContentAudit.IObservation;
-type Stream = IAutoMovieDeliveryContentAudit.Stream;
+type Stream = IAutoMovieDeliveryContentAudit.IStream;
 type Timestamp = IAutoMovieDeliveryContentAudit.ITimestamp;
 type PcmEvidence = ReturnType<
   ReturnType<typeof createDeliveryAudioScan>["finish"]

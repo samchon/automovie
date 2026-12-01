@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanContactWindowSocketSelection,
+} from "@automovie/interface";
 
 /*
  * The tagged socket of a planted contact. A sole name is the named shorthand
@@ -7,7 +10,7 @@ import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
  */
 export function contactWindowSocket(
   socket: IAutoMovieMotionHumanContactWindow.Socket | undefined,
-): IAutoMovieMotionHumanContactWindow.SocketSelection | undefined {
+): IAutoMovieMotionHumanContactWindowSocketSelection | undefined {
   if (socket === undefined) return undefined;
   if (typeof socket === "string") return { type: "named", name: socket };
   if (socket.type !== undefined) return socket;

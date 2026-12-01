@@ -5,6 +5,7 @@ import {
 import { AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeHull,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -78,8 +79,8 @@ export function test_archetype_collider_hull_shared(): void {
 
   // 3.
   const [cell, stub] = first as [
-    IAutoMoviePhysicalShape.IHull,
-    IAutoMoviePhysicalShape.IHull,
+    IAutoMoviePhysicalShapeHull,
+    IAutoMoviePhysicalShapeHull,
   ];
   TestValidator.predicate(
     "the cube's hull is a hexahedron",

@@ -203,7 +203,7 @@ export namespace HumanTravelCarExit {
           );
         }
         const ankles: Ankles = { left: level("left"), right: level("right") };
-        const support: IAutoMovieMotionHumanContactWindow.Support =
+        const support: IAutoMovieMotionHumanContactWindow.ISupport =
           entry.supports.find(
             (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
               s.kind === "seat",

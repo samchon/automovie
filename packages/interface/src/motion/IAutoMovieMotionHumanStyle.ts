@@ -1,4 +1,6 @@
 import type { IAutoMovieMotionHumanEffort } from "./IAutoMovieMotionHumanEffort";
+import type { IAutoMovieMotionHumanStyleApplied } from "./IAutoMovieMotionHumanStyleApplied";
+import type { IAutoMovieMotionHumanStyleInactive } from "./IAutoMovieMotionHumanStyleInactive";
 
 /**
  * A performer's persistent movement style: sparse preferences the character
@@ -64,29 +66,7 @@ export namespace IAutoMovieMotionHumanStyle {
   export type Preference = "armSwing" | "effort";
 
   /** Whether one preference reaches one action. */
-  export type Reach = IApplied | IInactive;
-
-  /** The preference fills the action's own control. */
-  export interface IApplied {
-    /** Discriminant. */
-    type: "applied";
-
-    /** The preference. */
-    preference: Preference;
-  }
-
-  /** The preference does not reach the action. */
-  export interface IInactive {
-    /** Discriminant. */
-    type: "inactive";
-
-    /** The preference. */
-    preference: Preference;
-
-    /**
-     * Why: the action sets the control itself, or its family has no such free
-     * control.
-     */
-    reason: "explicit" | "unsupported";
-  }
+  export type IReach =
+    | IAutoMovieMotionHumanStyleApplied
+    | IAutoMovieMotionHumanStyleInactive;
 }

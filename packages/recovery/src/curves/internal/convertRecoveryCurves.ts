@@ -36,8 +36,8 @@ export function convertRecoveryCurves(
 ): IAutoMovieRecoveryCurveBundle {
   const owned: IAutoMovieRecoveryCurveBundle = structuredClone(input);
   function curve(
-    value: IAutoMovieRecoveryCurveBundle.Curve,
-  ): IAutoMovieRecoveryCurveBundle.Curve {
+    value: IAutoMovieRecoveryCurveBundle.ICurve,
+  ): IAutoMovieRecoveryCurveBundle.ICurve {
     return convertRecoveryCurve(value, format);
   }
   function sections(
@@ -49,7 +49,7 @@ export function convertRecoveryCurves(
       ): IAutoMovieRecoveryCurveBundle.ISection => ({
         ...section,
         loops: section.loops.map(
-          (loop: { curve: IAutoMovieRecoveryCurveBundle.Curve }) => ({
+          (loop: { curve: IAutoMovieRecoveryCurveBundle.ICurve }) => ({
             ...loop,
             curve: curve(loop.curve),
           }),
@@ -71,11 +71,11 @@ export function convertRecoveryCurves(
       : {
           reports: owned.reports.map(
             (report: {
-              open: readonly { curve: IAutoMovieRecoveryCurveBundle.Curve }[];
+              open: readonly { curve: IAutoMovieRecoveryCurveBundle.ICurve }[];
             }) => ({
               ...report,
               open: report.open.map(
-                (arc: { curve: IAutoMovieRecoveryCurveBundle.Curve }) => ({
+                (arc: { curve: IAutoMovieRecoveryCurveBundle.ICurve }) => ({
                   ...arc,
                   curve: curve(arc.curve),
                 }),
@@ -87,7 +87,7 @@ export function convertRecoveryCurves(
       ? {}
       : {
           curveOverrides: owned.curveOverrides.map(
-            (override: { curve: IAutoMovieRecoveryCurveBundle.Curve }) => ({
+            (override: { curve: IAutoMovieRecoveryCurveBundle.ICurve }) => ({
               ...override,
               curve: curve(override.curve),
             }),

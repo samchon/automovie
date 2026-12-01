@@ -98,7 +98,7 @@ export namespace sceneHousehold {
 function deposit(
   prop: string,
   hand: AutoMovieHumanSide,
-  target: IAutoMovieMotionHumanScene.Deposit,
+  target: IAutoMovieMotionHumanScene.IDeposit,
 ): IAutoMovieMotionHumanPutDown.IParams {
   return target.type === "receptacle"
     ? { type: "socket", prop, hand, onto: target.onto }

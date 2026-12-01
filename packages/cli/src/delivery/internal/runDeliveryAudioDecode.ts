@@ -29,7 +29,7 @@ export async function runDeliveryAudioDecode(
   thresholds: IAutoMovieDeliveryContentAudit.IThresholds["silence"],
   run: typeof runFfmpeg,
   meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
-): Promise<IAutoMovieDeliveryContentAudit.Stream> {
+): Promise<IAutoMovieDeliveryContentAudit.IStream> {
   const track = await readDeliveryAudioTrack(path, streamIndex);
   if (!track.success)
     return { success: false, type: "uncovered", reason: track.reason };

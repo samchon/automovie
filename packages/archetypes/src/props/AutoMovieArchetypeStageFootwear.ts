@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeStageFootwear {
   export const KINDS = StageFootwearRecipe.KINDS;
 
   /** The selected coarse footwear form. */
-  export type Kind = (typeof KINDS)[number];
+  export type Kind = "shoe" | "sock";
 
   /**
    * The affordance ids. The footwear sits on its sole with the toe toward `+Z`:

@@ -56,7 +56,7 @@ export namespace AutoMovieMotionHumanStyle {
     family: AutoMovieMotionHumanActionKey,
     params: object,
     style: IAutoMovieMotionHumanStyle,
-  ): IAutoMovieMotionHumanStyle.Reach[] {
+  ): IAutoMovieMotionHumanStyle.IReach[] {
     return HumanPerformanceStyle.reaches(family, params, style);
   }
 }

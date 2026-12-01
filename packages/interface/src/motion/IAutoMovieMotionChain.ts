@@ -1,8 +1,11 @@
-import type { IAutoMovieJointLimit } from "../entity/IAutoMovieJointLimit";
+import type { IAutoMovieJointLimitRotation } from "../entity/IAutoMovieJointLimitRotation";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
+import type { IAutoMovieMotionChainCcd } from "./IAutoMovieMotionChainCcd";
+import type { IAutoMovieMotionChainFabrik } from "./IAutoMovieMotionChainFabrik";
+import type { IAutoMovieMotionChainTwoBone } from "./IAutoMovieMotionChainTwoBone";
 
 /**
  * Inputs and results of solving an articulated chain of any rig, root to tip,
@@ -37,10 +40,10 @@ export namespace IAutoMovieMotionChain {
 
     /**
      * The rotations the link's articulation may take. A one-value range
-     * (`IAutoMovieJointLimit.IRange`) is not accepted, since it names no axis;
+     * (`IAutoMovieJointLimitRange`) is not accepted, since it names no axis;
      * state a hinge as a clinical limit with flexion only.
      */
-    limit: IAutoMovieJointLimit.IRotation;
+    limit: IAutoMovieJointLimitRotation;
   }
 
   /** What a chain aim reads. */
@@ -168,43 +171,17 @@ export namespace IAutoMovieMotionChain {
     pole?: IAutoMovieVector3;
 
     /** How the chain is solved. */
-    solver: Solver;
+    solver: IMethod;
   }
 
   /**
    * A reach's solver: the two-link closed form, or a fixed-budget iterative
    * method for a longer chain.
    */
-  export type Solver = ITwoBone | IFabrik | ICcd;
-
-  /**
-   * The two-link closed form by the law of cosines, for a limb of two links (a
-   * thigh and a shank, an upper arm and a forearm, a two-section boom).
-   */
-  export interface ITwoBone {
-    /** The variant. */
-    type: "twoBone";
-  }
-
-  /**
-   * Forward and backward reaching (FABRIK, Aristidou and Lasenby 2011), for a
-   * chain of any length: a spine, a neck, a tail, a leg of three links. It
-   * moves every link a little, so it suits chains that bend along their
-   * length.
-   */
-  export interface IFabrik extends ISolver {
-    /** The variant. */
-    type: "fabrik";
-  }
-
-  /**
-   * Cyclic coordinate descent, tip to root, for a chain of hinges (a crane's
-   * boom sections, a robot arm). It turns the links nearest the tip most.
-   */
-  export interface ICcd extends ISolver {
-    /** The variant. */
-    type: "ccd";
-  }
+  export type IMethod =
+    | IAutoMovieMotionChainTwoBone
+    | IAutoMovieMotionChainFabrik
+    | IAutoMovieMotionChainCcd;
 
   /** What a chain reach gives. */
   export interface IReachResult {

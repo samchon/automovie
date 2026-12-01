@@ -2,7 +2,7 @@ import {
   IAutoMovieCompiledShotSource,
   type IAutoMovieGeometryActorReader,
   type IAutoMovieGeometryMeasurementInput,
-  type IAutoMovieGeometryQuery,
+  type IAutoMovieGeometryQueryCamera,
   IAutoMovieGeometryResult,
   type IAutoMovieProjectToNdc,
   type IAutoMovieResolvedCamera,
@@ -20,7 +20,7 @@ import { createGeometryActorReader } from "./createGeometryActorReader";
  */
 export function measureGeometryCamera(
   props: IAutoMovieGeometryMeasurementInput,
-  request: IAutoMovieGeometryQuery.ICamera,
+  request: IAutoMovieGeometryQueryCamera,
 ): IAutoMovieGeometryResult {
   const reader: IAutoMovieGeometryActorReader = createGeometryActorReader(
     props.compiled,

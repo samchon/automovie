@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeHull,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -75,7 +76,7 @@ export function test_engine_physics_physical_shape_distance_preparation(): void 
     rotation: pose.rotation,
   };
   let pointReads: number = 0;
-  const raw: IAutoMoviePhysicalShape.IHull = {
+  const raw: IAutoMoviePhysicalShapeHull = {
     kind: "hull",
     id: "cube",
     material: "solid",
@@ -114,7 +115,7 @@ export function test_engine_physics_physical_shape_distance_preparation(): void 
   );
 
   let planeReads: number = 0;
-  const unpacked: IAutoMoviePhysicalShape.IHull = {
+  const unpacked: IAutoMoviePhysicalShapeHull = {
     ...raw,
     hull: {
       ...AutoMovieEnginePhysicalHullFaces.build(points),

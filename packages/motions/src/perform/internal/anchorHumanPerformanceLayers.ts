@@ -1,7 +1,8 @@
 import type {
   AutoMovieMotionHumanScheduledInstant,
-  IAutoMovieMotionHumanLayer,
+  IAutoMovieMotionHumanLayerSource,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanScheduledInstantSource,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -20,7 +21,7 @@ import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
  */
 export function anchorHumanPerformanceLayers(
   self: IAutoMovieMotionHumanPerformanceState,
-  sources: ReadonlyMap<string, readonly IAutoMovieMotionHumanLayer.Source[]>,
+  sources: ReadonlyMap<string, readonly IAutoMovieMotionHumanLayerSource[]>,
 ): void {
   for (const [subject, layers] of sources)
     for (const scheduled of layers) {
@@ -43,7 +44,7 @@ export function anchorHumanPerformanceLayers(
         absent: number | undefined,
       ): number | undefined {
         if (at === undefined) return absent;
-        const source: AutoMovieMotionHumanScheduledInstant.Source =
+        const source: IAutoMovieMotionHumanScheduledInstantSource =
           HumanPerformanceLayers.clock(at);
         if (source.type === "film") return source.seconds;
         return self.cues[source.of] === undefined

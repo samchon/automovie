@@ -2,6 +2,8 @@ import type { IAutoMovieResolveContactEvents } from "../geometry/IAutoMovieResol
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieProjectile } from "./IAutoMovieProjectile";
+import type { IAutoMovieProjectileFirstContactContinuousPose } from "./IAutoMovieProjectileFirstContactContinuousPose";
+import type { IAutoMovieProjectileFirstContactShapePose } from "./IAutoMovieProjectileFirstContactShapePose";
 
 /**
  * Collider surface/departure callbacks, projectile extent and launch-relative
@@ -9,49 +11,16 @@ import type { IAutoMovieProjectile } from "./IAutoMovieProjectile";
  */
 export namespace IAutoMovieProjectileFirstContact {
   /**
-   * A placed shape's parent pose source, selected by `type`. Only a certified
-   * source can prove a departure from initial contact.
-   */
-  export type IShapePose =
-    | IStaticShapePose
-    | ISampledShapePose
-    | ICertifiedShapePose;
-
-  /** A fixed parent pose whose shape query is prepared once. */
-  export interface IStaticShapePose {
-    /** Discriminator of a fixed pose. */
-    type: "static";
-
-    /** The fixed parent pose in world metres. */
-    pose: IAutoMovieRigidTransform;
-  }
-
-  /** An opaque pose reader with no continuous motion knowledge. */
-  export interface ISampledShapePose {
-    /** Discriminator of an opaque pose reader. */
-    type: "sampled";
-
-    /** Read the parent pose at this launch-relative second. */
-    at(seconds: number): IAutoMovieRigidTransform;
-  }
-
-  /** A pose path with the continuous bound that certifies departures. */
-  export interface ICertifiedShapePose extends IContinuousPose {
-    /** Discriminator of a certified continuous pose. */
-    type: "certified";
-  }
-
-  /**
    * A tagged pose source or one of its earlier untagged spellings: a fixed
    * pose, an opaque reader function, or a continuous pose with `at` and
    * `bound`. An untagged function is always the opaque sampled mode; tag a
    * certified source explicitly to pair a reader function with its bound.
    */
   export type IShapePoseInput =
-    | IShapePose
+    | IAutoMovieProjectileFirstContactShapePose
     | IAutoMovieRigidTransform
     | ((seconds: number) => IAutoMovieRigidTransform)
-    | IContinuousPose;
+    | IAutoMovieProjectileFirstContactContinuousPose;
 
   /**
    * Signed collider-surface reading against the projectile's centre segment.
@@ -125,7 +94,7 @@ export namespace IAutoMovieProjectileFirstContact {
       projectile: IAutoMovieProjectile,
       options: IAutoMovieProjectileFirstContact.IOptions,
       contact: IAutoMovieResolveContactEvents.IInitialContact,
-    ): IAutoMovieResolveContactEvents.Departure | undefined;
+    ): IAutoMovieResolveContactEvents.IDeparture | undefined;
 
     /**
      * Synchronously measure the world centre segment from a to b at
@@ -190,31 +159,6 @@ export namespace IAutoMovieProjectileFirstContact {
 
     /** Finite last second relative to launch, strictly greater than from. */
     to: number;
-  }
-
-  /**
-   * A placed shape's actual pose and optional continuous motion knowledge.
-   *
-   * Both readers use seconds since the supplied projectile's launch. The pose
-   * path gives the unchanged shape's parent translation in world metres and a
-   * unit parent-to-world orientation. The bounded shape builder admits finite
-   * samples and normalizes rotations within the rigid-pose norm tolerance. The
-   * motion declaration describes this same physical path.
-   */
-  export interface IContinuousPose {
-    /**
-     * Read the actual parent pose at this launch-relative second. Both the
-     * ordinary scalar/nearest queries and the clearance witness use this pose.
-     */
-    at(seconds: number): IAutoMovieRigidTransform;
-
-    /**
-     * Give a continuous bound for a prefix starting at from and ending by to.
-     * Only the resolved initial pair can request this bound. Return undefined
-     * when the continuous motion is unknown. A malformed bound raises
-     * RangeError and callback errors propagate.
-     */
-    bound(from: number, to: number): IMotionBound | undefined;
   }
 
   /**

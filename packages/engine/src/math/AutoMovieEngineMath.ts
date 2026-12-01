@@ -24,7 +24,8 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedPhysicalVertices,
   IAutoMovieRigidTransformVelocity,
-  IAutoMovieRootSearch,
+  IAutoMovieRootSearchEvaluation,
+  IAutoMovieRootSearchSuccess,
   IAutoMovieSimplexAtom,
   IAutoMovieSimplexBudget,
   IAutoMovieSimplexMinimum,
@@ -439,7 +440,7 @@ export namespace AutoMovieEngineMath {
     high: number,
     tolerance: number,
     limit?: number,
-  ): IAutoMovieRootSearch.ISuccess | IAutoMovieRootSearch.IEvaluation {
+  ): IAutoMovieRootSearchSuccess | IAutoMovieRootSearchEvaluation {
     return bracketedRootSearchImplementation(f, low, high, tolerance, limit);
   }
 

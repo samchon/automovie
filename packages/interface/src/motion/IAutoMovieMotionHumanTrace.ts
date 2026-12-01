@@ -1,5 +1,8 @@
 import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type {
+  IAutoMovieMotionFrameTargetSite,
+} from "./IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanTracePolyline } from "./IAutoMovieMotionHumanTracePolyline";
@@ -16,7 +19,7 @@ export namespace IAutoMovieMotionHumanTrace {
   /** A radius read from a site: half its affordance's aperture. */
   export interface IRadius {
     /** The site. */
-    site: IAutoMovieMotionFrameTarget.ISite;
+    site: IAutoMovieMotionFrameTargetSite;
     /** What is read: the aperture's half. */
     measure: "radius";
   }

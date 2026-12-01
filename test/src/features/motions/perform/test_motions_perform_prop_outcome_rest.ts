@@ -4,7 +4,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { HumanPropOutcome } from "../../../../../packages/motions/src/perform/internal/HumanPropOutcome";
 
 /**
@@ -90,7 +89,7 @@ export function test_motions_perform_prop_outcome_rest(): void {
       velocity,
     };
   }
-  const ground: IAutoMovieMotionHumanPropFlight.Struck = { kind: "ground" };
+  const ground: IAutoMovieMotionHumanPropFlight.IStruck = { kind: "ground" };
   TestValidator.predicate(
     "an embedded arrow",
     near(HumanPropOutcome.rest(arrow, ground, state({ x: 3, y: 0, z: 4 })), {

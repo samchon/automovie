@@ -1,4 +1,6 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieMotionHumanEnvironmentRecoverySlip } from "./IAutoMovieMotionHumanEnvironmentRecoverySlip";
+import type { IAutoMovieMotionHumanEnvironmentRecoveryTrip } from "./IAutoMovieMotionHumanEnvironmentRecoveryTrip";
 
 /**
  * An authored environmental interruption of a walk: a swinging toe meets a
@@ -27,48 +29,8 @@ export namespace IAutoMovieMotionHumanEnvironmentRecovery {
    */
   export type Outcome = "auto" | "step" | "fall" | "rail";
 
-  /** A swinging toe stopped by a fixed shaped obstruction. */
-  export interface ITrip {
-    /** Discriminant: an obstructed swing. */
-    kind: "trip";
-
-    /** Subject of the fixed prop whose shapes obstruct the toe. */
-    obstacle: string;
-
-    /** The swinging foot that is obstructed. */
-    foot: AutoMovieHumanSide;
-
-    /** The resolution; `auto` when absent. */
-    outcome?: Outcome;
-
-    /** The bar of the `rail` outcome; required by it and refused otherwise. */
-    rail?: IRail;
-  }
-
-  /** A bearing foot losing grip on its current support. */
-  export interface ISlip {
-    /** Discriminant: a slipping stance foot. */
-    kind: "slip";
-
-    /** The bearing foot that slips. */
-    foot: AutoMovieHumanSide;
-
-    /**
-     * Static friction coefficient of the staged surface, dimensionless and
-     * non-negative.
-     */
-    coefficient: number;
-
-    /** Subject of the prop the foot bears on; the floor when absent. */
-    support?: string;
-
-    /** The resolution; `auto` when absent. */
-    outcome?: Outcome;
-
-    /** The bar of the `rail` outcome; required by it and refused otherwise. */
-    rail?: IRail;
-  }
-
   /** Parameters: a trip or a slip. */
-  export type IParams = ITrip | ISlip;
+  export type IParams =
+    | IAutoMovieMotionHumanEnvironmentRecoveryTrip
+    | IAutoMovieMotionHumanEnvironmentRecoverySlip;
 }

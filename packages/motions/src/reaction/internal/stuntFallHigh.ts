@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanStuntFall,
+  IAutoMovieMotionHumanStuntFallHigh,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -40,7 +41,7 @@ import { stuntFallPose } from "./stuntFallPose";
  */
 export function stuntFallHigh(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStuntFall.IParams>,
-  p: IAutoMovieMotionHumanStuntFall.IHigh,
+  p: IAutoMovieMotionHumanStuntFallHigh,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const g: number = AutoMovieEngineGravity.STANDARD;

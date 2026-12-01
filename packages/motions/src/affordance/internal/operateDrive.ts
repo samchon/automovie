@@ -108,7 +108,7 @@ export namespace operateDrive {
    */
   export const KINDS: Readonly<
     Record<
-      Exclude<IAutoMovieMotionHumanOperate.Mechanism["kind"], "insert">,
+      Exclude<IAutoMovieMotionHumanOperate.IMechanism["kind"], "insert">,
       ReadonlySet<AutoMovieAffordanceKind>
     >
   > = {
@@ -155,7 +155,7 @@ export namespace operateDrive {
     context: IContext,
     at: IAutoMovieMotionTarget,
     amount: number,
-    kind: Exclude<IAutoMovieMotionHumanOperate.Mechanism["kind"], "insert">,
+    kind: Exclude<IAutoMovieMotionHumanOperate.IMechanism["kind"], "insert">,
   ): IPart | undefined {
     if (at.kind !== "prop") return undefined;
     // Bound after narrowing: the hoisted `site` below reads both.

@@ -6,7 +6,9 @@ import type {
   IAutoMovieJointAxes,
   IAutoMovieJointCoupling,
   IAutoMovieJointInterlock,
-  IAutoMovieJointLimit,
+  IAutoMovieJointLimitClinical,
+  IAutoMovieJointLimitRange,
+  IAutoMovieJointLimitRotation,
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -236,7 +238,7 @@ type IJoint =
   | {
       type: "spherical";
       axes: IAutoMovieJointAxes;
-      limit: IAutoMovieJointLimit.IRotation;
+      limit: IAutoMovieJointLimitRotation;
       locked: readonly ("flexion" | "abduction" | "twist")[];
     };
 
@@ -310,8 +312,8 @@ function prepareJoint(joint: IAutoMovieJoint, label: string): IJoint {
 }
 
 function rotationLimit(
-  limit: IAutoMovieJointLimit.IRotation,
-): IAutoMovieJointLimit.IRotation {
+  limit: IAutoMovieJointLimitRotation,
+): IAutoMovieJointLimitRotation {
   if (limit.type === "free") return { type: "free" };
   if (limit.type === "cone") {
     if (limit.swing < 0 || limit.swing > 180)
@@ -332,7 +334,7 @@ function rotationLimit(
           : { reach: limit.limit.reach }),
       },
     };
-  const c: IAutoMovieJointLimit.IClinical["constraint"] = limit.constraint;
+  const c: IAutoMovieJointLimitClinical["constraint"] = limit.constraint;
   return {
     type: "clinical",
     constraint: {
@@ -582,14 +584,14 @@ function jointMotion<Bone extends string>(
  */
 function admitRotation(
   bone: string,
-  limit: IAutoMovieJointLimit.IRotation,
+  limit: IAutoMovieJointLimitRotation,
   axes: IAutoMovieJointAxes,
   angles: Rotation,
   turn: IAutoMovieQuaternion,
 ): void {
   if (limit.type === "free") return;
   if (limit.type === "clinical") {
-    const c: IAutoMovieJointLimit.IClinical["constraint"] = limit.constraint;
+    const c: IAutoMovieJointLimitClinical["constraint"] = limit.constraint;
     for (const axis of ["flexion", "abduction", "twist"] as const) {
       const value: number = angles[axis] ?? 0;
       const allowed: IAutoMovieAngleRange | null = c[axis];
@@ -695,7 +697,7 @@ function rigid(raw: IAutoMovieTransform): IAutoMovieTransform {
 /*
  * Copy an ordered interval; either end may be infinite.
  */
-function range(raw: IAutoMovieJointLimit.IRange): IAutoMovieAngleRange {
+function range(raw: IAutoMovieJointLimitRange): IAutoMovieAngleRange {
   if (raw.min > raw.max)
     throw new RangeError("Articulated limits need ordered endpoints");
   return { min: raw.min, max: raw.max };

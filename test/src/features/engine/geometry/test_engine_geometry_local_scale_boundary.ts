@@ -3,7 +3,7 @@ import type { IAutoMovieConstructionLocalScaleMinorant } from "@automovie/interf
 import { TestValidator } from "@nestia/e2e";
 
 type ICap = IAutoMovieConstructionLocalScaleMinorant.ICap;
-type Result = IAutoMovieConstructionLocalScaleMinorant.Result;
+type Result = IAutoMovieConstructionLocalScaleMinorant.IResult;
 
 /** One call's result and its certificate calls `[index, factor, forward]`. */
 interface IRun {

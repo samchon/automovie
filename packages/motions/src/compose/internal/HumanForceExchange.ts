@@ -9,7 +9,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanForceSite,
+  IAutoMovieHumanForceSite,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieIntegrateAirborneRotation,
@@ -199,7 +199,7 @@ export namespace HumanForceExchange {
    */
   export function sustained(props: {
     subject: string;
-    sites: readonly AutoMovieHumanForceSite.Input[];
+    sites: readonly IAutoMovieHumanForceSite.Input[];
     direction: IAutoMovieVector3;
     force: number;
     from: number;
@@ -209,7 +209,7 @@ export namespace HumanForceExchange {
       props.sites.length === 0 ? 0 : props.force / props.sites.length;
     return props.sites.map(
       (
-        site: AutoMovieHumanForceSite.Input,
+        site: IAutoMovieHumanForceSite.Input,
       ): IAutoMovieMotionHumanForceSustainedInput => ({
         kind: "sustained",
         subject: props.subject,
@@ -230,7 +230,7 @@ export namespace HumanForceExchange {
   export function site(
     body: Pick<IAutoMovieMotionHumanBody, "surfaces">,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    at: AutoMovieHumanForceSite,
+    at: IAutoMovieHumanForceSite,
   ): IAutoMovieVector3 {
     if (at.type === "bone") {
       const bone: IAutoMovieResolvedBone = bones.get(at.bone)!;

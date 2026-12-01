@@ -1,3 +1,5 @@
+import type { IAutoMovieCaptureFindingDiffCompared } from "./IAutoMovieCaptureFindingDiffCompared";
+import type { IAutoMovieCaptureFindingDiffOmitted } from "./IAutoMovieCaptureFindingDiffOmitted";
 import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiagnostics";
 
 /**
@@ -20,8 +22,8 @@ import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiag
  * and `lacking` names the records without them.
  */
 export type IAutoMovieCaptureFindingDiff =
-  | IAutoMovieCaptureFindingDiff.ICompared
-  | IAutoMovieCaptureFindingDiff.IOmitted;
+  | IAutoMovieCaptureFindingDiffCompared
+  | IAutoMovieCaptureFindingDiffOmitted;
 
 /** Entries of a finding diff. */
 export namespace IAutoMovieCaptureFindingDiff {
@@ -75,33 +77,6 @@ export namespace IAutoMovieCaptureFindingDiff {
      * the entry count toward the outcome; `warning` otherwise.
      */
     category: "error" | "warning";
-  }
-
-  /** Both rounds' findings, compared identity by identity. */
-  export interface ICompared {
-    /** Both rounds recorded diagnostics and their findings were compared. */
-    success: true;
-    /**
-     * Whether this round's errors got worse, better or stayed the same against
-     * the earlier round's.
-     */
-    outcome: "worse" | "better" | "same";
-    /**
-     * One entry per finding identity of either round: this round's in first
-     * observation order, then those only the earlier round has.
-     */
-    entries: IAutoMovieCaptureFindingDiff.IEntry[];
-  }
-
-  /** No comparison, because a record lacks diagnostics. */
-  export interface IOmitted {
-    /** At least one record has no diagnostics, so no finding was compared. */
-    success: false;
-    /**
-     * The records without diagnostics: the earlier round's, this round's, or
-     * both.
-     */
-    lacking: ("earlier" | "current")[];
   }
 
   /** A finding the earlier round had and this round checked away. */

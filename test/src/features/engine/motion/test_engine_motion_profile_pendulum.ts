@@ -1,7 +1,9 @@
 import { AutoMovieEngineMotionProfile } from "@automovie/engine";
-import type { IAutoMovieMotionProfile } from "@automovie/interface";
+import type {
+  IAutoMovieMotionProfile,
+  IAutoMovieMotionProfilePendulum,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -42,7 +44,7 @@ export function test_engine_motion_profile_pendulum(): void {
   };
   const omega: number = AutoMovieEngineMotionProfile.frequency(body);
   close(omega, 2, 1e-15, "frequency");
-  const release: IAutoMovieMotionProfile.IPendulum = {
+  const release: IAutoMovieMotionProfilePendulum = {
     type: "pendulum",
     release: 100,
     start: 3,
@@ -120,7 +122,7 @@ export function test_engine_motion_profile_pendulum(): void {
 
   // 6. Near the inverted balance, the other side, and past it.
   for (const offset of [179.9, -120]) {
-    const wide: IAutoMovieMotionProfile.IPendulum = {
+    const wide: IAutoMovieMotionProfilePendulum = {
       ...release,
       release: 10 + offset,
     };

@@ -3,7 +3,10 @@ import type { IAutoMovieBlendColumn } from "./IAutoMovieBlendColumn";
 import type { IAutoMovieLoftContract } from "./IAutoMovieLoftContract";
 import type { IAutoMovieSolidHost } from "./IAutoMovieSolidHost";
 import type { IAutoMovieSolidIntersection } from "./IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidJoinWidthLaw } from "./IAutoMovieSolidJoinWidthLaw";
 import type { IAutoMovieSolidRail } from "./IAutoMovieSolidRail";
+import type { IAutoMovieSolidRailLegacyStation } from "./IAutoMovieSolidRailLegacyStation";
+import type { IAutoMovieSolidRailStation } from "./IAutoMovieSolidRailStation";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /** Kept-side rail joins between a periodic part and a host surface atlas. */
@@ -86,7 +89,7 @@ export namespace IAutoMovieSolidJoin {
      * angle and arc use the original square rail direction in the part's chart.
      * Width laws use that same curve parameter in radians.
      */
-    parameter?: IAutoMovieSolidIntersection.Parameter;
+    parameter?: IAutoMovieSolidIntersection.IParameter;
 
     /** Traced points over one turn, at least 8. */
     count: number;
@@ -149,22 +152,10 @@ export namespace IAutoMovieSolidJoin {
    * earlier spellings, a bare law function and an untagged `{ station }`.
    */
   export type IPartWidth =
-    | IWidthLaw
-    | IAutoMovieSolidRail.IStation
-    | IAutoMovieSolidRail.ILegacyStation
+    | IAutoMovieSolidJoinWidthLaw
+    | IAutoMovieSolidRailStation
+    | IAutoMovieSolidRailLegacyStation
     | ((t: number) => number);
-
-  /** A part chord read at each trace parameter. */
-  export interface IWidthLaw {
-    /** Discriminator of a sampled chord law. */
-    type: "sampled";
-
-    /**
-     * Positive finite chord in millimetres at trace parameter t in radians,
-     * read repeatedly under the same stability terms as the host law.
-     */
-    width(t: number): number;
-  }
 
   /** The nullable contact and its ordered observed diagnostics. */
   export interface IResult {

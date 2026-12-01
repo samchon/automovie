@@ -1,4 +1,3 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieHumanoidSurfaces } from "../pose/IAutoMovieHumanoidSurfaces";
 import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
@@ -7,6 +6,9 @@ import type { IAutoMovieHumanPostureRotation } from "./IAutoMovieHumanPostureRot
 import type { IAutoMovieMotionDrive } from "./IAutoMovieMotionDrive";
 import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionFrameSample } from "./IAutoMovieMotionFrameSample";
+import type { IAutoMovieMotionHumanActionPlanCaught } from "./IAutoMovieMotionHumanActionPlanCaught";
+import type { IAutoMovieMotionHumanActionPlanKicked } from "./IAutoMovieMotionHumanActionPlanKicked";
+import type { IAutoMovieMotionHumanActionPlanTooled } from "./IAutoMovieMotionHumanActionPlanTooled";
 import type { IAutoMovieMotionHumanAuthoring } from "./IAutoMovieMotionHumanAuthoring";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
@@ -16,12 +18,10 @@ import type { IAutoMovieMotionHumanEvaluation } from "./IAutoMovieMotionHumanEva
 import type { IAutoMovieMotionHumanFlight } from "./IAutoMovieMotionHumanFlight";
 import type { IAutoMovieMotionHumanFollow } from "./IAutoMovieMotionHumanFollow";
 import type { IAutoMovieMotionHumanForceSustainedInput } from "./IAutoMovieMotionHumanForceSustainedInput";
-import type { IAutoMovieMotionHumanKickGeometry } from "./IAutoMovieMotionHumanKickGeometry";
 import type { IAutoMovieMotionHumanPerformerReader } from "./IAutoMovieMotionHumanPerformerReader";
 import type { IAutoMovieMotionHumanPlayback } from "./IAutoMovieMotionHumanPlayback";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanStrikingRecord } from "./IAutoMovieMotionHumanStrikingRecord";
-import type { IAutoMovieMotionHumanUseTool } from "./IAutoMovieMotionHumanUseTool";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionPropDrive } from "./IAutoMovieMotionPropDrive";
 import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
@@ -436,37 +436,8 @@ export namespace IAutoMovieMotionHumanActionPlan {
    * What a plan offers its readers, discriminated by the plan's family so a
    * reader narrows it without a cast.
    */
-  export type IOffer = IKicked | ICaught | ITooled;
-
-  /** A catch's offer: the caught object's path. */
-  export interface ICaught {
-    /** The family. */
-    family: "catchObject";
-
-    /**
-     * The object's centre at a second of the action.
-     *
-     * @param seconds Seconds since the action's start.
-     * @returns World metres.
-     */
-    object(seconds: number): IAutoMovieVector3;
-  }
-
-  /** A used tool's offer: the tool's work. */
-  export interface ITooled {
-    /** The family. */
-    family: "useTool";
-
-    /** The tool. */
-    tool: IAutoMovieMotionHumanUseTool.IPlan["tool"];
-  }
-
-  /** A kick's offer: the geometry a round-kick redirect continues. */
-  export interface IKicked {
-    /** The family. */
-    family: "kick";
-
-    /** The kick's geometry. */
-    source: IAutoMovieMotionHumanKickGeometry.ISource;
-  }
+  export type IOffer =
+    | IAutoMovieMotionHumanActionPlanKicked
+    | IAutoMovieMotionHumanActionPlanCaught
+    | IAutoMovieMotionHumanActionPlanTooled;
 }

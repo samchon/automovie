@@ -300,7 +300,7 @@ export function realizeConstruction(
       );
       if (!seedResult.success) return fail("seed", seedResult.reason);
       const seed: IAutoMovieSolidIntersection.IInput["seed"] = seedResult.value;
-      const parameter: IAutoMovieSolidIntersection.Parameter =
+      const parameter: IAutoMovieSolidIntersection.IParameter =
         AutoMovieEngineConstructionViews.parameter(node.parameter);
       let traced: IAutoMovieConstructionWidths.ITraced | null = null;
       if (

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieSurfaceNetwork,
+  IAutoMovieSurfaceNetworkSweepEdge,
   IAutoMovieSweep,
   IAutoMovieSweepSection,
   IAutoMovieVector3,
@@ -126,7 +127,7 @@ function edge(
   from: [number, number],
   to: [number, number],
   segments: IAutoMovieSurfaceNetwork.ICounts,
-): IAutoMovieSurfaceNetwork.ISweepEdge {
+): IAutoMovieSurfaceNetworkSweepEdge {
   return {
     type: "sweep",
     sweep,

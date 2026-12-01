@@ -2,6 +2,7 @@ import type {
   IAutoMovieLinearizePhysicalTargetRows,
   IAutoMoviePhysicalContactBinding,
   IAutoMoviePhysicalCoupledTargetFit,
+  IAutoMoviePhysicalCoupledTargetFitRefused,
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalJointAxis,
   IAutoMoviePhysicalPointBound,
@@ -363,7 +364,7 @@ type Witness = IAutoMoviePhysicalCoupledTargetFit.IWitness;
 type Report = IAutoMoviePhysicalCoupledTargetFit.IReport;
 
 type Refusal = Omit<
-  IAutoMoviePhysicalCoupledTargetFit.IRefused,
+  IAutoMoviePhysicalCoupledTargetFitRefused,
   keyof IAutoMoviePhysicalCoupledTargetFit.IInterval
 >;
 

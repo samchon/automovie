@@ -1,12 +1,13 @@
 import { AutoMovieEngineCaptureRecord } from "@automovie/engine";
 import type {
   IAutoMovieCaptureRecord,
+  IAutoMovieCaptureRecordDrawnCell,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionCheck,
+  IAutoMovieProductionCheckCapture,
 } from "@automovie/interface";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-
 import { hashFileContents } from "../../file/internal/hashFileContents";
 import { loadProductionModule } from "./loadProductionModule";
 
@@ -23,7 +24,7 @@ import { loadProductionModule } from "./loadProductionModule";
  * Returns: The supported verdict with the exact record to reopen.
  */
 export async function inspectProductionCheckCapture(
-  check: IAutoMovieProductionCheck.ICapture,
+  check: IAutoMovieProductionCheckCapture,
   record: unknown,
   root: string,
   hashFile: (file: string) => Promise<string> = hashFileContents,
@@ -229,7 +230,7 @@ function touchesUncovered(
  * visible.
  */
 async function retainsStill(
-  row: IAutoMovieCaptureRecord.IDrawnCell,
+  row: IAutoMovieCaptureRecordDrawnCell,
   directory: string,
   hashFile: (file: string) => Promise<string>,
   hashPixels: (bytes: Uint8Array) => Promise<string>,

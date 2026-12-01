@@ -1,3 +1,5 @@
+import type { IAutoMovieResolveZoneWhereValue } from "./IAutoMovieResolveZoneWhereValue";
+
 /** Position selection within a named floor zone, consumed by resolveZone. */
 export namespace IAutoMovieResolveZone {
   /**
@@ -5,19 +7,5 @@ export namespace IAutoMovieResolveZone {
    * moved toward a bearing by a share of its radius, so a scene names where to
    * go and the set decides the coordinates.
    */
-  export type IWhere = string | IWhereValue;
-
-  /** The `IWhere`. */
-  export interface IWhereValue {
-    /**
-     * Horizontal radians from world +Z toward +X; caller supplies an angle,
-     * with no runtime normalization or validation.
-     */
-    bearing: number;
-    /**
-     * Radial fraction in [0, 1], checked by resolveZone; zero selects the
-     * centre and one the boundary. Height remains zone.center.y.
-     */
-    share: number;
-  }
+  export type IWhere = string | IAutoMovieResolveZoneWhereValue;
 }

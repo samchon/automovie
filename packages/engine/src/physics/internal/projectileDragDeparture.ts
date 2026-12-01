@@ -22,7 +22,7 @@ export function projectileDragDeparture(
   normal: IAutoMovieVector3,
   projectile: IAutoMovieProjectile,
   contact: IAutoMovieResolveContactEvents.IInitialContact,
-): IAutoMovieResolveContactEvents.Departure | undefined {
+): IAutoMovieResolveContactEvents.IDeparture | undefined {
   const flight: IAutoMovieProjectileFlight =
     projectile.flight ?? ProjectileDragFlightImplementation.projectileDragFlight(projectile);
   let current: number = contact.from;

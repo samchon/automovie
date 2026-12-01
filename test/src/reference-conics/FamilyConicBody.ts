@@ -40,7 +40,6 @@ import type {
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import nodePath from "node:path";
-
 import { admitHumanConicLeast } from "../../../packages/human/src/generation/internal/admitHumanConicLeast";
 
 /**
@@ -3484,9 +3483,9 @@ export namespace FamilyConicBody {
       if (raise !== undefined) {
         const held: C.ILayout = best.layout;
         const arcs: number = held.mirror ? held.anchors.length - 1 : held.anchors.length;
-        const least: IAutoMovieHumanConicSection.Least | undefined =
+        const least: IAutoMovieHumanConicSection.ILeast | undefined =
           admitHumanConicLeast(held.least);
-        const raised: IAutoMovieHumanConicSection.Least = least?.type === "perArc"
+        const raised: IAutoMovieHumanConicSection.ILeast = least?.type === "perArc"
           ? {
               type: "perArc",
               shoulders: Array.from({ length: arcs }, (_, arc): number =>

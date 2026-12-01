@@ -116,7 +116,7 @@ export namespace AutoMovieMotionHumanAuditContact {
     // A socket's point in a support's frame at an instant: the world point
     // itself on the ground or on a motion that moves no support.
     function local(
-      support: IAutoMovieMotionHumanContactWindow.Support,
+      support: IAutoMovieMotionHumanContactWindow.ISupport,
       seconds: number,
       point: IAutoMovieVector3,
     ): IAutoMovieVector3 {
@@ -151,7 +151,7 @@ export namespace AutoMovieMotionHumanAuditContact {
         );
       function carrier(
         seconds: number,
-      ): IAutoMovieMotionHumanContactWindow.Support {
+      ): IAutoMovieMotionHumanContactWindow.ISupport {
         let found: IAutoMovieMotionHumanAuditMotion.IWindow | undefined;
         for (const w of carriers)
           if (
@@ -208,7 +208,7 @@ export namespace AutoMovieMotionHumanAuditContact {
                 height(socket) - was > HEIGHT
               )
                 continue;
-              const on: IAutoMovieMotionHumanContactWindow.Support = carrier(
+              const on: IAutoMovieMotionHumanContactWindow.ISupport = carrier(
                 frames[i - 1]!,
               );
               const then: IAutoMovieVector3 = local(
@@ -232,7 +232,7 @@ export namespace AutoMovieMotionHumanAuditContact {
             }
           for (const window of holding) {
             if (window.contact.kind !== "plant") continue;
-            const support: IAutoMovieMotionHumanContactWindow.Support =
+            const support: IAutoMovieMotionHumanContactWindow.ISupport =
               window.contact.support;
             const where: string = `${window.action} ${part}`;
             // The point the window declares held, else the lowest socket.
@@ -307,4 +307,4 @@ type MeasurePart = "leftFoot" | "rightFoot";
 /*
  * The world floor, the support of a foot that no window has declared one for.
  */
-const GROUND: IAutoMovieMotionHumanContactWindow.Support = { kind: "ground" };
+const GROUND: IAutoMovieMotionHumanContactWindow.ISupport = { kind: "ground" };

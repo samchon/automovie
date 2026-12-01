@@ -211,7 +211,7 @@ export namespace climbLadder {
       index: number,
       x: number,
       surface: "center" | "crown",
-    ): IAutoMovieMotionHumanBase.HoldTarget {
+    ): IAutoMovieMotionHumanBase.IHoldTarget {
       return {
         type: "offset",
         of: { type: "site", entity: context.params.ladder, site: `rung${index}` },

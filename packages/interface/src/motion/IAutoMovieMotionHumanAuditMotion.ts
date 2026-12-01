@@ -51,7 +51,7 @@ export interface IAutoMovieMotionHumanAuditMotion {
    *   raised to its height.
    */
   support?(
-    support: IAutoMovieMotionHumanContactWindow.Support,
+    support: IAutoMovieMotionHumanContactWindow.ISupport,
     seconds: number,
   ): IAutoMovieRigidTransform;
 

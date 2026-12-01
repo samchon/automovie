@@ -3,6 +3,7 @@ import type {
   IAutoMovieConstructionWidth,
   IAutoMovieConstructionWidths,
   IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidJoin,
   IAutoMovieSolidSurface,
@@ -120,7 +121,7 @@ export namespace AutoMovieEngineConstructionWidths {
 
   type WidthLaw = (time: number) => number;
 
-  function failure(reason: string): IAutoMovieResult.IFailure {
+  function failure(reason: string): IAutoMovieResultFailure {
     return { success: false, reason };
   }
 

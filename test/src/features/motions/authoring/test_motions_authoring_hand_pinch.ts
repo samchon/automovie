@@ -12,14 +12,13 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
-  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBox,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { AutoMovieMotionHumanHand } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanHand";
 import { HumanGrip } from "../../../../../packages/motions/src/handling/internal/HumanGrip";
 import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
@@ -56,7 +55,7 @@ export async function test_motions_authoring_hand_pinch(): Promise<void> {
   for (const name of ["m-average", "f-small"] as const) {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
     for (const width of [0.002, 0.008, 0.016, 0.024]) {
-      const box: IAutoMoviePhysicalShape.IBox = cube(width);
+      const box: IAutoMoviePhysicalShapeBox = cube(width);
       const left: IAutoMovieMotionHumanHand.IPinched =
         AutoMovieMotionHumanHand.pinch(body, {
           side: "left",
@@ -143,7 +142,7 @@ export async function test_motions_authoring_hand_pinch(): Promise<void> {
       normal: { x: 0, y: 1, z: 0 },
     };
     for (const side of ["left", "right"] as const) {
-      const box: IAutoMoviePhysicalShape.IBox = cube(0.016);
+      const box: IAutoMoviePhysicalShapeBox = cube(0.016);
       const pinched: IAutoMovieMotionHumanHand.IPinched =
         AutoMovieMotionHumanHand.pinch(body, {
           side,
@@ -218,7 +217,7 @@ function onFaces(
   tag: string,
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  box: IAutoMoviePhysicalShape.IBox,
+  box: IAutoMoviePhysicalShapeBox,
   pinched: IAutoMovieMotionHumanHand.IPinched,
 ): void {
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
@@ -302,7 +301,7 @@ function boxFrame(
   side: AutoMovieHumanSide,
   bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   pinched: IAutoMovieMotionHumanHand.IPinched,
-  box: IAutoMoviePhysicalShape.IBox,
+  box: IAutoMoviePhysicalShapeBox,
 ): IAutoMovieRigidTransform {
   const wrist: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
   const item: IAutoMovieRigidTransform = compose(
@@ -348,7 +347,7 @@ function refusal(run: () => unknown): readonly [string, string] | null {
   return refused === null ? null : [refused.kind, refused.axis];
 }
 
-function cube(width: number): IAutoMoviePhysicalShape.IBox {
+function cube(width: number): IAutoMoviePhysicalShapeBox {
   return {
     id: "item",
     kind: "box",

@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieComputeModelRestExtentResultValue } from "./IAutoMovieComputeModelRestExtentResultValue";
 
 /** Nullable model-frame rest bounds used by camera subject measurement. */
 export namespace IAutoMovieComputeModelRestExtent {
@@ -26,20 +26,5 @@ export namespace IAutoMovieComputeModelRestExtent {
    * in charge rather than inventing an extent. Throws, through
    * {@link skeletonRestFrames}, when the model's skeleton is malformed.
    */
-  export type IResult = IResultValue | null;
-
-  /** The `IResult`. */
-  export interface IResultValue {
-    /**
-     * New componentwise minimum of measured vertices in model metres. For
-     * admitted geometry each component is at most max; the measurement does not
-     * independently sanitize malformed coordinates.
-     */
-    min: IAutoMovieVector3;
-    /**
-     * New componentwise maximum in the same model frame. Both vectors belong to
-     * the returned box and do not alias model vertices.
-     */
-    max: IAutoMovieVector3;
-  }
+  export type IResult = IAutoMovieComputeModelRestExtentResultValue | null;
 }

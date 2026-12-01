@@ -141,7 +141,7 @@ function planHumanHandrimStroke(
       { affordances: chair.prop.affordances ?? [] },
       chair.frame(context.start),
     );
-  const support: IAutoMovieMotionHumanContactWindow.Support | undefined =
+  const support: IAutoMovieMotionHumanContactWindow.ISupport | undefined =
     context.entry.supports.find(
       (entry: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
         entry.part === "seat",

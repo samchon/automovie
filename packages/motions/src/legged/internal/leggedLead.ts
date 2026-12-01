@@ -48,32 +48,34 @@ export namespace leggedLead {
    */
   function bends(plan: IAutoMovieMotionTrajectory.IPlan): IRegion[] {
     // A trajectory of legs: the caller refuses a timed trajectory before reading leads.
-    const legs: readonly IAutoMovieMotionTrajectory.Leg[] = (
+    const legs: readonly IAutoMovieMotionTrajectory.ILeg[] = (
       plan.trajectory as IAutoMovieMotionTrajectory.ITrajectory
     ).legs;
     const regions: IRegion[] = [];
     let curvature: number = 0;
-    legs.forEach((leg: IAutoMovieMotionTrajectory.Leg, index: number): void => {
-      const span: IAutoMovieMotionTrajectory.ILegSpan = plan.legSpans[index]!;
-      let bend: number = 0;
-      if (leg.kind === "turn") {
-        bend = Math.sign(leg.angle);
-        curvature = bend / leg.radius;
-      } else if (leg.kind === "clothoid") {
-        bend = Math.sign(
-          Math.abs(leg.curvature) >= Math.abs(curvature)
-            ? leg.curvature
-            : curvature,
-        );
-        curvature = leg.curvature;
-      } else curvature = 0;
-      if (bend === 0) return;
-      const side: IAutoMovieMotionLegged.Lead = bend > 0 ? "left" : "right";
-      const last: IRegion | undefined = regions[regions.length - 1];
-      if (last !== undefined && last.side === side && last.to >= span.from)
-        last.to = span.from + span.span;
-      else regions.push({ from: span.from, to: span.from + span.span, side });
-    });
+    legs.forEach(
+      (leg: IAutoMovieMotionTrajectory.ILeg, index: number): void => {
+        const span: IAutoMovieMotionTrajectory.ILegSpan = plan.legSpans[index]!;
+        let bend: number = 0;
+        if (leg.kind === "turn") {
+          bend = Math.sign(leg.angle);
+          curvature = bend / leg.radius;
+        } else if (leg.kind === "clothoid") {
+          bend = Math.sign(
+            Math.abs(leg.curvature) >= Math.abs(curvature)
+              ? leg.curvature
+              : curvature,
+          );
+          curvature = leg.curvature;
+        } else curvature = 0;
+        if (bend === 0) return;
+        const side: IAutoMovieMotionLegged.Lead = bend > 0 ? "left" : "right";
+        const last: IRegion | undefined = regions[regions.length - 1];
+        if (last !== undefined && last.side === side && last.to >= span.from)
+          last.to = span.from + span.span;
+        else regions.push({ from: span.from, to: span.from + span.span, side });
+      },
+    );
     return regions;
   }
 }

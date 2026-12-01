@@ -1,5 +1,7 @@
 import type {
   IAutoMoviePhysicalPointBound,
+  IAutoMoviePhysicalPointBoundLocalReference,
+  IAutoMoviePhysicalPointBoundShapeReference,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
@@ -65,11 +67,11 @@ export function physicalPointProjection(
 export namespace physicalPointProjection {
   export type IReference = ILocal | IShape;
 
-  export interface ILocal extends IAutoMoviePhysicalPointBound.ILocalReference {
+  export interface ILocal extends IAutoMoviePhysicalPointBoundLocalReference {
     type: "local";
   }
 
-  export interface IShape extends IAutoMoviePhysicalPointBound.IShapeReference {
+  export interface IShape extends IAutoMoviePhysicalPointBoundShapeReference {
     type: "shape";
   }
 

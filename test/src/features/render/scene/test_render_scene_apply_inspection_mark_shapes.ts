@@ -8,7 +8,6 @@ import {
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
-
 import { InspectionScene } from "../../internal/InspectionScene";
 import { compileMaterialShaderSource } from "../../internal/compileMaterialShaderSource";
 import { singleMaterial } from "../../internal/singleMaterial";
@@ -136,7 +135,7 @@ export function test_render_scene_apply_inspection_mark_shapes(): void {
   handle.restore();
 
   // 2. Malformed marks.
-  const malformed: [string, IAutoMovieMark.Shape][] = [
+  const malformed: [string, IAutoMovieMark.IShape][] = [
     ["one place", { type: "polyline", points: [0, 0, 0], closed: false }],
     ["odd ends", { type: "segments", points: [0, 0, 0, 1, 0, 0, 2, 0, 0] }],
     [

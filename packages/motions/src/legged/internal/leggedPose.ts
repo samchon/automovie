@@ -17,13 +17,15 @@ import type {
   IAutoMovieGaitTable,
   IAutoMovieLinkBody,
   IAutoMovieMotionChain,
-  IAutoMovieMotionTrajectory,
+  IAutoMovieMotionChainFabrik,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionGround,
   IAutoMovieMotionGroundFit,
   IAutoMovieMotionLegged,
+  IAutoMovieMotionLeggedFailure,
   IAutoMovieMotionPose,
   IAutoMovieMotionStride,
+  IAutoMovieMotionTrajectory,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieSecondaryChain,
@@ -84,7 +86,7 @@ export namespace leggedPose {
    * its sole's attitude converges more slowly than an aim, so it takes eight
    * times the aim's passes, to the reach's own tolerance.
    */
-  export const SOLVER: IAutoMovieMotionChain.IFabrik = {
+  export const SOLVER: IAutoMovieMotionChainFabrik = {
     type: "fabrik",
     iterations: 8 * AutoMovieEngineMotionChain.AIM_ITERATIONS,
     tolerance: AutoMovieEngineMotionChain.REACH_TOLERANCE,
@@ -113,7 +115,7 @@ export namespace leggedPose {
     Link extends string,
   >(
     props: IProps<Gait, Effector, Link>,
-  ): IAutoMovieMotionEntityPlan<Link> | IAutoMovieMotionLegged.IFailure {
+  ): IAutoMovieMotionEntityPlan<Link> | IAutoMovieMotionLeggedFailure {
     const { reading, footfalls, trajectory, entity, neck, ground } = props;
     let prepared: IAutoMovieEntity.IPrepared<Link, string>;
     try {
@@ -1044,7 +1046,7 @@ export namespace leggedPose {
     value: unknown,
     reason: string,
     fix: string,
-  ): IAutoMovieMotionLegged.IFailure {
+  ): IAutoMovieMotionLeggedFailure {
     return { success: false, axis, value, feasible: null, reason, fix };
   }
 

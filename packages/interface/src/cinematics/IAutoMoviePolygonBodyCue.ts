@@ -1,6 +1,6 @@
-import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMoviePolygonBodyCueBend } from "./IAutoMoviePolygonBodyCueBend";
+import type { IAutoMoviePolygonBodyCueDetach } from "./IAutoMoviePolygonBodyCueDetach";
 
 /**
  * An authored shot cue for the visible polygon body. The cue moves the selected
@@ -9,8 +9,8 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * follows the authored shot-world displacement.
  */
 export type IAutoMoviePolygonBodyCue =
-  | IAutoMoviePolygonBodyCue.IBend
-  | IAutoMoviePolygonBodyCue.IDetach;
+  | IAutoMoviePolygonBodyCueBend
+  | IAutoMoviePolygonBodyCueDetach;
 
 /** The cue variants, selected by `kind`, and the fields they share. */
 export namespace IAutoMoviePolygonBodyCue {
@@ -36,26 +36,5 @@ export namespace IAutoMoviePolygonBodyCue {
      * cue.
      */
     readonly duration: number;
-  }
-
-  /** A bend of the visible branch about the current bone's origin. */
-  export interface IBend extends IBase {
-    /** Bend the visible branch about the current bone's origin. */
-    readonly kind: "bend";
-
-    /** Final unit-quaternion turn in the current bone's local frame. */
-    readonly rotation: IAutoMovieQuaternion;
-  }
-
-  /** A release of the displayed branch from the pose at the cue. */
-  export interface IDetach extends IBase {
-    /** Release the displayed branch from the pose at the cue. */
-    readonly kind: "detach";
-
-    /** Final unit-quaternion turn in shot-world axes about the release origin. */
-    readonly rotation: IAutoMovieQuaternion;
-
-    /** Final displacement of the release origin in shot-world metres. */
-    readonly translation: IAutoMovieVector3;
   }
 }

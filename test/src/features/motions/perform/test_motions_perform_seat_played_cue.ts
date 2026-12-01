@@ -29,7 +29,6 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { HumanPerformanceActionEvents } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceActionEvents";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose, qclose, vclose } from "../../internal/predicates";
@@ -67,7 +66,7 @@ export async function test_motions_perform_seat_played_cue(): Promise<void> {
       },
       31,
     );
-  const placement: IAutoMovieMotionHumanObject.Placement = {
+  const placement: IAutoMovieMotionHumanObject.IPlacement = {
     at: { x: 0, y: 0, z: -chair.affordance("seat").frame.translation.z },
     yaw: 0,
     fixed: true,

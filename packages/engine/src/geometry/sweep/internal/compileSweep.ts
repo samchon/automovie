@@ -8,6 +8,7 @@ import {
   type IAutoMovieSweepOrientation,
   type IAutoMovieSweepPath,
   type IAutoMovieSweepSection,
+  type IAutoMovieSweepSectionPolygon,
   type IAutoMovieSweepSurface,
   type IAutoMovieSweepTransport,
   IAutoMovieVector3,
@@ -385,7 +386,7 @@ function compileLoop(
 ): ICompiledLoop {
   const polygon: boolean = sections[0]!.type === "polygon";
   const count: number = polygon
-    ? (sections[0] as IAutoMovieSweepSection.IPolygon).points.length
+    ? (sections[0] as IAutoMovieSweepSectionPolygon).points.length
     : PARAMETER_SAMPLES;
   const samples: IAutoMovieSweepSection.IPoint[][] = sections.map(
     (
@@ -397,7 +398,7 @@ function compileLoop(
       if (
         (section.type === "polygon") !== polygon ||
         (polygon &&
-          (section as IAutoMovieSweepSection.IPolygon).points.length !== count)
+          (section as IAutoMovieSweepSectionPolygon).points.length !== count)
       )
         throw new Error(
           `sweep station ${k} loop ${loop} must be a polygon of ${count} corners like station 0, or a curve like it`,

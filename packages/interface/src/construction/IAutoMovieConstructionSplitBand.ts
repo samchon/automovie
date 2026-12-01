@@ -1,6 +1,8 @@
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieBlendColumn } from "./IAutoMovieBlendColumn";
 import type { IAutoMovieConstructionSplit } from "./IAutoMovieConstructionSplit";
+import type { IAutoMovieConstructionSplitBandStretchArc } from "./IAutoMovieConstructionSplitBandStretchArc";
+import type { IAutoMovieConstructionSplitBandStretchSeam } from "./IAutoMovieConstructionSplitBandStretchSeam";
 import type { IAutoMovieConstructionSplitSeam } from "./IAutoMovieConstructionSplitSeam";
 import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
@@ -194,7 +196,9 @@ export namespace IAutoMovieConstructionSplitBand {
    * One stretch of a band's loop in a split into more than two: a host arc, or
    * a seam read from one of its forks to the other.
    */
-  export type IStretch = IStretchArc | IStretchSeam;
+  export type IStretch =
+    | IAutoMovieConstructionSplitBandStretchArc
+    | IAutoMovieConstructionSplitBandStretchSeam;
 
   /** What one band of a split into more than two is built from. */
   export interface IFanInput {
@@ -238,56 +242,5 @@ export namespace IAutoMovieConstructionSplitBand {
      * station line.
      */
     square?: boolean;
-  }
-
-  /** The `kind: "arc"` variant of `IStretch`. */
-  export interface IStretchArc {
-    /**
-     * A host-ring arc or a prepared shared seam; stretches are supplied in
-     * loop-clock order.
-     */
-    kind: "arc";
-
-    /** Initial host phase of an arc stretch, radians. */
-    from: number;
-
-    /**
-     * Terminal host phase of the arc stretch, radians, with the realization
-     * owning its intended orientation.
-     */
-    to: number;
-
-    /**
-     * Number of loop-clock intervals assigned to this stretch; all stretch
-     * counts sum to the band's column count.
-     */
-    columns: number;
-  }
-
-  /** The `kind: "seam"` variant of `IStretch`. */
-  export interface IStretchSeam {
-    /**
-     * A host-ring arc or a prepared shared seam; stretches are supplied in
-     * loop-clock order.
-     */
-    kind: "seam";
-
-    /**
-     * Prepared seam joining this stretch's forks, with millimetre geometry and
-     * arc-length-share evaluation.
-     */
-    curve: IAutoMovieConstructionSplitSeam.ISeam;
-
-    /**
-     * True traverses the seam from its first end to its second; false reverses
-     * that traversal in the band's loop.
-     */
-    forward: boolean;
-
-    /**
-     * Number of loop-clock intervals assigned to this stretch; all stretch
-     * counts sum to the band's column count.
-     */
-    columns: number;
   }
 }

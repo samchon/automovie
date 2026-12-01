@@ -1,3 +1,6 @@
+import type { IAutoMovieJointCouplingRatio } from "./IAutoMovieJointCouplingRatio";
+import type { IAutoMovieJointCouplingTable } from "./IAutoMovieJointCouplingTable";
+
 /**
  * How one joint's value is set from another joint of the same rig: a constant
  * ratio, or a table of the leader's values against the follower's.
@@ -14,58 +17,11 @@
  * outputs.
  */
 export type IAutoMovieJointCoupling =
-  | IAutoMovieJointCoupling.IRatio
-  | IAutoMovieJointCoupling.ITable;
+  | IAutoMovieJointCouplingRatio
+  | IAutoMovieJointCouplingTable;
 
 /** The variants of {@link IAutoMovieJointCoupling}. */
 export namespace IAutoMovieJointCoupling {
-  /**
-   * A follower whose value is a constant multiple of its leader's plus an
-   * offset.
-   */
-  export interface IRatio {
-    /** The variant. */
-    type: "ratio";
-
-    /** The link whose joint leads. */
-    leader: string;
-
-    /** The follower's value over the leader's, any finite number. */
-    ratio: number;
-
-    /** Added to the scaled value, in the follower's unit; 0 when absent. */
-    offset?: number;
-
-    /**
-     * Whether a pose may set the follower and derive the leader; false when
-     * absent.
-     */
-    reversible?: boolean;
-  }
-
-  /** A follower interpolated linearly from a table of leader values. */
-  export interface ITable {
-    /** The variant. */
-    type: "table";
-
-    /** The link whose joint leads. */
-    leader: string;
-
-    /**
-     * At least two points with `leader` strictly increasing over the leader's
-     * whole range. Between points the follower is interpolated linearly. The
-     * table need not be monotone: a pistol's hammer falls as its slide
-     * returns.
-     */
-    points: IPoint[];
-
-    /**
-     * Whether a pose may set the follower and derive the leader; false when
-     * absent.
-     */
-    reversible?: boolean;
-  }
-
   /** One leader and follower value pair, each in its joint's unit. */
   export interface IPoint {
     /** The leader's value. */

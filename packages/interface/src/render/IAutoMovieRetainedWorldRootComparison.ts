@@ -3,6 +3,14 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";
 import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
 import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiagnostics";
+import type { IAutoMovieRetainedWorldRootComparisonCompared } from "./IAutoMovieRetainedWorldRootComparisonCompared";
+import type { IAutoMovieRetainedWorldRootComparisonIncomparable } from "./IAutoMovieRetainedWorldRootComparisonIncomparable";
+import type { IAutoMovieRetainedWorldRootComparisonMissing } from "./IAutoMovieRetainedWorldRootComparisonMissing";
+import type { IAutoMovieRetainedWorldRootComparisonNativeTime } from "./IAutoMovieRetainedWorldRootComparisonNativeTime";
+import type { IAutoMovieRetainedWorldRootComparisonPhase } from "./IAutoMovieRetainedWorldRootComparisonPhase";
+import type { IAutoMovieRetainedWorldRootComparisonPlayedCue } from "./IAutoMovieRetainedWorldRootComparisonPlayedCue";
+import type { IAutoMovieRetainedWorldRootComparisonStale } from "./IAutoMovieRetainedWorldRootComparisonStale";
+import type { IAutoMovieRetainedWorldRootComparisonUnsupported } from "./IAutoMovieRetainedWorldRootComparisonUnsupported";
 
 /**
  * Contracts for comparing one source-authorized world root across two retained
@@ -18,7 +26,7 @@ export namespace IAutoMovieRetainedWorldRootComparison {
     readonly current: IInput;
 
     /** Whether the cells correspond by native time, played cue or phase. */
-    readonly match: Match;
+    readonly match: IMatch;
   }
 
   /** One retained capture side with its sealed manifest and file readers. */
@@ -43,41 +51,10 @@ export namespace IAutoMovieRetainedWorldRootComparison {
   }
 
   /** The correspondence used to pair the two cells. */
-  export type Match = INativeTime | IPlayedCue | IPhase;
-
-  /** Pair cells drawn at the same native output second. */
-  export interface INativeTime {
-    /** Selects equal presentation time. */
-    readonly type: "native-time";
-  }
-
-  /** Pair cells drawn at a named played cue occurrence on each side. */
-  export interface IPlayedCue {
-    /** Selects matched played occurrences. */
-    readonly type: "played-cue";
-
-    /** The occurrence expected in the earlier capture. */
-    readonly earlier: IOccurrence;
-
-    /** The occurrence expected in the later capture. */
-    readonly current: IOccurrence;
-  }
-
-  /**
-   * Pair cells at the same fraction of declared corresponding intervals, a
-   * monotonic linear phase map. Use it for a take whose pace changes: equal
-   * presentation time then compares different moments of the action.
-   */
-  export interface IPhase {
-    /** Selects matched phase. */
-    readonly type: "phase";
-
-    /** The earlier take's interval in output seconds, start before end. */
-    readonly earlier: IPhaseInterval;
-
-    /** The later take's corresponding interval in output seconds. */
-    readonly current: IPhaseInterval;
-  }
+  export type IMatch =
+    | IAutoMovieRetainedWorldRootComparisonNativeTime
+    | IAutoMovieRetainedWorldRootComparisonPlayedCue
+    | IAutoMovieRetainedWorldRootComparisonPhase;
 
   /** An output interval that a phase runs from zero to one across. */
   export interface IPhaseInterval {
@@ -188,45 +165,12 @@ export namespace IAutoMovieRetainedWorldRootComparison {
   }
 
   /** A comparison, or the first reason it could not be made. */
-  export type Result =
-    | ICompared
-    | IMissing
-    | IStale
-    | IUnsupported
-    | IIncomparable;
-
-  /** The world-metre displacement between two admitted root samples. */
-  export interface ICompared {
-    /** Both sides were admitted and compared. */
-    readonly success: true;
-
-    /** The correspondence that paired the cells. */
-    readonly match: Match["type"];
-
-    /** Displacement is in world metres; no body-local rotation is applied. */
-    readonly basis: "world-metres";
-
-    /** Current root minus earlier root, world metres. */
-    readonly displacement: IAutoMovieVector3;
-
-    /** Length of the displacement, metres. */
-    readonly distance: number;
-
-    /**
-     * Each cell's phase in its declared interval under phase matching. The two
-     * differ by at most half a native frame of the later interval.
-     */
-    readonly phase?: IComparedPhase;
-
-    /** Whether both stills share one exact recorded projection. */
-    readonly projection: "same" | "different" | "unavailable";
-
-    /** The earlier admitted witness. */
-    readonly earlier: IWitness;
-
-    /** The later admitted witness. */
-    readonly current: IWitness;
-  }
+  export type IResult =
+    | IAutoMovieRetainedWorldRootComparisonCompared
+    | IAutoMovieRetainedWorldRootComparisonMissing
+    | IAutoMovieRetainedWorldRootComparisonStale
+    | IAutoMovieRetainedWorldRootComparisonUnsupported
+    | IAutoMovieRetainedWorldRootComparisonIncomparable;
 
   /** The phases two matched cells occupy in their declared intervals. */
   export interface IComparedPhase {
@@ -271,67 +215,6 @@ export namespace IAutoMovieRetainedWorldRootComparison {
 
     /** SHA-256 over the witness identity and sampled values. */
     readonly sampleSha256: string;
-  }
-
-  /** A required input is absent. */
-  export interface IMissing extends ISided {
-    /** Some input could not be read. */
-    readonly success: false;
-
-    /** Discriminant: a required input is absent. */
-    readonly type: "missing";
-
-    /** The missing input. */
-    readonly reason:
-      | "record"
-      | "manifest"
-      | "source"
-      | "still"
-      | "cell"
-      | "sample";
-  }
-
-  /** An input no longer matches its sealed digest. */
-  export interface IStale extends ISided {
-    /** Some input changed since capture. */
-    readonly success: false;
-
-    /** Discriminant: an input no longer matches its sealed digest. */
-    readonly type: "stale";
-
-    /** The changed input. */
-    readonly reason: "record" | "manifest" | "source" | "still";
-  }
-
-  /** An input lacks a form the comparison can admit. */
-  export interface IUnsupported extends ISided {
-    /** Some input cannot support this comparison. */
-    readonly success: false;
-
-    /** Discriminant: an input lacks an admissible form. */
-    readonly type: "unsupported";
-
-    /** The unsupported input. */
-    readonly reason: "record" | "manifest" | "source" | "cue";
-  }
-
-  /** The two sides cannot be compared on the requested basis. */
-  export interface IIncomparable extends ISided {
-    /** The sides disagree or are ambiguous. */
-    readonly success: false;
-
-    /** Discriminant: the sides disagree or are ambiguous. */
-    readonly type: "incomparable";
-
-    /** The disagreement or ambiguity. */
-    readonly reason:
-      | "cell"
-      | "sample"
-      | "cue"
-      | "clock"
-      | "phase"
-      | "role"
-      | "world-frame";
   }
 
   /** The side a refusal concerns, absent when it concerns both. */

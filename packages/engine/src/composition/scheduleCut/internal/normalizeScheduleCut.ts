@@ -1,4 +1,10 @@
-import type { IAutoMovieIntent } from "@automovie/interface";
+import type {
+  IAutoMovieIntent,
+  IAutoMovieIntentUntilAnchorEvent,
+  IAutoMovieIntentUntilEvent,
+  IAutoMovieIntentUntilProximity,
+  IAutoMovieIntentUntilShare,
+} from "@automovie/interface";
 
 /*
  * Normalize an authored cut or one of the exact legacy cut shapes.
@@ -106,7 +112,7 @@ export function normalizeScheduleCut(value: unknown): IAutoMovieIntent.IUntil {
         typeof record.share === "number"
       )
         return tagged
-          ? (record as unknown as IAutoMovieIntent.IUntilShare)
+          ? (record as unknown as IAutoMovieIntentUntilShare)
           : { type: "share", share: record.share };
       break;
     case "event":
@@ -115,7 +121,7 @@ export function normalizeScheduleCut(value: unknown): IAutoMovieIntent.IUntil {
         typeof record.event === "string"
       )
         return tagged
-          ? (record as unknown as IAutoMovieIntent.IUntilEvent)
+          ? (record as unknown as IAutoMovieIntentUntilEvent)
           : { type: "event", event: record.event };
       break;
     case "anchor-event":
@@ -128,7 +134,7 @@ export function normalizeScheduleCut(value: unknown): IAutoMovieIntent.IUntil {
         (record.index === undefined || typeof record.index === "number")
       )
         return tagged
-          ? (record as unknown as IAutoMovieIntent.IUntilAnchorEvent)
+          ? (record as unknown as IAutoMovieIntentUntilAnchorEvent)
           : {
               type: "anchor-event",
               of: record.of,
@@ -142,7 +148,7 @@ export function normalizeScheduleCut(value: unknown): IAutoMovieIntent.IUntil {
         isProximity(record.proximity)
       )
         return tagged
-          ? (record as unknown as IAutoMovieIntent.IUntilProximity)
+          ? (record as unknown as IAutoMovieIntentUntilProximity)
           : {
               type: "proximity",
               proximity: record.proximity as IAutoMovieIntent.IProximity,

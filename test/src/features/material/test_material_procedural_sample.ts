@@ -3,9 +3,9 @@ import type {
   IAutoMovieColor,
   IAutoMovieProceduralSurface,
   IAutoMovieSampleProceduralSurface,
+  IAutoMovieSampleProceduralSurfaceObject,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../internal/nclose";
 
 /**
@@ -35,12 +35,14 @@ import { nclose } from "../internal/nclose";
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each naming the input and the behavior it pins.
  */
 export function test_material_procedural_sample(): void {
-  const points: IAutoMovieSampleProceduralSurface.IObject["point"][] =
-    Array.from({ length: 1000 }, (_: unknown, index: number) => ({
+  const points: IAutoMovieSampleProceduralSurfaceObject["point"][] = Array.from(
+    { length: 1000 },
+    (_: unknown, index: number) => ({
       x: ((index * 0.6180339887) % 1) * 2 - 1,
       y: ((index * 0.7548776662) % 1) * 2 - 1,
       z: ((index * 0.569840291) % 1) * 2 - 1,
-    }));
+    }),
+  );
 
   // 1 and 2. Determinism and seed sensitivity, every kind.
   for (const kind of KINDS) {

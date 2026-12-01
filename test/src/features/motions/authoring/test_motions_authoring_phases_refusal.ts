@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanRefusal,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -48,7 +47,7 @@ export async function test_motions_authoring_phases_refusal(): Promise<void> {
       title: string,
       run: () => unknown,
       axis: string,
-      feasible?: IAutoMovieMotionHumanRefusal.Feasible,
+      feasible?: IAutoMovieMotionHumanRefusal.IFeasible,
     ): void {
       const found: IAutoMovieMotionHumanRefusal | null = refusal(run);
       TestValidator.predicate(

@@ -9,6 +9,7 @@ import {
   IAutoMovieDiagnostic,
   IAutoMovieMotion,
   type IAutoMoviePerformedShot,
+  type IAutoMoviePerformedShotSuccess,
   type IAutoMovieRealizeShotContract,
   type IAutoMovieResolveBeatProps,
   IAutoMovieSceneNode,
@@ -17,6 +18,7 @@ import {
   IAutoMovieStage,
   IAutoMovieStageActor,
   type IAutoMovieStagedSet,
+  type IAutoMovieStagedSetSuccess,
 } from "@automovie/interface";
 
 import { blockBeat } from "./blockBeat";
@@ -139,10 +141,7 @@ export function compileDefinedShot<Context>(
           resumedStage.violations,
         ),
       };
-    const staged: IAutoMovieStagedSet.ISuccess = resumePoses(
-      resumedStage,
-      prior,
-    );
+    const staged: IAutoMovieStagedSetSuccess = resumePoses(resumedStage, prior);
 
     phase = "performance";
     const performed: IAutoMoviePerformedShot = performShot({
@@ -240,7 +239,7 @@ export function compileDefinedShot<Context>(
     phase = "continuity";
     const replantedNodes: Set<string> = new Set(
       performed.plants.map(
-        (entry: IAutoMoviePerformedShot.ISuccess["plants"][number]): string =>
+        (entry: IAutoMoviePerformedShotSuccess["plants"][number]): string =>
           entry.node,
       ),
     );
@@ -304,7 +303,7 @@ type IPriorActors = ReadonlyMap<string, IAutoMovieBeatEndActorState>;
 function resumeOpeningSnapshot(
   opening: IAutoMovieBeatEndState,
   prior: IPriorActors | null,
-  supports: IAutoMovieStagedSet.ISuccess["supports"],
+  supports: IAutoMovieStagedSetSuccess["supports"],
 ): IAutoMovieBeatEndState {
   if (prior === null) return opening;
   const suspended: Set<string> = new Set(
@@ -370,9 +369,9 @@ function resumeStage(
  * Carry prior articulation onto the resumed scene's opening frame.
  */
 function resumePoses(
-  staged: IAutoMovieStagedSet.ISuccess,
+  staged: IAutoMovieStagedSetSuccess,
   prior: IPriorActors | null,
-): IAutoMovieStagedSet.ISuccess {
+): IAutoMovieStagedSetSuccess {
   if (prior === null) return staged;
   return {
     ...staged,

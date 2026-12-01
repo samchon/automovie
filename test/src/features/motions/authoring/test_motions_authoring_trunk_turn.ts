@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanTrunk,
+  IAutoMovieMotionHumanTrunkYaw,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
 import { readHumanBone } from "../../../../../packages/motions/src/body/internal/readHumanBone";
@@ -57,7 +57,7 @@ export async function test_motions_authoring_trunk_turn(): Promise<void> {
   const before: IAutoMovieMotionHumanPrimitive.Reader = () => entry;
 
   function turned(
-    by: IAutoMovieMotionHumanTrunk.Turn,
+    by: IAutoMovieMotionHumanTrunk.ITurnAmount,
     righting?: boolean,
   ): IAutoMovieMotionHumanPosture {
     const primitive: IAutoMovieMotionHumanPrimitive =
@@ -86,7 +86,7 @@ export async function test_motions_authoring_trunk_turn(): Promise<void> {
       ? Infinity
       : range.max - (entry.joints[bone]?.[2] ?? 0);
   }
-  const yaw = (degrees: number): IAutoMovieMotionHumanTrunk.IYaw => ({
+  const yaw = (degrees: number): IAutoMovieMotionHumanTrunkYaw => ({
     type: "yaw",
     degrees,
   });

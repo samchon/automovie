@@ -18,7 +18,7 @@ import type {
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBox,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -524,7 +524,7 @@ function posed(
 
 /* The box's half extent along a direction of its own frame. */
 function extent(
-  box: IAutoMoviePhysicalShape.IBox,
+  box: IAutoMoviePhysicalShapeBox,
   direction: IAutoMovieVector3,
 ): number {
   return (

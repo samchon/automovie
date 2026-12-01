@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieMotionHumanCrossingGap } from "./IAutoMovieMotionHumanCrossingGap";
+import type { IAutoMovieMotionHumanCrossingJump } from "./IAutoMovieMotionHumanCrossingJump";
+import type { IAutoMovieMotionHumanCrossingStep } from "./IAutoMovieMotionHumanCrossingStep";
+import type { IAutoMovieMotionHumanCrossingVault } from "./IAutoMovieMotionHumanCrossingVault";
 
 /** The parameter types of the Crossing methods. */
 /**
@@ -28,63 +31,10 @@ export namespace IAutoMovieMotionHumanCrossing {
     point: string;
   }
 
-  /** A low obstruction stepped over with planted feet. */
-  export interface IStep {
-    /** Discriminant: a stepped crossing. */
-    kind: "step";
-
-    /** Subject of the fixed, shaped obstacle ahead. */
-    obstacle: string;
-
-    /** The foot that crosses first; stepOver's choice when absent. */
-    lead?: AutoMovieHumanSide;
-
-    /**
-     * The level surface beyond the obstacle both feet land on, such as a
-     * bathtub's floor inside its rim; the entry floor's height when absent.
-     */
-    onto?: ISurface;
-  }
-
-  /** A crossing that bears on one palm and the opposite foot on a raised top. */
-  export interface IVault {
-    /** Discriminant: a hand-supported crossing. */
-    kind: "vault";
-
-    /** The raised obstacle's top surface. */
-    over: ISurface;
-
-    /** Bearing hand; the opposite foot steps onto the top. Left when absent. */
-    hand?: AutoMovieHumanSide;
-  }
-
-  /** An airborne crossing over a shaped obstacle to the floor beyond it. */
-  export interface IJump {
-    /** Discriminant: an airborne crossing of an obstacle. */
-    kind: "jump";
-
-    /** Subject of the fixed, shaped obstacle ahead. */
-    obstacle: string;
-
-    /** Apex above take-off, metres; the jump's default when absent. */
-    apex?: ApexMetres;
-  }
-
-  /** An airborne crossing from one fixed top surface to another. */
-  export interface IGap {
-    /** Discriminant: a gap between two decks. */
-    kind: "gap";
-
-    /** The surface both feet bear on at entry. */
-    from: ISurface;
-
-    /** The surface to land on. */
-    to: ISurface;
-
-    /** Apex above take-off, metres; the jump's default when absent. */
-    apex?: ApexMetres;
-  }
-
   /** Parameters: one of the four crossing paths. */
-  export type IParams = IStep | IVault | IJump | IGap;
+  export type IParams =
+    | IAutoMovieMotionHumanCrossingStep
+    | IAutoMovieMotionHumanCrossingVault
+    | IAutoMovieMotionHumanCrossingJump
+    | IAutoMovieMotionHumanCrossingGap;
 }

@@ -16,6 +16,8 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSharedCarry,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBox,
+  IAutoMoviePhysicalShapeCapsule,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
@@ -322,8 +324,8 @@ export namespace AutoMovieMotionHumanSharedCarry {
   }
 }
 
-type Capsule = IAutoMoviePhysicalShape.ICapsule;
-type Box = IAutoMoviePhysicalShape.IBox;
+type Capsule = IAutoMoviePhysicalShapeCapsule;
+type Box = IAutoMoviePhysicalShapeBox;
 type Bones = ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]>;
 type VerifyDisplayed = NonNullable<
   IAutoMovieMotionHumanActionPlan["verifyDisplayed"]

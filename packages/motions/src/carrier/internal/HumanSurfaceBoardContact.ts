@@ -224,7 +224,7 @@ export namespace HumanSurfaceBoardContact {
     part: IAutoMovieMotionHumanContactWindow["part"],
     from: number,
     to: number,
-    support: IAutoMovieMotionHumanContactWindow.Support,
+    support: IAutoMovieMotionHumanContactWindow.ISupport,
     kind: IAutoMovieMotionHumanContactWindow["kind"] = "plant",
   ): IAutoMovieMotionHumanContactWindow {
     return { part, from, to, support, kind };

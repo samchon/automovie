@@ -1,6 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidRail,
@@ -439,7 +440,7 @@ const {
   unit,
 }: typeof AutoMovieEngineSolidVector = AutoMovieEngineSolidVector;
 
-function refuseFoot(reason: string): IAutoMovieResult.IFailure {
+function refuseFoot(reason: string): IAutoMovieResultFailure {
   return { success: false, reason };
 }
 

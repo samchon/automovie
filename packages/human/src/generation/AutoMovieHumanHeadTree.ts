@@ -418,7 +418,7 @@ export namespace AutoMovieHumanHeadTree {
    * The fullness owner.
    */
   function fullness(
-    f: IAutoMovieViewPart.Fullness,
+    f: IAutoMovieViewPart.IFullness,
   ): IAutoMovieConstructionFullness {
     if (f.kind === "girth")
       return {

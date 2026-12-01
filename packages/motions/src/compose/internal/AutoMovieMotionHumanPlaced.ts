@@ -5,8 +5,9 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieMotionContactFreedom,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanLimbGoalAxisRange,
+  IAutoMovieMotionContactFreedom,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
@@ -14,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanTargetGrid,
+  IAutoMovieMotionHumanTargetGridGrid,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -63,7 +65,7 @@ export namespace AutoMovieMotionHumanPlaced {
     // on a sphere (`sphere`) moves its contact round it by two turns, the
     // palm's normal the sphere's there (`HumanPalmOnSphere`).
     const sphere: IAutoMovieMotionHumanPlaced.ISphere | undefined = props.sphere;
-    const axes: readonly IAutoMovieHumanLimbGoal.IAxis.IRange[] =
+    const axes: readonly IAutoMovieHumanLimbGoalAxisRange[] =
       sphere === undefined
         ? []
         : HumanPalmOnSphere.axes(props.body, props.side, sphere.radius);
@@ -82,7 +84,7 @@ export namespace AutoMovieMotionHumanPlaced {
           ? { type: "sphere", normal }
           : { type: "slab", normal };
     let taken: readonly number[] = axes.map(
-      (axis: IAutoMovieHumanLimbGoal.IAxis.IRange): number => axis.from,
+      (axis: IAutoMovieHumanLimbGoalAxisRange): number => axis.from,
     );
     return [
       AutoMovieMotionHumanArm.carried({
@@ -192,7 +194,7 @@ export namespace AutoMovieMotionHumanPlaced {
     body: IAutoMovieMotionHumanBody,
     posture: Pick<IAutoMovieMotionHumanPosture, GridPosture>,
     side: AutoMovieHumanSide,
-    grid: IAutoMovieMotionHumanTargetGrid.IGrid,
+    grid: IAutoMovieMotionHumanTargetGridGrid,
     nudge?: IAutoMovieMotionHumanTargetGrid.INudge,
   ): IAutoMovieVector3 {
     const rest: IAutoMovieVector3 = body.rest.get("hips")!;

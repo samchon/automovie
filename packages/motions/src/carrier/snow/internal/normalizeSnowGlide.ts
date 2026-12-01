@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanSurface } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSurface,
+  IAutoMovieMotionHumanSurfaceSnowGlide,
+} from "@automovie/interface";
 
 /*
  * The tagged technique of a snow glide, read where the selected snow law
@@ -7,7 +10,7 @@ import type { IAutoMovieMotionHumanSurface } from "@automovie/interface";
  */
 export function normalizeSnowGlide(
   input: IAutoMovieMotionHumanSurface.ISnowGlideParams,
-): IAutoMovieMotionHumanSurface.SnowGlide {
+): IAutoMovieMotionHumanSurfaceSnowGlide {
   if (input.type !== undefined) return input;
   if (input.edgeTransfer !== undefined) return { ...input, type: "alpine" };
   if (input.nordic !== undefined) return { ...input, type: "nordic" };

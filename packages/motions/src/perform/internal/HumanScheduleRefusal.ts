@@ -1,5 +1,8 @@
 import type { AutoMovieEngineScheduleError } from "@automovie/engine";
-import type { IAutoMovieMotionHumanRefusal } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionHumanRefusalAlternatives,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHitTrack } from "./HumanHitTrack";
@@ -29,7 +32,7 @@ export function HumanScheduleRefusal(
           act: error.capability,
           instance: instance(error.subject, error.capability),
         };
-  const alternatives: IAutoMovieMotionHumanRefusal.IAlternatives = {
+  const alternatives: IAutoMovieMotionHumanRefusalAlternatives = {
     kind: "alternatives",
     values: error.alternatives,
   };

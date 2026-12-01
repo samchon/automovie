@@ -1,5 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
+  AutoMovieMotionHumanTimingPause,
   IAutoMovieMotionClock,
   IAutoMovieMotionClockInstant,
   IAutoMovieMotionClockPhase,
@@ -7,11 +8,12 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanTiming,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionInfluence,
   IAutoMovieMotionManner,
   IAutoMovieMotionPhases,
+  IAutoMovieMotionPhasesAt,
+  IAutoMovieMotionPhasesCycleSpan,
 } from "@automovie/interface";
 
 import { motionClock } from "../compose/internal/motionClock";
@@ -38,9 +40,9 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
  * A phase's length may be seconds; an aimed movement (`IAutoMovieMotionHumanPhasesAimed`:
  * its distance and the target's width, timed by Fitts's law); a movement in
  * free space (`IAutoMovieMotionHumanPhasesTransport`: its distance); a span
- * of another entity's cycle (`IAutoMovieMotionPhases.ICycleSpan`: posting on a
+ * of another entity's cycle (`IAutoMovieMotionPhasesCycleSpan`: posting on a
  * horse's stride, pedalling); or the second the phase must end at
- * (`IAutoMovieMotionPhases.IAt`: a catch's contact at an intercept).
+ * (`IAutoMovieMotionPhasesAt`: a catch's contact at an intercept).
  *
  * Variation: the performer's skill times an aimed or transported phase by
  * its own Fitts law (`AutoMovieMotionHumanVariation.accuracy` and
@@ -264,7 +266,7 @@ export namespace AutoMovieMotionHumanPhases {
   }
 
   /**
-   * The seconds of a named pause (`IAutoMovieMotionHumanTiming.Pause`), the
+   * The seconds of a named pause (`AutoMovieMotionHumanTimingPause`), the
    * length a screenplay names for a hold or a short phase: `none` no time,
    * `brief` an interrupt's smooth blend, `beat` one swing of a wave, `long` a
    * held pose. Use it as a still phase's `length` in `sequence`. Skill and seed
@@ -273,7 +275,7 @@ export namespace AutoMovieMotionHumanPhases {
    * @param name The pause's name.
    * @returns Its seconds.
    */
-  export function pause(name: IAutoMovieMotionHumanTiming.Pause): number {
+  export function pause(name: AutoMovieMotionHumanTimingPause): number {
     return motionHumanTiming.PAUSES[name];
   }
 
@@ -721,7 +723,7 @@ function measured(
   axis: string,
   length: Exclude<
     IAutoMovieMotionHumanPhases.Length,
-    IAutoMovieMotionPhases.ICycleSpan | IAutoMovieMotionPhases.IAt
+    IAutoMovieMotionPhasesCycleSpan | IAutoMovieMotionPhasesAt
   >,
   uses: IAutoMovieMotionHumanVariation.IUse[],
 ): number {
@@ -759,7 +761,7 @@ function measured(
 function cycle(
   context: IAutoMovieMotionHumanActionContext,
   axis: string,
-  span: IAutoMovieMotionPhases.ICycleSpan,
+  span: IAutoMovieMotionPhasesCycleSpan,
 ): IAutoMovieMotionCycle {
   if (!(span.to > span.from))
     throw new AutoMovieMotionHumanRefusal({
@@ -801,7 +803,7 @@ function cycle(
  */
 function span(
   axis: string,
-  spec: IAutoMovieMotionPhases.ICycleSpan,
+  spec: IAutoMovieMotionPhasesCycleSpan,
   read: IAutoMovieMotionCycle,
   opening: number,
 ): number {

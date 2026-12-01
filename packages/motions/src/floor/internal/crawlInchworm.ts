@@ -85,17 +85,17 @@ export namespace crawlInchworm {
   /*
    * The limbs that bear, in the order their contacts are listed.
    */
-  export const LIMBS = [
+  export const LIMBS: readonly Limb[] = [
     "leftHand",
     "rightHand",
     "leftFoot",
     "rightFoot",
-  ] as const;
+  ];
 
   /*
    * A limb that bears in the inchworm.
    */
-  export type Limb = (typeof LIMBS)[number];
+  export type Limb = "leftHand" | "rightHand" | "leftFoot" | "rightFoot";
   /*
    * Plan an inchworm.
    * Parameter context: The crawl's context.

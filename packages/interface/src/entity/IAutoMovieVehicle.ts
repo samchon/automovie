@@ -1,6 +1,9 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionSuspension } from "../motion/IAutoMovieMotionSuspension";
-import type { IAutoMovieMotionVehicle } from "../motion/IAutoMovieMotionVehicle";
+import type { IAutoMovieVehicleAckermann } from "./IAutoMovieVehicleAckermann";
+import type { IAutoMovieVehicleDifferential } from "./IAutoMovieVehicleDifferential";
+import type { IAutoMovieVehicleHull } from "./IAutoMovieVehicleHull";
+import type { IAutoMovieVehicleTwoWheel } from "./IAutoMovieVehicleTwoWheel";
 
 /**
  * A vehicle's kinematic sheet over its entity's rig: which links steer, spin,
@@ -28,144 +31,13 @@ import type { IAutoMovieMotionVehicle } from "../motion/IAutoMovieMotionVehicle"
  * @template Link The entity's link vocabulary.
  */
 export type IAutoMovieVehicle<Link extends string = string> =
-  | IAutoMovieVehicle.IAckermann<Link>
-  | IAutoMovieVehicle.IDifferential<Link>
-  | IAutoMovieVehicle.ITwoWheel<Link>
-  | IAutoMovieVehicle.IHull<Link>;
+  | IAutoMovieVehicleAckermann<Link>
+  | IAutoMovieVehicleDifferential<Link>
+  | IAutoMovieVehicleTwoWheel<Link>
+  | IAutoMovieVehicleHull<Link>;
 
 /** The variants and companion types of {@link IAutoMovieVehicle}. */
 export namespace IAutoMovieVehicle {
-  /** A four-wheeled vehicle steered by Ackermann geometry. */
-  export interface IAckermann<Link extends string = string> {
-    /** Selects a four-wheeled vehicle steered by Ackermann geometry. */
-    type: "ackermann";
-
-    /** Distance between the axles, metres; positive. */
-    wheelbase: number;
-
-    /** Distance between the steered wheels' kingpins, metres; nonnegative. */
-    track: number;
-
-    /**
-     * Distance from the root back to the rear axle, metres; nonnegative. Half
-     * the wheelbase for a root centred between the axles.
-     */
-    rear: number;
-
-    /**
-     * The steering column's revolute link, a positive value turning left: its
-     * value is `ratio` times the bicycle model's mean road-wheel angle.
-     */
-    column: Link;
-
-    /** Column degrees per road-wheel degree; positive. */
-    ratio: number;
-
-    /**
-     * The column's lock, degrees to either side of straight; positive. A trajectory
-     * that needs more is refused.
-     */
-    lock: number;
-
-    /** The road wheels. */
-    wheels: IWheel<Link>[];
-
-    /** The sprung body's modes; a rigid body when absent. */
-    suspension?: ISuspension;
-
-    /**
-     * The road load that slows the vehicle when the driver lifts off, so the
-     * accelerator stays pressed to hold a speed; none when absent.
-     */
-    resistance?: IResistance;
-
-    /** The accelerator pedal; none when absent. */
-    accelerator?: IPedal<Link>;
-
-    /** The brake pedal; none when absent. */
-    brake?: IPedal<Link>;
-  }
-
-  /** A vehicle steered by the speed difference of its two driven wheels. */
-  export interface IDifferential<Link extends string = string> {
-    /** Selects a vehicle steered by the speed difference of its driven wheels. */
-    type: "differential";
-
-    /**
-     * Distance from the root back to the driven axle, metres; nonnegative. 0
-     * for a root on the axle.
-     */
-    rear: number;
-
-    /** The wheels, the driven pair included. */
-    wheels: IWheel<Link>[];
-  }
-
-  /** A single-track vehicle that leans into its turns. */
-  export interface ITwoWheel<Link extends string = string> {
-    /** Selects a single-track vehicle that leans into its turns. */
-    type: "two-wheel";
-
-    /** Distance between the tyre contacts, metres; positive. */
-    wheelbase: number;
-
-    /**
-     * Distance from the root back to the rear tyre's contact, metres;
-     * nonnegative.
-     */
-    rear: number;
-
-    /** The steering head's caster angle from vertical, degrees, in `[0, 90)`. */
-    caster: number;
-
-    /**
-     * The fork's revolute link, a positive value turning left; a fork that does
-     * not turn when absent.
-     */
-    fork?: Link;
-
-    /**
-     * The greatest lean, degrees from upright; positive. A trajectory whose steady
-     * lean needs more at its speed is refused.
-     */
-    lean: number;
-
-    /** The tyre profile the lean corrects for; a knife-edge tyre when absent. */
-    tyre?: IAutoMovieMotionVehicle.ITyre;
-
-    /**
-     * The height of the vehicle and rider's centre of mass above the ground,
-     * metres; positive. With it the fork follows the curvature of the tyres'
-     * contact path, `κ − h φ'' / (v² cos φ)`, which a leaning single-track
-     * vehicle needs to roll into its lean (Cossalter, Motorcycle Dynamics,
-     * 2006, chapter 1), so the fork turns briefly against a bend's entry: the
-     * countersteer. Without it the fork follows the path's curvature.
-     */
-    height?: number;
-
-    /** The road wheels. */
-    wheels: IWheel<Link>[];
-
-    /** The pedalled drive; unpowered or motor-driven when absent. */
-    chain?: IChain<Link>;
-  }
-
-  /** A displacement hull. */
-  export interface IHull<Link extends string = string> {
-    /** Selects a displacement hull. */
-    type: "hull";
-
-    /**
-     * Points of the hull's bottom in the root's rest frame, metres: the support
-     * points a ground fit floats on the water's surface. At least three, not
-     * all on one line.
-     */
-    samples: IAutoMovieVector3[];
-
-    /** The oars, when it is rowed; none when absent. */
-    oars?: IOars<Link>;
-  }
-
   /**
    * A towed vehicle: a cart, a wagon, a trailer or a gun's limber, drawn by its
    * coupling instead of driven along a trajectory. `AutoMovieMotionVehicle.tow`

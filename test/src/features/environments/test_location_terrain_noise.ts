@@ -11,12 +11,11 @@ import type {
   IAutoMovieTessellation,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
 
 /** The relief of scenarios 1, 2, 5 and 7. */
-const NOISE: IAutoMovieTerrainRecipe.Relief = {
+const NOISE: IAutoMovieTerrainRecipe.IRelief = {
   kind: "noise",
   amplitude: 3,
   wavelength: 40,

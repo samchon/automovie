@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieVector3,
-  IAutoMovieVehicle,
+  IAutoMovieVehicleTwoWheel,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
@@ -486,7 +486,7 @@ export namespace AutoMovieArchetypeMotorcycle {
    */
   export function vehicle(
     machine: AutoMovieArchetype<Affordance, Dimension>,
-  ): IAutoMovieVehicle.ITwoWheel<Affordance> {
+  ): IAutoMovieVehicleTwoWheel<Affordance> {
     const d: Readonly<Partial<Record<Dimension, number>>> = machine.dimensions;
     return {
       type: "two-wheel",

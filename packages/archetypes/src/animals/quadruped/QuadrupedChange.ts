@@ -1,6 +1,5 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieGaitTable } from "@automovie/interface";
-
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
@@ -8,7 +7,7 @@ import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedG
 /*
  * Where a quadruped changes gait with its speed: each gait is changed into from
  * the one below at the change point its species' rule
- * (`IAutoMovieGaitTable.Change`) gives, worked from the animal's own
+ * (`IAutoMovieGaitTable.IChange`) gives, worked from the animal's own
  * dimensions, and past each point by the species' gap that keeps the gait from
  * flickering. A stated speed is an inclusive boundary; the other rules keep a
  * strict upward boundary.
@@ -35,10 +34,8 @@ export namespace QuadrupedChange {
     hip: number,
   ): number {
     // Every gait but the slowest states how it is changed into.
-    const rule: IAutoMovieGaitTable.Change = AutoMovieArchetypeQuadrupedGait.of(
-      species,
-      high,
-    ).change!;
+    const rule: IAutoMovieGaitTable.IChange =
+      AutoMovieArchetypeQuadrupedGait.of(species, high).change!;
     if (rule.type === "froude")
       return Math.sqrt(rule.froude * AutoMovieEngineGravity.STANDARD * hip);
     if (rule.type === "mass")

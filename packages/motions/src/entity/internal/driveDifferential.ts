@@ -1,8 +1,9 @@
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionPose,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
-  IAutoMovieVehicle,
+  IAutoMovieMotionVehicleDriveFailure,
+  IAutoMovieVehicleDifferential,
 } from "@automovie/interface";
 
 import { vehicleAdmission } from "./vehicleAdmission";
@@ -15,9 +16,9 @@ import { vehicleWheels } from "./vehicleWheels";
  */
 export function driveDifferential<Link extends string>(
   props: IAutoMovieMotionVehicleDrive.IProps<Link>,
-  vehicle: IAutoMovieVehicle.IDifferential<Link>,
-): vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDrive.IFailure {
-  const refused: IAutoMovieMotionVehicleDrive.IFailure | null =
+  vehicle: IAutoMovieVehicleDifferential<Link>,
+): vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDriveFailure {
+  const refused: IAutoMovieMotionVehicleDriveFailure | null =
     vehicleAdmission.radius(vehicle.rear, props.trajectory);
   if (refused !== null) return refused;
   const wheels: vehicleWheels.IPrepared<Link> = vehicleWheels.prepare(

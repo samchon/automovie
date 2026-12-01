@@ -1,4 +1,6 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMoviePruningEnvelopeBox } from "./IAutoMoviePruningEnvelopeBox";
+import type { IAutoMoviePruningEnvelopeNone } from "./IAutoMoviePruningEnvelopeNone";
+import type { IAutoMoviePruningEnvelopeSphere } from "./IAutoMoviePruningEnvelopeSphere";
 
 /**
  * The volume a plant is kept inside.
@@ -11,38 +13,6 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * canopy bounds; quantity take-off currently does not measure planting.
  */
 export type IAutoMoviePruningEnvelope =
-  | IAutoMoviePruningEnvelope.INone
-  | IAutoMoviePruningEnvelope.IBox
-  | IAutoMoviePruningEnvelope.ISphere;
-/** Analytic recipe-frame branch-centreline pruning alternatives. */
-export namespace IAutoMoviePruningEnvelope {
-  /** Unpruned branching structure. */
-  export interface INone {
-    /** Discriminator. */
-    kind: "none";
-  }
-
-  /** Axis-aligned recipe-frame pruning box. */
-  export interface IBox {
-    /** Discriminator. */
-    kind: "box";
-
-    /** Minimum corner. */
-    min: IAutoMovieVector3;
-
-    /** Maximum corner, strictly greater on every axis. */
-    max: IAutoMovieVector3;
-  }
-
-  /** Recipe-frame spherical pruning envelope. */
-  export interface ISphere {
-    /** Discriminator. */
-    kind: "sphere";
-
-    /** Centre in the recipe frame. */
-    center: IAutoMovieVector3;
-
-    /** Strictly positive radius in metres. */
-    radius: number;
-  }
-}
+  | IAutoMoviePruningEnvelopeNone
+  | IAutoMoviePruningEnvelopeBox
+  | IAutoMoviePruningEnvelopeSphere;

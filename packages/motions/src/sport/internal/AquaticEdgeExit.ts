@@ -51,7 +51,7 @@ export namespace AquaticEdgeExit {
       context,
       edge,
     );
-    const support: IAutoMovieMotionHumanContactWindow.Support =
+    const support: IAutoMovieMotionHumanContactWindow.ISupport =
       deck?.support ?? { kind: "prop", subject: id };
     const freeboard: number = lip.y - water;
     if (freeboard > FREEBOARD)

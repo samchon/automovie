@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanEnsemble } from "./IAutoMovieMotionHumanEnsemble";
+import type { IAutoMovieMotionHumanFormationTrajectory } from "./IAutoMovieMotionHumanFormationTrajectory";
 import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
 import type { IAutoMovieMotionHumanResponse } from "./IAutoMovieMotionHumanResponse";
-import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanFormation";
 
 /**
  * A crowd that keeps no formation, steered: each member (or each walking group,
@@ -83,7 +83,7 @@ export namespace IAutoMovieMotionHumanCrowd {
      * Each member's trajectory frame, by member index; a grouped member's is its
      * group's.
      */
-    frames: readonly IAutoMovieMotionHumanFormation.ITrajectory[];
+    frames: readonly IAutoMovieMotionHumanFormationTrajectory[];
 
     /** Each member's arrival second, or null when it does not arrive by `until`. */
     arrivals: readonly (number | null)[];

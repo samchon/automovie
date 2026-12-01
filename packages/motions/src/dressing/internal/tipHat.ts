@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanAuthoring,
@@ -79,7 +80,7 @@ function planTipHat(
       reason: `${params.prop} is not worn on this performer's head`,
       fix: "stage the hat worn on the performer's head",
     });
-  const brim: IAutoMovieMotionFrameTarget.ISite = {
+  const brim: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: params.prop,
     site: "hold",

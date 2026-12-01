@@ -19,6 +19,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorFoot,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanLimits,
@@ -27,6 +28,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanReachGoalStage,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionPropLaunch,
@@ -1214,7 +1216,7 @@ function stages(
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];
   const traces: ITraced[] = [];
   props.stages.forEach(
-    (stage: IAutoMovieMotionHumanReach.Stage<string>, i: number): void => {
+    (stage: IAutoMovieMotionHumanReach.IStage<string>, i: number): void => {
       if (stage.type === "stroke") {
         const at: number = phases.at(stage.at);
         const until: number = phases.at(stage.until);
@@ -1279,7 +1281,7 @@ function stages(
           : phases.at(props.stages[i + 1]!.at);
         // A trace may open the instant the goal before it is reached: the
         // goal arrives at rest and the path leaves at rest, so the two join.
-        const prior: IAutoMovieMotionHumanReach.Stage<string> | undefined =
+        const prior: IAutoMovieMotionHumanReach.IStage<string> | undefined =
           props.stages[i - 1];
         const joined: boolean = prior?.type === "goal";
         if (
@@ -1604,7 +1606,7 @@ function planArm(
       ? undefined
       : (on ??
         props.stages
-          .map((stage: IAutoMovieMotionHumanReach.Stage<string>) =>
+          .map((stage: IAutoMovieMotionHumanReach.IStage<string>) =>
             stage.type === "goal"
               ? motionHumanReachTrajectory.own(context, stage.goal.target)
               : undefined,
@@ -1799,7 +1801,7 @@ function recourse(
     if (Math.abs(amount) > Math.abs(known.amount)) known.amount = amount;
   }
   props.stages.forEach(
-    (stage: IAutoMovieMotionHumanReach.Stage<string>, i: number): void => {
+    (stage: IAutoMovieMotionHumanReach.IStage<string>, i: number): void => {
       // A traced path's farthest point is offered to the act's lean over the
       // trace, as a goal's target is, so the whole path stays within reach.
       if (stage.type === "trace") {
@@ -1869,7 +1871,7 @@ function recourse(
         stage.until === undefined &&
         i === props.stages.length - 1 &&
         trajectory.end === undefined;
-      const goal: IAutoMovieMotionHumanReach.IGoalStage<string>["goal"] =
+      const goal: IAutoMovieMotionHumanReachGoalStage<string>["goal"] =
         stage.goal;
       function leaning(from: number): IAutoMovieMotionHumanAuthoring.ILean {
         return {
@@ -2371,7 +2373,7 @@ function strikeSpeed(
   props: IAutoMovieMotionHumanReach.IStrike<string>,
   at: number,
 ): number {
-  const drive: IAutoMovieMotionHumanReach.Drive = props.drive;
+  const drive: IAutoMovieMotionHumanReach.IDrive = props.drive;
   if (drive.type === "release") {
     const launch: IAutoMovieMotionPropLaunch | undefined = context
       .prop(drive.prop)
@@ -2498,7 +2500,7 @@ function judge(
     leans.map((lean: IAutoMovieMotionHumanAuthoring.ILean) => lean.goal),
   );
   props.stages.forEach(
-    (stage: IAutoMovieMotionHumanReach.Stage<string>, i: number): void => {
+    (stage: IAutoMovieMotionHumanReach.IStage<string>, i: number): void => {
       if (stage.type !== "goal" || leaned.has(stage.goal)) return;
       const at: number = props.phases.at(stage.at);
       const reach: IAutoMovieMotionHumanReach.IMeasured = measured(
@@ -2696,7 +2698,7 @@ function measured(
       ? {}
       : { before: (seconds: number) => before(seconds) }),
   }).position;
-  const margin: IAutoMovieMotionGoal.Margin = props.margin ?? {
+  const margin: IAutoMovieMotionGoal.IMargin = props.margin ?? {
     type: "bend",
     least: defaulted(context, "reach.margin", uses),
   };
@@ -2780,7 +2782,7 @@ function measured(
  * the least, by the law of cosines.
  */
 function marginReach(
-  margin: IAutoMovieMotionGoal.Margin,
+  margin: IAutoMovieMotionGoal.IMargin,
   upper: number,
   lower: number,
 ): number {
@@ -2838,7 +2840,7 @@ function effectorExtent(
         "relaxed",
       ).point,
     );
-  const point: NonNullable<IAutoMovieMotionHumanEffector.IFoot["point"]> =
+  const point: NonNullable<IAutoMovieMotionHumanEffectorFoot["point"]> =
     effector?.type === "foot" ? (effector.point ?? "sole") : "sole";
   return AutoMovieEngineVector3.length(
     context.body.surfaces.sockets[socketName(point, props.side)].point,
@@ -2899,7 +2901,7 @@ function effectorAtEntry(
       ),
     );
   }
-  const point: NonNullable<IAutoMovieMotionHumanEffector.IFoot["point"]> =
+  const point: NonNullable<IAutoMovieMotionHumanEffectorFoot["point"]> =
     effector?.type === "foot" ? (effector.point ?? "sole") : "sole";
   const foot: IAutoMovieRigidTransform = {
     position: context.entry.feet[props.side].ankle,
@@ -2918,7 +2920,7 @@ function effectorAtEntry(
  * A foot point's sole socket name on a side.
  */
 function socketName(
-  point: NonNullable<IAutoMovieMotionHumanEffector.IFoot["point"]>,
+  point: NonNullable<IAutoMovieMotionHumanEffectorFoot["point"]>,
   side: AutoMovieHumanSide,
 ): AutoMovieHumanoidSocket {
   return side === "left" ? `${point}Left` : `${point}Right`;

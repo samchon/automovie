@@ -10,11 +10,10 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanReachGoalStage,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
@@ -71,7 +70,7 @@ export async function test_motions_authoring_reach_touch(): Promise<void> {
     tolerance: { position: { type: "ball", radius: 0.01 } },
   };
   function arm(touch: boolean): IAutoMovieMotionHumanAuthoring.IPart {
-    const stage: IAutoMovieMotionHumanReach.IGoalStage = {
+    const stage: IAutoMovieMotionHumanReachGoalStage = {
       type: "goal",
       goal,
       at: "contact",

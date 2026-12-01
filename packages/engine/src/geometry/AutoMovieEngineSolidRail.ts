@@ -3,6 +3,7 @@ import type {
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidRail,
+  IAutoMovieSolidRailPartWidth,
   IAutoMovieSolidRailSolveAtlasSection,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
@@ -111,7 +112,7 @@ export namespace AutoMovieEngineSolidRail {
     mode: IAutoMovieSolidRail.Mode = "station",
     toward?: IAutoMovieSolidRail.IToward,
   ): IAutoMovieSolidRail.IExplanation {
-    const width: IAutoMovieSolidRail.IPartWidth =
+    const width: IAutoMovieSolidRailPartWidth =
       typeof partWidth === "number"
         ? { type: "chord", chord: partWidth }
         : partWidth.type === undefined

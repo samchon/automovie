@@ -10,6 +10,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanContactWindowSocketSelection,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
@@ -82,7 +83,7 @@ export function GymnasticsWheelPlants(
       const along: IAutoMovieVector3 =
         index === firstHand ? fingers.first : fingers.second;
       const socket:
-        | IAutoMovieMotionHumanContactWindow.SocketSelection
+        | IAutoMovieMotionHumanContactWindowSocketSelection
         | undefined = contactWindowSocket(c.socket);
       const edge: IAutoMovieVector3 | undefined =
         socket?.type === "point" ? socket.point : undefined;

@@ -2,9 +2,11 @@ import type {
   IAutoMovieFont,
   IAutoMovieSurfaceGraphic,
   IAutoMovieSurfaceGraphicLayer,
+  IAutoMovieSurfaceGraphicLayerFeed,
+  IAutoMovieSurfaceGraphicLayerImage,
+  IAutoMovieSurfaceGraphicLayerText,
 } from "@automovie/interface";
 import * as THREE from "three";
-
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
@@ -156,7 +158,7 @@ export function buildSurfaceGraphicKey(
  * Build the text mesh with the explicit font or a system-font coverage map.
  */
 function textMesh(
-  layer: IAutoMovieSurfaceGraphicLayer.IText,
+  layer: IAutoMovieSurfaceGraphicLayerText,
   props: Parameters<typeof buildSurfaceGraphicKey>[0],
 ): GraphicMesh {
   const { width, depth, graphic, owned }: typeof props = props;
@@ -223,7 +225,7 @@ function mesh(
  * One image layer's quad, fitted into its box by metric aspect.
  */
 function imageMesh(
-  layer: IAutoMovieSurfaceGraphicLayer.IImage,
+  layer: IAutoMovieSurfaceGraphicLayerImage,
   props: Parameters<typeof buildSurfaceGraphicKey>[0],
 ): GraphicMesh {
   const texture: THREE.Texture = props.image(layer.asset);
@@ -335,7 +337,7 @@ interface IBuildSurfaceGraphicKeyProps {
   /*
    * The colour texture of a feed layer's own render target.
    */
-  feed: (layer: IAutoMovieSurfaceGraphicLayer.IFeed) => THREE.Texture;
+  feed: (layer: IAutoMovieSurfaceGraphicLayerFeed) => THREE.Texture;
 
   /*
    * Receives each feed layer's mesh, in layer order.

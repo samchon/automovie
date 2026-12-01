@@ -1,5 +1,4 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
-
 import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
 import { decodeDeliveryAudio } from "./decodeDeliveryAudio";
 
@@ -25,7 +24,7 @@ export async function runDeliverySourceAudioDecode(
   seconds: string,
   thresholds: IAutoMovieDeliveryContentAudit.IThresholds["silence"],
   run: typeof runFfmpeg,
-): Promise<IAutoMovieDeliveryContentAudit.Stream> {
+): Promise<IAutoMovieDeliveryContentAudit.IStream> {
   const samples = Math.round(Number(seconds) * SOURCE_SAMPLE_RATE);
   if (samples < 1)
     return {

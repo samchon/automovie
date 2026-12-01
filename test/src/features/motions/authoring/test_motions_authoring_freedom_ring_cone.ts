@@ -1,11 +1,13 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionContactFreedomCone,
+  IAutoMovieMotionContactFreedomRing,
+  IAutoMovieMotionContactFreedomSlab,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { HumanContactFreedom } from "../../../../../packages/motions/src/posture/internal/HumanContactFreedom";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
@@ -37,7 +39,7 @@ export function test_motions_authoring_freedom_ring_cone(): void {
   const site: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
   // 1. Ring.
-  const ring: IAutoMovieMotionContactFreedom.IRing = {
+  const ring: IAutoMovieMotionContactFreedomRing = {
     type: "ring",
     axis: { x: 0, y: 0, z: 1 },
     inward: { x: 0, y: -1, z: 0 },
@@ -60,7 +62,7 @@ export function test_motions_authoring_freedom_ring_cone(): void {
         1e-12,
       ),
   );
-  const bounded: IAutoMovieMotionContactFreedom.IRing = {
+  const bounded: IAutoMovieMotionContactFreedomRing = {
     ...ring,
     arc: { from: -20, to: 20 },
   };
@@ -84,7 +86,7 @@ export function test_motions_authoring_freedom_ring_cone(): void {
   );
 
   // 2. Cone.
-  const cone: IAutoMovieMotionContactFreedom.ICone = {
+  const cone: IAutoMovieMotionContactFreedomCone = {
     type: "cone",
     axis: { x: 0, y: 0, z: 1 },
     from: 20,
@@ -140,7 +142,7 @@ export function test_motions_authoring_freedom_ring_cone(): void {
   );
 
   // 3. Bias and mirrors.
-  const slab: IAutoMovieMotionContactFreedom.ISlab = {
+  const slab: IAutoMovieMotionContactFreedomSlab = {
     type: "slab",
     normal: { x: 0, y: 1, z: 0 },
     turn: { from: -30, to: 30 },

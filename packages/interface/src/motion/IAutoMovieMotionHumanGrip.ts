@@ -4,9 +4,11 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieGripKind } from "../model/AutoMovieGripKind";
 import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
+import type { IAutoMovieMotionContactFreedomCylinder } from "./IAutoMovieMotionContactFreedomCylinder";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionHumanCustody } from "./IAutoMovieMotionHumanCustody";
-import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
+import type { IAutoMovieMotionHumanEffectorHand } from "./IAutoMovieMotionHumanEffectorHand";
 import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
 import type { IAutoMovieMotionHumanGripPress } from "./IAutoMovieMotionHumanGripPress";
 import type { IAutoMovieMotionHumanGripSlide } from "./IAutoMovieMotionHumanGripSlide";
@@ -65,7 +67,7 @@ export namespace IAutoMovieMotionHumanGrip {
     contact: IAutoMovieVector3;
 
     /** The roll axis in hand space, through `contact` on the handle. */
-    freedom: IAutoMovieMotionContactFreedom.ICylinder;
+    freedom: IAutoMovieMotionContactFreedomCylinder;
   }
 
   /**
@@ -84,7 +86,7 @@ export namespace IAutoMovieMotionHumanGrip {
      * body region such as `palmRight`), or one of the performer's own regions
      * (`entity` absent).
      */
-    target: IAutoMovieMotionFrameTarget.ISite;
+    target: IAutoMovieMotionFrameTargetSite;
     /** The hand. */
     side: AutoMovieHumanSide;
     /** The grip kind; the affordance's own when absent, `power` on a body. */
@@ -111,7 +113,7 @@ export namespace IAutoMovieMotionHumanGrip {
      * prop (`{ type: "held", prop }`) places that prop's point, and the hand
      * follows it rigidly; none when absent.
      */
-    stages?: readonly IAutoMovieMotionHumanReach.Stage<Instant>[];
+    stages?: readonly IAutoMovieMotionHumanReach.IStage<Instant>[];
     /**
      * The instant the hand opens; the hold continues past the action when
      * absent.
@@ -139,7 +141,7 @@ export namespace IAutoMovieMotionHumanGrip {
      */
     take?: boolean;
     /** The elbow's bend; the entry's side when absent. */
-    elbow?: IAutoMovieMotionHumanReach.Elbow;
+    elbow?: IAutoMovieMotionHumanReach.IElbow;
     /** The reach's allowed body recourse, or the reach defaults when absent. */
     recourse?: readonly IAutoMovieMotionHumanReach.Recourse[];
     /**
@@ -215,7 +217,7 @@ export namespace IAutoMovieMotionHumanGrip {
    */
   export interface IPlace {
     /** The destination: a rest, a wear on a body or a mount on a socket. */
-    target: IAutoMovieMotionHumanCustody.Destination;
+    target: IAutoMovieMotionHumanCustody.IDestination;
     /** The prop's own site laid on the destination; its origin when absent. */
     via?: string;
     /**
@@ -231,7 +233,7 @@ export namespace IAutoMovieMotionHumanGrip {
   /** A grip resolved at a second. */
   export interface IAt {
     /** The site. */
-    target: IAutoMovieMotionFrameTarget.ISite;
+    target: IAutoMovieMotionFrameTargetSite;
     /** The hand. */
     side: AutoMovieHumanSide;
     /** The grip kind; the affordance's own when absent. */
@@ -285,7 +287,7 @@ export namespace IAutoMovieMotionHumanGrip {
   /** The freedom a hand gripping a site has. */
   export interface IFreedom {
     /** The site. */
-    target: IAutoMovieMotionFrameTarget.ISite;
+    target: IAutoMovieMotionFrameTargetSite;
     /** The hand. */
     side: AutoMovieHumanSide;
     /** The grip kind; the affordance's own when absent. */
@@ -332,7 +334,7 @@ export namespace IAutoMovieMotionHumanGrip {
      * The hand surface that operates it (a digit tip for a button, the grip for
      * a handle).
      */
-    effector: IAutoMovieMotionHumanEffector.IHand;
+    effector: IAutoMovieMotionHumanEffectorHand;
     /** How it moves. */
     mechanism: IMechanism;
     /**

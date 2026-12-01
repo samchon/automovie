@@ -9,14 +9,13 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootFrame,
-  IAutoMovieHumanFootInterim,
+  IAutoMovieHumanFootInterimAnkleSource,
   IAutoMovieHumanFootPart,
   IAutoMovieHumanLegWalk,
   IAutoMovieLoftContract,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { HumanPopulation } from "../../../../../packages/motions/src/executable/population/HumanPopulation";
 import { throwsError } from "../../internal/throwsError";
 
@@ -114,7 +113,7 @@ export function test_human_foot_source_ingress(): void {
   };
   let fallbackReads: number = 0;
   let completeRequests: number = 0;
-  const retained: IAutoMovieHumanFootInterim.IAnkleSource = {
+  const retained: IAutoMovieHumanFootInterimAnkleSource = {
     ankleStation,
     source: {
       part: {

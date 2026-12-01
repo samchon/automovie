@@ -4,4 +4,6 @@ export type * from "./IAutoMovieFontGlyph";
 export type * from "./IAutoMovieFontKerning";
 export type * from "./IAutoMovieFontSegment";
 export type * from "./IAutoMovieFontSource";
+export type * from "./IAutoMovieFontSourceAsset";
+export type * from "./IAutoMovieFontSourceEmbedded";
 export type * from "./IAutoMovieLayoutText";

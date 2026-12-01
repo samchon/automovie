@@ -1,12 +1,12 @@
 import type { IAutoMovieLoftContract } from "../construction/IAutoMovieLoftContract";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanBodyMeasures } from "./IAutoMovieHumanBodyMeasures";
+import type { IAutoMovieHumanFootInterimAnkleSource } from "./IAutoMovieHumanFootInterimAnkleSource";
 import type { IAutoMovieHumanLegWalk } from "./IAutoMovieHumanLegWalk";
 import type { IAutoMovieHumanSiteControls } from "./IAutoMovieHumanSiteControls";
 import type { IAutoMovieHumanSourceDefinition } from "./IAutoMovieHumanSourceDefinition";
 import type { IAutoMovieHumanFootFrame } from "./IAutoMovieHumanFootFrame";
 import type { IAutoMovieHumanFootPart } from "./IAutoMovieHumanFootPart";
-import type { IAutoMovieHumanFootSource } from "./IAutoMovieHumanFootSource";
 import type { IAutoMovieHumanFootToeSources } from "./IAutoMovieHumanFootToeSources";
 
 /**
@@ -14,21 +14,9 @@ import type { IAutoMovieHumanFootToeSources } from "./IAutoMovieHumanFootToeSour
  * remains in Human.
  */
 export namespace IAutoMovieHumanFootInterim {
-  /**
-   * A real leg-family ankle capability, without claiming that its upper parent
-   * is already complete.
-   */
-  export interface IAnkleSource {
-    /** Original physical ankle station, calibration mm. */
-
-    ankleStation: number;
-
-    /** Same retained distal authority with an explicit full-parent resolver. */
-
-    source: IAutoMovieHumanFootSource.ISource;
-  }
-
-  export type IAnkleInput = IAutoMovieHumanLegWalk.IDefinition | IAnkleSource;
+  export type IAnkleInput =
+    | IAutoMovieHumanLegWalk.IDefinition
+    | IAutoMovieHumanFootInterimAnkleSource;
 
   /**
    * The foot input and all five toe sources sharing its actual floor frame and

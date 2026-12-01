@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPrimitiveReadChannels,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
@@ -147,14 +147,14 @@ export function test_motions_compose_human_action(): void {
     },
   };
   const sampled: number[] = [];
-  const source: IAutoMovieMotionHumanPrimitive.ReadChannels = (
+  const source: IAutoMovieMotionHumanPrimitiveReadChannels = (
     second: number,
   ): readonly AutoMovieMotionHumanChannel[] => {
     sampled.push(second);
     return ["head"];
   };
   function read(
-    reads: IAutoMovieMotionHumanPrimitive.ReadInput,
+    reads: IAutoMovieMotionHumanPrimitive.IReadInput,
   ): IAutoMovieMotionHumanActionPlan {
     return composeMotionHumanAction({
       base: counted,

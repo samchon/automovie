@@ -5,6 +5,9 @@ import type {
   IAutoMovieCapturePlan,
   IAutoMovieCaptureRecord,
   IAutoMovieProductionCheck,
+  IAutoMovieProductionCheckCapture,
+  IAutoMovieProductionCheckDelivery,
+  IAutoMovieProductionCheckMeasurement,
 } from "@automovie/interface";
 import {
   AutoMovieRenderCapture,
@@ -79,7 +82,7 @@ export async function test_cli_production_check_records(): Promise<void> {
 
     async function assess(
       project: string,
-      check: IAutoMovieProductionCheck.Check,
+      check: IAutoMovieProductionCheck.ICheck,
       run: boolean = false,
     ): Promise<IAutoMovieProductionCheck.IReport> {
       return AutoMovieCliProduction.runCheck({
@@ -92,12 +95,12 @@ export async function test_cli_production_check_records(): Promise<void> {
       });
     }
     async function verify(
-      check: IAutoMovieProductionCheck.Check,
+      check: IAutoMovieProductionCheck.ICheck,
     ): Promise<IAutoMovieProductionCheck.IResult> {
       return (await assess(root, check)).items[0]!;
     }
     async function verifyCapture(
-      check: IAutoMovieProductionCheck.ICapture,
+      check: IAutoMovieProductionCheckCapture,
       record: unknown,
     ): Promise<IAutoMovieProductionCheck.IResult> {
       await fs.writeFile(path.join(root, check.record), JSON.stringify(record));
@@ -112,7 +115,7 @@ export async function test_cli_production_check_records(): Promise<void> {
       await AutoMovieRenderPicture.encodeRasterPng(picture);
     await fs.writeFile(path.join(root, "one.png"), png);
     await fs.writeFile(path.join(root, "two.png"), png);
-    const still: IAutoMovieProductionCheck.ICapture = {
+    const still: IAutoMovieProductionCheckCapture = {
       id: "support",
       title: "Foot rests on its support",
       scope: "front view at zero seconds",
@@ -125,7 +128,7 @@ export async function test_cli_production_check_records(): Promise<void> {
       diagnostic: { check: "support", key: "foot" },
       at: { type: "second", second: 0 },
     };
-    const interval: IAutoMovieProductionCheck.ICapture = {
+    const interval: IAutoMovieProductionCheckCapture = {
       ...still,
       at: { type: "frames", fromFrame: 0, endFrame: 2 },
     };
@@ -300,7 +303,7 @@ export async function test_cli_production_check_records(): Promise<void> {
     await drawRound(
       "views=front&passes=graphics&at=0,1&round=after&compare=before",
     );
-    const correctedCheck: IAutoMovieProductionCheck.ICapture = {
+    const correctedCheck: IAutoMovieProductionCheckCapture = {
       ...still,
       record: "captures/rounds/after/record.json",
       pass: "graphics",
@@ -329,7 +332,7 @@ export async function test_cli_production_check_records(): Promise<void> {
       "views=front&passes=graphics&at=1,3.25&round=off-grid",
       (seconds: number): boolean => seconds === 3.25,
     );
-    const offGridCheck: IAutoMovieProductionCheck.ICapture = {
+    const offGridCheck: IAutoMovieProductionCheckCapture = {
       ...correctedCheck,
       record: "captures/rounds/off-grid/record.json",
       at: { type: "frames", fromFrame: 2, endFrame: 3 },
@@ -341,7 +344,7 @@ export async function test_cli_production_check_records(): Promise<void> {
     const alpha = await drawRound(
       "views=front&passes=graphics&at=1&round=alpha",
     );
-    const alphaCheck: IAutoMovieProductionCheck.ICapture = {
+    const alphaCheck: IAutoMovieProductionCheckCapture = {
       ...correctedCheck,
       record: "captures/rounds/alpha/record.json",
     };
@@ -409,7 +412,7 @@ export async function test_cli_production_check_records(): Promise<void> {
 
     await fs.writeFile(shared, "3");
     const sharedInput: string = "../../shared/model.txt";
-    const measurement: IAutoMovieProductionCheck.IMeasurement = {
+    const measurement: IAutoMovieProductionCheckMeasurement = {
       id: "shared-model",
       kind: "measure",
       title: "The model clears its support",
@@ -474,7 +477,7 @@ export async function test_cli_production_check_records(): Promise<void> {
       await fs.unlink(junction);
     }
 
-    const delivery: IAutoMovieProductionCheck.IDelivery = {
+    const delivery: IAutoMovieProductionCheckDelivery = {
       id: "delivery",
       title: "The delivery's file and depth guide match",
       scope: "whole movie and recorded control",

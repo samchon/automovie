@@ -1,15 +1,16 @@
 import { AutoMovieEngineQuaternion, AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCrossing,
+  IAutoMovieMotionHumanCrossingGap,
   IAutoMovieMotionHumanJump,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -171,7 +172,7 @@ interface ILanding {
 function gapLanding(
   context: IAutoMovieMotionHumanActionContext,
   frame: HumanFrame.IPrepared,
-  request: IAutoMovieMotionHumanCrossing.IGap,
+  request: IAutoMovieMotionHumanCrossingGap,
 ): ILanding {
   const foot: number = context.body.measure.footLength;
   const from: crossingSurface.IExtent = crossingSurface.read(

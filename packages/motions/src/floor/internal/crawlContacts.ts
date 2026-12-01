@@ -128,7 +128,7 @@ export namespace crawlContacts {
      */
     support: Record<
       AutoMovieHumanSide,
-      IAutoMovieMotionHumanContactWindow.Support
+      IAutoMovieMotionHumanContactWindow.ISupport
     >;
   }
 }

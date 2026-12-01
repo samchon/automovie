@@ -1,7 +1,9 @@
 import { AutoMovieEngineMotionProfile } from "@automovie/engine";
-import type { IAutoMovieMotionProfile } from "@automovie/interface";
+import type {
+  IAutoMovieMotionProfile,
+  IAutoMovieMotionProfileJerkLimited,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -178,7 +180,7 @@ export function test_engine_motion_profile(): void {
     );
 
   // 5. Shift, scale and mirror.
-  const base: IAutoMovieMotionProfile.IJerkLimited = {
+  const base: IAutoMovieMotionProfileJerkLimited = {
     type: "jerk-limited",
     from: 1,
     to: 4,

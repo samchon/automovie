@@ -549,7 +549,7 @@ function remember(
             simulations,
           ),
     support: (
-      support: IAutoMovieMotionHumanContactWindow.Support,
+      support: IAutoMovieMotionHumanContactWindow.ISupport,
       seconds: number,
     ): IAutoMovieRigidTransform => {
       if (support.kind === "ground")

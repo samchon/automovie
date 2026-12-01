@@ -1,5 +1,22 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieBuiltConnector } from "./IAutoMovieBuiltConnector";
+import type { IAutoMovieBuiltRouteClosedConnector } from "./IAutoMovieBuiltRouteClosedConnector";
+import type { IAutoMovieBuiltRouteConnectorLeg } from "./IAutoMovieBuiltRouteConnectorLeg";
+import type { IAutoMovieBuiltRouteCramped } from "./IAutoMovieBuiltRouteCramped";
+import type { IAutoMovieBuiltRouteCrampedLanding } from "./IAutoMovieBuiltRouteCrampedLanding";
+import type { IAutoMovieBuiltRouteFloorLeg } from "./IAutoMovieBuiltRouteFloorLeg";
+import type { IAutoMovieBuiltRouteFloorSplit } from "./IAutoMovieBuiltRouteFloorSplit";
+import type { IAutoMovieBuiltRouteLandingOffFloor } from "./IAutoMovieBuiltRouteLandingOffFloor";
+import type { IAutoMovieBuiltRouteLowConnector } from "./IAutoMovieBuiltRouteLowConnector";
+import type { IAutoMovieBuiltRouteLowHeadroom } from "./IAutoMovieBuiltRouteLowHeadroom";
+import type { IAutoMovieBuiltRouteLowLanding } from "./IAutoMovieBuiltRouteLowLanding";
+import type { IAutoMovieBuiltRouteNarrowConnector } from "./IAutoMovieBuiltRouteNarrowConnector";
+import type { IAutoMovieBuiltRouteOffFloor } from "./IAutoMovieBuiltRouteOffFloor";
+import type { IAutoMovieBuiltRouteOneWayConnector } from "./IAutoMovieBuiltRouteOneWayConnector";
+import type { IAutoMovieBuiltRouteOpeningWithoutConnector } from "./IAutoMovieBuiltRouteOpeningWithoutConnector";
+import type { IAutoMovieBuiltRouteSuccess } from "./IAutoMovieBuiltRouteSuccess";
+import type { IAutoMovieBuiltRouteUnavailable } from "./IAutoMovieBuiltRouteUnavailable";
+import type { IAutoMovieBuiltRouteUnavailableLanding } from "./IAutoMovieBuiltRouteUnavailableLanding";
+import type { IAutoMovieBuiltRouteUnreachable } from "./IAutoMovieBuiltRouteUnreachable";
 
 /**
  * Inputs, routes and refusals of the deterministic walking-route planner
@@ -78,21 +95,12 @@ export namespace IAutoMovieBuiltRoute {
 
   /** A planned route, or the reason none exists. */
   export type IResult =
-    | ISuccess
-    | IOffFloor
-    | ICramped
-    | IUnavailable
-    | ILowHeadroom
-    | IUnreachable;
-
-  /** A planned route. */
-  export interface ISuccess {
-    /** Selects a planned route. */
-    success: true;
-
-    /** The route. */
-    value: IRoute;
-  }
+    | IAutoMovieBuiltRouteSuccess
+    | IAutoMovieBuiltRouteOffFloor
+    | IAutoMovieBuiltRouteCramped
+    | IAutoMovieBuiltRouteUnavailable
+    | IAutoMovieBuiltRouteLowHeadroom
+    | IAutoMovieBuiltRouteUnreachable;
 
   /** A clear route from one end to the other. */
   export interface IRoute {
@@ -113,319 +121,20 @@ export namespace IAutoMovieBuiltRoute {
   }
 
   /** One stretch of a route. */
-  export type ILeg = IFloorLeg | IConnectorLeg;
-
-  /** A stretch across one walkable surface. */
-  export interface IFloorLeg {
-    /** Selects a floor stretch. */
-    type: "floor";
-
-    /** The logical space crossed. */
-    space: string;
-
-    /** The walkable surface id walked on. */
-    surface: string;
-
-    /** World waypoints of the stretch, its two ends included. */
-    waypoints: IAutoMovieVector3[];
-  }
-
-  /** A stretch through one connector. */
-  export interface IConnectorLeg {
-    /** Selects a connector stretch. */
-    type: "connector";
-
-    /** The connector traversed. */
-    connector: string;
-
-    /** The connector's traversal family, so a writer can choose the gait. */
-    kind: IAutoMovieBuiltConnector["kind"];
-
-    /** The space it is entered from. */
-    from: string;
-
-    /** The space it is left into. */
-    to: string;
-
-    /**
-     * World waypoints: from the clear floor point beside the entry stop,
-     * through the authored route, to the clear floor point beside the exit
-     * stop.
-     */
-    waypoints: IAutoMovieVector3[];
-  }
-
-  /** An end lies on no walkable surface of its space. */
-  export interface IOffFloor {
-    /** Selects a refusal. */
-    success: false;
-
-    /** Selects the off-floor refusal. */
-    type: "off-floor";
-
-    /** Which end. */
-    end: "from" | "to";
-
-    /** The space the end was given in. */
-    space: string;
-
-    /** What is wrong. */
-    reason: string;
-
-    /** How to fix it. */
-    remedy: string;
-  }
-
-  /** An end lies on a floor but closer than the radius to one of its edges. */
-  export interface ICramped {
-    /** Selects a refusal. */
-    success: false;
-
-    /** Selects the cramped refusal. */
-    type: "cramped";
-
-    /** Which end. */
-    end: "from" | "to";
-
-    /** The space the end was given in. */
-    space: string;
-
-    /**
-     * The end's largest distance in metres to the nearest edge, over the
-     * walkable surfaces holding it.
-     */
-    clearance: number;
-
-    /** What is wrong. */
-    reason: string;
-
-    /** How to fix it. */
-    remedy: string;
-  }
-
-  /**
-   * An end lies only on walkable surfaces that are not yet available at the
-   * planned time.
-   */
-  export interface IUnavailable {
-    /** Selects a refusal. */
-    success: false;
-
-    /** Selects the unavailable refusal. */
-    type: "unavailable";
-
-    /** Which end. */
-    end: "from" | "to";
-
-    /** The space the end was given in. */
-    space: string;
-
-    /** The earliest-available surface holding the end. */
-    surface: string;
-
-    /** The shot-local second that surface becomes available. */
-    availableFrom: number;
-
-    /** What is wrong. */
-    reason: string;
-
-    /** How to fix it. */
-    remedy: string;
-  }
-
-  /**
-   * An end stands clear on a floor, but its space's stated volume does not
-   * reach the mover's height above the floor there.
-   */
-  export interface ILowHeadroom {
-    /** Selects a refusal. */
-    success: false;
-
-    /** Selects the low-headroom refusal. */
-    type: "low-headroom";
-
-    /** Which end. */
-    end: "from" | "to";
-
-    /** The space the end was given in. */
-    space: string;
-
-    /** What is wrong. */
-    reason: string;
-
-    /** How to fix it. */
-    remedy: string;
-  }
-
-  /** Both ends stand clear, but no clear route joins them. */
-  export interface IUnreachable {
-    /** Selects a refusal. */
-    success: false;
-
-    /** Selects the unreachable refusal. */
-    type: "unreachable";
-
-    /** Ids of the spaces reached from the start, in code-unit order. */
-    reached: string[];
-
-    /**
-     * What stops the route at the edge of the reached spaces, sorted by type
-     * and then by id. Empty when nothing declared leads out of them.
-     */
-    blockers: IBlocker[];
-
-    /** What is wrong. */
-    reason: string;
-
-    /** How to fix it. */
-    remedy: string;
-  }
+  export type ILeg =
+    | IAutoMovieBuiltRouteFloorLeg
+    | IAutoMovieBuiltRouteConnectorLeg;
 
   /** One cause that stops a route. */
   export type IBlocker =
-    | INarrowConnector
-    | ILowConnector
-    | IClosedConnector
-    | IOneWayConnector
-    | ILandingOffFloor
-    | ICrampedLanding
-    | IUnavailableLanding
-    | ILowLanding
-    | IFloorSplit
-    | IOpeningWithoutConnector;
-
-  /** A connector narrower than the mover. */
-  export interface INarrowConnector {
-    /** Selects a narrow connector. */
-    type: "narrow-connector";
-
-    /** The connector. */
-    connector: string;
-
-    /** Its least usable width in metres. */
-    width: number;
-  }
-
-  /** A connector lower than the mover. */
-  export interface ILowConnector {
-    /** Selects a low connector. */
-    type: "low-connector";
-
-    /** The connector. */
-    connector: string;
-
-    /** Its least clear height in metres. */
-    clearHeight: number;
-  }
-
-  /** A connector that does not open until after the planned time. */
-  export interface IClosedConnector {
-    /** Selects a closed connector. */
-    type: "closed-connector";
-
-    /** The connector. */
-    connector: string;
-
-    /** The shot-local second it opens. */
-    availableFrom: number;
-  }
-
-  /**
-   * A connector that runs only from an unreached space into a reached one: it
-   * is authored one-way, or its current operating state drives it that way.
-   */
-  export interface IOneWayConnector {
-    /** Selects a one-way connector. */
-    type: "one-way-connector";
-
-    /** The connector. */
-    connector: string;
-  }
-
-  /** A connector stop that lies on no walkable surface of its space. */
-  export interface ILandingOffFloor {
-    /** Selects an off-floor stop. */
-    type: "landing-off-floor";
-
-    /** The connector. */
-    connector: string;
-
-    /** The space the stop serves. */
-    space: string;
-  }
-
-  /** A connector stop with no clear floor point beside it. */
-  export interface ICrampedLanding {
-    /** Selects a cramped stop. */
-    type: "cramped-landing";
-
-    /** The connector. */
-    connector: string;
-
-    /** The space the stop serves. */
-    space: string;
-  }
-
-  /**
-   * A connector stop that lies only on walkable surfaces not yet available at
-   * the planned time.
-   */
-  export interface IUnavailableLanding {
-    /** Selects an unavailable stop. */
-    type: "unavailable-landing";
-
-    /** The connector. */
-    connector: string;
-
-    /** The space the stop serves. */
-    space: string;
-
-    /** The earliest-available surface holding the stop. */
-    surface: string;
-
-    /** The shot-local second that surface becomes available. */
-    availableFrom: number;
-  }
-
-  /**
-   * A connector stop whose clear floor point lies where its space's stated
-   * volume does not reach the mover's height.
-   */
-  export interface ILowLanding {
-    /** Selects a low stop. */
-    type: "low-landing";
-
-    /** The connector. */
-    connector: string;
-
-    /** The space the stop serves. */
-    space: string;
-  }
-
-  /**
-   * A reached space whose floors fall apart at this radius: a stop or the goal
-   * on its floors cannot be reached from where the route stands.
-   */
-  export interface IFloorSplit {
-    /** Selects a split floor. */
-    type: "floor-split";
-
-    /** The space. */
-    space: string;
-  }
-
-  /** An opening toward an unreached space that no connector passes through. */
-  export interface IOpeningWithoutConnector {
-    /** Selects an opening without a connector. */
-    type: "opening-without-connector";
-
-    /** The opening. */
-    opening: string;
-
-    /** The reached space it opens from. */
-    from: string;
-
-    /** The unreached space it opens into. */
-    to: string;
-  }
+    | IAutoMovieBuiltRouteNarrowConnector
+    | IAutoMovieBuiltRouteLowConnector
+    | IAutoMovieBuiltRouteClosedConnector
+    | IAutoMovieBuiltRouteOneWayConnector
+    | IAutoMovieBuiltRouteLandingOffFloor
+    | IAutoMovieBuiltRouteCrampedLanding
+    | IAutoMovieBuiltRouteUnavailableLanding
+    | IAutoMovieBuiltRouteLowLanding
+    | IAutoMovieBuiltRouteFloorSplit
+    | IAutoMovieBuiltRouteOpeningWithoutConnector;
 }

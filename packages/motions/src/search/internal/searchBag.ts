@@ -15,7 +15,7 @@ import { RUMMAGE } from "./RUMMAGE";
  */
 export function searchBag<Chain extends AutoMovieMotionHumanChainCore>(
   chain: Chain,
-  params: IAutoMovieMotionHumanSearch.BagSearch,
+  params: IAutoMovieMotionHumanSearch.IBagSearch,
 ): Chain {
   const hand: AutoMovieHumanSide = params.hand ?? "right";
   const searched: Chain = chain.act("touch", {

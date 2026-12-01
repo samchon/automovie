@@ -4,7 +4,7 @@ import type {
   IAutoMovieDrawnMouth,
   IAutoMovieInspectionRequest,
   IAutoMovieInspectionTrail,
-  IAutoMovieInspectionView,
+  IAutoMovieInspectionViewNamed,
   IAutoMovieMark,
   IAutoMoviePlaybackLayer,
 } from "@automovie/interface";
@@ -134,7 +134,7 @@ export class AutoMovieRenderDrawPlacement {
   /** The framing box of a fitted view over the call's seconds. */
   public async frame(
     call: IAutoMovieDrawCall,
-    view: IAutoMovieInspectionView.INamed,
+    view: IAutoMovieInspectionViewNamed,
   ): Promise<IAutoMovieRenderViewerSubjectBounds | null> {
     const key: string = JSON.stringify([
       call.view,

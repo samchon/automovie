@@ -1,5 +1,4 @@
-import type { IAutoMovieVehicle } from "@automovie/interface";
-
+import type { IAutoMovieVehicleDifferential } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
@@ -250,7 +249,7 @@ export namespace AutoMovieArchetypeWheelchair {
    */
   export function vehicle(
     chair: AutoMovieArchetype<Affordance, Dimension>,
-  ): IAutoMovieVehicle.IDifferential<Affordance> {
+  ): IAutoMovieVehicleDifferential<Affordance> {
     const radius: number = chair.dimensions.wheelDiameter! / 2;
     return {
       type: "differential",

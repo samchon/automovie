@@ -1,6 +1,7 @@
 import { AutoMovieEngineViewParameter } from "@automovie/engine";
 import type {
   IAutoMovieHumanSectionSite,
+  IAutoMovieHumanSectionSiteShoulder,
   IAutoMovieHumanSectionSource,
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanSourceRealization,
@@ -9,8 +10,8 @@ import type {
   IAutoMovieHumanTrunkViewPart,
   IAutoMovieHumanTrunkViews,
   IAutoMovieLoftContract,
-  IAutoMovieViewPart,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieHumanTrunkRows } from "./AutoMovieHumanTrunkRows";
@@ -118,7 +119,7 @@ export namespace AutoMovieHumanTrunkViewPart {
 
     // Candidate shoulders remain candidate-dependent. Independent tape sites
     // retain the same box and solve once for this common original family.
-    const fullness: Map<string, IAutoMovieHumanSectionSite.IShoulder> = new Map();
+    const fullness: Map<string, IAutoMovieHumanSectionSiteShoulder> = new Map();
     let unavailable: boolean = false;
     for (const site of views.sites) {
       const plane: IAutoMovieHumanTrunkSectionFamily.IPlane | undefined =
@@ -158,7 +159,7 @@ export namespace AutoMovieHumanTrunkViewPart {
         unavailable = true;
         continue;
       }
-      const authored: IAutoMovieHumanTrunkViews.Fullness = site.fullness;
+      const authored: IAutoMovieHumanTrunkViews.IFullness = site.fullness;
       if (authored.type === "shoulder") {
         fullness.set(site.site, authored);
         continue;

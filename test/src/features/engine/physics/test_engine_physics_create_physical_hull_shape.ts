@@ -8,13 +8,13 @@ import {
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeHull,
   IAutoMoviePhysicalShapeNearest,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
-
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
@@ -467,7 +467,7 @@ export function test_engine_physics_create_physical_hull_shape(): void {
 
   let points: IAutoMovieVector3[] = corners(cube);
   let pointReads: number = 0;
-  const raw: IAutoMoviePhysicalShape.IHull = {
+  const raw: IAutoMoviePhysicalShapeHull = {
     id: "raw cube",
     kind: "hull",
     material: "solid",

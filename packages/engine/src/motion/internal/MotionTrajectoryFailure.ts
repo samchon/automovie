@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
+import type { IAutoMovieMotionTrajectoryFailure } from "@automovie/interface";
 
 /*
  * A trajectory defect raised deep inside planning (`refuseTrajectory`) and caught once
@@ -11,7 +11,7 @@ import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 export class MotionTrajectoryFailure extends Error {
   public constructor(
     /* The defect, in the fields an author changes. */
-    public readonly failure: IAutoMovieMotionTrajectory.IFailure,
+    public readonly failure: IAutoMovieMotionTrajectoryFailure,
   ) {
     super(`${failure.axis}: ${failure.reason}`);
   }

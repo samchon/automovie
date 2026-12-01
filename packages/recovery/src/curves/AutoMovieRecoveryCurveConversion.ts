@@ -18,7 +18,7 @@ export namespace AutoMovieRecoveryCurveConversion {
    * width. Invalid or unrepresentable phases throw.
    */
   export function convertCurve(
-    curve: IAutoMovieRecoveryCurveBundle.Curve,
+    curve: IAutoMovieRecoveryCurveBundle.ICurve,
     format: "bezier",
   ): IAutoMovieCubicBezierCurve64;
   /**
@@ -27,7 +27,7 @@ export namespace AutoMovieRecoveryCurveConversion {
    * by the original span width. Invalid or unrepresentable phases throw.
    */
   export function convertCurve(
-    curve: IAutoMovieRecoveryCurveBundle.Curve,
+    curve: IAutoMovieRecoveryCurveBundle.ICurve,
     format: "hermite",
   ): IAutoMovieRecoveryHermiteCurve;
   /**
@@ -36,13 +36,13 @@ export namespace AutoMovieRecoveryCurveConversion {
    * affect a round trip. Invalid or unrepresentable phases throw.
    */
   export function convertCurve(
-    curve: IAutoMovieRecoveryCurveBundle.Curve,
+    curve: IAutoMovieRecoveryCurveBundle.ICurve,
     format: AutoMovieRecoveryCurveFormat,
-  ): IAutoMovieRecoveryCurveBundle.Curve;
+  ): IAutoMovieRecoveryCurveBundle.ICurve;
   export function convertCurve(
-    curve: IAutoMovieRecoveryCurveBundle.Curve,
+    curve: IAutoMovieRecoveryCurveBundle.ICurve,
     format: AutoMovieRecoveryCurveFormat,
-  ): IAutoMovieRecoveryCurveBundle.Curve {
+  ): IAutoMovieRecoveryCurveBundle.ICurve {
     return convertCurveOperation(curve, format);
   }
 

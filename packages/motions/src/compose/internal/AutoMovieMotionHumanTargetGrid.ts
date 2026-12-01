@@ -1,9 +1,13 @@
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanTargetGridBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTargetGrid,
+  IAutoMovieMotionHumanTargetGridBaseSource,
+  IAutoMovieMotionHumanTargetGridGrid,
+  IAutoMovieMotionHumanTargetGridGridPlace,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -158,7 +162,7 @@ export namespace AutoMovieMotionHumanTargetGrid {
     side: AutoMovieHumanSide,
     input: IAutoMovieMotionHumanTargetGrid.Place,
   ): IAutoMovieMotionHumanTarget.IDefault {
-    const place: IAutoMovieMotionHumanTargetGrid.PlaceSource =
+    const place: IAutoMovieMotionHumanTargetGrid.IPlaceSource =
       admitPlace(input);
     switch (place.type) {
       case "named":
@@ -169,7 +173,7 @@ export namespace AutoMovieMotionHumanTargetGrid {
           throw new Error("An explicit place states its source");
         return place.explicit;
       case "nudged": {
-        const base: IAutoMovieMotionHumanTargetGrid.BaseSource = admitBase(
+        const base: IAutoMovieMotionHumanTargetGridBaseSource = admitBase(
           place.at,
         );
         return nudged(body, side, named(body, side, base), place.nudge, base);
@@ -220,7 +224,7 @@ export namespace AutoMovieMotionHumanTargetGrid {
     posture: Pick<IAutoMovieMotionHumanPosture, NearestPosture>,
     side: AutoMovieHumanSide,
     point: IAutoMovieVector3,
-  ): Required<Pick<IAutoMovieMotionHumanTargetGrid.IGrid, NearestResult>> {
+  ): Required<Pick<IAutoMovieMotionHumanTargetGridGrid, NearestResult>> {
     const m = body.measure;
     const local: IAutoMovieVector3 = HumanFrame.local(
       {
@@ -270,7 +274,7 @@ type NearestPosture = "root" | "yaw";
  */
 function admitPlace(
   input: IAutoMovieMotionHumanTargetGrid.Place,
-): IAutoMovieMotionHumanTargetGrid.PlaceSource {
+): IAutoMovieMotionHumanTargetGrid.IPlaceSource {
   if (typeof input === "string") return { type: "named", name: input };
   if (input.type !== undefined) return input;
   if (input.explicit !== undefined)
@@ -292,8 +296,8 @@ function admitPlace(
  * named shorthand and an untagged grid predates the grid tag.
  */
 function admitBase(
-  input: IAutoMovieMotionHumanTargetGrid.Base,
-): IAutoMovieMotionHumanTargetGrid.BaseSource {
+  input: AutoMovieMotionHumanTargetGridBase,
+): IAutoMovieMotionHumanTargetGridBaseSource {
   if (typeof input === "string") return { type: "named", name: input };
   return input.type === undefined ? gridOf(input) : input;
 }
@@ -302,8 +306,8 @@ function admitBase(
  * An untagged grid under its tag.
  */
 function gridOf(
-  grid: IAutoMovieMotionHumanTargetGrid.IGrid,
-): IAutoMovieMotionHumanTargetGrid.IGridPlace {
+  grid: IAutoMovieMotionHumanTargetGridGrid,
+): IAutoMovieMotionHumanTargetGridGridPlace {
   return {
     type: "grid",
     height: grid.height,
@@ -320,7 +324,7 @@ function gridOf(
 function named(
   body: Pick<IAutoMovieMotionHumanBody, "measure">,
   side: AutoMovieHumanSide,
-  base: IAutoMovieMotionHumanTargetGrid.BaseSource,
+  base: IAutoMovieMotionHumanTargetGridBaseSource,
 ): IAutoMovieMotionHumanTarget.IDefault {
   return base.type === "named"
     ? AutoMovieMotionHumanTarget.DEFAULTS[base.name]
@@ -348,7 +352,7 @@ function nudged(
   side: AutoMovieHumanSide,
   record: IAutoMovieMotionHumanTarget.IDefault,
   nudge: IAutoMovieMotionHumanTargetGrid.INudge,
-  base: IAutoMovieMotionHumanTargetGrid.BaseSource | undefined,
+  base: IAutoMovieMotionHumanTargetGridBaseSource | undefined,
 ): IAutoMovieMotionHumanTarget.IDefault {
   const m = body.measure;
   const arm: number = m.upperArm + m.forearm;

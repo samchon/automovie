@@ -4,7 +4,6 @@ import type {
   IAutoMovieEnvironmentModule,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { AutoMovieArchetypeEnvironment as Environment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import { vclose } from "../internal/vclose";
 
@@ -47,8 +46,8 @@ export function test_environment_reference_modes(): void {
 
   // Each mixed input type-checked before its modes were named, so these fail to compile there.
   const mixedModes: readonly [
-    IMixedPlacement extends IAutoMovieEnvironmentItem.Placement ? true : false,
-    IUnknownPlacement extends IAutoMovieEnvironmentItem.Placement
+    IMixedPlacement extends IAutoMovieEnvironmentItem.IPlacement ? true : false,
+    IUnknownPlacement extends IAutoMovieEnvironmentItem.IPlacement
       ? true
       : false,
     IMixedPlan extends Environment.IBuildingProps ? true : false,

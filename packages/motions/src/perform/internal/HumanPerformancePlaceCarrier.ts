@@ -120,5 +120,5 @@ export namespace HumanPerformancePlaceCarrier {
  * The record of `IPlaceDraftedResult`'s site.
  */
 type IPlaceDraftedResult = {
-  support?: IAutoMovieMotionHumanContactWindow.Support;
+  support?: IAutoMovieMotionHumanContactWindow.ISupport;
 };

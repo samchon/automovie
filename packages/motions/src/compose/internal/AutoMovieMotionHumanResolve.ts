@@ -2,12 +2,15 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieMotionHumanRangeLevel,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanRange,
   IAutoMovieMotionHumanResolve,
+  IAutoMovieMotionHumanResolveBendPreset,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTargetGrid,
+  IAutoMovieMotionHumanTargetGridGrid,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -94,7 +97,7 @@ export namespace AutoMovieMotionHumanResolve {
     preset: IAutoMovieMotionHumanResolve.BendPresetInput,
     out: number = 0,
   ): IAutoMovieMotionHumanResolve.IBend {
-    const choice: IAutoMovieMotionHumanResolve.BendPreset =
+    const choice: IAutoMovieMotionHumanResolveBendPreset =
       readBendPreset(preset);
     const base: IAutoMovieMotionHumanBend.IShares =
       choice.type === "preset"
@@ -219,9 +222,9 @@ export namespace AutoMovieMotionHumanResolve {
         point(bend(body, { type: "preset", name }).metres),
       );
 
-    const levels: IAutoMovieMotionHumanRange.Level[] = Object.keys(
+    const levels: AutoMovieMotionHumanRangeLevel[] = Object.keys(
       AutoMovieMotionHumanRange.LEVELS,
-    ) as IAutoMovieMotionHumanRange.Level[];
+    ) as AutoMovieMotionHumanRangeLevel[];
     lines.push("");
     lines.push(["level (degrees)", ...levels].join("\t"));
     for (const bone of BONES)
@@ -230,7 +233,7 @@ export namespace AutoMovieMotionHumanResolve {
         lines.push(
           [
             `${bone} ${motion}`,
-            ...levels.map((level: IAutoMovieMotionHumanRange.Level): string =>
+            ...levels.map((level: AutoMovieMotionHumanRangeLevel): string =>
               AutoMovieMotionHumanRange.degrees(bone, motion, level).toFixed(2),
             ),
           ].join("\t"),
@@ -358,7 +361,7 @@ export namespace AutoMovieMotionHumanResolve {
  */
 function readBendPreset(
   input: IAutoMovieMotionHumanResolve.BendPresetInput,
-): IAutoMovieMotionHumanResolve.BendPreset {
+): IAutoMovieMotionHumanResolveBendPreset {
   if (typeof input === "string") return { type: "preset", name: input };
   return "type" in input ? input : { type: "shares", shares: input };
 }
@@ -367,7 +370,7 @@ function readBendPreset(
  * The grid places the swivel table lists beside the named ones: the places of
  * `stopPalm`, `wave` and `raiseHand`, and a hand at the hip.
  */
-const SWIVEL_GRIDS: readonly IAutoMovieMotionHumanTargetGrid.IGrid[] = [
+const SWIVEL_GRIDS: readonly IAutoMovieMotionHumanTargetGridGrid[] = [
   { height: "shoulder", lateral: "inside", distance: "far" },
   { height: "eye", lateral: "outside", distance: "near" },
   { height: "overhead", lateral: "shoulder", distance: "close" },

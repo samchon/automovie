@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanHeldWork,
+  IAutoMovieMotionHumanHeldWorkWork,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanPropReader,
@@ -100,7 +101,7 @@ export const workHeld: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHeldW
 function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeldWork.IParams>,
 ): IAutoMovieMotionHumanActionPlan {
-  const p: IAutoMovieMotionHumanHeldWork.Work = admitHeldWork(context.params);
+  const p: IAutoMovieMotionHumanHeldWorkWork = admitHeldWork(context.params);
   const side: AutoMovieHumanSide =
     p.hand ?? (context.entry.holds.left === p.prop ? "left" : "right");
   const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(

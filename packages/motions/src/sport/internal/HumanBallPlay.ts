@@ -6,6 +6,9 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBallPlay,
+  IAutoMovieMotionHumanBallPlayContact,
+  IAutoMovieMotionHumanBallPlayDisc,
+  IAutoMovieMotionHumanBallPlayHold,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieRigidTransform,
@@ -36,7 +39,7 @@ export namespace HumanBallPlay {
     self: IAutoMovieMotionHumanPerformanceState,
     ball: string,
   ): IAutoMovieMotionHumanBallPlay {
-    const events: IAutoMovieMotionHumanBallPlay.Event[] = [];
+    const events: IAutoMovieMotionHumanBallPlay.IEvent[] = [];
 
     // A possession is one performer's unbroken custody: hand grips by the
     // same performer that overlap or touch (a pickup handing over to a
@@ -59,7 +62,7 @@ export namespace HumanBallPlay {
     // releasing and gathering the bounce).
     const flights: ReturnType<typeof HumanPropFlight.flights> =
       HumanPropFlight.flights(self, ball);
-    let open: IAutoMovieMotionHumanBallPlay.IHold | undefined;
+    let open: IAutoMovieMotionHumanBallPlayHold | undefined;
     for (const grip of grips) {
       if (
         open !== undefined &&
@@ -109,8 +112,8 @@ export namespace HumanBallPlay {
     }
     events.sort(
       (
-        a: IAutoMovieMotionHumanBallPlay.Event,
-        b: IAutoMovieMotionHumanBallPlay.Event,
+        a: IAutoMovieMotionHumanBallPlay.IEvent,
+        b: IAutoMovieMotionHumanBallPlay.IEvent,
       ): number => start(a) - start(b),
     );
     return { ball, events };
@@ -134,7 +137,7 @@ export namespace HumanBallPlay {
     opening: IAutoMovieAffordance,
     frame: IAutoMovieRigidTransform,
     ball: number,
-  ): IAutoMovieMotionHumanBallPlay.IDisc {
+  ): IAutoMovieMotionHumanBallPlayDisc {
     if (opening.kind !== "circular-aperture" || opening.radius === undefined)
       throw new RangeError(
         `${opening.id} is a ${opening.kind}, not a circular opening a ball scores through`,
@@ -190,7 +193,7 @@ export namespace HumanBallPlay {
   export function crossing(
     performance: Pick<AutoMovieMotionHumanPerformance.IView, "prop">,
     ball: string,
-    gate: IAutoMovieMotionHumanBallPlay.Gate,
+    gate: IAutoMovieMotionHumanBallPlay.IGate,
     from: number,
     to: number,
     offset: IAutoMovieVector3 = { x: 0, y: 0, z: 0 },
@@ -248,7 +251,7 @@ export namespace HumanBallPlay {
    * Whether a point on the gate plane lies inside the gate's region.
    */
   function inside(
-    gate: IAutoMovieMotionHumanBallPlay.Gate,
+    gate: IAutoMovieMotionHumanBallPlay.IGate,
     at: IAutoMovieVector3,
   ): boolean {
     const local: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -278,7 +281,7 @@ export namespace HumanBallPlay {
   function contact(
     seconds: number,
     met: IAutoMovieMotionHumanPropFlight.IContact,
-  ): IAutoMovieMotionHumanBallPlay.IContact {
+  ): IAutoMovieMotionHumanBallPlayContact {
     return {
       kind: "contact",
       seconds,
@@ -291,7 +294,7 @@ export namespace HumanBallPlay {
   /*
    * An event's first film second.
    */
-  function start(event: IAutoMovieMotionHumanBallPlay.Event): number {
+  function start(event: IAutoMovieMotionHumanBallPlay.IEvent): number {
     return event.kind === "hold" ? event.from : event.seconds;
   }
 }

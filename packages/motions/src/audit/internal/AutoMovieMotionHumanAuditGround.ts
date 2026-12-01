@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanContactWindowSocketSelection,
   IAutoMovieMotionHumanFoot,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
@@ -162,7 +163,7 @@ export namespace AutoMovieMotionHumanAuditGround {
     declared: IAutoMovieMotionHumanContactWindow.Socket | undefined,
   ): IHeld {
     const selection:
-      | IAutoMovieMotionHumanContactWindow.SocketSelection
+      | IAutoMovieMotionHumanContactWindowSocketSelection
       | undefined = contactWindowSocket(declared);
     if (selection?.type === "point") {
       const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
@@ -240,7 +241,7 @@ function plants(
       (part !== "leftFoot" && part !== "rightFoot")
     )
       continue;
-    const surface: IAutoMovieMotionHumanContactWindow.Support =
+    const surface: IAutoMovieMotionHumanContactWindow.ISupport =
       window.contact.support;
     if (height && surface.kind !== "ground") continue;
     const elevation: number =

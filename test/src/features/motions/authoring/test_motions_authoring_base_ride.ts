@@ -2,7 +2,7 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityReader,
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -14,7 +14,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
@@ -183,7 +182,7 @@ export async function test_motions_authoring_base_ride(): Promise<void> {
       },
     },
   );
-  const leftSupport: IAutoMovieMotionHumanContactWindow.Support =
+  const leftSupport: IAutoMovieMotionHumanContactWindow.ISupport =
     roman.contacts[0]!.support;
   TestValidator.predicate(
     "two moving foot sites carry the root at their midpoint",
@@ -286,7 +285,7 @@ function deck(
   };
 }
 
-const TREAD: IAutoMovieMotionFrameTarget.ISite = {
+const TREAD: IAutoMovieMotionFrameTargetSite = {
   type: "site",
   entity: "deck",
   site: "tread",

@@ -18,6 +18,7 @@ import type {
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftBodyResolvedCapsule,
   IAutoMovieSoftCollider,
+  IAutoMovieSoftColliderBodyCapsule,
   IAutoMovieSoftSkin,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -111,12 +112,12 @@ export function HumanPerformanceSoftBoundary(
   }
   const capsules: IAutoMovieSoftBodyResolvedCapsule[] = domain.colliders
     .filter(
-      (c: IAutoMovieSoftCollider): c is IAutoMovieSoftCollider.IBodyCapsule =>
+      (c: IAutoMovieSoftCollider): c is IAutoMovieSoftColliderBodyCapsule =>
         c.kind === "body-capsule",
     )
     .map(
       (
-        c: IAutoMovieSoftCollider.IBodyCapsule,
+        c: IAutoMovieSoftColliderBodyCapsule,
       ): IAutoMovieSoftBodyResolvedCapsule => {
         const read: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
           bones(c.actor, k, seconds);

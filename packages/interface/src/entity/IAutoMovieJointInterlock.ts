@@ -1,4 +1,4 @@
-import type { IAutoMovieJointLimit } from "./IAutoMovieJointLimit";
+import type { IAutoMovieJointLimitRange } from "./IAutoMovieJointLimitRange";
 
 /**
  * A condition another joint of the same rig puts on this joint's movement: it
@@ -21,5 +21,5 @@ export interface IAutoMovieJointInterlock {
    * The values of `by`'s joint, in its unit, at which this joint may move;
    * outside them it stays at rest.
    */
-  free: IAutoMovieJointLimit.IRange;
+  free: IAutoMovieJointLimitRange;
 }

@@ -192,4 +192,4 @@ function vectorComponent(
  * One Cartesian vector component, distinct from the quaternion scalar
  * component.
  */
-type Component = (typeof COMPONENTS)[number];
+type Component = "x" | "y" | "z";

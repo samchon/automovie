@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanObjectFloorPlacement,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,
   IAutoMovieQuaternion,
@@ -11,7 +12,6 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
 /**
@@ -116,7 +116,7 @@ export function test_motions_perform_human_object(): void {
     "cart",
     model,
     rigid,
-    (seconds: number): IAutoMovieMotionHumanObject.IFloorPlacement => ({
+    (seconds: number): IAutoMovieMotionHumanObjectFloorPlacement => ({
       type: "floor",
       at: P(seconds, 0, 0),
       yaw: 90,

@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSustainedForce,
+  IAutoMovieMotionHumanSustainedForceValue,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -114,7 +115,7 @@ function film(
   if (to < from) return null;
   const prepared: IAutoMovieMotionHumanForce = HumanForce.prepare(force);
   if (prepared.kind !== "sustained") return null;
-  const value: IAutoMovieMotionHumanSustainedForce.Value = prepared.force;
+  const value: IAutoMovieMotionHumanSustainedForceValue = prepared.force;
   return {
     ...prepared,
     from,

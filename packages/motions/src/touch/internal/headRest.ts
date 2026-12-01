@@ -8,7 +8,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -367,7 +367,7 @@ function following(
   follow: (to: IAutoMovieVector3) => headRestAim.ISolved,
   bearing: (seconds: number) => number,
 ): (seconds: number) => headRestAim.ISolved {
-  const target: IAutoMovieMotionFrameTarget.ISite = {
+  const target: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: p.partner,
     site: p.region,

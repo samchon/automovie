@@ -1,6 +1,8 @@
 import type { IAutoMovieConstructionAxis } from "../construction/IAutoMovieConstructionAxis";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
 import type { IAutoMovieHumanSectionSite } from "./IAutoMovieHumanSectionSite";
+import type { IAutoMovieHumanSectionSourceDoublePole } from "./IAutoMovieHumanSectionSourceDoublePole";
+import type { IAutoMovieHumanSectionSourceSinglePole } from "./IAutoMovieHumanSectionSourceSinglePole";
 
 /** What a part is built from. */
 export interface IAutoMovieHumanSectionSource {
@@ -79,29 +81,9 @@ export interface IAutoMovieHumanSectionSource {
 }
 
 export namespace IAutoMovieHumanSectionSource {
-  export type IPole = ISinglePole | IDoublePole;
-
-  export interface ISinglePole {
-    /**
-     * Discriminant selecting the lower end, upper end, or both ends of the
-     * source axis.
-     */
-    end: "bottom" | "top";
-    /** Physical station along this part's declared source axis, millimetres. */
-    station: number;
-  }
-
-  export interface IDoublePole {
-    /**
-     * Discriminant selecting the lower end, upper end, or both ends of the
-     * source axis.
-     */
-    end: "both";
-    /** Lower pole station along the physical source axis, millimetres. */
-    bottom: number;
-    /** Upper pole station along the physical source axis, millimetres. */
-    top: number;
-  }
+  export type IPole =
+    | IAutoMovieHumanSectionSourceSinglePole
+    | IAutoMovieHumanSectionSourceDoublePole;
 
   export interface IPoleJets<T> {
     /**

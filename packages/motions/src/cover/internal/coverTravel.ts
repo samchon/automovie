@@ -10,6 +10,8 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCover,
+  IAutoMovieMotionHumanCoverSidle,
+  IAutoMovieMotionHumanCoverWindow,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPropReader,
@@ -41,7 +43,7 @@ export namespace coverTravel {
    */
   export function sidle(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
-    p: IAutoMovieMotionHumanCover.ISidle,
+    p: IAutoMovieMotionHumanCoverSidle,
   ): IAutoMovieMotionHumanActionPlan {
     const face: coverWall.IFace = coverWall.read(context, p.wall, p.face);
     if (Math.abs(p.along) > face.half)
@@ -83,7 +85,7 @@ export namespace coverTravel {
    */
   export function window(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
-    p: IAutoMovieMotionHumanCover.IWindow,
+    p: IAutoMovieMotionHumanCoverWindow,
   ): IAutoMovieMotionHumanActionPlan {
     const body: IAutoMovieMotionHumanBody = context.body;
     const face: coverWall.IFace = coverWall.read(context, p.window, "aperture");

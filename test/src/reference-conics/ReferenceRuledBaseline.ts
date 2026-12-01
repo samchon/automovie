@@ -7,7 +7,6 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import nodePath from "node:path";
 import { gzipSync } from "node:zlib";
-
 import { ConicPaperRender as R } from "./ConicPaperRender";
 import { ReferenceRuledRealization } from "./ReferenceRuledRealization";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
@@ -29,7 +28,7 @@ interface Recipe {
   observationContext: Member;
 }
 /** Only attribution and span counts are inspected here; the original owner reads the complete curve artifact. */
-type Curve = IAutoMovieRecoveryCurveBundle.Curve;
+type Curve = IAutoMovieRecoveryCurveBundle.ICurve;
 /** Closed and open source authorities have different saved topology and are counted separately. */
 interface Bundle {
   loft: { sections: { loops: { curve: Curve }[] }[] };

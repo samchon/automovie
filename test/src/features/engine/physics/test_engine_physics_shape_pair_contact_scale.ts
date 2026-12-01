@@ -1,11 +1,10 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
-  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBox,
   IAutoMoviePhysicalShapePairContact,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose, vclose } from "../../internal/predicates";
 
 /**
@@ -23,14 +22,14 @@ export function test_engine_physics_shape_pair_contact_scale(): void {
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
   for (const size of [1, 2 ** -37]) {
-    const first: IAutoMoviePhysicalShape.IBox = {
+    const first: IAutoMoviePhysicalShapeBox = {
       kind: "box",
       id: "first",
       material: "solid",
       transform: origin,
       halfExtents: { x: 3 * size, y: 2 * size, z: size },
     };
-    const second: IAutoMoviePhysicalShape.IBox = {
+    const second: IAutoMoviePhysicalShapeBox = {
       ...first,
       id: "second",
       halfExtents: { x: 2 * size, y: size, z: size },

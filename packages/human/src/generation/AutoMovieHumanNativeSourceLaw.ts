@@ -9,6 +9,7 @@ import type {
   IAutoMovieViewAxis,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
+  IAutoMovieViewPartTop,
 } from "@automovie/interface";
 
 import { AutoMovieHumanNativeScaleCentre as Centre } from "./AutoMovieHumanNativeScaleCentre";
@@ -191,7 +192,7 @@ export namespace AutoMovieHumanNativeSourceLaw {
       throw new Error(
         "native F1 root controls require the actual complete top source",
       );
-    const top: IAutoMovieViewPart.ITop = original.fullness;
+    const top: IAutoMovieViewPartTop = original.fullness;
     function split(
       part: IAutoMovieViewPart.ISplit,
     ): IAutoMovieViewPart.ISplit {
@@ -267,7 +268,7 @@ function varying(
     throw new Error(
       "native F1 root controls require the actual complete top source",
     );
-  const top: IAutoMovieViewPart.ITop = original.fullness;
+  const top: IAutoMovieViewPartTop = original.fullness;
   if (centre !== undefined && top.touch === undefined)
     throw new Error(
       "a scaling centre needs the source's touch offsets: a guide moved off its axis line has nowhere to stand without them",

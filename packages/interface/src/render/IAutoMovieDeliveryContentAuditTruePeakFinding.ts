@@ -1,0 +1,23 @@
+/** The delivered audio's true peak exceeds its maximum. */
+export interface IAutoMovieDeliveryContentAuditTruePeakFinding {
+  /** True peak over the maximum. */
+  kind: "true-peak";
+
+  /** A true-peak finding always blocks delivery. */
+  blocking: true;
+
+  /** True peak is measured in the audio. */
+  media: "audio";
+
+  /** The index of the audio stream in the file. */
+  streamIndex: number;
+
+  /** The measured true peak, dBTP. */
+  measuredDbtp: number;
+
+  /** The largest true peak allowed, dBTP. */
+  maximumDbtp: number;
+
+  /** What failed, for the report. */
+  reason: string;
+}

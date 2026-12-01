@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieHumanSectionSite,
   IAutoMovieHumanSectionSource,
+  IAutoMovieHumanSectionSourceDoublePole,
   IAutoMovieHumanSiteConstraints,
   IAutoMovieHumanSiteControls,
   IAutoMovieHumanSiteRegionControls,
@@ -43,7 +44,7 @@ export namespace AutoMovieHumanSiteRegionControls {
       );
     // The hoisted readers below see the support and chart the refusal established.
     const support: IAutoMovieHumanSectionSite = named;
-    const pole: IAutoMovieHumanSectionSource.IDoublePole = chart;
+    const pole: IAutoMovieHumanSectionSourceDoublePole = chart;
     const sites: IAutoMovieHumanSectionSite[] = input.sites.filter(
       (site: IAutoMovieHumanSectionSite): boolean =>
         site.station >= support.station,

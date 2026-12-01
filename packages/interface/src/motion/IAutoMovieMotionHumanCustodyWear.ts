@@ -1,0 +1,27 @@
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieMotionFrameTargetLink } from "./IAutoMovieMotionFrameTargetLink";
+import type { IAutoMovieMotionFrameTargetSegment } from "./IAutoMovieMotionFrameTargetSegment";
+import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTargetSite";
+
+/**
+ * Worn on a body (own or a partner's): a bone, or a body region whose bone
+ * the owner resolves.
+ */
+export interface IAutoMovieMotionHumanCustodyWear {
+  type: "wear";
+  /**
+   * The site (a region), link (a bone) or point along a link (a ring a third
+   * of the way along a finger's proximal phalanx) it is worn on; a segment is
+   * worn on its link's bone.
+   */
+  on:
+    | IAutoMovieMotionFrameTargetSite
+    | IAutoMovieMotionFrameTargetLink
+    | IAutoMovieMotionFrameTargetSegment;
+  /**
+   * Metres and rotation in the wear frame. With `IPlace.via`, the named
+   * socket takes this pose. Otherwise the prop's origin takes it. Omit to lay
+   * the prop against the wear site's outward normal.
+   */
+  offset?: IAutoMovieRigidTransform;
+}

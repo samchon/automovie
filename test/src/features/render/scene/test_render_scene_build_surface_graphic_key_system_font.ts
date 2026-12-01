@@ -1,11 +1,10 @@
 import type {
   IAutoMovieFont,
   IAutoMovieSurfaceGraphic,
-  IAutoMovieSurfaceGraphicLayer,
+  IAutoMovieSurfaceGraphicLayerText,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import type * as THREE from "three";
-
 import { buildSurfaceGraphicKey } from "../../../../../packages/render/src/scene/surfaceGraphic/internal/buildSurfaceGraphicKey";
 import { createSystemTextTexture } from "../../../../../packages/render/src/scene/surfaceGraphic/internal/createSystemTextTexture";
 
@@ -66,7 +65,7 @@ function withCanvas(body: () => void): void {
   }
 }
 
-function text(font: string | undefined): IAutoMovieSurfaceGraphicLayer.IText {
+function text(font: string | undefined): IAutoMovieSurfaceGraphicLayerText {
   return {
     kind: "text",
     ...(font === undefined ? {} : { font }),

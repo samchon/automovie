@@ -7,7 +7,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { motionHumanReachTrajectory } from "../../../../../packages/motions/src/compose/internal/motionHumanReachTrajectory";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -41,7 +40,7 @@ export async function test_motions_authoring_reach_elbow(): Promise<void> {
     "rightUpperArm",
   )!.worldPosition;
   function goal(
-    bend?: IAutoMovieMotionHumanReach.Elbow,
+    bend?: IAutoMovieMotionHumanReach.IElbow,
   ): IAutoMovieHumanLimbGoal {
     return motionHumanReachTrajectory.arm(context, {
       side: "right",

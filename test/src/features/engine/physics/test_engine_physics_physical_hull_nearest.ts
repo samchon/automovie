@@ -8,12 +8,12 @@ import {
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeHull,
   IAutoMoviePhysicalShapeNearest,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
@@ -51,7 +51,7 @@ export function test_engine_physics_physical_hull_nearest(): void {
     position: { x: 0, y: 0, z: 0 },
     rotation: AutoMovieEngineQuaternion.identity(),
   };
-  function hullOf(points: IAutoMovieVector3[]): IAutoMoviePhysicalShape.IHull {
+  function hullOf(points: IAutoMovieVector3[]): IAutoMoviePhysicalShapeHull {
     return {
       id: "hull",
       material: "solid",
@@ -248,7 +248,7 @@ export function test_engine_physics_physical_hull_nearest(): void {
     const hull: IAutoMoviePhysicalHullFaces.IHull =
       AutoMovieEnginePhysicalHullFaces.build(points);
     if (!hull.faces.length) continue;
-    const shape: IAutoMoviePhysicalShape.IHull = { ...hullOf(points), hull };
+    const shape: IAutoMoviePhysicalShapeHull = { ...hullOf(points), hull };
     const brute: (p: IAutoMovieVector3) => number = prepareBrute(hull);
     function inner(): IAutoMovieVector3 {
       const vertex: IAutoMovieVector3 =

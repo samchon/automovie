@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -18,6 +19,7 @@ import type {
   IAutoMovieMotionHumanTouchEffectors,
   IAutoMovieMotionHumanTouchForm,
   IAutoMovieMotionTarget,
+  IAutoMovieMotionTargetProp,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -226,7 +228,7 @@ function act(
     p.other === undefined &&
     context
       .prop(p.target.subject)
-      .prop.affordances?.find((a) => a.id === (p.target as IAutoMovieMotionTarget.IProp).point)
+      .prop.affordances?.find((a) => a.id === (p.target as IAutoMovieMotionTargetProp).point)
       ?.grip !== undefined
   )
     return gripped(
@@ -409,7 +411,7 @@ function act(
  */
 function gripped(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
-  target: IAutoMovieMotionFrameTarget.ISite,
+  target: IAutoMovieMotionFrameTargetSite,
   side: AutoMovieHumanSide,
   hold: number,
 ): IAutoMovieMotionHumanAuthoring.IAct {

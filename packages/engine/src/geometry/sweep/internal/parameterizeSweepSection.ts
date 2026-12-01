@@ -1,6 +1,7 @@
 import type {
   IAutoMovieParameterizeSweepSection,
   IAutoMovieSweepSection,
+  IAutoMovieSweepSectionRadial,
 } from "@automovie/interface";
 
 /*
@@ -24,7 +25,7 @@ import type {
  * count is not a positive multiple of three.
  */
 export function parameterizeSweepSection(
-  section: Exclude<IAutoMovieSweepSection, IAutoMovieSweepSection.IRadial>,
+  section: Exclude<IAutoMovieSweepSection, IAutoMovieSweepSectionRadial>,
 ): IAutoMovieParameterizeSweepSection.IResult {
   if (section.type === "superellipse") {
     const half: number[] = [

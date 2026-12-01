@@ -1,6 +1,11 @@
-import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieProjectile } from "./IAutoMovieProjectile";
+import type { IAutoMovieProjectileContinueOutcomeBounce } from "./IAutoMovieProjectileContinueOutcomeBounce";
+import type { IAutoMovieProjectileContinueOutcomePass } from "./IAutoMovieProjectileContinueOutcomePass";
+import type { IAutoMovieProjectileContinueOutcomeRoll } from "./IAutoMovieProjectileContinueOutcomeRoll";
+import type { IAutoMovieProjectileContinueOutcomeStick } from "./IAutoMovieProjectileContinueOutcomeStick";
+import type { IAutoMovieProjectileContinueSegmentFlight } from "./IAutoMovieProjectileContinueSegmentFlight";
+import type { IAutoMovieProjectileContinueSegmentRest } from "./IAutoMovieProjectileContinueSegmentRest";
+import type { IAutoMovieProjectileContinueSegmentRoll } from "./IAutoMovieProjectileContinueSegmentRoll";
 
 /**
  * Authored contact responses and analytical flight, roll or rest continuations
@@ -19,11 +24,11 @@ export namespace IAutoMovieProjectileContinue {
    * their branch. A supplied bounce-to-roll radius and resistance are both
    * admitted before deciding whether rolling is selected.
    */
-  export type Outcome =
-    | IOutcomeStick
-    | IOutcomeBounce
-    | IOutcomeRoll
-    | IOutcomePass;
+  export type IOutcome =
+    | IAutoMovieProjectileContinueOutcomeStick
+    | IAutoMovieProjectileContinueOutcomeBounce
+    | IAutoMovieProjectileContinueOutcomeRoll
+    | IAutoMovieProjectileContinueOutcomePass;
 
   /**
    * A projectile that bounces as a ball: its contact lies `radius` from its
@@ -64,16 +69,10 @@ export namespace IAutoMovieProjectileContinue {
    * nonzero speed with zero deceleration. Optional rotation is absent when the
    * source has no attitude.
    */
-  export type Segment = ISegmentFlight | ISegmentRoll | ISegmentRest;
-
-  /** The `kind: "stick"` variant of `Outcome`. */
-  export interface IOutcomeStick {
-    /** It stops in the struck body. */
-    kind: "stick";
-
-    /** How far its point goes on into the body, metres. */
-    depth: number;
-  }
+  export type ISegment =
+    | IAutoMovieProjectileContinueSegmentFlight
+    | IAutoMovieProjectileContinueSegmentRoll
+    | IAutoMovieProjectileContinueSegmentRest;
 
   /** The `roll` of the `kind: "bounce"` variant of `Outcome`. */
   export interface IOutcomeBounceRoll {
@@ -89,138 +88,5 @@ export namespace IAutoMovieProjectileContinue {
      * this bounce supplies roll, before selecting its continuation.
      */
     resistance: number;
-  }
-
-  /** The `kind: "roll"` variant of `Outcome`. */
-  export interface IOutcomeRoll {
-    /** It rolls on the surface. */
-    kind: "roll";
-
-    /** The rolling-resistance coefficient, dimensionless. */
-    resistance: number;
-  }
-
-  /** The `kind: "pass"` variant of `Outcome`. */
-  export interface IOutcomePass {
-    /** It passes through. */
-    kind: "pass";
-
-    /** The share of its speed it loses, 0 to 1. */
-    loss: number;
-  }
-
-  /** The `kind: "flight"` variant of `Segment`. */
-  export interface ISegmentFlight {
-    /** A new flight, whose own time zero is `from`. */
-    kind: "flight";
-
-    /**
-     * Start on the original flight's launch clock, seconds; sample at or after
-     * this instant.
-     */
-    from: number;
-
-    /**
-     * Continuation flight with its own time zero at from; retained nested
-     * gravity and attitude data must not be mutated.
-     */
-    projectile: IAutoMovieProjectile;
-
-    /**
-     * The ball's angular velocity leaving the bounce, world radians per second,
-     * which no torque changes in flight; present only after a bounce given a
-     * `ball`.
-     */
-    spin?: IAutoMovieVector3;
-  }
-
-  /** The `kind: "roll"` variant of `Segment`. */
-  export interface ISegmentRoll {
-    /** A roll from `origin` until `until`, then at rest. */
-    kind: "roll";
-
-    /**
-     * Start on the original flight's launch clock, seconds; sample at or after
-     * this instant.
-     */
-    from: number;
-
-    /** World flight-point position at the start of rolling, metres. */
-    origin: IAutoMovieVector3;
-
-    /** Velocity at the roll's start, m/s, along the surface. */
-    velocity: IAutoMovieVector3;
-
-    /** Deceleration, m/s². */
-    deceleration: number;
-
-    /**
-     * Seconds since the launch it comes to rest; Infinity on a frictionless
-     * roll.
-     */
-    until: number;
-
-    /**
-     * Held world attitude from contact; absent if the source flight has no
-     * attitude. The continuation does not integrate rolling rotation.
-     */
-    rotation?: IAutoMovieQuaternion;
-  }
-
-  /** The `kind: "rest"` variant of `Segment`. */
-  export interface ISegmentRest {
-    /** At rest. */
-    kind: "rest";
-
-    /**
-     * Start on the original flight's launch clock, seconds; sample at or after
-     * this instant.
-     */
-    from: number;
-
-    /**
-     * World rest point in metres, including authored embedding depth for a
-     * stick; not attached to a moving struck body.
-     */
-    position: IAutoMovieVector3;
-
-    /**
-     * Held world attitude from contact; absent if the source flight has no
-     * attitude. The continuation does not integrate rolling rotation.
-     */
-    rotation?: IAutoMovieQuaternion;
-  }
-
-  /** The `kind: "bounce"` variant of `Outcome`. */
-  export interface IOutcomeBounce {
-    /** It rebounds. */
-    kind: "bounce";
-
-    /** Newton's coefficient of restitution of the normal speed, 0 to 1. */
-    restitution: number;
-
-    /** Coulomb's friction coefficient of the contact. */
-    friction: number;
-
-    /**
-     * The struck surface's velocity at the contact, world metres per second: a
-     * moving hand, a swung bat. Restitution and friction act on the
-     * projectile's velocity relative to it, so the rebound leaves the surface
-     * whichever way it moves. At rest when absent.
-     */
-    surface?: IAutoMovieVector3;
-
-    /**
-     * The projectile as a ball turning about its centre, whose spin takes up
-     * part of the contact's sliding; a particle that does not turn when
-     * absent.
-     */
-    ball?: IAutoMovieProjectileContinue.IBall;
-
-    /**
-     * Roll instead once a rebound rises less than `radius`, at the rolling
-     * resistance `resistance`.
-     */
-    roll?: IOutcomeBounceRoll;
   }
 }

@@ -6,7 +6,10 @@ import type {
   IAutoMovieEntity,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
+  IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieVehicle,
+  IAutoMovieVehicleAckermann,
+  IAutoMovieVehicleTwoWheel,
 } from "@automovie/interface";
 
 /*
@@ -21,7 +24,7 @@ export namespace vehicleAdmission {
   export function links<Link extends string>(
     entity: IAutoMovieEntity<Link>,
     roles: readonly IRole<Link>[],
-  ): IAutoMovieMotionVehicleDrive.IFailure | null {
+  ): IAutoMovieMotionVehicleDriveFailure | null {
     const joints: Map<string, string> = new Map(
       entity.rig.bones.map(
         (
@@ -54,9 +57,9 @@ export namespace vehicleAdmission {
    * ahead of it on the hypotenuse.
    */
   export function lock(
-    vehicle: IAutoMovieVehicle.IAckermann,
+    vehicle: IAutoMovieVehicleAckermann,
     trajectory: IAutoMovieMotionTrajectory.IPlan,
-  ): IAutoMovieMotionVehicleDrive.IFailure | null {
+  ): IAutoMovieMotionVehicleDriveFailure | null {
     const most: number = (vehicle.lock / vehicle.ratio) * RADIANS;
     const least: number = Math.hypot(
       vehicle.wheelbase / Math.tan(most),
@@ -82,7 +85,7 @@ export namespace vehicleAdmission {
   export function radius(
     rear: number,
     trajectory: IAutoMovieMotionTrajectory.IPlan,
-  ): IAutoMovieMotionVehicleDrive.IFailure | null {
+  ): IAutoMovieMotionVehicleDriveFailure | null {
     for (const bend of trajectory.bends)
       if (bend.radius < rear)
         return {
@@ -104,9 +107,9 @@ export namespace vehicleAdmission {
    * to the limit is found first by bisection, its function being increasing.
    */
   export function lean(
-    vehicle: IAutoMovieVehicle.ITwoWheel,
+    vehicle: IAutoMovieVehicleTwoWheel,
     trajectory: IAutoMovieMotionTrajectory.IPlan,
-  ): IAutoMovieMotionVehicleDrive.IFailure | null {
+  ): IAutoMovieMotionVehicleDriveFailure | null {
     const tangent: number = Math.tan(ideal(vehicle) * RADIANS);
     const g: number = AutoMovieEngineGravity.STANDARD;
     for (const bend of trajectory.bends) {
@@ -158,7 +161,7 @@ export namespace vehicleAdmission {
    */
   export function steps(
     trajectory: IAutoMovieMotionTrajectory.IPlan,
-  ): IAutoMovieMotionVehicleDrive.IFailure | null {
+  ): IAutoMovieMotionVehicleDriveFailure | null {
     for (const step of trajectory.steps)
       if (step.speed > 0)
         return {
@@ -179,7 +182,7 @@ export namespace vehicleAdmission {
    */
   export function forward(
     trajectory: IAutoMovieMotionTrajectory.IPlan,
-  ): IAutoMovieMotionVehicleDrive.IFailure | null {
+  ): IAutoMovieMotionVehicleDriveFailure | null {
     for (let i: number = 1; i < trajectory.knots.length; ++i) {
       const middle: number = (trajectory.knots[i - 1]! + trajectory.knots[i]!) / 2;
       const state: IAutoMovieMotionTrajectory.IState = trajectory.at(middle);
@@ -202,7 +205,7 @@ export namespace vehicleAdmission {
    */
   export function gears(
     chain: IAutoMovieVehicle.IChain,
-  ): IAutoMovieMotionVehicleDrive.IFailure | null {
+  ): IAutoMovieMotionVehicleDriveFailure | null {
     if (chain.gears.length === 0)
       return {
         success: false,
@@ -232,7 +235,7 @@ export namespace vehicleAdmission {
   export function coasts(
     coasts: readonly IAutoMovieMotionVehicleDrive.ICoast[],
     trajectory: IAutoMovieMotionTrajectory.IPlan,
-  ): IAutoMovieMotionVehicleDrive.IFailure | null {
+  ): IAutoMovieMotionVehicleDriveFailure | null {
     for (let i: number = 0; i < coasts.length; ++i) {
       const coast: IAutoMovieMotionVehicleDrive.ICoast = coasts[i]!;
       const previous: number = i === 0 ? 0 : coasts[i - 1]!.to;
@@ -277,8 +280,8 @@ const RADIANS: number = Math.PI / 180;
  * The ideal (knife-edge) lean whose crown-corrected lean is the vehicle's
  * limit, degrees: the limit itself without a tyre.
  */
-function ideal(vehicle: IAutoMovieVehicle.ITwoWheel): number {
-  const tyre: IAutoMovieVehicle.ITwoWheel["tyre"] = vehicle.tyre;
+function ideal(vehicle: IAutoMovieVehicleTwoWheel): number {
+  const tyre: IAutoMovieVehicleTwoWheel["tyre"] = vehicle.tyre;
   if (tyre === undefined) return vehicle.lean;
   const ratio: number = tyre.crown / (tyre.height - tyre.crown);
   let low: number = 0;

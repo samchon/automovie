@@ -163,10 +163,10 @@ export namespace AutoMovieArchetypePourVessel {
    * The serving vessel variants admitted by the factory and listed in the
    * catalogue.
    */
-  export const KINDS = ["cup", "pitcher"] as const;
+  export const KINDS: readonly Kind[] = ["cup", "pitcher"];
 
   /** The receiving cup or the pouring pitcher. */
-  export type Kind = (typeof KINDS)[number];
+  export type Kind = "cup" | "pitcher";
 
   /** Select a serving vessel and optionally fix its size and empty mass. */
   export interface IParams {

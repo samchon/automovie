@@ -52,7 +52,7 @@ export interface IAutoMovieMotionHumanThrowObjectParams {
    * (`throwObjectLever.spin`); its release rotation kept when absent.
    */
   attitude?:
-    | IAutoMovieProjectile.Attitude
+    | IAutoMovieProjectile.IAttitude
     | IAutoMovieMotionHumanThrowObjectLever.ITurns;
 
   /**

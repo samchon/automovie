@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeStageHandBowProp {
   export const KINDS = StageHandBowPropRecipe.KINDS;
 
   /** The selected profile within this form. */
-  export type Kind = (typeof KINDS)[number];
+  export type Kind = "longbow" | "recurve" | "horseBow";
 
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<

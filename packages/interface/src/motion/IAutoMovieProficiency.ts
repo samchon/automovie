@@ -1,3 +1,6 @@
+import type { IAutoMovieProficiencyContinuous } from "./IAutoMovieProficiencyContinuous";
+import type { IAutoMovieProficiencyLevel } from "./IAutoMovieProficiencyLevel";
+
 /**
  * How skilled a performer is, from clumsy to expert: a named level or a
  * continuous `p` in [0, 1], with optional per-axis overrides in [0, 1].
@@ -32,8 +35,8 @@
  * action's `variation` offsets.
  */
 export type IAutoMovieProficiency =
-  | IAutoMovieProficiency.ILevel
-  | IAutoMovieProficiency.IContinuous;
+  | IAutoMovieProficiencyLevel
+  | IAutoMovieProficiencyContinuous;
 
 /**
  * The ten independent motor-skill dimensions used for proficiency overrides and
@@ -45,30 +48,6 @@ export namespace IAutoMovieProficiency {
    * 1.
    */
   export type Level = "novice" | "amateur" | "trained" | "elite";
-
-  /** Proficiency by a named level. */
-  export interface ILevel extends IOverrides {
-    /** Discriminant of the named level. */
-    type: "level";
-
-    /** A named level. */
-    level: Level;
-
-    /** Never present: a named level states no continuous value. */
-    p?: never;
-  }
-
-  /** Proficiency by a continuous value in [0, 1]. */
-  export interface IContinuous extends IOverrides {
-    /** Discriminant of the continuous value. */
-    type: "continuous";
-
-    /** A continuous value in [0, 1]. */
-    p: number;
-
-    /** Never present: a continuous value names no level. */
-    level?: never;
-  }
 
   /** One measured dimension of skill. */
   export type Axis =

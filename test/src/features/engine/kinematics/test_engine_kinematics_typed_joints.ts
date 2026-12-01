@@ -3,10 +3,11 @@ import type {
   IAutoMovieArticulatedRig,
   IAutoMovieArticulatedRigReader,
   IAutoMovieJoint,
+  IAutoMovieJointPrismatic,
+  IAutoMovieJointRevolute,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -310,18 +311,18 @@ function link(
 }
 
 function revolute(
-  axis: IAutoMovieJoint.IRevolute["axis"],
+  axis: IAutoMovieJointRevolute["axis"],
   min: number,
   max: number,
-): IAutoMovieJoint.IRevolute {
+): IAutoMovieJointRevolute {
   return { type: "revolute", axis, limit: { type: "range", min, max } };
 }
 
 function prismatic(
-  axis: IAutoMovieJoint.IPrismatic["axis"],
+  axis: IAutoMovieJointPrismatic["axis"],
   min: number,
   max: number,
-): IAutoMovieJoint.IPrismatic {
+): IAutoMovieJointPrismatic {
   return { type: "prismatic", axis, limit: { type: "range", min, max } };
 }
 

@@ -3,12 +3,11 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
-import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
+import type { IAutoMovieMotionHumanMeetingKindHand } from "./IAutoMovieMotionHumanMeetingKindHand";
+import type { IAutoMovieMotionHumanMeetingKindSite } from "./IAutoMovieMotionHumanMeetingKindSite";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanTargetGrid } from "./IAutoMovieMotionHumanTargetGrid";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
 
@@ -145,40 +144,9 @@ export namespace IAutoMovieMotionHumanMeeting {
    * A role's contact: a surface of its acting hand at a height band, or a site
    * of its own body brought to the meeting.
    */
-  export type IKindContact = IKindHand | IKindSite;
-
-  /** A hand surface held at a height band, with the way it faces. */
-  export interface IKindHand {
-    /** The variant's tag. */
-    type: "hand";
-
-    /** The contacting surface of the role's acting hand. */
-    surface: IAutoMovieMotionHumanHand.Surface;
-
-    /** The hand's shape at the contact. */
-    shape: IAutoMovieMotionHumanHand.Shape;
-
-    /**
-     * The height band the role brings the hand to, on its own body; the
-     * contact lies at the mean of the hand roles' bands.
-     */
-    height: IAutoMovieMotionHumanTargetGrid.Height;
-
-    /** Which way the surface's outward normal faces at the contact. */
-    facing: KindFacing;
-  }
-
-  /**
-   * A site of the role's own body brought to the meeting by turning the trunk
-   * about the hips, as a kiss brings the lips to a presented hand.
-   */
-  export interface IKindSite {
-    /** The variant's tag. */
-    type: "site";
-
-    /** The region of the role's body that makes the contact. */
-    region: AutoMovieHumanoidRegion;
-  }
+  export type IKindContact =
+    | IAutoMovieMotionHumanMeetingKindHand
+    | IAutoMovieMotionHumanMeetingKindSite;
 
   /**
    * Which way a contacting hand surface faces: toward the partner along the

@@ -9,6 +9,8 @@ import type {
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionProfile,
+  IAutoMovieMotionProfileBraked,
+  IAutoMovieMotionProfilePendulum,
   IAutoMovieMotionProp,
   IAutoMoviePhysicalShape,
   IAutoMovieTransform,
@@ -16,7 +18,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionProp } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { fixtureEntities } from "../../internal/fixtureEntities";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -58,7 +59,7 @@ export function test_motions_entity_prop_articulate(): void {
     end: 2.5,
   };
   const held: number = 90 + 1e-8;
-  const stop: IAutoMovieMotionProfile.IBraked = {
+  const stop: IAutoMovieMotionProfileBraked = {
     type: "braked",
     from: 90,
     to: 90,
@@ -133,7 +134,7 @@ export function test_motions_entity_prop_articulate(): void {
   }
 
   // 3. A pendulum and its launch.
-  const pendulum: IAutoMovieMotionProfile.IPendulum = {
+  const pendulum: IAutoMovieMotionProfilePendulum = {
     type: "pendulum",
     release: 80,
     start: 0,

@@ -6,6 +6,7 @@ import {
   type IAutoMovieSoftBodyObserver,
   IAutoMovieSoftBodyState,
   IAutoMovieSoftCollider,
+  type IAutoMovieSoftColliderBodyCapsule,
   IAutoMovieSoftSkin,
 } from "@automovie/interface";
 
@@ -43,11 +44,11 @@ export function simulateSoftBodyWithBoundaries(
       .flatMap(
         (
           collider: IAutoMovieSoftCollider,
-        ): IAutoMovieSoftCollider.IBodyCapsule[] =>
+        ): IAutoMovieSoftColliderBodyCapsule[] =>
           collider.kind === "body-capsule" ? [collider] : [],
       )
       .map(
-        (collider: IAutoMovieSoftCollider.IBodyCapsule): string => collider.id,
+        (collider: IAutoMovieSoftColliderBodyCapsule): string => collider.id,
       ),
   );
   const skinBones: Set<AutoMovieHumanoidBone> = new Set(

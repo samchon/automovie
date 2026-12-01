@@ -86,7 +86,7 @@ export namespace HumanFreedomChoice {
     if (tried.length === 0) throw new Error("A pose has no candidate");
     function within(values: readonly number[]): number[] {
       return values.map((v: number, i: number): number => {
-        const freedom: IAutoMovieMotionHumanFreedomChoice.Freedom =
+        const freedom: IAutoMovieMotionHumanFreedomChoice.IFreedom =
           freedoms[i]!;
         if (freedom.kind === "bounded")
           return Math.min(freedom.greatest, Math.max(freedom.least, v));
@@ -168,7 +168,7 @@ export namespace HumanFreedomChoice {
     const ended: number[][] = [];
     function near(a: readonly number[], b: readonly number[]): boolean {
       return a.every((x: number, i: number): boolean => {
-        const freedom: IAutoMovieMotionHumanFreedomChoice.Freedom =
+        const freedom: IAutoMovieMotionHumanFreedomChoice.IFreedom =
           freedoms[i]!;
         const gap: number = Math.abs(x - b[i]!);
         return (

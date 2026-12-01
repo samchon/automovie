@@ -1,6 +1,6 @@
 import type {
+  AutoMovieMotionHumanRacketStroke,
   IAutoMovieMotionHumanBallSport,
-  IAutoMovieMotionHumanRacket,
 } from "@automovie/interface";
 
 /*
@@ -20,7 +20,7 @@ export namespace CourtStrokeProfiles {
   /*
    * A court attack or reception with either the hand or a held racket.
    */
-  export type Kind = IAutoMovieMotionHumanRacket.Stroke | VolleyballKind;
+  export type Kind = AutoMovieMotionHumanRacketStroke | VolleyballKind;
 
   /*
    * A vector in x toward the racket or hitting side, y up, z forward. Reaches,

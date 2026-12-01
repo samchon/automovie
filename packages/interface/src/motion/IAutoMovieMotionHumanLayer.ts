@@ -6,6 +6,10 @@ import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHuma
 import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
+import type { IAutoMovieMotionHumanLayerSavedScheduled } from "./IAutoMovieMotionHumanLayerSavedScheduled";
+import type { IAutoMovieMotionHumanLayerSavedWholeFilm } from "./IAutoMovieMotionHumanLayerSavedWholeFilm";
+import type { IAutoMovieMotionHumanLayerSource } from "./IAutoMovieMotionHumanLayerSource";
+import type { IAutoMovieMotionHumanLayerWindowSource } from "./IAutoMovieMotionHumanLayerWindowSource";
 import type { IAutoMovieMotionHumanPerformanceAim } from "./IAutoMovieMotionHumanPerformanceAim";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
@@ -216,7 +220,9 @@ export namespace IAutoMovieMotionHumanLayer {
    * from: { of: "exit", event: "end" }, layer: (w) => HumanAffect.layer([{
    * kind: "sigh", at: w.from }]) }`.
    */
-  export type IScheduled = WindowSource | ISavedScheduled;
+  export type IScheduled =
+    | IAutoMovieMotionHumanLayerWindowSource
+    | IAutoMovieMotionHumanLayerSavedScheduled;
 
   /**
    * A performer's layer as authored: tagged, or an untagged record that
@@ -225,55 +231,10 @@ export namespace IAutoMovieMotionHumanLayer {
    * A bare layer is read as `wholeFilm`; an untagged scheduled record is read
    * as `factory` when its `layer` is a function and as `value` otherwise.
    */
-  export type Input = Source | ISavedWholeFilm | ISavedScheduled;
-
-  /** A tagged layer source: the whole film or one window. */
-  export type Source = IWholeFilm | WindowSource;
-
-  /** A tagged layer source that runs inside one window. */
-  export type WindowSource = IValue | IFactory;
-
-  /** A layer that runs for the whole film without fading. */
-  export interface IWholeFilm extends IWholeFilmOptions {
-    /** Discriminant of the whole-film source. */
-    type: "wholeFilm";
-
-    /** The layer applied throughout. */
-    layer: IAutoMovieMotionHumanLayer;
-
-    /** Never present: the source wraps a layer rather than being one. */
-    apply?: never;
-  }
-
-  /** A given layer that runs inside its window. */
-  export interface IValue extends IWindowTiming {
-    /** Discriminant of the windowed layer value. */
-    type: "value";
-
-    /** The layer applied inside the window. */
-    layer: IAutoMovieMotionHumanLayer;
-
-    /** Never present: a value source needs no factory. */
-    factory?: never;
-
-    /** Never present: the source wraps a layer rather than being one. */
-    apply?: never;
-  }
-
-  /** A layer built from its own window once the window is placed. */
-  export interface IFactory extends IWindowTiming {
-    /** Discriminant of the windowed layer factory. */
-    type: "factory";
-
-    /** Builds the layer from the window's film seconds. */
-    factory: LayerFactory;
-
-    /** Never present: the factory supplies the layer. */
-    layer?: never;
-
-    /** Never present: the source wraps a layer rather than being one. */
-    apply?: never;
-  }
+  export type IInput =
+    | IAutoMovieMotionHumanLayerSource
+    | IAutoMovieMotionHumanLayerSavedWholeFilm
+    | IAutoMovieMotionHumanLayerSavedScheduled;
 
   /**
    * Build a layer that times itself inside its placed window.
@@ -297,19 +258,6 @@ export namespace IAutoMovieMotionHumanLayer {
     fade?: never;
     anchor?: never;
     factory?: never;
-  }
-
-  interface ISavedWholeFilm
-    extends IAutoMovieMotionHumanLayer, IWholeFilmOptions {
-    type?: never;
-    layer?: never;
-  }
-
-  interface ISavedScheduled extends IWindowTiming {
-    type?: never;
-    layer: IAutoMovieMotionHumanLayer | LayerFactory;
-    factory?: never;
-    apply?: never;
   }
 
   interface IWindowTiming {

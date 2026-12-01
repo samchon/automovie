@@ -150,7 +150,7 @@ export function prepareSurfboardPhrase(
     lead === "left" ? "leftFoot" : "rightFoot";
   const trailFoot: IAutoMovieMotionHumanContactWindow["part"] =
     trail === "left" ? "leftFoot" : "rightFoot";
-  const support: IAutoMovieMotionHumanContactWindow.Support = {
+  const support: IAutoMovieMotionHumanContactWindow.ISupport = {
     kind: "prop",
     subject: params.on,
   };

@@ -49,7 +49,11 @@ export namespace AutoMovieArchetypeStagePoleBladeProp {
   export const KINDS = StagePoleBladePropRecipe.KINDS;
 
   /** The selected profile within this form. */
-  export type Kind = (typeof KINDS)[number];
+  export type Kind =
+    | "longBlade"
+    | "crescentBlade"
+    | "sideBlade"
+    | "serpentBlade";
 
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<

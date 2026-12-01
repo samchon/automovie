@@ -121,7 +121,7 @@ export namespace IAutoMovieBuiltEnvironment {
   }
 
   /** A record member that may carry an operation with named states. */
-  export type OperatingMember =
+  export type IOperatingMember =
     | IAutoMovieBuiltOpening
     | IAutoMovieBuiltConnector;
 
@@ -134,5 +134,5 @@ export namespace IAutoMovieBuiltEnvironment {
    */
   export type StateSelection =
     | string
-    | ((member: OperatingMember) => string | null);
+    | ((member: IOperatingMember) => string | null);
 }

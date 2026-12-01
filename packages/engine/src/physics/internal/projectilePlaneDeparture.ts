@@ -39,7 +39,7 @@ export function projectilePlaneDeparture(
   projectile: IAutoMovieProjectile,
   options: IAutoMovieProjectileFirstContact.IOptions,
   contact: IAutoMovieResolveContactEvents.IInitialContact,
-): IAutoMovieResolveContactEvents.Departure | undefined {
+): IAutoMovieResolveContactEvents.IDeparture | undefined {
   if (options.departing !== id || contact.to <= contact.from) return undefined;
   if (options.tail !== undefined && projectile.attitude?.kind !== "fixed")
     return undefined;

@@ -5,11 +5,11 @@ import {
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMoviePlacedContinuity,
+  IAutoMoviePlacedContinuityTransformProps,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import type { Object3D } from "three";
-
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../IAutoMovieRenderObservePlacedSceneCheck";
 import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../../IAutoMovieRenderSelectPlacedChecksContinuity";
 import type { IAutoMovieRenderSelectPlacedChecksCustody } from "../../IAutoMovieRenderSelectPlacedChecksCustody";
@@ -119,7 +119,7 @@ export function selectPlacedChecks(
 }
 type ICheck = IAutoMovieRenderObservePlacedSceneCheck;
 type IObservation = Exclude<
-  IAutoMoviePlacedContinuity.ITransformProps["observation"],
+  IAutoMoviePlacedContinuityTransformProps["observation"],
   undefined
 >;
 type IScheduleEntry =

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieComposition,
+  IAutoMovieCompositionAt,
   IAutoMovieIntent,
   IAutoMovieIntentTiming,
   IAutoMovieMotionEvent,
@@ -149,7 +150,7 @@ export namespace AutoMovieEngineSchedulePlace {
    */
   export function at(
     walk: IAutoMovieScheduleWalk.IWalk,
-    node: IAutoMovieComposition.IAt,
+    node: IAutoMovieCompositionAt,
     start: number,
     place: (part: IAutoMovieComposition, from: number) => number,
   ): number {

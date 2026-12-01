@@ -11,6 +11,8 @@ import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointCoupling,
   IAutoMovieJointPose,
+  IAutoMovieJointRevolute,
+  IAutoMovieJointSpherical,
   IAutoMovieLinkBody,
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -18,7 +20,7 @@ import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSegment,
   IAutoMovieMotionPose,
   IAutoMovieMotionSlot,
   IAutoMoviePhysicalShape,
@@ -516,7 +518,7 @@ export namespace AutoMovieEngineEntity {
       segment: (
         link: string,
         share: number,
-        face: IAutoMovieMotionFrameTarget.ISegment["face"],
+        face: IAutoMovieMotionFrameTargetSegment["face"],
         seconds: number,
       ): IAutoMovieRigidTransform => {
         const ownChildren: readonly Link[] = children.get(link) ?? [];
@@ -638,7 +640,7 @@ function prepareSegmentColliders(
 }
 
 const FACE_DIRECTIONS: Record<
-  NonNullable<IAutoMovieMotionFrameTarget.ISegment["face"]>,
+  NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>,
   IAutoMovieVector3
 > = {
   front: { x: 0, y: 0, z: 1 },
@@ -653,7 +655,7 @@ function readSegmentFace(
   frame: IAutoMovieRigidTransform,
   worldAxis: IAutoMovieVector3,
   share: number,
-  face: NonNullable<IAutoMovieMotionFrameTarget.ISegment["face"]>,
+  face: NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>,
 ): IAutoMovieRigidTransform | undefined {
   // GodotPhysicsDirectSpaceState3D::intersect_ray also finds the hit in the
   // collider's local coordinates before returning a world point and normal.
@@ -884,7 +886,7 @@ function articulationJoint(affordance: IAutoMovieAffordance): IAutoMovieJoint {
     coupling === undefined ? {} : { coupling };
   const travel: IAutoMovieAffordanceTravelRange.IResult =
     AutoMovieEngineValidation.affordanceTravelRange(affordance);
-  const limit: IAutoMovieJoint.IRevolute["limit"] = {
+  const limit: IAutoMovieJointRevolute["limit"] = {
     type: "range",
     min: travel.minimum ?? -Infinity,
     max: travel.maximum ?? Infinity,
@@ -939,7 +941,7 @@ function couplingOf(
  */
 function humanoidLimit(
   constraint: IAutoMovieJointConstraint | undefined,
-): IAutoMovieJoint.ISpherical["limit"] {
+): IAutoMovieJointSpherical["limit"] {
   return constraint === undefined
     ? { type: "free" }
     : { type: "clinical", constraint };

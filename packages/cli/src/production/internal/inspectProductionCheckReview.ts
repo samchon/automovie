@@ -1,7 +1,9 @@
-import type { IAutoMovieProductionCheck } from "@automovie/interface";
+import type {
+  IAutoMovieProductionCheck,
+  IAutoMovieProductionCheckReview,
+} from "@automovie/interface";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-
 import { AutoMovieCliReview } from "../../review/AutoMovieCliReview";
 import type { IAutoMovieCliReviewObservation } from "../../review/IAutoMovieCliReviewObservation";
 import { sameReviewFile } from "../../review/internal/sameReviewFile";
@@ -15,14 +17,14 @@ import { sameReviewFile } from "../../review/internal/sameReviewFile";
  * Returns: The current review outcome and its owning observation.
  */
 export async function inspectProductionCheckReview(
-  check: IAutoMovieProductionCheck.IReview,
+  check: IAutoMovieProductionCheckReview,
   root: string,
   hashFile: (file: string) => Promise<string>,
 ): Promise<
   Pick<IAutoMovieProductionCheck.IResult, "state" | "message" | "evidence">
 > {
   const evidence: string = check.observation;
-  const { fromFrame, endFrame }: IAutoMovieProductionCheck.IReview["frames"] =
+  const { fromFrame, endFrame }: IAutoMovieProductionCheckReview["frames"] =
     check.frames;
   if (fromFrame < 0 || fromFrame >= endFrame)
     throw new Error(

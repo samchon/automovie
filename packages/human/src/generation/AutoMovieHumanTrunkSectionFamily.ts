@@ -30,7 +30,7 @@ export namespace AutoMovieHumanTrunkSectionFamily {
     site: IAutoMovieHumanTrunkViews.ISite,
     previous?: IAutoMovieHumanTrunkSectionFamily.IPlane,
   ): IAutoMovieHumanTrunkSectionFamily.IPlane {
-    const fullness: IAutoMovieHumanTrunkViews.Fullness = site.fullness;
+    const fullness: IAutoMovieHumanTrunkViews.IFullness = site.fullness;
     const depth: number = (site.front - site.back) / 2;
     const box: IAutoMovieViewSection.IBox =
       site.sectionBox === undefined

@@ -57,7 +57,7 @@ export function speedProfile(
   let s: number = 0;
   let v: number = props.speed;
   props.stretches.forEach(
-    (stretch: IAutoMovieSpeedProfile.Stretch, k: number): void => {
+    (stretch: IAutoMovieSpeedProfile.IStretchPlan, k: number): void => {
       const end: number = stretch.speed;
       if (end < 0) fail(`stretch ${k}'s speed ${end} is negative`);
       if (stretch.kind === "seconds") {

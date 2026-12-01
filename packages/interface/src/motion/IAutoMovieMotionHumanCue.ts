@@ -1,3 +1,8 @@
+import type { IAutoMovieMotionHumanCueSavedSectionMetres } from "./IAutoMovieMotionHumanCueSavedSectionMetres";
+import type { IAutoMovieMotionHumanCueSavedSectionSeconds } from "./IAutoMovieMotionHumanCueSavedSectionSeconds";
+import type { IAutoMovieMotionHumanCueSectionMetres } from "./IAutoMovieMotionHumanCueSectionMetres";
+import type { IAutoMovieMotionHumanCueSectionSeconds } from "./IAutoMovieMotionHumanCueSectionSeconds";
+
 /**
  * Cue tracks: the named instants for speech, music and staged actions, to sync
  * to and cut on (`IAutoMovieMotionHumanPerformance.IInput.cues`).
@@ -13,51 +18,10 @@ export namespace IAutoMovieMotionHumanCue {
    * responding at authored film seconds. The list order is the cue index.
    */
   export type ISectionWave =
-    | ISectionSeconds
-    | ISectionMetres
-    | ISavedSectionSeconds
-    | ISavedSectionMetres;
-
-  /** Sections cued at authored film seconds, one per section in order. */
-  export interface ISectionSeconds {
-    /** Discriminant of section timing by film seconds. */
-    type: "seconds";
-    /**
-     * Nondecreasing, nonnegative film seconds. Equal seconds cue sections
-     * together.
-     */
-    seconds: readonly number[];
-
-    /** Never present: seconds timing states no path distances. */
-    distances?: never;
-
-    /** Never present: seconds timing has no wave start. */
-    from?: never;
-
-    /** Never present: seconds timing has no propagation speed. */
-    speed?: never;
-  }
-
-  /**
-   * Sections cued by a wave travelling along the authored path: each section
-   * fires at `from + distance / speed`.
-   */
-  export interface ISectionMetres {
-    /** Discriminant of section timing by path distance. */
-    type: "metres";
-
-    /** Never present: distance timing states no film seconds. */
-    seconds?: never;
-    /**
-     * Nondecreasing nonnegative distances in metres along the path. Equal marks
-     * cue sections together.
-     */
-    distances: readonly number[];
-    /** Nonnegative film second when the wave reaches the path origin. */
-    from: number;
-    /** Positive propagation speed in metres per second. */
-    speed: number;
-  }
+    | IAutoMovieMotionHumanCueSectionSeconds
+    | IAutoMovieMotionHumanCueSectionMetres
+    | IAutoMovieMotionHumanCueSavedSectionSeconds
+    | IAutoMovieMotionHumanCueSavedSectionMetres;
 
   /**
    * Clock and meter used to emit a beat track.
@@ -143,13 +107,5 @@ export namespace IAutoMovieMotionHumanCue {
     label: string;
     /** Cue instant in performance seconds. */
     seconds: number;
-  }
-
-  interface ISavedSectionSeconds extends Omit<ISectionSeconds, "type"> {
-    type?: never;
-  }
-
-  interface ISavedSectionMetres extends Omit<ISectionMetres, "type"> {
-    type?: never;
   }
 }

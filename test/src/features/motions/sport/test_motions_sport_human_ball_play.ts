@@ -12,7 +12,6 @@ import {
   AutoMovieMotionHumanThrowCatch,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
@@ -60,13 +59,13 @@ function flying(
  */
 export async function test_motions_sport_human_ball_play(): Promise<void> {
   const { crossing, read } = AutoMovieMotionHumanThrowCatch.BallPlay;
-  const disc: IAutoMovieMotionHumanBallPlay.Gate = {
+  const disc: IAutoMovieMotionHumanBallPlay.IGate = {
     kind: "disc",
     centre: { x: 0, y: 1, z: 1 },
     normal: { x: 0, y: 0, z: 1 },
     radius: 0.25,
   };
-  const rectangle: IAutoMovieMotionHumanBallPlay.Gate = {
+  const rectangle: IAutoMovieMotionHumanBallPlay.IGate = {
     kind: "rectangle",
     centre: { x: 0, y: 1, z: 1 },
     normal: { x: 0, y: 0, z: 1 },
@@ -139,8 +138,9 @@ export async function test_motions_sport_human_ball_play(): Promise<void> {
     },
     "ball",
   );
-  const possession: IAutoMovieMotionHumanBallPlay.Event | undefined = events[1];
-  const release: IAutoMovieMotionHumanBallPlay.Event | undefined = events[2];
+  const possession: IAutoMovieMotionHumanBallPlay.IEvent | undefined =
+    events[1];
+  const release: IAutoMovieMotionHumanBallPlay.IEvent | undefined = events[2];
   TestValidator.predicate(
     "one captured possession lasts through both grip spans until the shot",
     events.length === 3 &&

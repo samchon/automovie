@@ -3,7 +3,8 @@ import {
   IAutoMovieConstraintViolation,
   IAutoMovieExplicitInstanceTransform,
   IAutoMovieInstanceSetDesign,
-  IAutoMovieInstanceSetLayout,
+  type IAutoMovieInstanceSetLayoutGrid,
+  type IAutoMovieInstanceSetLayoutLattice,
   IAutoMovieQuaternion,
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
@@ -127,8 +128,8 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * A grid or lattice layout, the two kinds bounded by their hull slots.
  */
 type IGridLayout =
-  | IAutoMovieInstanceSetLayout.IGrid
-  | IAutoMovieInstanceSetLayout.ILattice;
+  | IAutoMovieInstanceSetLayoutGrid
+  | IAutoMovieInstanceSetLayoutLattice;
 
 /*
  * Place one layout-local point under the set's anchor and base heading.

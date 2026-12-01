@@ -3,6 +3,7 @@ import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieDrawnVideoResult,
   IAutoMovieProductionCheck,
+  IAutoMovieProductionCheckDelivery,
 } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
@@ -17,7 +18,7 @@ import * as path from "node:path";
  * Returns: The file-binding verdict and its owning report.
  */
 export async function inspectProductionCheckDelivery(
-  check: IAutoMovieProductionCheck.IDelivery,
+  check: IAutoMovieProductionCheckDelivery,
   root: string,
   hashFile: (file: string) => Promise<string>,
 ): Promise<AutoMovieDeliveryOutcome> {

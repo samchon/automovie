@@ -1,5 +1,7 @@
 import type {
+  AutoMovieMotionHumanTimingPause,
   IAutoMovieMotionHumanTiming,
+  IAutoMovieMotionHumanTimingSpanSource,
   IAutoMovieMotionPhraseDurations,
 } from "@automovie/interface";
 
@@ -99,14 +101,14 @@ export namespace motionHumanTiming {
   }
 
   /*
-   * The pauses of IAutoMovieMotionHumanTiming.Pause, as data.
+   * The pauses of AutoMovieMotionHumanTimingPause, as data.
    */
   export const PAUSE_NAMES = [
     "none",
     "brief",
     "beat",
     "long",
-  ] as const satisfies readonly NonNullable<IAutoMovieMotionHumanTiming.Pause>[];
+  ] as const satisfies readonly NonNullable<AutoMovieMotionHumanTimingPause>[];
 
   /*
    * The seconds of each pause (provisional): `none` is no time, `brief` 0.15
@@ -115,7 +117,7 @@ export namespace motionHumanTiming {
    * `slump`).
    */
   export const PAUSES: Readonly<
-    Record<IAutoMovieMotionHumanTiming.Pause, number>
+    Record<AutoMovieMotionHumanTimingPause, number>
   > = {
     none: 0,
     brief: 0.15,
@@ -131,7 +133,7 @@ export namespace motionHumanTiming {
    * an explicit source is empty.
    */
   export function seconds(input: IAutoMovieMotionHumanTiming.Span): number {
-    const span: IAutoMovieMotionHumanTiming.SpanSource = admitSpan(input);
+    const span: IAutoMovieMotionHumanTimingSpanSource = admitSpan(input);
     switch (span.type) {
       case "pause":
         return PAUSES[span.pause];
@@ -177,7 +179,7 @@ export namespace motionHumanTiming {
  */
 function admitSpan(
   input: IAutoMovieMotionHumanTiming.Span,
-): IAutoMovieMotionHumanTiming.SpanSource {
+): IAutoMovieMotionHumanTimingSpanSource {
   if (typeof input === "string") return { type: "pause", pause: input };
   if (input.type !== undefined) return input;
   if (input.pause !== undefined)

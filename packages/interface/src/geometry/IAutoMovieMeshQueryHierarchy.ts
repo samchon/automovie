@@ -1,3 +1,6 @@
+import type { IAutoMovieMeshQueryHierarchyBranch } from "./IAutoMovieMeshQueryHierarchyBranch";
+import type { IAutoMovieMeshQueryHierarchyLeaf } from "./IAutoMovieMeshQueryHierarchyLeaf";
+
 /**
  * A median box hierarchy shared by nearest-feature and candidate queries.
  *
@@ -12,9 +15,7 @@
  */
 export type IAutoMovieMeshQueryHierarchy<
   T extends IAutoMovieMeshQueryHierarchy.IEntry,
-> =
-  | IAutoMovieMeshQueryHierarchy.ILeaf<T>
-  | IAutoMovieMeshQueryHierarchy.IBranch<T>;
+> = IAutoMovieMeshQueryHierarchyLeaf<T> | IAutoMovieMeshQueryHierarchyBranch<T>;
 
 /** Data and callback contracts shared by the MeshQueryHierarchy operations. */
 export namespace IAutoMovieMeshQueryHierarchy {
@@ -32,44 +33,5 @@ export namespace IAutoMovieMeshQueryHierarchy {
 
     /** Finite XYZ point used for partitioning when a new hierarchy is built. */
     centre: number[];
-  }
-
-  /**
-   * A terminal node holding at most twelve entries, or every entry when the
-   * input had no more than twelve.
-   */
-  export interface ILeaf<T extends IAutoMovieMeshQueryHierarchy.IEntry> {
-    /** Discriminator of a terminal node. */
-    type: "leaf";
-
-    /** XYZ minima over the entries, all positive infinity for an empty leaf. */
-    low: number[];
-
-    /** XYZ maxima over the entries, all negative infinity for an empty leaf. */
-    high: number[];
-
-    /** Current entries by reference, in the original leaf order after refit. */
-    triangles: T[];
-  }
-
-  /**
-   * An interior node whose two children preserve the original median split. A
-   * refit updates all bounds without repartitioning by the current centres.
-   */
-  export interface IBranch<T extends IAutoMovieMeshQueryHierarchy.IEntry> {
-    /** Discriminator of an interior node. */
-    type: "branch";
-
-    /** Componentwise XYZ minimum over every descendant entry. */
-    low: number[];
-
-    /** Componentwise XYZ maximum over every descendant entry. */
-    high: number[];
-
-    /** Current replacements for the original lower median half. */
-    left: IAutoMovieMeshQueryHierarchy<T>;
-
-    /** Current replacements for the original upper median half. */
-    right: IAutoMovieMeshQueryHierarchy<T>;
   }
 }

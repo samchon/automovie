@@ -6,7 +6,7 @@ import {
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalHullFaces,
-  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeHull,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -184,7 +184,7 @@ export namespace HumanShapeFraming {
  * the hull's own frame: the same for every posed frame of the same hull (a fit
  * frames a fresh pose's colliders, the planes do not move with it).
  */
-function planes(shape: IAutoMoviePhysicalShape.IHull): Float64Array {
+function planes(shape: IAutoMoviePhysicalShapeHull): Float64Array {
   const faces: IAutoMoviePhysicalHullFaces.IHull["faces"] =
     AutoMovieEnginePhysics.physicalShapeHull(shape).faces;
   const packed: Float64Array = new Float64Array(4 * faces.length);

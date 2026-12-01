@@ -10,10 +10,10 @@ import type {
   IAutoMoviePatternPlacement,
   IAutoMoviePatternTextureTransform,
   IAutoMovieSampleProceduralSurface,
+  IAutoMovieSampleProceduralSurfacePiece,
   IAutoMovieSurfacePatternResult,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../internal/nclose";
 import { pattern, rectangle, zone } from "../internal/patternFixtures";
 
@@ -133,7 +133,7 @@ export function test_material_procedural_pattern_sheet(): void {
     "face",
     face.get(left.id)!,
   );
-  const taggedPiece: IAutoMovieSampleProceduralSurface.IPiece = {
+  const taggedPiece: IAutoMovieSampleProceduralSurfacePiece = {
     type: "piece",
     surface,
     uv: { u: 0, v: 0 },

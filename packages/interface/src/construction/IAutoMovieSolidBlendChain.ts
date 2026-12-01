@@ -1,6 +1,7 @@
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieBlendColumn } from "./IAutoMovieBlendColumn";
 import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
+import type { IAutoMovieSolidBlendChainStripResultValue } from "./IAutoMovieSolidBlendChainStripResultValue";
 import type { IAutoMovieSolidIntersection } from "./IAutoMovieSolidIntersection";
 import type { IAutoMovieSolidMesh } from "./IAutoMovieSolidMesh";
 
@@ -63,7 +64,7 @@ export namespace IAutoMovieSolidBlendChain {
      * The kind of the curve's parameter
      * (`AutoMovieEngineSolidIntersection.Parameter`).
      */
-    parameter: IAutoMovieSolidIntersection.Parameter["kind"];
+    parameter: IAutoMovieSolidIntersection.IParameter["kind"];
 
     /**
      * The part's kept side in its station: the part continues past its rail at
@@ -113,7 +114,7 @@ export namespace IAutoMovieSolidBlendChain {
    * Treat these frame records as immutable; no deep copy or freeze is
    * provided.
    */
-  export type IStripResult = IStripResultValue | null;
+  export type IStripResult = IAutoMovieSolidBlendChainStripResultValue | null;
 
   /** One element of `IStripInner`. */
   export interface IStripInnerItem {
@@ -133,22 +134,5 @@ export namespace IAutoMovieSolidBlendChain {
       AutoMovieVector3Tuple,
       AutoMovieVector3Tuple,
     ][];
-  }
-
-  /** The `IStripResult`. */
-  export interface IStripResultValue {
-    /**
-     * New periodic strip chain with station span [0,length]; shared factory
-     * frame objects remain subject to the documented alias-mutation
-     * limitation.
-     */
-    chain: IAutoMovieLoftChain;
-
-    /**
-     * Positive finite mean distance between paired rail points, in millimetres;
-     * null replaces the entire result when this span or the orientation anchor
-     * is unusable.
-     */
-    length: number;
   }
 }

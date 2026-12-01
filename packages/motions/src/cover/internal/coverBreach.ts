@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanCover,
+  IAutoMovieMotionHumanCoverBreach,
   IAutoMovieMotionHumanKick,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropDrive,
@@ -34,7 +35,7 @@ import { coverWall } from "./coverWall";
  */
 export function coverBreach(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
-  p: IAutoMovieMotionHumanCover.IBreach,
+  p: IAutoMovieMotionHumanCoverBreach,
 ): IAutoMovieMotionHumanActionPlan {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.door);
   function find(id: string): IAutoMovieAffordance | undefined {

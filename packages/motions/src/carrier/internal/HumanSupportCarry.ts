@@ -242,7 +242,7 @@ export namespace HumanSupportCarry {
     prop: string,
     site?: string,
   ): IAutoMovieMotionHumanActionPlan {
-    const support: IAutoMovieMotionHumanContactWindow.Support = {
+    const support: IAutoMovieMotionHumanContactWindow.ISupport = {
       kind: "prop",
       subject: prop,
       ...(site === undefined ? {} : { point: site }),

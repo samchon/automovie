@@ -1,7 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetOffset,
+  IAutoMovieMotionFrameTargetSurface,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPose,
@@ -16,7 +17,6 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { HumanBodyFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -74,7 +74,7 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
   function sole(
     side: "left" | "right",
     point: IAutoMovieVector3 = target(side),
-  ): IAutoMovieMotionFrameTarget.IOffset<IAutoMovieMotionFrameTarget.ISurface> {
+  ): IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetSurface> {
     return {
       type: "offset",
       of: { type: "surface", under: point },

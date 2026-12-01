@@ -92,7 +92,7 @@ export namespace AutoMovieMotionHumanTouchContacts {
   export function windows(
     clock: IAutoMovieMotionClock,
     side: AutoMovieHumanSide,
-    hand: IAutoMovieMotionHumanContactWindow.Support | undefined,
+    hand: IAutoMovieMotionHumanContactWindow.ISupport | undefined,
     rests: readonly IAutoMovieMotionHumanTouchContacts.IRest[],
   ): IAutoMovieMotionHumanContactWindow[] {
     const from: number = clock.at("ready") / clock.duration;

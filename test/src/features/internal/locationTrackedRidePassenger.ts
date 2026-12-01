@@ -32,7 +32,7 @@ export function locationTrackedRidePassenger(
   const car: IAutoMovieModel = environment.runtime.props.find(
     (prop: IAutoMoviePropSpec): boolean => prop.node === carrier,
   )!.model;
-  function placed(time: number): IAutoMovieMotionHumanObject.Placement {
+  function placed(time: number): IAutoMovieMotionHumanObject.IPlacement {
     const frame: IAutoMovieTransform =
       AutoMovieEngineFilm.bakedTransformFromClipsAt(
         environment.runtime.objectMotions,

@@ -4,7 +4,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
-
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderInspectionPath } from "../../IAutoMovieRenderInspectionPath";
 import { measureInspectionBounds } from "./measureInspectionBounds";
@@ -62,7 +61,7 @@ export function measureInspectionPaths(
       }
     }
     const target: THREE.Box3 = box(mark.path);
-    const shape: IAutoMovieMark.Shape = mark.shape;
+    const shape: IAutoMovieMark.IShape = mark.shape;
     const lists: number[][] =
       shape.type === "arrows"
         ? [

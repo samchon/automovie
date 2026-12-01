@@ -48,7 +48,7 @@ export function FamilyConicNativePremises(
   observe?: {
     band?: (
       name: string,
-      event: IAutoMovieConstructionSplitBandTrace.Event,
+      event: IAutoMovieConstructionSplitBandTrace.IEvent,
     ) => void;
     seam?: (
       name: string,
@@ -192,7 +192,7 @@ export function FamilyConicNativePremises(
   ): IAutoMovieConstructionSplitBandTrace.Sink | undefined =>
     observe?.band === undefined
       ? undefined
-      : (event: IAutoMovieConstructionSplitBandTrace.Event): void => {
+      : (event: IAutoMovieConstructionSplitBandTrace.IEvent): void => {
           observe.band!(name, event);
         };
   const createSeam = (

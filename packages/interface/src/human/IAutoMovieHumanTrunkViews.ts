@@ -1,5 +1,6 @@
 import type { IAutoMovieViewSection } from "../construction/IAutoMovieViewSection";
-import type { IAutoMovieHumanSectionSite } from "./IAutoMovieHumanSectionSite";
+import type { IAutoMovieHumanSectionSiteGirth } from "./IAutoMovieHumanSectionSiteGirth";
+import type { IAutoMovieHumanSectionSiteShoulder } from "./IAutoMovieHumanSectionSiteShoulder";
 import type { IAutoMovieHumanTrunkConnection } from "./IAutoMovieHumanTrunkConnection";
 
 /**
@@ -92,12 +93,12 @@ export namespace IAutoMovieHumanTrunkViews {
      * the site's box, or a sourced conic shoulder value in `(0, 1)` where no
      * tape is taken (`AutoMovieEngineViewSection.ELLIPSE` is the ellipse).
      */
-    fullness: Fullness;
+    fullness: IFullness;
   }
 
-  export type Fullness =
-    | Omit<IAutoMovieHumanSectionSite.IGirth, "jet">
-    | Omit<IAutoMovieHumanSectionSite.IShoulder, "jet">;
+  export type IFullness =
+    | Omit<IAutoMovieHumanSectionSiteGirth, "jet">
+    | Omit<IAutoMovieHumanSectionSiteShoulder, "jet">;
 
   /** The `perineum` of `IAutoMovieHumanTrunkViews`. */
   export interface IPerineum {

@@ -1,5 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieMotionHumanTouchEffectorAxis } from "./AutoMovieMotionHumanTouchEffectorAxis";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
+import type { IAutoMovieMotionHumanTouchEffectorDirectionChoice } from "./IAutoMovieMotionHumanTouchEffectorDirectionChoice";
+import type { IAutoMovieMotionHumanTouchEffectorWeights } from "./IAutoMovieMotionHumanTouchEffectorWeights";
 
 /**
  * What touches in a touch: a hand surface, or the tip of a tool the hand holds,
@@ -52,66 +55,10 @@ export namespace IAutoMovieMotionHumanTouchEffector {
    * axis lies wherever the grip put it. Weights name anatomical axes, so a left
    * and a right hand state the same direction.
    */
-  export type Direction = DirectionChoice | Axis | IWeights;
-
-  /**
-   * A tagged direction; a bare axis name and flat weights are its untagged
-   * forms.
-   */
-  export type DirectionChoice = IAxisDirection | IWeightedDirection;
-
-  /** A direction along one hand axis. */
-  export interface IAxisDirection {
-    /** Discriminant of the single axis. */
-    readonly type: "axis";
-
-    /** The hand axis. */
-    readonly axis: Axis;
-
-    /** Never present: a single axis blends no weights. */
-    readonly weights?: never;
-  }
-
-  /** A normalized blend of the three anatomical hand axes. */
-  export interface IWeightedDirection {
-    /** Discriminant of the weighted blend. */
-    readonly type: "weights";
-
-    /** The weights of the blended axes. */
-    readonly weights: IWeights;
-
-    /** Never present: a blend names no single axis. */
-    readonly axis?: never;
-  }
-
-  /** Weights of the three anatomical hand axes; the weighted sum is normalized. */
-  export interface IWeights {
-    /** Weight of the fingers' direction; 0 when absent. */
-    readonly fingers?: number;
-
-    /** Weight of the palm's facing; 0 when absent. */
-    readonly palm?: number;
-
-    /** Weight of the thumb's direction at rest; 0 when absent. */
-    readonly thumb?: number;
-  }
-
-  /**
-   * A hand axis at rest: the fingers' direction, the palm's facing, the
-   * thumb's, or the axis of a cylinder the fist holds (`grasp`), or their
-   * opposites. A held cylinder lies obliquely across the palm, from the heel on
-   * the little finger's side to the index finger's knuckle (Napier 1956), so
-   * its axis is the thumb's leaned toward the fingers.
-   */
-  export type Axis =
-    | "fingers"
-    | "palm"
-    | "thumb"
-    | "grasp"
-    | "-fingers"
-    | "-palm"
-    | "-thumb"
-    | "-grasp";
+  export type Direction =
+    | IAutoMovieMotionHumanTouchEffectorDirectionChoice
+    | AutoMovieMotionHumanTouchEffectorAxis
+    | IAutoMovieMotionHumanTouchEffectorWeights;
 
   /**
    * The effector's point relative to the wrist joint and its facing and along

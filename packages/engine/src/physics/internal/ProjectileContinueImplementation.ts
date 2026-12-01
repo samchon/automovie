@@ -59,8 +59,8 @@ export namespace ProjectileContinueImplementation {
   export function projectileContinue(
     projectile: IAutoMovieProjectile,
     hit: IAutoMovieHit,
-    outcome: IAutoMovieProjectileContinue.Outcome,
-  ): IAutoMovieProjectileContinue.Segment {
+    outcome: IAutoMovieProjectileContinue.IOutcome,
+  ): IAutoMovieProjectileContinue.ISegment {
     if (hit.normal === undefined)
       throw new RangeError(
         "a projectile continues only from a contact with a normal",
@@ -88,7 +88,7 @@ export namespace ProjectileContinueImplementation {
       velocity: IAutoMovieVector3,
       resistance: number,
       normalGravity: number,
-    ): IAutoMovieProjectileContinue.Segment {
+    ): IAutoMovieProjectileContinue.ISegment {
       admit("rolling resistance", resistance);
       if (normalGravity > 0)
         throw new RangeError(
@@ -299,7 +299,7 @@ export namespace ProjectileContinueImplementation {
    * Returns: The state.
    */
   export function continuedProjectileAt(
-    segment: IAutoMovieProjectileContinue.Segment,
+    segment: IAutoMovieProjectileContinue.ISegment,
     seconds: number,
   ): IAutoMovieProjectileState {
     switch (segment.kind) {

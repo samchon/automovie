@@ -5,6 +5,8 @@ import type {
   IAutoMovieFurnishingLayout,
   IAutoMovieFurnishingOverride,
   IAutoMovieFurnishingRelation,
+  IAutoMovieFurnishingRelationFacing,
+  IAutoMovieFurnishingRelationWall,
   IAutoMovieModel,
   IAutoMoviePropBox,
   IAutoMovieVector3,
@@ -92,7 +94,7 @@ export function resolveFurnishingPieces(
         heading,
       );
     } else if (piece.place.kind === "facing") {
-      const place: IAutoMovieFurnishingRelation.IFacing = piece.place;
+      const place: IAutoMovieFurnishingRelationFacing = piece.place;
       const offset: number = place.offset ?? 0;
       if (place.distance < 0)
         throw new Error(
@@ -127,7 +129,7 @@ export function resolveFurnishingPieces(
         heading,
       );
     } else {
-      const place: IAutoMovieFurnishingRelation.IWall = piece.place;
+      const place: IAutoMovieFurnishingRelationWall = piece.place;
       const frame: IWallFrame = wallFrame(place.wall, width, depth);
       const gap: number = place.gap ?? 0;
       const offset: number = place.offset ?? 0;

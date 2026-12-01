@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
+  IAutoMoviePhysicalShapeBox,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -468,7 +469,7 @@ type Span = readonly [number, number];
 /*
  * The physical box whose exposed upper face is the named tread.
  */
-type PlateShape = IAutoMoviePhysicalShape.IBox;
+type PlateShape = IAutoMoviePhysicalShapeBox;
 
 /*
  * A placed profile cell and its actual axis projections.

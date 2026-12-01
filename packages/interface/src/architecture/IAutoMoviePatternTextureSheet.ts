@@ -1,4 +1,5 @@
-import type { IAutoMoviePatternPoint } from "./IAutoMoviePatternPoint";
+import type { IAutoMoviePatternTextureSheetFace } from "./IAutoMoviePatternTextureSheetFace";
+import type { IAutoMoviePatternTextureSheetModule } from "./IAutoMoviePatternTextureSheetModule";
 
 /**
  * Where one material's texture sheet is pinned on the face.
@@ -14,28 +15,5 @@ import type { IAutoMoviePatternPoint } from "./IAutoMoviePatternPoint";
  * the tile size.
  */
 export type IAutoMoviePatternTextureSheet =
-  | IAutoMoviePatternTextureSheet.IModule
-  | IAutoMoviePatternTextureSheet.IFace;
-
-export namespace IAutoMoviePatternTextureSheet {
-  /**
-   * A sheet that travels with each piece: every piece's centre samples the
-   * sheet at `(0.5, 0.5)`.
-   */
-  export interface IModule {
-    /** Every piece shows the same image, centred on the piece itself. */
-    kind: "module";
-  }
-
-  /**
-   * A sheet pinned to the face: each piece samples it where the piece's centre
-   * sits relative to `origin`, turned by the piece's grain.
-   */
-  export interface IFace {
-    /** One sheet runs across the whole face and pieces are cut out of it. */
-    kind: "face";
-
-    /** Face-local metre point the sheet's own origin sits at; finite. */
-    origin: IAutoMoviePatternPoint;
-  }
-}
+  | IAutoMoviePatternTextureSheetModule
+  | IAutoMoviePatternTextureSheetFace;

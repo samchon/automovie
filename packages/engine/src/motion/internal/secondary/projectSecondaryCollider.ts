@@ -1,5 +1,6 @@
 import type {
   IAutoMovieSecondaryChain,
+  IAutoMovieSecondaryChainCapsule,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -27,7 +28,7 @@ import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
  * point the construction reaches is returned.
  */
 export function projectSecondaryCollider(
-  collider: IAutoMovieSecondaryChain.Collider,
+  collider: IAutoMovieSecondaryChain.ICollider,
   base: IAutoMovieVector3,
   length: number,
   tip: IAutoMovieVector3,
@@ -105,7 +106,7 @@ function cap(
  * straight away from the capsule's axis.
  */
 function capsule(
-  collider: IAutoMovieSecondaryChain.ICapsule,
+  collider: IAutoMovieSecondaryChainCapsule,
   base: IAutoMovieVector3,
   length: number,
   tip: IAutoMovieVector3,

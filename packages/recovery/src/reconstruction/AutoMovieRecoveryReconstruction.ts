@@ -162,7 +162,7 @@ export namespace AutoMovieRecoveryReconstruction {
    * generated model.
    */
   export function reconstructModel(
-    input: IAutoMovieReconstructRecovery.ModelInput,
+    input: IAutoMovieReconstructRecovery.IModelInput,
     options: IAutoMovieRecoveryOptions = {},
   ): IAutoMovieRecoveryResult<IAutoMovieRecoveryReconstructedModel> {
     return reconstructModelOperation(input, options);

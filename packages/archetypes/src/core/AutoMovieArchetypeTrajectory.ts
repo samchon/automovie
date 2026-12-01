@@ -4,6 +4,8 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionTrajectory,
+  IAutoMovieMotionTrajectoryStraight,
+  IAutoMovieMotionTrajectoryTurn,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -46,7 +48,7 @@ import { ArchetypeTrajectoryTimed } from "./internal/ArchetypeTrajectoryTimed";
 export namespace AutoMovieArchetypeTrajectory {
   /**
    * One leg of an archetype trajectory: a straight or a circular turn. The engine's
-   * trajectory also takes clothoid legs (`IAutoMovieMotionTrajectory.Leg`); the
+   * trajectory also takes clothoid legs (`IAutoMovieMotionTrajectory.ILeg`); the
    * archetype rides read each leg's shape by these two kinds, so they plan
    * clothoids only through `ITrajectory.transition`.
    */
@@ -58,11 +60,11 @@ export namespace AutoMovieArchetypeTrajectory {
    */
   export type ILegBase = IAutoMovieMotionTrajectory.ILegBase;
 
-  /** A straight leg (`IAutoMovieMotionTrajectory.IStraight`). */
-  export type IStraight = IAutoMovieMotionTrajectory.IStraight;
+  /** A straight leg (`IAutoMovieMotionTrajectoryStraight`). */
+  export type IStraight = IAutoMovieMotionTrajectoryStraight;
 
-  /** A circular turn (`IAutoMovieMotionTrajectory.ITurn`). */
-  export type ITurn = IAutoMovieMotionTrajectory.ITurn;
+  /** A circular turn (`IAutoMovieMotionTrajectoryTurn`). */
+  export type ITurn = IAutoMovieMotionTrajectoryTurn;
 
   /**
    * A trajectory of legs (`IAutoMovieMotionTrajectory.ITrajectory`) whose legs are

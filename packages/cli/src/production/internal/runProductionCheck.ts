@@ -1,8 +1,10 @@
-import type { IAutoMovieProductionCheck } from "@automovie/interface";
+import type {
+  IAutoMovieProductionCheck,
+  IAutoMovieProductionCheckMeasurement,
+} from "@automovie/interface";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-
 import { AutoMovieCliCapture } from "../../capture/AutoMovieCliCapture";
 import { hashFileContents } from "../../file/internal/hashFileContents";
 import { readErrorCode } from "../../file/internal/readErrorCode";
@@ -391,9 +393,9 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
  * rules of a typed criterion: a unit to report and an interval to judge.
  */
 function validMeasurementCriterion(
-  check: IAutoMovieProductionCheck.IMeasurement,
+  check: IAutoMovieProductionCheckMeasurement,
 ): boolean {
-  const { minimum, maximum }: IAutoMovieProductionCheck.IMeasurement = check;
+  const { minimum, maximum }: IAutoMovieProductionCheckMeasurement = check;
   return (
     check.unit.trim().length !== 0 &&
     (minimum !== undefined || maximum !== undefined) &&
@@ -405,11 +407,11 @@ function validMeasurementCriterion(
  * Derive the status of a measurement under inclusive limits.
  */
 function measured(
-  check: IAutoMovieProductionCheck.IMeasurement,
+  check: IAutoMovieProductionCheckMeasurement,
   value: number,
 ): IOutcome {
   if (!validMeasurementCriterion(check)) return INVALID_MEASUREMENT_OUTCOME;
-  const { minimum, maximum }: IAutoMovieProductionCheck.IMeasurement = check;
+  const { minimum, maximum }: IAutoMovieProductionCheckMeasurement = check;
   return {
     state:
       value < (minimum ?? -Infinity) || value > (maximum ?? Infinity)
@@ -475,7 +477,7 @@ interface IEvaluateProps {
   readonly root: string;
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly target: string;
-  readonly check: IAutoMovieProductionCheck.Check;
+  readonly check: IAutoMovieProductionCheck.ICheck;
   readonly execute: boolean;
   readonly inputScope: AutoMovieProductionCheckInputScope;
   readonly measurementSources?: (

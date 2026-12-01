@@ -1,5 +1,8 @@
 import { AutoMovieEngineMotionTrajectory } from "@automovie/engine";
-import type { IAutoMovieSpeedProfile } from "@automovie/interface";
+import type {
+  IAutoMovieSpeedProfile,
+  IAutoMovieSpeedProfileSeconds,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -161,7 +164,7 @@ export function test_engine_speed_profile(): void {
         { kind: "distance", length: 1, speed: 0, cap: 2 },
         ...Array.from(
           { length: 12 },
-          (): IAutoMovieSpeedProfile.ISeconds => ({
+          (): IAutoMovieSpeedProfileSeconds => ({
             kind: "seconds",
             seconds: 1,
             speed: 0,

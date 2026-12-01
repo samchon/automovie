@@ -1,5 +1,6 @@
 import type {
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeHull,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -55,17 +56,16 @@ function physicalShapePairDistance(
   shapeB: IAutoMoviePhysicalShape,
 ): number {
   let hulls:
-    | Map<IAutoMoviePhysicalShape.IHull, IAutoMoviePhysicalShape.IHull>
+    | Map<IAutoMoviePhysicalShapeHull, IAutoMoviePhysicalShapeHull>
     | undefined;
   function bound(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape {
     // As in GodotConvexPolygonShape3D::_setup, one built hull supplies
     // the fixed support data. Both wire passes share it for this pair.
     if (shape.kind !== "hull" || shape.hull !== undefined) return shape;
     hulls ??= new Map();
-    const previous: IAutoMoviePhysicalShape.IHull | undefined =
-      hulls.get(shape);
+    const previous: IAutoMoviePhysicalShapeHull | undefined = hulls.get(shape);
     if (previous !== undefined) return previous;
-    const prepared: IAutoMoviePhysicalShape.IHull = {
+    const prepared: IAutoMoviePhysicalShapeHull = {
       kind: "hull",
       id: shape.id,
       material: shape.material,

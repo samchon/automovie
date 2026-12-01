@@ -1,13 +1,13 @@
 import { AutoMovieArchetypeEquineGait } from "@automovie/archetypes";
 import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
+  IAutoMovieMotionLeggedFailure,
+  IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 import { AutoMovieMotionLegged } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -202,7 +202,7 @@ function plan(
 ): IAutoMovieMotionLegged.IPlan {
   const planned:
     | IAutoMovieMotionLegged.ISuccess
-    | IAutoMovieMotionLegged.IFailure = AutoMovieMotionLegged.plan({
+    | IAutoMovieMotionLeggedFailure = AutoMovieMotionLegged.plan({
     table: AutoMovieArchetypeEquineGait.TABLE,
     body,
     trajectory,

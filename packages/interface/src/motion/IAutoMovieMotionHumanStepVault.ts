@@ -1,5 +1,6 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
+import type { IAutoMovieMotionTargetPoint } from "./IAutoMovieMotionTargetPoint";
+import type { IAutoMovieMotionTargetProp } from "./IAutoMovieMotionTargetProp";
 
 /**
  * Contacts for a grounded step vault. The named hand and opposite foot support
@@ -15,10 +16,10 @@ export interface IAutoMovieMotionHumanStepVault {
   entry: IAutoMovieMotionHumanStepVault.IFeet;
 
   /** The fixed support for the selected palm. */
-  palm: IAutoMovieMotionHumanStepVault.Target;
+  palm: IAutoMovieMotionHumanStepVault.ITarget;
 
   /** The fixed support for the opposite foot while the first foot crosses. */
-  step: IAutoMovieMotionHumanStepVault.Target;
+  step: IAutoMovieMotionHumanStepVault.ITarget;
 
   /** Foot contacts on the exit side. */
   exit: IAutoMovieMotionHumanStepVault.IFeet;
@@ -30,16 +31,16 @@ export namespace IAutoMovieMotionHumanStepVault {
    * A fixed prop's named contact or a fixed point in metres in the indicated
    * frame. The support action resolves it at entry.
    */
-  export type Target =
-    | IAutoMovieMotionTarget.IProp
-    | IAutoMovieMotionTarget.IPoint;
+  export type ITarget =
+    | IAutoMovieMotionTargetProp
+    | IAutoMovieMotionTargetPoint;
 
   /** The pair of places where the feet bear at one end of the crossing. */
   export interface IFeet {
     /** Where the left foot bears. */
-    left: IAutoMovieMotionHumanStepVault.Target;
+    left: IAutoMovieMotionHumanStepVault.ITarget;
 
     /** Where the right foot bears. */
-    right: IAutoMovieMotionHumanStepVault.Target;
+    right: IAutoMovieMotionHumanStepVault.ITarget;
   }
 }

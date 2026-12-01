@@ -14,7 +14,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanRange,
   IAutoMovieMotionHumanSelfAction,
-  IAutoMovieMotionHumanTargetGrid,
+  IAutoMovieMotionHumanTargetGridGrid,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
@@ -380,7 +380,7 @@ export namespace selfAction {
    * Each arm action's place for the right hand (the left mirrors).
    */
   const PLACES: Readonly<
-    Record<PLACESEntryItem, IAutoMovieMotionHumanTargetGrid.IGrid>
+    Record<PLACESEntryItem, IAutoMovieMotionHumanTargetGridGrid>
   > = {
     stretch: { height: "overhead", lateral: "shoulder", distance: "close" },
     victory: { height: "overhead", lateral: "outside", distance: "close" },
@@ -392,7 +392,7 @@ export namespace selfAction {
    * the knuckles face away from it. With the fist a forearm ahead of the
    * shoulder, the whole drop stays within the elbow's flexion range.
    */
-  const ELBOW: IAutoMovieMotionHumanTargetGrid.IGrid = {
+  const ELBOW: IAutoMovieMotionHumanTargetGridGrid = {
     height: "shoulder",
     lateral: "outside",
     distance: "near",
@@ -411,7 +411,7 @@ export namespace selfAction {
     /*
      * The place of the air the hand goes to.
      */
-    grid: IAutoMovieMotionHumanTargetGrid.IGrid;
+    grid: IAutoMovieMotionHumanTargetGridGrid;
 
     /*
      * The hand's shape: flat palms or a fist.

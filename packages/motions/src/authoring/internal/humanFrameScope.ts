@@ -10,7 +10,7 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSegment,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -220,7 +220,7 @@ export namespace humanFrameScope {
       segment: (
         link: string,
         share: number,
-        face: IAutoMovieMotionFrameTarget.ISegment["face"],
+        face: IAutoMovieMotionFrameTargetSegment["face"],
         film: number,
       ): IAutoMovieRigidTransform =>
         segmented(
@@ -418,7 +418,7 @@ function acting(
     segment: (
       link: string,
       share: number,
-      face: IAutoMovieMotionFrameTarget.ISegment["face"],
+      face: IAutoMovieMotionFrameTargetSegment["face"],
       film: number,
     ): IAutoMovieRigidTransform =>
       segmented(
@@ -556,7 +556,7 @@ function region(
 const OUTSIDE: number = 1;
 
 /*
- * A point along a link of a posed body (`IAutoMovieMotionFrameTarget.ISegment`).
+ * A point along a link of a posed body (`IAutoMovieMotionFrameTargetSegment`).
  *
  * The link runs from its joint to its child's joint, the child the link's
  * longest at rest (the forearm of an upper arm, the middle finger's base of a
@@ -574,7 +574,7 @@ function segmented(
   ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   link: AutoMovieHumanoidBone,
   share: number,
-  face: IAutoMovieMotionFrameTarget.ISegment["face"],
+  face: IAutoMovieMotionFrameTargetSegment["face"],
 ): IAutoMovieRigidTransform {
   let child: AutoMovieHumanoidBone | undefined;
   let longest: number = -1;

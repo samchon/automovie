@@ -194,25 +194,25 @@ function named(
   record: IAutoMovieRecoveryCurveBundle,
   external: boolean,
 ): Map<string, readonly AutoMovieCubicBezierControls3[]> {
-  const curves: IAutoMovieRecoveryCurveBundle.Curve[] = external
+  const curves: IAutoMovieRecoveryCurveBundle.ICurve[] = external
     ? (record.curveOverrides ?? []).map(
-        (override: { curve: IAutoMovieRecoveryCurveBundle.Curve }) =>
+        (override: { curve: IAutoMovieRecoveryCurveBundle.ICurve }) =>
           override.curve,
       )
     : [
         ...(record.loft?.sections ?? []).flatMap(
           (section: IAutoMovieRecoveryCurveBundle.ISection) =>
             section.loops.map(
-              (loop: { curve: IAutoMovieRecoveryCurveBundle.Curve }) =>
+              (loop: { curve: IAutoMovieRecoveryCurveBundle.ICurve }) =>
                 loop.curve,
             ),
         ),
         ...(record.reports ?? []).flatMap(
           (report: {
-            open: readonly { curve: IAutoMovieRecoveryCurveBundle.Curve }[];
+            open: readonly { curve: IAutoMovieRecoveryCurveBundle.ICurve }[];
           }) =>
             report.open.map(
-              (arc: { curve: IAutoMovieRecoveryCurveBundle.Curve }) =>
+              (arc: { curve: IAutoMovieRecoveryCurveBundle.ICurve }) =>
                 arc.curve,
             ),
         ),
@@ -230,7 +230,7 @@ function named(
  * A cubic's Bernstein spans, converting saved Hermite jets.
  */
 function bernstein(
-  curve: IAutoMovieRecoveryCurveBundle.Curve,
+  curve: IAutoMovieRecoveryCurveBundle.ICurve,
 ): readonly AutoMovieCubicBezierControls3[] {
   return curve.type === "cubicBezier"
     ? curve.spans

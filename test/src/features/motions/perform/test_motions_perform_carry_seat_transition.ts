@@ -5,7 +5,6 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { carrySeatTransition } from "../../../../../packages/motions/src/perform/internal/carrySeatTransition";
 
 /**
@@ -18,7 +17,7 @@ import { carrySeatTransition } from "../../../../../packages/motions/src/perform
  */
 export function test_motions_perform_carry_seat_transition(): void {
   type Entry = Parameters<typeof carrySeatTransition>[0];
-  const support: IAutoMovieMotionHumanContactWindow.Support = {
+  const support: IAutoMovieMotionHumanContactWindow.ISupport = {
     kind: "prop",
     subject: "horse",
     point: "saddle",
@@ -30,7 +29,7 @@ export function test_motions_perform_carry_seat_transition(): void {
     to: 0.5,
     support,
   };
-  function entry(frame: IAutoMovieMotionHumanContactWindow.Support): Entry {
+  function entry(frame: IAutoMovieMotionHumanContactWindow.ISupport): Entry {
     const seat: IAutoMovieMotionHumanEntryState.ISupport = {
       part: "seat",
       kind: "seat",

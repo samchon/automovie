@@ -294,7 +294,7 @@ export namespace QuadrupedTail {
         anchor: quarters,
         colliders: (
           seconds: number,
-        ): readonly IAutoMovieSecondaryChain.Collider[] => {
+        ): readonly IAutoMovieSecondaryChain.ICollider[] => {
           const at: IAutoMovieTransform = quarters(seconds);
           return [
             {

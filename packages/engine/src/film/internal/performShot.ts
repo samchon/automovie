@@ -18,13 +18,15 @@ import type {
   IAutoMoviePerformShotProps,
   IAutoMoviePerformance,
   IAutoMoviePerformedShot,
+  IAutoMoviePerformedShotFailure,
+  IAutoMoviePerformedShotSuccess,
   IAutoMovieQuaternion,
   IAutoMovieSceneNode,
   IAutoMovieScript,
   IAutoMovieShot,
   IAutoMovieShotPerformance,
   IAutoMovieSkeleton,
-  IAutoMovieStagedSet,
+  IAutoMovieStagedSetSuccess,
   IAutoMovieValidation,
   IAutoMovieVector3,
   IAutoMovieViolationCollector,
@@ -110,12 +112,12 @@ import { plantPerformShotStanceFeet } from "./plantPerformShotStanceFeet";
 export function performShot(
   props: IAutoMoviePerformShotProps,
 ): IAutoMoviePerformedShot {
-  const staged: IAutoMovieStagedSet.ISuccess = props.staged;
+  const staged: IAutoMovieStagedSetSuccess = props.staged;
   const performance: IAutoMoviePerformance = props.performance;
   const skeleton: (node: string) => IAutoMovieSkeleton | null = props.skeleton;
   const out: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();
-  function failure(): IAutoMoviePerformedShot.IFailure {
+  function failure(): IAutoMoviePerformedShotFailure {
     return {
       success: false,
       violations: out.items,
@@ -291,7 +293,7 @@ export function performShot(
     synthesize,
   );
   const motions: Record<string, IAutoMovieMotion> = compiled.performances;
-  const plants: IAutoMoviePerformedShot.ISuccess["plants"] =
+  const plants: IAutoMoviePerformedShotSuccess["plants"] =
     plantPerformShotStanceFeet(
       {
         staged,

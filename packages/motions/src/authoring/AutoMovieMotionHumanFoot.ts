@@ -732,7 +732,7 @@ function reachable(
 function support(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
-): IAutoMovieMotionHumanContactWindow.Support {
+): IAutoMovieMotionHumanContactWindow.ISupport {
   return target.type === "site"
     ? {
         kind: "prop",

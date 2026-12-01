@@ -9,6 +9,8 @@ import type {
   IAutoMoviePropBox,
   IAutoMovieSubjectBox,
   IAutoMovieTravelMotion,
+  IAutoMovieTravelMotionPrismatic,
+  IAutoMovieTravelMotionRevolute,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -236,7 +238,7 @@ function restingFrame(
 function turningSweep(
   base: readonly number[],
   panel: IAutoMovieMovablePanel,
-  motion: IAutoMovieTravelMotion.IRevolute,
+  motion: IAutoMovieTravelMotionRevolute,
 ): Sweep | null {
   if (!similarity(base)) return null;
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -296,7 +298,7 @@ function turningSweep(
 function slidingSweep(
   base: readonly number[],
   panel: IAutoMovieMovablePanel,
-  motion: IAutoMovieTravelMotion.IPrismatic,
+  motion: IAutoMovieTravelMotionPrismatic,
 ): Sweep | null {
   const step: IAutoMovieVector3 = linear(
     base,

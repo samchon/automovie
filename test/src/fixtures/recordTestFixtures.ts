@@ -3,7 +3,6 @@ import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type { IAutoMovieHumanCanonicalBody } from "@automovie/interface";
 import fs from "node:fs";
 import path from "node:path";
-
 import type { IHumanFixture } from "../features/internal/fixtures/IHumanFixture";
 import { humanFixture } from "../features/internal/fixtures/humanFixture";
 import { humanFixtureBody } from "../features/internal/fixtures/humanFixtureBody";
@@ -76,7 +75,7 @@ async function main(): Promise<void> {
 }
 
 /**
- * Leave out a hull shape's cached faces (`IAutoMoviePhysicalShape.IHull.hull`):
+ * Leave out a hull shape's cached faces (`IAutoMoviePhysicalShapeHull.hull`):
  * derived from its points, they are no source data a fixture needs to store.
  *
  * @param this The object holding the key.

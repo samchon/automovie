@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanRefusal } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionHumanRefusalRange,
+} from "@automovie/interface";
 
 /**
  * A composition the vocabulary refuses to perform, as a value its author can
@@ -57,7 +60,7 @@ export class AutoMovieMotionHumanRefusal extends Error {
    * What the axis accepts here: a range, the alternatives, or null when neither
    * applies.
    */
-  public readonly feasible: IAutoMovieMotionHumanRefusal.Feasible | null;
+  public readonly feasible: IAutoMovieMotionHumanRefusal.IFeasible | null;
 
   /** Why it is refused, with the measured numbers. */
   public readonly reason: string;
@@ -145,7 +148,7 @@ export class AutoMovieMotionHumanRefusal extends Error {
         : `${props.performer ?? ""}${props.performer && props.act ? "." : ""}${props.act ?? ""}${
             (props.instance ?? 0) === 0 ? "" : `#${props.instance}`
           } `;
-    const feasible: IAutoMovieMotionHumanRefusal.Feasible | null =
+    const feasible: IAutoMovieMotionHumanRefusal.IFeasible | null =
       props.feasible ?? null;
     return `${place}${props.axis}: ${props.reason}${
       feasible === null ? "" : `; feasible: ${AutoMovieMotionHumanRefusal.describe(feasible)}`
@@ -160,7 +163,7 @@ export class AutoMovieMotionHumanRefusal extends Error {
    * @returns The text.
    */
   public static describe(
-    feasible: IAutoMovieMotionHumanRefusal.Feasible,
+    feasible: IAutoMovieMotionHumanRefusal.IFeasible,
   ): string {
     if (feasible.kind === "alternatives")
       return feasible.values.length === 0 ? "none" : feasible.values.join(", ");
@@ -335,7 +338,7 @@ export namespace AutoMovieMotionHumanRefusal {
       minimum: number,
       maximum: number,
       unit: string = "",
-      open?: IAutoMovieMotionHumanRefusal.IRange["open"],
+      open?: IAutoMovieMotionHumanRefusalRange["open"],
     ): number {
       const low: boolean =
         open === "minimum" || open === "both"
@@ -374,7 +377,7 @@ export namespace AutoMovieMotionHumanRefusal {
     function refuse(
       axis: string,
       value: number,
-      feasible: IAutoMovieMotionHumanRefusal.IRange,
+      feasible: IAutoMovieMotionHumanRefusalRange,
     ): AutoMovieMotionHumanRefusal {
       const accepted: string = AutoMovieMotionHumanRefusal.describe(feasible);
       return new AutoMovieMotionHumanRefusal({

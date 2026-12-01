@@ -6,13 +6,13 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanWalkFacing,
+  IAutoMovieMotionHumanWalkFacingToward,
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -45,7 +45,7 @@ import { humanTravelLeafHolds } from "./humanTravelLeafHolds";
  * entry's turned by the same angle. A leaf turns about its hinge, so the
  * stance turns about the hinge too: the walk goes along those stances facing
  * the hinge at the angle it faced it at the take
- * (`IAutoMovieMotionHumanWalkFacing.IToward`), backward and round the leaf as
+ * (`IAutoMovieMotionHumanWalkFacingToward`), backward and round the leaf as
  * it comes toward the person. Master's `HumanTravelLeafWalk` is the law this
  * ports.
  *
@@ -80,7 +80,7 @@ export namespace humanTravelLeafWalk {
     take: number;
 
     /* The handle's site on the door. */
-    handle: IAutoMovieMotionFrameTarget.ISite;
+    handle: IAutoMovieMotionFrameTargetSite;
 
     /* The gripping hand. */
     side: AutoMovieHumanSide;
@@ -236,7 +236,7 @@ export namespace humanTravelLeafWalk {
     // The hinge: the centre the stance turns about, from the first stance
     // and the last, and the angle the body faced it at.
     const hinge: IAutoMovieVector3 = centre(start, last.at, last.turn);
-    const facing: IAutoMovieMotionHumanWalkFacing.IToward = {
+    const facing: IAutoMovieMotionHumanWalkFacingToward = {
       type: "toward",
       toward: hinge,
       turn: turned(

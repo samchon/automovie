@@ -1,6 +1,7 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanBodyFitTypesBalance,
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanQuadraticProgram,
@@ -105,7 +106,7 @@ export namespace HumanBodyFit {
       (_: unknown, i: number): number => i,
     );
 
-    const balance: IAutoMovieMotionHumanBodyFitTypes.Balance | undefined =
+    const balance: IAutoMovieMotionHumanBodyFitTypesBalance | undefined =
       normalizeBalance(props.balance);
     // The merit and the feasibility of an iterate (`HumanBodyFitMerit`).
     const merit: HumanBodyFitMerit.IMerit = HumanBodyFitMerit({
@@ -419,7 +420,7 @@ type Fit = "body" | "posture";
 // Admit older boolean and untagged bearing selections at the fit boundary.
 function normalizeBalance(
   balance: IAutoMovieMotionHumanBodyFitTypes.BalanceInput | undefined,
-): IAutoMovieMotionHumanBodyFitTypes.Balance | undefined {
+): IAutoMovieMotionHumanBodyFitTypesBalance | undefined {
   if (balance === undefined || balance === false) return undefined;
   if (balance === true) return { type: "feet" };
   if (balance.type === undefined)

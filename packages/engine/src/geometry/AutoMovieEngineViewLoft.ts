@@ -153,7 +153,7 @@ export namespace AutoMovieEngineViewLoft {
     );
     if (inputs === null) return empty();
     const { lateral, medial, ahead, behind, owner, shoulders } = inputs;
-    const fullness: IAutoMovieViewPart.Fullness = part.fullness;
+    const fullness: IAutoMovieViewPart.IFullness = part.fullness;
 
     // Generic girth coefficients interpolate emitted rows; direct fields keep their original continuous source.
     const required: [string, IAutoMovieViewPart.IOutline][] = [

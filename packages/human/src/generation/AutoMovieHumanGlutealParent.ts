@@ -15,6 +15,7 @@ import type {
   IAutoMovieHumanGlutealParent,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieRootSearch,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -445,7 +446,7 @@ function apBounds(
 /*
  * A failed contact read with its reason.
  */
-function fail(reason: string): IAutoMovieResult.IFailure {
+function fail(reason: string): IAutoMovieResultFailure {
   return { success: false, reason };
 }
 

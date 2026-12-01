@@ -1,4 +1,6 @@
 import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget";
+import type { IAutoMovieMotionHumanTouchSiteLegacySite } from "./IAutoMovieMotionHumanTouchSiteLegacySite";
+import type { IAutoMovieMotionHumanTouchSiteSite } from "./IAutoMovieMotionHumanTouchSiteSite";
 
 /**
  * Where on a region a touch lands: a region is a patch of skin, not one point,
@@ -18,48 +20,9 @@ export namespace IAutoMovieMotionHumanTouchSite {
    * the place nearest the touching arm's shoulder, the shortest reach (reach
    * rule).
    */
-  export type ISite = Site | LegacySite;
-
-  /** A tagged site. */
-  export type Site = IOffset | IDraw | IReach | IAlong;
-
-  /** A site stated as an offset in the region's surface. */
-  export interface IOffset extends ILegacyOffset {
-    /** Discriminant of the stated offset. */
-    type: "offset";
-  }
-
-  /** A site the seed draws within a radius. */
-  export interface IDraw extends ILegacyDraw {
-    /** Discriminant of the seeded draw. */
-    type: "draw";
-  }
-
-  /** The site within a radius nearest the touching arm's shoulder (reach rule). */
-  export interface IReach {
-    /** Discriminant of the reach rule. */
-    type: "reach";
-
-    /** The radius the rule chooses within, metres. */
-    within: number;
-  }
-
-  /** A site along a prop contact that has a length. */
-  export interface IAlong extends ILegacyAlong {
-    /** Discriminant of the share along the contact. */
-    type: "along";
-  }
-
-  /**
-   * An earlier untagged site, read by the member it supplies: `draw`, `within`
-   * or `along`, and otherwise an offset.
-   */
-  export type LegacySite = (
-    | ILegacyOffset
-    | ILegacyDraw
-    | ILegacyReach
-    | ILegacyAlong
-  ) & { type?: never };
+  export type ISite =
+    | IAutoMovieMotionHumanTouchSiteSite
+    | IAutoMovieMotionHumanTouchSiteLegacySite;
 
   /** The members of an offset site, untagged. */
   export interface ILegacyOffset {

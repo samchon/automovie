@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieRenderInspection } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 
 /** Trail points are binary fractions copied by coordinate. */
@@ -69,7 +68,7 @@ function assertCoordinates(
   mark: IAutoMovieMark,
   expected: readonly number[],
 ): void {
-  const shape: IAutoMovieMark.Shape = mark.shape;
+  const shape: IAutoMovieMark.IShape = mark.shape;
   TestValidator.predicate(
     `${mark.path}/${mark.kind} coordinates`,
     (shape.type === "polyline" || shape.type === "points") &&

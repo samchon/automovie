@@ -1,6 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileFirstContactContinuousPose,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -52,7 +53,7 @@ export namespace ProjectileMovingPartFixture {
    */
   export function part(
     motion: IMotion = {},
-  ): IAutoMovieProjectileFirstContact.IContinuousPose {
+  ): IAutoMovieProjectileFirstContactContinuousPose {
     const origin: IAutoMovieVector3 = motion.origin ?? ZERO;
     const velocity: IAutoMovieVector3 = motion.velocity ?? ZERO;
     const axis: IAutoMovieVector3 = motion.axis ?? UP;
@@ -105,7 +106,7 @@ export namespace ProjectileMovingPartFixture {
   export function rising(
     speed: number,
     start: number = 0,
-  ): IAutoMovieProjectileFirstContact.IContinuousPose {
+  ): IAutoMovieProjectileFirstContactContinuousPose {
     return part({ velocity: { x: 0, y: speed, z: 0 }, start });
   }
 }

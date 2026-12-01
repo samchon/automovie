@@ -1,11 +1,10 @@
 import { AutoMovieEngineScheduleCut } from "@automovie/engine";
 import type {
-  AutoMovieHumanForceSite,
+  IAutoMovieHumanForceSite,
   IAutoMovieMotionHumanForceImpulseInput,
   IAutoMovieMotionHumanImpulse,
 } from "@automovie/interface";
 import LZString from "lz-string";
-
 import type { IPlaygroundComposition } from "./structures/IPlaygroundComposition";
 
 /**
@@ -255,8 +254,8 @@ export namespace PlaygroundAddress {
 
   /** A site's tagged form; a region name is the region shorthand. */
   function taggedSite(
-    at: AutoMovieHumanForceSite.Input,
-  ): AutoMovieHumanForceSite {
+    at: IAutoMovieHumanForceSite.Input,
+  ): IAutoMovieHumanForceSite {
     if (typeof at === "string") return { type: "region", region: at };
     if (at.type !== undefined) return at;
     return { type: "bone", bone: at.bone, point: at.point };

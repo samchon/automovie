@@ -367,7 +367,7 @@ interface IStrideWindow extends IAutoMovieMotionHumanRide.IEquestrianStride {
  */
 function strideWindows(
   context: Context,
-  input: IAutoMovieMotionHumanRide.EquestrianStrides | undefined,
+  input: IAutoMovieMotionHumanRide.IEquestrianStrides | undefined,
   seconds: number,
 ): readonly IStrideWindow[] {
   if (input === undefined) return [];

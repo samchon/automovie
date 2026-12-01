@@ -27,7 +27,7 @@ export function wallClimbSupport(
   const holds: Partial<
     Record<
       IAutoMovieMotionHumanClimbLadder.Limb,
-      IAutoMovieMotionHumanWallClimb.Hold
+      IAutoMovieMotionHumanWallClimb.IHold
     >
   > = { ...route.start };
   function stance(
@@ -37,7 +37,7 @@ export function wallClimbSupport(
     const occupied: Map<string, IAutoMovieMotionHumanClimbLadder.Limb> =
       new Map();
     for (const limb of LIMBS) {
-      const target: IAutoMovieMotionHumanWallClimb.Hold | undefined =
+      const target: IAutoMovieMotionHumanWallClimb.IHold | undefined =
         holds[limb];
       if (target === undefined) continue;
       const id: string = holdIdentity(target);
@@ -104,7 +104,7 @@ const LIMBS: readonly IAutoMovieMotionHumanClimbLadder.Limb[] = [
  * Parameter target: The named prop point or explicit point in its authored frame.
  * Returns: The identity used to detect simultaneous claims to one location.
  */
-function holdIdentity(target: IAutoMovieMotionHumanWallClimb.Hold): string {
+function holdIdentity(target: IAutoMovieMotionHumanWallClimb.IHold): string {
   return target.kind === "prop"
     ? JSON.stringify(["prop", target.subject, target.point])
     : JSON.stringify([target.frame, target.at.x, target.at.y, target.at.z]);

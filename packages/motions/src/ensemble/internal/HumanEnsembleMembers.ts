@@ -1,7 +1,9 @@
 import type {
   IAutoMovieMotionHumanAttribute,
   IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanEnsemblePlaces,
   IAutoMovieMotionHumanEnsemblePreset,
+  IAutoMovieMotionHumanEnsembleRolePick,
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieProficiency,
@@ -41,7 +43,7 @@ export namespace HumanEnsembleMembers {
       value: unknown,
       reason: string,
       fix: string,
-      feasible?: IAutoMovieMotionHumanRefusal.Feasible,
+      feasible?: IAutoMovieMotionHumanRefusal.IFeasible,
     ): never {
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -187,7 +189,7 @@ export namespace HumanEnsembleMembers {
       const free: IAutoMovieMotionHumanEnsemble.IMember[] = members.filter(
         (m: IAutoMovieMotionHumanEnsemble.IMember): boolean => m.role === null,
       );
-      const pick: IAutoMovieMotionHumanEnsemble.RolePick | undefined =
+      const pick: IAutoMovieMotionHumanEnsembleRolePick | undefined =
         normalizePick(spec.pick);
       const candidates: IAutoMovieMotionHumanEnsemble.IMember[] =
         pick?.type === "indices"
@@ -256,7 +258,7 @@ interface IFormationPlacement {
   prepared: HumanFormation.IPrepared;
 }
 
-type Placement = IFormationPlacement | IAutoMovieMotionHumanEnsemble.Places;
+type Placement = IFormationPlacement | IAutoMovieMotionHumanEnsemblePlaces;
 
 type Refuse = (
   axis: string,
@@ -268,8 +270,8 @@ type Refuse = (
 function normalizePlaces(
   input: IAutoMovieMotionHumanEnsemble.IInput,
   refuse: Refuse,
-): IAutoMovieMotionHumanEnsemble.Places {
-  const places: IAutoMovieMotionHumanEnsemble.PlacesInput | undefined =
+): IAutoMovieMotionHumanEnsemblePlaces {
+  const places: IAutoMovieMotionHumanEnsemble.IPlacesInput | undefined =
     input.places;
   if (places === undefined)
     return refuse(
@@ -290,7 +292,7 @@ function normalizePlaces(
 
 function normalizePick(
   input: IAutoMovieMotionHumanEnsemble.RolePickInput | undefined,
-): IAutoMovieMotionHumanEnsemble.RolePick | undefined {
+): IAutoMovieMotionHumanEnsembleRolePick | undefined {
   if (input === undefined) return undefined;
   if (typeof input === "string") return { type: "rank", rank: input };
   // A bare index list is the indices shorthand; a list declares no tag.

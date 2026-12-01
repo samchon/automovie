@@ -2,11 +2,20 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanAidWalk } from "./IAutoMovieMotionHumanAidWalk";
 import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
-import type { IAutoMovieMotionHumanGaze } from "./IAutoMovieMotionHumanGaze";
 import type { IAutoMovieMotionHumanHandrimStroke } from "./IAutoMovieMotionHumanHandrimStroke";
 import type { IAutoMovieMotionHumanPunch } from "./IAutoMovieMotionHumanPunch";
-import type { IAutoMovieMotionHumanPutDown } from "./IAutoMovieMotionHumanPutDown";
-import type { IAutoMovieMotionHumanRun } from "./IAutoMovieMotionHumanRun";
+import type { IAutoMovieMotionHumanSceneAcknowledgeResponse } from "./IAutoMovieMotionHumanSceneAcknowledgeResponse";
+import type { IAutoMovieMotionHumanSceneGlanceBack } from "./IAutoMovieMotionHumanSceneGlanceBack";
+import type { IAutoMovieMotionHumanSceneHeldDoorway } from "./IAutoMovieMotionHumanSceneHeldDoorway";
+import type { IAutoMovieMotionHumanSceneLookResponse } from "./IAutoMovieMotionHumanSceneLookResponse";
+import type { IAutoMovieMotionHumanSceneMarkDeposit } from "./IAutoMovieMotionHumanSceneMarkDeposit";
+import type { IAutoMovieMotionHumanSceneOpenDoorway } from "./IAutoMovieMotionHumanSceneOpenDoorway";
+import type { IAutoMovieMotionHumanScenePlantedLook } from "./IAutoMovieMotionHumanScenePlantedLook";
+import type { IAutoMovieMotionHumanSceneReceptacleDeposit } from "./IAutoMovieMotionHumanSceneReceptacleDeposit";
+import type { IAutoMovieMotionHumanSceneRunTravel } from "./IAutoMovieMotionHumanSceneRunTravel";
+import type { IAutoMovieMotionHumanSceneStepTurnLook } from "./IAutoMovieMotionHumanSceneStepTurnLook";
+import type { IAutoMovieMotionHumanSceneStillResponse } from "./IAutoMovieMotionHumanSceneStillResponse";
+import type { IAutoMovieMotionHumanSceneWalkTravel } from "./IAutoMovieMotionHumanSceneWalkTravel";
 import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
 import type { IAutoMovieMotionHumanSit } from "./IAutoMovieMotionHumanSit";
 import type { IAutoMovieMotionHumanSurface } from "./IAutoMovieMotionHumanSurface";
@@ -34,7 +43,10 @@ export namespace IAutoMovieMotionHumanScene {
    * A cued or voluntary look toward a target behind or beside the actor, with
    * an explicit choice of how the body answers it.
    */
-  export type LookBack = IGlanceBack | IPlantedLook | IStepTurnLook;
+  export type ILookBack =
+    | IAutoMovieMotionHumanSceneGlanceBack
+    | IAutoMovieMotionHumanScenePlantedLook
+    | IAutoMovieMotionHumanSceneStepTurnLook;
 
   /** What every look-back shares. */
   export interface ILookCommon {
@@ -48,62 +60,10 @@ export namespace IAutoMovieMotionHumanScene {
     hold?: number;
   }
 
-  /** A head-only glance that keeps the walk or run going on its route. */
-  export interface IGlanceBack extends ILookCommon {
-    /** Discriminator. */
-    type: "glance";
-
-    /** The travel that carries the body while the head turns. */
-    travel: Travel;
-  }
-
-  /** A look that keeps both feet planted and may recruit the trunk. */
-  export interface IPlantedLook extends ILookCommon {
-    /** Discriminator. */
-    type: "planted";
-
-    /** Which segments may join; `auto` when absent. */
-    recruit?: IAutoMovieMotionHumanGaze.Recruit;
-  }
-
-  /**
-   * A grounded turn in place: the head leads while the feet step round to the
-   * requested heading, then the gaze settles from the new heading.
-   */
-  export interface IStepTurnLook extends ILookCommon {
-    /** Discriminator. */
-    type: "stepTurn";
-
-    /** The floor point the actor stands on, world metres. */
-    at: IAutoMovieVector3;
-
-    /** The heading to end on, degrees about +Y. */
-    face: number;
-
-    /** The turning gait; `normal` when absent. */
-    pace?: IAutoMovieMotionHumanGait.WalkPace;
-  }
-
   /** The travel a glance rides. */
-  export type Travel = IWalkTravel | IRunTravel;
-
-  /** A walk carrying a glance. */
-  export interface IWalkTravel {
-    /** Discriminator. */
-    kind: "walk";
-
-    /** The walk. */
-    params: IAutoMovieMotionHumanWalkParams;
-  }
-
-  /** A run carrying a glance. */
-  export interface IRunTravel {
-    /** Discriminator. */
-    kind: "run";
-
-    /** The run. */
-    params: IAutoMovieMotionHumanRun.IParams;
-  }
+  export type ITravel =
+    | IAutoMovieMotionHumanSceneWalkTravel
+    | IAutoMovieMotionHumanSceneRunTravel;
 
   /** A loose prop an actor reaches for. */
   export interface IReachTarget {
@@ -204,31 +164,10 @@ export namespace IAutoMovieMotionHumanScene {
   }
 
   /** How a listener answers being addressed at a cue. */
-  export type AddressResponse =
-    | ILookResponse
-    | IAcknowledgeResponse
-    | IStillResponse;
-
-  /** The listener turns the head to the speaker. */
-  export interface ILookResponse {
-    /** Discriminator. */
-    type: "look";
-  }
-
-  /** The listener looks and nods to the speaker. */
-  export interface IAcknowledgeResponse {
-    /** Discriminator. */
-    type: "acknowledge";
-  }
-
-  /** The listener deliberately stays still over the response window. */
-  export interface IStillResponse {
-    /** Discriminator. */
-    type: "still";
-
-    /** Seconds of stillness. */
-    hold: number;
-  }
+  export type IAddressResponse =
+    | IAutoMovieMotionHumanSceneLookResponse
+    | IAutoMovieMotionHumanSceneAcknowledgeResponse
+    | IAutoMovieMotionHumanSceneStillResponse;
 
   /** A listener's cue-locked answer to a speaker. */
   export interface IAddress {
@@ -239,7 +178,7 @@ export namespace IAutoMovieMotionHumanScene {
     cue: ICue;
 
     /** The authored response. */
-    response: AddressResponse;
+    response: IAddressResponse;
   }
 
   /**
@@ -258,34 +197,9 @@ export namespace IAutoMovieMotionHumanScene {
   }
 
   /** How the doorway's leaf is handled. */
-  export type Doorway = IOpenDoorway | IHeldDoorway;
-
-  /** The leaf already stands open. */
-  export interface IOpenDoorway {
-    /** Discriminator. */
-    type: "open";
-  }
-
-  /** A named helper opens the leaf by its handle before the chair passes. */
-  export interface IHeldDoorway {
-    /** Discriminator. */
-    type: "held";
-
-    /** The helper's subject. */
-    helper: string;
-
-    /** The door leaf's subject. */
-    door: string;
-
-    /** The leaf's handle affordance. */
-    handle: string;
-
-    /** Seconds the helper's opening takes. */
-    duration: number;
-
-    /** The helper's hand; the right when absent. */
-    hand?: AutoMovieHumanSide;
-  }
+  export type IDoorway =
+    | IAutoMovieMotionHumanSceneOpenDoorway
+    | IAutoMovieMotionHumanSceneHeldDoorway;
 
   /** A wheelchair route through a doorway into a working position. */
   export interface IWheelchairRoute {
@@ -299,7 +213,7 @@ export namespace IAutoMovieMotionHumanScene {
     strokes?: number;
 
     /** How the leaf is handled. */
-    leaf: Doorway;
+    leaf: IDoorway;
   }
 
   /** A cane, crutch or walker route with a mid-route pause and optional help. */
@@ -428,29 +342,13 @@ export namespace IAutoMovieMotionHumanScene {
     walk?: IAutoMovieMotionHumanWalkParams;
 
     /** Where the mug goes. */
-    deposit: Deposit;
+    deposit: IDeposit;
   }
 
   /** A deposit into a receptacle socket or onto a world mark. */
-  export type Deposit = IReceptacleDeposit | IMarkDeposit;
-
-  /** Set the held prop into a receptacle's socket. */
-  export interface IReceptacleDeposit {
-    /** Discriminator. */
-    type: "receptacle";
-
-    /** The receptacle and its socket. */
-    onto: IAutoMovieMotionHumanPutDown.IParamsOnto;
-  }
-
-  /** Set the held prop's origin on a world mark. */
-  export interface IMarkDeposit {
-    /** Discriminator. */
-    type: "mark";
-
-    /** The prop origin's mark, world metres. */
-    to: IAutoMovieVector3;
-  }
+  export type IDeposit =
+    | IAutoMovieMotionHumanSceneReceptacleDeposit
+    | IAutoMovieMotionHumanSceneMarkDeposit;
 
   /** Wipe a surface with a held cleaning item, then set the item down. */
   export interface IWipeAndStow {
@@ -470,7 +368,7 @@ export namespace IAutoMovieMotionHumanScene {
     hand?: AutoMovieHumanSide;
 
     /** Where the item rests afterward. */
-    stow: Deposit;
+    stow: IDeposit;
   }
 
   /** A human partner's beat with a dog that has a cued attention window. */

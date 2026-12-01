@@ -1,4 +1,19 @@
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
+import type {
+  IAutoMovieMotionTrajectoryClothoid,
+} from "./IAutoMovieMotionTrajectoryClothoid";
+import type {
+  IAutoMovieMotionTrajectoryFailure,
+} from "./IAutoMovieMotionTrajectoryFailure";
+import type {
+  IAutoMovieMotionTrajectoryStraight,
+} from "./IAutoMovieMotionTrajectoryStraight";
+import type {
+  IAutoMovieMotionTrajectorySuccess,
+} from "./IAutoMovieMotionTrajectorySuccess";
+import type {
+  IAutoMovieMotionTrajectoryTurn,
+} from "./IAutoMovieMotionTrajectoryTurn";
 import type { IAutoMovieSpeedProfile } from "./IAutoMovieSpeedProfile";
 
 /**
@@ -29,10 +44,10 @@ import type { IAutoMovieSpeedProfile } from "./IAutoMovieSpeedProfile";
  */
 export namespace IAutoMovieMotionTrajectory {
   /** One leg of a trajectory. */
-  export type Leg =
-    | IAutoMovieMotionTrajectory.IStraight
-    | IAutoMovieMotionTrajectory.ITurn
-    | IAutoMovieMotionTrajectory.IClothoid;
+  export type ILeg =
+    | IAutoMovieMotionTrajectoryStraight
+    | IAutoMovieMotionTrajectoryTurn
+    | IAutoMovieMotionTrajectoryClothoid;
 
   /**
    * What every leg may carry beside its shape: a grade, a reversed drive and a
@@ -58,52 +73,6 @@ export namespace IAutoMovieMotionTrajectory {
      * follows. Absent, it moves on at once.
      */
     pause?: number;
-  }
-
-  /** A straight leg. */
-  export interface IStraight extends ILegBase {
-    /** The discriminator. */
-    kind: "straight";
-
-    /** Its horizontal length, metres, positive. */
-    length: number;
-  }
-
-  /** A circular turn. */
-  export interface ITurn extends ILegBase {
-    /** The discriminator. */
-    kind: "turn";
-
-    /** The radius of the path seen from above, metres, positive. */
-    radius: number;
-
-    /** The change of the heading, degrees, nonzero: positive to the left. */
-    angle: number;
-  }
-
-  /**
-   * A clothoid (Euler spiral): curvature linear in distance, from the curvature
-   * the previous leg ends at (0 for a first leg) to `curvature` at its end. It
-   * eases a straight into a turn, a turn out to a straight, or one turn into
-   * another, the transition curve of road and rail alignment. With `easement:
-   * "bloss"` the curvature runs on Bloss's cubic between the same ends instead
-   * (`Easement`).
-   */
-  export interface IClothoid extends ILegBase {
-    /** The discriminator. */
-    kind: "clothoid";
-
-    /** Its horizontal length, metres, positive. */
-    length: number;
-
-    /**
-     * The curvature at its end, one over metres, signed to the left of the way
-     * the entity travels.
-     */
-    curvature: number;
-
-    /** How the curvature runs along it; `clothoid`, linear, when absent. */
-    easement?: IAutoMovieMotionTrajectory.Easement;
   }
 
   /**
@@ -135,7 +104,7 @@ export namespace IAutoMovieMotionTrajectory {
     start: IAutoMovieMotionTrajectory.ITrajectoryStart;
 
     /** The legs in order, at least one. */
-    legs: readonly IAutoMovieMotionTrajectory.Leg[];
+    legs: readonly IAutoMovieMotionTrajectory.ILeg[];
 
     /**
      * The cruising speed, metres per second, positive: the top speed of a
@@ -502,38 +471,8 @@ export namespace IAutoMovieMotionTrajectory {
    * the fields an author changes.
    */
   export type IResult =
-    | IAutoMovieMotionTrajectory.ISuccess
-    | IAutoMovieMotionTrajectory.IFailure;
-
-  /** A trajectory planned. */
-  export interface ISuccess {
-    /** The discriminator. */
-    success: true;
-
-    /** The plan. */
-    plan: IAutoMovieMotionTrajectory.IPlan;
-  }
-
-  /** A trajectory refused. */
-  export interface IFailure {
-    /** The discriminator. */
-    success: false;
-
-    /** The field at fault, such as `trajectory.legs[2].radius` or `samples[3]`. */
-    axis: string;
-
-    /** The value found there. */
-    value: unknown;
-
-    /** The values the field may take, or null when none can be stated. */
-    feasible: IAutoMovieMotionTrajectory.IRange | null;
-
-    /** Why the value is refused. */
-    reason: string;
-
-    /** What the author can change. */
-    fix: string;
-  }
+    | IAutoMovieMotionTrajectorySuccess
+    | IAutoMovieMotionTrajectoryFailure;
 
   /** A range of values a refused field may take. */
   export interface IRange {

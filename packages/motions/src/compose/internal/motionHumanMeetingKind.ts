@@ -8,6 +8,7 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanMeetingKindSite,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionMeetingKind,
   IAutoMovieMotionMeetingRole,
@@ -340,7 +341,7 @@ function edge(pivot: IPivot, dy: number): number {
  */
 function site(
   role: IAutoMovieMotionMeetingRole,
-  contact: IAutoMovieMotionHumanMeeting.IKindSite,
+  contact: IAutoMovieMotionHumanMeetingKindSite,
 ): IAutoMovieVector3 {
   const region: IAutoMovieMotionMeetingRole["body"]["surfaces"]["regions"][AutoMovieHumanoidRegion] =
     role.body.surfaces.regions[contact.region];

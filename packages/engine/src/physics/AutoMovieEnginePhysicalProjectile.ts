@@ -65,8 +65,8 @@ export namespace AutoMovieEnginePhysicalProjectile {
   export function continueFlight(
     projectile: IAutoMovieProjectile,
     hit: IAutoMovieHit,
-    outcome: IAutoMovieProjectileContinue.Outcome,
-  ): IAutoMovieProjectileContinue.Segment {
+    outcome: IAutoMovieProjectileContinue.IOutcome,
+  ): IAutoMovieProjectileContinue.ISegment {
     return ProjectileContinueImplementation.projectileContinue(
       projectile,
       hit,
@@ -84,7 +84,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
    * @returns The state.
    */
   export function continuedAt(
-    segment: IAutoMovieProjectileContinue.Segment,
+    segment: IAutoMovieProjectileContinue.ISegment,
     seconds: number,
   ): IAutoMovieProjectileState {
     return ProjectileContinueImplementation.continuedProjectileAt(

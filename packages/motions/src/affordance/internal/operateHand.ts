@@ -42,7 +42,8 @@ export function operateHand(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
   props: IOperateHandProps,
 ): IOperateHandResult {
-  const mechanism: IAutoMovieMotionHumanOperate.Mechanism = context.params.kind;
+  const mechanism: IAutoMovieMotionHumanOperate.IMechanism =
+    context.params.kind;
   const side: AutoMovieHumanSide = context.params.hand ?? "right";
   if (mechanism.kind === "insert") {
     const insertion: ReturnType<typeof operateInsert.prepareMoving> =

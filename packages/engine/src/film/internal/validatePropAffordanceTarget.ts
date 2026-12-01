@@ -1,7 +1,7 @@
 import {
   AutoMovieAffordanceKind,
   IAutoMovieAffordance,
-  IAutoMoviePropRelationTarget,
+  type IAutoMoviePropRelationTargetPropAffordance,
   type IAutoMovieValidatePropAffordanceTarget,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
@@ -27,7 +27,7 @@ export function validatePropAffordanceTarget(
   props: IAutoMovieValidatePropAffordanceTarget.IProps,
   out: IAutoMovieViolationAppendSink,
 ): void {
-  const target: IAutoMoviePropRelationTarget.IPropAffordance = props.target;
+  const target: IAutoMoviePropRelationTargetPropAffordance = props.target;
   if (target.prop === props.node) {
     out.push(
       "type",

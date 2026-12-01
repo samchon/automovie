@@ -1,3 +1,10 @@
+import type { IAutoMovieMotionProfileBraked } from "./IAutoMovieMotionProfileBraked";
+import type { IAutoMovieMotionProfileDamped } from "./IAutoMovieMotionProfileDamped";
+import type { IAutoMovieMotionProfileJerkLimited } from "./IAutoMovieMotionProfileJerkLimited";
+import type { IAutoMovieMotionProfileMinimumJerk } from "./IAutoMovieMotionProfileMinimumJerk";
+import type { IAutoMovieMotionProfilePendulum } from "./IAutoMovieMotionProfilePendulum";
+import type { IAutoMovieMotionProfileTrapezoid } from "./IAutoMovieMotionProfileTrapezoid";
+
 /**
  * How one joint's value goes from one travel to another over film seconds: a
  * closed form of time, never a stepped simulation, for any entity's revolute,
@@ -18,165 +25,13 @@
  * `AutoMovieEngineMotionProfile.prepare` admits a profile and plans it.
  */
 export type IAutoMovieMotionProfile =
-  | IAutoMovieMotionProfile.IMinimumJerk
-  | IAutoMovieMotionProfile.ITrapezoid
-  | IAutoMovieMotionProfile.IJerkLimited
-  | IAutoMovieMotionProfile.IDamped
-  | IAutoMovieMotionProfile.IPendulum
-  | IAutoMovieMotionProfile.IBraked;
+  | IAutoMovieMotionProfileMinimumJerk
+  | IAutoMovieMotionProfileTrapezoid
+  | IAutoMovieMotionProfileJerkLimited
+  | IAutoMovieMotionProfileDamped
+  | IAutoMovieMotionProfilePendulum
+  | IAutoMovieMotionProfileBraked;
 export namespace IAutoMovieMotionProfile {
-  /**
-   * A rest-to-rest move over a stated window on the minimum-jerk quintic `from
-   *
-   * - (to - from)(10 u^3 - 15 u^4 + 6 u^5)`, `u` the share of the window elapsed
-   *   (Flash and Hogan, J. Neurosci. 5(7):1688-1703, 1985).
-   */
-  export interface IMinimumJerk {
-    /** The discriminator. */
-    type: "minimum-jerk";
-
-    /** The value at and before `start`, in the joint's unit. */
-    from: number;
-
-    /** The value at and after `end`, in the joint's unit. */
-    to: number;
-
-    /** The film second the move begins. */
-    start: number;
-
-    /** The film second the move ends, later than `start`. */
-    end: number;
-  }
-
-  /**
-   * A rest-to-rest move as fast as a rate cap and an acceleration cap allow: a
-   * constant acceleration up to the cap, a hold, and a constant braking onto
-   * `to`, or a triangle that peaks below the cap on a short move. Its end
-   * follows from the distance and the caps.
-   */
-  export interface ITrapezoid {
-    /** The discriminator. */
-    type: "trapezoid";
-
-    /** The value at and before `start`, in the joint's unit. */
-    from: number;
-
-    /** The value at and after the end, in the joint's unit. */
-    to: number;
-
-    /** The film second the move begins. */
-    start: number;
-
-    /** The greatest rate, the joint's unit per second, positive. */
-    rate: number;
-
-    /**
-     * The greatest acceleration and braking, the joint's unit per second
-     * squared, positive.
-     */
-    acceleration: number;
-  }
-
-  /**
-   * A rest-to-rest move under rate, acceleration and jerk caps: the
-   * seven-segment double-S profile (Biagiotti and Melchiorri, Trajectory
-   * Planning for Automatic Machines and Robots, Springer 2008, section 3.4),
-   * the S-curve an elevator car drives between floors. Its acceleration is
-   * continuous; its end follows from the distance and the caps.
-   */
-  export interface IJerkLimited {
-    /** The discriminator. */
-    type: "jerk-limited";
-
-    /** The value at and before `start`, in the joint's unit. */
-    from: number;
-
-    /** The value at and after the end, in the joint's unit. */
-    to: number;
-
-    /** The film second the move begins. */
-    start: number;
-
-    /** The greatest rate, the joint's unit per second, positive. */
-    rate: number;
-
-    /**
-     * The greatest acceleration and braking, the joint's unit per second
-     * squared, positive.
-     */
-    acceleration: number;
-
-    /** The greatest jerk, the joint's unit per second cubed, positive. */
-    jerk: number;
-  }
-
-  /**
-   * A release onto a critically damped closer: `to + (from - to)(1 + ω τ) e^(-ω
-   * τ)` with `ω = 2 π frequency` and `τ` the seconds since `start`. It leaves
-   * `from` at rest and approaches `to` without overshoot, never reaching it
-   * exactly, so its plan ends at infinity.
-   */
-  export interface IDamped {
-    /** The discriminator. */
-    type: "damped";
-
-    /** The value at and before `start`, in the joint's unit. */
-    from: number;
-
-    /** The value approached, in the joint's unit. */
-    to: number;
-
-    /** The film second the closer is released. */
-    start: number;
-
-    /** The closer's natural frequency, hertz, positive. */
-    frequency: number;
-  }
-
-  /**
-   * A body hung on a revolute joint, released at rest and left to swing as a
-   * rigid pendulum under standard gravity, `I θ'' = -m g A sin θ`, with `θ` the
-   * turn from `pendulum.rest`. It swings without loss, so its plan ends at
-   * infinity. The release must lie strictly within 180 degrees of rest, the
-   * single libration well about the hanging balance.
-   */
-  export interface IPendulum {
-    /** The discriminator. */
-    type: "pendulum";
-
-    /** The joint's value at release, degrees. */
-    release: number;
-
-    /** The film second of release. */
-    start: number;
-
-    /** The swinging body's figures. */
-    pendulum: IAutoMovieMotionProfile.IBody;
-  }
-
-  /**
-   * A run launched at a speed and braked evenly to rest, such as a gun's recoil
-   * after its shot: `from + (to - from) u (2 - u)` with `u` the share of its `2
-   * |to - from| / rate` seconds elapsed, so it leaves `from` at `rate` toward
-   * `to` and stops there.
-   */
-  export interface IBraked {
-    /** The discriminator. */
-    type: "braked";
-
-    /** The value at and before `start`, in the joint's unit. */
-    from: number;
-
-    /** The value it comes to rest at, in the joint's unit. */
-    to: number;
-
-    /** The film second it is launched. */
-    start: number;
-
-    /** The launch speed, the joint's unit per second, positive. */
-    rate: number;
-  }
-
   /** A body hung on a hinge, as the pendulum equation reads it. */
   export interface IBody {
     /** The moment of inertia about the hinge's axis, kg m squared, positive. */

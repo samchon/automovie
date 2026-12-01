@@ -1,4 +1,8 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieMotionSlotCapacity } from "./IAutoMovieMotionSlotCapacity";
+import type { IAutoMovieMotionSlotLoad } from "./IAutoMovieMotionSlotLoad";
+import type { IAutoMovieMotionSlotRole } from "./IAutoMovieMotionSlotRole";
+import type { IAutoMovieMotionSlotSuccess } from "./IAutoMovieMotionSlotSuccess";
 
 /**
  * Where an entity lets another occupy it, and the claims that occupy it: the
@@ -128,47 +132,9 @@ export namespace IAutoMovieMotionSlot {
   }
 
   /** The ledger's verdict on a set of claims. */
-  export type IAdmission = ISuccess | ICapacity | IRole | ILoad;
-
-  /** Every claim admitted. */
-  export interface ISuccess {
-    /** Admitted. */
-    success: true;
-  }
-
-  /** More claims overlap on a slot than its capacity admits. */
-  export interface ICapacity {
-    /** Refused. */
-    success: false;
-
-    /** The variant. */
-    type: "capacity";
-
-    /** The overlapping claims, the first beyond capacity last. */
-    conflicts: IClaim[];
-  }
-
-  /** A claim's role is not one its slot admits, or it names no slot. */
-  export interface IRole {
-    /** Refused. */
-    success: false;
-
-    /** The variant. */
-    type: "role";
-
-    /** The refused claim. */
-    claim: IClaim;
-  }
-
-  /** The weight overlapping claims bear exceeds the slot's load. */
-  export interface ILoad {
-    /** Refused. */
-    success: false;
-
-    /** The variant. */
-    type: "load";
-
-    /** The overlapping claims whose weights sum past the load. */
-    conflicts: IClaim[];
-  }
+  export type IAdmission =
+    | IAutoMovieMotionSlotSuccess
+    | IAutoMovieMotionSlotCapacity
+    | IAutoMovieMotionSlotRole
+    | IAutoMovieMotionSlotLoad;
 }

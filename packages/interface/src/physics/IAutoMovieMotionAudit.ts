@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMeasurePhysicalMotionConstraint } from "./IAutoMovieMeasurePhysicalMotionConstraint";
-import type { IAutoMovieMotionGeometry } from "./IAutoMovieMotionGeometry";
+import type { IAutoMovieMotionAuditGeometryBody } from "./IAutoMovieMotionAuditGeometryBody";
+import type { IAutoMovieMotionAuditProfileBody } from "./IAutoMovieMotionAuditProfileBody";
 import type { IAutoMoviePhysicalFrame } from "./IAutoMoviePhysicalFrame";
-import type { IAutoMoviePhysicalProfile } from "./IAutoMoviePhysicalProfile";
 
 /**
  * Observed body descriptions, independent acceptance policies, callbacks and
@@ -20,37 +20,9 @@ export namespace IAutoMovieMotionAudit {
    * representation before sampling; neither branch makes the audited poses a
    * simulation result. An omitted `type` is read from the supplied member.
    */
-  export type IBody = IProfileBody | IGeometryBody;
-
-  /** An audited body described by its physical profile. */
-  export interface IProfileBody extends IPolicy {
-    /** Discriminator of a profile body; optional for earlier records. */
-    type?: "profile";
-
-    /**
-     * Physical profile supplying collision shapes, materials and joint limits;
-     * excluded when geometry is supplied.
-     */
-    profile: IAutoMoviePhysicalProfile;
-
-    /** A profile body excludes a geometry-only description. */
-    geometry?: never;
-  }
-
-  /** An audited body described by geometry alone. */
-  export interface IGeometryBody extends IPolicy {
-    /** Discriminator of a geometry-only body; optional for earlier records. */
-    type?: "geometry";
-
-    /**
-     * Geometry-only collision and joint description; excluded when profile is
-     * supplied.
-     */
-    geometry: IAutoMovieMotionGeometry;
-
-    /** A geometry body excludes a physical profile. */
-    profile?: never;
-  }
+  export type IBody =
+    | IAutoMovieMotionAuditProfileBody
+    | IAutoMovieMotionAuditGeometryBody;
 
   /**
    * Independent speed, support, penetration and joint acceptance limits for one

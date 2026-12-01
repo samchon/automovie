@@ -1,12 +1,11 @@
 import { AutoMovieIngestFont } from "@automovie/ingest";
 import type {
   IAutoMovieFont,
-  IAutoMovieFontSource,
+  IAutoMovieFontSourceEmbedded,
 } from "@automovie/interface";
 import { AutoMovieRenderTypography } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import { createHash } from "node:crypto";
-
 import { rejectsError } from "../../internal/predicates";
 import { syntheticTrueTypeFont } from "../../internal/syntheticTrueTypeFont";
 
@@ -33,7 +32,7 @@ import { syntheticTrueTypeFont } from "../../internal/syntheticTrueTypeFont";
  */
 export async function test_render_typography_decode_font_sources(): Promise<void> {
   const bytes: Uint8Array = syntheticTrueTypeFont();
-  function embedded(data: Uint8Array): IAutoMovieFontSource.IEmbedded {
+  function embedded(data: Uint8Array): IAutoMovieFontSourceEmbedded {
     return {
       kind: "embedded",
       id: "block",

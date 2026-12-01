@@ -1,7 +1,7 @@
 import {
   type IAutoMovieGeometryActorReader,
   type IAutoMovieGeometryMeasurementInput,
-  type IAutoMovieGeometryQuery,
+  type IAutoMovieGeometryQueryDistance,
   IAutoMovieGeometryResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,7 +15,7 @@ import { createGeometryActorReader } from "./createGeometryActorReader";
  */
 export function measureGeometryDistance(
   props: IAutoMovieGeometryMeasurementInput,
-  request: IAutoMovieGeometryQuery.IDistance,
+  request: IAutoMovieGeometryQueryDistance,
 ): IAutoMovieGeometryResult {
   const reader: IAutoMovieGeometryActorReader = createGeometryActorReader(
     props.compiled,

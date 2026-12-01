@@ -1,6 +1,6 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCustody,
@@ -34,7 +34,7 @@ export function planDressPartner(
       fix: "name another performer as the partner",
     });
   const side: AutoMovieHumanSide = params.side ?? "right";
-  const region: IAutoMovieMotionFrameTarget.ISite = {
+  const region: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: params.partner,
     site: params.region,

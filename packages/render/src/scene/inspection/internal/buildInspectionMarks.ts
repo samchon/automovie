@@ -1,7 +1,6 @@
 import type { LineSegments2 } from "#three-addon/lines/LineSegments2";
 import type { IAutoMovieMark } from "@automovie/interface";
 import * as THREE from "three";
-
 import { AutoMovieRenderInspectionOverlay } from "../../AutoMovieRenderInspectionOverlay";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderInspectionMarkSet } from "../../IAutoMovieRenderInspectionMarkSet";
@@ -165,7 +164,7 @@ function admit(mark: IAutoMovieMark): IAdmitResult {
       refuse(`holds ${values.length} ${name} components, not xyz triples`);
     return values.length / 3;
   }
-  const shape: IAutoMovieMark.Shape = mark.shape;
+  const shape: IAutoMovieMark.IShape = mark.shape;
   if (shape.type === "points") {
     const n: number = triples(shape.points, "point");
     if (n === 0) refuse("has no point");
@@ -210,7 +209,7 @@ function write(entry: IBuilt): void {
     line++;
   }
   for (const mark of entry.marks) {
-    const shape: IAutoMovieMark.Shape = mark.shape;
+    const shape: IAutoMovieMark.IShape = mark.shape;
     if (shape.type === "points") {
       entry.dots.set(shape.points, dot * 3);
       dot += shape.points.length / 3;

@@ -11,12 +11,12 @@ import type {
   IAutoMovieImage,
   IAutoMovieModel,
   IAutoMovieModelPart,
-  IAutoMovieSurfaceGraphicLayer,
+  IAutoMovieSurfaceGraphicLayerFeed,
+  IAutoMovieSurfaceGraphicLayerImage,
   IAutoMovieSurfaceGraphicTrack,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import * as THREE from "three";
-
 import { AutoMovieRenderTypography } from "../../../typography/AutoMovieRenderTypography";
 import { AutoMovieRenderFilmResponseStage } from "../../AutoMovieRenderFilmResponseStage";
 import { AutoMovieRenderMaterial } from "../../AutoMovieRenderMaterial";
@@ -176,9 +176,7 @@ export async function prepareSurfaceGraphics(
           const meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [];
           const group: THREE.Group = buildSurfaceGraphicKey({
             graphic: key.graphic,
-            feed: (
-              layer: IAutoMovieSurfaceGraphicLayer.IFeed,
-            ): THREE.Texture => {
+            feed: (layer: IAutoMovieSurfaceGraphicLayerFeed): THREE.Texture => {
               // As wide as the box's aspect on the face, `pixels` high, by the
               // rule the render inventory counts the target with.
               const target: THREE.WebGLRenderTarget =
@@ -403,7 +401,7 @@ function imageKey(model: IAutoMovieModel, asset: string): string {
  */
 async function prepareImage(
   model: IAutoMovieModel,
-  layer: IAutoMovieSurfaceGraphicLayer.IImage,
+  layer: IAutoMovieSurfaceGraphicLayerImage,
   label: string,
   props: IAutoMovieRenderPrepareSurfaceGraphicsProps,
   textures: Map<string, THREE.Texture>,

@@ -6,6 +6,7 @@ import type {
   IAutoMovieHumanWebBranch,
   IAutoMovieHumanWebChild,
   IAutoMovieHumanWebColumn,
+  IAutoMovieHumanWebColumnPlain,
   IAutoMovieHumanWebColumns,
   IAutoMovieHumanWebCrests,
   IAutoMovieHumanWebInput,
@@ -433,4 +434,4 @@ type Vec3 = AutoMovieVector3Tuple;
 /*
  * A column away from the pinches.
  */
-type Plain = IAutoMovieHumanWebColumn.IPlain;
+type Plain = IAutoMovieHumanWebColumnPlain;

@@ -1,5 +1,4 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
-
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
@@ -279,7 +278,7 @@ export namespace QuadrupedRideClock {
                 );
           const high: AutoMovieArchetypeQuadrupedGait.Gait | undefined =
             order[Math.max(index, adjacent)];
-          const change: IAutoMovieGaitTable.Change | undefined =
+          const change: IAutoMovieGaitTable.IChange | undefined =
             high === undefined
               ? undefined
               : AutoMovieArchetypeQuadrupedGait.of(species, high).change;

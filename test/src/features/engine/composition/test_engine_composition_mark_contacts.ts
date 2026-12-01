@@ -2,10 +2,10 @@ import { AutoMovieEngineCompositionContact } from "@automovie/engine";
 import type {
   IAutoMovieContactReceipt,
   IAutoMovieMark,
+  IAutoMovieMarkArrows,
   IAutoMoviePhysicalOwnershipEvent,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -281,7 +281,7 @@ export function test_engine_composition_mark_contacts(): void {
 }
 
 /** The arrows a contact mark draws; any other shape is a wrong mark. */
-function arrows(mark: IAutoMovieMark): IAutoMovieMark.IArrows {
+function arrows(mark: IAutoMovieMark): IAutoMovieMarkArrows {
   if (mark.shape.type !== "arrows")
     throw new Error(`${mark.path} draws ${mark.shape.type}, not arrows`);
   return mark.shape;

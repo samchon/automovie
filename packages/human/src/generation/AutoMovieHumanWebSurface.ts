@@ -2,7 +2,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanWeb,
   IAutoMovieHumanWebChild,
-  IAutoMovieHumanWebColumn,
+  IAutoMovieHumanWebColumnPlain,
   IAutoMovieHumanWebSurface,
 } from "@automovie/interface";
 
@@ -93,7 +93,7 @@ export namespace AutoMovieHumanWebSurface {
     // they are read once per column and child.
     const ends: WeakMap<object, WeakMap<object, IEnds>> = new WeakMap();
     function chart(
-      col: IAutoMovieHumanWebColumn.IPlain,
+      col: IAutoMovieHumanWebColumnPlain,
       own: IAutoMovieHumanWebChild,
       r: number,
     ): Vec3 {
@@ -133,7 +133,7 @@ export namespace AutoMovieHumanWebSurface {
     // A column away from the webs: the Hermite from the parent's surface to
     // the child's, its rows at the same depths as the chart's levels.
     function plainAt(
-      col: IAutoMovieHumanWebColumn.IPlain,
+      col: IAutoMovieHumanWebColumnPlain,
     ): ((r: number) => Vec3) {
       const L: number = norm(sub(col.q, col.p));
       // The quintic Hermite between the two pieces' copied jets at the

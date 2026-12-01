@@ -27,7 +27,7 @@ export function bedsidePerch(
   chain: AutoMovieMotionHumanChain,
   bed: IAutoMovieMotionHumanObject.IModel,
   placement: Extract<
-    IAutoMovieMotionHumanObject.Placement,
+    IAutoMovieMotionHumanObject.IPlacement,
     IBedsidePerchPlacement
   >,
   side: AutoMovieHumanSide,

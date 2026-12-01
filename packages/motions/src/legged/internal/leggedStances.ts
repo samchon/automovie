@@ -1,8 +1,9 @@
 import type {
   IAutoMovieGaitTable,
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
+  IAutoMovieMotionLeggedFailure,
+  IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 
 import type { leggedStrides } from "./leggedStrides";
@@ -51,7 +52,7 @@ export namespace leggedStances {
 
   export function plan<Gait extends string, Effector extends string>(
     props: IProps<Gait, Effector>,
-  ): IResult<Effector> | IAutoMovieMotionLegged.IFailure {
+  ): IResult<Effector> | IAutoMovieMotionLeggedFailure {
     const { reading, strides, trajectory } = props;
     const limbs: readonly IAutoMovieGaitTable.ILimb<Effector>[] =
       reading.table.limbs;

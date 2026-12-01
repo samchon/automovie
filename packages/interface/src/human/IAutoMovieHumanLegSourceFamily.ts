@@ -1,4 +1,6 @@
-import type { IAutoMovieHumanFootInterim } from "./IAutoMovieHumanFootInterim";
+import type {
+  IAutoMovieHumanFootInterimAnkleSource,
+} from "./IAutoMovieHumanFootInterimAnkleSource";
 import type { IAutoMovieHumanFootSource } from "./IAutoMovieHumanFootSource";
 import type { IAutoMovieHumanSourceDefinition } from "./IAutoMovieHumanSourceDefinition";
 import type { IAutoMovieHumanLegBones } from "./IAutoMovieHumanLegBones";
@@ -33,7 +35,7 @@ export namespace IAutoMovieHumanLegSourceFamily {
 
   /** Exact retained region with the actual explicit full-resolver capability. */
   export interface IAnkle
-    extends Omit<IAutoMovieHumanFootInterim.IAnkleSource, "source"> {
+    extends Omit<IAutoMovieHumanFootInterimAnkleSource, "source"> {
     /**
      * Regional foot source. Only `complete` builds the full original; name,
      * frame and property reads stay local.

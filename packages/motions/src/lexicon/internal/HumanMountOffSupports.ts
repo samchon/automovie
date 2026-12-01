@@ -11,7 +11,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanContactWindowSocketSelection,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
@@ -90,7 +90,7 @@ export namespace HumanMountOffSupports {
             )
               return false;
             const socket:
-              | IAutoMovieMotionHumanContactWindow.SocketSelection
+              | IAutoMovieMotionHumanContactWindowSocketSelection
               | undefined = contactWindowSocket(contact.socket);
             return (
               (socket?.type === "named" && socket.name === "ball") ||
@@ -117,7 +117,7 @@ export namespace HumanMountOffSupports {
       );
       const name: string | undefined = bearing.support.point;
       const socket:
-        | IAutoMovieMotionHumanContactWindow.SocketSelection
+        | IAutoMovieMotionHumanContactWindowSocketSelection
         | undefined = contactWindowSocket(bearing.socket);
       if (
         socket?.type === "point" &&

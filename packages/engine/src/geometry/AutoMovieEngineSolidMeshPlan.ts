@@ -4,6 +4,7 @@ import type {
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshIncidence,
   IAutoMovieSolidMeshPlan,
+  IAutoMovieSolidMeshPlanConstructionRefusal,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidMeshConstraints } from "./AutoMovieEngineSolidMeshConstraints";
@@ -231,7 +232,7 @@ export namespace AutoMovieEngineSolidMeshPlan {
 /*
  * A planning failure other than a triangle leaving the kept partition.
  */
-function refused(reason: string): IAutoMovieSolidMeshPlan.IConstructionRefusal {
+function refused(reason: string): IAutoMovieSolidMeshPlanConstructionRefusal {
   return { success: false, type: "construction", reason };
 }
 

@@ -59,7 +59,7 @@ export namespace IAutoMovieMotionHumanHandspring {
     height: number;
 
     /** What the hands bear on. */
-    support: IAutoMovieMotionHumanContactWindow.Support;
+    support: IAutoMovieMotionHumanContactWindow.ISupport;
 
     /**
      * Refuse a place for the hands' middle off the surface.

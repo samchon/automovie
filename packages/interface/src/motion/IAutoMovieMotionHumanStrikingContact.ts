@@ -1,5 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
+import type { IAutoMovieMotionHumanStrikingContactNearestResultValue } from "./IAutoMovieMotionHumanStrikingContactNearestResultValue";
 
 /**
  * When and where a moving weapon first touches a surface of another body.
@@ -40,19 +41,7 @@ export namespace IAutoMovieMotionHumanStrikingContact {
    * StrikingContact.nearest. The nearest shape's name and distance, or
    * undefined without shapes.
    */
-  export type INearestResult = INearestResultValue | undefined;
-
-  /** The `INearestResult`. */
-  export interface INearestResultValue {
-    /**
-     * Name of the nearest physical shape, as supplied by the queried shape
-     * collection.
-     */
-    name: string;
-    /**
-     * Signed queried-point-to-shape distance, metres; negative inside the
-     * shape.
-     */
-    distance: number;
-  }
+  export type INearestResult =
+    | IAutoMovieMotionHumanStrikingContactNearestResultValue
+    | undefined;
 }

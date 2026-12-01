@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBox,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -649,8 +650,8 @@ function tread(
   const depth: number = affordance.depth;
   // Named dimensions and placed solid differ only by rigid-frame roundoff.
   const precision: number = 64 * Number.EPSILON * Math.max(1, width, depth);
-  const shape: IAutoMoviePhysicalShape.IBox | undefined = support.shapes.find(
-    (item: IAutoMoviePhysicalShape): item is IAutoMoviePhysicalShape.IBox => {
+  const shape: IAutoMoviePhysicalShapeBox | undefined = support.shapes.find(
+    (item: IAutoMoviePhysicalShape): item is IAutoMoviePhysicalShapeBox => {
       if (item.kind !== "box") return false;
       const {
         min,

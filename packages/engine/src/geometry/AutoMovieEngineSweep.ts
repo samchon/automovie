@@ -46,6 +46,7 @@ import {
   type IAutoMovieSweepPath,
   type IAutoMovieSweepRig,
   type IAutoMovieSweepSection,
+  type IAutoMovieSweepSectionRadial,
   type IAutoMovieSweepSpine,
   type IAutoMovieSweepSurface,
   type IAutoMovieSweepTransport,
@@ -1019,7 +1020,7 @@ export namespace AutoMovieEngineSweep {
    *   three.
    */
   export function parameterizeSweepSection(
-    section: Exclude<IAutoMovieSweepSection, IAutoMovieSweepSection.IRadial>,
+    section: Exclude<IAutoMovieSweepSection, IAutoMovieSweepSectionRadial>,
   ): IAutoMovieParameterizeSweepSection.IResult {
     return parameterizeSweepSectionImplementation(section);
   }

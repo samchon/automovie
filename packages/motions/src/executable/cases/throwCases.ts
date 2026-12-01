@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieComposition,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanActionPlanCaught,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanThrowObjectForm,
   IAutoMovieMotionHumanThrowObjectLaunch,
@@ -153,7 +154,7 @@ export function throwCases(
         caught.plan.offers;
       if (offer?.family !== "catchObject")
         throw new Error("The catch's plan offers no object path");
-      const catching: IAutoMovieMotionHumanActionPlan.ICaught = offer;
+      const catching: IAutoMovieMotionHumanActionPlanCaught = offer;
       function object(seconds: number): IAutoMovieVector3 {
         return catching.object(seconds - caught.start);
       }

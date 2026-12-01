@@ -1,6 +1,12 @@
 import type {
   IAutoMovieMinimumJerk,
   IAutoMovieMotionProfile,
+  IAutoMovieMotionProfileBraked,
+  IAutoMovieMotionProfileDamped,
+  IAutoMovieMotionProfileJerkLimited,
+  IAutoMovieMotionProfileMinimumJerk,
+  IAutoMovieMotionProfilePendulum,
+  IAutoMovieMotionProfileTrapezoid,
 } from "@automovie/interface";
 
 import { minimumJerk } from "./internal/minimumJerk";
@@ -79,7 +85,7 @@ export namespace AutoMovieEngineMotionProfile {
    * @returns Seconds, positive.
    * @throws {Error} As {@link prepare} does for a pendulum.
    */
-  export function period(profile: IAutoMovieMotionProfile.IPendulum): number {
+  export function period(profile: IAutoMovieMotionProfilePendulum): number {
     const prepared: motionProfilePendulum.IPrepared =
       motionProfilePendulum.prepare(profile);
     return (4 * prepared.quarter) / prepared.omega;
@@ -105,10 +111,9 @@ function rest(value: number): IAutoMovieMotionProfile.IState {
 }
 
 function prepareMinimumJerk(
-  profile: IAutoMovieMotionProfile.IMinimumJerk,
+  profile: IAutoMovieMotionProfileMinimumJerk,
 ): IAutoMovieMotionProfile.IPlan {
-  const { from, to, start, end }: IAutoMovieMotionProfile.IMinimumJerk =
-    profile;
+  const { from, to, start, end }: IAutoMovieMotionProfileMinimumJerk = profile;
   const duration: number = end - start;
   if (duration <= 0)
     throw new Error(
@@ -137,8 +142,8 @@ function prepareMinimumJerk(
 
 function prepareRest(
   profile:
-    | IAutoMovieMotionProfile.ITrapezoid
-    | IAutoMovieMotionProfile.IJerkLimited,
+    | IAutoMovieMotionProfileTrapezoid
+    | IAutoMovieMotionProfileJerkLimited,
 ): IAutoMovieMotionProfile.IPlan {
   const from: number = profile.from;
   const to: number = profile.to;
@@ -170,9 +175,9 @@ function prepareRest(
 }
 
 function prepareDamped(
-  profile: IAutoMovieMotionProfile.IDamped,
+  profile: IAutoMovieMotionProfileDamped,
 ): IAutoMovieMotionProfile.IPlan {
-  const { from, to, start }: IAutoMovieMotionProfile.IDamped = profile;
+  const { from, to, start }: IAutoMovieMotionProfileDamped = profile;
   const omega: number = 2 * Math.PI * positive("frequency", profile.frequency);
   const gap: number = from - to;
   return {
@@ -194,9 +199,9 @@ function prepareDamped(
 }
 
 function prepareBraked(
-  profile: IAutoMovieMotionProfile.IBraked,
+  profile: IAutoMovieMotionProfileBraked,
 ): IAutoMovieMotionProfile.IPlan {
-  const { from, to, start }: IAutoMovieMotionProfile.IBraked = profile;
+  const { from, to, start }: IAutoMovieMotionProfileBraked = profile;
   const rate: number = positive("rate", profile.rate);
   const travel: number = to - from;
   const duration: number = (2 * Math.abs(travel)) / rate;
@@ -220,11 +225,11 @@ function prepareBraked(
 }
 
 function preparePendulum(
-  profile: IAutoMovieMotionProfile.IPendulum,
+  profile: IAutoMovieMotionProfilePendulum,
 ): IAutoMovieMotionProfile.IPlan {
   const prepared: motionProfilePendulum.IPrepared =
     motionProfilePendulum.prepare(profile);
-  const { release, start }: IAutoMovieMotionProfile.IPendulum = profile;
+  const { release, start }: IAutoMovieMotionProfilePendulum = profile;
   const hanging: number = profile.pendulum.rest;
   const degree: number = 180 / Math.PI;
   return {

@@ -37,7 +37,7 @@ export namespace IAutoMovieMotionHumanGymnasticsWheel {
     height: number;
 
     /** What it bears on. */
-    support: IAutoMovieMotionHumanContactWindow.Support;
+    support: IAutoMovieMotionHumanContactWindow.ISupport;
   }
 
   /** One row of the table. */

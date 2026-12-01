@@ -1,4 +1,7 @@
 import type { AutoMovieVector3Tuple } from "./AutoMovieVector3Tuple";
+import type { IAutoMovieBernsteinCurvePiece64Polynomial } from "./IAutoMovieBernsteinCurvePiece64Polynomial";
+import type { IAutoMovieBernsteinCurvePiece64Rational } from "./IAutoMovieBernsteinCurvePiece64Rational";
+import type { IAutoMovieBernsteinCurvePiece64RationalXZPolynomialY } from "./IAutoMovieBernsteinCurvePiece64RationalXZPolynomialY";
 import type { IAutoMovieCurve64 } from "./IAutoMovieCurve64";
 
 /**
@@ -11,24 +14,12 @@ import type { IAutoMovieCurve64 } from "./IAutoMovieCurve64";
  * parameter still controls evaluation.
  */
 export type IAutoMovieBernsteinCurvePiece64 =
-  | IAutoMovieBernsteinCurvePiece64.IPolynomial
-  | IAutoMovieBernsteinCurvePiece64.IRational
-  | IAutoMovieBernsteinCurvePiece64.IRationalXZPolynomialY;
+  | IAutoMovieBernsteinCurvePiece64Polynomial
+  | IAutoMovieBernsteinCurvePiece64Rational
+  | IAutoMovieBernsteinCurvePiece64RationalXZPolynomialY;
 
 /** Bernstein coefficient layouts selected by `primitive`. */
 export namespace IAutoMovieBernsteinCurvePiece64 {
-  /** A polynomial position and derivative on all three axes. */
-  export interface IPolynomial extends IAutoMovieCurve64.IPieceMetadata {
-    /** Selects polynomial evaluation. */
-    primitive: "polynomialBezier";
-
-    /** Nonnegative integer degree. */
-    degree: number;
-
-    /** `degree + 1` position coefficients in millimetres and Bernstein order. */
-    controls: readonly Readonly<AutoMovieVector3Tuple>[];
-  }
-
   /**
    * Weighted position coefficients and denominator for rational evaluation.
    *
@@ -51,25 +42,5 @@ export namespace IAutoMovieBernsteinCurvePiece64 {
      * component against its numerator divided by its weight.
      */
     controls?: readonly Readonly<AutoMovieVector3Tuple>[];
-  }
-
-  /** Rational position and quotient-rule derivative on all three axes. */
-  export interface IRational extends IRationalCoefficients {
-    /** Selects rational evaluation on XYZ. */
-    primitive: "rationalBezier";
-  }
-
-  /** Rational XZ with an independently evaluated polynomial Y. */
-  export interface IRationalXZPolynomialY extends IRationalCoefficients {
-    /** Selects rational evaluation on XZ and polynomial evaluation on Y. */
-    primitive: "rationalXZPolynomialYBezier";
-
-    /**
-     * Nonempty longitudinal Bernstein coefficients in millimetres. Their count
-     * minus one gives the Y degree. The evaluator uses this field for the final
-     * Y position and derivative, while the optional cache describes the XYZ
-     * numerator and weight quotient before Y replacement.
-     */
-    polynomialYControls: readonly number[];
   }
 }

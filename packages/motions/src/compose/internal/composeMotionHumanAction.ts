@@ -10,6 +10,8 @@ import type {
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPrimitiveReadChannels,
+  IAutoMovieMotionHumanPrimitiveReads,
   IAutoMovieMotionWeaponContact,
   IAutoMovieMotionWeaponPath,
 } from "@automovie/interface";
@@ -211,13 +213,13 @@ export function composeMotionHumanAction(
   );
   const dependencies: SoDependency[] = primitives.map(
     (p: IAutoMovieMotionHumanPrimitive): SoDependency => {
-      const source: IAutoMovieMotionHumanPrimitive.ReadInput | undefined =
+      const source: IAutoMovieMotionHumanPrimitive.IReadInput | undefined =
         p.reads;
       if (source === undefined) return (): number => all;
-      const reads: IAutoMovieMotionHumanPrimitive.Reads =
+      const reads: IAutoMovieMotionHumanPrimitiveReads =
         readDependency(source);
       if (reads.type === "sampled") {
-        const sample: IAutoMovieMotionHumanPrimitive.ReadChannels =
+        const sample: IAutoMovieMotionHumanPrimitiveReadChannels =
           reads.sample;
         return (seconds: number): number => mask(sample(seconds));
       }
@@ -554,8 +556,8 @@ export function composeMotionHumanAction(
  * here, and a fixed list is reduced to a mask once.
  */
 function readDependency(
-  input: IAutoMovieMotionHumanPrimitive.ReadInput,
-): IAutoMovieMotionHumanPrimitive.Reads {
+  input: IAutoMovieMotionHumanPrimitive.IReadInput,
+): IAutoMovieMotionHumanPrimitiveReads {
   if (typeof input === "function") return { type: "sampled", sample: input };
   return "type" in input ? input : { type: "fixed", channels: input };
 }

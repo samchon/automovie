@@ -1,4 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieCameraInspectionMeasuredOcclusion } from "./IAutoMovieCameraInspectionMeasuredOcclusion";
+import type { IAutoMovieCameraInspectionUngradedOcclusion } from "./IAutoMovieCameraInspectionUngradedOcclusion";
+import type { IAutoMovieCameraInspectionWitnessedOcclusion } from "./IAutoMovieCameraInspectionWitnessedOcclusion";
 
 /**
  * Visibility evidence for one explicitly required subject in one delivered
@@ -58,37 +61,10 @@ export namespace IAutoMovieCameraInspection {
   }
 
   /** Occlusion grade and the evidence that supports its scope. */
-  export type Occlusion =
-    | IUngradedOcclusion
-    | IWitnessedOcclusion
-    | IMeasuredOcclusion;
-
-  /** Occlusion that was not graded, with the reason. */
-  export interface IUngradedOcclusion {
-    /** Why no grade applies. */
-    status: "not-applicable" | "unmeasured" | "no-target-pixels";
-  }
-
-  /** Occlusion evidenced by witness samples. */
-  export interface IWitnessedOcclusion {
-    /** Graded by witnesses. */
-    status: "witnesses";
-
-    /** The witness samples. */
-    samples: IWitnesses;
-  }
-
-  /** Occlusion measured over isolated pixels. */
-  export interface IMeasuredOcclusion {
-    /** The measured grade. */
-    status: "measured" | "within-limit" | "above-limit";
-
-    /** The isolated and visible pixel counts. */
-    pixels: IPixels;
-
-    /** Visible share of the isolated pixels. */
-    ratio: number;
-  }
+  export type IOcclusion =
+    | IAutoMovieCameraInspectionUngradedOcclusion
+    | IAutoMovieCameraInspectionWitnessedOcclusion
+    | IAutoMovieCameraInspectionMeasuredOcclusion;
 
   /** Independent framing and occlusion grades. */
   export interface IResult {
@@ -99,6 +75,6 @@ export namespace IAutoMovieCameraInspection {
     framing: Framing;
 
     /** Evidence of coverage only under the stated method. */
-    occlusion: Occlusion;
+    occlusion: IOcclusion;
   }
 }

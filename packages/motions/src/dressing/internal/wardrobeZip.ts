@@ -1,7 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPhases,
@@ -45,7 +45,7 @@ export function wardrobeZip(
     );
   const base: number = reader.state?.(context.start).zip ?? 0;
   const travel: number = (reverse ? 0 : slider.travel) - base;
-  const target: IAutoMovieMotionFrameTarget.ISite = {
+  const target: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: prop,
     site: "zip",

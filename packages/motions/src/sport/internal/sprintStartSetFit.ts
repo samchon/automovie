@@ -193,17 +193,17 @@ export namespace sprintStartSetFit {
     /*
      * The front knee's included angle, degrees: a value or a range.
      */
-    knee: IAutoMovieMotionHumanFitGoals.Degrees;
+    knee: IAutoMovieMotionHumanFitGoals.IDegrees;
 
     /*
      * The rear knee's included angle range, degrees.
      */
-    rear: IAutoMovieMotionHumanFitGoals.Degrees;
+    rear: IAutoMovieMotionHumanFitGoals.IDegrees;
 
     /*
      * The front hip's included angle range, degrees.
      */
-    hip: IAutoMovieMotionHumanFitGoals.Degrees;
+    hip: IAutoMovieMotionHumanFitGoals.IDegrees;
 
     /*
      * The centre of mass row, absent on placed plates.

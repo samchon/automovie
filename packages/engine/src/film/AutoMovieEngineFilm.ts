@@ -84,6 +84,7 @@ import {
   type IAutoMoviePerformShotFrameJob,
   type IAutoMoviePerformShotProps,
   type IAutoMoviePerformedShot,
+  type IAutoMoviePerformedShotSuccess,
   type IAutoMoviePlantPerformShotStanceFeet,
   type IAutoMoviePlaybackEditorialMarker,
   type IAutoMoviePlaybackEntry,
@@ -142,6 +143,7 @@ import {
   type IAutoMovieSkeleton,
   type IAutoMovieStage,
   type IAutoMovieStagedSet,
+  type IAutoMovieStagedSetSuccess,
   type IAutoMovieStoryInterval,
   type IAutoMovieStorySyncOutcome,
   type IAutoMovieSubjectBox,
@@ -512,7 +514,7 @@ export namespace AutoMovieEngineFilm {
    */
   export function blockBeat(
     script: IAutoMovieScript,
-    staged: IAutoMovieStagedSet.ISuccess,
+    staged: IAutoMovieStagedSetSuccess,
     blocking: IAutoMovieBlocking,
     previous?: IAutoMovieBeatEndState,
   ): IAutoMovieBlockedBeat {
@@ -2203,7 +2205,7 @@ export namespace AutoMovieEngineFilm {
   export function plantPerformShotStanceFeet(
     props: IAutoMoviePlantPerformShotStanceFeet.IProps,
     admission?: IPlantPerformShotStanceFeetAdmission,
-  ): IAutoMoviePerformedShot.ISuccess["plants"] {
+  ): IAutoMoviePerformedShotSuccess["plants"] {
     return plantPerformShotStanceFeetImplementation(props, admission);
   }
 

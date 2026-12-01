@@ -84,7 +84,7 @@ export namespace AutoMovieRenderCapture {
    */
   export function compareWorldRoots(
     props: IAutoMovieRetainedWorldRootComparison.IProps,
-  ): Promise<IAutoMovieRetainedWorldRootComparison.Result> {
+  ): Promise<IAutoMovieRetainedWorldRootComparison.IResult> {
     return compareCaptureWorldRoot(props);
   }
 

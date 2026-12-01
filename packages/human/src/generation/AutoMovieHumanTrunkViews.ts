@@ -121,7 +121,7 @@ export namespace AutoMovieHumanTrunkViews {
     const underbust: IAutoMovieHumanTrunkViewLaws.IBox = laws.chestWall(
       measures.underbustCircumference * scale,
     );
-    const ellipse: Extract<IAutoMovieHumanTrunkViews.Fullness, { type: "shoulder" }> = {
+    const ellipse: Extract<IAutoMovieHumanTrunkViews.IFullness, { type: "shoulder" }> = {
       type: "shoulder",
       shoulder: AutoMovieEngineViewSection.ELLIPSE,
     };

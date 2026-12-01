@@ -29,7 +29,7 @@ export namespace operateState {
    * degrees.
    */
   export function at(
-    mechanism: IAutoMovieMotionHumanOperate.Mechanism,
+    mechanism: IAutoMovieMotionHumanOperate.IMechanism,
     place: IAutoMovieMotionHumanOperateState.IAtPlace,
     hinge: IAutoMovieMotionHumanOperateDrive.IHinge | undefined,
     progress: number,
@@ -45,7 +45,7 @@ export namespace operateState {
    * Returns: The actual point, normal and roll at each supplied progress.
    */
   export function prepare(
-    mechanism: IAutoMovieMotionHumanOperate.Mechanism,
+    mechanism: IAutoMovieMotionHumanOperate.IMechanism,
     place: IAutoMovieMotionHumanOperateState.IAtPlace,
     hinge: IAutoMovieMotionHumanOperateDrive.IHinge | undefined,
   ): (progress: number) => IAutoMovieMotionHumanOperateState.IAtResult {

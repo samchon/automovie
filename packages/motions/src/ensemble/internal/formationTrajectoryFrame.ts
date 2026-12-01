@@ -1,6 +1,7 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanFormationTrajectory,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -12,7 +13,7 @@ import type {
  * repository's 500-line limit; its caller and behaviour are unchanged.
  */
 export function formationTrajectoryFrame(
-  frame: IAutoMovieMotionHumanFormation.ITrajectory,
+  frame: IAutoMovieMotionHumanFormationTrajectory,
   seconds: number,
 ): formationTrajectoryFrame.IPlace {
   const s: readonly IAutoMovieMotionHumanFormation.ISample[] = frame.samples;

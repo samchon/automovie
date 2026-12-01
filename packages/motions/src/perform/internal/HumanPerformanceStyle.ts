@@ -53,8 +53,8 @@ export namespace HumanPerformanceStyle {
     family: AutoMovieMotionHumanActionKey,
     resolved: object,
     style: IAutoMovieMotionHumanStyle,
-  ): IAutoMovieMotionHumanStyle.Reach[] {
-    const out: IAutoMovieMotionHumanStyle.Reach[] = [];
+  ): IAutoMovieMotionHumanStyle.IReach[] {
+    const out: IAutoMovieMotionHumanStyle.IReach[] = [];
     if (style.armSwing !== undefined)
       out.push(
         GAITS.has(family)

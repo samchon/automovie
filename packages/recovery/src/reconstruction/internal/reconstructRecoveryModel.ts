@@ -22,7 +22,7 @@ import { reconstructRecovery } from "./reconstructRecovery";
  * geometry or certify smoothness.
  */
 export function reconstructRecoveryModel(
-  input: IAutoMovieReconstructRecovery.ModelInput,
+  input: IAutoMovieReconstructRecovery.IModelInput,
   options: IAutoMovieRecoveryOptions = {},
 ): IAutoMovieRecoveryResult<IAutoMovieRecoveryReconstructedModel> {
   const operator: IAutoMovieRecoveryResult<never>["operator"] =

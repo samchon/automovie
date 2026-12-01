@@ -238,7 +238,7 @@ function headbutt(
     const neck: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(context, {
       target: { kind: "person", subject, region: side === "left" ? "neckRight" : "neckLeft" },
     });
-    const stages: IAutoMovieMotionHumanReach.Stage<
+    const stages: IAutoMovieMotionHumanReach.IStage<
       "turn" | "take" | "drive" | "impact" | "hold" | "start" | "end" | "launch" | "recovered"
     >[] = [
       {

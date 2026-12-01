@@ -1,6 +1,7 @@
 import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionConnect,
+  IAutoMovieLoftSectionConnectSpanMixed,
   IAutoMovieLoftSectionJet,
   IAutoMovieLoftSectionLegacy,
   IAutoMovieLoftSectionPhase,
@@ -87,7 +88,7 @@ export namespace AutoMovieEngineLoftSection {
           AutoMovieEngineLoftSectionBoundary.values(span.span.law, station),
         ),
       );
-    const mixed: IAutoMovieLoftSectionConnect.ISpanMixed = span.span;
+    const mixed: IAutoMovieLoftSectionConnectSpanMixed = span.span;
     const w: Weight = weight(mixed, station);
     if (w[0] === 0 && station === mixed.basis.binding.station)
       return familyPhase(mixed.basis.field);
@@ -131,7 +132,7 @@ export namespace AutoMovieEngineLoftSection {
           AutoMovieEngineLoftSectionBoundary.read(selected.span.law, station),
         ),
       );
-    const mixed: IAutoMovieLoftSectionConnect.ISpanMixed = selected.span;
+    const mixed: IAutoMovieLoftSectionConnectSpanMixed = selected.span;
     const w: Weight = weight(mixed, station);
     if (w[0] === 0 && station === mixed.basis.binding.station)
       return familyJet(mixed.basis.field);
@@ -301,7 +302,7 @@ function familyJet(field: Family): (phi: number) => IAutoMovieLoftSectionJet {
  * Define the complete legacy field on the receiving span, not beyond its host.
  */
 function extension(
-  span: IAutoMovieLoftSectionConnect.ISpanMixed,
+  span: IAutoMovieLoftSectionConnectSpanMixed,
   station: number,
   order: 0 | 2,
 ): IAutoMovieLoftSectionLegacy.IPrepared {
@@ -320,7 +321,7 @@ function extension(
  * Quintic flat weight has zero first/second derivatives at both exact ends.
  */
 function weight(
-  span: IAutoMovieLoftSectionConnect.ISpanMixed,
+  span: IAutoMovieLoftSectionConnectSpanMixed,
   station: number,
 ): Weight {
   const h: number = span.to - span.from;

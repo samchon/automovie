@@ -1,4 +1,8 @@
-import type { IAutoMovieProductionCheck } from "@automovie/interface";
+import type {
+  IAutoMovieProductionCheck,
+  IAutoMovieProductionCheckDelivery,
+  IAutoMovieProductionCheckMeasurement,
+} from "@automovie/interface";
 import { AutoMovieCliProduction } from "automovie";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -46,7 +50,7 @@ export async function test_cli_production_check_scopes(): Promise<void> {
     function measurement(
       name: string,
       minimum?: number,
-    ): IAutoMovieProductionCheck.IMeasurement {
+    ): IAutoMovieProductionCheckMeasurement {
       return {
         id: "gap",
         kind: "measure",
@@ -63,16 +67,13 @@ export async function test_cli_production_check_scopes(): Promise<void> {
         },
       };
     }
-    const chair: IAutoMovieProductionCheck.IMeasurement = measurement(
-      "chair",
-      2,
-    );
-    const motion: IAutoMovieProductionCheck.IMeasurement = measurement(
+    const chair: IAutoMovieProductionCheckMeasurement = measurement("chair", 2);
+    const motion: IAutoMovieProductionCheckMeasurement = measurement(
       "motion",
       2,
     );
     async function run(
-      checks: readonly IAutoMovieProductionCheck.Check[],
+      checks: readonly IAutoMovieProductionCheck.ICheck[],
       run: boolean,
       subjects: readonly string[] = ["chair"],
       only: readonly string[] = [],
@@ -172,7 +173,7 @@ export async function test_cli_production_check_scopes(): Promise<void> {
       (await run([{ ...chair, minimum: 4 }], false)).items[0]?.state,
       "stale",
     );
-    const optional: IAutoMovieProductionCheck.IMeasurement = {
+    const optional: IAutoMovieProductionCheckMeasurement = {
       ...chair,
       id: "scratch",
       enabled: false,
@@ -221,7 +222,7 @@ export async function test_cli_production_check_scopes(): Promise<void> {
       true,
     );
     const count: number = seen.length;
-    const invalidCriteria: IAutoMovieProductionCheck.IMeasurement[] = [
+    const invalidCriteria: IAutoMovieProductionCheckMeasurement[] = [
       { ...measurement("chair"), id: "missing-bounds" },
       { ...chair, id: "reversed-bounds", minimum: 3, maximum: 2 },
       { ...chair, id: "blank-unit", unit: " " },
@@ -280,7 +281,7 @@ export async function test_cli_production_check_scopes(): Promise<void> {
       releaseProbe = resolve;
     });
     let probing: boolean = false;
-    const concurrent: IAutoMovieProductionCheck.IMeasurement = {
+    const concurrent: IAutoMovieProductionCheckMeasurement = {
       ...chair,
       id: "clearance-probe",
       measure: async (directory: string): Promise<number> => {
@@ -342,7 +343,7 @@ export async function test_cli_production_check_scopes(): Promise<void> {
         },
       }),
     );
-    const published: IAutoMovieProductionCheck.IDelivery = {
+    const published: IAutoMovieProductionCheckDelivery = {
       id: "published-before",
       kind: "delivery",
       title: "The first movie matches the report",
@@ -350,7 +351,7 @@ export async function test_cli_production_check_scopes(): Promise<void> {
       report: "render-report.json",
       subject: "chair",
     };
-    const replace: IAutoMovieProductionCheck.IMeasurement = {
+    const replace: IAutoMovieProductionCheckMeasurement = {
       ...chair,
       id: "simulate-republish",
       measure: async (): Promise<number> => {

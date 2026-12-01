@@ -5,14 +5,14 @@ import type {
   IAutoMovieFootPlant,
   IAutoMovieJointAxes,
   IAutoMovieMotion,
-  IAutoMoviePerformedShot,
+  IAutoMoviePerformedShotSuccess,
   IAutoMoviePlantPerformShotStanceFeet,
   IAutoMoviePlantedFeet,
   IAutoMovieQuaternion,
   IAutoMovieRestFrame,
   IAutoMovieSceneNode,
   IAutoMovieSkeleton,
-  IAutoMovieStagedSet,
+  IAutoMovieStagedSetSuccess,
   IAutoMovieTimedGround,
   IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
@@ -69,8 +69,8 @@ import { prepareStageSupport } from "../staging/internal/prepareStageSupport";
 export function plantPerformShotStanceFeet(
   props: IAutoMoviePlantPerformShotStanceFeet.IProps,
   admission?: IPlantPerformShotStanceFeetAdmission,
-): IAutoMoviePerformedShot.ISuccess["plants"] {
-  const plants: IAutoMoviePerformedShot.ISuccess["plants"] = [];
+): IAutoMoviePerformedShotSuccess["plants"] {
+  const plants: IAutoMoviePerformedShotSuccess["plants"] = [];
   const previousByNode: Map<string, IAutoMovieBeatEndActorState> = new Map(
     (props.previous?.actors ?? []).map(
       (
@@ -78,7 +78,7 @@ export function plantPerformShotStanceFeet(
       ): [string, IAutoMovieBeatEndActorState] => [actor.node, actor],
     ),
   );
-  const space: IAutoMovieStagedSet.ISuccess["scene"]["space"] | null =
+  const space: IAutoMovieStagedSetSuccess["scene"]["space"] | null =
     props.staged.scene.space ?? null;
   const worldGround: ((x: number, z: number) => number) | undefined =
     space === null ? undefined : spaceGround(space);

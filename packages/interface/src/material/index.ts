@@ -12,5 +12,7 @@ export type * from "./IAutoMoviePpmImageDecodeOptions";
 export type * from "./IAutoMovieProceduralSurface";
 export type * from "./IAutoMovieRgb8Image";
 export type * from "./IAutoMovieSampleProceduralSurface";
+export type * from "./IAutoMovieSampleProceduralSurfaceObject";
+export type * from "./IAutoMovieSampleProceduralSurfacePiece";
 export type * from "./IAutoMovieTextureReference";
 export type * from "./IAutoMovieValidateMaterialAssembly";

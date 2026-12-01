@@ -1,5 +1,8 @@
 import type { IAutoMovieViewCurves } from "../construction/IAutoMovieViewCurves";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
+import type { IAutoMovieHumanHeadCanonicalClosureFailed } from "./IAutoMovieHumanHeadCanonicalClosureFailed";
+import type { IAutoMovieHumanHeadCanonicalClosureSucceeded } from "./IAutoMovieHumanHeadCanonicalClosureSucceeded";
+import type { IAutoMovieHumanHeadCanonicalClosureUnrequested } from "./IAutoMovieHumanHeadCanonicalClosureUnrequested";
 import type { IAutoMovieHumanHeadLayout } from "./IAutoMovieHumanHeadLayout";
 import type { IAutoMovieHumanNeckConstruction } from "./IAutoMovieHumanNeckConstruction";
 import type { IAutoMovieHumanNeckSource } from "./IAutoMovieHumanNeckSource";
@@ -134,34 +137,9 @@ export namespace IAutoMovieHumanHeadCanonical {
    * cross-input cache.
    */
   export type IClosureAttempt =
-    | IClosureUnrequested
-    | IClosureSucceeded
-    | IClosureFailed;
-
-  export interface IClosureUnrequested {
-    /**
-     * Closure lifecycle discriminant "unrequested"; the failed branch
-     * retains its thrown error.
-     */
-    readonly success: false;
-    readonly type: "unrequested";
-  }
-
-  export interface IClosureSucceeded {
-    /** The closure succeeded; only the failed branch retains a thrown error. */
-    readonly success: true;
-  }
-
-  export interface IClosureFailed {
-    /** The closure failed; this branch retains its thrown error. */
-    readonly success: false;
-    readonly type: "failed";
-    /**
-     * Original thrown failure retained after the closure attempt; no retry
-     * or conversion is implied.
-     */
-    readonly error: unknown;
-  }
+    | IAutoMovieHumanHeadCanonicalClosureUnrequested
+    | IAutoMovieHumanHeadCanonicalClosureSucceeded
+    | IAutoMovieHumanHeadCanonicalClosureFailed;
 
   /**
    * Actual canonical original and its independently named calibration stages.

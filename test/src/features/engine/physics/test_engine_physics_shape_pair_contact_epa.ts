@@ -5,12 +5,13 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBox,
+  IAutoMoviePhysicalShapeHull,
   IAutoMoviePhysicalShapePairContact,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -96,7 +97,7 @@ export function test_engine_physics_shape_pair_contact_epa(): void {
     );
   }
 
-  const slab: IAutoMoviePhysicalShape.IBox = box({
+  const slab: IAutoMoviePhysicalShapeBox = box({
     x: 0.035,
     y: 0.004,
     z: 0.075,
@@ -184,7 +185,7 @@ function projects(contact: IAutoMoviePhysicalShapePairContact): boolean {
   );
 }
 
-function box(halfExtents: IAutoMovieVector3): IAutoMoviePhysicalShape.IBox {
+function box(halfExtents: IAutoMovieVector3): IAutoMoviePhysicalShapeBox {
   return {
     id: "box",
     kind: "box",
@@ -194,7 +195,7 @@ function box(halfExtents: IAutoMovieVector3): IAutoMoviePhysicalShape.IBox {
   };
 }
 
-function hull(half: IAutoMovieVector3): IAutoMoviePhysicalShape.IHull {
+function hull(half: IAutoMovieVector3): IAutoMoviePhysicalShapeHull {
   const signs: readonly number[] = [-1, 1];
   const points: IAutoMovieVector3[] = signs.flatMap((x) =>
     signs.flatMap((y) =>

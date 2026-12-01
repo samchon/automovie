@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanOperate } from "./IAutoMovieMotionHumanOperate";
+import type { IAutoMovieMotionHumanOperateMechanismHinge } from "./IAutoMovieMotionHumanOperateMechanismHinge";
 
 /**
  * The part an operation moves on a prop that articulates, and the drive the
@@ -97,7 +98,7 @@ export namespace IAutoMovieMotionHumanOperateDrive {
    * of operateDrive.amount. The mechanism, not an insertion.
    */
   export type IAmountMechanism = Exclude<
-    IAutoMovieMotionHumanOperate.Mechanism,
+    IAutoMovieMotionHumanOperate.IMechanism,
     {
       /**
        * Exclusion pattern removing insertion from the amount calculation;
@@ -113,5 +114,5 @@ export namespace IAutoMovieMotionHumanOperateDrive {
    * however it lies: a gun cock's cross pin. Input mechanism of
    * operateDrive.hinge. The hinge mechanism.
    */
-  export type IHingeMechanism = IAutoMovieMotionHumanOperate.IMechanismHinge;
+  export type IHingeMechanism = IAutoMovieMotionHumanOperateMechanismHinge;
 }

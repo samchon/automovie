@@ -1,3 +1,7 @@
+import type { IAutoMovieProductionWaveSourceFormatExtensibleFloat } from "./IAutoMovieProductionWaveSourceFormatExtensibleFloat";
+import type { IAutoMovieProductionWaveSourceFormatExtensiblePcm } from "./IAutoMovieProductionWaveSourceFormatExtensiblePcm";
+import type { IAutoMovieProductionWaveSourceFormatLegacy } from "./IAutoMovieProductionWaveSourceFormatLegacy";
+
 /**
  * Exact supported WAVE declaration before processing.
  *
@@ -10,40 +14,11 @@
  * refused rather than recorded.
  */
 export type IAutoMovieProductionWaveSourceFormat =
-  | IAutoMovieProductionWaveSourceFormat.ILegacy
-  | IAutoMovieProductionWaveSourceFormat.IExtensiblePcm
-  | IAutoMovieProductionWaveSourceFormat.IExtensibleFloat;
+  | IAutoMovieProductionWaveSourceFormatLegacy
+  | IAutoMovieProductionWaveSourceFormatExtensiblePcm
+  | IAutoMovieProductionWaveSourceFormatExtensibleFloat;
 
 export namespace IAutoMovieProductionWaveSourceFormat {
-  /**
-   * A legacy `WAVEFORMATEX` source: 16-bit PCM or 32-bit float, mono or stereo,
-   * with the default speaker semantics implied.
-   */
-  export type ILegacy = IFacts &
-    ILegacyHeader &
-    (IPcm | IFloat) &
-    (IMono<ILegacyLayout> | IStereo<ILegacyLayout>);
-
-  /**
-   * A `WAVEFORMATEXTENSIBLE` source of 16-bit PCM, its speakers declared by the
-   * channel mask.
-   */
-  export type IExtensiblePcm = IFacts &
-    IExtensibleHeader &
-    IPcm &
-    IPcmSubFormat &
-    (IMono<IMonoMask> | IStereo<IStereoMask>);
-
-  /**
-   * A `WAVEFORMATEXTENSIBLE` source of 32-bit IEEE float, its speakers declared
-   * by the channel mask.
-   */
-  export type IExtensibleFloat = IFacts &
-    IExtensibleHeader &
-    IFloat &
-    IFloatSubFormat &
-    (IMono<IMonoMask> | IStereo<IStereoMask>);
-
   /** A one-channel source with its speaker layout. */
   export interface IMono<Layout> {
     /** Source channel count, before the mono downmix. */

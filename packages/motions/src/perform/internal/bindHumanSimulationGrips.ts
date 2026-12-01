@@ -54,7 +54,7 @@ export function bindHumanSimulationGrips(
   for (const subject of bodies.keys())
     for (const segment of performance.segments(subject))
       for (const window of segment.plan.contacts) {
-        const support: IAutoMovieMotionHumanContactWindow.Support =
+        const support: IAutoMovieMotionHumanContactWindow.ISupport =
           window.support;
         if (
           window.kind !== "grip" ||

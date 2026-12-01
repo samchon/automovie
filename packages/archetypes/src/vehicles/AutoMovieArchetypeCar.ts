@@ -1,5 +1,4 @@
-import type { IAutoMovieVehicle } from "@automovie/interface";
-
+import type { IAutoMovieVehicleAckermann } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
@@ -275,7 +274,7 @@ export namespace AutoMovieArchetypeCar {
    */
   export function vehicle(
     car: AutoMovieArchetype<Affordance, Dimension>,
-  ): IAutoMovieVehicle.IAckermann<Affordance> {
+  ): IAutoMovieVehicleAckermann<Affordance> {
     const radius: number = car.dimensions.wheelDiameter! / 2;
     return {
       type: "ackermann",

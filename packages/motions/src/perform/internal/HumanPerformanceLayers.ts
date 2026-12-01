@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionHumanScheduledInstantSource,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleCue,
   IAutoMovieScheduleEntry,
@@ -23,7 +24,7 @@ export namespace HumanPerformanceLayers {
   // placed. A bare number and a saved untagged reference take their tags.
   export function clock(
     at: AutoMovieMotionHumanScheduledInstant,
-  ): AutoMovieMotionHumanScheduledInstant.Source {
+  ): IAutoMovieMotionHumanScheduledInstantSource {
     if (typeof at === "number") return { type: "film", seconds: at };
     if (at.type === undefined) return { ...at, type: "reference" };
     return at;
@@ -44,7 +45,7 @@ export namespace HumanPerformanceLayers {
     input: AutoMovieMotionHumanScheduledInstant,
     entries?: readonly IAutoMovieScheduleEntry[],
   ): number {
-    const at: AutoMovieMotionHumanScheduledInstant.Source = clock(input);
+    const at: IAutoMovieMotionHumanScheduledInstantSource = clock(input);
     if (at.type === "film") return at.seconds;
     const placed = self.anchors.get(at.of);
     // A layer's instants are known once its window is placed; a layer later

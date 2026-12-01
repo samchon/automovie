@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanLimbGoalAxisRange,
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -66,7 +66,7 @@ export namespace HumanPalmOnSphere {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     radius: number,
-  ): IAutoMovieHumanLimbGoal.IAxis.IRange[] {
+  ): IAutoMovieHumanLimbGoalAxisRange[] {
     const half: number | undefined = HumanHand.halfBreadth(
       body,
       side,

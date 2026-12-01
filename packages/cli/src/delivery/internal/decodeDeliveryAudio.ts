@@ -32,7 +32,7 @@ export async function decodeDeliveryAudio(
   run: typeof runFfmpeg,
   presented: IDecodeDeliveryAudioPresented | undefined,
   meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
-): Promise<IAutoMovieDeliveryContentAudit.Stream> {
+): Promise<IAutoMovieDeliveryContentAudit.IStream> {
   const audioLog = createDeliveryAudioLog();
   let partialLine = "";
   let pendingBytes = 0;

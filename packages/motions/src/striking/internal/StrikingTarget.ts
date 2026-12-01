@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingTarget,
   IAutoMovieMotionTarget,
+  IAutoMovieMotionTargetShadow,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -39,7 +40,7 @@ export namespace StrikingTarget {
       IAutoMovieMotionHumanBody["measure"],
       "hipHeight" | "thigh" | "headHeight" | "headRadius" | "chestHeight"
     >,
-    target: IAutoMovieMotionTarget.IShadow,
+    target: IAutoMovieMotionTargetShadow,
     from: IAutoMovieMotionHumanStrikingTarget.IStance,
     range: (height: number) => number,
   ): IAutoMovieVector3 {

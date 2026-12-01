@@ -7,6 +7,7 @@ import {
   IAutoMovieSoftAnchorBinding,
   type IAutoMovieSoftBodyBoundarySample,
   IAutoMovieSoftCollider,
+  type IAutoMovieSoftColliderBodyCapsule,
   type IAutoMovieSoftNodeTransform,
   IAutoMovieSoftSkin,
   IAutoMovieVector3,
@@ -38,11 +39,11 @@ export function simulateWearableSoftBody(
   const movingAnchors: IAutoMovieSoftAnchor[] = props.domain.anchors.filter(
     (anchor: IAutoMovieSoftAnchor): boolean => anchor.binding !== undefined,
   );
-  const bodyCapsules: IAutoMovieSoftCollider.IBodyCapsule[] =
+  const bodyCapsules: IAutoMovieSoftColliderBodyCapsule[] =
     props.domain.colliders.flatMap(
       (
         collider: IAutoMovieSoftCollider,
-      ): IAutoMovieSoftCollider.IBodyCapsule[] =>
+      ): IAutoMovieSoftColliderBodyCapsule[] =>
         collider.kind === "body-capsule" ? [collider] : [],
     );
   const skin: IAutoMovieSoftSkin | null = props.domain.skin ?? null;
@@ -134,7 +135,7 @@ export function simulateWearableSoftBody(
         ),
         capsules: bodyCapsules.map(
           (
-            collider: IAutoMovieSoftCollider.IBodyCapsule,
+            collider: IAutoMovieSoftColliderBodyCapsule,
           ): {
             id: string;
             from: { x: number; y: number; z: number };

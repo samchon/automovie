@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanCrowd,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanFormationTrajectory,
   IAutoMovieMotionHumanManoeuvre,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -63,7 +64,7 @@ export function manoeuvreSteered(
   });
   return result.frames.map(
     (
-      frame: IAutoMovieMotionHumanFormation.ITrajectory,
+      frame: IAutoMovieMotionHumanFormationTrajectory,
       i: number,
     ): IAutoMovieVector3[] => {
       const way: IAutoMovieVector3[] = frame.samples

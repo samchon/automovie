@@ -79,9 +79,9 @@ export function prepareStand(
     context.params.sway ?? StandData.SWAY * HumanSkill.sway(context.skill);
   HumanBound.least("sway", sway, 0, "m");
 
-  const left: IAutoMovieMotionHumanContactWindow.Support =
+  const left: IAutoMovieMotionHumanContactWindow.ISupport =
     HumanSupportFrame.contact(context, "leftFoot");
-  const right: IAutoMovieMotionHumanContactWindow.Support =
+  const right: IAutoMovieMotionHumanContactWindow.ISupport =
     HumanSupportFrame.contact(context, "rightFoot");
   const inherited: string | undefined =
     context.entry.feet.left.planted &&

@@ -1,4 +1,6 @@
 import type { IAutoMovieInspectionGrid } from "./IAutoMovieInspectionGrid";
+import type { IAutoMovieInspectionUnderlayCorners } from "./IAutoMovieInspectionUnderlayCorners";
+import type { IAutoMovieInspectionUnderlayPins } from "./IAutoMovieInspectionUnderlayPins";
 
 /**
  * A reference image, such as a storyboard, plan or photo, an inspection picture
@@ -19,8 +21,8 @@ import type { IAutoMovieInspectionGrid } from "./IAutoMovieInspectionGrid";
  * frame.
  */
 export type IAutoMovieInspectionUnderlay =
-  | IAutoMovieInspectionUnderlay.ICorners
-  | IAutoMovieInspectionUnderlay.IPins;
+  | IAutoMovieInspectionUnderlayCorners
+  | IAutoMovieInspectionUnderlayPins;
 
 /** Named shapes of `IAutoMovieInspectionUnderlay`. */
 export namespace IAutoMovieInspectionUnderlay {
@@ -34,37 +36,6 @@ export namespace IAutoMovieInspectionUnderlay {
 
     /** Opacity of the image over the floor, in (0, 1]. */
     opacity: number;
-  }
-
-  /**
-   * An image laid unturned over a floor rectangle, its left and top edges at
-   * `min` and its right and bottom edges at `max`. The rectangle's width over
-   * its depth must match the image's width over its height within 1%, so the
-   * image is never stretched.
-   */
-  export interface ICorners extends IBase {
-    /** Discriminator of the corner form. */
-    kind: "corners";
-
-    /** Floor point under the image's top-left corner, world metres. */
-    min: IAutoMovieInspectionGrid.IFloorPoint;
-
-    /** Floor point under the image's bottom-right corner, world metres. */
-    max: IAutoMovieInspectionGrid.IFloorPoint;
-  }
-
-  /**
-   * An image placed by two calibrated pins. Their distances fix metres per
-   * pixel, `|floor1 - floor0| / |pixel1 - pixel0|`, and their directions the
-   * turn about y, so the image keeps its aspect ratio and lands with pixel 0 on
-   * floor point 0. The two pins differ in both image and floor.
-   */
-  export interface IPins extends IBase {
-    /** Discriminator of the pin form. */
-    kind: "pins";
-
-    /** The two pins, in the order written. */
-    pins: [IPin, IPin];
   }
 
   /** One image pixel and the floor point it shows. */

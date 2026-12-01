@@ -47,7 +47,7 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
   export const KINDS = StageBladeCarrierRecipe.KINDS;
 
   /** The selected profile within this form. */
-  export type Kind = (typeof KINDS)[number];
+  export type Kind = "scabbard" | "sheath";
 
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<

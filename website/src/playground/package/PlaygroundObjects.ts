@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionObstacleAperture,
 } from "@automovie/interface";
 import * as motions from "@automovie/motions";
-
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundBodies } from "./PlaygroundBodies";
@@ -29,7 +28,7 @@ import { playgroundVehicleTrajectory } from "./playgroundVehicleTrajectory";
  * on the object (`IAutoMovieMotionHumanSeated.ISeat.carrier`).
  */
 export namespace PlaygroundObjects {
-  type IPlacement = IAutoMovieMotionHumanObject.Placement;
+  type IPlacement = IAutoMovieMotionHumanObject.IPlacement;
 
   /**
    * The props of a composition's objects.

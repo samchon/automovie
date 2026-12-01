@@ -1,3 +1,6 @@
+import type { IAutoMovieBuiltPlacementBodyLocatorElement } from "./IAutoMovieBuiltPlacementBodyLocatorElement";
+import type { IAutoMovieBuiltPlacementBodyLocatorPopulation } from "./IAutoMovieBuiltPlacementBodyLocatorPopulation";
+
 /**
  * An addressable placed body whose current world bounds a building query can
  * derive without expanding authored repetition.
@@ -10,31 +13,5 @@
  * performing full building validation themselves.
  */
 export type IAutoMovieBuiltPlacementBodyLocator =
-  | IAutoMovieBuiltPlacementBodyLocator.IElement
-  | IAutoMovieBuiltPlacementBodyLocator.IPopulation;
-
-export namespace IAutoMovieBuiltPlacementBodyLocator {
-  /** Locator for one individual building element, addressed by its id. */
-  export interface IElement {
-    /** Address an individual visible building element. */
-    kind: "element";
-
-    /** Stable element identity inside the queried built environment. */
-    id: string;
-  }
-
-  /**
-   * Locator for one compact population, measured as the one world box its
-   * prototype bounds and placement law derive.
-   */
-  export interface IPopulation {
-    /** Address one compact repeated population without expanding its members. */
-    kind: "population";
-
-    /**
-     * Stable instance-set identity (`set.id`) inside the queried built
-     * environment.
-     */
-    id: string;
-  }
-}
+  | IAutoMovieBuiltPlacementBodyLocatorElement
+  | IAutoMovieBuiltPlacementBodyLocatorPopulation;

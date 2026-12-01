@@ -15,10 +15,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanCustodyWear,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPutDown,
+  IAutoMovieMotionHumanPutDownPlacement,
   IAutoMovieMotionHumanStrikingHeld,
-  IAutoMovieMotionPropWear,
+  IAutoMovieMotionPropWearLink,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -49,7 +50,7 @@ export namespace HumanCustody {
    * the authored offset, a mount's receiving socket.
    */
   export function frame(
-    destination: IAutoMovieMotionHumanCustody.Destination,
+    destination: IAutoMovieMotionHumanCustody.IDestination,
   ): IAutoMovieMotionFrameTarget {
     switch (destination.type) {
       case "rest":
@@ -81,7 +82,7 @@ export namespace HumanCustody {
    */
   export function worn(
     context: IAutoMovieMotionHumanActionContext,
-    destination: IAutoMovieMotionHumanCustody.IWear,
+    destination: IAutoMovieMotionHumanCustodyWear,
   ): IWorn {
     const wearer: string = destination.on.entity ?? context.subject;
     const body: IAutoMovieMotionHumanBody =
@@ -117,7 +118,7 @@ export namespace HumanCustody {
   export function placed(
     context: IAutoMovieMotionHumanActionContext,
     prop: string,
-    destination: IAutoMovieMotionHumanCustody.Destination,
+    destination: IAutoMovieMotionHumanCustody.IDestination,
     bond: IAutoMovieMotionHumanCustody.IBond | undefined,
     share: number,
   ): IAutoMovieMotionHumanAuthoring.IAttachment[] {
@@ -161,7 +162,7 @@ export namespace HumanCustody {
    */
   export function link(
     bond: IAutoMovieMotionHumanCustody.IBond,
-  ): IAutoMovieMotionPropWear.Link {
+  ): IAutoMovieMotionPropWearLink {
     const to: IAutoMovieMotionFrameTarget = bond.to;
     if (to.type === "link")
       return {
@@ -289,7 +290,7 @@ export namespace HumanCustody {
    * another prop or hand.
    */
   export function demands(
-    ahead: IAutoMovieMotionHumanActionLaw.IAhead<IAutoMovieMotionHumanPutDown.Placement>,
+    ahead: IAutoMovieMotionHumanActionLaw.IAhead<IAutoMovieMotionHumanPutDownPlacement>,
   ): readonly IAutoMovieMotionHumanActionLaw.IDemand[] {
     const resting: IAutoMovieMotionHumanActionLaw.IDemand | undefined =
       putDownRestingDemand(ahead);
@@ -334,8 +335,8 @@ export namespace HumanCustody {
    */
   export function placement(
     props: IAutoMovieMotionHumanCustody.IDemands,
-  ): IAutoMovieMotionHumanPutDown.Placement | undefined {
-    const target: IAutoMovieMotionHumanCustody.Destination = props.target;
+  ): IAutoMovieMotionHumanPutDownPlacement | undefined {
+    const target: IAutoMovieMotionHumanCustody.IDestination = props.target;
     switch (target.type) {
       case "rest":
         return target.on.type === "world"

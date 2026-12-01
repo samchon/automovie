@@ -9,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -35,7 +34,7 @@ export function test_engine_motion_secondary_collider(): void {
     root: { x: 0, y: 0, z: 0 },
     joints: [joint(0.05)],
     anchor: (): IAutoMovieTransform => frame(0),
-    colliders: (): readonly IAutoMovieSecondaryChain.Collider[] => [
+    colliders: (): readonly IAutoMovieSecondaryChain.ICollider[] => [
       {
         type: "plane",
         point: { x: 0, y: 0, z: 0 },
@@ -60,7 +59,7 @@ export function test_engine_motion_secondary_collider(): void {
       title: "sphere",
       collider: (
         root: IAutoMovieVector3,
-      ): IAutoMovieSecondaryChain.Collider => ({
+      ): IAutoMovieSecondaryChain.ICollider => ({
         type: "sphere",
         centre: AutoMovieEngineVector3.add(root, { x: -0.35, y: -0.3, z: 0 }),
         radius: 0.12,
@@ -70,7 +69,7 @@ export function test_engine_motion_secondary_collider(): void {
       title: "capsule",
       collider: (
         root: IAutoMovieVector3,
-      ): IAutoMovieSecondaryChain.Collider => ({
+      ): IAutoMovieSecondaryChain.ICollider => ({
         type: "capsule",
         from: AutoMovieEngineVector3.add(root, { x: -0.3, y: -0.35, z: -0.2 }),
         to: AutoMovieEngineVector3.add(root, { x: -0.3, y: -0.35, z: 0.2 }),
@@ -81,7 +80,7 @@ export function test_engine_motion_secondary_collider(): void {
       title: "plane",
       collider: (
         root: IAutoMovieVector3,
-      ): IAutoMovieSecondaryChain.Collider => ({
+      ): IAutoMovieSecondaryChain.ICollider => ({
         type: "plane",
         point: AutoMovieEngineVector3.add(root, { x: -0.15, y: 0, z: 0 }),
         normal: { x: 1, y: 0, z: 0 },
@@ -102,7 +101,7 @@ export function test_engine_motion_secondary_collider(): void {
       ...props,
       colliders: (
         seconds: number,
-      ): readonly IAutoMovieSecondaryChain.Collider[] => [
+      ): readonly IAutoMovieSecondaryChain.ICollider[] => [
         shape.collider(frame(seconds).translation),
       ],
     });
@@ -111,7 +110,7 @@ export function test_engine_motion_secondary_collider(): void {
     let kept: boolean = true;
     for (let k: number = 0; k <= 240; ++k) {
       const seconds: number = k / 120;
-      const collider: IAutoMovieSecondaryChain.Collider = shape.collider(
+      const collider: IAutoMovieSecondaryChain.ICollider = shape.collider(
         frame(seconds).translation,
       );
       const loose: IAutoMovieSecondaryChain.ISegment =
@@ -146,14 +145,14 @@ export function test_engine_motion_secondary_collider(): void {
  */
 interface IShape {
   title: string;
-  collider: (root: IAutoMovieVector3) => IAutoMovieSecondaryChain.Collider;
+  collider: (root: IAutoMovieVector3) => IAutoMovieSecondaryChain.ICollider;
 }
 
 /*
  * A point's distance outside a collider's surface, metres, negative inside.
  */
 function depth(
-  collider: IAutoMovieSecondaryChain.Collider,
+  collider: IAutoMovieSecondaryChain.ICollider,
   point: IAutoMovieVector3,
 ): number {
   if (collider.type === "sphere")

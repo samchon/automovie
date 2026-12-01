@@ -14,12 +14,14 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieHumanDigitGoal,
-  IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanLimbGoalAxisRange,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBox,
+  IAutoMoviePhysicalShapeCapsule,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -336,7 +338,7 @@ export function prepareSelectiveSetDownGrip(
     }
     return grips.get(depth);
   }
-  const depth: IAutoMovieHumanLimbGoal.IAxis.IRange = {
+  const depth: IAutoMovieHumanLimbGoalAxisRange = {
     from: 1,
     to: 0,
     resolution:
@@ -353,7 +355,7 @@ export function prepareSelectiveSetDownGrip(
 }
 
 export namespace prepareSelectiveSetDownGrip {
-  export type IBox = IAutoMoviePhysicalShape.IBox;
+  export type IBox = IAutoMoviePhysicalShapeBox;
 
   export interface IGrip {
     selected: IAutoMovieRigidTransform;
@@ -901,8 +903,8 @@ function capsule(
     body,
     bones,
   ).find((p): boolean => p.bone === bone)!;
-  const shape: IAutoMoviePhysicalShape.ICapsule = part.shapes.find(
-    (s): s is IAutoMoviePhysicalShape.ICapsule => s.kind === "capsule",
+  const shape: IAutoMoviePhysicalShapeCapsule = part.shapes.find(
+    (s): s is IAutoMoviePhysicalShapeCapsule => s.kind === "capsule",
   )!;
   const frame: IAutoMovieRigidTransform = HumanPropFrame.compose(
     part.pose,

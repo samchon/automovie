@@ -292,5 +292,5 @@ interface IContactRun {
    * The support retained from the run's first row, as in the original contact
    * rule.
    */
-  support: IAutoMovieMotionHumanContactWindow.Support;
+  support: IAutoMovieMotionHumanContactWindow.ISupport;
 }

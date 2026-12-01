@@ -1018,7 +1018,7 @@ export namespace AutoMovieHumanConicLoft {
     function flip(v: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
       return [v[0], v[1], -v[2]];
     }
-    const least: IAutoMovieHumanConicSection.Least | undefined =
+    const least: IAutoMovieHumanConicSection.ILeast | undefined =
       admitHumanConicLeast(family.layout.least);
     return {
       name,

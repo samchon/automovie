@@ -91,9 +91,9 @@ export namespace IAutoMovieMotionHumanPlaced {
      * turns the hand about the normal through the contact as far as the arm
      * needs, the whole way round. It holds the facing and the contact point
      * exactly, to the planner's tolerance. With {@link sphere}, the
-     * hand spins as a palm on a ball (`IAutoMovieMotionContactFreedom.ISphere`).
+     * hand spins as a palm on a ball (`IAutoMovieMotionContactFreedomSphere`).
      * Without it, it spins as a face on a plane
-     * (`IAutoMovieMotionContactFreedom.ISlab`, unbounded). A place that names
+     * (`IAutoMovieMotionContactFreedomSlab`, unbounded). A place that names
      * no `forward` has no turn to free, so the flag changes nothing there.
      *
      * Use it only where any turn of the fingers reads as natural. To limit

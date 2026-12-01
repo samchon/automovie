@@ -101,9 +101,9 @@ export namespace HumanPropOutcome {
    */
   export function decide(
     prop: IAutoMovieMotionHumanProp,
-    struck: IAutoMovieMotionHumanPropFlight.Struck,
+    struck: IAutoMovieMotionHumanPropFlight.IStruck,
     size: number | undefined = radius(prop),
-  ): IAutoMovieProjectileContinue.Outcome | undefined {
+  ): IAutoMovieProjectileContinue.IOutcome | undefined {
     const body: IAutoMovieBody | undefined = prop.body;
     if (body === undefined) return undefined;
     const contact: IAutoMovieBodyContact | undefined =
@@ -198,13 +198,13 @@ export namespace HumanPropOutcome {
       props.prop.body?.contact?.gyration ?? HumanPropOutcome.UNIFORM;
     let spin: IAutoMovieVector3 | undefined;
     for (;;) {
-      const decided: IAutoMovieProjectileContinue.Outcome | undefined = decide(
+      const decided: IAutoMovieProjectileContinue.IOutcome | undefined = decide(
         props.prop,
         meeting.struck,
         size,
       );
       if (decided === undefined || decided.kind === "stick") return out;
-      const outcome: IAutoMovieProjectileContinue.Outcome =
+      const outcome: IAutoMovieProjectileContinue.IOutcome =
         decided.kind !== "bounce"
           ? decided
           : {
@@ -222,7 +222,7 @@ export namespace HumanPropOutcome {
                     },
                   }),
             };
-      const next: IAutoMovieProjectileContinue.Segment = shift(
+      const next: IAutoMovieProjectileContinue.ISegment = shift(
         AutoMovieEnginePhysicalProjectile.continueFlight(
           projectile,
           meeting.hit,
@@ -385,11 +385,11 @@ export namespace HumanPropOutcome {
    */
   export function rest(
     prop: IAutoMovieMotionHumanProp,
-    struck: IAutoMovieMotionHumanPropFlight.Struck,
+    struck: IAutoMovieMotionHumanPropFlight.IStruck,
     state: IAutoMovieProjectileState,
     sphereRadius?: number,
   ): IAutoMovieVector3 {
-    const outcome: IAutoMovieProjectileContinue.Outcome | undefined = decide(
+    const outcome: IAutoMovieProjectileContinue.IOutcome | undefined = decide(
       prop,
       struck,
       sphereRadius,
@@ -433,9 +433,9 @@ export namespace HumanPropOutcome {
    * from the launch.
    */
   function shift(
-    segment: IAutoMovieProjectileContinue.Segment,
+    segment: IAutoMovieProjectileContinue.ISegment,
     base: number,
-  ): IAutoMovieProjectileContinue.Segment {
+  ): IAutoMovieProjectileContinue.ISegment {
     switch (segment.kind) {
       case "flight":
         return { ...segment, from: segment.from + base };

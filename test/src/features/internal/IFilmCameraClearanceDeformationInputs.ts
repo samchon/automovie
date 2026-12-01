@@ -3,9 +3,9 @@ import type {
   IAutoMovieCameraClearanceRuntime,
   IAutoMovieClip,
   IAutoMovieModel,
-  IAutoMoviePerformedShot,
+  IAutoMoviePerformedShotSuccess,
   IAutoMovieSceneNode,
-  IAutoMovieStagedSet,
+  IAutoMovieStagedSetSuccess,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -15,10 +15,10 @@ import type { IFilmCameraClearanceAdapterResult } from "./IFilmCameraClearanceAd
 /** Original deformation and motion boundary readers, sharing the exact accepted performance. */
 export interface IFilmCameraClearanceDeformationInputs {
   /** Original performed shot. */
-  performed: IAutoMoviePerformedShot.ISuccess;
+  performed: IAutoMoviePerformedShotSuccess;
 
   /** Original staged scene. */
-  clearStage: IAutoMovieStagedSet.ISuccess;
+  clearStage: IAutoMovieStagedSetSuccess;
 
   /** Original delivery camera. */
   heroCamera: IAutoMovieCamera;

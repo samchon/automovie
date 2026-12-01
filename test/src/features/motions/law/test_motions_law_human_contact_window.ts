@@ -1,10 +1,10 @@
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanContactWindowPersonSupport,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { HumanContactWindow } from "../../../../../packages/motions/src/law/internal/HumanContactWindow";
 import { personContactSupport } from "../../../../../packages/motions/src/law/internal/personContactSupport";
 import { nclose } from "../../internal/nclose";
@@ -37,12 +37,12 @@ const ROUNDING: number = 64 * Number.EPSILON * 2;
  * @evidence contracts/development/testing.md#independent-expectations The 0.149 m/s fixture gives a known per-frame shift. Literal floor height, offsets and hand timing supply the other expectations.
  */
 export function test_motions_law_human_contact_window(): void {
-  const savedBone: IAutoMovieMotionHumanContactWindow.PersonSupport = {
+  const savedBone: IAutoMovieMotionHumanContactWindowPersonSupport = {
     kind: "person",
     subject: "partner",
     bone: "rightHand",
   };
-  const savedRegion: IAutoMovieMotionHumanContactWindow.PersonSupport = {
+  const savedRegion: IAutoMovieMotionHumanContactWindowPersonSupport = {
     kind: "person",
     subject: "partner",
     region: "sternum",

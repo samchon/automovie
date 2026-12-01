@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCover,
+  IAutoMovieMotionHumanCoverPeek,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
   IAutoMovieRigidTransform,
@@ -48,7 +49,7 @@ import { coverWall } from "./coverWall";
  */
 export function coverPeek(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
-  p: IAutoMovieMotionHumanCover.IPeek,
+  p: IAutoMovieMotionHumanCoverPeek,
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const face: coverWall.IFace = coverWall.read(context, p.wall, p.face);
   const out: IAutoMovieVector3 = AutoMovieEngineVector3.scale(

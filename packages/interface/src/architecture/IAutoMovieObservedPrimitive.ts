@@ -1,4 +1,9 @@
-import type { IAutoMovieDesignPoint } from "./IAutoMovieDesignPoint";
+import type { IAutoMovieObservedPrimitiveArc } from "./IAutoMovieObservedPrimitiveArc";
+import type { IAutoMovieObservedPrimitiveLevelMarker } from "./IAutoMovieObservedPrimitiveLevelMarker";
+import type { IAutoMovieObservedPrimitiveLine } from "./IAutoMovieObservedPrimitiveLine";
+import type { IAutoMovieObservedPrimitivePolyline } from "./IAutoMovieObservedPrimitivePolyline";
+import type { IAutoMovieObservedPrimitiveRegion } from "./IAutoMovieObservedPrimitiveRegion";
+import type { IAutoMovieObservedPrimitiveText } from "./IAutoMovieObservedPrimitiveText";
 
 /**
  * One raw mark read from a frame, before any interpretation.
@@ -14,12 +19,12 @@ import type { IAutoMovieDesignPoint } from "./IAutoMovieDesignPoint";
  * geometry.
  */
 export type IAutoMovieObservedPrimitive =
-  | IAutoMovieObservedPrimitive.ILine
-  | IAutoMovieObservedPrimitive.IArc
-  | IAutoMovieObservedPrimitive.IPolyline
-  | IAutoMovieObservedPrimitive.IRegion
-  | IAutoMovieObservedPrimitive.IText
-  | IAutoMovieObservedPrimitive.ILevelMarker;
+  | IAutoMovieObservedPrimitiveLine
+  | IAutoMovieObservedPrimitiveArc
+  | IAutoMovieObservedPrimitivePolyline
+  | IAutoMovieObservedPrimitiveRegion
+  | IAutoMovieObservedPrimitiveText
+  | IAutoMovieObservedPrimitiveLevelMarker;
 
 /** Observed mark families. */
 export namespace IAutoMovieObservedPrimitive {
@@ -33,90 +38,5 @@ export namespace IAutoMovieObservedPrimitive {
 
     /** Frame this mark was read from. */
     frame: string;
-  }
-
-  /** A straight mark between two points. */
-  export interface ILine extends IBase {
-    /** Discriminator of a line mark. */
-    type: "line";
-
-    /** Its two end points in frame units. */
-    points: [IAutoMovieDesignPoint, IAutoMovieDesignPoint];
-
-    /** A line carries no literal text. */
-    text: null;
-  }
-
-  /** An arc mark defined by three points. */
-  export interface IArc extends IBase {
-    /** Discriminator of an arc mark. */
-    type: "arc";
-
-    /** Its three defining points in frame units. */
-    points: [
-      IAutoMovieDesignPoint,
-      IAutoMovieDesignPoint,
-      IAutoMovieDesignPoint,
-    ];
-
-    /** An arc carries no literal text. */
-    text: null;
-  }
-
-  /** An open chain of at least two points. */
-  export interface IPolyline extends IBase {
-    /** Discriminator of a polyline mark. */
-    type: "polyline";
-
-    /** Its vertices in order, in frame units. */
-    points: [
-      IAutoMovieDesignPoint,
-      IAutoMovieDesignPoint,
-      ...IAutoMovieDesignPoint[],
-    ];
-
-    /** A polyline carries no literal text. */
-    text: null;
-  }
-
-  /** A closed region of at least three points. */
-  export interface IRegion extends IBase {
-    /** Discriminator of a region mark. */
-    type: "region";
-
-    /** Its boundary vertices in order, in frame units. */
-    points: [
-      IAutoMovieDesignPoint,
-      IAutoMovieDesignPoint,
-      IAutoMovieDesignPoint,
-      ...IAutoMovieDesignPoint[],
-    ];
-
-    /** A region carries no literal text. */
-    text: null;
-  }
-
-  /** A text annotation at one point. */
-  export interface IText extends IBase {
-    /** Discriminator of a text mark. */
-    type: "text";
-
-    /** Its anchor point in frame units. */
-    points: [IAutoMovieDesignPoint];
-
-    /** The non-blank literal text read. */
-    text: string;
-  }
-
-  /** A level marker at one point. */
-  export interface ILevelMarker extends IBase {
-    /** Discriminator of a level-marker mark. */
-    type: "level-marker";
-
-    /** Its anchor point in frame units. */
-    points: [IAutoMovieDesignPoint];
-
-    /** The non-blank literal level label read. */
-    text: string;
   }
 }

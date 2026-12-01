@@ -1,12 +1,12 @@
 import type {
-  IAutoMoviePlacedContact,
+  IAutoMoviePlacedContactSupportProps,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { Object3D } from "three";
 
 /** A contact rule bound to placed Three objects and an independent local anchor. */
 export type IAutoMovieRenderObservePlacedSceneNativeSupport = Omit<
-  IAutoMoviePlacedContact.ISupportProps,
+  IAutoMoviePlacedContactSupportProps,
   "kind" | "sample"
 > &
   IAutoMovieRenderObservePlacedSceneNativeSupport.IBoundSupport;

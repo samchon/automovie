@@ -1,7 +1,11 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieMotionHumanEnsembleRoleRank } from "./AutoMovieMotionHumanEnsembleRoleRank";
 import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanEnsemblePlaceRule } from "./IAutoMovieMotionHumanEnsemblePlaceRule";
+import type { IAutoMovieMotionHumanEnsemblePlaces } from "./IAutoMovieMotionHumanEnsemblePlaces";
 import type { IAutoMovieMotionHumanEnsemblePreset } from "./IAutoMovieMotionHumanEnsemblePreset";
+import type { IAutoMovieMotionHumanEnsembleRolePick } from "./IAutoMovieMotionHumanEnsembleRolePick";
 import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanFormation";
 import type { IAutoMovieProficiency } from "./IAutoMovieProficiency";
 
@@ -83,7 +87,7 @@ export namespace IAutoMovieMotionHumanEnsemble {
      * Each member's starting place, by index or as a rule, when there is no
      * formation.
      */
-    places?: IAutoMovieMotionHumanEnsemble.PlacesInput;
+    places?: IAutoMovieMotionHumanEnsemble.IPlacesInput;
 
     /**
      * How much of each member is performed, by member: `full` performs it,
@@ -101,37 +105,10 @@ export namespace IAutoMovieMotionHumanEnsemble {
    * The members' starting places as authored: tagged, a list by index, or a
    * rule.
    */
-  export type PlacesInput = Places | readonly IPlace[] | PlaceRule;
-
-  /** The starting place of the member at an index, from 0. */
-  export type PlaceRule = (index: number) => IPlace;
-
-  /** The members' starting places, tagged: a list by index, or a rule. */
-  export type Places = IListPlaces | IRulePlaces;
-
-  /** Starting places listed by member index. */
-  export interface IListPlaces {
-    /** Discriminator: a list. */
-    type: "list";
-
-    /** Each member's starting place, by index. */
-    values: readonly IPlace[];
-
-    /** Absent from a list. */
-    read?: never;
-  }
-
-  /** Starting places given by a rule over the member index. */
-  export interface IRulePlaces {
-    /** Discriminator: a rule. */
-    type: "rule";
-
-    /** The rule. */
-    read: PlaceRule;
-
-    /** Absent from a rule. */
-    values?: never;
-  }
+  export type IPlacesInput =
+    | IAutoMovieMotionHumanEnsemblePlaces
+    | readonly IPlace[]
+    | IAutoMovieMotionHumanEnsemblePlaceRule;
 
   /**
    * A member's desired speed and delay as the pass draws them: its gait's speed
@@ -236,40 +213,10 @@ export namespace IAutoMovieMotionHumanEnsemble {
   }
 
   /** A role's members as authored: tagged, a rank by name, or indices. */
-  export type RolePickInput = RolePick | RoleRank | readonly number[];
-
-  /** A role's members, tagged: a rank, or the given indices. */
-  export type RolePick = IRoleRankPick | IRoleIndicesPick;
-
-  /**
-   * A rank of the formation: the front rank, the rear rank, or a flank (file 0
-   * then the last file).
-   */
-  export type RoleRank = "front" | "rear" | "flank";
-
-  /** A role taken by a rank's members. */
-  export interface IRoleRankPick {
-    /** Discriminator: a rank. */
-    type: "rank";
-
-    /** The rank. */
-    rank: RoleRank;
-
-    /** Absent from a rank pick. */
-    indices?: never;
-  }
-
-  /** A role taken by the members at the given indices. */
-  export interface IRoleIndicesPick {
-    /** Discriminator: indices. */
-    type: "indices";
-
-    /** The members' indices. */
-    indices: readonly number[];
-
-    /** Absent from an indices pick. */
-    rank?: never;
-  }
+  export type RolePickInput =
+    | IAutoMovieMotionHumanEnsembleRolePick
+    | AutoMovieMotionHumanEnsembleRoleRank
+    | readonly number[];
 
   /** What a detail rule reads of a member. */
   export interface IMemberRef {

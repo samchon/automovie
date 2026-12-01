@@ -8,6 +8,7 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanAuthoring,
@@ -106,7 +107,7 @@ function planDress(
       : "right");
   const other: AutoMovieHumanSide = holder === "left" ? "right" : "left";
   const Other: "Left" | "Right" = other === "left" ? "Left" : "Right";
-  const worn: IAutoMovieMotionFrameTarget.ISite = {
+  const worn: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     site: WORN[params.item],
   };

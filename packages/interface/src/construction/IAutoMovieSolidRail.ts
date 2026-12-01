@@ -1,5 +1,7 @@
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieSolidIntersection } from "./IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidRailLegacyStation } from "./IAutoMovieSolidRailLegacyStation";
+import type { IAutoMovieSolidRailPartWidth } from "./IAutoMovieSolidRailPartWidth";
 
 /** Rail offsets from an intersection point toward the retained surface sides. */
 export namespace IAutoMovieSolidRail {
@@ -93,37 +95,10 @@ export namespace IAutoMovieSolidRail {
    * part u-coordinate and requires station mode. The fixed station must lie
    * strictly toward the kept side of the intersection point.
    */
-  export type IAtPartWidth = number | ILegacyStation | IPartWidth;
-
-  /** A tagged part rail request: a chord length or a fixed station. */
-  export type IPartWidth = IChord | IStation;
-
-  /** A part rail at a chord from the curve. */
-  export interface IChord {
-    /** Discriminator of a chord request. */
-    type: "chord";
-
-    /** Positive chord length in millimetres. */
-    chord: number;
-  }
-
-  /** A part rail fixed at one station, accepted only in station mode. */
-  export interface IStation {
-    /** Discriminator of a fixed station. */
-    type: "station";
-
-    /**
-     * Absolute part u-coordinate, usually physical station millimetres, toward
-     * its kept side.
-     */
-    station: number;
-  }
-
-  /** The earlier untagged spelling of a fixed station. */
-  export interface ILegacyStation extends Omit<IStation, "type"> {
-    /** Absent on the untagged spelling. */
-    type?: undefined;
-  }
+  export type IAtPartWidth =
+    | number
+    | IAutoMovieSolidRailLegacyStation
+    | IAutoMovieSolidRailPartWidth;
 
   /**
    * The world directions the two rails leave the curve toward, where a declared

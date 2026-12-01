@@ -1,5 +1,4 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
-
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 
@@ -325,7 +324,7 @@ export namespace AutoMovieArchetypeEquineGait {
   function gathered(
     gait: Gait,
     nod: IAutoMovieGaitTable.INod["timing"],
-    change?: IAutoMovieGaitTable.Change,
+    change?: IAutoMovieGaitTable.IChange,
   ): AutoMovieArchetypeQuadrupedGait.IGait {
     const column: number = gait === "walk" ? 0 : 1;
     return {

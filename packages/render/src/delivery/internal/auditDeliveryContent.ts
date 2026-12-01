@@ -1,4 +1,7 @@
-import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
+import type {
+  IAutoMovieDeliveryContentAudit,
+  IAutoMovieDeliveryContentAuditDecodedStream,
+} from "@automovie/interface";
 
 /*
  * Checks the decoded presentation and classifies each black, frozen and silent
@@ -163,9 +166,9 @@ export function auditDeliveryContent(
   };
 }
 type Audit = IAutoMovieDeliveryContentAudit.IProps;
-type Decoded = IAutoMovieDeliveryContentAudit.IDecodedStream;
+type Decoded = IAutoMovieDeliveryContentAuditDecodedStream;
 type Detector = IAutoMovieDeliveryContentAudit.Detector;
-type Finding = IAutoMovieDeliveryContentAudit.Finding;
+type Finding = IAutoMovieDeliveryContentAudit.IFinding;
 type Media = IAutoMovieDeliveryContentAudit.Media;
 type Outcome = IAutoMovieDeliveryContentAudit.Outcome;
 type Ratio = IAutoMovieDeliveryContentAudit.Ratio;
@@ -246,7 +249,7 @@ function coversFilm(
  */
 function referenceWindows(
   media: Media,
-  reference: IAutoMovieDeliveryContentAudit.Stream | undefined,
+  reference: IAutoMovieDeliveryContentAudit.IStream | undefined,
   filmEnd: Timestamp,
 ): Record<Detector, Interval[]> | null {
   if (reference?.success !== true || !coversFilm(media, reference, filmEnd))

@@ -236,7 +236,7 @@ function contacts(
       if (own.body !== subject) continue;
       const part: IAutoMovieMotionHumanContactWindow["part"] | undefined =
         PARTS[own.bone];
-      const support: IAutoMovieMotionHumanContactWindow.Support | null =
+      const support: IAutoMovieMotionHumanContactWindow.ISupport | null =
         other.body === "floor"
           ? { kind: "ground" }
           : other.body.startsWith(PROP)

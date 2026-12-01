@@ -1,4 +1,7 @@
-import type { IAutoMovieConstructionLocalScaleMinorant } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionLocalScaleMinorant,
+  IAutoMovieConstructionLocalScaleMinorantResultRefused,
+} from "@automovie/interface";
 
 import { adjacentFloat64 } from "../math/internal/adjacentFloat64";
 
@@ -34,7 +37,7 @@ export namespace AutoMovieEngineConstructionLocalScaleMinorant {
     lastField: readonly number[],
     forwardCaps: readonly IAutoMovieConstructionLocalScaleMinorant.ICap[],
     certifyColumn: IAutoMovieConstructionLocalScaleMinorant.Certify,
-  ): IAutoMovieConstructionLocalScaleMinorant.Result {
+  ): IAutoMovieConstructionLocalScaleMinorant.IResult {
     if (lastField.length === 0)
       return refuse("input-field", null, "the field has no columns");
     for (let index: number = 0; index < lastField.length; ++index)
@@ -157,10 +160,10 @@ export namespace AutoMovieEngineConstructionLocalScaleMinorant {
    * Preserve the failing numerical stage and the geometry owner's reason.
    */
   function refuse(
-    stage: IAutoMovieConstructionLocalScaleMinorant.IResultRefused["stage"],
+    stage: IAutoMovieConstructionLocalScaleMinorantResultRefused["stage"],
     index: number | null,
     reason: string,
-  ): IAutoMovieConstructionLocalScaleMinorant.Result {
+  ): IAutoMovieConstructionLocalScaleMinorant.IResult {
     return { success: false, stage, index, reason };
   }
 }

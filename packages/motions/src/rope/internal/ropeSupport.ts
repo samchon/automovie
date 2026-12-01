@@ -7,6 +7,8 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanRope,
+  IAutoMovieMotionHumanRopeClimb,
+  IAutoMovieMotionHumanRopeDescend,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -302,8 +304,8 @@ export namespace ropeSupport {
  * The climb or the descent `upright` takes.
  */
 type UprightP =
-  | IAutoMovieMotionHumanRope.IClimb
-  | IAutoMovieMotionHumanRope.IDescend;
+  | IAutoMovieMotionHumanRopeClimb
+  | IAutoMovieMotionHumanRopeDescend;
 
 /*
  * Straight up: the normal a locked foot presses on the rope from.

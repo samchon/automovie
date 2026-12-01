@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
-import type { AutoMovieHumanForceSite } from "./AutoMovieHumanForceSite";
+import type { IAutoMovieHumanForceSite } from "./IAutoMovieHumanForceSite";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanForceImpulseInput } from "./IAutoMovieMotionHumanForceImpulseInput";
 import type { IAutoMovieMotionHumanForceSustainedInput } from "./IAutoMovieMotionHumanForceSustainedInput";
@@ -57,7 +57,7 @@ export namespace IAutoMovieMotionHumanForce {
     subject: string;
 
     /** The grip sites on the partner; the pull is spread equally over them. */
-    sites: readonly AutoMovieHumanForceSite.Input[];
+    sites: readonly IAutoMovieHumanForceSite.Input[];
 
     /**
      * Where the pull's reaction acts on the puller: the gripping hand, or the
@@ -94,7 +94,7 @@ export namespace IAutoMovieMotionHumanForce {
     subject: string;
 
     /** The grip sites on the partner; the pull is spread equally over them. */
-    sites: readonly AutoMovieHumanForceSite.Input[];
+    sites: readonly IAutoMovieHumanForceSite.Input[];
 
     /** Where the pull's reaction acts on the puller. */
     at: IAutoMovieMotionFrameTarget;

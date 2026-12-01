@@ -125,7 +125,7 @@ export function supportTransfer(
   }
 
   for (const side of sides) {
-    const support: IAutoMovieMotionHumanContactWindow.Support =
+    const support: IAutoMovieMotionHumanContactWindow.ISupport =
       HumanSupportFrame.contact(context, `${side}Foot`);
     const sockets: IAutoMovieMotionHumanFoot.ISocket[] = HumanFoot.sockets(
       body,

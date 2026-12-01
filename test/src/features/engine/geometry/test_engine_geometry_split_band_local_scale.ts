@@ -7,10 +7,9 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/predicates";
 
-type Event = IAutoMovieConstructionSplitBandTrace.Event;
+type Event = IAutoMovieConstructionSplitBandTrace.IEvent;
 type Pass = Extract<Event, { kind: "local-pass" }>;
 type Prepared = Extract<Event, { kind: "prepared" }>;
 type Minorant = Extract<Event, { kind: "minorant" }>;
@@ -177,7 +176,7 @@ export function test_engine_geometry_split_band_local_scale(): void {
   }
   function excess(passes: Pass[]): number {
     const last: Pass = passes.at(-1)!;
-    const own: IAutoMovieConstructionSplitBandTrace.Target = last.own[0]!;
+    const own: IAutoMovieConstructionSplitBandTrace.ITarget = last.own[0]!;
     return own.kind === "finite" ? last.smooth[0]! - own.value : NaN;
   }
   function exhausted(label: string, passes: Pass[], hole: number | null): void {
@@ -203,7 +202,7 @@ export function test_engine_geometry_split_band_local_scale(): void {
         pass.own.length === COUNT &&
           pass.own.every(
             (
-              t: IAutoMovieConstructionSplitBandTrace.Target,
+              t: IAutoMovieConstructionSplitBandTrace.ITarget,
               k: number,
             ): boolean =>
               k === hole

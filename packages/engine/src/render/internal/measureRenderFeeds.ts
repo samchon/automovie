@@ -4,6 +4,7 @@ import type {
   IAutoMovieRenderSubject,
   IAutoMovieSceneNode,
   IAutoMovieSurfaceGraphicLayer,
+  IAutoMovieSurfaceGraphicLayerFeed,
   IAutoMovieSurfaceGraphicTrack,
 } from "@automovie/interface";
 
@@ -53,20 +54,20 @@ export function measureRenderFeeds(
   );
   const tracks: AutoMovieEngineRenderMeasureTypes.IFeedTrack[] = [];
   for (const track of subject.surfaceGraphics ?? []) {
-    const feeds: IAutoMovieSurfaceGraphicLayer.IFeed[][] = track.keys.map(
+    const feeds: IAutoMovieSurfaceGraphicLayerFeed[][] = track.keys.map(
       (
         key: IAutoMovieSurfaceGraphicTrack["keys"][number],
-      ): IAutoMovieSurfaceGraphicLayer.IFeed[] =>
+      ): IAutoMovieSurfaceGraphicLayerFeed[] =>
         key.graphic.layers.flatMap(
           (
             layer: IAutoMovieSurfaceGraphicLayer,
-          ): IAutoMovieSurfaceGraphicLayer.IFeed[] =>
+          ): IAutoMovieSurfaceGraphicLayerFeed[] =>
             layer.kind === "feed" ? [layer] : [],
         ),
     );
     if (
       feeds.every(
-        (layers: IAutoMovieSurfaceGraphicLayer.IFeed[]): boolean =>
+        (layers: IAutoMovieSurfaceGraphicLayerFeed[]): boolean =>
           layers.length === 0,
       )
     )
@@ -116,7 +117,7 @@ export function measureRenderFeeds(
       bytes,
       passes: Math.max(
         ...feeds.map(
-          (layers: IAutoMovieSurfaceGraphicLayer.IFeed[]): number =>
+          (layers: IAutoMovieSurfaceGraphicLayerFeed[]): number =>
             layers.length,
         ),
       ),

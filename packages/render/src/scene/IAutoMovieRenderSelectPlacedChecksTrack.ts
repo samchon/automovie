@@ -1,4 +1,4 @@
-import type { IAutoMoviePlacedContinuity } from "@automovie/interface";
+import type { IAutoMoviePlacedContinuityTransformProps } from "@automovie/interface";
 
 import type { IAutoMovieRenderSelectPlacedChecksRule } from "./IAutoMovieRenderSelectPlacedChecksRule";
 
@@ -14,7 +14,7 @@ export interface IAutoMovieRenderSelectPlacedChecksTrack extends IAutoMovieRende
     seconds: number,
   ) =>
     | Exclude<
-        IAutoMoviePlacedContinuity.ITransformProps["observation"],
+        IAutoMoviePlacedContinuityTransformProps["observation"],
         undefined
       >
     | null

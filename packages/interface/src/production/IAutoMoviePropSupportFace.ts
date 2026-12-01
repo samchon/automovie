@@ -2,7 +2,8 @@ import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuilt
 import type { IAutoMovieStageSetPiece } from "../authoring/IAutoMovieStageSetPiece";
 import type { IAutoMovieFootprint } from "../geometry/IAutoMovieFootprint";
 import type { IAutoMovieHeightSurface } from "../geometry/IAutoMovieHeightSurface";
-import type { IAutoMoviePropRelationTarget } from "../harness/IAutoMoviePropRelationTarget";
+import type { IAutoMoviePropRelationTargetPropAffordance } from "../harness/IAutoMoviePropRelationTargetPropAffordance";
+import type { IAutoMoviePropRelationTargetSurface } from "../harness/IAutoMoviePropRelationTargetSurface";
 import type { IAutoMoviePropSpec } from "../harness/IAutoMoviePropSpec";
 
 /**
@@ -68,8 +69,8 @@ export namespace IAutoMoviePropSupportFace {
   export interface IProps {
     /** The `on-support` relation's target: a patch, or another prop's contact. */
     target:
-      | IAutoMoviePropRelationTarget.ISurface
-      | IAutoMoviePropRelationTarget.IPropAffordance;
+      | IAutoMoviePropRelationTargetSurface
+      | IAutoMoviePropRelationTargetPropAffordance;
 
     /** Every built environment a patch citation may resolve against. */
     environments: readonly IAutoMovieBuiltEnvironment[];

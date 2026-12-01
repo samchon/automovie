@@ -190,7 +190,7 @@ export namespace roundOff {
         entered.get("rightFoot")!.worldPosition.y) /
       2;
     const laid: number = GymnasticsWheel.laid(body);
-    const ground: IAutoMovieMotionHumanContactWindow.Support = {
+    const ground: IAutoMovieMotionHumanContactWindow.ISupport = {
       kind: "ground",
     };
     const lead: AutoMovieHumanSide = sign < 0 ? "left" : "right";

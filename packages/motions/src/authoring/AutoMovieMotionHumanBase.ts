@@ -13,13 +13,15 @@ import type {
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionFrameTargetSurface,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorPelvis,
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPosture,
@@ -1929,7 +1931,7 @@ function held(
 ): IAutoMovieMotionHumanSupport.IContact {
   const kind: "grip" | "bear" =
     hold.kind ?? (hold.effector.type === "hand" ? "grip" : "bear");
-  const target: IAutoMovieMotionHumanBase.HoldTarget = hold.target;
+  const target: IAutoMovieMotionHumanBase.IHoldTarget = hold.target;
   const anchor: HoldAnchor = holdAnchor(target);
   // The floor under a point, or a frame offset from it (an inclined plate),
   // is a fixed world point with its normal, read once.
@@ -2041,7 +2043,7 @@ function bracedStances(
  */
 function stagedName(
   site: string,
-  place: IAutoMovieMotionHumanBase.HoldTarget,
+  place: IAutoMovieMotionHumanBase.IHoldTarget,
 ): string {
   if (place.type !== "offset") return site;
   const at: IAutoMovieVector3 = place.transform.position;
@@ -2049,10 +2051,10 @@ function stagedName(
 }
 
 type HoldAnchor =
-  | IAutoMovieMotionFrameTarget.ISite
-  | IAutoMovieMotionFrameTarget.ISurface;
+  | IAutoMovieMotionFrameTargetSite
+  | IAutoMovieMotionFrameTargetSurface;
 
-function holdAnchor(target: IAutoMovieMotionHumanBase.HoldTarget): HoldAnchor {
+function holdAnchor(target: IAutoMovieMotionHumanBase.IHoldTarget): HoldAnchor {
   return target.type === "offset" ? target.of : target;
 }
 
@@ -2155,7 +2157,7 @@ function frictional(
     if (own === undefined || own.hold.effector.type === "pelvis") continue;
     const effector: Exclude<
       IAutoMovieMotionHumanBase.IHoldEffector,
-      IAutoMovieMotionHumanEffector.IPelvis
+      IAutoMovieMotionHumanEffectorPelvis
     > = own.hold.effector;
     const bones: ReturnType<typeof poseBones> = poseBones(
       context.body,
@@ -2392,8 +2394,8 @@ function rideContacts(
   props: IAutoMovieMotionHumanBase.IRide<string>,
 ): IAutoMovieMotionHumanContactWindow[] {
   function on(
-    site: IAutoMovieMotionFrameTarget.ISite,
-  ): IAutoMovieMotionHumanContactWindow.Support {
+    site: IAutoMovieMotionFrameTargetSite,
+  ): IAutoMovieMotionHumanContactWindow.ISupport {
     return {
       kind: "prop",
       subject: site.entity ?? context.subject,
@@ -2404,7 +2406,7 @@ function rideContacts(
   function window(
     part: IAutoMovieMotionHumanContactWindow["part"],
     kind: IAutoMovieMotionHumanContactWindow["kind"],
-    site: IAutoMovieMotionFrameTarget.ISite,
+    site: IAutoMovieMotionFrameTargetSite,
   ): IAutoMovieMotionHumanContactWindow {
     return { part, kind, from: 0, to: 1, support: on(site) };
   }

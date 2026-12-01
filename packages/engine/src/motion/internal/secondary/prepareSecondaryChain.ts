@@ -117,7 +117,7 @@ export function prepareSecondaryChain(
   function sample(seconds: number): IAutoMovieSecondaryChain.IPose {
     const anchor: IAutoMovieTransform = props.anchor(seconds);
     const centre: IAutoMovieQuaternion = centreAt(seconds).rotation;
-    const colliders: readonly IAutoMovieSecondaryChain.Collider[] =
+    const colliders: readonly IAutoMovieSecondaryChain.ICollider[] =
       props.colliders?.(seconds) ?? [];
     const segments: IAutoMovieSecondaryChain.ISegment[] = [];
     let base: IAutoMovieVector3 = place(anchor, props.root);

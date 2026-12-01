@@ -18,7 +18,7 @@ import type { IAutoMovieCubicBezierCurve64 } from "../geometry/IAutoMovieCubicBe
  */
 export interface IAutoMovieRecoveryCurveBundle {
   /** The one curve of a polyline fit or a curve override. */
-  curve?: IAutoMovieRecoveryCurveBundle.Curve;
+  curve?: IAutoMovieRecoveryCurveBundle.ICurve;
 
   /** The closed loops of a contour loft, by section. */
   loft?: IAutoMovieRecoveryCurveBundle.ILoft;
@@ -41,7 +41,7 @@ export interface IAutoMovieRecoveryCurveBundle {
 
 export namespace IAutoMovieRecoveryCurveBundle {
   /** A saved cubic in either coefficient basis. */
-  export type Curve =
+  export type ICurve =
     | IAutoMovieCubicBezierCurve64
     | IAutoMovieRecoveryHermiteCurve;
 
@@ -63,19 +63,19 @@ export namespace IAutoMovieRecoveryCurveBundle {
    */
   export interface IReportOpenItem {
     /** The open arc's saved cubic. */
-    curve: IAutoMovieRecoveryCurveBundle.Curve;
+    curve: IAutoMovieRecoveryCurveBundle.ICurve;
   }
 
   /** One element of `curveOverrides` of `IAutoMovieRecoveryCurveBundle`. */
   export interface ICurveOverride {
     /** The replacement curve's saved cubic. */
-    curve: IAutoMovieRecoveryCurveBundle.Curve;
+    curve: IAutoMovieRecoveryCurveBundle.ICurve;
   }
 
   /** One element of `loops` of `ISection`. */
   export interface ISectionLoop {
     /** The closed loop's saved cubic. */
-    curve: Curve;
+    curve: ICurve;
   }
 
   /** One element of `reports` of `IAutoMovieRecoveryCurveBundle`. */

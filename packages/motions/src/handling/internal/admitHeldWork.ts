@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanHeldWork } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanHeldWork,
+  IAutoMovieMotionHumanHeldWorkWork,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
@@ -10,8 +13,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  */
 export function admitHeldWork(
   params: IAutoMovieMotionHumanHeldWork.IParams,
-): IAutoMovieMotionHumanHeldWork.Work {
-  const work: IAutoMovieMotionHumanHeldWork.Work = tagged(params);
+): IAutoMovieMotionHumanHeldWorkWork {
+  const work: IAutoMovieMotionHumanHeldWorkWork = tagged(params);
   if (
     (work.type === "drive" || work.type === "push") &&
     work.drive.length === 0
@@ -47,7 +50,7 @@ export function admitHeldWork(
  */
 function tagged(
   params: IAutoMovieMotionHumanHeldWork.IParams,
-): IAutoMovieMotionHumanHeldWork.Work {
+): IAutoMovieMotionHumanHeldWorkWork {
   if (params.type !== undefined) return params;
   if (params.at !== undefined) return { ...params, type: "place" };
   if (params.take !== undefined) return { ...params, type: "take" };

@@ -3,10 +3,36 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieGripKind } from "../model/AutoMovieGripKind";
-import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
+import type {
+  IAutoMoviePhysicalShapeBox,
+} from "../physics/IAutoMoviePhysicalShapeBox";
 import type { IAutoMovieCurlChainUntilContact } from "../pose/IAutoMovieCurlChainUntilContact";
+import type {
+  AutoMovieMotionHumanHandAxis,
+} from "./AutoMovieMotionHumanHandAxis";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type {
+  IAutoMovieMotionFrameTargetSite,
+} from "./IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type {
+  IAutoMovieMotionHumanHandDirectionSource,
+} from "./IAutoMovieMotionHumanHandDirectionSource";
+import type {
+  IAutoMovieMotionHumanHandPiano,
+} from "./IAutoMovieMotionHumanHandPiano";
+import type {
+  IAutoMovieMotionHumanHandSavedBetweenDirection,
+} from "./IAutoMovieMotionHumanHandSavedBetweenDirection";
+import type {
+  IAutoMovieMotionHumanHandSavedExplicitDirection,
+} from "./IAutoMovieMotionHumanHandSavedExplicitDirection";
+import type {
+  IAutoMovieMotionHumanHandSites,
+} from "./IAutoMovieMotionHumanHandSites";
+import type {
+  IAutoMovieMotionHumanHandTyping,
+} from "./IAutoMovieMotionHumanHandTyping";
 import type { IAutoMovieMotionHumanHeldWork } from "./IAutoMovieMotionHumanHeldWork";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
@@ -150,7 +176,7 @@ export namespace IAutoMovieMotionHumanHand {
     /** The variant's tag. */
     type: "box";
     /** The box; turn its shape so the faces to pinch are its x faces. */
-    box: IAutoMoviePhysicalShape.IBox;
+    box: IAutoMoviePhysicalShapeBox;
     /**
      * The face the box rests on, in the box's own frame (its centre the
      * origin), its normal square to x and pointing out of the box toward the
@@ -187,7 +213,7 @@ export namespace IAutoMovieMotionHumanHand {
     /** The hand. */
     side: AutoMovieHumanSide;
     /** The site closed on, of a prop or a performer. */
-    target: IAutoMovieMotionFrameTarget.ISite;
+    target: IAutoMovieMotionFrameTargetSite;
     /** The grip kind; the affordance's own when absent. */
     grip?: AutoMovieGripKind;
     /** The instant the digits are closed. */
@@ -356,55 +382,18 @@ export namespace IAutoMovieMotionHumanHand {
    * @template Instant The phases' instant names a keystroke is struck at.
    */
   export type IFingering<Instant extends string = string> =
-    | IPiano
-    | ITyping<Instant>
-    | ISites;
-
-  /**
-   * Presses on a prop's sites in order (a panel's buttons, a lock's
-   * keys), each pressed by the digit that keeps the wrist's travel between
-   * one hand's consecutive presses least.
-   */
-  export interface ISites {
-    /** The variant's tag. */
-    type: "sites";
-    /** The hand for a contact that names none; the right when absent. */
-    side?: AutoMovieHumanSide;
-    /** The contacts in time order. */
-    contacts: readonly ISiteContact[];
-  }
+    | IAutoMovieMotionHumanHandPiano
+    | IAutoMovieMotionHumanHandTyping<Instant>
+    | IAutoMovieMotionHumanHandSites;
 
   /** One press on a site (`ISites`). */
   export interface ISiteContact {
     /** The site pressed. */
-    target: IAutoMovieMotionFrameTarget.ISite;
+    target: IAutoMovieMotionFrameTargetSite;
     /** The digit that presses it; chosen when absent. */
     digit?: DigitSurface;
     /** The hand that presses it; the fingering's side when absent. */
     side?: AutoMovieHumanSide;
-  }
-
-  /** A single melodic line on a piano keyboard, for one hand. */
-  export interface IPiano {
-    /** The variant's tag. */
-    type: "piano";
-    /** The hand. */
-    side: AutoMovieHumanSide;
-    /** The notes in time order. */
-    notes: readonly INote[];
-  }
-
-  /**
-   * Text typed on a QWERTY computer keyboard by touch typing, both hands on the
-   * home row.
-   *
-   * @template Instant The phases' instant names a keystroke is struck at.
-   */
-  export interface ITyping<Instant extends string = string> {
-    /** The variant's tag. */
-    type: "typing";
-    /** The keystrokes in time order. */
-    keystrokes: readonly IKeystroke<Instant>[];
   }
 
   /**
@@ -545,90 +534,15 @@ export namespace IAutoMovieMotionHumanHand {
   }
 
   /**
-   * A direction of the performer's floor frame: `out` is away from the midline
-   * on the acting hand's side and `in` toward it, so one name serves both
-   * hands.
-   */
-  export type Axis = "out" | "in" | "up" | "down" | "forward" | "back";
-
-  /**
    * A direction on one of three rungs: an axis, a share of the way between two
    * axes, or explicit components (out, up and forward of the acting side; any
    * non-zero length) with where they come from.
    */
   export type Direction =
-    | Axis
-    | DirectionSource
-    | ISavedBetweenDirection
-    | ISavedExplicitDirection;
-
-  /**
-   * A tagged direction; a bare axis name and saved untagged records are its
-   * other authored forms.
-   */
-  export type DirectionSource =
-    | IAxisDirection
-    | IBetweenDirection
-    | IExplicitDirection;
-
-  /** A direction along one named floor-frame axis. */
-  export interface IAxisDirection {
-    /** Discriminant of the named axis. */
-    type: "axis";
-
-    /** The floor-frame axis. */
-    axis: Axis;
-
-    /** Never present: an axis direction blends no axes. */
-    between?: never;
-
-    /** Never present: an axis direction has no blend share. */
-    share?: never;
-
-    /** Never present: an axis direction states no components. */
-    explicit?: never;
-
-    /** Never present: an axis direction needs no citation. */
-    source?: never;
-  }
-
-  /** A direction a share of the way from one named axis to another. */
-  export interface IBetweenDirection {
-    /** Discriminant of the blended axes. */
-    type: "between";
-    /** The two axes; they must not be opposite. */
-    between: readonly [Axis, Axis];
-    /** How far from the first to the second, in [0, 1]. */
-    share: number;
-
-    /** Never present: a blend names no single axis. */
-    axis?: never;
-
-    /** Never present: a blend states no components. */
-    explicit?: never;
-
-    /** Never present: a blend needs no citation. */
-    source?: never;
-  }
-
-  /** A direction given by explicit components, with their source. */
-  export interface IExplicitDirection {
-    /** Discriminant of the explicit components. */
-    type: "explicit";
-    /** The components. */
-    explicit: IExplicitComponents;
-    /** A citation, or `provisional: <capture case name>`. */
-    source: string;
-
-    /** Never present: explicit components name no single axis. */
-    axis?: never;
-
-    /** Never present: explicit components blend no axes. */
-    between?: never;
-
-    /** Never present: explicit components have no blend share. */
-    share?: never;
-  }
+    | AutoMovieMotionHumanHandAxis
+    | IAutoMovieMotionHumanHandDirectionSource
+    | IAutoMovieMotionHumanHandSavedBetweenDirection
+    | IAutoMovieMotionHumanHandSavedExplicitDirection;
 
   /** Direction components in the acting side's floor frame; any non-zero length. */
   export interface IExplicitComponents {
@@ -671,14 +585,6 @@ export namespace IAutoMovieMotionHumanHand {
      */
     rotation?: IAutoMovieQuaternion | undefined;
   };
-
-  interface ISavedBetweenDirection extends Omit<IBetweenDirection, "type"> {
-    type?: never;
-  }
-
-  interface ISavedExplicitDirection extends Omit<IExplicitDirection, "type"> {
-    type?: never;
-  }
   /**
    * Which hand surface `surface` reads.
    */
@@ -775,5 +681,4 @@ export namespace IAutoMovieMotionHumanHand {
     /** The open digits' angles, clinical degrees by bone. */
     joints: IAutoMovieMotionHumanPosture["joints"];
   }
-
 }

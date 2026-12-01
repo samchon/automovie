@@ -1,3 +1,5 @@
+import type { IAutoMovieComputeModelRestExtentYResultValue } from "./IAutoMovieComputeModelRestExtentYResultValue";
+
 /** Vertical projection of portable model rest geometry for framing. */
 export namespace IAutoMovieComputeModelRestExtentY {
   /**
@@ -15,19 +17,5 @@ export namespace IAutoMovieComputeModelRestExtentY {
    * own fallback in charge rather than inventing a height, and throws when the
    * model's skeleton is malformed, both as {@link computeModelRestExtent} does.
    */
-  export type IResult = IResultValue | null;
-
-  /** The `IResult`. */
-  export interface IResultValue {
-    /**
-     * Lowest measured model-space Y in metres, which may be above or below the
-     * model origin.
-     */
-    min: number;
-    /**
-     * Highest measured model-space Y in metres; subtract min to obtain the
-     * measured vertical span. The returned scalar pair is newly allocated.
-     */
-    max: number;
-  }
+  export type IResult = IAutoMovieComputeModelRestExtentYResultValue | null;
 }

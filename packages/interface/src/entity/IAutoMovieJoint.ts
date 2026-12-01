@@ -1,8 +1,8 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
-import type { IAutoMovieJointCoupling } from "./IAutoMovieJointCoupling";
-import type { IAutoMovieJointInterlock } from "./IAutoMovieJointInterlock";
-import type { IAutoMovieJointLimit } from "./IAutoMovieJointLimit";
+import type { IAutoMovieJointContinuous } from "./IAutoMovieJointContinuous";
+import type { IAutoMovieJointFixed } from "./IAutoMovieJointFixed";
+import type { IAutoMovieJointPrismatic } from "./IAutoMovieJointPrismatic";
+import type { IAutoMovieJointRevolute } from "./IAutoMovieJointRevolute";
+import type { IAutoMovieJointSpherical } from "./IAutoMovieJointSpherical";
 
 /**
  * How a link moves relative to its parent: not at all, about one axis, along
@@ -20,98 +20,8 @@ import type { IAutoMovieJointLimit } from "./IAutoMovieJointLimit";
  * reversible coupling.
  */
 export type IAutoMovieJoint =
-  | IAutoMovieJoint.IFixed
-  | IAutoMovieJoint.IRevolute
-  | IAutoMovieJoint.IContinuous
-  | IAutoMovieJoint.IPrismatic
-  | IAutoMovieJoint.ISpherical;
-
-/** The variants of {@link IAutoMovieJoint}. */
-export namespace IAutoMovieJoint {
-  /** A rigid weld to the parent. */
-  export interface IFixed {
-    /** The variant. */
-    type: "fixed";
-  }
-
-  /** One bounded rotational degree of freedom. */
-  export interface IRevolute {
-    /** The variant. */
-    type: "revolute";
-
-    /** The unit axis in the link's rest frame. */
-    axis: IAutoMovieVector3;
-
-    /** The allowed turn, degrees, from the rest transform. */
-    limit: IAutoMovieJointLimit.IRange;
-
-    /** The joint that sets this one's value; set on its own when absent. */
-    coupling?: IAutoMovieJointCoupling;
-
-    /**
-     * The joint that must allow this one to move (a bolt, a lock, a safety);
-     * free whenever absent.
-     */
-    interlock?: IAutoMovieJointInterlock;
-  }
-
-  /** One unbounded rotational degree of freedom. */
-  export interface IContinuous {
-    /** The variant. */
-    type: "continuous";
-
-    /** The unit axis in the link's rest frame. */
-    axis: IAutoMovieVector3;
-
-    /** The joint that sets this one's value; set on its own when absent. */
-    coupling?: IAutoMovieJointCoupling;
-
-    /**
-     * The joint that must allow this one to move (a bolt, a lock, a safety);
-     * free whenever absent.
-     */
-    interlock?: IAutoMovieJointInterlock;
-  }
-
-  /** One translational degree of freedom. */
-  export interface IPrismatic {
-    /** The variant. */
-    type: "prismatic";
-
-    /** The unit axis in the link's rest frame. */
-    axis: IAutoMovieVector3;
-
-    /** The allowed travel, metres, from the rest transform. */
-    limit: IAutoMovieJointLimit.IRange;
-
-    /** The joint that sets this one's value; set on its own when absent. */
-    coupling?: IAutoMovieJointCoupling;
-
-    /**
-     * The joint that must allow this one to move (a bolt, a lock, a safety);
-     * free whenever absent.
-     */
-    interlock?: IAutoMovieJointInterlock;
-  }
-
-  /** Three rotational degrees of freedom about the link's origin. */
-  export interface ISpherical {
-    /** The variant. */
-    type: "spherical";
-
-    /**
-     * The local axes the joint's flexion, abduction and twist readings turn
-     * about, in the link's rest frame.
-     */
-    axes: IAutoMovieJointAxes;
-
-    /** The rotational limit; `free` for none. */
-    limit: IAutoMovieJointLimit.IRotation;
-
-    /**
-     * Axes this joint may not turn about, as Unreal's full-body IK locks a
-     * bone's rotation per axis; none when absent.
-     */
-    locked?: ("flexion" | "abduction" | "twist")[];
-  }
-}
+  | IAutoMovieJointFixed
+  | IAutoMovieJointRevolute
+  | IAutoMovieJointContinuous
+  | IAutoMovieJointPrismatic
+  | IAutoMovieJointSpherical;

@@ -1,4 +1,7 @@
-import type { IAutoMovieRootSearch } from "@automovie/interface";
+import type {
+  IAutoMovieRootSearchEvaluation,
+  IAutoMovieRootSearchSuccess,
+} from "@automovie/interface";
 
 /*
  * A root of a function between two arguments where it takes opposite signs,
@@ -14,7 +17,7 @@ export function bracketedRootSearch(
   high: number,
   tolerance: number,
   limit: number = 64,
-): IAutoMovieRootSearch.ISuccess | IAutoMovieRootSearch.IEvaluation {
+): IAutoMovieRootSearchSuccess | IAutoMovieRootSearchEvaluation {
   if (tolerance <= 0)
     throw new Error("A bracketed root needs a positive tolerance");
   let a: number = low;

@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSustainedForce,
+  IAutoMovieMotionHumanSustainedForceConstant,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { AutoMovieMotionHumanForce } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanForce";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
@@ -202,7 +202,7 @@ export async function test_motions_authoring_force(): Promise<void> {
   };
   const pulled: IAutoMovieMotionHumanAuthoring.IPart =
     AutoMovieMotionHumanForce.pull(puller, props);
-  const each: IAutoMovieMotionHumanSustainedForce.IConstant = {
+  const each: IAutoMovieMotionHumanSustainedForceConstant = {
     type: "constant",
     value: { x: 0, y: 0, z: -50 },
   };

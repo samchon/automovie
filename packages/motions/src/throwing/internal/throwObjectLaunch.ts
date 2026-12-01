@@ -51,7 +51,7 @@ export namespace throwObjectLaunch {
    */
   export function launches(
     prop: string | undefined,
-    attitude: IAutoMovieProjectile.Attitude | undefined,
+    attitude: IAutoMovieProjectile.IAttitude | undefined,
     launch: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch,
   ): IAutoMovieMotionPropLaunch[] {
     return prop === undefined

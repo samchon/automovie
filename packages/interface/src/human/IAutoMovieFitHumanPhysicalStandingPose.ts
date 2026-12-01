@@ -1,5 +1,7 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMoviePhysicalProfile } from "../physics/IAutoMoviePhysicalProfile";
+import type { IAutoMovieFitHumanPhysicalStandingPoseResultFitted } from "./IAutoMovieFitHumanPhysicalStandingPoseResultFitted";
+import type { IAutoMovieFitHumanPhysicalStandingPoseResultUnresolved } from "./IAutoMovieFitHumanPhysicalStandingPoseResultUnresolved";
 
 /** Transfer a supported authored Human pose to native motor coordinates. */
 export namespace IAutoMovieFitHumanPhysicalStandingPose {
@@ -26,36 +28,7 @@ export namespace IAutoMovieFitHumanPhysicalStandingPose {
   }
 
   /** A fitted native target or the reason the transfer could not be accepted. */
-  export type IResult = IResultFitted | IResultUnresolved;
-
-  /** The success variant of `IResult`. */
-  export interface IResultFitted {
-    /** The foot geometry and whole-body native constraints were verified. */
-    success: true;
-
-    /** Owned native motor goals for every segment, world metres. */
-    targets: Record<string, IAutoMovieRigidTransform>;
-
-    /** Geometric fit residual in metres. */
-    residual: number;
-  }
-
-  /** The failure variant of `IResult`. */
-  export interface IResultUnresolved {
-    /** A source or fit failed an admission condition. */
-    success: false;
-
-    /** The condition that refused the transfer. */
-    reason:
-      | "input"
-      | "support-geometry"
-      | "support-plane"
-      | "anchor"
-      | "fit"
-      | "joint-limit"
-      | "balance";
-
-    /** Geometric residual in metres when fitting had already started. */
-    residual?: number;
-  }
+  export type IResult =
+    | IAutoMovieFitHumanPhysicalStandingPoseResultFitted
+    | IAutoMovieFitHumanPhysicalStandingPoseResultUnresolved;
 }

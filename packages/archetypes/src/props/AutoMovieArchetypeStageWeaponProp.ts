@@ -98,7 +98,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
    * The padded silhouette variants admitted by the factory and listed in the
    * catalogue.
    */
-  export const KINDS = [
+  export const KINDS: readonly Kind[] = [
     "mace",
     "pike",
     "shuo",
@@ -109,10 +109,20 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     "serpentBlade",
     "offsetHammer",
     "linked",
-  ] as const;
+  ];
 
   /** The authored display silhouettes. */
-  export type Kind = (typeof KINDS)[number];
+  export type Kind =
+    | "mace"
+    | "pike"
+    | "shuo"
+    | "halberd"
+    | "longBlade"
+    | "crescentBlade"
+    | "sideBlade"
+    | "serpentBlade"
+    | "offsetHammer"
+    | "linked";
 
   /**
    * The affordance ids. Every form stands along `+Y` on its shaft's foot at the

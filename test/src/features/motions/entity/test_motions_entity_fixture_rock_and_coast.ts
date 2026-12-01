@@ -1,10 +1,9 @@
 import type {
   IAutoMovieMotionFixture,
-  IAutoMovieMotionProfile,
+  IAutoMovieMotionProfileMinimumJerk,
 } from "@automovie/interface";
 import { AutoMovieMotionFixture } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { fixtureEntities } from "../../internal/fixtureEntities";
 import { nclose } from "../../internal/nclose";
 
@@ -61,7 +60,7 @@ export function test_motions_entity_fixture_rock_and_coast(): void {
     { name: "land3", seconds: 7 },
   ]);
 
-  const push: IAutoMovieMotionProfile.IMinimumJerk = {
+  const push: IAutoMovieMotionProfileMinimumJerk = {
     type: "minimum-jerk",
     from: 0,
     to: 32,

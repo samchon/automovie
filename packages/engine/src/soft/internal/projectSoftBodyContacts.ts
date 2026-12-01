@@ -1,6 +1,9 @@
 import {
   type IAutoMovieSoftBodyResolvedCapsule,
   IAutoMovieSoftCollider,
+  type IAutoMovieSoftColliderBox,
+  type IAutoMovieSoftColliderPlane,
+  type IAutoMovieSoftColliderSphere,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -152,7 +155,7 @@ function escapeCapsule(
  * remains the domain validator's responsibility.
  */
 function escapePlane(
-  collider: IAutoMovieSoftCollider.IPlane,
+  collider: IAutoMovieSoftColliderPlane,
   predicted: Float64Array<ArrayBufferLike>,
   base: number,
 ): void {
@@ -177,7 +180,7 @@ function escapePlane(
  * direction exists.
  */
 function escapeSphere(
-  collider: IAutoMovieSoftCollider.ISphere,
+  collider: IAutoMovieSoftColliderSphere,
   predicted: Float64Array<ArrayBufferLike>,
   base: number,
 ): void {
@@ -204,7 +207,7 @@ function escapeSphere(
  * ties preserve the original deterministic policy.
  */
 function escapeBox(
-  collider: IAutoMovieSoftCollider.IBox,
+  collider: IAutoMovieSoftColliderBox,
   predicted: Float64Array<ArrayBufferLike>,
   base: number,
 ): void {

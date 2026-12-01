@@ -1,7 +1,7 @@
 import type {
+  AutoMovieMotionHumanRangeLevel,
   IAutoMovieMotionHumanLeanInto,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanRange,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanTouchStance,
   IAutoMovieVector3,
@@ -52,7 +52,7 @@ export namespace AutoMovieMotionHumanTouchStance {
    * at most (provisional: Inman, Saunders and Abbott 1944 give the scapula a
    * third of the arm's elevation; the share was not read from a source).
    */
-  export const GIRDLE: IAutoMovieMotionHumanRange.Level = "half";
+  export const GIRDLE: AutoMovieMotionHumanRangeLevel = "half";
 
   /*
    * Solve the stance of a stroke.

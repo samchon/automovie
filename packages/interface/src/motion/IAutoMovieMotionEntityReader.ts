@@ -1,5 +1,9 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieMotionCycle } from "./IAutoMovieMotionCycle";
+import type { IAutoMovieMotionEntityReaderLinkTarget } from "./IAutoMovieMotionEntityReaderLinkTarget";
+import type { IAutoMovieMotionEntityReaderRootTarget } from "./IAutoMovieMotionEntityReaderRootTarget";
+import type { IAutoMovieMotionEntityReaderSegmentTarget } from "./IAutoMovieMotionEntityReaderSegmentTarget";
+import type { IAutoMovieMotionEntityReaderSiteTarget } from "./IAutoMovieMotionEntityReaderSiteTarget";
 import type { IAutoMovieMotionFrameSample } from "./IAutoMovieMotionFrameSample";
 import type { IAutoMovieMotionSlot } from "./IAutoMovieMotionSlot";
 
@@ -126,49 +130,10 @@ export interface IAutoMovieMotionEntityReader {
 export namespace IAutoMovieMotionEntityReader {
   /** What a rate is asked of. */
   export type ITarget =
-    | IRootTarget
-    | ILinkTarget
-    | ISiteTarget
-    | ISegmentTarget;
-
-  /** The root. */
-  export interface IRootTarget {
-    /** The variant. */
-    type: "root";
-  }
-
-  /** A link. */
-  export interface ILinkTarget {
-    /** The variant. */
-    type: "link";
-
-    /** The link id. */
-    link: string;
-  }
-
-  /** A site. */
-  export interface ISiteTarget {
-    /** The variant. */
-    type: "site";
-
-    /** The site id. */
-    site: string;
-  }
-
-  /** A point along a link (`segment`). */
-  export interface ISegmentTarget {
-    /** The variant. */
-    type: "segment";
-
-    /** The link id. */
-    link: string;
-
-    /** The share from the joint to the child's joint. */
-    share: number;
-
-    /** The surface side; the axis when absent. */
-    face?: "front" | "back" | "left" | "right";
-  }
+    | IAutoMovieMotionEntityReaderRootTarget
+    | IAutoMovieMotionEntityReaderLinkTarget
+    | IAutoMovieMotionEntityReaderSiteTarget
+    | IAutoMovieMotionEntityReaderSegmentTarget;
   /**
    * The entities of a performance as one law sees them: the acting entity,
    * which a frame target without `entity` names, and a reader for any entity by

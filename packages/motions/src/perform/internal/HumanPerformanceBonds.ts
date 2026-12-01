@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionPropWear,
+  IAutoMovieMotionPropWearLink,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -54,7 +55,7 @@ export namespace HumanPerformanceBonds {
           const wearer: string = wear.wearer ?? person.performer.subject;
           const bound: IAutoMovieMotionHumanSegment.IPerson =
             HumanPerformanceRead.person(self, wearer);
-          const link: IAutoMovieMotionPropWear.Link = admitHumanBinding.wear(
+          const link: IAutoMovieMotionPropWearLink = admitHumanBinding.wear(
             wear.link,
           );
           const limbs: readonly IBound[] = admit(wearer, wear, link);
@@ -101,7 +102,7 @@ const LIMBS: Readonly<Record<string, LimbKind>> = {
 function admit(
   wearer: string,
   wear: IAutoMovieMotionPropWear,
-  link: IAutoMovieMotionPropWear.Link,
+  link: IAutoMovieMotionPropWearLink,
 ): readonly IBound[] {
   function refuse(
     axis: string,
@@ -185,7 +186,7 @@ function layer(
   self: IAutoMovieMotionHumanPerformanceState,
   wearer: string,
   wear: IAutoMovieMotionPropWear,
-  link: IAutoMovieMotionPropWear.Link,
+  link: IAutoMovieMotionPropWearLink,
   limbs: readonly IBound[],
   from: number,
 ): IAutoMovieMotionHumanLayer {

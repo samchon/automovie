@@ -375,7 +375,7 @@ export function motionHumanLieOn<Instant extends string>(
     return posture;
   }
   const turned: number = times[1]! / duration;
-  const support: IAutoMovieMotionHumanContactWindow.Support = {
+  const support: IAutoMovieMotionHumanContactWindow.ISupport = {
     kind: "prop",
     subject: props.prop,
     point: props.edge,

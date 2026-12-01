@@ -7,10 +7,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanTrunk,
+  IAutoMovieMotionHumanTrunkTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
@@ -109,7 +109,7 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
       ),
     );
   }
-  const heading = (azimuth: number): IAutoMovieMotionHumanTrunk.Toward => ({
+  const heading = (azimuth: number): IAutoMovieMotionHumanTrunk.IToward => ({
     type: "heading",
     azimuth,
   });
@@ -197,7 +197,7 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
       nclose(hips(shifted).x - hips(entry).x, 0),
   );
 
-  const target: IAutoMovieMotionHumanTrunk.ITarget = {
+  const target: IAutoMovieMotionHumanTrunkTarget = {
     type: "target",
     target: {
       type: "world",

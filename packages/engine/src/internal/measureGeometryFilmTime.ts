@@ -1,7 +1,7 @@
 import {
   type IAutoMovieFilmTime,
   type IAutoMovieGeometryMeasurementInput,
-  type IAutoMovieGeometryQuery,
+  type IAutoMovieGeometryQueryFilmTime,
   IAutoMovieGeometryResult,
 } from "@automovie/interface";
 
@@ -12,7 +12,7 @@ import {
  */
 export function measureGeometryFilmTime(
   props: IAutoMovieGeometryMeasurementInput,
-  request: IAutoMovieGeometryQuery.IFilmTime,
+  request: IAutoMovieGeometryQueryFilmTime,
 ): IAutoMovieGeometryResult {
   const timeline: IAutoMovieGeometryMeasurementInput["timeline"] =
     props.timeline;

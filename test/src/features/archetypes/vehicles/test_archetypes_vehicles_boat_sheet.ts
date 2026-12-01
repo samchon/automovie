@@ -8,17 +8,17 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionGround,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
   IAutoMovieVehicle,
+  IAutoMovieVehicleHull,
 } from "@automovie/interface";
 import { AutoMovieMotionVehicle } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -48,7 +48,7 @@ export function test_archetypes_vehicles_boat_sheet(): void {
   // 1. The sheets.
   const boat: ReturnType<typeof AutoMovieArchetypeBoat.create> =
     AutoMovieArchetypeBoat.create({ kind: "rowboat" }, 2);
-  const sheet: IAutoMovieVehicle.IHull<AutoMovieArchetypeBoat.Affordance> =
+  const sheet: IAutoMovieVehicleHull<AutoMovieArchetypeBoat.Affordance> =
     AutoMovieArchetypeBoat.vehicle(boat);
   const oars: IAutoMovieVehicle.IOars<AutoMovieArchetypeBoat.Affordance> =
     sheet.oars!;

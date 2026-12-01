@@ -326,7 +326,7 @@ export namespace IAutoMovieMotionHumanWeapon {
      * punch lands nearly extended, a hook near a right angle (IBA coaching
      * manual pp. 42 to 45). When absent, the bend the limb has at `from`.
      */
-    bend?: IAutoMovieMotionHumanReach.Elbow;
+    bend?: IAutoMovieMotionHumanReach.IElbow;
 
     /**
      * The hand's (or foot's) attitude and the elbow's (or knee's) bend at the

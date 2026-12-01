@@ -1,5 +1,7 @@
-import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieProjectileAttitudeFixed } from "./IAutoMovieProjectileAttitudeFixed";
+import type { IAutoMovieProjectileAttitudeSpin } from "./IAutoMovieProjectileAttitudeSpin";
+import type { IAutoMovieProjectileAttitudeVelocity } from "./IAutoMovieProjectileAttitudeVelocity";
 import type { IAutoMovieProjectileFlight } from "./IAutoMovieProjectileFlight";
 
 /**
@@ -34,7 +36,7 @@ export interface IAutoMovieProjectile {
   drag?: IAutoMovieProjectile.IDrag;
 
   /** How the body turns in flight; a state carries no rotation when absent. */
-  attitude?: IAutoMovieProjectile.Attitude;
+  attitude?: IAutoMovieProjectile.IAttitude;
 
   /**
    * The drag flight's reader, built with the projectile when it has drag; a
@@ -72,35 +74,8 @@ export namespace IAutoMovieProjectile {
    *   launch rotation, a thrown knife or an axe;
    * - `fixed`: its launch rotation kept, a dropped cup.
    */
-  export type Attitude = IAttitudeVelocity | IAttitudeSpin | IAttitudeFixed;
-
-  /** The `kind: "velocity"` variant of `Attitude`. */
-  export interface IAttitudeVelocity {
-    /** Nose along the velocity. */
-    kind: "velocity";
-  }
-
-  /** The `kind: "spin"` variant of `Attitude`. */
-  export interface IAttitudeSpin {
-    /** A constant spin. */
-    kind: "spin";
-
-    /** The spin axis in the body's own frame; non-zero. */
-    axis: IAutoMovieVector3;
-
-    /** Degrees per second about `axis`, right-handed. */
-    rate: number;
-
-    /** The body's rotation at launch, body to world; identity when absent. */
-    rotation?: IAutoMovieQuaternion;
-  }
-
-  /** The `kind: "fixed"` variant of `Attitude`. */
-  export interface IAttitudeFixed {
-    /** The launch rotation kept. */
-    kind: "fixed";
-
-    /** The body's rotation at launch, body to world; identity when absent. */
-    rotation?: IAutoMovieQuaternion;
-  }
+  export type IAttitude =
+    | IAutoMovieProjectileAttitudeVelocity
+    | IAutoMovieProjectileAttitudeSpin
+    | IAutoMovieProjectileAttitudeFixed;
 }

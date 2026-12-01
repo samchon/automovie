@@ -12,6 +12,8 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanEnvironmentRecovery,
+  IAutoMovieMotionHumanEnvironmentRecoverySlip,
+  IAutoMovieMotionHumanEnvironmentRecoveryTrip,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanImpulse,
   IAutoMovieMotionHumanPosture,
@@ -188,7 +190,7 @@ const GLIDE: number = 0.09;
  */
 function trip(
   context: IAutoMovieMotionHumanActionContext,
-  asked: IAutoMovieMotionHumanEnvironmentRecovery.ITrip,
+  asked: IAutoMovieMotionHumanEnvironmentRecoveryTrip,
 ): environmentRecoveryCue.ICue {
   const foot: IAutoMovieMotionHumanEntryState.IFoot =
     context.entry.feet[asked.foot];
@@ -236,11 +238,11 @@ function trip(
  */
 function slip(
   context: IAutoMovieMotionHumanActionContext,
-  asked: IAutoMovieMotionHumanEnvironmentRecovery.ISlip,
+  asked: IAutoMovieMotionHumanEnvironmentRecoverySlip,
 ): environmentRecoveryCue.ICue {
   const entry: IAutoMovieMotionHumanEntryState = context.entry;
   const foot: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[asked.foot];
-  const surface: IAutoMovieMotionHumanContactWindow.Support =
+  const surface: IAutoMovieMotionHumanContactWindow.ISupport =
     HumanSupportFrame.contact(context, `${asked.foot}Foot`);
   if (
     !foot.planted ||

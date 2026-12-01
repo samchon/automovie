@@ -46,7 +46,7 @@ export function prepareDryKneeSupport(
       const names: ReadonlySet<AutoMovieHumanoidBone> = new Set([bone]);
       const from: number = window.from * plan.duration;
       const to: number = window.to * plan.duration;
-      const support: IAutoMovieMotionHumanContactWindow.Support =
+      const support: IAutoMovieMotionHumanContactWindow.ISupport =
         window.support;
       if (support.kind === "ground") {
         const height: number = support.height ?? 0;

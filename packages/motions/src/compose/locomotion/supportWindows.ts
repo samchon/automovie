@@ -89,7 +89,7 @@ export namespace supportWindows {
     if (part === undefined) return undefined;
     const target: IAutoMovieMotionTarget | undefined =
       contact.target === "on" ? context.params.on : contact.target;
-    const support: IAutoMovieMotionHumanContactWindow.Support =
+    const support: IAutoMovieMotionHumanContactWindow.ISupport =
       target?.kind === "prop"
         ? { kind: "prop", subject: target.subject, point: target.point }
         : target?.kind === "person"

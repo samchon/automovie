@@ -3,16 +3,18 @@ import {
   AutoMovieEngineMotionVehicle,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionGroundFit,
   IAutoMovieMotionPose,
   IAutoMovieMotionSuspension,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicle,
   IAutoMovieMotionVehicleDrive,
+  IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieVehicle,
+  IAutoMovieVehicleAckermann,
 } from "@automovie/interface";
 
 import { vehicleAdmission } from "./vehicleAdmission";
@@ -33,10 +35,10 @@ import { vehicleWheels } from "./vehicleWheels";
  */
 export function driveAckermann<Link extends string>(
   props: IAutoMovieMotionVehicleDrive.IProps<Link>,
-  vehicle: IAutoMovieVehicle.IAckermann<Link>,
-): vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDrive.IFailure {
+  vehicle: IAutoMovieVehicleAckermann<Link>,
+): vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDriveFailure {
   const trajectory: IAutoMovieMotionTrajectory.IPlan = props.trajectory;
-  const refused: IAutoMovieMotionVehicleDrive.IFailure | null =
+  const refused: IAutoMovieMotionVehicleDriveFailure | null =
     vehicleAdmission.lock(vehicle, trajectory) ?? vehicleAdmission.steps(trajectory);
   if (refused !== null) return refused;
   const wheels: vehicleWheels.IPrepared<Link> = vehicleWheels.prepare(
@@ -61,7 +63,7 @@ export function driveAckermann<Link extends string>(
   );
   const fit:
     | vehicleRide.IFitted
-    | IAutoMovieMotionVehicleDrive.IFailure
+    | IAutoMovieMotionVehicleDriveFailure
     | null =
     props.surface === undefined
       ? null
@@ -81,7 +83,7 @@ export function driveAckermann<Link extends string>(
   const sprung:
     | IAutoMovieMotionSuspension.IPrepared
     | null
-    | IAutoMovieMotionVehicleDrive.IFailure =
+    | IAutoMovieMotionVehicleDriveFailure =
     vehicle.suspension === undefined
       ? null
       : vehicleRide.spring(vehicle.suspension, trajectory);
@@ -152,7 +154,7 @@ export function driveAckermann<Link extends string>(
  * stated load.
  */
 function load<Link extends string>(
-  vehicle: IAutoMovieVehicle.IAckermann<Link>,
+  vehicle: IAutoMovieVehicleAckermann<Link>,
   speed: number,
 ): number {
   const resistance: IAutoMovieVehicle.IResistance | undefined =

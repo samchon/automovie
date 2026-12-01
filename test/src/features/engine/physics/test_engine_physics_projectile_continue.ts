@@ -6,7 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose, vclose } from "../../internal/predicates";
 
 /** Standard gravity, metres per second squared. */
@@ -62,7 +61,7 @@ export function test_engine_physics_projectile_continue(): void {
     normal: { x: 0, y: -1, z: 0 },
     collider: "ceiling",
   };
-  const bounce: IAutoMovieProjectileContinue.Outcome = {
+  const bounce: IAutoMovieProjectileContinue.IOutcome = {
     kind: "bounce",
     restitution: 1,
     friction: 0,
@@ -134,7 +133,7 @@ export function test_engine_physics_projectile_continue(): void {
   function outcome(roll?: {
     radius: number;
     resistance: number;
-  }): IAutoMovieProjectileContinue.Outcome {
+  }): IAutoMovieProjectileContinue.IOutcome {
     return {
       kind: "bounce",
       restitution: 1,

@@ -1,11 +1,11 @@
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieConicApproximation,
+  IAutoMovieConicApproximationFitted,
   IAutoMoviePlanarCurveSource,
   IAutoMovieRegisteredConicArc,
 } from "@automovie/interface";
 import { AutoMovieRecoveryConicApproximation } from "@automovie/recovery";
-
 import type { FamilyConicSection as C } from "./FamilyConicSection";
 
 /**
@@ -133,7 +133,7 @@ export namespace FamilyConicFair {
   /** A faired section's conversion. */
   export interface IConversion {
     /** The converter's status: complete, partial or refused. */
-    status: IAutoMovieConicApproximation.IFitted["type"] | "refused";
+    status: IAutoMovieConicApproximationFitted["type"] | "refused";
 
     /** The converter's largest sampled error against the faired section, mm. */
     errorMm: number;

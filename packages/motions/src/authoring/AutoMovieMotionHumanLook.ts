@@ -13,7 +13,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanLook,
@@ -747,7 +747,7 @@ function holdingSide(
 function heldSite(
   context: IAutoMovieMotionHumanActionContext,
   chain: motionHumanChain.IPrepared,
-  effector: IAutoMovieMotionHumanEffector.IHeld,
+  effector: IAutoMovieMotionHumanEffectorHeld,
   posture: IAutoMovieMotionHumanPosture,
   seconds: number,
 ): IAutoMovieRigidTransform {

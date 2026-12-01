@@ -6,12 +6,11 @@ import {
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanBody,
-  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeHull,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { HumanArmShapeBox } from "../../../../../packages/motions/src/posture/internal/HumanArmShapeBox";
 import { HumanArmTrajectoryDeepestStep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryDeepestStep";
 import type { HumanArmTrajectoryLinks } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLinks";
@@ -55,7 +54,7 @@ export async function test_motions_posture_arm_trajectory_deepest_step(): Promis
         [-1 / 16, 1 / 16].map((z: number): IAutoMovieVector3 => ({ x, y, z })),
       ),
   );
-  const bare: IAutoMoviePhysicalShape.IHull = {
+  const bare: IAutoMoviePhysicalShapeHull = {
     id: "beam",
     material: "skin",
     kind: "hull",
@@ -65,7 +64,7 @@ export async function test_motions_posture_arm_trajectory_deepest_step(): Promis
     },
     points: corners,
   };
-  const shape: IAutoMoviePhysicalShape.IHull = {
+  const shape: IAutoMoviePhysicalShapeHull = {
     ...bare,
     hull: AutoMovieEnginePhysics.physicalShapeHull(bare),
   };

@@ -1,10 +1,21 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanAuthoring } from "./IAutoMovieMotionHumanAuthoring";
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type {
+  IAutoMovieMotionHumanTrunkHeading,
+} from "./IAutoMovieMotionHumanTrunkHeading";
+import type {
+  IAutoMovieMotionHumanTrunkKnee,
+} from "./IAutoMovieMotionHumanTrunkKnee";
+import type {
+  IAutoMovieMotionHumanTrunkTarget,
+} from "./IAutoMovieMotionHumanTrunkTarget";
+import type {
+  IAutoMovieMotionHumanTrunkYaw,
+} from "./IAutoMovieMotionHumanTrunkYaw";
 import type { IAutoMovieMotionPhases } from "./IAutoMovieMotionPhases";
 
 /**
@@ -28,43 +39,9 @@ export namespace IAutoMovieMotionHumanTrunk {
    * Where a lean points: a fixed direction in the performer's floor frame, or
    * toward or away from a frame target.
    */
-  export type Toward =
-    | IAutoMovieMotionHumanTrunk.IHeading
-    | IAutoMovieMotionHumanTrunk.ITarget;
-
-  /** A direction fixed in the performer's floor frame. */
-  export interface IHeading {
-    /** The variant. */
-    type: "heading";
-
-    /**
-     * Degrees about +Y from the facing at the window's opening, positive
-     * toward the performer's left: 0 forward, 90 to the left, 180 back.
-     */
-    azimuth: number;
-  }
-
-  /**
-   * The horizontal direction from the hips to a frame target's origin, or the
-   * opposite direction when `away` is set.
-   */
-  export interface ITarget {
-    /** The variant. */
-    type: "target";
-
-    /** The frame target, read by `AutoMovieMotionHumanFrame.at`. */
-    target: IAutoMovieMotionFrameTarget;
-
-    /** Lean away from the target instead of toward it; `false` when absent. */
-    away?: boolean;
-
-    /**
-     * `frozen` reads the target once, at the window's opening second; `live`
-     * reads it at every second, so the lean follows a moving target. `frozen`
-     * when absent.
-     */
-    track?: "frozen" | "live";
-  }
+  export type IToward =
+    | IAutoMovieMotionHumanTrunkHeading
+    | IAutoMovieMotionHumanTrunkTarget;
 
   /**
    * How a lean is shared between the pelvis and the spine.
@@ -110,7 +87,7 @@ export namespace IAutoMovieMotionHumanTrunk {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** Where the stated lean points; with `angle`, or neither when `within` is given. */
-    toward?: IAutoMovieMotionHumanTrunk.Toward;
+    toward?: IAutoMovieMotionHumanTrunk.IToward;
 
     /**
      * The stated lean at the influence's full weight, degrees; positive; with
@@ -123,7 +100,7 @@ export namespace IAutoMovieMotionHumanTrunk {
      * Goals the lean keeps within reach: a hand within its margin of the arm's
      * reach (`IAutoMovieMotionGoal.margin`; the defaults key `reach.margin`, a
      * least elbow flexion, when absent), or a head point
-     * (`IAutoMovieMotionHumanEffector.IHead`) on its goal within the defaults'
+     * (`IAutoMovieMotionHumanEffectorHead`) on its goal within the defaults'
      * `contact.point`, carried by the hinge alone. A goal no hinge reaches is
      * refused with the farthest offset `s*` along its `approach` that is
      * reachable, so a goal placed an exposure past an edge is feasible at that
@@ -179,16 +156,7 @@ export namespace IAutoMovieMotionHumanTrunk {
    * How far a turn goes: a yaw in degrees, or the yaw that faces a frame
    * target.
    */
-  export type Turn = IAutoMovieMotionHumanTrunk.IYaw | IAutoMovieMotionHumanTrunk.ITarget;
-
-  /** A turn by a stated yaw. */
-  export interface IYaw {
-    /** The variant. */
-    type: "yaw";
-
-    /** The yaw at the influence's full weight, degrees, positive toward the performer's left. */
-    degrees: number;
-  }
+  export type ITurnAmount = IAutoMovieMotionHumanTrunkYaw | IAutoMovieMotionHumanTrunkTarget;
 
   /**
    * A turn of the trunk about the vertical, over a window.
@@ -209,7 +177,7 @@ export namespace IAutoMovieMotionHumanTrunk {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** How far the trunk turns. */
-    by: IAutoMovieMotionHumanTrunk.Turn;
+    by: IAutoMovieMotionHumanTrunk.ITurnAmount;
 
     /**
      * Whether the neck and head take back the turn within their ranges, half
@@ -277,7 +245,7 @@ export namespace IAutoMovieMotionHumanTrunk {
    * (`AutoMovieMotionHumanTrunk.head`): a kiss, a chin on a partner's
    * shoulder, the back of the head or a temple against a partner.
    *
-   * The goal's effector is a head point (`IAutoMovieMotionHumanEffector.IHead`,
+   * The goal's effector is a head point (`IAutoMovieMotionHumanEffectorHead`,
    * the body's own surface region of that name); a target on another entity
    * is read `live` and any other `frozen` unless the goal's `track` says
    * otherwise. The window follows the reach's stages: the head leaves the
@@ -336,35 +304,7 @@ export namespace IAutoMovieMotionHumanTrunk {
   }
 
   /** A crouch's depth: the hips' drop in metres, or a knee flexion. */
-  export type Depth = number | IAutoMovieMotionHumanTrunk.IKnee;
-
-  /**
-   * A crouch's depth as the knee's flexion at its lowest pose.
-   *
-   * The shank tilts forward by the crouching ankle's dorsiflexion (the
-   * defaults' `crouch.ankle`, 28 degrees, the most measured while crouching;
-   * Hyodo et al. 2017, Braz J Phys Ther 21:159), no more than the ankle's
-   * range, plus the heel lift when the heels
-   * are up, and the thigh takes the rest of the knee flexion, so the hip
-   * joints' place over the ankles follows from the leg's two lengths. On the
-   * way down the shank and the thigh tilt together by the descent's share, so
-   * the heel stays down until the ankle reaches its range and then rises about
-   * the toes' joint by the rest: the heel-off of a range-limited ankle.
-   */
-  export interface IKnee {
-    /** The variant. */
-    type: "knee";
-
-    /** The knee's flexion at the lowest pose, degrees; positive. */
-    degrees: number;
-
-    /**
-     * `flat` keeps the heels down; `up` lifts them about the toes' joint by
-     * the defaults' `crouch.heel` at the lowest pose (30 degrees,
-     * provisional). `flat` when absent.
-     */
-    heels?: "flat" | "up";
-  }
+  export type Depth = number | IAutoMovieMotionHumanTrunkKnee;
 
   /**
    * A bow from the hips, over a window: the body above the hip joints pitches

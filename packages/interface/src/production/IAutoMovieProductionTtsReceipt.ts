@@ -1,5 +1,7 @@
 import type { IAutoMovieProductionLipSyncJoin } from "./IAutoMovieProductionLipSyncJoin";
 import type { IAutoMovieProductionPhonemeChunk } from "./IAutoMovieProductionPhonemeChunk";
+import type { IAutoMovieProductionTtsReceiptConditioningReferenceAudio } from "./IAutoMovieProductionTtsReceiptConditioningReferenceAudio";
+import type { IAutoMovieProductionTtsReceiptConditioningVoice } from "./IAutoMovieProductionTtsReceiptConditioningVoice";
 import type { IAutoMovieProductionViseme } from "./IAutoMovieProductionViseme";
 
 /**
@@ -121,7 +123,9 @@ export namespace IAutoMovieProductionTtsReceipt {
    * The generator's voice conditioning: a named voice the model ships, or
    * reference audio cloned under the production's own permission record.
    */
-  export type IConditioning = IConditioningVoice | IConditioningReferenceAudio;
+  export type IConditioning =
+    | IAutoMovieProductionTtsReceiptConditioningVoice
+    | IAutoMovieProductionTtsReceiptConditioningReferenceAudio;
 
   /**
    * The `consumer` of `generatorProvenance` of
@@ -151,30 +155,6 @@ export namespace IAutoMovieProductionTtsReceipt {
 
     /** Digest of the exact bytes consumed by synthesis. */
     digest: string;
-  }
-
-  /** The `mode: "voice"` variant of `IConditioning`. */
-  export interface IConditioningVoice {
-    /** A voice the model names. */
-    mode: "voice";
-
-    /** The model's voice name. */
-    voice: string;
-  }
-
-  /** The `mode: "reference-audio"` variant of `IConditioning`. */
-  export interface IConditioningReferenceAudio {
-    /** Reference audio conditions the voice. */
-    mode: "reference-audio";
-
-    /** `sha256:` digest of the exact reference audio bytes. */
-    referenceDigest: string;
-
-    /**
-     * Verified transcript of the reference, when the generator was conditioned
-     * on one.
-     */
-    transcript?: string;
   }
 
   /** The `generatorProvenance` of `IAutoMovieProductionTtsReceipt`. */

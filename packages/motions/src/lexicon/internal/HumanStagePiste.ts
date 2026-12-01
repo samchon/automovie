@@ -2,7 +2,7 @@ import { AutoMovieEngineComposition } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieChain,
-  IAutoMovieComposition,
+  IAutoMovieCompositionSequence,
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanStageBladeFootwork,
   IAutoMovieMotionHumanSword,
@@ -166,7 +166,7 @@ export namespace HumanStagePiste {
     /*
      * The shift and then the exchange, both preparatory chains included.
      */
-    composition: IAutoMovieComposition.ISequence;
+    composition: IAutoMovieCompositionSequence;
 
     /*
      * Reads the result only when its deciding action was placed whole within

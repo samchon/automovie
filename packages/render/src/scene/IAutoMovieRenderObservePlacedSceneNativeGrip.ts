@@ -1,12 +1,12 @@
 import type {
-  IAutoMoviePlacedContact,
+  IAutoMoviePlacedContactGripProps,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import type { Object3D } from "three";
 
 /** A grip rule bound to a placed hand socket and prop. */
 export type IAutoMovieRenderObservePlacedSceneNativeGrip = Omit<
-  IAutoMoviePlacedContact.IGripProps,
+  IAutoMoviePlacedContactGripProps,
   "kind" | "sample"
 > &
   IAutoMovieRenderObservePlacedSceneNativeGrip.IBoundGrip;

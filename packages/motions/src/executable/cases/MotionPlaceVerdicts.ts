@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanTargetGrid,
+  IAutoMovieMotionHumanTargetGridGrid,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -39,7 +39,7 @@ export namespace MotionPlaceVerdicts {
     posture: Pick<IAutoMovieMotionHumanPosture, AtPosture>,
     side: AutoMovieHumanSide,
     point: IAutoMovieVector3,
-    expected: IAutoMovieMotionHumanTargetGrid.IGrid,
+    expected: IAutoMovieMotionHumanTargetGridGrid,
   ): IMotionCaptureCase.IVerdict {
     const found = AutoMovieMotionHumanTargetGrid.nearest(
       body,

@@ -1,7 +1,9 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieProjectile } from "../physics/IAutoMovieProjectile";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionHumanPropFlightStruckGround } from "./IAutoMovieMotionHumanPropFlightStruckGround";
+import type { IAutoMovieMotionHumanPropFlightStruckPerson } from "./IAutoMovieMotionHumanPropFlightStruckPerson";
+import type { IAutoMovieMotionHumanPropFlightStruckProp } from "./IAutoMovieMotionHumanPropFlightStruckProp";
 import type { IAutoMovieMotionHumanPropOutcome } from "./IAutoMovieMotionHumanPropOutcome";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
@@ -87,7 +89,7 @@ export namespace IAutoMovieMotionHumanPropFlight {
   /** Where and how a flight struck. */
   export interface IContact {
     /** What it struck. */
-    struck: IAutoMovieMotionHumanPropFlight.Struck;
+    struck: IAutoMovieMotionHumanPropFlight.IStruck;
 
     /** The contact point on the struck surface, world metres. */
     point: IAutoMovieVector3;
@@ -112,29 +114,8 @@ export namespace IAutoMovieMotionHumanPropFlight {
   }
 
   /** What a flight struck. */
-  export type Struck = IStruckPerson | IStruckProp | IStruckGround;
-
-  /** The `kind: "person"` variant of `Struck`. */
-  export interface IStruckPerson {
-    /** Impact target discriminant: person, prop or ground. */
-    kind: "person";
-    /** Scene subject id of the struck person or prop. */
-    subject: string;
-    /** Bone of the struck person carrying the impacted collider. */
-    bone: AutoMovieHumanoidBone;
-  }
-
-  /** The `kind: "prop"` variant of `Struck`. */
-  export interface IStruckProp {
-    /** Impact target discriminant: person, prop or ground. */
-    kind: "prop";
-    /** Scene subject id of the struck person or prop. */
-    subject: string;
-  }
-
-  /** The `kind: "ground"` variant of `Struck`. */
-  export interface IStruckGround {
-    /** Impact target discriminant: person, prop or ground. */
-    kind: "ground";
-  }
+  export type IStruck =
+    | IAutoMovieMotionHumanPropFlightStruckPerson
+    | IAutoMovieMotionHumanPropFlightStruckProp
+    | IAutoMovieMotionHumanPropFlightStruckGround;
 }

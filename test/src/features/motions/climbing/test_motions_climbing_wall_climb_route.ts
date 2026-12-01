@@ -30,7 +30,7 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Named fixture holds and timestamps determine each contact table. A single release keeps exactly three supports and the two refusal axes distinguish causes.
  */
 export function test_motions_climbing_wall_climb_route(): void {
-  function hold(point: string): IAutoMovieMotionHumanWallClimb.Hold {
+  function hold(point: string): IAutoMovieMotionHumanWallClimb.IHold {
     return { kind: "prop", subject: "w", point };
   }
   const start: IAutoMovieMotionHumanWallClimb["start"] = {

@@ -220,7 +220,8 @@ export namespace HumanPerformanceHits {
         for (let index: number = 0; contact !== undefined; ++index) {
           const next: IAutoMovieMotionHumanPropOutcome.ILeg | undefined =
             f.legs?.[index];
-          const struck: IAutoMovieMotionHumanPropFlight.Struck = contact.struck;
+          const struck: IAutoMovieMotionHumanPropFlight.IStruck =
+            contact.struck;
           const who: IAutoMovieMotionHumanSegment.IPerson | undefined =
             struck.kind === "person"
               ? HumanPerformanceRead.person(self, struck.subject)

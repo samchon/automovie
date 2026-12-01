@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
+  AutoMovieMotionHumanRangeLevel,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -15,7 +16,6 @@ import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanRange,
   IAutoMovieMotionHumanStretch,
   IAutoMovieMotionManner,
   IAutoMovieVector3,
@@ -96,7 +96,7 @@ export namespace stretch {
    * How far into the range: `mild` half and `moderate` deep.
    */
   export const INTENSITY: Readonly<
-    Record<INTENSITYEntryItem, IAutoMovieMotionHumanRange.Level>
+    Record<INTENSITYEntryItem, AutoMovieMotionHumanRangeLevel>
   > = { mild: "half", moderate: "deep" };
 
   /*
@@ -168,7 +168,7 @@ export namespace stretch {
     const p: IAutoMovieMotionHumanStretch.IParams = context.params;
     const hold: number = p.hold ?? HOLD;
     HumanBound.least("hold", hold, 0, "s");
-    const level: IAutoMovieMotionHumanRange.Level =
+    const level: AutoMovieMotionHumanRangeLevel =
       INTENSITY[p.depth ?? "moderate"];
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
@@ -191,7 +191,7 @@ export namespace stretch {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStretch.IParams>,
     p: IAutoMovieMotionHumanStretch.IParams,
     modifiers: IAutoMovieMotionManner.IModifiers,
-    level: IAutoMovieMotionHumanRange.Level,
+    level: AutoMovieMotionHumanRangeLevel,
     clock: IAutoMovieMotionClock,
     prepared: boolean,
   ): IAutoMovieMotionHumanActionPlan {

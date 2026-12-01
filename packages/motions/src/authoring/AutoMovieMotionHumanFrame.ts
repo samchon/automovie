@@ -17,6 +17,11 @@ import type {
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetLink,
+  IAutoMovieMotionFrameTargetOffset,
+  IAutoMovieMotionFrameTargetPlace,
+  IAutoMovieMotionFrameTargetSegment,
+  IAutoMovieMotionFrameTargetWorn,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -336,8 +341,8 @@ export namespace AutoMovieMotionHumanFrame {
   export function under(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IUnderProps,
-  ): NonNullable<IAutoMovieMotionFrameTarget.ISegment["face"]> {
-    let lowest: NonNullable<IAutoMovieMotionFrameTarget.ISegment["face"]> =
+  ): NonNullable<IAutoMovieMotionFrameTargetSegment["face"]> {
+    let lowest: NonNullable<IAutoMovieMotionFrameTargetSegment["face"]> =
       "front";
     let least: number = Infinity;
     for (const face of FACES) {
@@ -687,7 +692,7 @@ function scoped(
         segment: (
           link: string,
           share: number,
-          face: IAutoMovieMotionFrameTarget.ISegment["face"],
+          face: IAutoMovieMotionFrameTargetSegment["face"],
           film: number,
         ): IAutoMovieRigidTransform =>
           reader.segment(link, share, face, film - delay),
@@ -700,7 +705,7 @@ function scoped(
  * A link's four faces, in the order `under` breaks ties.
  */
 const FACES: readonly NonNullable<
-  IAutoMovieMotionFrameTarget.ISegment["face"]
+  IAutoMovieMotionFrameTargetSegment["face"]
 >[] = ["front", "back", "left", "right"];
 
 /*
@@ -785,9 +790,9 @@ function entity(
  */
 function worn(
   context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionFrameTarget.IWorn,
+  target: IAutoMovieMotionFrameTargetWorn,
   seconds: number,
-): IAutoMovieMotionFrameTarget.IOffset<IAutoMovieMotionFrameTarget.IEntity> {
+): IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTarget.IEntity> {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(target.prop);
   const wear: IAutoMovieMotionHumanProp.IWorn | undefined = reader.prop.worn;
   if (
@@ -802,7 +807,7 @@ function worn(
       reason: `nobody wears ${target.prop} at ${seconds} s`,
       fix: "put the prop on in an earlier action, or name it held or by its root",
     });
-  const bone: IAutoMovieMotionFrameTarget.IOffset<IAutoMovieMotionFrameTarget.IEntity> =
+  const bone: IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTarget.IEntity> =
     {
       type: "offset",
       of: {
@@ -843,7 +848,7 @@ function worn(
  */
 function place(
   context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionFrameTarget.IPlace,
+  target: IAutoMovieMotionFrameTargetPlace,
   film: number,
   before: IAutoMovieMotionHumanFrame.IAt["before"],
 ): IAutoMovieMotionFrameTarget.IEntity {
@@ -952,7 +957,7 @@ function place(
  * The side of a place on the performer's own body, each of which is one
  * limb's: refused without a side, and for a leg anywhere but a hang.
  */
-function sided(target: IAutoMovieMotionFrameTarget.IPlace): AutoMovieHumanSide {
+function sided(target: IAutoMovieMotionFrameTargetPlace): AutoMovieHumanSide {
   if (target.side === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -1639,7 +1644,7 @@ const BESIDE: WeakMap<
 function held(
   context: IAutoMovieMotionHumanActionContext,
   prop: string,
-): IAutoMovieMotionFrameTarget.IOffset<IAutoMovieMotionFrameTarget.ILink> {
+): IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetLink> {
   const side: AutoMovieHumanSide | undefined =
     context.entry.holds.left === prop
       ? "left"
@@ -1654,7 +1659,7 @@ function held(
       reason: `no hand holds ${prop} as the action begins`,
       fix: "take hold of the prop in an earlier action, or name its root",
     });
-  const link: IAutoMovieMotionFrameTarget.ILink = {
+  const link: IAutoMovieMotionFrameTargetLink = {
     type: "link",
     link: `${side}Hand`,
   };

@@ -4,7 +4,9 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanConversation } from "./IAutoMovieMotionHumanConversation";
-import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
+import type {
+  IAutoMovieMotionHumanEffectorHeld,
+} from "./IAutoMovieMotionHumanEffectorHeld";
 import type { IAutoMovieMotionHumanGaze } from "./IAutoMovieMotionHumanGaze";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
@@ -188,7 +190,7 @@ export namespace IAutoMovieMotionHumanLook {
      * holds as the act begins (one of its sites, or its origin), carried by
      * that hand.
      */
-    effector: IAutoMovieMotionHumanLook.IBone | IAutoMovieMotionHumanEffector.IHeld;
+    effector: IAutoMovieMotionHumanLook.IBone | IAutoMovieMotionHumanEffectorHeld;
 
     /**
      * The aimed axis, a unit vector in the effector's frame: the bone's rest

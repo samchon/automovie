@@ -5,6 +5,8 @@ import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanCustodyRegripRoll,
+  IAutoMovieMotionHumanCustodyRegripShift,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRegrasp,
 } from "@automovie/interface";
@@ -110,7 +112,7 @@ function author(
       reason: `the ${p.hand} hand does not hold ${p.prop} at the act's start`,
       fix: "take the object up in that hand first",
     });
-  const move: IAutoMovieMotionHumanCustody.RegripMove =
+  const move: IAutoMovieMotionHumanCustody.IRegripMove =
     p.kind === "twist"
       ? {
           type: "twist",
@@ -162,8 +164,8 @@ function shift(
   site: string,
   type: "shift" | "roll",
 ):
-  | IAutoMovieMotionHumanCustody.IRegripShift
-  | IAutoMovieMotionHumanCustody.IRegripRoll {
+  | IAutoMovieMotionHumanCustodyRegripShift
+  | IAutoMovieMotionHumanCustodyRegripRoll {
   return { type, site: { type: "site", entity: prop, site } };
 }
 

@@ -2,6 +2,12 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionGoalAngle } from "./IAutoMovieMotionGoalAngle";
+import type { IAutoMovieMotionGoalBall } from "./IAutoMovieMotionGoalBall";
+import type { IAutoMovieMotionGoalBend } from "./IAutoMovieMotionGoalBend";
+import type { IAutoMovieMotionGoalBox } from "./IAutoMovieMotionGoalBox";
+import type { IAutoMovieMotionGoalCone } from "./IAutoMovieMotionGoalCone";
+import type { IAutoMovieMotionGoalShare } from "./IAutoMovieMotionGoalShare";
 
 /**
  * An effector held to a target frame over a window: which point of an entity
@@ -76,7 +82,7 @@ export interface IAutoMovieMotionGoal<Effector> {
    * the body (lower, rise, lean, turn, step); the vocabulary's default margin
    * when absent (for a person, the `reach.margin` default).
    */
-  margin?: IAutoMovieMotionGoal.Margin;
+  margin?: IAutoMovieMotionGoal.IMargin;
 
   /**
    * `frozen` reads the target once, at the opening second of the window that
@@ -108,79 +114,18 @@ export namespace IAutoMovieMotionGoal {
    */
   export interface ITolerance {
     /** Where the effector's point may lie, in the target frame. */
-    position?: Position;
+    position?: IPosition;
 
     /** How far the effector's turn may stray from the goal's. */
-    rotation?: Rotation;
+    rotation?: IRotation;
   }
 
   /** A point region: a ball or an axis-aligned box in the target frame. */
-  export type Position = IBall | IBox;
+  export type IPosition = IAutoMovieMotionGoalBall | IAutoMovieMotionGoalBox;
 
   /** A turn region: an angle about any axis, or a cone about one axis. */
-  export type Rotation = IAngle | ICone;
-
-  /** A ball about the goal point. */
-  export interface IBall {
-    /** The variant's tag. */
-    type: "ball";
-    /** Its radius, metres. */
-    radius: number;
-  }
-
-  /** An axis-aligned box in the target frame. */
-  export interface IBox {
-    /** The variant's tag. */
-    type: "box";
-    /** The box's least corner, metres, in the target frame. */
-    lower: IAutoMovieVector3;
-    /** The box's greatest corner, metres, in the target frame. */
-    upper: IAutoMovieVector3;
-  }
-
-  /** A turn within an angle of the goal's, about any axis. */
-  export interface IAngle {
-    /** The variant's tag. */
-    type: "angle";
-    /** The largest angle, degrees. */
-    degrees: number;
-  }
-
-  /**
-   * An effector axis kept within a cone about a target axis (a gaze, a
-   * pointing tool), its turn about that axis free.
-   */
-  export interface ICone {
-    /** The variant's tag. */
-    type: "cone";
-    /** The effector's axis, a unit vector in its own frame. */
-    axis: IAutoMovieVector3;
-    /** The cone's axis, a unit vector in the target frame. */
-    target: IAutoMovieVector3;
-    /** The cone's half angle, degrees. */
-    degrees: number;
-  }
+  export type IRotation = IAutoMovieMotionGoalAngle | IAutoMovieMotionGoalCone;
 
   /** How much of a limb's reach a goal may use. */
-  export type Margin = IShare | IBend;
-
-  /** A share of the limb's full length. */
-  export interface IShare {
-    /** The variant's tag. */
-    type: "share";
-    /** The share, in (0, 1]. */
-    share: number;
-  }
-
-  /**
-   * A least flexion of the limb's middle joint (an elbow or a knee kept bent
-   * at least this much, as Morrey et al. 1981 report for tasks of daily
-   * living).
-   */
-  export interface IBend {
-    /** The variant's tag. */
-    type: "bend";
-    /** The least flexion, degrees. */
-    least: number;
-  }
+  export type IMargin = IAutoMovieMotionGoalShare | IAutoMovieMotionGoalBend;
 }

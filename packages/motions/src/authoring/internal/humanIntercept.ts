@@ -18,7 +18,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanReach,
-  IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionHumanRefusalRange,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionInfluence,
   IAutoMovieMotionOscillator,
@@ -63,7 +63,7 @@ export namespace humanIntercept {
     // A catching arm meets the prop with the elbow kept bent at least the
     // defaults' margin, so it has room left to give.
     const defaults: IAutoMovieMotionHumanDefault.IUse[] = [];
-    const margin: IAutoMovieMotionGoal.Margin = {
+    const margin: IAutoMovieMotionGoal.IMargin = {
       type: "bend",
       least: defaulted(context, "reach.margin", defaults),
     };
@@ -398,7 +398,7 @@ function arm(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   flight: IFlight,
-  margin: IAutoMovieMotionGoal.Margin,
+  margin: IAutoMovieMotionGoal.IMargin,
 ): IArm {
   return {
     side,
@@ -589,7 +589,7 @@ function meeting(
 function span(
   flight: IFlight,
   arms: readonly IArm[],
-): IAutoMovieMotionHumanRefusal.IRange | null {
+): IAutoMovieMotionHumanRefusalRange | null {
   let first: number | null = null;
   let last: number | null = null;
   const count: number = Math.ceil((flight.end - flight.start) / STEP);

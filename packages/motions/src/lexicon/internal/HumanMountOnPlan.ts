@@ -493,7 +493,7 @@ export function HumanMountOnPlan(
   // The seat and its rests bear on the seat's carrier when it has one, and so move with it; the floor the feet leave stays the floor.
   function carried(
     point?: string,
-  ): IAutoMovieMotionHumanContactWindow.Support | undefined {
+  ): IAutoMovieMotionHumanContactWindow.ISupport | undefined {
     return seat.carrier === undefined
       ? undefined
       : {

@@ -13,6 +13,7 @@ import {
   IAutoMovieStageLight,
   IAutoMovieStageSetPiece,
   type IAutoMovieStagedSet,
+  type IAutoMovieStagedSetSuccess,
   IAutoMovieValidation,
   IAutoMovieVector3,
   type IAutoMovieViolationCollector,
@@ -170,7 +171,7 @@ export function stageScene(
         out.items.push(reRooted(item, "$input.space"));
     else supportSpace = staging.space;
   }
-  const supports: NonNullable<IAutoMovieStagedSet.ISuccess["supports"]> =
+  const supports: NonNullable<IAutoMovieStagedSetSuccess["supports"]> =
     admitStageSupport(staging.actors, supportSpace, out);
   const fog: IAutoMovieFog | undefined = resolveStagedFog(
     staging.fog,

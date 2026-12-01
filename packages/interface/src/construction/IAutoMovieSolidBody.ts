@@ -1,6 +1,8 @@
 import type { IAutoMovieLoftContract } from "./IAutoMovieLoftContract";
 import type { IAutoMovieSolidAtlas } from "./IAutoMovieSolidAtlas";
 import type { IAutoMovieSolidBlendChain } from "./IAutoMovieSolidBlendChain";
+import type { IAutoMovieSolidBodyMergeFace } from "./IAutoMovieSolidBodyMergeFace";
+import type { IAutoMovieSolidBodyMergeIndex } from "./IAutoMovieSolidBodyMergeIndex";
 import type { IAutoMovieSolidCycle } from "./IAutoMovieSolidCycle";
 import type { IAutoMovieSolidJoin } from "./IAutoMovieSolidJoin";
 import type { IAutoMovieSolidMesh } from "./IAutoMovieSolidMesh";
@@ -130,25 +132,9 @@ export namespace IAutoMovieSolidBody {
   }
 
   /** A merge's part, selected by `type`: a new face or an existing face. */
-  export type IMergePart = IMergeFace | IMergeIndex;
-
-  /** A new face merged into the body. */
-  export interface IMergeFace {
-    /** Discriminator of a new face. */
-    type: "face";
-
-    /** The new face. */
-    face: IFaceInput;
-  }
-
-  /** A face already in the body, merged again at its other end. */
-  export interface IMergeIndex {
-    /** Discriminator of an existing face. */
-    type: "index";
-
-    /** Zero-based index of an existing body face. */
-    index: number;
-  }
+  export type IMergePart =
+    | IAutoMovieSolidBodyMergeFace
+    | IAutoMovieSolidBodyMergeIndex;
 
   /** The earlier untagged spelling of a new face. */
   export interface ILegacyMergeFace extends IFaceInput {

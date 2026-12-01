@@ -1,3 +1,6 @@
+import type { IAutoMovieAffordanceCouplingRatio } from "./IAutoMovieAffordanceCouplingRatio";
+import type { IAutoMovieAffordanceCouplingTable } from "./IAutoMovieAffordanceCouplingTable";
+
 /**
  * How a follower's travel is set from its leader's: by a ratio, or by a table
  * of the leader's travel against the follower's.
@@ -19,60 +22,10 @@
  * rules.
  */
 export type IAutoMovieAffordanceCoupling =
-  | IAutoMovieAffordanceCoupling.IRatio
-  | IAutoMovieAffordanceCoupling.ITable;
+  | IAutoMovieAffordanceCouplingRatio
+  | IAutoMovieAffordanceCouplingTable;
 
 export namespace IAutoMovieAffordanceCoupling {
-  /** A follower whose travel is a constant multiple of its leader's. */
-  export interface IRatio {
-    /** Discriminant of the ratio coupling. */
-    type: "ratio";
-
-    /** The leader's affordance id. */
-    id: string;
-
-    /** The follower's travel over the leader's, in the units of the two kinds. */
-    ratio: number;
-
-    /** A ratio is not a table. */
-    table?: never;
-
-    /**
-     * Permits the state to name this follower and derive its leader by
-     * division; requires a nonzero ratio. Absent or false, only the leader can
-     * be driven.
-     */
-    reversible?: boolean;
-  }
-
-  /**
-   * A follower whose travel is interpolated linearly from a table of leader
-   * travel points.
-   */
-  export interface ITable {
-    /** Discriminant of the table coupling. */
-    type: "table";
-
-    /** The leader's affordance id. */
-    id: string;
-
-    /**
-     * Travel points with `leader` strictly increasing over its whole range;
-     * each value uses its articulation kind's travel unit.
-     */
-    table: IAutoMovieAffordanceCoupling.IPoint[];
-
-    /** A table is not a ratio. */
-    ratio?: never;
-
-    /**
-     * Permits the state to name this follower and invert the table; requires
-     * strictly increasing or strictly decreasing outputs. Absent or false, only
-     * the leader can be driven.
-     */
-    reversible?: boolean;
-  }
-
   /** One leader and follower travel point in their respective kind units. */
   export interface IPoint {
     /** Travel of the leader articulation, in its kind's unit. */

@@ -1,6 +1,8 @@
 import { AutoMovieEngineSweep } from "@automovie/engine";
 import type {
   IAutoMovieSurfaceNetwork,
+  IAutoMovieSurfaceNetworkCurveEdge,
+  IAutoMovieSurfaceNetworkSweepEdge,
   IAutoMovieSweep,
   IAutoMovieSweepSection,
   IAutoMovieSweepSurface,
@@ -137,10 +139,7 @@ export function sweepBottle(
       columns: QUARTER,
     }),
   );
-  function bottom(
-    from: number,
-    to: number,
-  ): IAutoMovieSurfaceNetwork.ISweepEdge {
+  function bottom(from: number, to: number): IAutoMovieSurfaceNetworkSweepEdge {
     return {
       type: "sweep",
       sweep: "bottle",
@@ -230,15 +229,15 @@ export function sweepBottle(
     type: "coons",
     name: "base",
     sides: [3, 2, 1, 0].map(
-      (k: number): IAutoMovieSurfaceNetwork.ICurveEdge => ({
+      (k: number): IAutoMovieSurfaceNetworkCurveEdge => ({
         type: "curve",
         curve: `inner.${k}`,
       }),
     ) as [
-      IAutoMovieSurfaceNetwork.ICurveEdge,
-      IAutoMovieSurfaceNetwork.ICurveEdge,
-      IAutoMovieSurfaceNetwork.ICurveEdge,
-      IAutoMovieSurfaceNetwork.ICurveEdge,
+      IAutoMovieSurfaceNetworkCurveEdge,
+      IAutoMovieSurfaceNetworkCurveEdge,
+      IAutoMovieSurfaceNetworkCurveEdge,
+      IAutoMovieSurfaceNetworkCurveEdge,
     ],
   });
   return {
@@ -252,7 +251,7 @@ export function sweepBottle(
         edges: quarters.map(
           (
             range: IAutoMovieSurfaceNetwork.IParameterRange,
-          ): IAutoMovieSurfaceNetwork.ISweepEdge => ({
+          ): IAutoMovieSurfaceNetworkSweepEdge => ({
             type: "sweep",
             sweep: "bottle",
             from: { u: 1, v: range.start },

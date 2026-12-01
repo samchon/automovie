@@ -1,6 +1,9 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieSecondaryChainCapsule } from "./IAutoMovieSecondaryChainCapsule";
+import type { IAutoMovieSecondaryChainPlane } from "./IAutoMovieSecondaryChainPlane";
+import type { IAutoMovieSecondaryChainSphere } from "./IAutoMovieSecondaryChainSphere";
 
 /**
  * Data and callback contracts of a secondary-motion chain: a dangling chain,
@@ -39,47 +42,11 @@ export namespace IAutoMovieSecondaryChain {
     radius: number;
   }
 
-  /** A sphere the chain cannot enter, world metres. */
-  export interface ISphere {
-    /** The discriminator. */
-    type: "sphere";
-
-    /** The sphere's centre. */
-    centre: IAutoMovieVector3;
-
-    /** Its radius. */
-    radius: number;
-  }
-
-  /** A capsule the chain cannot enter, world metres. */
-  export interface ICapsule {
-    /** The discriminator. */
-    type: "capsule";
-
-    /** One end of the capsule's axis. */
-    from: IAutoMovieVector3;
-
-    /** The other end of its axis. */
-    to: IAutoMovieVector3;
-
-    /** Its radius about the axis. */
-    radius: number;
-  }
-
-  /** A plane whose back the chain cannot enter, world metres. */
-  export interface IPlane {
-    /** The discriminator. */
-    type: "plane";
-
-    /** A point on the plane. */
-    point: IAutoMovieVector3;
-
-    /** The unit normal toward the allowed side. */
-    normal: IAutoMovieVector3;
-  }
-
   /** A collider the chain cannot enter. */
-  export type Collider = ISphere | ICapsule | IPlane;
+  export type ICollider =
+    | IAutoMovieSecondaryChainSphere
+    | IAutoMovieSecondaryChainCapsule
+    | IAutoMovieSecondaryChainPlane;
 
   /** The chain to prepare, the body it hangs from and the interval it covers. */
   export interface IProps {
@@ -106,7 +73,7 @@ export namespace IAutoMovieSecondaryChain {
      * The world colliders at a film second, resolved in order; none when
      * absent.
      */
-    colliders?: (seconds: number) => readonly Collider[];
+    colliders?: (seconds: number) => readonly ICollider[];
 
     /**
      * The first film second the chain responds from, at rest and settled under

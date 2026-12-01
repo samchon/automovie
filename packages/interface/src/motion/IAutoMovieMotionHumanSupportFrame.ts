@@ -23,7 +23,7 @@ export namespace IAutoMovieMotionHumanSupportFrame {
   /** The support's frame at a second. */
   export interface IFrame {
     /** What the base rests on. */
-    support: IAutoMovieMotionHumanContactWindow.Support;
+    support: IAutoMovieMotionHumanContactWindow.ISupport;
 
     /** Its origin, world metres. */
     position: IAutoMovieVector3;

@@ -1,6 +1,7 @@
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
@@ -110,7 +111,7 @@ export function insertSolidMeshPoints(
      * A named refusal with the inserted point and the triangles that located
      * it.
      */
-    function refuse(detail: string): IAutoMovieResult.IFailure {
+    function refuse(detail: string): IAutoMovieResultFailure {
       return {
         success: false,
         reason: describe(

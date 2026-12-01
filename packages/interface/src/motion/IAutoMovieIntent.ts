@@ -1,4 +1,8 @@
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
+import type { IAutoMovieIntentUntilAnchorEvent } from "./IAutoMovieIntentUntilAnchorEvent";
+import type { IAutoMovieIntentUntilEvent } from "./IAutoMovieIntentUntilEvent";
+import type { IAutoMovieIntentUntilProximity } from "./IAutoMovieIntentUntilProximity";
+import type { IAutoMovieIntentUntilShare } from "./IAutoMovieIntentUntilShare";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 import type { IAutoMovieRelationalGoal } from "./IAutoMovieRelationalGoal";
 
@@ -60,46 +64,10 @@ export interface IAutoMovieIntent {
 export namespace IAutoMovieIntent {
   /** A tagged cut request accepted by a composition intent. */
   export type IUntil =
-    | IUntilShare
-    | IUntilEvent
-    | IUntilAnchorEvent
-    | IUntilProximity;
-
-  /** Cut at a share of the intent's duration. */
-  export interface IUntilShare {
-    /** Discriminator for a duration share. */
-    type: "share";
-    /** Fraction of the full, uncut duration in [0, 1]. */
-    share: number;
-  }
-
-  /** Cut at one of the intent's own named events. */
-  export interface IUntilEvent {
-    /** Discriminator for an event of this intent. */
-    type: "event";
-    /** Event name in this intent's timing. */
-    event: string;
-  }
-
-  /** Cut at a named event of an earlier anchor or cue track. */
-  export interface IUntilAnchorEvent {
-    /** Discriminator for an event from another anchor or cue track. */
-    type: "anchor-event";
-    /** Earlier placed intent's anchor or cue track id. */
-    of: string;
-    /** Event name in that anchor or track. */
-    event: string;
-    /** Zero-based occurrence among events with this name; defaults to zero. */
-    index?: number;
-  }
-
-  /** Cut when the until law reports the requested proximity. */
-  export interface IUntilProximity {
-    /** Discriminator for a geometric proximity cut. */
-    type: "proximity";
-    /** Geometric stopping request interpreted by the production's until law. */
-    proximity: IProximity;
-  }
+    | IAutoMovieIntentUntilShare
+    | IAutoMovieIntentUntilEvent
+    | IAutoMovieIntentUntilAnchorEvent
+    | IAutoMovieIntentUntilProximity;
 
   /** Geometric request interpreted by a production's until law. */
   export interface IProximity {

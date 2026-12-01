@@ -1,5 +1,4 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
-
 import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
 import { planDeliveryDecode } from "./planDeliveryDecode";
 import { readDeliveryDecode } from "./readDeliveryDecode";
@@ -77,7 +76,7 @@ export async function runDeliveryReferenceDecode(
 }
 
 type Audit = IAutoMovieDeliveryContentAudit.IProps;
-type Stream = IAutoMovieDeliveryContentAudit.Stream;
+type Stream = IAutoMovieDeliveryContentAudit.IStream;
 
 /*
  * Reads the picture input, its frame rate, an optional soundtrack and the cut

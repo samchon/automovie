@@ -8,6 +8,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionName,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanLimbGoalAxisRange,
   IAutoMovieMotionClock,
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionHumanActionContext,
@@ -908,7 +909,7 @@ export namespace catchObject {
       // reads directly: a discrete family of contact turns, read with the
       // palm's normal held exactly, exhausts its search. Other two-hand
       // catches keep the family.
-      const axes: readonly IAutoMovieHumanLimbGoal.IAxis.IRange[] =
+      const axes: readonly IAutoMovieHumanLimbGoalAxisRange[] =
         sides.length !== 2 || spherical
           ? []
           : [
@@ -971,7 +972,7 @@ export namespace catchObject {
         return found;
       }
       let taken: readonly number[] = axes.map(
-        (axis: IAutoMovieHumanLimbGoal.IAxis.IRange): number => axis.from,
+        (axis: IAutoMovieHumanLimbGoalAxisRange): number => axis.from,
       );
       const limb: "leftArm" | "rightArm" = `${side}Arm`;
       const nominal: IAutoMovieMotionHumanPrimitive = moveAt(taken);

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieInspectionCamera,
   IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -88,7 +89,7 @@ export function decodeRecordedCamera(
   };
 }
 
-function refuse(problem: string): IAutoMovieResult.IFailure {
+function refuse(problem: string): IAutoMovieResultFailure {
   return { success: false, reason: `The recorded camera ${problem}` };
 }
 

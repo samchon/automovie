@@ -143,7 +143,7 @@ export async function runVideoCapture(
       : { streamIndex: props.streamIndex }),
     presentation: props.extract !== undefined,
   });
-  let presentation: IAutoMovieCaptureVideoSource.Presentation | undefined;
+  let presentation: IAutoMovieCaptureVideoSource.IPresentation | undefined;
   if (props.extract === undefined) await props.run(extraction);
   else presentation = await props.extract(extraction, selectedFrames);
   return runCapture({

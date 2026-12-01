@@ -19,6 +19,8 @@ export type * from "./IAutoMovieHingedChainGeometry";
 export type * from "./IAutoMovieHumanoidSurfaceRays";
 export type * from "./IAutoMovieHumanoidSurfaceReader";
 export type * from "./IAutoMovieHumanoidSurfaceRegions";
+export type * from "./IAutoMovieHumanoidSurfaceRegionsLevel";
+export type * from "./IAutoMovieHumanoidSurfaceRegionsStation";
 export type * from "./IAutoMovieHumanoidSurfaces";
 export type * from "./IAutoMovieJointAxesIssue";
 export type * from "./IAutoMovieJointPose";

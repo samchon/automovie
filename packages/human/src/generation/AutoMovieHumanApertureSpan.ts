@@ -6,6 +6,7 @@ import type {
   IAutoMovieHumanBranchSplit,
   IAutoMovieLoftChain,
   IAutoMovieResult,
+  IAutoMovieResultFailure,
 } from "@automovie/interface";
 
 import { AutoMovieHumanLoftAperture } from "../lofting/AutoMovieHumanLoftAperture";
@@ -688,6 +689,6 @@ export namespace AutoMovieHumanApertureSpan {
 /*
  * An opening whose margin lies on no admitted chain span, with the reason.
  */
-function fail(reason: string): IAutoMovieResult.IFailure {
+function fail(reason: string): IAutoMovieResultFailure {
   return { success: false, reason };
 }

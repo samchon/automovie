@@ -349,9 +349,9 @@ function lowest(): IAutoMovieMotionHumanInterruptRow {
 /*
  * The crouch's instants.
  */
-const INSTANTS = ["start", "descend", "lowest", "ascend", "end"] as const;
+const INSTANTS: readonly CrouchInstant[] = ["start", "descend", "lowest", "ascend", "end"];
 
 /*
  * The crouch's instants.
  */
-type CrouchInstant = (typeof INSTANTS)[number];
+type CrouchInstant = "start" | "descend" | "lowest" | "ascend" | "end";

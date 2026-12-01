@@ -1,10 +1,9 @@
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanTarget,
-  IAutoMovieMotionHumanTargetGrid,
+  IAutoMovieMotionHumanTargetGridGrid,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { AutoMovieMotionHumanTargetGrid } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTargetGrid";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
@@ -24,7 +23,7 @@ import { throwsError } from "../../internal/throwsError";
 export async function test_motions_compose_human_target_grid(): Promise<void> {
   const { measure } = await humanFixture("m-average");
   const body: Pick<IAutoMovieMotionHumanBody, "measure"> = { measure };
-  const grid: IAutoMovieMotionHumanTargetGrid.IGrid = {
+  const grid: IAutoMovieMotionHumanTargetGridGrid = {
     height: "chest",
     lateral: "shoulder",
     distance: "near",

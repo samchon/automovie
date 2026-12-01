@@ -11,13 +11,12 @@ import type {
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionPose,
-  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBox,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { vclose } from "../../internal/vclose";
 
 type Link =
@@ -282,7 +281,7 @@ export function test_engine_entity_pose(): void {
     },
     joint: { type: "fixed" },
   });
-  const panel: IAutoMoviePhysicalShape.IBox = {
+  const panel: IAutoMoviePhysicalShapeBox = {
     id: "panel",
     material: "door",
     kind: "box",

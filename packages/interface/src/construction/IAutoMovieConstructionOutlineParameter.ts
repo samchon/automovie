@@ -1,3 +1,6 @@
+import type { IAutoMovieConstructionOutlineParameterAngle } from "./IAutoMovieConstructionOutlineParameterAngle";
+import type { IAutoMovieConstructionOutlineParameterRoot } from "./IAutoMovieConstructionOutlineParameterRoot";
+
 /**
  * Select the scalar outline's source coordinate. Omission uses physical
  * station. A root coordinate is +√(s − pole) on a bottom domain or −√(pole − s)
@@ -10,32 +13,5 @@
  * zero-value premise.
  */
 export type IAutoMovieConstructionOutlineParameter =
-  | IAutoMovieConstructionOutlineParameter.IRoot
-  | IAutoMovieConstructionOutlineParameter.IAngle;
-
-/** Named shapes of `IAutoMovieConstructionOutlineParameter`. */
-export namespace IAutoMovieConstructionOutlineParameter {
-  /** The `type: "root"` variant of `IAutoMovieConstructionOutlineParameter`. */
-  export interface IRoot {
-    /** Signed root distance: +sqrt(s-pole) at a bottom, -sqrt(pole-s) at a top. */
-    type: "root";
-
-    /** Parameter endpoint station, metres. */
-    pole: number;
-
-    /** Which end bounds the parameter domain. */
-    end: "bottom" | "top";
-  }
-
-  /** The `type: "angle"` variant of `IAutoMovieConstructionOutlineParameter`. */
-  export interface IAngle {
-    /** Angle 2 asin(sqrt((s-bottom)/(top-bottom))) on the endpoint interval. */
-    type: "angle";
-
-    /** Bottom parameter endpoint, metres. */
-    bottom: number;
-
-    /** Top parameter endpoint, metres, strictly above bottom. */
-    top: number;
-  }
-}
+  | IAutoMovieConstructionOutlineParameterRoot
+  | IAutoMovieConstructionOutlineParameterAngle;

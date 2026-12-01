@@ -7,6 +7,9 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieVehicle,
+  IAutoMovieVehicleAckermann,
+  IAutoMovieVehicleHull,
+  IAutoMovieVehicleTwoWheel,
 } from "@automovie/interface";
 
 /**
@@ -53,7 +56,7 @@ export namespace vehicleEntities {
    */
   export function car(suspension?: IAutoMovieVehicle.ISuspension): {
     entity: IAutoMovieEntity<CarLink>;
-    vehicle: IAutoMovieVehicle.IAckermann<CarLink>;
+    vehicle: IAutoMovieVehicleAckermann<CarLink>;
   } {
     const half: number = WHEELBASE / 2;
     const side: number = TRACK / 2;
@@ -180,7 +183,7 @@ export namespace vehicleEntities {
     strike?: number,
   ): {
     entity: IAutoMovieEntity<BicycleLink>;
-    vehicle: IAutoMovieVehicle.ITwoWheel<BicycleLink>;
+    vehicle: IAutoMovieVehicleTwoWheel<BicycleLink>;
   } {
     const spin: IAutoMovieJoint = { type: "continuous", axis: X };
     const bones: IAutoMovieArticulatedRig.IBone<BicycleLink>[] = [
@@ -251,7 +254,7 @@ export namespace vehicleEntities {
    */
   export function boat(): {
     entity: IAutoMovieEntity<BoatLink>;
-    vehicle: IAutoMovieVehicle.IHull<BoatLink>;
+    vehicle: IAutoMovieVehicleHull<BoatLink>;
   } {
     const sweep: IAutoMovieJoint = {
       type: "revolute",

@@ -1,4 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionHumanTetherDriven } from "./IAutoMovieMotionHumanTetherDriven";
+import type { IAutoMovieMotionHumanTetherFree } from "./IAutoMovieMotionHumanTetherFree";
 
 /**
  * A line from one of a prop's points to another prop's point: a fishing line
@@ -20,7 +22,7 @@ export interface IAutoMovieMotionHumanTether {
   to: IAutoMovieMotionHumanTether.IEnd;
 
   /** How much line is out. */
-  length: IAutoMovieMotionHumanTether.Length;
+  length: IAutoMovieMotionHumanTether.ILength;
 }
 
 /** Companion types of {@link IAutoMovieMotionHumanTether}. */
@@ -35,37 +37,9 @@ export namespace IAutoMovieMotionHumanTether {
   }
 
   /** A fixed or a driven length. */
-  export type Length = IFree | IDriven;
-
-  /** A fixed length of line out. */
-  export interface IFree {
-    /** The discriminant. */
-    kind: "free";
-
-    /** The line out, metres. */
-    metres: number;
-  }
-
-  /**
-   * A length paid in by an articulation's travel: `metres - per × travel`,
-   * never below zero.
-   */
-  export interface IDriven {
-    /** The discriminant. */
-    kind: "driven";
-
-    /** The line out at the articulation's zero travel, metres. */
-    metres: number;
-
-    /** The prop and the articulation id whose travel pays the line in. */
-    articulation: IEnd;
-
-    /**
-     * The line paid in per unit of the articulation's travel, metres per its
-     * unit (per degree for a crank).
-     */
-    per: number;
-  }
+  export type ILength =
+    | IAutoMovieMotionHumanTetherFree
+    | IAutoMovieMotionHumanTetherDriven;
 
   /** The line as it lies at a second. */
   export interface ISpan {

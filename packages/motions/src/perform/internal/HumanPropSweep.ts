@@ -225,7 +225,7 @@ export namespace HumanPropSweep {
           projectile: IAutoMovieProjectile,
           options: IAutoMovieProjectileFirstContact.IOptions,
           contact: IAutoMovieResolveContactEvents.IInitialContact,
-        ): IAutoMovieResolveContactEvents.Departure | undefined =>
+        ): IAutoMovieResolveContactEvents.IDeparture | undefined =>
           HumanPropSweepColliders.separating(
             projectile,
             options,
@@ -402,7 +402,7 @@ export namespace HumanPropSweep {
                     projectile: IAutoMovieProjectile,
                     options: IAutoMovieProjectileFirstContact.IOptions,
                     contact: IAutoMovieResolveContactEvents.IInitialContact,
-                  ): IAutoMovieResolveContactEvents.Departure | undefined =>
+                  ): IAutoMovieResolveContactEvents.IDeparture | undefined =>
                     HumanPropSweepColliders.separating(
                       projectile,
                       options,
@@ -435,7 +435,7 @@ export namespace HumanPropSweep {
     if (hit === null) return null;
     const id: string = hit.collider!;
     const at: number = seconds + hit.time;
-    const struck: IAutoMovieMotionHumanPropFlight.Struck = id.startsWith(
+    const struck: IAutoMovieMotionHumanPropFlight.IStruck = id.startsWith(
       "person:",
     )
       ? {

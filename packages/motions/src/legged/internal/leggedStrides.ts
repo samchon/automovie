@@ -3,9 +3,10 @@ import {
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieMotionLegged,
+  IAutoMovieMotionLeggedFailure,
+  IAutoMovieMotionTrajectory,
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
@@ -80,7 +81,7 @@ export namespace leggedStrides {
 
   export function plan<Gait extends string, Effector extends string>(
     props: IProps<Gait, Effector>,
-  ): IStride<Gait>[] | IAutoMovieMotionLegged.IFailure {
+  ): IStride<Gait>[] | IAutoMovieMotionLeggedFailure {
     const { reading, trajectory, profile } = props;
     const order: readonly Gait[] = reading.table.order;
     const cueStarts: number[] = props.cues.map(
@@ -154,7 +155,7 @@ export namespace leggedStrides {
       )
         ? (props.cues[cue]?.lead ?? props.lead(state.distance))
         : "left";
-      const refused: IAutoMovieMotionLegged.IFailure | null = admit(
+      const refused: IAutoMovieMotionLeggedFailure | null = admit(
         reading,
         gait,
         state,
@@ -401,7 +402,7 @@ export namespace leggedStrides {
     gait: Gait,
     state: IAutoMovieMotionTrajectory.IState,
     cue: number,
-  ): IAutoMovieMotionLegged.IFailure | null {
+  ): IAutoMovieMotionLeggedFailure | null {
     const range: IAutoMovieMotionLegged.IRange = leggedTable.range(
       reading,
       gait,

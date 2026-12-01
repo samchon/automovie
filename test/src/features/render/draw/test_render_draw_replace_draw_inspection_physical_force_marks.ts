@@ -9,6 +9,7 @@ import type {
   IAutoMovieDistributePhysicalSupportWrench,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieMark,
+  IAutoMovieMarkArrows,
   IAutoMoviePhysicalPlayback,
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePhysicalSupportWrench,
@@ -20,7 +21,6 @@ import {
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
-
 import { InspectionScene } from "../../internal/InspectionScene";
 import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
 import { nclose } from "../../internal/nclose";
@@ -79,7 +79,7 @@ export async function test_render_draw_replace_draw_inspection_physical_force_ma
   }
   const touching: IAutoMovieMark[] = contacts(step.seconds);
   const [lifted, pressed] = ["ball/", "floor/"].map(
-    (prefix: string): IAutoMovieMark.IArrows =>
+    (prefix: string): IAutoMovieMarkArrows =>
       readMarkArrows(
         touching.find((mark: IAutoMovieMark): boolean =>
           mark.path.startsWith(prefix),
@@ -239,7 +239,7 @@ export async function test_render_draw_replace_draw_inspection_physical_force_ma
   }
   const strained: IAutoMovieMark[] = supports(infeasible);
   const [carried, missing] = strained.map(
-    (mark: IAutoMovieMark): IAutoMovieMark.IArrows => readMarkArrows(mark),
+    (mark: IAutoMovieMark): IAutoMovieMarkArrows => readMarkArrows(mark),
   );
   TestValidator.equals(
     "feasible, infeasible and unsupported requests",

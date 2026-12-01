@@ -1,4 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieCrowdAgentAgentContact } from "./IAutoMovieCrowdAgentAgentContact";
+import type { IAutoMovieCrowdAgentObstacleContact } from "./IAutoMovieCrowdAgentObstacleContact";
 
 /**
  * One agent of a plan-time crowd steering pass
@@ -74,25 +76,9 @@ export namespace IAutoMovieCrowdAgent {
   }
 
   /** What a contact's agent overlapped, selected by `kind`. */
-  export type IContactOther = IAgentContact | IObstacleContact;
-
-  /** Another agent overlapped in a contact. */
-  export interface IAgentContact {
-    /** Selects the input agents array. */
-    kind: "agent";
-
-    /** Other agent's zero-based index in the original input order. */
-    index: number;
-  }
-
-  /** An obstacle overlapped in a contact. */
-  export interface IObstacleContact {
-    /** Selects the input obstacles array. */
-    kind: "obstacle";
-
-    /** Obstacle's zero-based index in the original input order. */
-    index: number;
-  }
+  export type IContactOther =
+    | IAutoMovieCrowdAgentAgentContact
+    | IAutoMovieCrowdAgentObstacleContact;
 
   /** Something the agents steer round. */
   export interface IObstacle {

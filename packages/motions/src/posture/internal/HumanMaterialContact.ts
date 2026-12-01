@@ -54,7 +54,7 @@ export namespace HumanMaterialContact {
     /*
      * Support frame that receives the contact.
      */
-    support: IAutoMovieMotionHumanContactWindow.Support;
+    support: IAutoMovieMotionHumanContactWindow.ISupport;
     /*
      * The face's origin, rotation and fixed finite perimeter at a second.
      */

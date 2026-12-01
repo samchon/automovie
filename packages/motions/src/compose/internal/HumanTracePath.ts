@@ -2,6 +2,7 @@ import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/en
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanTrace,
   IAutoMovieRigidTransform,
@@ -300,7 +301,7 @@ function timeOnce(
  */
 function aperture(
   context: IAutoMovieMotionHumanActionContext,
-  site: IAutoMovieMotionFrameTarget.ISite,
+  site: IAutoMovieMotionFrameTargetSite,
 ): number {
   const found: IAutoMovieAffordance | undefined =
     site.entity === undefined

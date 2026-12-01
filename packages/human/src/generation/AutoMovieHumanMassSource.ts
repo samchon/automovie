@@ -16,6 +16,7 @@ import type {
   IAutoMovieHumanSourceDefinition,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieRootSearch,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
@@ -120,7 +121,7 @@ export namespace AutoMovieHumanMassSource {
     if (bracket === undefined)
       return fail("The lower source guide has no sampled parent exit bracket");
     // A refused reading has no residual: it stops the search and is returned.
-    let failure: IAutoMovieResult.IFailure | undefined;
+    let failure: IAutoMovieResultFailure | undefined;
     const found: IAutoMovieRootSearch = AutoMovieEngineIllinois.search(
       (station: number): number | null => {
         const value: IAutoMovieResult<IGuideReading> = at(station);
@@ -421,6 +422,6 @@ interface IGuideReading {
 /*
  * A refused mass source read with its reason.
  */
-function fail(reason: string): IAutoMovieResult.IFailure {
+function fail(reason: string): IAutoMovieResultFailure {
   return { success: false, reason };
 }

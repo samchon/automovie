@@ -1,5 +1,7 @@
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionConveyorLevel } from "./IAutoMovieMotionConveyorLevel";
+import type { IAutoMovieMotionConveyorTangent } from "./IAutoMovieMotionConveyorTangent";
 
 /**
  * Data and callback contracts of a conveyor: links carried around a closed
@@ -11,33 +13,10 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * together and the band never drifts from its path.
  */
 export namespace IAutoMovieMotionConveyor {
-  /**
-   * Links that keep the conveyor frame's axes, such as level escalator treads
-   * and walkway pallets.
-   */
-  export interface ILevel {
-    /** The discriminator. */
-    type: "level";
-  }
-
-  /**
-   * Links that turn with the path: `+Z` along the direction of travel, `+X`
-   * along `axis`, and `+Y` their cross product, such as a chain or a track
-   * shoe.
-   */
-  export interface ITangent {
-    /** The discriminator. */
-    type: "tangent";
-
-    /**
-     * The band's lateral axis in the conveyor's frame, unit, perpendicular to
-     * every path segment, such as the sprocket axle.
-     */
-    axis: IAutoMovieVector3;
-  }
-
   /** How the links turn along the path. */
-  export type Orientation = ILevel | ITangent;
+  export type IOrientation =
+    | IAutoMovieMotionConveyorLevel
+    | IAutoMovieMotionConveyorTangent;
 
   /** A conveyor to prepare. */
   export interface IProps {
@@ -56,7 +35,7 @@ export namespace IAutoMovieMotionConveyor {
     travel: (seconds: number) => number;
 
     /** How the links turn along the path. */
-    orientation: Orientation;
+    orientation: IOrientation;
   }
 
   /** A prepared conveyor. */

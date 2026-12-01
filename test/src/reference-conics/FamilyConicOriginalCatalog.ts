@@ -6,6 +6,7 @@ import type {
   IAutoMovieLoftRelief,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
+  IAutoMovieViewPartTop,
 } from "@automovie/interface";
 
 /** Observe original definitions independently of section/mesh admission; no curve is recovered from a skin. */
@@ -366,7 +367,7 @@ export namespace FamilyConicOriginalCatalog {
       scalar("side.positive", "mm", part.side.positive, true);
       scalar("side.negative", "mm", part.side.negative, true);
       if (part.fullness.kind === "top") {
-        const top: IAutoMovieViewPart.ITop = part.fullness;
+        const top: IAutoMovieViewPartTop = part.fullness;
         top.shoulders.forEach(
           (value: IAutoMovieViewPart.IOutline, q: number): void =>
             scalar("fullness.shoulders[" + q + "]", "share", value, false),

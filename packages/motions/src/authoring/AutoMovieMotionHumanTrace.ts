@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorHand,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -139,7 +140,7 @@ export namespace AutoMovieMotionHumanTrace {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrace.IAlong<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    const hand: IAutoMovieMotionHumanEffector.IHand = handOf(props.effector);
+    const hand: IAutoMovieMotionHumanEffectorHand = handOf(props.effector);
     const side: AutoMovieHumanSide = hand.side;
     const surface: IAutoMovieMotionHumanHand.Surface = hand.surface ?? "palm";
     const from: number = props.phases.at(props.from);
@@ -357,7 +358,7 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
  */
 function handOf(
   effector: IAutoMovieMotionHumanEffector,
-): IAutoMovieMotionHumanEffector.IHand {
+): IAutoMovieMotionHumanEffectorHand {
   if (effector.type === "hand") return effector;
   throw new AutoMovieMotionHumanRefusal({
     kind: "parameter",

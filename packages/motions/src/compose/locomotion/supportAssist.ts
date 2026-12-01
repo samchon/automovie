@@ -256,4 +256,4 @@ type OptionalGripReader = GripReader | undefined;
 /*
  * Lowered and rising keys of the holding hand.
  */
-type Phase = (typeof SupportAssistData.CONTACTS)[number];
+type Phase = "take" | "seat" | "lift";

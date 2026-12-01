@@ -1,0 +1,23 @@
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+
+/**
+ * The horizontal direction from the hips to a frame target's origin, or the
+ * opposite direction when `away` is set.
+ */
+export interface IAutoMovieMotionHumanTrunkTarget {
+  /** The variant. */
+  type: "target";
+
+  /** The frame target, read by `AutoMovieMotionHumanFrame.at`. */
+  target: IAutoMovieMotionFrameTarget;
+
+  /** Lean away from the target instead of toward it; `false` when absent. */
+  away?: boolean;
+
+  /**
+   * `frozen` reads the target once, at the window's opening second; `live`
+   * reads it at every second, so the lean follows a moving target. `frozen`
+   * when absent.
+   */
+  track?: "frozen" | "live";
+}

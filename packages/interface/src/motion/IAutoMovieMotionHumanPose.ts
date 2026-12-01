@@ -4,7 +4,15 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
-import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
+import type {
+  IAutoMovieMotionHumanEffectorFoot,
+} from "./IAutoMovieMotionHumanEffectorFoot";
+import type {
+  IAutoMovieMotionHumanEffectorHand,
+} from "./IAutoMovieMotionHumanEffectorHand";
+import type {
+  IAutoMovieMotionHumanEffectorKnee,
+} from "./IAutoMovieMotionHumanEffectorKnee";
 import type { IAutoMovieMotionHumanFitGoals } from "./IAutoMovieMotionHumanFitGoals";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
@@ -278,9 +286,9 @@ export namespace IAutoMovieMotionHumanPose {
   > {
     /** The hand, foot or knee whose contact point the solver places. */
     effector:
-      | IAutoMovieMotionHumanEffector.IHand
-      | IAutoMovieMotionHumanEffector.IFoot
-      | IAutoMovieMotionHumanEffector.IKnee;
+      | IAutoMovieMotionHumanEffectorHand
+      | IAutoMovieMotionHumanEffectorFoot
+      | IAutoMovieMotionHumanEffectorKnee;
 
     /**
      * The hold frame's axes the contact may slide along, such as `["z"]` for
@@ -362,5 +370,4 @@ export namespace IAutoMovieMotionHumanPose {
     /** Seconds the trajectory splits at, at rest on both sides; none when absent. */
     breaks?: readonly number[];
   }
-
 }

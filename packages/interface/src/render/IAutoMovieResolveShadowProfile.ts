@@ -1,6 +1,7 @@
 import type { IAutoMovieLight } from "../scene/IAutoMovieLight";
 import type { IAutoMovieSceneEnvironment } from "../scene/IAutoMovieSceneEnvironment";
-import type { IAutoMovieConstraintViolation } from "../validation/IAutoMovieConstraintViolation";
+import type { IAutoMovieResolveShadowProfileRefused } from "./IAutoMovieResolveShadowProfileRefused";
+import type { IAutoMovieResolveShadowProfileResolved } from "./IAutoMovieResolveShadowProfileResolved";
 
 /**
  * Pure shadow-policy inputs and the supported allocation/submission profile.
@@ -49,45 +50,8 @@ export namespace IAutoMovieResolveShadowProfile {
    * fallback.
    */
   export type IResult =
-    | IAutoMovieResolveShadowProfile.IRefused
-    | IAutoMovieResolveShadowProfile.IResolved;
-
-  /** The policy was refused because an enabled point light uses VSM. */
-  export interface IRefused {
-    /** Enabled point-light VSM was refused; inspect source-path violations. */
-    success: false;
-    /**
-     * New violations in input order, pointing to each unsupported light's
-     * castShadow.
-     */
-    violations: IAutoMovieConstraintViolation[];
-    /** No supported enabled-state result is emitted on refusal. */
-    enabled?: undefined;
-    /** No supported normalized filter result is emitted on refusal. */
-    type?: undefined;
-    /** No costable caster list is emitted on refusal. */
-    casters?: undefined;
-  }
-
-  /** The supported effective policy and its shadow casters. */
-  export interface IResolved {
-    /**
-     * Policy is supported; does not independently validate all light scalar
-     * fields.
-     */
-    success: true;
-    /** Effective global shadow enablement, including the legacy true default. */
-    enabled: boolean;
-    /** Effective filtering mode after the pcfSoft-to-pcf fallback. */
-    type: "pcf" | "vsm";
-    /**
-     * New list in light order; empty when disabled, excluding area/noncasting
-     * lights.
-     */
-    casters: IAutoMovieResolveShadowProfile.ICaster[];
-    /** Successful resolution emits no policy-violation array. */
-    violations?: undefined;
-  }
+    | IAutoMovieResolveShadowProfileRefused
+    | IAutoMovieResolveShadowProfileResolved;
 
   /** One shadow-casting light and the submissions its shadow map costs. */
   export interface ICaster {

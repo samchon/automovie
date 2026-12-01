@@ -1,4 +1,5 @@
-import type { IAutoMovieShotContract } from "./IAutoMovieShotContract";
+import type { IAutoMovieMaterializeCompiledEffectsFilm } from "./IAutoMovieMaterializeCompiledEffectsFilm";
+import type { IAutoMovieMaterializeCompiledEffectsShot } from "./IAutoMovieMaterializeCompiledEffectsShot";
 import type { IAutoMovieShotEffectCue } from "./IAutoMovieShotEffectCue";
 import type { IAutoMovieWorldDesign } from "./IAutoMovieWorldDesign";
 
@@ -28,7 +29,9 @@ export namespace IAutoMovieMaterializeCompiledEffects {
    * intensity are deep copies, so editing a stream never edits the world or the
    * cue.
    */
-  export type IProps = IShot | IFilm;
+  export type IProps =
+    | IAutoMovieMaterializeCompiledEffectsShot
+    | IAutoMovieMaterializeCompiledEffectsFilm;
 
   /** The world tables, step and cues both owner branches materialize. */
   export interface IInputs {
@@ -50,46 +53,6 @@ export namespace IAutoMovieMaterializeCompiledEffects {
      * unresolved zone/recipe cues are omitted.
      */
     cues: readonly IAutoMovieShotEffectCue[];
-  }
-
-  /**
-   * Shot-local cues owned by a shot contract, seeded by protocol
-   * `automovie.effect-stream.v1`.
-   */
-  export interface IShot extends IInputs {
-    /** Discriminant of the shot-contract owner. */
-    type: "shot";
-
-    /**
-     * Shot owner whose id seeds shot-local streams; absent only in the
-     * film-owner branch.
-     */
-    contract: IAutoMovieShotContract;
-    /**
-     * Film seed identity; forbidden in the shot-contract branch. Both strings
-     * enter the film seed hash unchanged.
-     */
-    seedOwner?: never;
-  }
-
-  /**
-   * Film-global cues owned by a production and film pair, seeded by protocol
-   * `automovie.film-effect-seed.v1`.
-   */
-  export interface IFilm extends IInputs {
-    /** Discriminant of the film owner. */
-    type: "film";
-
-    /**
-     * Shot owner whose id seeds shot-local streams; absent only in the
-     * film-owner branch.
-     */
-    contract?: never;
-    /**
-     * Film seed identity; forbidden in the shot-contract branch. Both strings
-     * enter the film seed hash unchanged.
-     */
-    seedOwner: IFilmSeedOwner;
   }
 
   /** The production and film pair whose identity seeds film-global streams. */

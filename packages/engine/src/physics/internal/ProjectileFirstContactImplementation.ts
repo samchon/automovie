@@ -4,6 +4,9 @@ import type {
   IAutoMoviePhysicalShapeNearest,
   IAutoMovieProjectile,
   IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileFirstContactCertifiedShapePose,
+  IAutoMovieProjectileFirstContactContinuousPose,
+  IAutoMovieProjectileFirstContactShapePose,
   IAutoMovieProjectileState,
   IAutoMovieResolveContactEvents,
   IAutoMovieRigidTransform,
@@ -216,7 +219,7 @@ export namespace ProjectileFirstContactImplementation {
                 : {
                     departure: (
                       contact: IAutoMovieResolveContactEvents.IInitialContact,
-                    ): IAutoMovieResolveContactEvents.Departure | undefined =>
+                    ): IAutoMovieResolveContactEvents.IDeparture | undefined =>
                       departure.call(c, projectile, options, contact),
                   }),
             };
@@ -349,7 +352,7 @@ export namespace ProjectileFirstContactImplementation {
         projectile: IAutoMovieProjectile,
         options: IAutoMovieProjectileFirstContact.IOptions,
         contact: IAutoMovieResolveContactEvents.IInitialContact,
-      ): IAutoMovieResolveContactEvents.Departure | undefined =>
+      ): IAutoMovieResolveContactEvents.IDeparture | undefined =>
         projectilePlaneDeparture(id, n, projectile, options, contact),
       nearest: (
         a: IAutoMovieVector3,
@@ -394,9 +397,9 @@ export namespace ProjectileFirstContactImplementation {
     shape: IAutoMoviePhysicalShape,
     pose: IAutoMovieProjectileFirstContact.IShapePoseInput,
   ): IAutoMovieProjectileFirstContact.ICollider {
-    const source: IAutoMovieProjectileFirstContact.IShapePose = shapePose(pose);
+    const source: IAutoMovieProjectileFirstContactShapePose = shapePose(pose);
     const motion:
-      | IAutoMovieProjectileFirstContact.ICertifiedShapePose
+      | IAutoMovieProjectileFirstContactCertifiedShapePose
       | undefined = source.type === "certified" ? source : undefined;
     function read(seconds: number): IAutoMovieRigidTransform {
       switch (source.type) {
@@ -431,7 +434,7 @@ export namespace ProjectileFirstContactImplementation {
               projectile: IAutoMovieProjectile,
               options: IAutoMovieProjectileFirstContact.IOptions,
               contact: IAutoMovieResolveContactEvents.IInitialContact,
-            ): IAutoMovieResolveContactEvents.Departure | undefined =>
+            ): IAutoMovieResolveContactEvents.IDeparture | undefined =>
               projectileShapeDeparture(
                 id,
                 geometry,
@@ -453,7 +456,7 @@ export namespace ProjectileFirstContactImplementation {
                 projectile: IAutoMovieProjectile,
                 options: IAutoMovieProjectileFirstContact.IOptions,
                 contact: IAutoMovieResolveContactEvents.IInitialContact,
-              ): IAutoMovieResolveContactEvents.Departure | undefined => {
+              ): IAutoMovieResolveContactEvents.IDeparture | undefined => {
                 if (options.departing !== id) return undefined;
                 const state: IAutoMovieProjectileState = projectileAt(
                   projectile,
@@ -662,11 +665,11 @@ const LITTLE: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
  */
 function shapePose(
   input: IAutoMovieProjectileFirstContact.IShapePoseInput,
-): IAutoMovieProjectileFirstContact.IShapePose {
+): IAutoMovieProjectileFirstContactShapePose {
   if ("type" in input) return input;
   if (typeof input === "function") return { type: "sampled", at: input };
   if ("at" in input) {
-    const source: IAutoMovieProjectileFirstContact.IContinuousPose = input;
+    const source: IAutoMovieProjectileFirstContactContinuousPose = input;
     return {
       type: "certified",
       at: (seconds: number): IAutoMovieRigidTransform => source.at(seconds),

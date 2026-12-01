@@ -204,7 +204,7 @@ export function ballCourt(
   // lays its open palm on the ball's side there.
   const stages = (
     side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanReach.Stage<ballCourtClock.Instant>[] =>
+  ): IAutoMovieMotionHumanReach.IStage<ballCourtClock.Instant>[] =>
     ball === undefined || !holding(side)
       ? [
           { type: "goal", goal: palm(side, 0, 0), at: "ready" },
@@ -296,7 +296,7 @@ function aim(
   kind: Kind,
   row: (typeof PHRASES)[Kind],
   target: IAutoMovieVector3 | undefined,
-): IAutoMovieMotionHumanCustody.Aim<ballCourtClock.Instant> {
+): IAutoMovieMotionHumanCustody.IAim<ballCourtClock.Instant> {
   if (kind === "dribbleRelease" || target === undefined) {
     const g: number = AutoMovieEngineGravity.STANDARD;
     const point: IAutoMovieVector3 = ball.reader.frame(context.start).position;

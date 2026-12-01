@@ -1,4 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieMotionHumanRacketPosition } from "./AutoMovieMotionHumanRacketPosition";
+import type { AutoMovieMotionHumanRacketStroke } from "./AutoMovieMotionHumanRacketStroke";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
@@ -51,20 +53,7 @@ export namespace IAutoMovieMotionHumanRacket {
   }
 
   /** Solo racket and golf positions and court strokes. */
-  export type Kind = Position | Stroke;
-
-  /** The original solo ready, split-step and golf actions. */
-  export type Position = "readyPosition" | "splitStep" | "golfAddress";
-
-  /** Court strokes with sport-specific support, approach and recovery. */
-  export type Stroke =
-    | "tennisServe"
-    | "tennisForehand"
-    | "tennisBackhand"
-    | "tennisVolley"
-    | "badmintonLunge"
-    | "badmintonClear"
-    | "tableTennisTopspin"
-    | "squashDrive"
-    | "padelGlassReturn";
+  export type Kind =
+    | AutoMovieMotionHumanRacketPosition
+    | AutoMovieMotionHumanRacketStroke;
 }

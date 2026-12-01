@@ -1,4 +1,4 @@
-import type { IAutoMovieSurfaceGraphicLayer } from "@automovie/interface";
+import type { IAutoMovieSurfaceGraphicLayerFeed } from "@automovie/interface";
 
 /*
  * Width in pixels of a feed layer's render target: as wide as the layer's box
@@ -16,10 +16,7 @@ import type { IAutoMovieSurfaceGraphicLayer } from "@automovie/interface";
  * Returns: The target's width, a positive integer.
  */
 export function surfaceFeedWidth(
-  layer: Pick<
-    IAutoMovieSurfaceGraphicLayer.IFeed,
-    "pixels" | "width" | "height"
-  >,
+  layer: Pick<IAutoMovieSurfaceGraphicLayerFeed, "pixels" | "width" | "height">,
   faceWidth: number,
   faceDepth: number,
 ): number {

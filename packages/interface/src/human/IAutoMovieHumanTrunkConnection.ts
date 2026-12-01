@@ -1,5 +1,5 @@
 import type { IAutoMovieLoftSectionFrame } from "../construction/IAutoMovieLoftSectionFrame";
-import type { IAutoMovieLoftSectionSourceFamily } from "../construction/IAutoMovieLoftSectionSourceFamily";
+import type { IAutoMovieLoftSectionSourceFamilyNative } from "../construction/IAutoMovieLoftSectionSourceFamilyNative";
 import type { IAutoMovieLoftViewSource } from "../construction/IAutoMovieLoftViewSource";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
 
@@ -17,7 +17,7 @@ export namespace IAutoMovieHumanTrunkConnection {
     boundary: IBoundary;
 
     /** Whole phase family, not just four supports or fitted coefficients. */
-    field: IAutoMovieLoftSectionSourceFamily.INative;
+    field: IAutoMovieLoftSectionSourceFamilyNative;
   }
 
   /**

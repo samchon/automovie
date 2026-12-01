@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionFrameTargetLink } from "./IAutoMovieMotionFrameTargetLink";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionWarp } from "./IAutoMovieMotionWarp";
@@ -30,7 +31,7 @@ export namespace IAutoMovieMotionHumanWarp {
     target: IAutoMovieMotionFrameTarget;
 
     /** Which bone of the motion lands on the target; the root when absent. */
-    point?: IAutoMovieMotionFrameTarget.ILink;
+    point?: IAutoMovieMotionFrameTargetLink;
 
     /** The instant the warp opens. */
     from: Instant;

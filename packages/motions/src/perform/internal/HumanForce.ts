@@ -3,7 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanForceSite,
+  IAutoMovieHumanForceSite,
   IAutoMovieImpact,
   IAutoMovieImpactBodyState,
   IAutoMovieInteractionEvent,
@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanForceSustainedInput,
   IAutoMovieMotionHumanImpulse,
   IAutoMovieMotionHumanSustainedForce,
+  IAutoMovieMotionHumanSustainedForceValue,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -33,7 +34,7 @@ export namespace HumanForce {
   export function prepare(
     input: IAutoMovieMotionHumanForce.IInput,
   ): IAutoMovieMotionHumanForce {
-    const at: AutoMovieHumanForceSite = prepareSite(input.at);
+    const at: IAutoMovieHumanForceSite = prepareSite(input.at);
     if (input.kind === "impulse") return { ...input, at };
     return { ...input, at, force: prepareValue(input) };
   }
@@ -43,8 +44,8 @@ export namespace HumanForce {
    * untagged bone point predates the tag.
    */
   export function prepareSite(
-    input: AutoMovieHumanForceSite.Input,
-  ): AutoMovieHumanForceSite {
+    input: IAutoMovieHumanForceSite.Input,
+  ): IAutoMovieHumanForceSite {
     if (typeof input === "string") return { type: "region", region: input };
     if (input.type !== undefined) return input;
     return { type: "bone", bone: input.bone, point: input.point };
@@ -70,7 +71,7 @@ export namespace HumanForce {
     receiver: IAutoMovieMotionHumanForce.IReceiver,
   ): IAutoMovieMotionHumanImpulse | null {
     if (hit.target === null) return null;
-    const at: AutoMovieHumanForceSite =
+    const at: IAutoMovieHumanForceSite =
       hit.region === undefined
         ? {
             type: "bone",
@@ -160,8 +161,8 @@ export namespace HumanForce {
  */
 function prepareValue(
   input: IAutoMovieMotionHumanForceSustainedInput,
-): IAutoMovieMotionHumanSustainedForce.Value {
-  const value: IAutoMovieMotionHumanSustainedForce.ValueInput = input.force;
+): IAutoMovieMotionHumanSustainedForceValue {
+  const value: IAutoMovieMotionHumanSustainedForce.IValueInput = input.force;
   if (typeof value === "function")
     return {
       type: "rule",

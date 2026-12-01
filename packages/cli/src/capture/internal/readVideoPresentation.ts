@@ -6,7 +6,7 @@ export function readVideoPresentation(
   streamIndex: number,
   fileSha256: string,
   selected: readonly number[],
-): IAutoMovieCaptureVideoSource.Presentation {
+): IAutoMovieCaptureVideoSource.IPresentation {
   const maps: number[] = [
     ...log.matchAll(/^\s+Stream #0:(\d+) -> #0:0\b/gmu),
   ].map((mapping: RegExpMatchArray): number => Number(mapping[1]));

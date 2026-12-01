@@ -1,4 +1,9 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMeasurePhysicalMotionConstraintAngleConstraint } from "./IAutoMovieMeasurePhysicalMotionConstraintAngleConstraint";
+import type { IAutoMovieMeasurePhysicalMotionConstraintBlendAnchor } from "./IAutoMovieMeasurePhysicalMotionConstraintBlendAnchor";
+import type { IAutoMovieMeasurePhysicalMotionConstraintDistanceConstraint } from "./IAutoMovieMeasurePhysicalMotionConstraintDistanceConstraint";
+import type { IAutoMovieMeasurePhysicalMotionConstraintGoalConstraint } from "./IAutoMovieMeasurePhysicalMotionConstraintGoalConstraint";
+import type { IAutoMovieMeasurePhysicalMotionConstraintLocalAnchor } from "./IAutoMovieMeasurePhysicalMotionConstraintLocalAnchor";
+import type { IAutoMovieMeasurePhysicalMotionConstraintRayAnchor } from "./IAutoMovieMeasurePhysicalMotionConstraintRayAnchor";
 import type { IAutoMovieMotionAudit } from "./IAutoMovieMotionAudit";
 
 /**
@@ -18,61 +23,10 @@ export namespace IAutoMovieMeasurePhysicalMotionConstraint {
    * rejects missing poses or coincident ray origins instead of inventing a
    * witness.
    */
-  export type IAnchor = ILocalAnchor | IRayAnchor | IBlendAnchor;
-
-  /** A bone's origin, or a rigid offset from it in the bone's frame. */
-  export interface ILocalAnchor {
-    /** Discriminator: a local witness; inferred when absent. */
-    type?: "local";
-
-    /** The bone the witness rides. */
-    bone: string;
-
-    /** The offset in the bone's frame, metres; the bone's origin when absent. */
-    localPoint?: IAutoMovieVector3;
-
-    /** Absent from a local witness. */
-    ray?: never;
-
-    /** Absent from a local witness. */
-    blend?: never;
-  }
-
-  /** A point past a bone's origin on the line from another bone's origin. */
-  export interface IRayAnchor {
-    /** Discriminator: a ray witness; inferred from `ray` when absent. */
-    type?: "ray";
-
-    /** The bone whose origin the ray passes. */
-    bone: string;
-
-    /** The ray's source bone and its extension past `bone`. */
-    ray: IRay;
-
-    /** Absent from a ray witness. */
-    localPoint?: never;
-
-    /** Absent from a ray witness. */
-    blend?: never;
-  }
-
-  /** A point between two bones' origins. */
-  export interface IBlendAnchor {
-    /** Discriminator: a blend witness; inferred from `blend` when absent. */
-    type?: "blend";
-
-    /** The bone the blend starts from. */
-    bone: string;
-
-    /** The other bone and the share of the way toward it. */
-    blend: IBlend;
-
-    /** Absent from a blend witness. */
-    localPoint?: never;
-
-    /** Absent from a blend witness. */
-    ray?: never;
-  }
+  export type IAnchor =
+    | IAutoMovieMeasurePhysicalMotionConstraintLocalAnchor
+    | IAutoMovieMeasurePhysicalMotionConstraintRayAnchor
+    | IAutoMovieMeasurePhysicalMotionConstraintBlendAnchor;
 
   /** A ray from one bone's origin through the anchor bone's. */
   export interface IRay {
@@ -112,9 +66,9 @@ export namespace IAutoMovieMeasurePhysicalMotionConstraint {
    * geometry reject the audit.
    */
   export type IConstraint =
-    | IGoalConstraint
-    | IDistanceConstraint
-    | IAngleConstraint;
+    | IAutoMovieMeasurePhysicalMotionConstraintGoalConstraint
+    | IAutoMovieMeasurePhysicalMotionConstraintDistanceConstraint
+    | IAutoMovieMeasurePhysicalMotionConstraintAngleConstraint;
 
   /** The identity, window, limits and phase predicate every constraint carries. */
   export interface IConstraintBase {
@@ -139,55 +93,6 @@ export namespace IAutoMovieMeasurePhysicalMotionConstraint {
      * exceptions reject the audit.
      */
     enabled?: (seconds: number) => boolean;
-  }
-
-  /** A Euclidean endpoint error against a desired point. */
-  export interface IGoalConstraint extends IConstraintBase {
-    /** Euclidean endpoint error. */
-    kind: "goal";
-
-    /** Actual displayed witness. */
-    point: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
-
-    /**
-     * Synchronous desired world point in metres at the sampled film second;
-     * must be finite and stable for that time. The audit neither retains nor
-     * mutates the returned point.
-     */
-    target: (seconds: number) => IAutoMovieVector3;
-  }
-
-  /** A pairwise separation, including support-to-root spread. */
-  export interface IDistanceConstraint extends IConstraintBase {
-    /** Pairwise separation, including support-to-root spread. */
-    kind: "distance";
-
-    /** First witness. */
-    from: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
-
-    /** Second witness. */
-    to: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
-
-    /**
-     * When true, measure world X/Z separation only; omitted or false includes
-     * world Y.
-     */
-    horizontal?: boolean;
-  }
-
-  /** A bend from a straight three-point chain. */
-  export interface IAngleConstraint extends IConstraintBase {
-    /** Bend from a straight three-point chain. */
-    kind: "angle";
-
-    /** Proximal witness. */
-    from: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
-
-    /** Joint centre. */
-    pivot: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
-
-    /** Distal witness. */
-    to: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
   }
 
   /**

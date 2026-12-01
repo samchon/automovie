@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieMotionHumanActionPlanTooled } from "./IAutoMovieMotionHumanActionPlanTooled";
 import type { IAutoMovieMotionHumanToolWork } from "./IAutoMovieMotionHumanToolWork";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
@@ -80,7 +81,7 @@ export namespace IAutoMovieMotionHumanUseTool {
     tool: IPlanTool;
 
     /** The same tool, offered by the tool's family. */
-    offers: IAutoMovieMotionHumanActionPlan.ITooled;
+    offers: IAutoMovieMotionHumanActionPlanTooled;
   }
 
   /** The tool object of {@link IPlan}. */

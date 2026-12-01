@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionHumanResponseLatencyValue } from "./IAutoMovieMotionHumanResponseLatencyValue";
+
 /**
  * How long a person takes to answer a cue it was waiting for: a spoken command,
  * a drum's signal, a gunshot. The latency a synced action is moved by
@@ -17,13 +19,5 @@
  */
 export namespace IAutoMovieMotionHumanResponse {
   /** One person's latency. What a latency is drawn as. */
-  export type Latency = "reaction" | ILatencyValue;
-
-  /** The `Latency`. */
-  export interface ILatencyValue {
-    /** Normal reaction-delay mean, seconds; drawn delays are floored at zero. */
-    mean: number;
-    /** Normal reaction-delay standard deviation, seconds. */
-    spread: number;
-  }
+  export type Latency = "reaction" | IAutoMovieMotionHumanResponseLatencyValue;
 }

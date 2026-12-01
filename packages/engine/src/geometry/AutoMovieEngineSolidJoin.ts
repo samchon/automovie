@@ -5,7 +5,10 @@ import type {
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidJoin,
+  IAutoMovieSolidJoinWidthLaw,
   IAutoMovieSolidRail,
+  IAutoMovieSolidRailPartWidth,
+  IAutoMovieSolidRailStation,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -81,9 +84,7 @@ export namespace AutoMovieEngineSolidJoin {
         ? "station"
         : "square";
     const width: IAutoMovieSolidJoin.IPartWidth = input.width.part;
-    const partWidth:
-      | IAutoMovieSolidJoin.IWidthLaw
-      | IAutoMovieSolidRail.IStation =
+    const partWidth: IAutoMovieSolidJoinWidthLaw | IAutoMovieSolidRailStation =
       typeof width === "function"
         ? {
             type: "sampled",
@@ -92,7 +93,7 @@ export namespace AutoMovieEngineSolidJoin {
         : width.type === undefined
           ? { type: "station", station: width.station }
           : width;
-    function widthAt(t: number): IAutoMovieSolidRail.IPartWidth {
+    function widthAt(t: number): IAutoMovieSolidRailPartWidth {
       return partWidth.type === "sampled"
         ? { type: "chord", chord: partWidth.width(t) }
         : partWidth;

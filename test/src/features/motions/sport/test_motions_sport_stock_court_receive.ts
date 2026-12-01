@@ -14,13 +14,13 @@ import type {
   IAutoMovieMotionPropHold,
   IAutoMovieMotionPropLaunch,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeSphere,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanActions } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { stockCourtPassFixture } from "../../internal/fixtures/stockCourtPassFixture";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -48,10 +48,10 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
     catchParams,
   }: Awaited<ReturnType<typeof stockCourtPassFixture>> =
     await stockCourtPassFixture();
-  const shape: IAutoMoviePhysicalShape.ISphere = ball.shapes!.find(
+  const shape: IAutoMoviePhysicalShapeSphere = ball.shapes!.find(
     (
       candidate: IAutoMoviePhysicalShape,
-    ): candidate is IAutoMoviePhysicalShape.ISphere =>
+    ): candidate is IAutoMoviePhysicalShapeSphere =>
       candidate.kind === "sphere",
   )!;
   const sphere: NonNullable<IAutoMovieMotionPropLaunch["sphere"]> = {

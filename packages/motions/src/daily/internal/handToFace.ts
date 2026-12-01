@@ -11,7 +11,9 @@ import type {
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanHandToFaceArm,
+  IAutoMovieMotionHumanHandToFaceHold,
   IAutoMovieMotionHumanHandToFaceRows,
+  IAutoMovieMotionHumanHandToFaceTask,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -172,13 +174,13 @@ export namespace handToFace {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanHandToFace.IParams = context.params;
-    const task: IAutoMovieMotionHumanHandToFace.Task = admitTask(p.kind);
+    const task: IAutoMovieMotionHumanHandToFaceTask = admitTask(p.kind);
     const row: IAutoMovieMotionHumanHandToFaceRows.IRow =
       task.type === "named" ? ROWS[task.name] : task.row;
     const isPhone: boolean = task.type === "named" && task.name === "phone";
     const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
     const count: number = p.count ?? row.count;
-    const duration: IAutoMovieMotionHumanHandToFace.Hold = admitHold(
+    const duration: IAutoMovieMotionHumanHandToFaceHold = admitHold(
       p.hold === undefined ? row.hold : p.hold,
     );
     let hold: number;
@@ -583,7 +585,7 @@ export namespace handToFace {
  */
 function admitTask(
   input: IAutoMovieMotionHumanHandToFace.TaskInput,
-): IAutoMovieMotionHumanHandToFace.Task {
+): IAutoMovieMotionHumanHandToFaceTask {
   if (typeof input === "string") return { type: "named", name: input };
   if (input.type === undefined) return { type: "row", row: input };
   return input;
@@ -595,7 +597,7 @@ function admitTask(
  */
 function admitHold(
   input: IAutoMovieMotionHumanHandToFace.HoldInput,
-): IAutoMovieMotionHumanHandToFace.Hold {
+): IAutoMovieMotionHumanHandToFaceHold {
   if (typeof input === "number") return { type: "seconds", seconds: input };
   if (input.type === undefined)
     return { type: "range", between: input.between };

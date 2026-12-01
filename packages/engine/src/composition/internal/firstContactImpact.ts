@@ -1,5 +1,4 @@
 import type { IAutoMovieResolveContactEvents } from "@automovie/interface";
-
 import { bracketedRoot } from "../../math/internal/bracketedRoot";
 import { sampleContactWeapon } from "./sampleContactWeapon";
 
@@ -271,7 +270,7 @@ export namespace firstContactImpact {
         free = Math.min(free, certified);
         if (certified > 0) ahead.set(body, t + certified);
         if (initial && d <= 0 && body.departure !== undefined) {
-          const proof: IAutoMovieResolveContactEvents.Departure | undefined =
+          const proof: IAutoMovieResolveContactEvents.IDeparture | undefined =
             body.departure({
               weapon,
               from,

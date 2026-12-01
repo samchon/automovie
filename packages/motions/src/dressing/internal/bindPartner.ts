@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBindPartner,
+  IAutoMovieMotionHumanBindPartnerLink,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
@@ -40,7 +41,7 @@ export const bindPartner: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBi
 function planBindPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBindPartner>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
-  const link: IAutoMovieMotionHumanBindPartner.Link = admitHumanBinding.partner(
+  const link: IAutoMovieMotionHumanBindPartnerLink = admitHumanBinding.partner(
     context.params.link,
   );
   if (link.slack < 0)

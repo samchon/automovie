@@ -9,15 +9,14 @@ import {
   IAutoMovieClip,
   IAutoMovieConstraintViolation,
   IAutoMovieModel,
-  IAutoMoviePerformedShot,
+  type IAutoMoviePerformedShotSuccess,
   IAutoMovieSceneNode,
-  IAutoMovieStagedSet,
+  type IAutoMovieStagedSetSuccess,
   IAutoMovieTransform,
   IAutoMovieVector3,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import type { IFilmCameraClearanceAdapterOverrides } from "../../internal/IFilmCameraClearanceAdapterOverrides";
 import type { IFilmCameraClearanceAdapterResult } from "../../internal/IFilmCameraClearanceAdapterResult";
 import type { IFilmCameraClearanceBox } from "../../internal/IFilmCameraClearanceBox";
@@ -139,7 +138,7 @@ export function test_engine_film_camera_clearance(): void {
     depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 1 },
     clearance: envelope({ center: { x: 0, y: 0, z: 0 }, radius: 0.01 }),
   };
-  const clearStage: IAutoMovieStagedSet.ISuccess = {
+  const clearStage: IAutoMovieStagedSetSuccess = {
     success: true,
     mounts: [],
     scene: {
@@ -212,7 +211,7 @@ export function test_engine_film_camera_clearance(): void {
       accepted.reports[0].intervals === 48 &&
       accepted.reports[0].sampleTimes.length === 49,
   );
-  const performed: IAutoMoviePerformedShot.ISuccess = {
+  const performed: IAutoMoviePerformedShotSuccess = {
     success: true,
     plants: [],
     motions: { actor: createValidMotion() },

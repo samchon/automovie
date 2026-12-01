@@ -1,6 +1,6 @@
 import type {
   IAutoMoviePhysicalHullFaces,
-  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeHull,
 } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalHullFaces } from "../AutoMovieEnginePhysicalHullFaces";
@@ -12,7 +12,7 @@ import { AutoMovieEnginePhysicalHullFaces } from "../AutoMovieEnginePhysicalHull
  * Returns: Its faces, vertices and bounding radii.
  */
 export function physicalShapeHull(
-  shape: IAutoMoviePhysicalShape.IHull,
+  shape: IAutoMoviePhysicalShapeHull,
 ): IAutoMoviePhysicalHullFaces.IHull {
   return shape.hull ?? AutoMovieEnginePhysicalHullFaces.build(shape.points);
 }

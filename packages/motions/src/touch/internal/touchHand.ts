@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionHumanTouchForm,
   IAutoMovieMotionHumanTouchSite,
+  IAutoMovieMotionHumanTouchSiteSite,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -90,7 +91,7 @@ export function touchHand(
               unsited(target, leaning)(entry, 0).point,
             ),
         );
-  const support: IAutoMovieMotionHumanContactWindow.Support | undefined =
+  const support: IAutoMovieMotionHumanContactWindow.ISupport | undefined =
     target.kind === "person"
       ? { kind: "person", subject: target.subject, region: target.region }
       : target.kind === "self"
@@ -214,7 +215,7 @@ export namespace touchHand {
    * What the touch's plan prepared before its hands.
    */
   export interface IPrepared {
-    site: IAutoMovieMotionHumanTouchSite.Site | undefined;
+    site: IAutoMovieMotionHumanTouchSiteSite | undefined;
     /*
      * The touch's context.
      */

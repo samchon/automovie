@@ -9,7 +9,7 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGestureStroke,
-  IAutoMovieMotionHumanTargetGrid,
+  IAutoMovieMotionHumanTargetGridGrid,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -122,7 +122,7 @@ export function everydayGestureVerdicts(
   }
   function placed(
     name: string,
-    expected: IAutoMovieMotionHumanTargetGrid.IGrid,
+    expected: IAutoMovieMotionHumanTargetGridGrid,
   ): IMotionCaptureCase.IVerdict {
     // The law places the hand from the rig origin, not from the hips bone.
     const root = performance.pose("a", mid).root;

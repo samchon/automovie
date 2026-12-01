@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanIntercept } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanIntercept";
@@ -154,7 +153,7 @@ export async function test_motions_authoring_intercept_solve(): Promise<void> {
     AutoMovieMotionHumanIntercept.solve(context, window);
   // The reach owner's own measure at the defaults' margin: the slack the
   // meeting must keep (spec §5.5, defect 2: slack ≥ 0 or a refusal).
-  const margin: IAutoMovieMotionGoal.Margin = {
+  const margin: IAutoMovieMotionGoal.IMargin = {
     type: "bend",
     least: Number(
       AutoMovieMotionHumanDefaults.value(context, { key: "reach.margin" })

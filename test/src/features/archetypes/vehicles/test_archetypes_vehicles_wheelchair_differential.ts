@@ -5,16 +5,16 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieVector3,
   IAutoMovieVehicle,
+  IAutoMovieVehicleDifferential,
 } from "@automovie/interface";
 import { AutoMovieMotionVehicle } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -39,7 +39,7 @@ export function test_archetypes_vehicles_wheelchair_differential(): void {
     AutoMovieArchetypeWheelchair.create({
       kind: "selfPropelled",
     });
-  const sheet: IAutoMovieVehicle.IDifferential<AutoMovieArchetypeWheelchair.Affordance> =
+  const sheet: IAutoMovieVehicleDifferential<AutoMovieArchetypeWheelchair.Affordance> =
     AutoMovieArchetypeWheelchair.vehicle(chair);
   const left: IAutoMovieVector3 =
     chair.affordance("leftSpin").frame.translation;

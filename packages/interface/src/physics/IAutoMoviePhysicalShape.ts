@@ -1,6 +1,8 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMoviePhysicalHullFaces } from "./IAutoMoviePhysicalHullFaces";
+import type { IAutoMoviePhysicalShapeBox } from "./IAutoMoviePhysicalShapeBox";
+import type { IAutoMoviePhysicalShapeCapsule } from "./IAutoMoviePhysicalShapeCapsule";
+import type { IAutoMoviePhysicalShapeHull } from "./IAutoMoviePhysicalShapeHull";
+import type { IAutoMoviePhysicalShapeSphere } from "./IAutoMoviePhysicalShapeSphere";
 
 /**
  * A finite solid collider placed in its segment's bone frame.
@@ -12,10 +14,10 @@ import type { IAutoMoviePhysicalHullFaces } from "./IAutoMoviePhysicalHullFaces"
  * Dimensions are metres; soft-layer depth must leave a positive solid core.
  */
 export type IAutoMoviePhysicalShape =
-  | IAutoMoviePhysicalShape.ISphere
-  | IAutoMoviePhysicalShape.ICapsule
-  | IAutoMoviePhysicalShape.IBox
-  | IAutoMoviePhysicalShape.IHull;
+  | IAutoMoviePhysicalShapeSphere
+  | IAutoMoviePhysicalShapeCapsule
+  | IAutoMoviePhysicalShapeBox
+  | IAutoMoviePhysicalShapeHull;
 
 /** The shape variants, selected by `kind`, and the fields they share. */
 export namespace IAutoMoviePhysicalShape {
@@ -29,53 +31,5 @@ export namespace IAutoMoviePhysicalShape {
 
     /** Bone-local placement. */
     transform: IAutoMovieRigidTransform;
-  }
-
-  /** A solid sphere. */
-  export interface ISphere extends IBase {
-    /** Solid sphere. */
-    kind: "sphere";
-
-    /** Positive metres. */
-    radius: number;
-  }
-
-  /** A capsule along local Y. */
-  export interface ICapsule extends IBase {
-    /** Capsule along local Y. */
-    kind: "capsule";
-
-    /** Positive metres. */
-    radius: number;
-
-    /** Nonnegative cylindrical half-length, metres. */
-    halfLength: number;
-  }
-
-  /** A solid oriented box. */
-  export interface IBox extends IBase {
-    /** Solid oriented box. */
-    kind: "box";
-
-    /** Positive local half-extents, metres. */
-    halfExtents: IAutoMovieVector3;
-  }
-
-  /** A solid convex polytope: the convex hull of its points. */
-  export interface IHull extends IBase {
-    /** Solid convex polytope: the convex hull of its points. */
-    kind: "hull";
-
-    /**
-     * At least four shape-local vertices, metres, not all in one plane; every
-     * point is a vertex or lies on the hull's surface, never inside it.
-     */
-    points: IAutoMovieVector3[];
-
-    /**
-     * The convex hull of `points`, built when the shape is; a reader that finds
-     * none computes it from the points.
-     */
-    hull?: IAutoMoviePhysicalHullFaces.IHull;
   }
 }

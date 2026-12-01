@@ -1,3 +1,10 @@
+import type { IAutoMovieProductionCheckCapture } from "./IAutoMovieProductionCheckCapture";
+import type { IAutoMovieProductionCheckCaptureFrames } from "./IAutoMovieProductionCheckCaptureFrames";
+import type { IAutoMovieProductionCheckCaptureSecond } from "./IAutoMovieProductionCheckCaptureSecond";
+import type { IAutoMovieProductionCheckDelivery } from "./IAutoMovieProductionCheckDelivery";
+import type { IAutoMovieProductionCheckMeasurement } from "./IAutoMovieProductionCheckMeasurement";
+import type { IAutoMovieProductionCheckReview } from "./IAutoMovieProductionCheckReview";
+
 /**
  * A production subject and its authored verification criteria. A subject can
  * address a whole delivery or a local model, motion or shot check.
@@ -17,7 +24,7 @@ export interface IAutoMovieProductionCheck {
    * Authored criterion list in report order. Check IDs are unique within this
    * subject.
    */
-  readonly checks: readonly IAutoMovieProductionCheck.Check[];
+  readonly checks: readonly IAutoMovieProductionCheck.ICheck[];
 
   /**
    * Optional stage-name map of required check IDs. The runner reports a
@@ -31,132 +38,6 @@ export interface IAutoMovieProductionCheck {
 
 /** Authored production check variants and the current observation report. */
 export namespace IAutoMovieProductionCheck {
-  /**
-   * A scalar criterion evaluated by project code under explicit input-byte
-   * tracking.
-   *
-   * A retained numeric receipt is checked again against the current criterion
-   * and exact input bytes. If those inputs change during measurement, the run
-   * reports stale without replacing its receipt.
-   */
-  export interface IMeasurement extends IBase {
-    /**
-     * Routes to local measurement execution for an explicit run, or to the
-     * matching retained receipt during a status read.
-     */
-    readonly kind: "measure";
-
-    /**
-     * Optional project-relative defining module used as the root of the loaded
-     * source graph. The CLI uses the loaded check entry when omitted.
-     */
-    readonly source?: string;
-
-    /**
-     * Explicit project-relative files affecting the result. A nested production
-     * can name shared files whose resolved destinations remain within its
-     * owning checkout.
-     *
-     * Use the smallest complete set, including code or data omitted from the
-     * loaded source graph. The runner checks the named path and its actual
-     * filesystem destination.
-     */
-    readonly inputs: readonly string[];
-
-    /** Nonblank unit shared by the observed number and all supplied limits. */
-    readonly unit: string;
-
-    /** Optional inclusive lower bound in the observation unit. */
-    readonly minimum?: number;
-
-    /** Optional inclusive upper bound in the observation unit. */
-    readonly maximum?: number;
-
-    /**
-     * Synchronous or asynchronous callback receiving the production root and
-     * returning the observed number. Keep the declared inputs unchanged during
-     * execution.
-     *
-     * The callback is trusted production code and can use the project root. The
-     * checker compares the returned measurement with the supplied bounds.
-     */
-    readonly measure: (root: string) => number | Promise<number>;
-  }
-
-  /**
-   * Criterion for existing drawn diagnostic coverage in a selected capture
-   * subject, view, pass and time scope.
-   *
-   * An interval needs coverage for every selected output frame. Mixed view or
-   * pass cells in a selected scope make the aggregate audit insufficient.
-   * Confirmed errors at requested times fail the criterion, while ambiguous
-   * findings require a scoped retake.
-   */
-  export interface ICapture extends IBase {
-    /**
-     * Routes to capture record evaluation and, when configured for an explicit
-     * run, capture refresh.
-     */
-    readonly kind: "capture";
-
-    /**
-     * Project-relative capture record path. The checker uses its directory to
-     * find retained stills and verifies refreshed record bytes.
-     */
-    readonly record: string;
-
-    /**
-     * Exact subject identity recorded by the capture. A different capture
-     * subject cannot satisfy this criterion.
-     */
-    readonly subject: string;
-
-    /**
-     * Optional tokens for refreshing the record through the capture command on
-     * an explicit run. Omission reads the existing record.
-     */
-    readonly capture?: readonly string[];
-
-    /**
-     * For an explicit capture refresh, supply at least one project-relative
-     * input. The resulting receipt binds the declared input bytes and the
-     * captured record bytes.
-     *
-     * With inputs omitted, status can use a legacy record without a scoped
-     * receipt when the production is the checkout root and the record's
-     * revision matches the current revision exactly.
-     */
-    readonly inputs?: readonly string[];
-
-    /** Required view identity on every captured cell at the selected time scope. */
-    readonly view: string;
-
-    /** Required pass identity on every captured cell at the selected time scope. */
-    readonly pass: string;
-
-    /**
-     * Inspection continuity scope used to select coverage ranges and reported
-     * finding episodes.
-     */
-    readonly occurrence: string;
-
-    /**
-     * Exact diagnostic check and checker-owned key to match against coverage,
-     * episodes and unmatched audit entries.
-     */
-    readonly diagnostic: ICaptureDiagnostic;
-
-    /**
-     * Choose an exact continuous instant or a half-open interval of output
-     * frame ordinals. Each requested sample needs a drawn cell, checked
-     * coverage and matching still bytes.
-     *
-     * Pass a discriminated selection. A still addresses a single time and
-     * consecutive frames require every output-frame ordinal.
-     */
-    readonly at: ICaptureTime;
-  }
-
   /** Two identifiers used together to select one capture diagnostic observation. */
   export interface ICaptureDiagnostic {
     /** Diagnostic check name emitted by the inspection owner. */
@@ -170,118 +51,9 @@ export namespace IAutoMovieProductionCheck {
   }
 
   /** Capture time selection: one continuous second or one frame interval. */
-  export type ICaptureTime = ICaptureSecond | ICaptureFrames;
-
-  /** Select one instant on the capture subject's continuous seconds clock. */
-  export interface ICaptureSecond {
-    /** Choose exact equality on the capture subject's continuous clock. */
-    readonly type: "second";
-
-    /** Nonnegative subject seconds. An off-grid still can address this instant. */
-    readonly second: number;
-
-    /** Leave the output frame start unset for a seconds selection. */
-    readonly fromFrame?: never;
-
-    /** Leave the output frame end unset for a seconds selection. */
-    readonly endFrame?: never;
-  }
-
-  /** Select every consecutive output frame within a nonempty half-open interval. */
-  export interface ICaptureFrames {
-    /**
-     * Choose a range of output-frame ordinals with inclusive start and
-     * exclusive end.
-     */
-    readonly type: "frames";
-
-    /** First required output frame, a nonnegative integer. */
-    readonly fromFrame: number;
-
-    /** Exclusive output frame end, an integer greater than the start. */
-    readonly endFrame: number;
-
-    /** Leave the continuous seconds field unset for a frame interval. */
-    readonly second?: never;
-  }
-
-  /**
-   * Criterion binding the latest published movie to its render report and
-   * optional control receipts.
-   *
-   * A failed latest rendering cannot be satisfied by an earlier output in the
-   * same directory. Verify transferred control image bytes against the frame
-   * digests when required by the recipient.
-   */
-  export interface IDelivery extends IBase {
-    /** Routes to inspection of publication and retained control metadata. */
-    readonly kind: "delivery";
-
-    /**
-     * Expected render subject in both the latest render report and any required
-     * control record.
-     */
-    readonly subject: string;
-
-    /**
-     * Project-relative latest render report. The checker finds the published
-     * video beside it using the video's recorded basename.
-     */
-    readonly report: string;
-
-    /**
-     * Optional required control passes in the adjacent control record. The
-     * checker requires matching subject, movie digest, frame clock and per-pass
-     * ordered digest contents.
-     */
-    readonly controls?: readonly string[];
-  }
-
-  /**
-   * Criterion requiring a recorded observation of specific current delivered
-   * bytes over a frame interval.
-   *
-   * The receipt must report a named reviewer, the requested activity and a
-   * decision. Playback and listening also require a continuous reported time
-   * span covering the full requested frame range.
-   */
-  export interface IReview extends IBase {
-    /**
-     * Routes to verification of an existing review receipt and its referenced
-     * video bytes.
-     */
-    readonly kind: "review";
-
-    /** Project-relative observation file to read for the named review. */
-    readonly observation: string;
-
-    /**
-     * Project-relative video path whose current bytes must match the review
-     * receipt.
-     */
-    readonly file: string;
-
-    /** Expected render subject in the review observation. */
-    readonly subject: string;
-
-    /**
-     * Required activity, matched exactly to still, playback or listening in the
-     * observation.
-     */
-    readonly viewed: "still" | "playback" | "listening";
-
-    /**
-     * Required frame interval using zero-based start and exclusive end. Still
-     * review can satisfy one frame.
-     */
-    readonly frames: IReviewFrames;
-
-    /**
-     * Optional cut occurrence that must match the receipt's resolved edit entry
-     * ordinal and shot ID.
-     */
-    readonly occurrence?: IReviewOccurrence;
-  }
+  export type ICaptureTime =
+    | IAutoMovieProductionCheckCaptureSecond
+    | IAutoMovieProductionCheckCaptureFrames;
 
   /** Nonempty half-open interval of output frames for a review criterion. */
   export interface IReviewFrames {
@@ -305,7 +77,11 @@ export namespace IAutoMovieProductionCheck {
    * Supported authored criterion union covering scalar measurement and three
    * retained artifact observations.
    */
-  export type Check = IMeasurement | ICapture | IDelivery | IReview;
+  export type ICheck =
+    | IAutoMovieProductionCheckMeasurement
+    | IAutoMovieProductionCheckCapture
+    | IAutoMovieProductionCheckDelivery
+    | IAutoMovieProductionCheckReview;
 
   /**
    * Current scoped criterion outcome with stage membership and an owning

@@ -151,7 +151,7 @@ export namespace shift {
         (contact: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
           contact.part === "seat",
       );
-    const support: IAutoMovieMotionHumanContactWindow.Support =
+    const support: IAutoMovieMotionHumanContactWindow.ISupport =
       entered?.support ?? HumanSupportFrame.contact(context, "seat");
     const named: prepareSeatedMaterial.ISeat | undefined =
       support.kind === "prop" && support.point !== undefined

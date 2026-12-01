@@ -3,6 +3,7 @@ import type {
   IAutoMoviePhysicalShapeNearest,
   IAutoMovieProjectile,
   IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileFirstContactContinuousPose,
   IAutoMovieProjectileState,
   IAutoMovieResolveContactEvents,
   IAutoMovieRigidTransform,
@@ -38,11 +39,11 @@ export function projectileShapeDeparture(
   id: string,
   shape: IAutoMoviePhysicalShape,
   read: (seconds: number) => IAutoMovieRigidTransform,
-  motion: IAutoMovieProjectileFirstContact.IContinuousPose,
+  motion: IAutoMovieProjectileFirstContactContinuousPose,
   projectile: IAutoMovieProjectile,
   options: IAutoMovieProjectileFirstContact.IOptions,
   contact: IAutoMovieResolveContactEvents.IInitialContact,
-): IAutoMovieResolveContactEvents.Departure | undefined {
+): IAutoMovieResolveContactEvents.IDeparture | undefined {
   if (
     options.departing !== id ||
     options.radius <= 0 ||

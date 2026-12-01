@@ -1,5 +1,8 @@
 import type {
   IAutoMovieMeasurePhysicalMotionConstraint,
+  IAutoMovieMeasurePhysicalMotionConstraintBlendAnchor,
+  IAutoMovieMeasurePhysicalMotionConstraintLocalAnchor,
+  IAutoMovieMeasurePhysicalMotionConstraintRayAnchor,
   IAutoMoviePhysicalSegmentState,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -118,18 +121,15 @@ export namespace measurePhysicalMotionConstraint {
    */
   export type IAnchor = ILocalAnchor | IRayAnchor | IBlendAnchor;
 
-  export interface ILocalAnchor
-    extends IAutoMovieMeasurePhysicalMotionConstraint.ILocalAnchor {
+  export interface ILocalAnchor extends IAutoMovieMeasurePhysicalMotionConstraintLocalAnchor {
     type: "local";
   }
 
-  export interface IRayAnchor
-    extends IAutoMovieMeasurePhysicalMotionConstraint.IRayAnchor {
+  export interface IRayAnchor extends IAutoMovieMeasurePhysicalMotionConstraintRayAnchor {
     type: "ray";
   }
 
-  export interface IBlendAnchor
-    extends IAutoMovieMeasurePhysicalMotionConstraint.IBlendAnchor {
+  export interface IBlendAnchor extends IAutoMovieMeasurePhysicalMotionConstraintBlendAnchor {
     type: "blend";
   }
 

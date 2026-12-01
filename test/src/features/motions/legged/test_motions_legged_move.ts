@@ -15,15 +15,15 @@ import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEffector,
   IAutoMovieEntity,
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
+  IAutoMovieMotionLeggedMoved,
   IAutoMovieMotionPose,
+  IAutoMovieMotionTrajectory,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionLegged } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { qclose } from "../../internal/qclose";
 
 /**
@@ -102,7 +102,7 @@ export function test_motions_legged_move(): void {
     neck: "neck",
     tail: "tail",
   };
-  const moved: IAutoMovieMotionLegged.IMoved<
+  const moved: IAutoMovieMotionLeggedMoved<
     AutoMovieArchetypeQuadrupedGait.Gait,
     string,
     AutoMovieQuadrupedLink
@@ -368,7 +368,7 @@ export function test_motions_legged_move(): void {
       endSpeed: 5,
     });
   if (!circled.success) throw new Error(circled.reason);
-  const leaning: IAutoMovieMotionLegged.IMoved<
+  const leaning: IAutoMovieMotionLeggedMoved<
     AutoMovieArchetypeQuadrupedGait.Gait,
     string,
     AutoMovieQuadrupedLink
@@ -408,7 +408,7 @@ interface ILocking {
  */
 function locking(
   prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string>,
-  moved: IAutoMovieMotionLegged.IMoved<
+  moved: IAutoMovieMotionLeggedMoved<
     AutoMovieArchetypeQuadrupedGait.Gait,
     string,
     AutoMovieQuadrupedLink
@@ -450,7 +450,7 @@ function move(
     string,
     AutoMovieQuadrupedLink
   >,
-): IAutoMovieMotionLegged.IMoved<
+): IAutoMovieMotionLeggedMoved<
   AutoMovieArchetypeQuadrupedGait.Gait,
   string,
   AutoMovieQuadrupedLink

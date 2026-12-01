@@ -12,7 +12,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanBlast,
   IAutoMovieMotionHumanForce,
-  IAutoMovieMotionHumanLayer,
+  IAutoMovieMotionHumanLayerSource,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceSoft,
@@ -453,7 +453,7 @@ export class HumanPerformanceState {
         HumanPerformanceRead.person(this, subject);
       person.layers = layers.map(
         (
-          source: IAutoMovieMotionHumanLayer.Source,
+          source: IAutoMovieMotionHumanLayerSource,
         ): IAutoMovieMotionHumanSegment.ILayered =>
           source.type === "wholeFilm"
             ? { layer: source.layer, from: -Infinity, to: Infinity, fade: 0 }

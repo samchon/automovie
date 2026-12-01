@@ -1,9 +1,9 @@
 import type {
   IAutoMovieLight,
   IAutoMovieStageLight,
+  IAutoMovieStageLightLegacyDirectional,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { lowerLightPlacement } from "../../../../../packages/engine/src/film/staging/internal/lowerLightPlacement";
 import { qclose } from "../../internal/qclose";
 
@@ -58,7 +58,7 @@ export function test_engine_film_lower_light_placement(): void {
     range: 4,
     intensity: 1,
   });
-  const legacy: IAutoMovieStageLight.ILegacyDirectional = {
+  const legacy: IAutoMovieStageLightLegacyDirectional = {
     node: "sun",
     intensity: 100,
     direction: { x: 0, y: 0, z: -1 },

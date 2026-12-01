@@ -158,7 +158,7 @@ export namespace AutoMovieEngineConstructionViews {
    */
   export function parameter(
     p: IAutoMovieConstructionParameter,
-  ): IAutoMovieSolidIntersection.Parameter {
+  ): IAutoMovieSolidIntersection.IParameter {
     switch (p.type) {
       case "phase":
         return { kind: "phase" };
@@ -258,7 +258,7 @@ export namespace AutoMovieEngineConstructionViews {
    */
   function fullness(
     f: IAutoMovieConstructionFullness,
-  ): IAutoMovieViewPart.Fullness {
+  ): IAutoMovieViewPart.IFullness {
     function quarters(
       q: [
         IAutoMovieConstructionOutline,

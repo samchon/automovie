@@ -1,7 +1,10 @@
+import type { IAutoMovieGeneratedCollisionProxyBoxV1 } from "./IAutoMovieGeneratedCollisionProxyBoxV1";
+import type { IAutoMovieGeneratedCollisionProxyCapsuleV1 } from "./IAutoMovieGeneratedCollisionProxyCapsuleV1";
+
 /** Explicit intended collision primitive retained in external-model provenance. */
 export type IAutoMovieGeneratedCollisionProxy =
-  | IAutoMovieGeneratedCollisionProxy.ICapsuleV1
-  | IAutoMovieGeneratedCollisionProxy.IBoxV1;
+  | IAutoMovieGeneratedCollisionProxyCapsuleV1
+  | IAutoMovieGeneratedCollisionProxyBoxV1;
 
 /** Named shapes of `IAutoMovieGeneratedCollisionProxy`. */
 export namespace IAutoMovieGeneratedCollisionProxy {
@@ -30,23 +33,5 @@ export namespace IAutoMovieGeneratedCollisionProxy {
 
     /** Full local-Z extent in meters. */
     depth: number;
-  }
-
-  /** The `recipe: "capsule-v1"` variant of `IAutoMovieGeneratedCollisionProxy`. */
-  export interface ICapsuleV1 {
-    /** Capsule used by deterministic collision and mass queries. */
-    recipe: "capsule-v1";
-
-    /** Positive radius and cylindrical-body height in production meters. */
-    parameters: IAutoMovieGeneratedCollisionProxy.ICapsuleV1Parameters;
-  }
-
-  /** The `recipe: "box-v1"` variant of `IAutoMovieGeneratedCollisionProxy`. */
-  export interface IBoxV1 {
-    /** Axis-aligned box used by deterministic collision and mass queries. */
-    recipe: "box-v1";
-
-    /** Positive full extents in production meters. */
-    parameters: IAutoMovieGeneratedCollisionProxy.IBoxV1Parameters;
   }
 }

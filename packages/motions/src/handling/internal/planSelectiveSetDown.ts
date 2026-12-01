@@ -13,6 +13,8 @@ import type {
   IAutoMovieCurlChainUntilContact,
   IAutoMovieHumanEffectorPointLimit,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanLimbGoalAxisRange,
+  IAutoMovieHumanLimbGoalAxisValues,
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -314,7 +316,7 @@ export function planSelectiveSetDown(
   // (the box's own x, across the pinch or out of the palm) lies along the
   // table, not on the face the item rests on, nearest the wrist's turn before
   // it first: the discrete values the planner chooses among
-  // (`IAutoMovieHumanLimbGoal.IAxis.IValues`).
+  // (`IAutoMovieHumanLimbGoalAxisValues`).
   function ways(
     item: ILoose,
     offset: IAutoMovieRigidTransform,
@@ -414,7 +416,7 @@ export function planSelectiveSetDown(
   function spinOf(
     item: ILoose,
     offset: IAutoMovieRigidTransform,
-  ): IAutoMovieHumanLimbGoal.IAxis.IRange {
+  ): IAutoMovieHumanLimbGoalAxisRange {
     const far: number =
       AutoMovieEngineVector3.length(
         HumanPropFrame.compose(offset, item.shape.transform).position,
@@ -428,14 +430,11 @@ export function planSelectiveSetDown(
       periodic: true,
     };
   }
-  const retainedTurn: IAutoMovieHumanLimbGoal.IAxis.IRange = spinOf(
+  const retainedTurn: IAutoMovieHumanLimbGoalAxisRange = spinOf(
     keeper,
     storing.selected,
   );
-  const turn: IAutoMovieHumanLimbGoal.IAxis.IRange = spinOf(
-    chosen,
-    grip.selected,
-  );
+  const turn: IAutoMovieHumanLimbGoalAxisRange = spinOf(chosen, grip.selected);
 
   // A pinch takes an item resting on the table, so a turn and spin whose
   // digits pass into the table is no grip of it, whatever trajectory leads there:
@@ -477,7 +476,7 @@ export function planSelectiveSetDown(
   function screened(
     list: readonly IWay[],
     item: ILoose,
-    range: IAutoMovieHumanLimbGoal.IAxis.IRange,
+    range: IAutoMovieHumanLimbGoalAxisRange,
     digits: IAutoMovieMotionHumanPosture["joints"],
     admits: (way: IWay) => boolean,
     miss: (way: IWay) => number,
@@ -704,9 +703,7 @@ export function planSelectiveSetDown(
     "selected.grip",
     "pinch of the selected item",
   );
-  function indices(
-    list: readonly IWay[],
-  ): IAutoMovieHumanLimbGoal.IAxis.IValues {
+  function indices(list: readonly IWay[]): IAutoMovieHumanLimbGoalAxisValues {
     return {
       values: list.map((_: IWay, i: number): number => i),
       unit: "turn",

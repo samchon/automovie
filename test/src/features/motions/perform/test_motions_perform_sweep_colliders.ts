@@ -8,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { HumanPropSweepColliders } from "../../../../../packages/motions/src/perform/internal/HumanPropSweepColliders";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
@@ -267,7 +266,7 @@ export async function test_motions_perform_sweep_colliders(): Promise<void> {
   function depart(
     contact: IAutoMovieResolveContactEvents.IInitialContact,
     surface: HumanPropSweepColliders.ISurface,
-  ): IAutoMovieResolveContactEvents.Departure | undefined {
+  ): IAutoMovieResolveContactEvents.IDeparture | undefined {
     return HumanPropSweepColliders.separating(
       trajectory,
       options,

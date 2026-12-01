@@ -260,7 +260,7 @@ interface IHold {
   surface: IAutoMovieMotionHumanHand.Surface;
   target: IAutoMovieMotionFrameTarget;
   shape?: IAutoMovieMotionHumanHand.Shape;
-  margin?: IAutoMovieMotionGoal.Margin;
+  margin?: IAutoMovieMotionGoal.IMargin;
   tolerance?: IAutoMovieMotionGoal.ITolerance;
 }
 

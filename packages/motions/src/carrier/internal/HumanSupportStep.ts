@@ -110,7 +110,7 @@ export function HumanSupportStep(
   const standing: number =
     (context.entry.feet.left.ankle.y + context.entry.feet.right.ankle.y) / 2 -
     context.body.measure.ankleHeight;
-  const ground: IAutoMovieMotionHumanContactWindow.Support =
+  const ground: IAutoMovieMotionHumanContactWindow.ISupport =
     HumanSupportFrame.contact(context, "leftFoot");
   const level: number =
     ground.kind === "ground" &&
@@ -404,7 +404,7 @@ export function HumanSupportStep(
   // the scene's floor.
   function supportOf(
     plant: HumanSupportStepPlants.IPlant,
-  ): IAutoMovieMotionHumanContactWindow.Support {
+  ): IAutoMovieMotionHumanContactWindow.ISupport {
     const prop: string | undefined = plant.arrived ? onto : from;
     return prop === undefined
       ? { kind: "ground", height: plant.floor }

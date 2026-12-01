@@ -203,7 +203,7 @@ function act(
     rise: phases.at("stroke"),
     fall: phases.at("end") - phases.at("relax"),
   } as const;
-  const toward: IAutoMovieMotionHumanTrunk.Toward =
+  const toward: IAutoMovieMotionHumanTrunk.IToward =
     p.target === undefined
       ? { type: "heading", azimuth: 180 }
       : {

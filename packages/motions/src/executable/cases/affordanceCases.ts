@@ -61,7 +61,7 @@ export function affordanceCases(
     const mechanisms: [
       string,
       Exclude<
-        IAutoMovieMotionHumanOperate.Mechanism,
+        IAutoMovieMotionHumanOperate.IMechanism,
         IAffordanceCasesMechanismsItem
       >,
     ][] = [

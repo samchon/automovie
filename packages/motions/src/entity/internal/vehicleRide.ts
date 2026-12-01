@@ -4,7 +4,6 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionFrameSample,
@@ -12,7 +11,8 @@ import type {
   IAutoMovieMotionGroundFit,
   IAutoMovieMotionPose,
   IAutoMovieMotionSuspension,
-  IAutoMovieMotionVehicleDrive,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -56,7 +56,7 @@ export namespace vehicleRide {
     surface: (seconds: number) => IAutoMovieMotionGround,
     trajectory: IAutoMovieMotionTrajectory.IPlan,
     contacts: readonly IAutoMovieVector3[],
-  ): IFitted | IAutoMovieMotionVehicleDrive.IFailure {
+  ): IFitted | IAutoMovieMotionVehicleDriveFailure {
     function at(
       state: IAutoMovieMotionTrajectory.IState,
       seconds: number,
@@ -108,7 +108,7 @@ export namespace vehicleRide {
     trajectory: IAutoMovieMotionTrajectory.IPlan,
   ):
     | IAutoMovieMotionSuspension.IPrepared
-    | IAutoMovieMotionVehicleDrive.IFailure {
+    | IAutoMovieMotionVehicleDriveFailure {
     const prepared:
       | IAutoMovieMotionSuspension.ISuccess
       | IAutoMovieMotionSuspension.IFailure =

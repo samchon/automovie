@@ -3,7 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanAuthoringLaunch,
@@ -16,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { AutoMovieMotionHumanCustody } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -363,9 +362,7 @@ function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
 /*
  * A world frame target at a point.
  */
-function world(
-  position: IAutoMovieVector3,
-): IAutoMovieMotionFrameTarget.IWorld {
+function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {
   return {
     type: "world",
     transform: { position, rotation: AutoMovieEngineQuaternion.identity() },

@@ -1,8 +1,9 @@
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionPose,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
-  IAutoMovieVehicle,
+  IAutoMovieMotionVehicleDriveFailure,
+  IAutoMovieVehicleHull,
 } from "@automovie/interface";
 
 import { vehicleOars } from "./vehicleOars";
@@ -14,13 +15,10 @@ import { vehicleRide } from "./vehicleRide";
  */
 export function driveHull<Link extends string>(
   props: IAutoMovieMotionVehicleDrive.IProps<Link>,
-  vehicle: IAutoMovieVehicle.IHull<Link>,
-): vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDrive.IFailure {
+  vehicle: IAutoMovieVehicleHull<Link>,
+): vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDriveFailure {
   const trajectory: IAutoMovieMotionTrajectory.IPlan = props.trajectory;
-  const fit:
-    | vehicleRide.IFitted
-    | IAutoMovieMotionVehicleDrive.IFailure
-    | null =
+  const fit: vehicleRide.IFitted | IAutoMovieMotionVehicleDriveFailure | null =
     props.surface === undefined
       ? null
       : vehicleRide.fitted(props.surface, trajectory, vehicle.samples);

@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanTether,
+  IAutoMovieMotionHumanTetherDriven,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -201,7 +202,7 @@ function out(
   tether: IAutoMovieMotionHumanTether,
   seconds: number,
 ): number {
-  const length: IAutoMovieMotionHumanTether.Length = tether.length;
+  const length: IAutoMovieMotionHumanTether.ILength = tether.length;
   const metres: number =
     length.kind === "free"
       ? length.metres
@@ -222,7 +223,7 @@ function out(
  */
 function paid(
   self: IAutoMovieMotionHumanPerformanceState,
-  length: IAutoMovieMotionHumanTether.IDriven,
+  length: IAutoMovieMotionHumanTetherDriven,
   seconds: number,
 ): number {
   const owner: IAutoMovieMotionHumanProp = prop(self, length.articulation.prop);

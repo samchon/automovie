@@ -1,9 +1,10 @@
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieVehicle } from "../entity/IAutoMovieVehicle";
 import type { IAutoMovieMotionTrajectory } from "./IAutoMovieMotionTrajectory";
-import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
+import type { IAutoMovieMotionVehicleDriveFailure } from "./IAutoMovieMotionVehicleDriveFailure";
+import type { IAutoMovieMotionVehicleDriveSuccess } from "./IAutoMovieMotionVehicleDriveSuccess";
 
 /**
  * Data and callback contracts of a vehicle's planned ride: what
@@ -112,23 +113,8 @@ export namespace IAutoMovieMotionVehicleDrive {
     to: number;
   }
 
-  /** A planned ride. */
-  export interface ISuccess<Link extends string = string> {
-    /** Marks the planned result, as against a refusal. */
-    success: true;
-
-    /** The vehicle's plan. */
-    plan: IAutoMovieMotionEntityPlan<Link>;
-  }
-
-  /**
-   * A ride the vehicle cannot make: a bend tighter than its lock, a lean past
-   * its limit, a curvature step its steering cannot follow, a reversed leg its
-   * chain cannot pedal, or a sheet whose links the rig lacks. Its fields are
-   * the trajectory's failure's, so an author fixes either the same way.
-   */
-  export type IFailure = IAutoMovieMotionTrajectory.IFailure;
-
   /** A planned ride or why it cannot be made. */
-  export type IResult<Link extends string = string> = ISuccess<Link> | IFailure;
+  export type IResult<Link extends string = string> =
+    | IAutoMovieMotionVehicleDriveSuccess<Link>
+    | IAutoMovieMotionVehicleDriveFailure;
 }

@@ -1,3 +1,8 @@
+import type { IAutoMovieMotionHumanRideEquestrianSingleStride } from "./IAutoMovieMotionHumanRideEquestrianSingleStride";
+import type { IAutoMovieMotionHumanRideEquestrianStrideSequence } from "./IAutoMovieMotionHumanRideEquestrianStrideSequence";
+import type { IAutoMovieMotionHumanRidePostingCue } from "./IAutoMovieMotionHumanRidePostingCue";
+import type { IAutoMovieMotionHumanRidePostingPeriod } from "./IAutoMovieMotionHumanRidePostingPeriod";
+
 /**
  * Riding a vehicle or travelling by one: a car, its exit and a leaf, a bicycle,
  * a wheelchair and a spacecraft's handrails. The moving prop owns the trajectory
@@ -61,7 +66,7 @@ export namespace IAutoMovieMotionHumanRide {
      * its instants and seated before the first and after the last. Seated
      * throughout when absent.
      */
-    rising?: Posting;
+    rising?: IPosting;
 
     /**
      * The support's point each foot stays on, by its id, for a part that moves
@@ -108,34 +113,9 @@ export namespace IAutoMovieMotionHumanRide {
   }
 
   /** The stride clock of a rising trot: a fixed period or a cue track. */
-  export type Posting = IPostingPeriod | IPostingCue;
-
-  /** A rising trot paced by a fixed stride time. */
-  export interface IPostingPeriod {
-    /** Discriminant of the fixed stride period. */
-    type: "period";
-
-    /** The mount's stride time, seconds, positive. */
-    seconds: number;
-
-    /** Never present: a fixed period reads no cue track. */
-    cue?: never;
-  }
-
-  /** A rising trot paced by the strides on a cue track. */
-  export interface IPostingCue {
-    /** Discriminant of the cue-track stride clock. */
-    type: "cue";
-
-    /**
-     * The performance's cue track holding the footfalls of one diagonal; the
-     * seat is down at each of its instants.
-     */
-    cue: string;
-
-    /** Never present: a cue track states no fixed period. */
-    seconds?: never;
-  }
+  export type IPosting =
+    | IAutoMovieMotionHumanRidePostingPeriod
+    | IAutoMovieMotionHumanRidePostingCue;
 
   /** The equestrian object of {@link IParams}. */
   export type IParamsEquestrian = {
@@ -143,7 +123,7 @@ export namespace IAutoMovieMotionHumanRide {
      * One touchdown track, or ordered nonoverlapping tracks that change gait or
      * lead where one track ends and the next begins.
      */
-    stride?: EquestrianStrides;
+    stride?: IEquestrianStrides;
 
     /**
      * Follow an authored jumping support from approach through recovery. Each
@@ -183,39 +163,9 @@ export namespace IAutoMovieMotionHumanRide {
    * The stride clock of a ride: one touchdown track, or an ordered list whose
    * tracks do not overlap in time.
    */
-  export type EquestrianStrides =
-    | IEquestrianSingleStride
-    | IEquestrianStrideSequence;
-
-  /** A stride clock of one touchdown track. */
-  export interface IEquestrianSingleStride extends IEquestrianStride {
-    /** Discriminant of the single track. */
-    type: "track";
-
-    /** Never present: a single track lists no further tracks. */
-    tracks?: never;
-  }
-
-  /**
-   * A stride clock of ordered tracks that change gait or lead where one ends
-   * and the next begins.
-   */
-  export interface IEquestrianStrideSequence {
-    /** Discriminant of the track sequence. */
-    type: "sequence";
-
-    /** The tracks in time order; they do not overlap. */
-    tracks: readonly IEquestrianStride[];
-
-    /** Never present: each track names its own cue. */
-    cue?: never;
-
-    /** Never present: each track names its own gait. */
-    gait?: never;
-
-    /** Never present: each track names its own lead. */
-    lead?: never;
-  }
+  export type IEquestrianStrides =
+    | IAutoMovieMotionHumanRideEquestrianSingleStride
+    | IAutoMovieMotionHumanRideEquestrianStrideSequence;
 
   /** A mounted gait the rider's saddle response distinguishes. */
   export type EquestrianGait = "walk" | "trot" | "canter" | "gallop";

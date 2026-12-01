@@ -9,7 +9,7 @@ import {
 } from "@automovie/engine";
 import { AutoMovieHumanPhysicalStandingPose } from "@automovie/human";
 import type {
-  IAutoMovieFitHumanPhysicalStandingPose,
+  IAutoMovieFitHumanPhysicalStandingPoseResultFitted,
   IAutoMovieMotionHumanBody,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalRecoveryPolicy,
@@ -225,7 +225,7 @@ export namespace PhysicalDisturbance {
       });
     if (!fit.success)
       throw new Error(`The Stand handoff refused ${fit.reason}`);
-    const fitted: IAutoMovieFitHumanPhysicalStandingPose.IResultFitted["targets"] =
+    const fitted: IAutoMovieFitHumanPhysicalStandingPoseResultFitted["targets"] =
       fit.targets;
     function body(): IAutoMoviePhysicalSimulationInput.IBody {
       const result: IAutoMoviePhysicalSimulationInput.IBody =

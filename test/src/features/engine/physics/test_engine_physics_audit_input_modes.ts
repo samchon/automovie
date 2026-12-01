@@ -6,11 +6,11 @@ import {
 import type {
   IAutoMovieMeasurePhysicalMotionConstraint,
   IAutoMovieMotionAudit,
+  IAutoMovieMotionAuditGeometryBody,
   IAutoMoviePhysicalSegmentState,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
 import { nclose } from "../../internal/nclose";
 
@@ -34,7 +34,7 @@ export function test_engine_physics_audit_input_modes(): void {
     overlapTolerance: 0,
     jointTolerance: 0,
   };
-  const geometry: IAutoMovieMotionAudit.IGeometryBody["geometry"] = {
+  const geometry: IAutoMovieMotionAuditGeometryBody["geometry"] = {
     segments: profile.segments,
     joints: profile.joints,
     materials: profile.materials,

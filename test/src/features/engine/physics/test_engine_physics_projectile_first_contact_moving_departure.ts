@@ -7,11 +7,12 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieProjectile,
   IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileFirstContactContinuousPose,
+  IAutoMovieProjectileFirstContactShapePose,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 import { ProjectileMovingPartFixture as Part } from "../../internal/ProjectileMovingPartFixture";
 import { nclose } from "../../internal/nclose";
@@ -47,7 +48,7 @@ const NATIVE: number = 1e-7;
  */
 export function test_engine_physics_projectile_first_contact_moving_departure(): void {
   const sphere: IAutoMoviePhysicalShape = baseSphere(ZERO);
-  const separating: IAutoMovieProjectileFirstContact.IContinuousPose =
+  const separating: IAutoMovieProjectileFirstContactContinuousPose =
     Part.rising(0.5);
   const moving: IAutoMovieProjectileFirstContact.ICollider =
     AutoMovieEnginePhysicalProjectile.shapeCollider(
@@ -104,7 +105,7 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
   );
 
   const still: IAutoMovieRigidTransform = separating.at(0);
-  const tagged: IAutoMovieProjectileFirstContact.IShapePose[] = [
+  const tagged: IAutoMovieProjectileFirstContactShapePose[] = [
     { type: "static", pose: still },
     { type: "sampled", at: separating.at },
     { type: "certified", ...separating },
@@ -131,7 +132,7 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
       fixed.nearest(still.position, still.position, 0).distance < 0,
   );
 
-  const curved: IAutoMovieProjectileFirstContact.IContinuousPose = {
+  const curved: IAutoMovieProjectileFirstContactContinuousPose = {
     at: (seconds): IAutoMovieRigidTransform => ({
       position: { x: 0, y: 0.5 * seconds + 0.125 * seconds * seconds, z: 0 },
       rotation: AutoMovieEngineQuaternion.identity(),
@@ -171,7 +172,7 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
   // The signed gap DIP·t·(t − 0.02)·(t − 0.04) opens, closes again at 0.02 s
   // inside the 0.0625 s prefix and is positive again at its end. Positive
   // clearance at the prefix end alone must not hide that re-entry.
-  const dipping: IAutoMovieProjectileFirstContact.IContinuousPose = {
+  const dipping: IAutoMovieProjectileFirstContactContinuousPose = {
     at: (seconds): IAutoMovieRigidTransform => ({
       position: {
         x: 0,
@@ -243,7 +244,7 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
     origin: { x: 0, y: BALL.origin.y - depth, z: 0 },
   };
   const returnTime: number = (0.5 + Math.sqrt(0.25 - 4 * depth)) / 2;
-  const actor: IAutoMovieProjectileFirstContact.IContinuousPose = Part.part({
+  const actor: IAutoMovieProjectileFirstContactContinuousPose = Part.part({
     velocity: { x: 0, y: 0.5, z: 0 },
     axis: UP,
     angularVelocity: 0.125,
@@ -291,9 +292,10 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
   );
 
   const offset: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  const leverPose: IAutoMovieProjectileFirstContact.IContinuousPose = Part.part(
-    { axis: offset, angularVelocity: 1 },
-  );
+  const leverPose: IAutoMovieProjectileFirstContactContinuousPose = Part.part({
+    axis: offset,
+    angularVelocity: 1,
+  });
   const offsetBall: IAutoMovieProjectile = {
     origin: { x: 1, y: 0.25, z: 0 },
     velocity: { x: 0, y: 0.5, z: 0 },

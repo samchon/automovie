@@ -1,0 +1,30 @@
+import type { IAutoMovieMotionHumanRope } from "./IAutoMovieMotionHumanRope";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
+
+/** Cross a level rope hand over hand. */
+export interface IAutoMovieMotionHumanRopeTraverseRope {
+  /** Discriminant: a rope traverse. */
+  kind: "traverse";
+
+  /** Subject of the fixed rope prop. */
+  rope: string;
+
+  /** Id of its level `bar` affordance. */
+  line: string;
+
+  /**
+   * How far the hands travel along the rope, metres; positive toward its
+   * positive axis.
+   */
+  along: number;
+
+  /**
+   * The hang. `hang` (hands alone) when absent. In a `monkey` crawl, the body
+   * turns beneath the rope before hooking its feet on separate sections, one
+   * foot length apart where the rope allows it.
+   */
+  style?: IAutoMovieMotionHumanRope.Traverse;
+
+  /** The performer's manner, which varies each move's beat. */
+  manner?: IAutoMovieMotionManner;
+}

@@ -10,6 +10,8 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanContactWindowPersonSupport,
+  IAutoMovieMotionHumanContactWindowPropSupport,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPerformerReader,
@@ -33,7 +35,7 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
  */
 function enteredSupport(
   context: HumanSupportFrame.IOfContext,
-): IAutoMovieMotionHumanContactWindow.Support {
+): IAutoMovieMotionHumanContactWindow.ISupport {
   // An overlay rides what its carrier stands on, even where its entry
   // still stood on the ground before the carrier began.
   if (context.carrier?.support !== undefined) return context.carrier.support;
@@ -123,7 +125,7 @@ export namespace HumanSupportFrame {
   export function contact(
     context: Pick<IAutoMovieMotionHumanActionContext, "entry">,
     part: IAutoMovieMotionHumanContactWindow["part"],
-  ): IAutoMovieMotionHumanContactWindow.Support {
+  ): IAutoMovieMotionHumanContactWindow.ISupport {
     return (
       context.entry.supports.find(
         (support: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
@@ -183,7 +185,7 @@ export namespace HumanSupportFrame {
     prop: string,
     speed: number,
   ): void {
-    const current: IAutoMovieMotionHumanContactWindow.Support =
+    const current: IAutoMovieMotionHumanContactWindow.ISupport =
       HumanSupportFrame.entered(context);
     if (current.kind === "prop" && current.subject === prop) return;
     const moving: number = AutoMovieEngineVector3.length(
@@ -211,9 +213,9 @@ export namespace HumanSupportFrame {
   export function at(
     context: IAtContext,
     seconds: number,
-    named?: IAutoMovieMotionHumanContactWindow.Support,
+    named?: IAutoMovieMotionHumanContactWindow.ISupport,
   ): IAutoMovieMotionHumanSupportFrame.IFrame {
-    const support: IAutoMovieMotionHumanContactWindow.Support =
+    const support: IAutoMovieMotionHumanContactWindow.ISupport =
       named ?? HumanSupportFrame.entered(context);
     if (support.kind === "ground")
       return {
@@ -288,7 +290,7 @@ export namespace HumanSupportFrame {
     context: IAtContext,
     seconds: number,
   ): IAutoMovieRigidTransform {
-    const support: IAutoMovieMotionHumanContactWindow.Support =
+    const support: IAutoMovieMotionHumanContactWindow.ISupport =
       entered(context);
     if (support.kind === "ground")
       return {
@@ -311,8 +313,8 @@ export namespace HumanSupportFrame {
 function movingFrame(
   context: HumanSupportFrame.IAtContext,
   support:
-    | IAutoMovieMotionHumanContactWindow.IPropSupport
-    | IAutoMovieMotionHumanContactWindow.PersonSupport,
+    | IAutoMovieMotionHumanContactWindowPropSupport
+    | IAutoMovieMotionHumanContactWindowPersonSupport,
   seconds: number,
 ): IAutoMovieRigidTransform {
   if (support.kind === "prop") {

@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanRope,
+  IAutoMovieMotionHumanRopeTraverseRope,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -49,7 +50,7 @@ import { ropeLine } from "./ropeLine";
  */
 export function ropeTraverse(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRope.IParams>,
-  p: IAutoMovieMotionHumanRope.ITraverseRope,
+  p: IAutoMovieMotionHumanRopeTraverseRope,
 ): IAutoMovieMotionHumanActionPlan {
   const measure: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;

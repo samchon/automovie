@@ -144,8 +144,8 @@ const SAME_PLACE: number = 1e-6;
  * event labels.
  */
 function sameFrame(
-  a: IAutoMovieMotionHumanContactWindow.Support,
-  b: IAutoMovieMotionHumanContactWindow.Support,
+  a: IAutoMovieMotionHumanContactWindow.ISupport,
+  b: IAutoMovieMotionHumanContactWindow.ISupport,
 ): boolean {
   if (a.kind === "ground") return b.kind === "ground";
   if (a.kind === "prop")

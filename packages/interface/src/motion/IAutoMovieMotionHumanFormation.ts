@@ -1,6 +1,13 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieFormationLayout } from "../production/IAutoMovieFormationLayout";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
+import type { IAutoMovieMotionHumanFormationFixed } from "./IAutoMovieMotionHumanFormationFixed";
+import type { IAutoMovieMotionHumanFormationGuide } from "./IAutoMovieMotionHumanFormationGuide";
+import type { IAutoMovieMotionHumanFormationHeading } from "./IAutoMovieMotionHumanFormationHeading";
+import type { IAutoMovieMotionHumanFormationLegacySpeedMarks } from "./IAutoMovieMotionHumanFormationLegacySpeedMarks";
+import type { IAutoMovieMotionHumanFormationPath } from "./IAutoMovieMotionHumanFormationPath";
+import type { IAutoMovieMotionHumanFormationSpeed } from "./IAutoMovieMotionHumanFormationSpeed";
+import type { IAutoMovieMotionHumanFormationTrajectory } from "./IAutoMovieMotionHumanFormationTrajectory";
 
 /**
  * A formation as data: blocks of the interface's layout union, in member order,
@@ -24,7 +31,7 @@ export interface IAutoMovieMotionHumanFormation {
   blocks: readonly IAutoMovieMotionHumanFormation.IBlock[];
 
   /** Where the formation's origin is and which way it faces, at any film second. */
-  frame: IAutoMovieMotionHumanFormation.Frame;
+  frame: IAutoMovieMotionHumanFormation.IFrame;
 }
 
 /**
@@ -109,151 +116,29 @@ export namespace IAutoMovieMotionHumanFormation {
   };
 
   /** Where the formation stands and faces. */
-  export type Frame =
-    | IAutoMovieMotionHumanFormation.IFixed
-    | IAutoMovieMotionHumanFormation.IGuide
-    | IAutoMovieMotionHumanFormation.IPath
-    | IAutoMovieMotionHumanFormation.ITrajectory;
-
-  /** A frame that stands still. */
-  export interface IFixed {
-    /** The discriminator. */
-    kind: "fixed";
-
-    /** Its origin, world metres. */
-    at: IAutoMovieVector3;
-
-    /** Its heading, degrees. */
-    heading: number;
-  }
-
-  /** A frame carried by a performer: their placed root and heading. */
-  export interface IGuide {
-    /** The discriminator. */
-    kind: "guide";
-
-    /** The guide performer, composed before the members who read it. */
-    subject: string;
-  }
-
-  /** A frame that travels a path at authored speeds. */
-  export interface IPath {
-    /** The discriminator. */
-    kind: "path";
-
-    /**
-     * The path's corners on the floor, world metres, at least two; `y` is not
-     * read.
-     */
-    via: readonly IAutoMovieVector3[];
-
-    /**
-     * Its heading: along the path, or a fixed heading in degrees; along when
-     * absent.
-     */
-    heading?: IAutoMovieMotionHumanFormation.HeadingInput;
-
-    /** The film second it starts moving; 0 when absent. */
-    start?: number;
-
-    /**
-     * Its cruising speed, metres per second, stopping at the path's end
-     * ({@link IAutoMovieMotionHumanGait} gives a walking crowd's: 1.5 m/s, a run
-     * 3.4 m/s); or speed marks, each the speed it changes to from a film second
-     * on, the last held until it brakes to a stop at the end.
-     */
-    speed: IAutoMovieMotionHumanFormation.SpeedInput;
-
-    /**
-     * Its acceleration and braking, metres per second squared;
-     * `HumanFormation.ACCELERATION` when absent (2.68, a pedestrian's 1.34 m/s
-     * over 0.5 s, Helbing and Molnar 1995), so a walk's speed is reached in
-     * half a second.
-     */
-    acceleration?: number;
-
-    /**
-     * Metres of path over which its heading turns at each corner, half before
-     * and half after; `HumanFormation.TURN` when absent (1.5 m, about two
-     * marching steps, provisional).
-     */
-    turn?: number;
-  }
+  export type IFrame =
+    | IAutoMovieMotionHumanFormationFixed
+    | IAutoMovieMotionHumanFormationGuide
+    | IAutoMovieMotionHumanFormationPath
+    | IAutoMovieMotionHumanFormationTrajectory;
 
   /**
    * A path frame's speed as authored: tagged, a bare cruising speed, or
    * untagged speed marks as saved before the tag.
    */
-  export type SpeedInput = Speed | number | ILegacySpeedMarks;
-
-  /** A path frame's speed, tagged: a cruising speed, or speed marks. */
-  export type Speed = ICruiseSpeed | IMarkedSpeed;
-
-  /** A cruising speed held until the frame brakes at the path's end. */
-  export interface ICruiseSpeed {
-    /** Discriminator: a cruising speed. */
-    type: "cruise";
-
-    /** The cruising speed, metres per second. */
-    speed: number;
-
-    /** Absent from a cruising speed. */
-    marks?: never;
-  }
-
-  /**
-   * Speed marks, each the speed the frame changes to from a film second on, the
-   * last held until it brakes to a stop at the path's end.
-   */
-  export interface IMarkedSpeed {
-    /** Discriminator: speed marks. */
-    type: "marks";
-
-    /** The speed marks, in film order. */
-    marks: readonly IMark[];
-
-    /** Absent from speed marks. */
-    speed?: never;
-  }
-
-  /** Speed marks saved without their tag. */
-  export interface ILegacySpeedMarks {
-    /** Absent from untagged speed marks. */
-    type?: never;
-
-    /** The speed marks, in film order. */
-    marks: readonly IMark[];
-
-    /** Absent from untagged speed marks. */
-    speed?: never;
-  }
+  export type SpeedInput =
+    | IAutoMovieMotionHumanFormationSpeed
+    | number
+    | IAutoMovieMotionHumanFormationLegacySpeedMarks;
 
   /**
    * A path frame's heading as authored: tagged, `"along"`, or a bare fixed
    * heading in degrees.
    */
-  export type HeadingInput = Heading | "along" | number;
-
-  /** A path frame's heading, tagged: along the path, or fixed. */
-  export type Heading = IAlongHeading | IFixedHeading;
-
-  /** The frame heads along the path. */
-  export interface IAlongHeading {
-    /** Discriminator: along the path. */
-    type: "along";
-
-    /** Absent from a heading along the path. */
-    heading?: never;
-  }
-
-  /** The frame holds a fixed heading. */
-  export interface IFixedHeading {
-    /** Discriminator: a fixed heading. */
-    type: "fixed";
-
-    /** The fixed heading, degrees. */
-    heading: number;
-  }
+  export type HeadingInput =
+    | IAutoMovieMotionHumanFormationHeading
+    | "along"
+    | number;
 
   /** One speed mark of a path frame. */
   export interface IMark {
@@ -262,23 +147,6 @@ export namespace IAutoMovieMotionHumanFormation {
 
     /** The speed it changes to, metres per second, at least 0. */
     speed: number;
-  }
-
-  /**
-   * A frame that travels a planned trajectory: samples of its origin at film
-   * seconds (a steered trajectory, `HumanCrowd.steer`, or a wheel,
-   * `manoeuvreWheel`), read between them linearly, its heading the samples' own
-   * when they carry one, else the direction it moves in, kept while it stands.
-   */
-  export interface ITrajectory {
-    /** The discriminator. */
-    kind: "trajectory";
-
-    /**
-     * The origin at film seconds, at least two, in time order; held at the
-     * ends.
-     */
-    samples: readonly IAutoMovieMotionHumanFormation.ISample[];
   }
 
   /**

@@ -4,6 +4,9 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanFormationHeading,
+  IAutoMovieMotionHumanFormationPath,
+  IAutoMovieMotionHumanFormationSpeed,
   IAutoMovieSpeedProfile,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -59,7 +62,7 @@ export namespace HumanFormationPath {
    * under way, or the path is too short to stop on after the last mark.
    */
   export function lay(
-    frame: IAutoMovieMotionHumanFormation.IPath,
+    frame: IAutoMovieMotionHumanFormationPath,
     acceleration: number,
     turn: number,
   ): ILaid {
@@ -92,8 +95,8 @@ export namespace HumanFormationPath {
 
     // The profile: one cruise to a stop, or the marks held and changed at the frame's rates.
     const start: number = frame.start ?? 0;
-    const profiled: IAutoMovieSpeedProfile.Stretch[] = [];
-    const speed: IAutoMovieMotionHumanFormation.Speed = normalizeSpeed(
+    const profiled: IAutoMovieSpeedProfile.IStretchPlan[] = [];
+    const speed: IAutoMovieMotionHumanFormationSpeed = normalizeSpeed(
       frame.speed,
     );
     if (speed.type === "cruise") {
@@ -173,7 +176,7 @@ export namespace HumanFormationPath {
         deceleration: acceleration,
         stretches: profiled,
       });
-    const heading: IAutoMovieMotionHumanFormation.Heading = normalizeHeading(
+    const heading: IAutoMovieMotionHumanFormationHeading = normalizeHeading(
       frame.heading,
     );
 
@@ -239,7 +242,7 @@ export namespace HumanFormationPath {
 
 function normalizeSpeed(
   input: IAutoMovieMotionHumanFormation.SpeedInput,
-): IAutoMovieMotionHumanFormation.Speed {
+): IAutoMovieMotionHumanFormationSpeed {
   // A bare number is the cruise shorthand and untagged marks predate the tag.
   if (typeof input === "number") return { type: "cruise", speed: input };
   return input.type === undefined
@@ -249,7 +252,7 @@ function normalizeSpeed(
 
 function normalizeHeading(
   input: IAutoMovieMotionHumanFormation.HeadingInput | undefined,
-): IAutoMovieMotionHumanFormation.Heading {
+): IAutoMovieMotionHumanFormationHeading {
   // "along" and a bare number are the shorthands of the tagged headings.
   if (input === undefined || input === "along") return { type: "along" };
   if (typeof input === "number") return { type: "fixed", heading: input };

@@ -117,7 +117,7 @@ export namespace HumanRide {
       const seated: IAutoMovieMotionHumanPosture = kept.posture;
       const origin: IAutoMovieRigidTransform = support.frame(context.start);
       // A rising trot stands in the stirrups, so it needs both.
-      const rising: IAutoMovieMotionHumanRide.Posting | undefined =
+      const rising: IAutoMovieMotionHumanRide.IPosting | undefined =
         context.params.rising;
       const posting: humanRidePosting.IPosting = humanRidePosting(
         rising === undefined

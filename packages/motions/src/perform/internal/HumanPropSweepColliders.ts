@@ -103,7 +103,7 @@ export namespace HumanPropSweepColliders {
     options: IAutoMovieProjectileFirstContact.IOptions,
     contact: IAutoMovieResolveContactEvents.IInitialContact,
     surface: Surface,
-  ): IAutoMovieResolveContactEvents.Departure | undefined {
+  ): IAutoMovieResolveContactEvents.IDeparture | undefined {
     const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
       projectile,
       contact.from,

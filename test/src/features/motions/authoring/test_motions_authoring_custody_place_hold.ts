@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetLink,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
@@ -14,7 +14,6 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -54,7 +53,7 @@ export async function test_motions_authoring_custody_place_hold(): Promise<void>
     context,
     { approach: 0.6, hold: 0.5, release: 0.4 },
   );
-  const chest: IAutoMovieMotionFrameTarget.ILink = {
+  const chest: IAutoMovieMotionFrameTargetLink = {
     type: "link",
     link: "chest",
   };

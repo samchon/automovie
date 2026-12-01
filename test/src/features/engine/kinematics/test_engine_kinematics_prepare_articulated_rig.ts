@@ -1,13 +1,12 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieArticulatedRig,
-  IAutoMovieJoint,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
+  IAutoMovieJointSpherical,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 
 /** Closed non-humanoid controls for the independent planar fixture. */
@@ -209,7 +208,7 @@ function rig(): IAutoMovieArticulatedRig<Bone> {
 /** The spherical joint of a fixture link, to damage its axes. */
 function spherical(
   bone: IAutoMovieArticulatedRig.IBone<Bone>,
-): IAutoMovieJoint.ISpherical {
+): IAutoMovieJointSpherical {
   if (bone.joint.type !== "spherical") throw new Error("fixture link");
   return bone.joint;
 }
@@ -218,7 +217,7 @@ function spherical(
 function clinical(
   bone: IAutoMovieArticulatedRig.IBone<Bone>,
 ): IAutoMovieJointConstraint {
-  const joint: IAutoMovieJoint.ISpherical = spherical(bone);
+  const joint: IAutoMovieJointSpherical = spherical(bone);
   if (joint.limit.type !== "clinical") throw new Error("fixture limit");
   return joint.limit.constraint;
 }

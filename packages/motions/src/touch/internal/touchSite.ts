@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTouchSite,
+  IAutoMovieMotionHumanTouchSiteSite,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -25,7 +26,7 @@ import { HumanBound } from "../../law/internal/HumanBound";
  */
 function fixSite(
   context: Pick<IAutoMovieMotionHumanActionContext, "series">,
-  site: IAutoMovieMotionHumanTouchSite.Site,
+  site: IAutoMovieMotionHumanTouchSiteSite,
 ): (
   frame: IAutoMovieMotionHumanTouchSite.IFrame,
   shoulder: IAutoMovieVector3,
@@ -112,7 +113,7 @@ export namespace touchSite {
    */
   export function admit(
     input: IAutoMovieMotionHumanTouchSite.ISite,
-  ): IAutoMovieMotionHumanTouchSite.Site {
+  ): IAutoMovieMotionHumanTouchSiteSite {
     if (input.type !== undefined) return input;
     if ("draw" in input) return { type: "draw", draw: input.draw };
     if ("within" in input) return { type: "reach", within: input.within };

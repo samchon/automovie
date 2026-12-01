@@ -1,5 +1,7 @@
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieGaitTable } from "./IAutoMovieGaitTable";
+import type { IAutoMovieMotionLeggedFailure } from "./IAutoMovieMotionLeggedFailure";
+import type { IAutoMovieMotionLeggedMoved } from "./IAutoMovieMotionLeggedMoved";
 import type { IAutoMovieMotionTrajectory } from "./IAutoMovieMotionTrajectory";
 import type { IAutoMovieMotionCycle } from "./IAutoMovieMotionCycle";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
@@ -82,14 +84,14 @@ export namespace IAutoMovieMotionLegged {
 
     /**
      * Height of the hip joint above the ground standing, metres; positive: the
-     * leg length a Froude change rule (`IAutoMovieGaitTable.IFroude`) is read
+     * leg length a Froude change rule (`IAutoMovieGaitTableFroude`) is read
      * on.
      */
     hip: number;
 
     /**
      * Body mass, kilograms; positive. Required when the table has a mass change
-     * rule (`IAutoMovieGaitTable.IMass`), unused otherwise.
+     * rule (`IAutoMovieGaitTableMass`), unused otherwise.
      */
     mass?: number;
 
@@ -334,27 +336,9 @@ export namespace IAutoMovieMotionLegged {
     Gait extends string = string,
     Effector extends string = string,
     Link extends string = string,
-  > = IAutoMovieMotionLegged.IMoved<Gait, Effector, Link> | IFailure;
-
-  /** A moved entity. */
-  export interface IMoved<
-    Gait extends string = string,
-    Effector extends string = string,
-    Link extends string = string,
-  > {
-    /** The discriminator. */
-    success: true;
-
-    /** The footfall plan the movement keeps, as `plan` gives it. */
-    footfalls: IAutoMovieMotionLegged.IPlan<Gait, Effector>;
-
-    /**
-     * The entity's movement: its pose at every film second, the footfall plan's
-     * `stride` cycle, and the trajectory's instants with the footfalls'. It runs
-     * from the trajectory's start until the last foot in the air lands.
-     */
-    plan: IAutoMovieMotionEntityPlan<Link>;
-  }
+  > =
+    | IAutoMovieMotionLeggedMoved<Gait, Effector, Link>
+    | IAutoMovieMotionLeggedFailure;
 
   /** A planned footfall sequence. */
   export interface ISuccess<
@@ -366,41 +350,6 @@ export namespace IAutoMovieMotionLegged {
 
     /** The plan. */
     value: IAutoMovieMotionLegged.IPlan<Gait, Effector>;
-  }
-
-  /**
-   * A plan refused, naming the field to change: the first defect found in the
-   * trajectory, the cues or the body.
-   */
-  export interface IFailure {
-    /** The discriminator. */
-    success: false;
-
-    /**
-     * The field at fault: `trajectory`, `trajectory.legs[k].reverse` for a backed leg a
-     * table without a backward gait cannot take, `cues[k].gait`,
-     * `cues[k].from`, `body.mass`, `body.tempo`, `body.withers`, `body.hip`,
-     * `transition`, or `trajectory.speed` for a speed no gait of the table covers;
-     * for `move`, also `entity` for an entity the engine does not admit,
-     * `entity.effectors` for a limb no effector carries, `entity.rig` for a
-     * chain link off a spherical joint or a chain with no parent, `neck` for a
-     * missing, nonspherical or planted limb chain joint, and `tail` for a link
-     * that cannot swing on its own branch or has no body centre to measure its
-     * length by.
-     */
-    axis: string;
-
-    /** The value found there. */
-    value: unknown;
-
-    /** The values accepted there, when a range states them; null otherwise. */
-    feasible: IAutoMovieMotionLegged.IRange | null;
-
-    /** Why it is refused. */
-    reason: string;
-
-    /** What to change. */
-    fix: string;
   }
 
   /** An accepted range. */

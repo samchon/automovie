@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionPose,
   IAutoMovieMotionVehicleDrive,
+  IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
@@ -46,7 +47,7 @@ export function vehicleTow<Link extends string>(
 ): IAutoMovieMotionVehicleDrive.IResult<Link> {
   const sheet: IAutoMovieVehicle.ITowed<Link> = props.vehicle;
   const front: IAutoMovieVehicle.ITowedFront<Link> | undefined = sheet.front;
-  const linked: IAutoMovieMotionVehicleDrive.IFailure | null =
+  const linked: IAutoMovieMotionVehicleDriveFailure | null =
     vehicleAdmission.links(props.entity, roles(sheet));
   if (linked !== null) return linked;
   if (!(props.to > props.from))
@@ -354,7 +355,7 @@ function refuse(
   value: unknown,
   reason: string,
   fix: string,
-): IAutoMovieMotionVehicleDrive.IFailure {
+): IAutoMovieMotionVehicleDriveFailure {
   return { success: false, axis, value, feasible: null, reason, fix };
 }
 

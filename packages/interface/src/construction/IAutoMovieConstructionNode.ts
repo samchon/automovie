@@ -1,7 +1,7 @@
 import type { IAutoMovieConstructionContinuation } from "./IAutoMovieConstructionContinuation";
 import type { IAutoMovieConstructionJoin } from "./IAutoMovieConstructionJoin";
+import type { IAutoMovieConstructionNodeProfile } from "./IAutoMovieConstructionNodeProfile";
 import type { IAutoMovieConstructionPort } from "./IAutoMovieConstructionPort";
-import type { IAutoMovieConstructionProfile } from "./IAutoMovieConstructionProfile";
 import type { IAutoMovieConstructionSource } from "./IAutoMovieConstructionSource";
 import type { IAutoMovieConstructionSplit } from "./IAutoMovieConstructionSplit";
 import type { IAutoMovieConstructionTrim } from "./IAutoMovieConstructionTrim";
@@ -23,7 +23,7 @@ import type { IAutoMovieConstructionView } from "./IAutoMovieConstructionView";
  * onto the trunk, then a foot onto the leg).
  */
 export type IAutoMovieConstructionNode =
-  | IAutoMovieConstructionNode.IProfile
+  | IAutoMovieConstructionNodeProfile
   | IAutoMovieConstructionView
   | IAutoMovieConstructionSource
   | IAutoMovieConstructionJoin
@@ -31,15 +31,3 @@ export type IAutoMovieConstructionNode =
   | IAutoMovieConstructionSplit
   | IAutoMovieConstructionPort
   | IAutoMovieConstructionTrim;
-
-/** Named shapes of `IAutoMovieConstructionNode`. */
-export namespace IAutoMovieConstructionNode {
-  /** The `type: "profile"` variant of `IAutoMovieConstructionNode`. */
-  export interface IProfile extends IAutoMovieConstructionProfile {
-    /**
-     * Original profile functions resolve from this invocation by the family
-     * name.
-     */
-    type: "profile";
-  }
-}

@@ -2,6 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanBodyFitTypesBalance,
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanPosture,
@@ -361,7 +362,7 @@ export namespace HumanBodyFitMerit {
     IAutoMovieMotionHumanBodyFitTypes.IProps,
     Props
   > {
-    balance?: IAutoMovieMotionHumanBodyFitTypes.Balance;
+    balance?: IAutoMovieMotionHumanBodyFitTypesBalance;
 
     /*
      * The variables moved.

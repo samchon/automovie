@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanContactWindowPersonBone,
+  IAutoMovieMotionHumanContactWindowPersonRegion,
+  IAutoMovieMotionHumanContactWindowPersonSupport,
+} from "@automovie/interface";
 
 /*
  * The tagged destination of a supporting person. Older plans publish one
@@ -6,10 +10,10 @@ import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
  * its `bone` tells them apart.
  */
 export function personContactSupport(
-  input: IAutoMovieMotionHumanContactWindow.PersonSupport,
+  input: IAutoMovieMotionHumanContactWindowPersonSupport,
 ):
-  | IAutoMovieMotionHumanContactWindow.IPersonBone
-  | IAutoMovieMotionHumanContactWindow.IPersonRegion {
+  | IAutoMovieMotionHumanContactWindowPersonBone
+  | IAutoMovieMotionHumanContactWindowPersonRegion {
   if (input.type !== undefined) return input;
   return input.bone === undefined
     ? { ...input, type: "region" }

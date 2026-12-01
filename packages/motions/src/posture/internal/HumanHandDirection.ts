@@ -1,7 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanHandAxis,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanHandDirectionSource,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -24,7 +26,7 @@ export function HumanHandDirection(
   yaw: number,
   input: IAutoMovieMotionHumanHand.Direction,
 ): IAutoMovieVector3 {
-  const direction: IAutoMovieMotionHumanHand.DirectionSource = sourceOf(input);
+  const direction: IAutoMovieMotionHumanHandDirectionSource = sourceOf(input);
   const named: HumanHandDirectionData.IAxes =
     side === "left"
       ? HumanHandDirectionData.AXES.left
@@ -76,7 +78,7 @@ export namespace HumanHandDirection {
     side: AutoMovieHumanSide,
   ): (
     yaw: number,
-    direction: IAutoMovieMotionHumanHand.Axis,
+    direction: AutoMovieMotionHumanHandAxis,
   ) => IAutoMovieVector3 {
     const local: HumanHandDirectionData.IAxes =
       side === "left"
@@ -84,7 +86,7 @@ export namespace HumanHandDirection {
         : HumanHandDirectionData.AXES.right;
     return (
       yaw: number,
-      direction: IAutoMovieMotionHumanHand.Axis,
+      direction: AutoMovieMotionHumanHandAxis,
     ): IAutoMovieVector3 =>
       HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw }, local[direction]);
   }
@@ -97,7 +99,7 @@ export namespace HumanHandDirection {
  */
 function sourceOf(
   direction: IAutoMovieMotionHumanHand.Direction,
-): IAutoMovieMotionHumanHand.DirectionSource {
+): IAutoMovieMotionHumanHandDirectionSource {
   if (typeof direction === "string") return { type: "axis", axis: direction };
   if (direction.type !== undefined) return direction;
   return direction.explicit === undefined

@@ -173,7 +173,7 @@ type Detector = Extract<
   "black" | "frozen"
 >;
 type Ratio = IAutoMovieDeliveryContentAudit.Ratio;
-type Stream = IAutoMovieDeliveryContentAudit.Stream;
+type Stream = IAutoMovieDeliveryContentAudit.IStream;
 type Observation = IAutoMovieDeliveryContentAudit.IObservation;
 
 interface IFrame {

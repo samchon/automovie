@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanClimbLadder } from "./IAutoMovieMotionHumanClimbLadder";
 import type { IAutoMovieMotionHumanSupport } from "./IAutoMovieMotionHumanSupport";
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
+import type { IAutoMovieMotionTargetPoint } from "./IAutoMovieMotionTargetPoint";
+import type { IAutoMovieMotionTargetProp } from "./IAutoMovieMotionTargetProp";
 
 /**
  * An authored wall-climbing route on fixed holds. The climber starts with a
@@ -13,7 +14,7 @@ export interface IAutoMovieMotionHumanWallClimb {
   start: Readonly<
     Record<
       IAutoMovieMotionHumanClimbLadder.Limb,
-      IAutoMovieMotionHumanWallClimb.Hold
+      IAutoMovieMotionHumanWallClimb.IHold
     >
   >;
 
@@ -27,9 +28,7 @@ export namespace IAutoMovieMotionHumanWallClimb {
    * A fixed prop's named hold or a fixed point in metres in the target's frame.
    * The support action resolves it at entry.
    */
-  export type Hold =
-    | IAutoMovieMotionTarget.IProp
-    | IAutoMovieMotionTarget.IPoint;
+  export type IHold = IAutoMovieMotionTargetProp | IAutoMovieMotionTargetPoint;
 
   /**
    * One limb reaches a hold or releases it. Other limbs retain their current
@@ -46,6 +45,6 @@ export namespace IAutoMovieMotionHumanWallClimb {
      * The destination hold, or null to release this limb without acquiring
      * another hold.
      */
-    to: IAutoMovieMotionHumanWallClimb.Hold | null;
+    to: IAutoMovieMotionHumanWallClimb.IHold | null;
   }
 }

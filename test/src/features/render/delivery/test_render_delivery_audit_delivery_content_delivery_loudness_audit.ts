@@ -6,7 +6,7 @@ import { TestValidator } from "@nestia/e2e";
 type Audit = IAutoMovieDeliveryContentAudit.IProps;
 
 /** One finding of the audit. */
-type Finding = IAutoMovieDeliveryContentAudit.Finding;
+type Finding = IAutoMovieDeliveryContentAudit.IFinding;
 
 /**
  * The delivery audit checks the decoded audio's measured loudness and true peak

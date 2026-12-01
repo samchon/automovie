@@ -3,6 +3,9 @@ import type { IAutoMovieConstructionOutlineParameter } from "./IAutoMovieConstru
 import type { IAutoMovieConstructionOutlineRange } from "./IAutoMovieConstructionOutlineRange";
 import type { IAutoMovieLoftRelief } from "./IAutoMovieLoftRelief";
 import type { IAutoMovieViewAxis } from "./IAutoMovieViewAxis";
+import type { IAutoMovieViewPartGirth } from "./IAutoMovieViewPartGirth";
+import type { IAutoMovieViewPartShoulder } from "./IAutoMovieViewPartShoulder";
+import type { IAutoMovieViewPartTop } from "./IAutoMovieViewPartTop";
 
 /**
  * Kernel input for building a part from its front and side outlines. The axis
@@ -45,7 +48,7 @@ export interface IAutoMovieViewPart {
    * Owner of the shape between the four support guides, as girth, a common
    * shoulder or separate quarter controls.
    */
-  fullness: IAutoMovieViewPart.Fullness;
+  fullness: IAutoMovieViewPart.IFullness;
 
   /**
    * Close the bottom, top or both endpoint stations in points. Omit it for two
@@ -167,95 +170,10 @@ export namespace IAutoMovieViewPart {
    * directly. Top supplies each quarter and any contact or split geometry
    * explicitly.
    */
-  export type Fullness =
-    | IAutoMovieViewPart.IGirth
-    | IAutoMovieViewPart.IShoulder
-    | IAutoMovieViewPart.ITop;
-
-  /**
-   * Measured taut-tape girth along the part, in millimetres. The solver selects
-   * a common shoulder for the requested numerical perimeter and adds the
-   * authored quarter departures. The result may retain a reach endpoint and a
-   * diagnostic.
-   */
-  export interface IGirth {
-    /** Select measured-girth fullness. */
-    kind: "girth";
-
-    /**
-     * Taut-tape length outline in millimetres at the authored measurement
-     * sites.
-     */
-    girth: IAutoMovieViewPart.IOutline;
-
-    /**
-     * Optional dimensionless quarter offsets added to the common solved
-     * shoulder, in cyclic order. Omission uses four zeros. Supply departures
-     * from authored observations or an explicit derivation.
-     */
-    departures?: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline>;
-  }
-
-  /**
-   * Original common conic shoulder share across stations. The share controls
-   * the corner diagonal between the quarter's chord and box corner. Add
-   * optional authored departures to get the four section shares. The ellipse
-   * reference share is √2 − 1.
-   */
-  export interface IShoulder {
-    /** Select one sourced common shoulder law. */
-    kind: "shoulder";
-
-    /**
-     * Dimensionless common shoulder outline read at the physical station before
-     * quarter departures.
-     */
-    shoulder: IAutoMovieViewPart.IOutline;
-
-    /**
-     * Optional per-quarter dimensionless offsets from the common shoulder, in
-     * cyclic order.
-     */
-    departures?: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline>;
-  }
-
-  /**
-   * Four separate shoulder outlines from the top view, with optional contact
-   * offsets and splits. The front and side views retain the four support
-   * extremes. Declare either a single split per quarter or ordered split
-   * lists.
-   */
-  export interface ITop {
-    /** Select top-view quarter fullness and its contact controls. */
-    kind: "top";
-
-    /**
-     * Dimensionless shoulder outline of each quarter, or of its first piece
-     * when that quarter is split.
-     */
-    shoulders: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline>;
-
-    /**
-     * Optional guide contact offsets in chart millimetres. At the ±u supports
-     * they give v, and at the ±v supports they give u. Omission puts each
-     * contact on its chart axis.
-     */
-    touch?: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline>;
-
-    /**
-     * Optional single split point with tangent and following shoulder per
-     * quarter. The first piece uses the guide's shoulder. Use this form when
-     * pieces is absent.
-     */
-    splits?: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.ISplit>;
-
-    /**
-     * Optional ordered split points within each quarter. The guide supplies the
-     * first shoulder and each split supplies the following piece's shoulder. An
-     * empty list leaves one piece. Use this form when splits is absent.
-     */
-    pieces?: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.ISplit[]>;
-  }
+  export type IFullness =
+    | IAutoMovieViewPartGirth
+    | IAutoMovieViewPartShoulder
+    | IAutoMovieViewPartTop;
 
   /**
    * One interior conic split supplied by four outlines across stations. The u

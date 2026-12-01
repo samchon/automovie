@@ -157,7 +157,7 @@ export namespace perturb {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const body: IAutoMovieMotionHumanBody = context.body;
-    const material: IAutoMovieMotionHumanContactWindow.Support =
+    const material: IAutoMovieMotionHumanContactWindow.ISupport =
       HumanSupportFrame.entered(context);
     // A prop-borne entry is read relative to the bearing frame's motion at
     // the onset; ground and partner supports keep the world entry.

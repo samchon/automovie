@@ -1,3 +1,5 @@
+import type { IAutoMovieResolveContactEventsClearance } from "./IAutoMovieResolveContactEventsClearance";
+import type { IAutoMovieResolveContactEventsNoEntry } from "./IAutoMovieResolveContactEventsNoEntry";
 import type { IAutoMovieVector3 } from "./IAutoMovieVector3";
 
 /** Data and callback contracts shared by the ResolveContactEvents operations. */
@@ -39,28 +41,9 @@ export namespace IAutoMovieResolveContactEvents {
   }
 
   /** A physical certificate for the departure of one initially touching pair. */
-  export type Departure = IClearance | INoEntry;
-
-  /**
-   * Certify a separated instant before any new entry of the pair.
-   *
-   * The resolver checks that this instant lies after the initial query and
-   * within the remaining search. It measures the actual gap at that instant and
-   * requires a positive value.
-   */
-  export interface IClearance {
-    /** Selects a separation witness within the search span. */
-    kind: "clearance";
-
-    /** Certified second in the same clock as the search. */
-    seconds: number;
-  }
-
-  /** Certify that this initially touching pair has no new entry in the search. */
-  export interface INoEntry {
-    /** Selects suppression for this pair during the rest of the search. */
-    kind: "no-entry";
-  }
+  export type IDeparture =
+    | IAutoMovieResolveContactEventsClearance
+    | IAutoMovieResolveContactEventsNoEntry;
 
   /**
    * The seconds one search reads: `from + k * step` for k = 0, 1, 2, ..., the
@@ -219,7 +202,7 @@ export namespace IAutoMovieResolveContactEvents {
      */
     departure?(
       contact: IAutoMovieResolveContactEvents.IInitialContact,
-    ): IAutoMovieResolveContactEvents.Departure | undefined;
+    ): IAutoMovieResolveContactEvents.IDeparture | undefined;
 
     /**
      * The signed distance from a point to the body's surface at a second,

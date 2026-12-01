@@ -10,6 +10,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionChain,
+  IAutoMovieMotionChainFabrik,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanClearance,
@@ -473,7 +474,7 @@ interface IKeptScope {
  * The FABRIK budget a restoration reaches by: the engine's aim budget and its
  * two-link tolerance, as the head's reach takes them.
  */
-const KEEP_SOLVER: IAutoMovieMotionChain.IFabrik = {
+const KEEP_SOLVER: IAutoMovieMotionChainFabrik = {
   type: "fabrik",
   iterations: AutoMovieEngineMotionChain.AIM_ITERATIONS,
   tolerance: AutoMovieEngineMotionChain.REACH_TOLERANCE,

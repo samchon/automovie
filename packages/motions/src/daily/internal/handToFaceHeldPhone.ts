@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanProp,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBox,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
@@ -211,7 +212,7 @@ export function handToFaceHeldPhone(
 }
 
 function onBoxFace(
-  box: IAutoMoviePhysicalShape.IBox,
+  box: IAutoMoviePhysicalShapeBox,
   point: IAutoMovieVector3,
   normal: IAutoMovieVector3,
 ): boolean {

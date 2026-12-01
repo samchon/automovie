@@ -1,8 +1,11 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionHumanPutDownPlacement } from "./IAutoMovieMotionHumanPutDownPlacement";
+import type { IAutoMovieMotionHumanPutDownSavedBone } from "./IAutoMovieMotionHumanPutDownSavedBone";
+import type { IAutoMovieMotionHumanPutDownSavedSocket } from "./IAutoMovieMotionHumanPutDownSavedSocket";
+import type { IAutoMovieMotionHumanPutDownSavedWorld } from "./IAutoMovieMotionHumanPutDownSavedWorld";
 
 /**
  * Set down a held prop while preserving the grip until placement.
@@ -25,72 +28,11 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  */
 export namespace IAutoMovieMotionHumanPutDown {
   /** Parameters. */
-  export type IParams = Placement | ISavedWorld | ISavedBone | ISavedSocket;
-
-  /**
-   * The tagged placement: a world point, a performer bone or a receiving
-   * socket. Saved records omit the tag and are read by which of `to`, `on` and
-   * `onto` they supply.
-   */
-  export type Placement = IWorld | IBone | ISocket;
-
-  /** Set the prop down with its origin at a world point. */
-  export interface IWorld extends IPlacementOptions {
-    /** Discriminant of the world-point placement. */
-    type: "world";
-    /**
-     * Target prop origin in world metres. Required when `on` and `onto` are
-     * both absent.
-     */
-    to: IAutoMovieVector3;
-
-    /** Never present: a world placement wears the prop on no bone. */
-    on?: never;
-
-    /** Never present: a world placement mounts the prop on no socket. */
-    onto?: never;
-  }
-
-  /** Wear the prop on a performer bone from `placed`. */
-  export interface IBone extends IPlacementOptions {
-    /** Discriminant of the bone placement. */
-    type: "bone";
-
-    /** Never present: a bone placement has no world point. */
-    to?: never;
-    /** A performer bone and local frame that carry the prop from `placed`. */
-    on: IParamsOn;
-
-    /** Never present: a bone placement mounts the prop on no socket. */
-    onto?: never;
-  }
-
-  /** Mount the prop on another prop's named socket from `placed`. */
-  export interface ISocket extends IPlacementOptions {
-    /** Discriminant of the socket placement. */
-    type: "socket";
-
-    /** Never present: a socket placement has no world point. */
-    to?: never;
-
-    /** Never present: a socket placement wears the prop on no bone. */
-    on?: never;
-    /**
-     * The other prop's socket the prop is set on, riding it from `placed` as
-     * that prop's articulations pose it (an arrow nocked by its `nock` on a
-     * bow's string, drawn back with it,
-     * `IAutoMovieMotionHumanActionPlan.mounts`): the prop's own socket `via`
-     * laid on the other's `point`, the prop's origin when `via` is absent.
-     * Direct placement can follow a rigid receiver driven by an authored track
-     * or initially mounted on a tracked carrier. The checked socket has
-     * constant horizontal velocity and fixed attitude across the action. The
-     * hand follows it through finger opening. At `placed`, the displayed source
-     * frame must be within 10 mm and 15 degrees of the receiving frame. A track
-     * defers receiver fit to the placement action, whose film clock is known
-     * when the action is planned.
-     */
-    onto: IParamsOnto;
-  }
+  export type IParams =
+    | IAutoMovieMotionHumanPutDownPlacement
+    | IAutoMovieMotionHumanPutDownSavedWorld
+    | IAutoMovieMotionHumanPutDownSavedBone
+    | IAutoMovieMotionHumanPutDownSavedSocket;
 
   /** The onto object of {@link IParams}. */
   export type IParamsOnto = {
@@ -113,18 +55,6 @@ export namespace IAutoMovieMotionHumanPutDown {
     /** The prop's frame in the bone's posed frame, metres. */
     offset: IAutoMovieRigidTransform;
   };
-
-  interface ISavedWorld extends Omit<IWorld, "type"> {
-    type?: never;
-  }
-
-  interface ISavedBone extends Omit<IBone, "type"> {
-    type?: never;
-  }
-
-  interface ISavedSocket extends Omit<ISocket, "type"> {
-    type?: never;
-  }
 
   interface IPlacementOptions {
     /** The held prop's subject id. */

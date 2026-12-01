@@ -4,6 +4,7 @@ import type {
   IAutoMovieCaptionReadabilityBoundary,
   IAutoMovieCaptionReadabilityMeasurement,
   IAutoMovieCaptionReadabilityOutcome,
+  IAutoMovieCaptionReadabilityOutcomeEvaluated,
   IAutoMovieCaptionReadabilityProfile,
   IAutoMovieCaptionReadabilityReport,
   IAutoMovieFilmTimeline,
@@ -125,8 +126,7 @@ function captionReadabilityOutcome(
       segmentation: profile.segmentation,
       reason: "caption-grapheme-segmentation-unsupported",
     };
-  const breaches: IAutoMovieCaptionReadabilityOutcome.IEvaluated["breaches"] =
-    [];
+  const breaches: IAutoMovieCaptionReadabilityOutcomeEvaluated["breaches"] = [];
   if (
     maximumBoundaryPassed(
       measurement.graphemesPerSecond,

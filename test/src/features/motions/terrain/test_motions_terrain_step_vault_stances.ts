@@ -23,7 +23,7 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The right-hand-side foot passes through and the left steps, so each stance's contact order and targets follow from the authored route.
  */
 export function test_motions_terrain_step_vault_stances(): void {
-  function point(z: number): IAutoMovieMotionHumanStepVault.Target {
+  function point(z: number): IAutoMovieMotionHumanStepVault.ITarget {
     return { kind: "point", frame: "world", at: { x: 0, y: 0, z } };
   }
   const route: IAutoMovieMotionHumanStepVault = {

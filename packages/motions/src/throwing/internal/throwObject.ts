@@ -421,7 +421,7 @@ export namespace throwObject {
 
     const asked: IAutoMovieMotionHumanThrowObjectParams["attitude"] =
       context.params.attitude;
-    const attitude: IAutoMovieProjectile.Attitude | undefined =
+    const attitude: IAutoMovieProjectile.IAttitude | undefined =
       asked?.kind !== "turns"
         ? asked
         : prop === undefined

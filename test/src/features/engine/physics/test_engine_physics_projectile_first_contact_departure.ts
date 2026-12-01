@@ -14,7 +14,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 import { nclose } from "../../internal/nclose";
 
@@ -281,7 +280,7 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
         nclose(first.time, Math.sqrt(2), PhysicalTolerance.CONTACT_TIME),
     );
     if (first === null) return;
-    const next: IAutoMovieProjectileContinue.Segment =
+    const next: IAutoMovieProjectileContinue.ISegment =
       AutoMovieEnginePhysicalProjectile.continueFlight(drop, first, {
         kind: "bounce",
         restitution: 0.5,
@@ -444,7 +443,7 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
             {
               id: "surface",
               distance: (): number => 0,
-              departure: (): IAutoMovieResolveContactEvents.Departure => ({
+              departure: (): IAutoMovieResolveContactEvents.IDeparture => ({
                 kind: "clearance",
                 seconds,
               }),

@@ -122,7 +122,7 @@ export namespace prepareSeatedMaterial {
     /*
      * Named receiving seat face.
      */
-    support: IAutoMovieMotionHumanContactWindow.Support;
+    support: IAutoMovieMotionHumanContactWindow.ISupport;
     /*
      * World vertical component of the entry bearing face's normal.
      */
@@ -169,7 +169,7 @@ export namespace prepareSeatedMaterial {
     /*
      * Named receiving backrest.
      */
-    support: IAutoMovieMotionHumanContactWindow.Support;
+    support: IAutoMovieMotionHumanContactWindow.ISupport;
     /*
      * Signed upper-back clearance at the entry's backrest.
      */

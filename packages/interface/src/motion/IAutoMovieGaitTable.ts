@@ -1,3 +1,8 @@
+import type { IAutoMovieGaitTableFroude } from "./IAutoMovieGaitTableFroude";
+import type { IAutoMovieGaitTableMass } from "./IAutoMovieGaitTableMass";
+import type { IAutoMovieGaitTableOverlap } from "./IAutoMovieGaitTableOverlap";
+import type { IAutoMovieGaitTableSpeed } from "./IAutoMovieGaitTableSpeed";
+
 /**
  * A legged species' gait data: each gait's clock by speed, its footfall table,
  * how it is changed into, and the trunk, head and limb ranges it moves
@@ -128,7 +133,7 @@ export namespace IAutoMovieGaitTable {
      * How the gait is changed into from the one below it in `order`. Absent on
      * the slowest ordered gait and on explicit gaits.
      */
-    change?: IAutoMovieGaitTable.Change;
+    change?: IAutoMovieGaitTable.IChange;
 
     /** The trunk's rise and fall in a stride, a share of the withers height. */
     bob: number;
@@ -195,55 +200,9 @@ export namespace IAutoMovieGaitTable {
   }
 
   /** How a gait is changed into from the one below. */
-  export type Change =
-    | IAutoMovieGaitTable.IFroude
-    | IAutoMovieGaitTable.IMass
-    | IAutoMovieGaitTable.ISpeed
-    | IAutoMovieGaitTable.IOverlap;
-
-  /**
-   * A change at a Froude number on the hip height, `v = sqrt(Fr g h)`: about
-   * 0.5 from walk to trot and 2 to 3 from trot to gallop across mammals
-   * (Alexander and Jayes 1983).
-   */
-  export interface IFroude {
-    /** The discriminator. */
-    type: "froude";
-
-    /** The Froude number; positive. */
-    froude: number;
-  }
-
-  /** A change at a reference animal's speed, scaled by mass to a power. */
-  export interface IMass {
-    /** The discriminator. */
-    type: "mass";
-
-    /** The reference animal's change speed, metres per second; positive. */
-    speed: number;
-
-    /** The reference animal's mass, kilograms; positive. */
-    mass: number;
-
-    /** The scaling exponent on the mass ratio. */
-    exponent: number;
-  }
-
-  /**
-   * A change at a stated speed at the reference height, inclusive. The data
-   * owner says whether it is measured or authored.
-   */
-  export interface ISpeed {
-    /** The discriminator. */
-    type: "speed";
-
-    /** The change speed at the reference height, metres per second; positive. */
-    speed: number;
-  }
-
-  /** A change at the middle of the two gaits' common speed range. */
-  export interface IOverlap {
-    /** The discriminator. */
-    type: "overlap";
-  }
+  export type IChange =
+    | IAutoMovieGaitTableFroude
+    | IAutoMovieGaitTableMass
+    | IAutoMovieGaitTableSpeed
+    | IAutoMovieGaitTableOverlap;
 }

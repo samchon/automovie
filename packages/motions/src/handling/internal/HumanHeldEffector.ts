@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanTouchEffectorAxis,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
@@ -74,7 +75,7 @@ export function HumanHeldEffector(
   const normal: IAutoMovieVector3 = named.direction;
   function own(
     direction: IAutoMovieMotionHumanTouchEffector.Direction | undefined,
-    otherwise: IAutoMovieMotionHumanTouchEffector.Axis,
+    otherwise: AutoMovieMotionHumanTouchEffectorAxis,
   ): IAutoMovieVector3 {
     return AutoMovieMotionHumanTouchEffector.direction(
       side,

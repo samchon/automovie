@@ -11,10 +11,14 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetPlace,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorFoot,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanEffectorWorn,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
@@ -90,7 +94,7 @@ export namespace motionHumanReachTrajectory {
   export interface IGoal {
     side: AutoMovieHumanSide;
     goal: IAutoMovieMotionHumanEffectorGoal;
-    bend?: IAutoMovieMotionHumanReach.Elbow;
+    bend?: IAutoMovieMotionHumanReach.IElbow;
     shape: IAutoMovieMotionHumanHand.Shape;
     opening: number;
     contact: number;
@@ -626,7 +630,7 @@ function armGoal(
     props.side,
     target,
   );
-  const rule: IAutoMovieMotionHumanReach.Elbow["type"] | undefined =
+  const rule: IAutoMovieMotionHumanReach.IElbow["type"] | undefined =
     props.bend?.type;
   if (rule === "level" || rule === "forearmLevel") {
     const request: Parameters<typeof AutoMovieMotionHumanBend.level>[0] = {
@@ -818,7 +822,7 @@ function folded(
 /*
  * Where a shin strikes when its effector names no share: seven tenths of the
  * way from the knee to the ankle, the round kick's lower shin
- * (`IAutoMovieMotionHumanEffector.IShin.at`).
+ * (`IAutoMovieMotionHumanEffectorShin.at`).
  */
 const SHIN: number = 0.7;
 
@@ -865,8 +869,8 @@ function held(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   effector:
-    | IAutoMovieMotionHumanEffector.IHeld
-    | IAutoMovieMotionHumanEffector.IWorn,
+    | IAutoMovieMotionHumanEffectorHeld
+    | IAutoMovieMotionHumanEffectorWorn,
 ): IAutoMovieRigidTransform {
   if (effector.type === "held" && context.entry.holds[side] !== effector.prop)
     throw new AutoMovieMotionHumanRefusal({
@@ -998,7 +1002,7 @@ function wears(
 function soleSocket(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-  point: NonNullable<IAutoMovieMotionHumanEffector.IFoot["point"]>,
+  point: NonNullable<IAutoMovieMotionHumanEffectorFoot["point"]>,
 ): IAutoMovieHumanoidSurfaces.IFrame {
   const name: AutoMovieHumanoidSocket = `${point}${side === "left" ? "Left" : "Right"}`;
   return context.body.surfaces.sockets[name];
@@ -1052,11 +1056,11 @@ function entityOf(
 }
 
 /*
- * The places of `IAutoMovieMotionFrameTarget.IPlace` that lie on the
+ * The places of `IAutoMovieMotionFrameTargetPlace` that lie on the
  * performer's own body, read on its posture so far.
  */
-const BODY_PLACES: ReadonlySet<IAutoMovieMotionFrameTarget.IPlace["name"]> =
-  new Set<IAutoMovieMotionFrameTarget.IPlace["name"]>([
+const BODY_PLACES: ReadonlySet<IAutoMovieMotionFrameTargetPlace["name"]> =
+  new Set<IAutoMovieMotionFrameTargetPlace["name"]>([
     "clasp",
     "behindHead",
     "chinOnFists",

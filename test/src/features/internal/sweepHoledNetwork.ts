@@ -1,5 +1,7 @@
 import type {
   IAutoMovieSurfaceNetwork,
+  IAutoMovieSurfaceNetworkCurveEdge,
+  IAutoMovieSurfaceNetworkFreeNode,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -82,7 +84,7 @@ export function sweepHoledNetwork(
     return name;
   }
   function position(name: string): [number, number] {
-    const n = nodes[name] as IAutoMovieSurfaceNetwork.IFreeNode;
+    const n = nodes[name] as IAutoMovieSurfaceNetworkFreeNode;
     return [n.position.x, n.position.y];
   }
   function line(
@@ -97,13 +99,13 @@ export function sweepHoledNetwork(
       ay + (by - ay) * t,
     ]);
   }
-  function forward(name: string): IAutoMovieSurfaceNetwork.ICurveEdge {
+  function forward(name: string): IAutoMovieSurfaceNetworkCurveEdge {
     return {
       type: "curve",
       curve: name,
     };
   }
-  function backward(name: string): IAutoMovieSurfaceNetwork.ICurveEdge {
+  function backward(name: string): IAutoMovieSurfaceNetworkCurveEdge {
     return {
       type: "curve",
       curve: name,
@@ -140,15 +142,15 @@ export function sweepHoledNetwork(
   const rings: IAutoMovieSurfaceNetwork.IRing[] = [];
   for (const half of halves) {
     // the rectangle half's sides, counterclockwise from its lower left corner
-    const box: IAutoMovieSurfaceNetwork.ICurveEdge[] = half.box.map(
-      (from: string, k: number): IAutoMovieSurfaceNetwork.ICurveEdge => {
+    const box: IAutoMovieSurfaceNetworkCurveEdge[] = half.box.map(
+      (from: string, k: number): IAutoMovieSurfaceNetworkCurveEdge => {
         const to: string = half.box[(k + 1) % 4]!;
         if (from === "b" && to === "e") return forward(shared);
         if (from === "e" && to === "b") return backward(shared);
         return forward(line(from, to, ARC));
       },
     );
-    let previous: IAutoMovieSurfaceNetwork.ICurveEdge[] = box;
+    let previous: IAutoMovieSurfaceNetworkCurveEdge[] = box;
     let previousCorners: string[] = half.box;
     for (const [loop, radius] of [
       ["outer", 0.1],
@@ -165,8 +167,8 @@ export function sweepHoledNetwork(
           );
         },
       );
-      const arcs: IAutoMovieSurfaceNetwork.ICurveEdge[] = loopCorners.map(
-        (from: string, k: number): IAutoMovieSurfaceNetwork.ICurveEdge => {
+      const arcs: IAutoMovieSurfaceNetworkCurveEdge[] = loopCorners.map(
+        (from: string, k: number): IAutoMovieSurfaceNetworkCurveEdge => {
           const start: number = ((225 + 90 * k) * Math.PI) / 180;
           return forward(
             curve(

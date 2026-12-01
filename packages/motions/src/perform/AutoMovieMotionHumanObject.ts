@@ -9,6 +9,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanObjectPlacementSelection,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,
@@ -46,9 +47,9 @@ export namespace AutoMovieMotionHumanObject {
    * @returns The frame.
    */
   export function frame(
-    placement: IAutoMovieMotionHumanObject.Placement,
+    placement: IAutoMovieMotionHumanObject.IPlacement,
   ): IAutoMovieRigidTransform {
-    const selected: IAutoMovieMotionHumanObject.PlacementSelection =
+    const selected: IAutoMovieMotionHumanObjectPlacementSelection =
       admitPlacement(placement);
     return selected.type === "rigid"
       ? { position: selected.position, rotation: selected.rotation }
@@ -75,7 +76,7 @@ export namespace AutoMovieMotionHumanObject {
    */
   export function apertures(
     model: IAutoMovieMotionHumanObject.IModel,
-    placement: IAutoMovieMotionHumanObject.Placement,
+    placement: IAutoMovieMotionHumanObject.IPlacement,
   ): IAutoMovieMotionObstacleAperture[] {
     const placed: IAutoMovieRigidTransform = frame(placement);
     const out: IAutoMovieMotionObstacleAperture[] = [];
@@ -150,8 +151,8 @@ export namespace AutoMovieMotionHumanObject {
   export function prop(
     subject: string,
     model: IAutoMovieMotionHumanObject.IModel,
-    placement: IAutoMovieMotionHumanObject.Placement,
-    motion?: (seconds: number) => IAutoMovieMotionHumanObject.Placement,
+    placement: IAutoMovieMotionHumanObject.IPlacement,
+    motion?: (seconds: number) => IAutoMovieMotionHumanObject.IPlacement,
     contact?: (
       id: string,
       seconds: number,
@@ -311,7 +312,7 @@ export namespace AutoMovieMotionHumanObject {
    */
   export function seat(
     model: IAutoMovieMotionHumanObject.IModel,
-    placement: IAutoMovieMotionHumanObject.Placement,
+    placement: IAutoMovieMotionHumanObject.IPlacement,
     id?: string,
     carrier?: string,
   ): IAutoMovieMotionHumanSeated.ISeat {
@@ -552,8 +553,8 @@ export namespace AutoMovieMotionHumanObject {
  * caller's nested rigid components and options are retained.
  */
 function admitPlacement(
-  placement: IAutoMovieMotionHumanObject.Placement,
-): IAutoMovieMotionHumanObject.PlacementSelection {
+  placement: IAutoMovieMotionHumanObject.IPlacement,
+): IAutoMovieMotionHumanObjectPlacementSelection {
   if (placement.type !== undefined) return placement;
   return placement.position === undefined
     ? { ...placement, type: "floor" }

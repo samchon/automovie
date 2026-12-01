@@ -190,7 +190,7 @@ export namespace throwObjectLever {
     prop: string,
     lever: ILever,
     target: IAutoMovieVector3,
-  ): IAutoMovieProjectile.Attitude {
+  ): IAutoMovieProjectile.IAttitude {
     const seconds: number =
       Math.hypot(target.x - lever.point.x, target.z - lever.point.z) /
       Math.hypot(lever.velocity.x, lever.velocity.z);

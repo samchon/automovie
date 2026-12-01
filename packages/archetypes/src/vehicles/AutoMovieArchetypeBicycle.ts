@@ -2,6 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieVector3,
   IAutoMovieVehicle,
+  IAutoMovieVehicleTwoWheel,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
@@ -433,7 +434,7 @@ export namespace AutoMovieArchetypeBicycle {
   export function vehicle(
     bicycle: AutoMovieArchetype<Affordance, Dimension>,
     gears: IAutoMovieVehicle.IGear[] = [{ chainring: 34, sprocket: 17 }],
-  ): IAutoMovieVehicle.ITwoWheel<Affordance> {
+  ): IAutoMovieVehicleTwoWheel<Affordance> {
     const radius: number = bicycle.dimensions.wheelDiameter! / 2;
     const rear: number = bicycle.affordance("rearSpin").frame.translation.z;
     const fore: IAutoMovieVector3 =

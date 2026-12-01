@@ -6,6 +6,7 @@ import type {
   IAutoMovieChain,
   IAutoMovieComposition,
   IAutoMovieIntent,
+  IAutoMovieIntentUntilShare,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanChain } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -94,7 +95,7 @@ export function test_engine_composition_chain(): void {
 
   const human: AutoMovieMotionHumanChain =
     AutoMovieMotionHumanChain.subject("a").stand();
-  const share: IAutoMovieIntent.IUntilShare = { type: "share", share: 0.5 };
+  const share: IAutoMovieIntentUntilShare = { type: "share", share: 0.5 };
   const legacy: ILegacyShare = { share: 0.5 };
   const cut: IAutoMovieComposition = human.until(share).node;
   const firstCut: IAutoMovieComposition | undefined =

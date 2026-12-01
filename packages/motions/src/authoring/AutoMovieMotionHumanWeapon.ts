@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionHumanDefenceOutcome,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanEffectorHead,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPhases,
@@ -797,7 +798,7 @@ export namespace AutoMovieMotionHumanWeapon {
 function headed<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanWeapon.IStrike<Instant>,
-  effector: IAutoMovieMotionHumanEffector.IHead,
+  effector: IAutoMovieMotionHumanEffectorHead,
   from: number,
   at: number,
   to: number,

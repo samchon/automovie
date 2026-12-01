@@ -222,7 +222,7 @@ export namespace AutoMovieHumanConicSection {
     freed: readonly number[] = [],
   ): IAutoMovieHumanConicSection.ILayout {
     // A least per arc names the base's arcs, which the inserted features split; it has no reading on the featured layout.
-    const least: IAutoMovieHumanConicSection.Least | undefined =
+    const least: IAutoMovieHumanConicSection.ILeast | undefined =
       admitHumanConicLeast(base.least);
     if (least?.type === "perArc")
       throw new Error(
@@ -677,7 +677,7 @@ export namespace AutoMovieHumanConicSection {
     layout: IAutoMovieHumanConicSection.ILayout,
     arc: number,
   ): number | undefined {
-    const least: IAutoMovieHumanConicSection.Least | undefined =
+    const least: IAutoMovieHumanConicSection.ILeast | undefined =
       admitHumanConicLeast(layout.least);
     if (least === undefined || least.type === "uniform") return least?.shoulder;
     const own: number | undefined = least.shoulders[arc];

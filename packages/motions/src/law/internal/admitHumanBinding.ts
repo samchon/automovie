@@ -1,6 +1,8 @@
 import type {
   IAutoMovieMotionHumanBindPartner,
+  IAutoMovieMotionHumanBindPartnerLink,
   IAutoMovieMotionPropWear,
+  IAutoMovieMotionPropWearLink,
 } from "@automovie/interface";
 
 /*
@@ -15,7 +17,7 @@ export namespace admitHumanBinding {
    */
   export function partner(
     link: IAutoMovieMotionHumanBindPartner.ILink,
-  ): IAutoMovieMotionHumanBindPartner.Link {
+  ): IAutoMovieMotionHumanBindPartnerLink {
     if (link.type !== undefined) return link;
     return link.region === undefined
       ? { ...link, type: "target" }
@@ -28,7 +30,7 @@ export namespace admitHumanBinding {
    */
   export function wear(
     link: IAutoMovieMotionPropWear.ILink,
-  ): IAutoMovieMotionPropWear.Link {
+  ): IAutoMovieMotionPropWearLink {
     if (link.type !== undefined) return link;
     return link.bone === undefined
       ? { ...link, type: "target" }

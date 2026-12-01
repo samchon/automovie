@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
@@ -33,7 +33,7 @@ export namespace ropeHolds {
      * A hold on the line at a point, its normal (world, unit) the direction
      * the contact presses from.
      */
-    at(point: IAutoMovieVector3, normal: IAutoMovieVector3): IAutoMovieMotionHumanBase.HoldTarget;
+    at(point: IAutoMovieVector3, normal: IAutoMovieVector3): IAutoMovieMotionHumanBase.IHoldTarget;
   }
 
   /*
@@ -48,7 +48,7 @@ export namespace ropeHolds {
     rope: string,
     id: string,
   ): IOn {
-    const site: IAutoMovieMotionFrameTarget.ISite = {
+    const site: IAutoMovieMotionFrameTargetSite = {
       type: "site",
       entity: rope,
       site: id,
@@ -64,7 +64,7 @@ export namespace ropeHolds {
       at: (
         point: IAutoMovieVector3,
         normal: IAutoMovieVector3,
-      ): IAutoMovieMotionHumanBase.HoldTarget => ({
+      ): IAutoMovieMotionHumanBase.IHoldTarget => ({
         type: "offset",
         of: site,
         axes: "world",

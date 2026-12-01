@@ -1,12 +1,13 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
+import type { IAutoMovieMotionHumanAidWalkHeld } from "./IAutoMovieMotionHumanAidWalkHeld";
+import type { IAutoMovieMotionHumanAidWalkWalker } from "./IAutoMovieMotionHumanAidWalkWalker";
 
 /** A held prop's support order and a sequence of authored floor stations. */
 export type IAutoMovieMotionHumanAidWalk =
-  | IAutoMovieMotionHumanAidWalk.IHeld
-  | IAutoMovieMotionHumanAidWalk.IWalker;
+  | IAutoMovieMotionHumanAidWalkHeld
+  | IAutoMovieMotionHumanAidWalkWalker;
 
 /** The aid alternatives and floor stations of the aided walk. */
 export namespace IAutoMovieMotionHumanAidWalk {
@@ -32,21 +33,6 @@ export namespace IAutoMovieMotionHumanAidWalk {
      * its own staged frame, which matches only a walk that never turns.
      */
     origin?: IAutoMovieVector3;
-  }
-
-  /** A single-grip aid that swings with the opposite step. */
-  export interface IHeld extends ICommon {
-    /** The single-grip aid. */
-    kind: HeldKind;
-
-    /** The hand that closes on the aid. Defaults to right. */
-    hand?: AutoMovieHumanSide;
-  }
-
-  /** A walker that advances during both-foot support. */
-  export interface IWalker extends ICommon {
-    /** The two-handed walker. */
-    kind: "walker";
   }
 
   /** The aided-walk law and the prop track that moves its aid on the same clock. */

@@ -94,7 +94,7 @@ export namespace HumanPropDynamics {
     );
     function travel(seconds: number): number {
       const degrees: number = path.at(seconds).x[0]! * (180 / Math.PI);
-      const input: IAutoMovieAffordanceArticulation.Input =
+      const input: IAutoMovieAffordanceArticulation.IInput =
         AutoMovieEngineAffordanceArticulation.input(
           byId,
           articulation,

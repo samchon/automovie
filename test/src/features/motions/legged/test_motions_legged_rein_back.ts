@@ -5,13 +5,13 @@ import {
 } from "@automovie/archetypes";
 import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
+  IAutoMovieMotionLeggedFailure,
+  IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 import { AutoMovieMotionLegged } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -48,7 +48,7 @@ export function test_motions_legged_rein_back(): void {
   if (!trajectory.success) throw new Error(trajectory.reason);
   const planned:
     | IAutoMovieMotionLegged.ISuccess
-    | IAutoMovieMotionLegged.IFailure = AutoMovieMotionLegged.plan({
+    | IAutoMovieMotionLeggedFailure = AutoMovieMotionLegged.plan({
     table: AutoMovieArchetypeEquineGait.TABLE,
     body: {
       withers: AutoMovieArchetypeEquineGait.REFERENCE,

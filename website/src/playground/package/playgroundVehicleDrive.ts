@@ -5,14 +5,14 @@ import {
 import type {
   IAutoMovieEntity,
   IAutoMovieModel,
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieMotionTrajectoryFailure,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieVehicle,
 } from "@automovie/interface";
 import { AutoMovieMotionVehicle } from "@automovie/motions";
-
 import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 
 /**
@@ -76,7 +76,7 @@ export function playgroundVehicleDrive(
  */
 function refusal(
   model: IAutoMovieModel,
-  failure: IAutoMovieMotionTrajectory.IFailure,
+  failure: IAutoMovieMotionTrajectoryFailure,
 ): Error {
   return new Error(
     `${model.id}: ${failure.axis} ${failure.reason}; ${failure.fix}`,

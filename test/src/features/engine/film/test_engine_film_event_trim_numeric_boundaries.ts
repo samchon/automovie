@@ -1,6 +1,7 @@
 import { AutoMovieEngineFilm } from "@automovie/engine";
 import {
   type IAutoMovieCut,
+  type IAutoMovieCutSuccess,
   type IAutoMovieEditPlan,
   type IAutoMovieInteractionEvent,
   type IAutoMoviePlaybackEvent,
@@ -90,7 +91,7 @@ export function test_engine_film_event_trim_numeric_boundaries(): void {
    */
   function expectEvent(
     label: string,
-    result: IAutoMovieCut.ISuccess,
+    result: IAutoMovieCutSuccess,
     source: IAutoMovieShot,
     time: number,
   ): void {

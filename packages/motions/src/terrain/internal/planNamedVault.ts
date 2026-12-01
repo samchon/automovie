@@ -87,7 +87,7 @@ export function planNamedVault(
       rotation: leg.rotation!,
     });
   }
-  function fixed(at: IAutoMovieVector3): IAutoMovieMotionHumanStepVault.Target {
+  function fixed(at: IAutoMovieVector3): IAutoMovieMotionHumanStepVault.ITarget {
     return {
       kind: "point",
       at,

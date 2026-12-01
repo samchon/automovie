@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanAuthoringHold,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanCustodyRegripPass,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanHeld,
@@ -19,7 +20,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanPutDown,
+  IAutoMovieMotionHumanPutDownPlacement,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionPropLaunch,
@@ -840,10 +841,10 @@ export namespace AutoMovieMotionHumanCustody {
         fix: "give the prop's pose at one instant at least",
       });
     const duration: number = props.phases.duration;
-    const stages: IAutoMovieMotionHumanReach.Stage<Instant>[] = props.path.map(
+    const stages: IAutoMovieMotionHumanReach.IStage<Instant>[] = props.path.map(
       (
         key: IAutoMovieMotionHumanCustody.IKey<Instant>,
-      ): IAutoMovieMotionHumanReach.Stage<Instant> => ({
+      ): IAutoMovieMotionHumanReach.IStage<Instant> => ({
         type: "goal",
         goal: {
           effector: { type: "held", prop: props.prop },
@@ -986,7 +987,7 @@ export namespace AutoMovieMotionHumanCustody {
         reason: "a regrip needs a window that moves forward",
         fix: "end the move at an instant after it starts",
       });
-    const move: IAutoMovieMotionHumanCustody.RegripMove = props.move;
+    const move: IAutoMovieMotionHumanCustody.IRegripMove = props.move;
     const progress: (seconds: number) => number = (seconds: number): number =>
       (seconds - from) / (to - from);
     const arm: `${AutoMovieHumanSide}Arm` = `${props.side}Arm`;
@@ -1175,7 +1176,7 @@ export namespace AutoMovieMotionHumanCustody {
         reason: "the hands would release the prop before they take it",
         fix: "take the prop back at an instant before its release",
       });
-    const aim: IAutoMovieMotionHumanCustody.Aim<Instant> = props.aim;
+    const aim: IAutoMovieMotionHumanCustody.IAim<Instant> = props.aim;
     if (aim.type === "target" && !(aim.seconds > 0))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -1498,7 +1499,7 @@ export namespace AutoMovieMotionHumanCustody {
     ahead: IAutoMovieMotionHumanActionLaw.IAhead,
     props: IAutoMovieMotionHumanCustody.IDemands,
   ): readonly IAutoMovieMotionHumanActionLaw.IDemand[] {
-    const placement: IAutoMovieMotionHumanPutDown.Placement | undefined =
+    const placement: IAutoMovieMotionHumanPutDownPlacement | undefined =
       HumanCustody.placement(props);
     return placement === undefined
       ? []
@@ -1577,7 +1578,7 @@ function passed<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IRegrip<Instant>,
   held: IAutoMovieMotionHumanHeld.IHeld,
-  move: IAutoMovieMotionHumanCustody.IRegripPass,
+  move: IAutoMovieMotionHumanCustodyRegripPass,
   window: IWindow,
 ): IAutoMovieMotionHumanAuthoring.IPart {
   const duration: number = props.phases.duration;
@@ -1730,7 +1731,7 @@ function released<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IReleased<Instant>,
 ): IAutoMovieVector3 {
-  const aim: IAutoMovieMotionHumanCustody.Aim<Instant> = props.aim;
+  const aim: IAutoMovieMotionHumanCustody.IAim<Instant> = props.aim;
   switch (aim.type) {
     case "velocity":
       return { ...aim.velocity };
@@ -1832,7 +1833,7 @@ interface IReleased<Instant extends string> {
   /** The prop. */
   prop: string;
   /** The aim. */
-  aim: IAutoMovieMotionHumanCustody.Aim<Instant>;
+  aim: IAutoMovieMotionHumanCustody.IAim<Instant>;
   /** The release second. */
   at: number;
   /** A rebound's return second. */
@@ -1977,7 +1978,7 @@ interface IScatter {
 function scatter<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   prop: string,
-  aim: IAutoMovieMotionHumanCustody.Aim<Instant>,
+  aim: IAutoMovieMotionHumanCustody.IAim<Instant>,
   at: number,
 ): IScatter {
   if (aim.type !== "target" && aim.type !== "angle")

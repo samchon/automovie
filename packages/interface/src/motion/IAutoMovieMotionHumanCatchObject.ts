@@ -3,6 +3,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieMotionHumanActionPlanCaught } from "./IAutoMovieMotionHumanActionPlanCaught";
 
 /**
  * Catching an object thrown by another action: the hands meet it where its path
@@ -91,7 +92,7 @@ export namespace IAutoMovieMotionHumanCatchObject {
     object(seconds: number): IAutoMovieVector3;
 
     /** The same path, offered by the catch's family. */
-    offers: IAutoMovieMotionHumanActionPlan.ICaught;
+    offers: IAutoMovieMotionHumanActionPlanCaught;
   }
 
   /**

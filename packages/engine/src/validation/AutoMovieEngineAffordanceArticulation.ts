@@ -95,7 +95,7 @@ export namespace AutoMovieEngineAffordanceArticulation {
     byId: ReadonlyMap<string, IAutoMovieAffordance>,
     id: string,
     value: number,
-  ): IAutoMovieAffordanceArticulation.Input {
+  ): IAutoMovieAffordanceArticulation.IInput {
     const path: IAutoMovieAffordance[] | null = chain(byId, id);
     if (path === null)
       return { success: false, kind: "reference", id, travel: value };
@@ -154,7 +154,7 @@ export namespace AutoMovieEngineAffordanceArticulation {
     for (const [authored, requested] of Object.entries(state)) {
       if (leader(byId, authored) !== degree) continue;
       if (found) return null;
-      const resolved: IAutoMovieAffordanceArticulation.Input = input(
+      const resolved: IAutoMovieAffordanceArticulation.IInput = input(
         byId,
         authored,
         requested,

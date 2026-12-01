@@ -6,7 +6,7 @@ import {
   type IAutoMovieFormationSlotPlacement,
   type IAutoMovieGeometryActorReader,
   type IAutoMovieGeometryMeasurementInput,
-  type IAutoMovieGeometryQuery,
+  type IAutoMovieGeometryQueryFormation,
   IAutoMovieGeometryResult,
   type IAutoMovieProjectToNdc,
   type IAutoMovieReadGeometryGround,
@@ -37,7 +37,7 @@ import { readGeometryGround } from "./readGeometryGround";
  */
 export function measureGeometryFormation(
   props: IAutoMovieGeometryMeasurementInput,
-  request: IAutoMovieGeometryQuery.IFormation,
+  request: IAutoMovieGeometryQueryFormation,
 ): IAutoMovieGeometryResult {
   const reader: IAutoMovieGeometryActorReader = createGeometryActorReader(
     props.compiled,

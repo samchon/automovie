@@ -282,7 +282,7 @@ export namespace leggedTable {
     low: Gait,
     high: Gait,
   ): number {
-    const rule: IAutoMovieGaitTable.Change = gait(reading, high).change!;
+    const rule: IAutoMovieGaitTable.IChange = gait(reading, high).change!;
     if (rule.type === "froude")
       return Math.sqrt(
         rule.froude * AutoMovieEngineGravity.STANDARD * reading.hip,

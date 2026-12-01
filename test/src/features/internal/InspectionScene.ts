@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
-
 import { nclose } from "./nclose";
 
 /**
@@ -72,7 +71,7 @@ export namespace InspectionScene {
     path: string,
     kind: string,
     color: number,
-    shape: IAutoMovieMark.Shape,
+    shape: IAutoMovieMark.IShape,
     changes: Partial<IAutoMovieMark> = {},
   ): IAutoMovieMark {
     return {

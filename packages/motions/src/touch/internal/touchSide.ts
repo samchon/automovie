@@ -14,7 +14,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchEffector,
-  IAutoMovieMotionHumanTouchSite,
+  IAutoMovieMotionHumanTouchSiteSite,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
@@ -35,7 +35,7 @@ import { touchRegion } from "./touchRegion";
 export function touchSide(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-  site: IAutoMovieMotionHumanTouchSite.Site | undefined,
+  site: IAutoMovieMotionHumanTouchSiteSite | undefined,
 ): AutoMovieHumanSide {
   const p: IAutoMovieMotionHumanTouch.IParams = context.params;
   if (p.hand !== undefined) return p.hand;

@@ -144,7 +144,7 @@ export namespace AutoMovieArchetypeBowlingLane {
    * Pin spots numbered in order by row from left to right as seen by the
    * bowler.
    */
-  export const PINS = [
+  export const PINS: readonly Pin[] = [
     "pin1",
     "pin2",
     "pin3",
@@ -155,13 +155,23 @@ export namespace AutoMovieArchetypeBowlingLane {
     "pin8",
     "pin9",
     "pin10",
-  ] as const;
+  ];
 
   /**
    * One pin spot's id, `pin1` the headpin 60 ft past the foul line through
    * `pin10`, the last row's right end as the bowler sees it.
    */
-  export type Pin = (typeof PINS)[number];
+  export type Pin =
+    | "pin1"
+    | "pin2"
+    | "pin3"
+    | "pin4"
+    | "pin5"
+    | "pin6"
+    | "pin7"
+    | "pin8"
+    | "pin9"
+    | "pin10";
 
   /**
    * The affordance ids, each frame unrotated with `+Y` up unless stated:

@@ -4,7 +4,8 @@ import {
 } from "../../../../../packages/engine/src/validation/internal/appendSurfaceGraphicArtifact";
 import type {
   IAutoMovieSurfaceGraphic,
-  IAutoMovieSurfaceGraphicLayer,
+  IAutoMovieSurfaceGraphicLayerFeed,
+  IAutoMovieSurfaceGraphicLayerText,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -25,7 +26,7 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_engine_validation_surface_graphic_artifact(): void {
   const collector: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
-  const text: IAutoMovieSurfaceGraphicLayer.IText = {
+  const text: IAutoMovieSurfaceGraphicLayerText = {
     kind: "text",
     x: 0,
     y: 0,
@@ -35,7 +36,7 @@ export function test_engine_validation_surface_graphic_artifact(): void {
     size: 0.125,
     color: { r: 1, g: 1, b: 1, a: null, hex: null },
   };
-  const feed: IAutoMovieSurfaceGraphicLayer.IFeed = {
+  const feed: IAutoMovieSurfaceGraphicLayerFeed = {
     kind: "feed",
     x: 0,
     y: 0,

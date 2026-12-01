@@ -1,5 +1,7 @@
 import type { IAutoMovieViewChain } from "../construction/IAutoMovieViewChain";
 import type { AutoMovieVector2Tuple } from "../geometry/AutoMovieVector2Tuple";
+import type { IAutoMovieHumanConicSectionPerArcLeast } from "./IAutoMovieHumanConicSectionPerArcLeast";
+import type { IAutoMovieHumanConicSectionUniformLeast } from "./IAutoMovieHumanConicSectionUniformLeast";
 
 /**
  * Type contracts exchanged by AutoMovieHumanConicSection; runtime evaluation
@@ -36,22 +38,12 @@ export namespace IAutoMovieHumanConicSection {
      * arc, so the wall stood 1.0 to 1.7 mm under the sole and each section
      * fitted alone without it came within 0.4 to 0.85 mm.
      */
-    least?: Least | LegacyLeast;
+    least?: ILeast | LegacyLeast;
   }
 
-  export type Least = IUniformLeast | IPerArcLeast;
-
-  export interface IUniformLeast {
-    type: "uniform";
-    shoulder: number;
-    shoulders?: never;
-  }
-
-  export interface IPerArcLeast {
-    type: "perArc";
-    shoulders: readonly number[];
-    shoulder?: never;
-  }
+  export type ILeast =
+    | IAutoMovieHumanConicSectionUniformLeast
+    | IAutoMovieHumanConicSectionPerArcLeast;
 
   export type LegacyLeast = number | readonly number[];
 

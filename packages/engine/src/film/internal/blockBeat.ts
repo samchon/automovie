@@ -8,7 +8,7 @@ import {
   IAutoMovieCamera,
   IAutoMovieSceneNode,
   IAutoMovieScript,
-  type IAutoMovieStagedSet,
+  type IAutoMovieStagedSetSuccess,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -45,7 +45,7 @@ import { validatePerformShotFraming } from "./validatePerformShotFraming";
  */
 export function blockBeat(
   script: IAutoMovieScript,
-  staged: IAutoMovieStagedSet.ISuccess,
+  staged: IAutoMovieStagedSetSuccess,
   blocking: IAutoMovieBlocking,
   previous?: IAutoMovieBeatEndState,
 ): IAutoMovieBlockedBeat {

@@ -13,6 +13,7 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionChain,
+  IAutoMovieMotionChainFabrik,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
@@ -20,12 +21,15 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanEffectorHead,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanTrunk,
+  IAutoMovieMotionHumanTrunkKnee,
+  IAutoMovieMotionHumanTrunkTarget,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionInfluence,
   IAutoMovieQuaternion,
@@ -636,7 +640,7 @@ export namespace AutoMovieMotionHumanTrunk {
    * leaves it, and the spine takes the rest.
    *
    * A depth in metres lowers the hips by it and moves them `back`. A knee depth
-   * (`IAutoMovieMotionHumanTrunk.IKnee`) tilts the shank by the crouching
+   * (`IAutoMovieMotionHumanTrunkKnee`) tilts the shank by the crouching
    * ankle's dorsiflexion (the `crouch.ankle` default, 28 degrees, Hyodo et al.
    * 2017, within the ankle's range) plus the heel lift (`crouch.heel` with
    * `heels: "up"`) and the thigh by the rest of the knee flexion, places the
@@ -677,7 +681,7 @@ export namespace AutoMovieMotionHumanTrunk {
       props,
       props.phases.influence(props),
     );
-    const knee: IAutoMovieMotionHumanTrunk.IKnee | undefined =
+    const knee: IAutoMovieMotionHumanTrunkKnee | undefined =
       typeof props.depth === "number" ? undefined : props.depth;
     for (const [axis, value] of [
       ["depth", typeof props.depth === "number" ? props.depth : 0],
@@ -910,9 +914,8 @@ export namespace AutoMovieMotionHumanTrunk {
       fall: props.phases.at(props.to) - until,
     });
     const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-    const headContact: NonNullable<
-      IAutoMovieMotionHumanEffector.IHead["point"]
-    > = effector.point ?? "forehead";
+    const headContact: NonNullable<IAutoMovieMotionHumanEffectorHead["point"]> =
+      effector.point ?? "forehead";
     const region: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.regions[HEAD_REGIONS[headContact]];
     const chain: motionHumanChain.IPrepared = motionHumanChain.prepare(
@@ -1254,7 +1257,7 @@ export namespace AutoMovieMotionHumanTrunk {
  */
 const HEAD_REGIONS: Readonly<
   Record<
-    NonNullable<IAutoMovieMotionHumanEffector.IHead["point"]>,
+    NonNullable<IAutoMovieMotionHumanEffectorHead["point"]>,
     AutoMovieHumanoidRegion
   >
 > = {
@@ -1279,7 +1282,7 @@ const HEAD_REGIONS: Readonly<
  * animated pose to a millimetre (Godot 7c97c297793ce4711679491d34693a5719a79ebe,
  * `doc/classes/IterateIK3D.xml`, lines 173-180).
  */
-const HEAD_SOLVER: IAutoMovieMotionChain.IFabrik = {
+const HEAD_SOLVER: IAutoMovieMotionChainFabrik = {
   type: "fabrik",
   iterations: 4,
   tolerance: AutoMovieEngineFilmTolerance.REFINEMENT,
@@ -1322,7 +1325,7 @@ interface IPartFields {
  * A stated lean's resolved inputs.
  */
 interface IStated {
-  toward: IAutoMovieMotionHumanTrunk.Toward;
+  toward: IAutoMovieMotionHumanTrunk.IToward;
   angle: number;
   share: IAutoMovieMotionHumanTrunk.Share;
   shift: number;
@@ -1375,7 +1378,7 @@ type Lower = (
  */
 function admitKnee(
   props: IAutoMovieMotionHumanTrunk.ICrouch<string>,
-  knee: IAutoMovieMotionHumanTrunk.IKnee,
+  knee: IAutoMovieMotionHumanTrunkKnee,
 ): void {
   if (!(knee.degrees > 0))
     throw new AutoMovieMotionHumanRefusal({
@@ -1705,7 +1708,7 @@ function admit(
  */
 function prepareDirection(
   context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionHumanTrunk.ITarget | undefined,
+  target: IAutoMovieMotionHumanTrunkTarget | undefined,
   opening: number,
   heading: number = 0,
 ): IDirection {
@@ -1880,7 +1883,7 @@ function wrist(
 function headPoint(
   context: IAutoMovieMotionHumanActionContext,
   posture: IAutoMovieMotionHumanPosture,
-  point: NonNullable<IAutoMovieMotionHumanEffector.IHead["point"]>,
+  point: NonNullable<IAutoMovieMotionHumanEffectorHead["point"]>,
 ): IAutoMovieVector3 {
   const region: IAutoMovieHumanoidSurfaces.IFrame =
     context.body.surfaces.regions[HEAD_REGIONS[point]];

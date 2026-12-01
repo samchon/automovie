@@ -308,7 +308,7 @@ function surface(
  * out, an uppercut's tucked, a hammerfist's in front, and every extended punch
  * at the place of least strain.
  */
-function bend(technique: IAutoMovieMotionHumanPunch.Technique): IAutoMovieMotionHumanReach.Elbow {
+function bend(technique: IAutoMovieMotionHumanPunch.Technique): IAutoMovieMotionHumanReach.IElbow {
   if (technique === "hook") return { type: "forearmLevel" };
   if (technique === "uppercut") return { type: "preset", preset: "tucked" };
   if (technique === "hammerfist") return { type: "preset", preset: "front" };

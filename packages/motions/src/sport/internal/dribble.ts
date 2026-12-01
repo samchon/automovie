@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanReachGoalStage,
   IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -252,7 +253,7 @@ function act(
     down: IAutoMovieMotionHumanVariation.IRange,
     at: string,
     repeat: number,
-  ): IAutoMovieMotionHumanReach.IGoalStage<string> => ({
+  ): IAutoMovieMotionHumanReachGoalStage<string> => ({
     type: "goal",
     goal: {
       // The ball itself is placed, held as the hand took it, and the hand
@@ -276,9 +277,9 @@ function act(
     },
     at,
   });
-  const stages: IAutoMovieMotionHumanReach.Stage<string>[] = Array.from(
+  const stages: IAutoMovieMotionHumanReach.IStage<string>[] = Array.from(
     { length: count },
-    (_: unknown, i: number): IAutoMovieMotionHumanReach.Stage<string>[] => [
+    (_: unknown, i: number): IAutoMovieMotionHumanReach.IStage<string>[] => [
       reach(LET_GO, `release${i + 1}`, 2 * i + 1),
       reach(TAKE, take(i + 2), 2 * i + 2),
     ],

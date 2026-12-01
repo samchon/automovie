@@ -22,21 +22,21 @@ import type {
  * per span.
  */
 export function convertRecoveryCurve(
-  curve: IAutoMovieRecoveryCurveBundle.Curve,
+  curve: IAutoMovieRecoveryCurveBundle.ICurve,
   format: "bezier",
 ): IAutoMovieCubicBezierCurve64;
 export function convertRecoveryCurve(
-  curve: IAutoMovieRecoveryCurveBundle.Curve,
+  curve: IAutoMovieRecoveryCurveBundle.ICurve,
   format: "hermite",
 ): IAutoMovieRecoveryHermiteCurve;
 export function convertRecoveryCurve(
-  curve: IAutoMovieRecoveryCurveBundle.Curve,
+  curve: IAutoMovieRecoveryCurveBundle.ICurve,
   format: AutoMovieRecoveryCurveFormat,
-): IAutoMovieRecoveryCurveBundle.Curve;
+): IAutoMovieRecoveryCurveBundle.ICurve;
 export function convertRecoveryCurve(
-  curve: IAutoMovieRecoveryCurveBundle.Curve,
+  curve: IAutoMovieRecoveryCurveBundle.ICurve,
   format: AutoMovieRecoveryCurveFormat,
-): IAutoMovieRecoveryCurveBundle.Curve {
+): IAutoMovieRecoveryCurveBundle.ICurve {
   if (
     curve.spans.length === 0 ||
     curve.phaseIntervals.length !== curve.spans.length ||
@@ -54,7 +54,7 @@ export function convertRecoveryCurve(
  * A cubic's spans as endpoint jets over each original phase width.
  */
 function hermiteSpans(
-  curve: IAutoMovieRecoveryCurveBundle.Curve,
+  curve: IAutoMovieRecoveryCurveBundle.ICurve,
 ): IAutoMovieRecoveryHermiteSpan[] {
   return curve.type === "cubicHermite"
     ? curve.spans.map(
@@ -80,7 +80,7 @@ function hermiteSpans(
  * A cubic's spans as Bernstein controls over each original phase width.
  */
 function bezierSpans(
-  curve: IAutoMovieRecoveryCurveBundle.Curve,
+  curve: IAutoMovieRecoveryCurveBundle.ICurve,
 ): AutoMovieCubicBezierControls3[] {
   return curve.type === "cubicBezier"
     ? [...curve.spans]

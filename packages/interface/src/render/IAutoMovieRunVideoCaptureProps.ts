@@ -52,7 +52,7 @@ export interface IAutoMovieRunVideoCaptureProps {
   extract?: (
     args: readonly string[],
     frames: readonly number[],
-  ) => Promise<IAutoMovieCaptureVideoSource.Presentation>;
+  ) => Promise<IAutoMovieCaptureVideoSource.IPresentation>;
 
   /** Source revision the host captures from. */
   revision: string;

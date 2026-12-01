@@ -5,13 +5,14 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieJoint,
-  IAutoMovieJointLimit,
-  IAutoMovieMotionTrajectory,
+  IAutoMovieJointLimitRange,
   IAutoMovieMotionPose,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicle,
   IAutoMovieMotionVehicleDrive,
+  IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieRigidTransform,
-  IAutoMovieVehicle,
+  IAutoMovieVehicleTwoWheel,
 } from "@automovie/interface";
 
 import { vehicleAdmission } from "./vehicleAdmission";
@@ -26,10 +27,10 @@ import { vehicleWheels } from "./vehicleWheels";
  */
 export function driveTwoWheel<Link extends string>(
   props: IAutoMovieMotionVehicleDrive.IProps<Link>,
-  vehicle: IAutoMovieVehicle.ITwoWheel<Link>,
-): vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDrive.IFailure {
+  vehicle: IAutoMovieVehicleTwoWheel<Link>,
+): vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDriveFailure {
   const trajectory: IAutoMovieMotionTrajectory.IPlan = props.trajectory;
-  const refused: IAutoMovieMotionVehicleDrive.IFailure | null =
+  const refused: IAutoMovieMotionVehicleDriveFailure | null =
     vehicleAdmission.radius(vehicle.rear, trajectory) ??
     vehicleAdmission.lean(vehicle, trajectory) ??
     vehicleAdmission.steps(trajectory) ??
@@ -78,7 +79,7 @@ export function driveTwoWheel<Link extends string>(
     (bone: (typeof props.entity.rig.bones)[number]): boolean =>
       bone.bone === vehicle.fork,
   )?.joint;
-  const stops: IAutoMovieJointLimit.IRange | null =
+  const stops: IAutoMovieJointLimitRange | null =
     joint?.type === "revolute" ? joint.limit : null;
   function steer(degrees: number): number {
     return stops === null

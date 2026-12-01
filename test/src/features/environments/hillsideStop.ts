@@ -207,7 +207,7 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
     (prop) => prop.node === doorId,
   )!.model;
   const leaf = environment.stage.set!.find((piece) => piece.node === doorId)!;
-  function doorAt(time: number): IAutoMovieMotionHumanObject.Placement {
+  function doorAt(time: number): IAutoMovieMotionHumanObject.IPlacement {
     const value = AutoMovieEngineSequence.sampleClipSequence(
       environment.runtime.objectMotions,
       time,

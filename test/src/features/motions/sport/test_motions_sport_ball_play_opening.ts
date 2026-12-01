@@ -14,7 +14,9 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieHit,
   IAutoMovieMotionHumanBallPlay,
+  IAutoMovieMotionHumanBallPlayDisc,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeSphere,
   IAutoMovieProjectile,
   IAutoMovieProjectileContinue,
   IAutoMovieProjectileFirstContact,
@@ -22,7 +24,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanThrowCatch } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
@@ -50,7 +51,7 @@ export function test_motions_sport_ball_play_opening(): void {
     rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
   };
   const aperture: IAutoMovieAffordance = hoop.affordance("rimOpening");
-  const gate: IAutoMovieMotionHumanBallPlay.IDisc = opening(
+  const gate: IAutoMovieMotionHumanBallPlayDisc = opening(
     aperture,
     frame,
     0.12,
@@ -83,15 +84,15 @@ export function test_motions_sport_ball_play_opening(): void {
 
   const ball: ReturnType<typeof AutoMovieArchetypeSphericalBall.create> =
     AutoMovieArchetypeSphericalBall.create({ kind: "basketball" }, 0);
-  const shape: IAutoMoviePhysicalShape.ISphere = ball
+  const shape: IAutoMoviePhysicalShapeSphere = ball
     .shapes()
     .find(
       (
         candidate: IAutoMoviePhysicalShape,
-      ): candidate is IAutoMoviePhysicalShape.ISphere =>
+      ): candidate is IAutoMoviePhysicalShapeSphere =>
         candidate.kind === "sphere",
     )!;
-  const shotGate: IAutoMovieMotionHumanBallPlay.IDisc = opening(
+  const shotGate: IAutoMovieMotionHumanBallPlayDisc = opening(
     aperture,
     frame,
     shape.radius,
@@ -174,7 +175,7 @@ export function test_motions_sport_ball_play_opening(): void {
         nclose(hit.time, contactTime, 1e-5),
     );
     const restitution: number = ball.body!.restitution!;
-    const bounced: IAutoMovieProjectileContinue.Segment =
+    const bounced: IAutoMovieProjectileContinue.ISegment =
       projectile.continueFlight(shot, hit!, {
         kind: "bounce",
         restitution,

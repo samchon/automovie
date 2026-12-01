@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieMotionHumanActionPlanKicked } from "./IAutoMovieMotionHumanActionPlanKicked";
 import type { IAutoMovieMotionHumanStrikingQuality } from "./IAutoMovieMotionHumanStrikingQuality";
 import type { IAutoMovieMotionHumanStrikingRecord } from "./IAutoMovieMotionHumanStrikingRecord";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
@@ -60,6 +60,6 @@ export namespace IAutoMovieMotionHumanKick {
   /** A kick's plan: a strike's plan that another kick may continue from. */
   export interface IPlan extends IAutoMovieMotionHumanStrikingRecord.IPlan {
     /** What a redirect continues. */
-    offers: IAutoMovieMotionHumanActionPlan.IKicked;
+    offers: IAutoMovieMotionHumanActionPlanKicked;
   }
 }

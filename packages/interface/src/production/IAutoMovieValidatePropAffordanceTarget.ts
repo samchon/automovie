@@ -1,5 +1,5 @@
 import type { IAutoMoviePropRelation } from "../harness/IAutoMoviePropRelation";
-import type { IAutoMoviePropRelationTarget } from "../harness/IAutoMoviePropRelationTarget";
+import type { IAutoMoviePropRelationTargetPropAffordance } from "../harness/IAutoMoviePropRelationTargetPropAffordance";
 import type { IAutoMoviePropSpec } from "../harness/IAutoMoviePropSpec";
 
 /** Registry evidence and diagnostic location for a prop-affordance relation. */
@@ -25,7 +25,7 @@ export namespace IAutoMovieValidatePropAffordanceTarget {
      * Borrowed prop-affordance target to admit. Self-reference is refused
      * before registry or affordance lookup.
      */
-    target: IAutoMoviePropRelationTarget.IPropAffordance;
+    target: IAutoMoviePropRelationTargetPropAffordance;
     /**
      * Diagnostic path to the relation; failures append .target.prop or
      * .target.affordance.

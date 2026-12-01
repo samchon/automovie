@@ -4,9 +4,10 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanTrunkAxis,
+  IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanConstructionView } from "./AutoMovieHumanConstructionView";
@@ -174,6 +175,6 @@ export namespace AutoMovieHumanTrunkAxis {
 /*
  * A refused trunk axis with its reason.
  */
-function fail(reason: string): IAutoMovieResult.IFailure {
+function fail(reason: string): IAutoMovieResultFailure {
   return { success: false, reason };
 }

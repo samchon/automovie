@@ -1,7 +1,8 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetLink,
+  IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanAuthoring,
@@ -62,12 +63,12 @@ function planCoatPartner(
       reason: "the wearable does not declare a compatible contact",
       fix: "declare the jacket's `wear` socket",
     });
-  const chest: IAutoMovieMotionFrameTarget.ILink = {
+  const chest: IAutoMovieMotionFrameTargetLink = {
     type: "link",
     entity: params.partner,
     link: "chest",
   };
-  const collar: IAutoMovieMotionFrameTarget.IWorld = {
+  const collar: IAutoMovieMotionFrameTargetWorld = {
     type: "world",
     transform: wardrobeCollar(context, params.partner),
   };

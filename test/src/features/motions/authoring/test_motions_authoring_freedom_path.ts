@@ -1,13 +1,14 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionContactFreedomCylinder,
+  IAutoMovieMotionContactFreedomPath,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { motionHumanContactFreedom } from "../../../../../packages/motions/src/compose/internal/motionHumanContactFreedom";
 import { HumanContactFreedom } from "../../../../../packages/motions/src/posture/internal/HumanContactFreedom";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -16,7 +17,7 @@ import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
 /**
- * A path freedom (`IAutoMovieMotionContactFreedom.IPath`) resolves at a second
+ * A path freedom (`IAutoMovieMotionContactFreedomPath`) resolves at a second
  * into the cylinder it is then, in closed form.
  *
  * On a run 0.6 m long along world +X through (0, 1, 0.5):
@@ -36,7 +37,7 @@ import { vclose } from "../../internal/vclose";
  * @evidence contracts/development/testing.md#independent-expectations The slide is the contact's projection on the run against its half-length; a quarter turn about +Y takes +Z to +X, so its inverse takes +X to +Z.
  */
 export async function test_motions_authoring_freedom_path(): Promise<void> {
-  const path: IAutoMovieMotionContactFreedom.IPath = {
+  const path: IAutoMovieMotionContactFreedomPath = {
     type: "path",
     along: {
       type: "world",
@@ -54,7 +55,7 @@ export async function test_motions_authoring_freedom_path(): Promise<void> {
   );
 
   // 1. A contact on the run.
-  const on: IAutoMovieMotionContactFreedom.ICylinder =
+  const on: IAutoMovieMotionContactFreedomCylinder =
     HumanContactFreedom.resolved(
       path,
       run,
@@ -69,7 +70,7 @@ export async function test_motions_authoring_freedom_path(): Promise<void> {
   );
 
   // 2. Beyond the far end.
-  const beyond: IAutoMovieMotionContactFreedom.ICylinder =
+  const beyond: IAutoMovieMotionContactFreedomCylinder =
     HumanContactFreedom.resolved(path, run, { x: 0.5, y: 1, z: 0.5 }, IDENTITY);
   TestValidator.predicate(
     "a contact beyond the end is held at it",
@@ -78,7 +79,7 @@ export async function test_motions_authoring_freedom_path(): Promise<void> {
   );
 
   // 3. A turned run.
-  const upright: IAutoMovieMotionContactFreedom.ICylinder =
+  const upright: IAutoMovieMotionContactFreedomCylinder =
     HumanContactFreedom.resolved(
       path,
       {

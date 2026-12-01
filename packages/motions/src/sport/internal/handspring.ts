@@ -206,7 +206,7 @@ export namespace handspring {
       (entered.get("leftFoot")!.worldPosition.y +
         entered.get("rightFoot")!.worldPosition.y) /
       2;
-    const ground: IAutoMovieMotionHumanContactWindow.Support = {
+    const ground: IAutoMovieMotionHumanContactWindow.ISupport = {
       kind: "ground",
     };
     const riseOfMat: number =

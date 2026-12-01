@@ -131,7 +131,7 @@ export namespace AutoMovieEngineSolidTraceLaw {
    * @returns The law, or null for the arc parameter or a degenerate axis.
    */
   export function of(
-    parameter: IAutoMovieSolidIntersection.Parameter,
+    parameter: IAutoMovieSolidIntersection.IParameter,
   ): IAutoMovieSolidTraceLaw.ILaw | null {
     if (parameter.kind === "arc") return null;
     if (parameter.kind === "phase")

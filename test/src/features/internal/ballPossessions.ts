@@ -18,7 +18,7 @@ import type { IAutoMovieMotionHumanBallPlay } from "@automovie/interface";
  */
 export function ballPossessions(play: IAutoMovieMotionHumanBallPlay): string[] {
   return play.events.flatMap(
-    (event: IAutoMovieMotionHumanBallPlay.Event): string[] =>
+    (event: IAutoMovieMotionHumanBallPlay.IEvent): string[] =>
       event.kind === "hold"
         ? [`hold:${event.subject}:${event.caught}`]
         : event.kind === "launch"

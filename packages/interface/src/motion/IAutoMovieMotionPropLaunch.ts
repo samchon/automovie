@@ -34,7 +34,7 @@ export interface IAutoMovieMotionPropLaunch {
    * How it turns in flight (`IAutoMovieProjectile.attitude`); its launch
    * rotation kept when absent.
    */
-  attitude?: IAutoMovieProjectile.Attitude;
+  attitude?: IAutoMovieProjectile.IAttitude;
 
   /**
    * Use a sphere of this radius about its prop-local centre, in metres. Its

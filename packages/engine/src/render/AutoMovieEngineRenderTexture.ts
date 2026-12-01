@@ -6,7 +6,7 @@ import {
   type IAutoMovieRenderTextureResidency,
   type IAutoMovieRenderTextureSource,
   type IAutoMovieRenderTextureTarget,
-  type IAutoMovieSurfaceGraphicLayer,
+  type IAutoMovieSurfaceGraphicLayerFeed,
   type IAutoMovieTextureReference,
 } from "@automovie/interface";
 
@@ -83,7 +83,7 @@ export namespace AutoMovieEngineRenderTexture {
    */
   export function autoMovieSurfaceFeedWidth(
     layer: Pick<
-      IAutoMovieSurfaceGraphicLayer.IFeed,
+      IAutoMovieSurfaceGraphicLayerFeed,
       "pixels" | "width" | "height"
     >,
     faceWidth: number,

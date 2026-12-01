@@ -31,7 +31,7 @@ export function stepVaultSupport(
    */
   function foot(
     side: AutoMovieHumanSide,
-    target: IAutoMovieMotionHumanStepVault.Target,
+    target: IAutoMovieMotionHumanStepVault.ITarget,
   ): IAutoMovieMotionHumanSupport.IContact {
     return {
       part: `${side}Foot`,

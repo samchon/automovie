@@ -3,6 +3,8 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanBodyFitTypesBalance } from "./IAutoMovieMotionHumanBodyFitTypesBalance";
+import type { IAutoMovieMotionHumanBodyFitTypesLegacyBalanceParts } from "./IAutoMovieMotionHumanBodyFitTypesLegacyBalanceParts";
 import type { IAutoMovieMotionHumanColliders } from "./IAutoMovieMotionHumanColliders";
 import type { IAutoMovieMotionHumanFitGoals } from "./IAutoMovieMotionHumanFitGoals";
 import type { IAutoMovieMotionHumanJacobian } from "./IAutoMovieMotionHumanJacobian";
@@ -236,49 +238,13 @@ export namespace IAutoMovieMotionHumanBodyFitTypes {
   }
 
   /**
-   * The base of support the centre of mass is kept over: the feet's bearing
-   * outline, or the hull of the named bearing parts.
-   */
-  export type Balance = IBalanceFeet | IBalanceParts;
-
-  /**
    * A balance request as authored: `true` reads as `{ type: "feet" }`, `false`
    * as no balance, and an untagged record as `{ type: "parts" }`.
    */
-  export type BalanceInput = Balance | boolean | ILegacyBalanceParts;
-
-  /** Balance over the feet's bearing outline. */
-  export interface IBalanceFeet {
-    /** Discriminant of balance over the feet. */
-    type: "feet";
-
-    /** Never present: feet balance selects no bearing parts. */
-    parts?: never;
-  }
-
-  /** Balance over the hull of the named bearing parts' support candidates. */
-  export interface IBalanceParts {
-    /** Discriminant of balance over named bearing parts. */
-    type: "parts";
-
-    /**
-     * Patterns selecting which bearing parts contribute support candidates to
-     * the balance hull; matched against each bearing pattern's source.
-     */
-    parts: readonly RegExp[];
-  }
-
-  /** An earlier untagged parts balance, read as `IBalanceParts`. */
-  export interface ILegacyBalanceParts {
-    /** Absent: the supplied `parts` identifies the variant. */
-    type?: never;
-
-    /**
-     * Patterns selecting which bearing parts contribute support candidates to
-     * the balance hull; matched against each bearing pattern's source.
-     */
-    parts: readonly RegExp[];
-  }
+  export type BalanceInput =
+    | IAutoMovieMotionHumanBodyFitTypesBalance
+    | boolean
+    | IAutoMovieMotionHumanBodyFitTypesLegacyBalanceParts;
 
   /** A world goal or a goal in the current frame of a named bone. */
   interface ITargetBoneFrame {

@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanStuntFall,
+  IAutoMovieMotionHumanStuntFallStairs,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -42,7 +43,7 @@ import { stuntFallPose } from "./stuntFallPose";
  */
 export function stuntFallStairs(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStuntFall.IParams>,
-  p: IAutoMovieMotionHumanStuntFall.IStairs,
+  p: IAutoMovieMotionHumanStuntFallStairs,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.stairs);

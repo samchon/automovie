@@ -1,10 +1,11 @@
 import { AutoMovieEngineMotionCycle } from "@automovie/engine";
 import type {
   IAutoMovieGaitTable,
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
+  IAutoMovieMotionLeggedFailure,
+  IAutoMovieMotionTrajectory,
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
@@ -31,7 +32,7 @@ export namespace AutoMovieMotionLegged {
    * Plan the footfalls of a legged entity along a trajectory.
    *
    * Each stride takes the gait a cue commands, or the one the speed calls for
-   * at the table's change points (`IAutoMovieGaitTable.Change`), holding its
+   * at the table's change points (`IAutoMovieGaitTable.IChange`), holding its
    * gait within the table's hysteresis either side; its duration is its gait's
    * stride length at the speed, the table's rows scaled to the body's height by
    * dynamic similarity (Alexander and Jayes, "A dynamic similarity hypothesis
@@ -75,7 +76,7 @@ export namespace AutoMovieMotionLegged {
     props: IAutoMovieMotionLegged.IProps<Gait, Effector>,
   ):
     | IAutoMovieMotionLegged.ISuccess<Gait, Effector>
-    | IAutoMovieMotionLegged.IFailure {
+    | IAutoMovieMotionLeggedFailure {
     return planFootfalls(props, leggedTable.read(props));
   }
 
@@ -180,11 +181,11 @@ export namespace AutoMovieMotionLegged {
       leggedTable.read(props);
     const planned:
       | IAutoMovieMotionLegged.ISuccess<Gait, Effector>
-      | IAutoMovieMotionLegged.IFailure = planFootfalls(props, reading);
+      | IAutoMovieMotionLeggedFailure = planFootfalls(props, reading);
     if (!planned.success) return planned;
     const posed:
       | IAutoMovieMotionEntityPlan<Link>
-      | IAutoMovieMotionLegged.IFailure = leggedPose.plan({
+      | IAutoMovieMotionLeggedFailure = leggedPose.plan({
       reading,
       footfalls: planned.value,
       trajectory: props.trajectory,
@@ -206,32 +207,30 @@ function planFootfalls<Gait extends string, Effector extends string>(
   reading: leggedTable.IReading<Gait, Effector>,
 ):
   | IAutoMovieMotionLegged.ISuccess<Gait, Effector>
-  | IAutoMovieMotionLegged.IFailure {
-  const defect: IAutoMovieMotionLegged.IFailure | null = admit(props);
+  | IAutoMovieMotionLeggedFailure {
+  const defect: IAutoMovieMotionLeggedFailure | null = admit(props);
   if (defect !== null) return defect;
   // `admit` refuses a timed or jerk-capped trajectory, whose profile is null.
   const profile: IAutoMovieSpeedProfile.IProfile = props.trajectory.profile!;
   const standing: boolean = props.trajectory.at(profile.start).speed === 0;
-  const strides:
-    | leggedStrides.IStride<Gait>[]
-    | IAutoMovieMotionLegged.IFailure = leggedStrides.plan({
-    reading,
-    trajectory: props.trajectory,
-    profile,
-    cues: props.cues ?? [],
-    direct: props.transition?.direct ?? 1,
-    dissociating: props.transition?.dissociating ?? 2.5,
-    lead: leggedLead.prepare(props.trajectory),
-    standing,
-  });
+  const strides: leggedStrides.IStride<Gait>[] | IAutoMovieMotionLeggedFailure =
+    leggedStrides.plan({
+      reading,
+      trajectory: props.trajectory,
+      profile,
+      cues: props.cues ?? [],
+      direct: props.transition?.direct ?? 1,
+      dissociating: props.transition?.dissociating ?? 2.5,
+      lead: leggedLead.prepare(props.trajectory),
+      standing,
+    });
   if (!Array.isArray(strides)) return strides;
-  const feet:
-    | leggedStances.IResult<Effector>
-    | IAutoMovieMotionLegged.IFailure = leggedStances.plan({
-    reading,
-    strides,
-    trajectory: props.trajectory,
-  });
+  const feet: leggedStances.IResult<Effector> | IAutoMovieMotionLeggedFailure =
+    leggedStances.plan({
+      reading,
+      strides,
+      trajectory: props.trajectory,
+    });
   if ("success" in feet) return feet;
   return {
     success: true,
@@ -263,14 +262,14 @@ function planFootfalls<Gait extends string, Effector extends string>(
  */
 function admit<Gait extends string, Effector extends string>(
   props: IAutoMovieMotionLegged.IProps<Gait, Effector>,
-): IAutoMovieMotionLegged.IFailure | null {
+): IAutoMovieMotionLeggedFailure | null {
   function refuse(
     axis: string,
     value: unknown,
     reason: string,
     fix: string,
     feasible: IAutoMovieMotionLegged.IRange | null = null,
-  ): IAutoMovieMotionLegged.IFailure {
+  ): IAutoMovieMotionLeggedFailure {
     return { success: false, axis, value, feasible, reason, fix };
   }
   const trajectory: IAutoMovieMotionTrajectory.IPlan = props.trajectory;
@@ -288,11 +287,11 @@ function admit<Gait extends string, Effector extends string>(
           "a jerk-capped trajectory has no constant-acceleration speed profile to time strides by",
           "plan the trajectory without a jerk cap",
         );
-  const legs: readonly IAutoMovieMotionTrajectory.Leg[] = (
+  const legs: readonly IAutoMovieMotionTrajectory.ILeg[] = (
     trajectory.trajectory as IAutoMovieMotionTrajectory.ITrajectory
   ).legs;
   const backward: number = legs.findIndex(
-    (leg: IAutoMovieMotionTrajectory.Leg): boolean => leg.reverse === true,
+    (leg: IAutoMovieMotionTrajectory.ILeg): boolean => leg.reverse === true,
   );
   if (backward >= 0 && props.table.backward === undefined)
     return refuse(

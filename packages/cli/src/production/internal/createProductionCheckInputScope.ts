@@ -1,9 +1,11 @@
-import type { IAutoMovieProductionCheck } from "@automovie/interface";
+import type {
+  IAutoMovieProductionCheckCapture,
+  IAutoMovieProductionCheckMeasurement,
+} from "@automovie/interface";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-
 import { hashFileContents } from "../../file/internal/hashFileContents";
 import { isProductionCheckPathWithin } from "./isProductionCheckPathWithin";
 
@@ -150,8 +152,8 @@ interface ICreateProductionCheckInputScopeResult {
   ) => Promise<void>;
   readonly identify: (
     check:
-      | IAutoMovieProductionCheck.IMeasurement
-      | IAutoMovieProductionCheck.ICapture,
+      | IAutoMovieProductionCheckMeasurement
+      | IAutoMovieProductionCheckCapture,
     sources?: (file: string | undefined) => ReadonlyMap<string, string>,
   ) => Promise<string>;
 }

@@ -113,7 +113,7 @@ export namespace HumanObstacle {
   export function object(
     subject: string,
     model: IAutoMovieMotionHumanObject.IModel,
-    placement: IAutoMovieMotionHumanObject.Placement,
+    placement: IAutoMovieMotionHumanObject.IPlacement,
   ): IAutoMovieMotionHumanObstacle {
     const shapes: IAutoMoviePhysicalShape[] = model.shapes?.() ?? [];
     if (shapes.length === 0)

@@ -1,7 +1,7 @@
-import type {
-  IAutoMovieRecoveryChartBoundaryNetwork,
-  IAutoMovieRecoveryChartSurface,
-} from "..";
+import type { IAutoMovieRecoveryChartBoundaryNetwork } from "..";
+import type { IAutoMovieRecoveryChartBatchFitRefusal } from "./IAutoMovieRecoveryChartBatchFitRefusal";
+import type { IAutoMovieRecoveryChartBatchFitted } from "./IAutoMovieRecoveryChartBatchFitted";
+import type { IAutoMovieRecoveryChartBatchNetworkRefusal } from "./IAutoMovieRecoveryChartBatchNetworkRefusal";
 
 /**
  * A selected chart batch shares one boundary-network pass before fitting.
@@ -55,7 +55,10 @@ export namespace IAutoMovieRecoveryChartBatch {
   }
 
   /** The boundary and fit stage reached by one selected chart. */
-  export type IResult = INetworkRefusal | IFitRefusal | IFitted;
+  export type IResult =
+    | IAutoMovieRecoveryChartBatchNetworkRefusal
+    | IAutoMovieRecoveryChartBatchFitRefusal
+    | IAutoMovieRecoveryChartBatchFitted;
 
   /** Boundary evidence retained alongside each chart outcome. */
   export interface IBoundaryEvidence {
@@ -73,62 +76,5 @@ export namespace IAutoMovieRecoveryChartBatch {
 
     /** Shared boundary diagnostics observed as the batch is consumed. */
     diagnostics: string[];
-  }
-
-  /** The chart could not bind to a boundary network, even independently. */
-  export interface INetworkRefusal extends IBoundaryEvidence {
-    /** The boundary network never produced a chart. */
-    success: false;
-
-    /** Discriminant: the boundary network refused the chart. */
-    type: "boundary-network-refused";
-
-    /** There is no registered chart. */
-    chart: null;
-
-    /** Fitting did not start. */
-    fit: null;
-
-    /** Boundary admission failure. */
-    reason: string;
-
-    /** The shared network failed. */
-    sharedBoundaryQualified: false;
-
-    /** No displacement measurement was available for the failed chart. */
-    networkMaximumPointChangeMm: 0;
-  }
-
-  /** The registered chart could not complete its local map or fit. */
-  export interface IFitRefusal extends IBoundaryEvidence {
-    /** The chart reached the local map and fit stage. */
-    success: false;
-
-    /** Discriminant: the chart's local map or fit refused. */
-    type: "chart-fit-refused";
-
-    /** The boundary network's chart before local chord refinement. */
-    chart: IAutoMovieRecoveryChartBoundaryNetwork.IResult["charts"][number];
-
-    /** No fit is available. */
-    fit: null;
-
-    /** Local chord-refinement, map or fit failure. */
-    reason: string;
-  }
-
-  /** The registered chart returned its computed fit. */
-  export interface IFitted extends IBoundaryEvidence {
-    /** Local chord refinement, mapping and fitting produced a receipt. */
-    success: true;
-
-    /** The chart with refined boundary chords and physical vertex keys. */
-    chart: IAutoMovieRecoveryChartBoundaryNetwork.IResult["charts"][number];
-
-    /** Read the fit's own qualification and the boundary receipt independently. */
-    fit: IAutoMovieRecoveryChartSurface.IFitResult;
-
-    /** No local failure prevented this fit receipt. */
-    reason: null;
   }
 }

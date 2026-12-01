@@ -1,4 +1,11 @@
 import type { IAutoMovieLoudnessIntent } from "../production/IAutoMovieLoudnessIntent";
+import type { IAutoMovieDeliveryContentAuditContentFinding } from "./IAutoMovieDeliveryContentAuditContentFinding";
+import type { IAutoMovieDeliveryContentAuditDecodedStream } from "./IAutoMovieDeliveryContentAuditDecodedStream";
+import type { IAutoMovieDeliveryContentAuditLoudnessFinding } from "./IAutoMovieDeliveryContentAuditLoudnessFinding";
+import type { IAutoMovieDeliveryContentAuditMissingStream } from "./IAutoMovieDeliveryContentAuditMissingStream";
+import type { IAutoMovieDeliveryContentAuditStreamFinding } from "./IAutoMovieDeliveryContentAuditStreamFinding";
+import type { IAutoMovieDeliveryContentAuditTruePeakFinding } from "./IAutoMovieDeliveryContentAuditTruePeakFinding";
+import type { IAutoMovieDeliveryContentAuditUncoveredStream } from "./IAutoMovieDeliveryContentAuditUncoveredStream";
 
 /** Timing and content evidence from decoding one hashed delivery artifact. */
 export namespace IAutoMovieDeliveryContentAudit {
@@ -112,10 +119,10 @@ export namespace IAutoMovieDeliveryContentAudit {
    * stream with incomplete evidence records the reason instead of supplying
    * inferred ends.
    */
-  export type Stream =
-    | IAutoMovieDeliveryContentAudit.IMissingStream
-    | IAutoMovieDeliveryContentAudit.IUncoveredStream
-    | IAutoMovieDeliveryContentAudit.IDecodedStream;
+  export type IStream =
+    | IAutoMovieDeliveryContentAuditMissingStream
+    | IAutoMovieDeliveryContentAuditUncoveredStream
+    | IAutoMovieDeliveryContentAuditDecodedStream;
 
   /**
    * SHA-256 of the exact encoded file handed to the decoder and its identifying
@@ -179,14 +186,14 @@ export namespace IAutoMovieDeliveryContentAudit {
      */
     thresholds: IThresholds;
     /** Decoded evidence of the delivered file's primary video and audio streams. */
-    streams: Readonly<Record<Media, Stream>>;
+    streams: Readonly<Record<Media, IStream>>;
     /**
      * The encoder's own inputs measured by the same detectors and thresholds:
      * the drawn frame sequence and the padded soundtrack. An interval they also
      * show was drawn rather than introduced by encoding. A medium without
      * complete reference evidence leaves its unallowed intervals unclassified.
      */
-    reference?: Readonly<Partial<Record<Media, Stream>>>;
+    reference?: Readonly<Partial<Record<Media, IStream>>>;
   }
 
   /** The expected object of {@link IProps}. */
@@ -232,11 +239,11 @@ export namespace IAutoMovieDeliveryContentAudit {
    * A measured interval reconciled with authorship, or a failure to establish
    * stream coverage.
    */
-  export type Finding =
-    | IAutoMovieDeliveryContentAudit.IContentFinding
-    | IAutoMovieDeliveryContentAudit.IStreamFinding
-    | IAutoMovieDeliveryContentAudit.ILoudnessFinding
-    | IAutoMovieDeliveryContentAudit.ITruePeakFinding;
+  export type IFinding =
+    | IAutoMovieDeliveryContentAuditContentFinding
+    | IAutoMovieDeliveryContentAuditStreamFinding
+    | IAutoMovieDeliveryContentAuditLoudnessFinding
+    | IAutoMovieDeliveryContentAuditTruePeakFinding;
 
   /**
    * Audit decision with the original evidence, effective thresholds and all
@@ -254,69 +261,9 @@ export namespace IAutoMovieDeliveryContentAudit {
     /** The reference measurement of the encoder's input, when supplied. */
     reference?: IProps["reference"];
     /** Every coverage and content finding, in stream and time order. */
-    findings: Finding[];
+    findings: IFinding[];
     /** Whether no finding blocks delivery. */
     passed: boolean;
-  }
-
-  /** The file has no stream of the medium. */
-  export interface IMissingStream {
-    /** The stream gave no evidence. */
-    success: false;
-
-    /** Discriminator: no such stream. */
-    type: "missing";
-  }
-
-  /** The stream exists, but its coverage could not be established. */
-  export interface IUncoveredStream {
-    /** The stream gave no complete evidence. */
-    success: false;
-
-    /** Discriminator: coverage not established. */
-    type: "uncovered";
-
-    /** Why coverage could not be established. */
-    reason: string;
-  }
-
-  /** The stream decoded in full, with its detectors' observations. */
-  export interface IDecodedStream {
-    /** The stream's coverage was established. */
-    success: true;
-
-    /** The stream's index in the file. */
-    index: number;
-
-    /** The first decoded frame or sample. */
-    start: ITimestamp;
-
-    /** The end of the last decoded frame or sample. */
-    end: ITimestamp;
-
-    /**
-     * Whether the decoded presentation grid or sample coverage has no gap from
-     * `start` to `end`.
-     */
-    continuous: boolean;
-    /** Decoded audio sample rate in Hz. Required for audio. */
-    sampleRate?: number;
-    /**
-     * Decoded audio samples after the end the container presents, all within
-     * the final codec frame. They are excluded from `end` and from the
-     * observations.
-     */
-    trailingPadding?: number;
-    /**
-     * Audio only: BS.1770-5 integrated loudness in LUFS and true peak in dBTP
-     * of the presented decoded samples, measured by engine's
-     * `createLoudnessMeter`; each is null when the samples have none. Absent
-     * when the host did not measure it.
-     */
-    loudness?: IAutoMovieDeliveryContentAudit.IDecodedLoudness;
-
-    /** Every interval the detectors reported, in time order. */
-    observations: readonly IObservation[];
   }
 
   /** The loudness measurement of a decoded audio stream. */
@@ -329,116 +276,5 @@ export namespace IAutoMovieDeliveryContentAudit {
 
     /** True peak, dBTP, or null when the stream has no samples. */
     truePeakDbtp: number | null;
-  }
-
-  /** A detector interval reconciled with authorship. */
-  export interface IContentFinding {
-    /** Discriminator: a content finding. */
-    kind: "content";
-
-    /** How the interval relates to authorship. */
-    outcome: Outcome;
-
-    /** Whether the finding blocks delivery. */
-    blocking: boolean;
-
-    /** The medium the interval was measured in. */
-    media: Media;
-
-    /** The index of the stream in the file. */
-    streamIndex: number;
-
-    /** The detector that reported the interval. */
-    detector: Detector;
-
-    /** The interval's first frame or sample. */
-    start: ITimestamp;
-
-    /** The first frame or sample after the interval. */
-    end: ITimestamp;
-    /**
-     * Delivery frame containing the start of a video finding. Audio uses its
-     * own clock.
-     */
-    firstOutputFrame?: number;
-  }
-
-  /** A failure to establish a stream's presence, coverage or timing. */
-  export interface IStreamFinding {
-    /**
-     * What failed: a commissioned stream is missing, its coverage is not
-     * established, its decoded span does not cover the commissioned
-     * presentation, or an observation is malformed.
-     */
-    kind:
-      | "missing-stream"
-      | "uncovered"
-      | "timing-mismatch"
-      | "invalid-observation";
-
-    /** Whether the finding blocks delivery. */
-    blocking: boolean;
-
-    /** The medium of the stream. */
-    media: Media;
-
-    /** The index of the stream in the file, when one was found. */
-    streamIndex?: number;
-
-    /** What failed, for the report. */
-    reason: string;
-  }
-
-  /** The delivered audio's integrated loudness failed its target. */
-  export interface ILoudnessFinding {
-    /** Integrated loudness outside the tolerance, or not measured. */
-    kind: "loudness";
-
-    /** A loudness finding always blocks delivery. */
-    blocking: true;
-
-    /** Loudness is measured in the audio. */
-    media: "audio";
-
-    /** The index of the audio stream in the file. */
-    streamIndex: number;
-    /**
-     * Measured LUFS, or null when no block passed the absolute gate or nothing
-     * was measured.
-     */
-    measuredLufs: number | null;
-
-    /** The target integrated loudness, LUFS. */
-    targetLufs: number;
-
-    /** The tolerance either side of the target, LU. */
-    toleranceLu: number;
-
-    /** What failed, for the report. */
-    reason: string;
-  }
-
-  /** The delivered audio's true peak exceeds its maximum. */
-  export interface ITruePeakFinding {
-    /** True peak over the maximum. */
-    kind: "true-peak";
-
-    /** A true-peak finding always blocks delivery. */
-    blocking: true;
-
-    /** True peak is measured in the audio. */
-    media: "audio";
-
-    /** The index of the audio stream in the file. */
-    streamIndex: number;
-
-    /** The measured true peak, dBTP. */
-    measuredDbtp: number;
-
-    /** The largest true peak allowed, dBTP. */
-    maximumDbtp: number;
-
-    /** What failed, for the report. */
-    reason: string;
   }
 }

@@ -1,9 +1,10 @@
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionPose,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
+  IAutoMovieMotionVehicleDriveFailure,
 } from "@automovie/interface";
 
 import { driveAckermann } from "./internal/driveAckermann";
@@ -106,9 +107,8 @@ export namespace AutoMovieMotionVehicle {
   export function drive<Link extends string>(
     props: IAutoMovieMotionVehicleDrive.IProps<Link>,
   ): IAutoMovieMotionVehicleDrive.IResult<Link> {
-    const ride:
-      | vehicleRide.IRide<Link>
-      | IAutoMovieMotionVehicleDrive.IFailure = prepare(props);
+    const ride: vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDriveFailure =
+      prepare(props);
     if ("success" in ride) return ride;
     const trajectory: IAutoMovieMotionTrajectory.IPlan = props.trajectory;
     const instants: IAutoMovieMotionEntityPlan.IInstant[] = [
@@ -190,8 +190,8 @@ export namespace AutoMovieMotionVehicle {
  */
 function prepare<Link extends string>(
   props: IAutoMovieMotionVehicleDrive.IProps<Link>,
-): vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDrive.IFailure {
-  const linked: IAutoMovieMotionVehicleDrive.IFailure | null =
+): vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDriveFailure {
+  const linked: IAutoMovieMotionVehicleDriveFailure | null =
     vehicleAdmission.links(props.entity, vehicleRoles(props.vehicle));
   if (linked !== null) return linked;
   switch (props.vehicle.type) {

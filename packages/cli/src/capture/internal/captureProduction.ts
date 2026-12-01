@@ -10,7 +10,6 @@ import type {
 import type * as Render from "@automovie/render";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-
 import type { AutoMovieFfmpegStaticPath } from "../../ffmpeg/internal/AutoMovieFfmpegStaticPath";
 import { resolveFfmpeg } from "../../ffmpeg/internal/resolveFfmpeg";
 import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
@@ -170,7 +169,7 @@ export async function captureProduction(
       extract: async (
         args: readonly string[],
         frames: readonly number[],
-      ): Promise<IAutoMovieCaptureVideoSource.Presentation> => {
+      ): Promise<IAutoMovieCaptureVideoSource.IPresentation> => {
         const log: string = await runFfmpeg(ffmpeg, args);
         if ((await hashFileContents(file)) !== fileSha256)
           throw new Error(

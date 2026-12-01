@@ -373,7 +373,7 @@ export namespace IAutoMovieMotionHumanActionContext {
      * begins with it is carried by that prop. Absent on
      * the ground.
      */
-    support?: IAutoMovieMotionHumanContactWindow.Support;
+    support?: IAutoMovieMotionHumanContactWindow.ISupport;
 
     /**
      * The carrier's root frame at an instant, with its motion.

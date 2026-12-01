@@ -105,7 +105,7 @@ type OrientationReader = (
  * `Y = Z × X`.
  */
 function orient(
-  orientation: IAutoMovieMotionConveyor.Orientation,
+  orientation: IAutoMovieMotionConveyor.IOrientation,
   path: readonly IAutoMovieVector3[],
   stations: readonly number[],
 ): OrientationReader {

@@ -20,7 +20,6 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
-
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -93,7 +92,7 @@ export async function test_motions_authoring_grip_operate(): Promise<void> {
 }
 
 interface ICase {
-  mechanism: IAutoMovieMotionHumanOperate.Mechanism;
+  mechanism: IAutoMovieMotionHumanOperate.IMechanism;
   stroke: number;
 }
 

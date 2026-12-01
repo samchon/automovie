@@ -23,7 +23,6 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { vclose } from "../../internal/vclose";
@@ -65,7 +64,7 @@ export async function test_motions_lexicon_laptop_desk(): Promise<void> {
     at: { x: 0, y: 0, z: -chair.affordance("seat").frame.translation.z },
     yaw: 0,
     fixed: true,
-  } satisfies IAutoMovieMotionHumanObject.Placement;
+  } satisfies IAutoMovieMotionHumanObject.IPlacement;
   const seat = AutoMovieMotionHumanObject.seat(chair, chairAt, "seat", "chair");
   const stagedChair = AutoMovieMotionHumanObject.prop("chair", chair, chairAt);
   const typingParams = { keyboard: "laptop", text: "fj" };
@@ -109,7 +108,7 @@ export async function test_motions_lexicon_laptop_desk(): Promise<void> {
       fixed: true,
     });
   }
-  function base(z: number): IAutoMovieMotionHumanObject.Placement {
+  function base(z: number): IAutoMovieMotionHumanObject.IPlacement {
     return {
       at: { x: 0, y: top.frame.translation.y, z },
       yaw: 180,

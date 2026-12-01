@@ -12,6 +12,7 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanContactWindowSocketSelection,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
@@ -662,7 +663,7 @@ function retainedSocket(
   socket: IAutoMovieMotionHumanContactWindow.Socket | undefined,
 ): placeRideFeet.IRetained["socket"] | undefined {
   const selected:
-    | IAutoMovieMotionHumanContactWindow.SocketSelection
+    | IAutoMovieMotionHumanContactWindowSocketSelection
     | undefined = contactWindowSocket(socket);
   if (selected === undefined) return undefined;
   if (selected.type === "point") return selected.point;

@@ -4,6 +4,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   AutoMovieHumanoidSocket,
+  AutoMovieMotionHumanHandAxis,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
@@ -391,7 +392,7 @@ export namespace HumanHand {
     "down",
     "forward",
     "back",
-  ] as const satisfies readonly NonNullable<IAutoMovieMotionHumanHand.Axis>[];
+  ] as const satisfies readonly NonNullable<AutoMovieMotionHumanHandAxis>[];
 
   /*
    * The world unit vector of a named direction for a hand of a performer

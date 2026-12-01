@@ -1,4 +1,5 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { AutoMovieMotionHumanTimingPause } from "./AutoMovieMotionHumanTimingPause";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
@@ -7,7 +8,6 @@ import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionClock } from "./IAutoMovieMotionClock";
 import type { IAutoMovieMotionHumanArmTarget } from "./IAutoMovieMotionHumanArmTarget";
-import type { IAutoMovieMotionHumanTiming } from "./IAutoMovieMotionHumanTiming";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
@@ -158,7 +158,7 @@ export namespace IAutoMovieMotionHumanArmPhrase {
     facing?: IAutoMovieMotionHumanHand.IFacing;
 
     /** A visit's hold on its place; a beat when absent. */
-    hold?: IAutoMovieMotionHumanTiming.Pause;
+    hold?: AutoMovieMotionHumanTimingPause;
 
     /** The manner; neutral when absent. */
     manner?: IAutoMovieMotionManner;

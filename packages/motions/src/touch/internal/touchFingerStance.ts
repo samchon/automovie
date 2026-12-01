@@ -5,8 +5,10 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanTouchEffectorAxis,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanTouchEffector,
+  IAutoMovieMotionHumanTouchEffectorDirectionChoice,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -36,7 +38,7 @@ export function touchFingerStance<T>(
     const distal: ReturnType<typeof AutoMovieMotionHumanTouchEffector.local> =
       AutoMovieMotionHumanTouchEffector.local(body, side, requested);
     function axis(
-      name: IAutoMovieMotionHumanTouchEffector.Axis,
+      name: AutoMovieMotionHumanTouchEffectorAxis,
     ): IAutoMovieVector3 {
       return AutoMovieMotionHumanTouchEffector.axis(side, name);
     }
@@ -60,7 +62,7 @@ export function touchFingerStance<T>(
       (2 * Math.acos(Math.min(1, Math.abs(rotation.w))) * 180) / Math.PI;
     function direction(
       v: IAutoMovieVector3,
-    ): IAutoMovieMotionHumanTouchEffector.DirectionChoice {
+    ): IAutoMovieMotionHumanTouchEffectorDirectionChoice {
       return {
         type: "weights",
         weights: {

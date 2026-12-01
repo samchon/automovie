@@ -1,3 +1,9 @@
+import type {
+  IAutoMovieMotionHumanFootPivotOffset,
+} from "./IAutoMovieMotionHumanFootPivotOffset";
+import type {
+  IAutoMovieMotionHumanFootPivotSocket,
+} from "./IAutoMovieMotionHumanFootPivotSocket";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
@@ -136,34 +142,7 @@ export namespace IAutoMovieMotionHumanFoot {
    * The foot point that stays fixed on the floor while the foot pivots: a named
    * body point or an explicit ankle-local offset.
    */
-  export type Pivot = IPivotSocket | IPivotOffset;
-
-  /** A pivot at one of the body's own foot points. */
-  export interface IPivotSocket {
-    /** Discriminant of the named pivot. */
-    type: "socket";
-
-    /**
-     * A bearing sole socket, the body's `sole` socket, or `mtp`, the toes'
-     * joint; a socket riding the toes bends with the toes' flexion.
-     */
-    socket: Socket | "sole" | "mtp";
-
-    /** Never present: a named pivot states no offset. */
-    offset?: never;
-  }
-
-  /** A pivot at an explicit point of the foot. */
-  export interface IPivotOffset {
-    /** Discriminant of the explicit pivot. */
-    type: "offset";
-
-    /** The pivot in the foot's rest frame relative to its ankle, metres. */
-    offset: IAutoMovieVector3;
-
-    /** Never present: an explicit pivot names no socket. */
-    socket?: never;
-  }
+  export type IPivotPoint = IAutoMovieMotionHumanFootPivotSocket | IAutoMovieMotionHumanFootPivotOffset;
 
   /** A sole socket's place on a displayed foot. */
   export interface ISocket {
@@ -286,7 +265,7 @@ export namespace IAutoMovieMotionHumanFoot {
     side: AutoMovieHumanSide;
 
     /** The sole point kept on `at`, or an ankle-local offset. */
-    pivot: Pivot;
+    pivot: IPivotPoint;
 
     /** Where the pivot lies, world metres. */
     at: IAutoMovieVector3;
@@ -320,5 +299,4 @@ export namespace IAutoMovieMotionHumanFoot {
     /** Degrees about the forward axis, positive lifting the outer border. */
     roll: number;
   }
-
 }

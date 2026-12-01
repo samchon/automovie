@@ -31,7 +31,7 @@ export function HumanVerdictsSpan(
           ? {}
           : {
               support: (
-                support: IAutoMovieMotionHumanContactWindow.Support,
+                support: IAutoMovieMotionHumanContactWindow.ISupport,
                 seconds: number,
               ): IAutoMovieRigidTransform =>
                 motion.support!(support, from + seconds),

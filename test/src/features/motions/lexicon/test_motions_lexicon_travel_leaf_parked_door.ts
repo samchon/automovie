@@ -4,7 +4,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanObjectRigidPlacement,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,7 +15,6 @@ import {
   AutoMovieMotionHumanRide,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
@@ -46,7 +45,7 @@ export async function test_motions_lexicon_travel_leaf_parked_door(): Promise<vo
     { x: 0, y: 1, z: 0 },
     180,
   );
-  const placed: IAutoMovieMotionHumanObject.IRigidPlacement = {
+  const placed: IAutoMovieMotionHumanObjectRigidPlacement = {
     type: "rigid",
     position: AutoMovieEngineVector3.scale(
       AutoMovieEngineQuaternion.rotateVector(rotation, {

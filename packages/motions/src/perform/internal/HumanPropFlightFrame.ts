@@ -133,7 +133,7 @@ export namespace HumanPropFlightFrame {
    */
   function struckFrame(
     self: IAutoMovieMotionHumanPerformanceState,
-    struck: IAutoMovieMotionHumanPropFlight.Struck,
+    struck: IAutoMovieMotionHumanPropFlight.IStruck,
     seconds: number,
   ): IAutoMovieRigidTransform | undefined {
     switch (struck.kind) {

@@ -83,7 +83,7 @@ export namespace IAutoMovieMotionHumanPerformance {
      * (`IAutoMovieMotionHumanLayer.IScheduled`).
      */
     layers?: Readonly<
-      Record<string, readonly IAutoMovieMotionHumanLayer.Input[]>
+      Record<string, readonly IAutoMovieMotionHumanLayer.IInput[]>
     >;
 
     /**
@@ -174,4 +174,3 @@ export namespace IAutoMovieMotionHumanPerformance {
     entity(id: string): IAutoMovieMotionEntityReader;
   }
 }
-

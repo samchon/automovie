@@ -7,6 +7,8 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetOffset,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAssistedTransfer,
   IAutoMovieMotionHumanAuthoring,
@@ -226,7 +228,7 @@ function act(
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     chest.rotation,
   );
-  const clasp: IAutoMovieMotionFrameTarget.IOffset = {
+  const clasp: IAutoMovieMotionFrameTargetOffset = {
     type: "offset",
     of: { type: "link", link: "chest" },
     transform: {
@@ -299,7 +301,7 @@ function act(
  * entry, its front edge point and the seat record the seated actions read.
  */
 interface ISeat {
-  site: IAutoMovieMotionFrameTarget.ISite;
+  site: IAutoMovieMotionFrameTargetSite;
   frame: IAutoMovieRigidTransform;
   along: number;
   station: number;
@@ -333,7 +335,7 @@ function seated(
     found.width === undefined
   )
     refuse(end, ref.point, "the staged affordance has no bounded seat");
-  const site: IAutoMovieMotionFrameTarget.ISite = {
+  const site: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: ref.prop,
     site: ref.point,
@@ -400,9 +402,9 @@ function at(
  * A point offset in a site's own frame.
  */
 function offset(
-  site: IAutoMovieMotionFrameTarget.ISite,
+  site: IAutoMovieMotionFrameTargetSite,
   position: IAutoMovieVector3,
-): IAutoMovieMotionFrameTarget.IOffset<IAutoMovieMotionFrameTarget.ISite> {
+): IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetSite> {
   return {
     type: "offset",
     of: site,
@@ -446,7 +448,7 @@ const PHASE: number = 0.55;
 /*
  * The transfer's phases, each opening at its own instant.
  */
-const STEPS = [
+const STEPS: readonly Step[] = [
   "settle",
   "clasp",
   "stand",
@@ -454,12 +456,19 @@ const STEPS = [
   "follow",
   "sit",
   "release",
-] as const;
+];
 
 /*
  * One phase of the transfer.
  */
-type Step = (typeof STEPS)[number];
+type Step =
+  | "settle"
+  | "clasp"
+  | "stand"
+  | "lead"
+  | "follow"
+  | "sit"
+  | "release";
 
 /*
  * The events the transfer's instants carry: each stance's name where it is

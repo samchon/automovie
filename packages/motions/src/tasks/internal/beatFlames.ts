@@ -139,7 +139,7 @@ function plan(
         { name: "strokeEnd", length: movement },
       ],
     });
-  const strokes: IAutoMovieMotionHumanReach.Stage<string>[] =
+  const strokes: IAutoMovieMotionHumanReach.IStage<string>[] =
     count === 1
       ? [{ type: "goal", goal: low, at: "lastBeat" }]
       : [

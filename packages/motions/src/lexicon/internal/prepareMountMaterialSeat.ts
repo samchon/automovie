@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSeated,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBox,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -421,7 +422,7 @@ type MountContext = Pick<
 /*
  * The finite bearing box whose top face matches the named seat.
  */
-type SeatBox = IAutoMoviePhysicalShape.IBox;
+type SeatBox = IAutoMoviePhysicalShapeBox;
 
 /*
  * The site declarations before their common carrier frame places them.

@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanMedium,
   IAutoMovieMotionHumanPlayground,
   IAutoMovieMotionHumanSurface,
+  IAutoMovieMotionHumanSurfaceSnowGlide,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -196,7 +197,7 @@ export namespace HumanSurface {
 function planSnow(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISnowGlideParams>,
 ): IAutoMovieMotionHumanActionPlan {
-  const params: IAutoMovieMotionHumanSurface.SnowGlide = normalizeSnowGlide(
+  const params: IAutoMovieMotionHumanSurfaceSnowGlide = normalizeSnowGlide(
     context.params,
   );
   const poleHand: AutoMovieHumanSide | undefined =

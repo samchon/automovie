@@ -1,7 +1,7 @@
 import type { IAutoMovieStageSupportWindow } from "../authoring/IAutoMovieStageSupportWindow";
 import type { IAutoMovieMountBinding } from "../harness/IAutoMovieMountBinding";
-import type { IAutoMovieScene } from "../scene/IAutoMovieScene";
-import type { IAutoMovieConstraintViolation } from "../validation/IAutoMovieConstraintViolation";
+import type { IAutoMovieStagedSetFailure } from "./IAutoMovieStagedSetFailure";
+import type { IAutoMovieStagedSetSuccess } from "./IAutoMovieStagedSetSuccess";
 
 /**
  * What `stageScene` returns: the composed {@link IAutoMovieScene} plus the
@@ -15,38 +15,11 @@ import type { IAutoMovieConstraintViolation } from "../validation/IAutoMovieCons
  * and the host only plays the clip.
  */
 export type IAutoMovieStagedSet =
-  | IAutoMovieStagedSet.ISuccess
-  | IAutoMovieStagedSet.IFailure;
+  | IAutoMovieStagedSetSuccess
+  | IAutoMovieStagedSetFailure;
 
 /** Data and callback contracts shared by the StagedSet operations. */
 export namespace IAutoMovieStagedSet {
-  /** Staging was coherent; the set is ready for blocking and performance. */
-  export interface ISuccess {
-    /** Discriminator. */
-    success: true;
-
-    /**
-     * The composed scene: actors and set pieces at rest, cameras aimed, lights
-     * lowered, and the staged space, fog and environment.
-     */
-    scene: IAutoMovieScene;
-
-    /** One validated persistent coupling per mounted rider, in actor order. */
-    mounts: IAutoMovieStagedSet.IMount[];
-
-    /** Actor-owned ground windows admitted against the scene space. */
-    supports?: readonly ISuccessSupport[];
-  }
-
-  /** Staging contradicted the script or itself; nothing was composed. */
-  export interface IFailure {
-    /** Discriminator. */
-    success: false;
-
-    /** Every contradiction found, in check order, for the correction round. */
-    violations: IAutoMovieConstraintViolation[];
-  }
-
   /**
    * One rider-to-parent-bone coupling. `performShot` bakes it into the rider's
    * per-frame follow clip; the host plays that clip and never resolves the

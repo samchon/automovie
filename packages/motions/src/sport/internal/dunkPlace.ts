@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieRigidTransform,
@@ -34,7 +35,7 @@ export function dunkPlace(
   props: dunkPlace.IProps,
 ): dunkPlace.IPlace {
   const { hoop, sides, lead } = props;
-  const site = (name: string): IAutoMovieMotionFrameTarget.ISite => ({
+  const site = (name: string): IAutoMovieMotionFrameTargetSite => ({
     type: "site",
     entity: hoop,
     site: name,
@@ -50,7 +51,7 @@ export function dunkPlace(
   const across: IAutoMovieVector3 = level(
     AutoMovieEngineQuaternion.rotateVector(rim.rotation, { x: 1, y: 0, z: 0 }),
   );
-  const bars: Map<AutoMovieHumanSide, IAutoMovieMotionFrameTarget.ISite> =
+  const bars: Map<AutoMovieHumanSide, IAutoMovieMotionFrameTargetSite> =
     new Map();
   if (sides.length === 1) bars.set(sides[0]!, site("rim"));
   else {
@@ -240,7 +241,7 @@ export namespace dunkPlace {
     /*
      * Each hooking hand's bar.
      */
-    bars: ReadonlyMap<AutoMovieHumanSide, IAutoMovieMotionFrameTarget.ISite>;
+    bars: ReadonlyMap<AutoMovieHumanSide, IAutoMovieMotionFrameTargetSite>;
 
     /*
      * The root at the plant.

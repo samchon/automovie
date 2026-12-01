@@ -44,7 +44,7 @@ export namespace IAutoMovieMotionHumanPropOutcome {
     from: number;
 
     /** The engine's segment, its times since the launch. */
-    segment: IAutoMovieProjectileContinue.Segment;
+    segment: IAutoMovieProjectileContinue.ISegment;
 
     /** Seconds since the launch it ends at a contact; Infinity when it does not. */
     end: number;
@@ -59,7 +59,7 @@ export namespace IAutoMovieMotionHumanPropOutcome {
     hit: IAutoMovieHit;
 
     /** What it struck. */
-    struck: IAutoMovieMotionHumanPropFlight.Struck;
+    struck: IAutoMovieMotionHumanPropFlight.IStruck;
 
     /**
      * The struck collider's id, for pass exclusion or a resolved bounce's

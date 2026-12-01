@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -83,7 +83,7 @@ export namespace HumanTravelLeaf {
             reason: `${p.door} has no point ${p.handle} to take hold of`,
             fix: "name one of the door's points",
           });
-        const handle: IAutoMovieMotionFrameTarget.ISite = {
+        const handle: IAutoMovieMotionFrameTargetSite = {
           type: "site",
           entity: p.door,
           site: p.handle,

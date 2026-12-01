@@ -10,7 +10,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
 import { HumanPerformancePropSnapshot } from "../../../../../packages/motions/src/perform/internal/HumanPerformancePropSnapshot";
 import { HumanPerformanceSite } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSite";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
@@ -37,7 +36,7 @@ export function test_motions_perform_prop_snapshot(): void {
   function travel(seconds: number): Readonly<Record<string, number>> {
     return { slide: seconds / 4 };
   }
-  const atRest: IAutoMovieMotionHumanObject.Placement = { at: x(0), yaw: 0 };
+  const atRest: IAutoMovieMotionHumanObject.IPlacement = { at: x(0), yaw: 0 };
   const stateful: IAutoMovieMotionHumanObject.IModel = {
     ...model(1 / 8),
     articulate: (
@@ -48,7 +47,7 @@ export function test_motions_perform_prop_snapshot(): void {
     "moving",
     stateful,
     atRest,
-    (seconds: number): IAutoMovieMotionHumanObject.Placement => ({
+    (seconds: number): IAutoMovieMotionHumanObject.IPlacement => ({
       at: x(4 + seconds),
       yaw: 0,
     }),

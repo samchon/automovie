@@ -84,7 +84,7 @@ function operationDeltas(
   stateId: IAutoMovieBuiltEnvironment.StateSelection | undefined,
 ): Map<string, number[]> {
   function choose(
-    member: IAutoMovieBuiltEnvironment.OperatingMember,
+    member: IAutoMovieBuiltEnvironment.IOperatingMember,
     current: string,
   ): string | null {
     return typeof stateId === "function"

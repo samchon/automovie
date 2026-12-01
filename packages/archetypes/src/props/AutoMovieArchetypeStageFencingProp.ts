@@ -66,7 +66,7 @@ export namespace AutoMovieArchetypeStageFencingProp {
   export const KINDS = StageFencingPropRecipe.KINDS;
 
   /** The selected profile within this form. */
-  export type Kind = (typeof KINDS)[number];
+  export type Kind = "foil" | "epee" | "sabre";
 
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<
