@@ -2,16 +2,17 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type WornPropDraw } from "./internal/WornPropDraw";
 import { createCyclingHelmet as createCyclingHelmetImplementation } from "./internal/createCyclingHelmet";
 
-/** Constructs a cycling helmet with a crown hold and crown seat. */
+/** Constructs a cycling helmet with side holds and a crown seat. */
 export namespace AutoMovieArchetypeCyclingHelmet {
   /**
    * Build a cycling helmet with its rim at model Y zero and front along `+Z`.
    *
-   * The `hold` faces up from the top of the shell: a power grasp taken palm
-   * down on the crown from above, the fingers ahead along `+Z` and closing on
-   * the dome, by either hand. It lifts the helmet off its rim and sets it on
-   * the head with the same grasp. The `wear` socket faces down from the inside
-   * crown, 0.02 metres below the shell top.
+   * The helmet is held by its sides. The `hold` faces out of the right side
+   * wall (`-X`), 0.6 of the height up where the wall turns toward the crown: a
+   * power grasp with the palm on the shell's outside and the fingers up the
+   * wall over the dome, which lifts and carries it. The `brace` mirrors it on the left wall (`+X`), where the
+   * second hand takes it to put it on with both hands. The `wear` socket faces
+   * down from the inside crown, 0.02 metres below the shell top.
    *
    * @param params Optional ID and shell width, depth, height or mass admitted
    *   by the bands. The default ID is `wearable`.
@@ -33,8 +34,8 @@ export namespace AutoMovieArchetypeCyclingHelmet {
     "id" | "width" | "depth" | "height" | "mass"
   >;
 
-  /** Crown `hold` from above and downward crown `wear` socket. */
-  export type Affordance = "hold" | "wear";
+  /** Side `hold` and `brace`, and the downward crown `wear` socket. */
+  export type Affordance = "hold" | "brace" | "wear";
 
   /**
    * Shell width along X, front-to-back depth along Z and height along Y in

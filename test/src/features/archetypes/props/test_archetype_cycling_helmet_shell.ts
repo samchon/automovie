@@ -30,9 +30,10 @@ import { vclose } from "../../internal/vclose";
  * 2. Collider rays enter from the open rim, stop at the crown, and still hit the
  *    lateral shell. Visible and physical cells share their boundaries across
  *    the seams between neighboring panels and the crown.
- * 3. The hold takes the crown from above, palm down: it sits on the shell's top
- *    face, faces up with the fingers ahead along +Z, and is a power grip. The
- *    downward wear socket sits on the material above the free head space.
+ * 3. The hold takes the right side wall (-X): it sits on the shell's outer
+ *    surface there, faces out of the wall with the fingers up toward the
+ *    crown, and is a power grip; the brace mirrors it on the left wall (+X).
+ *    The downward wear socket sits on the material above the free head space.
  */
 export function test_archetype_cycling_helmet_shell(): void {
   const cases: readonly IHelmetCase[] = [
@@ -144,35 +145,63 @@ export function test_archetype_cycling_helmet_shell(): void {
     );
 
     const hold: ReturnType<typeof model.affordance> = model.affordance("hold");
+    const brace: ReturnType<typeof model.affordance> =
+      model.affordance("brace");
     const wear: ReturnType<typeof model.affordance> = model.affordance("wear");
-    const marker: IAutoMovieVector3 = hold.frame.translation;
-    const aperture: number = hold.aperture ?? Number.NaN;
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      hold.frame.rotation,
-      UP,
-    );
-    function chord(offset: number): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.addScaled(marker, normal, offset);
-    }
-    TestValidator.predicate(
-      label + " publishes the crown grip from above and downward wear socket",
-      hold.kind === "handle" &&
-        hold.grip === "power" &&
+    // A side hold: a power grip on the outer wall of its side, facing out of
+    // the wall with the fingers (the frame's +X) up toward the crown.
+    function side(
+      site: ReturnType<typeof model.affordance>,
+      sign: number,
+    ): boolean {
+      const marker: IAutoMovieVector3 = site.frame.translation;
+      const aperture: number = site.aperture ?? Number.NaN;
+      const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        site.frame.rotation,
+        UP,
+      );
+      const fingers: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        site.frame.rotation,
+        { x: 1, y: 0, z: 0 },
+      );
+      return (
+        site.kind === "handle" &&
+        site.grip === "power" &&
         aperture > 0 &&
         aperture < height &&
-        vclose(marker, { x: 0, y: height, z: 0 }) &&
-        vclose(normal, UP) &&
+        sign * marker.x > 0 &&
+        nclose(marker.z, 0) &&
+        marker.y > 0 &&
+        marker.y < height &&
+        sign * normal.x > 0 &&
+        nclose(normal.z, 0) &&
+        fingers.y > 0 &&
+        -sign * fingers.x > 0 &&
         nclose(separation(shapes, marker), 0) &&
-        separation(shapes, chord(0.001)) > 0 &&
-        separation(shapes, chord(-0.001)) < 0 &&
-        vclose(
-          AutoMovieEngineQuaternion.rotateVector(hold.frame.rotation, {
-            x: 1,
-            y: 0,
-            z: 0,
-          }),
-          { x: 0, y: 0, z: 1 },
-        ) &&
+        separation(
+          shapes,
+          AutoMovieEngineVector3.addScaled(marker, normal, 0.001),
+        ) > 0 &&
+        // A millimetre into the wall, off the seam the hold lies on between
+        // two wall cells (z = 0), is material.
+        separation(
+          shapes,
+          AutoMovieEngineVector3.addScaled(
+            AutoMovieEngineVector3.addScaled(marker, normal, -0.001),
+            { x: 0, y: 0, z: 1 },
+            0.002,
+          ),
+        ) < 0
+      );
+    }
+    TestValidator.predicate(
+      label + " publishes the side grips and downward wear socket",
+      side(hold, -1) &&
+        side(brace, 1) &&
+        vclose(brace.frame.translation, {
+          ...hold.frame.translation,
+          x: -hold.frame.translation.x,
+        }) &&
         wear.kind === "socket" &&
         vclose(wear.frame.translation, { x: 0, y: roof, z: 0 }) &&
         vclose(

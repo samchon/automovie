@@ -87,23 +87,57 @@ export function createCyclingHelmet(
     }
   }
 
-  // The hand takes the shell palm down on its crown from above, the fingers
-  // ahead along the shell and spread over the dome, closing on its top: the
-  // same grasp lifts a helmet resting on its rim and sets it on the head, and
-  // either hand reaches it alike on the helmet's midline.
-  builder.affordance({
-    id: "hold",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      { x: 0, y: d.height, z: 0 },
-      { x: 0, y: 1, z: 0 },
-      { x: 0, y: 0, z: 1 },
-    ),
-    extent: null,
-    grip: "power",
-    aperture: wall,
-  });
+  // A helmet is held by its sides: a hand takes one side wall with its palm
+  // on the shell's outside, the fingers up over the dome and closing on it,
+  // and the other hand takes the opposite wall to put it on, the shell held
+  // between both palms (motorcycle and bicycle helmet manuals: LS2's, the
+  // shell spread by both hands at its sides and seated on the head; an AS/NZ
+  // bicycle helmet's, both hands at its sides). The `hold` is the right side
+  // (-X), the one a hand takes to lift or carry it; the `brace` mirrors it on
+  // the left (+X). Each sits on the outer wall `SIDE_RISE` of the height up,
+  // on the band between the two rings around that height, facing out of the
+  // wall, the fingers along the wall toward the crown.
+  // The band the hold lies on, its rings' rises and scales.
+  const [below, above]: readonly [IScaleSection, IScaleSection] =
+    SIDE_RISE <= LOWER_RISE
+      ? [
+          { height: 0, scale: 1 },
+          { height: LOWER_RISE, scale: LOWER_SCALE },
+        ]
+      : [
+          { height: LOWER_RISE, scale: LOWER_SCALE },
+          { height: UPPER_RISE, scale: UPPER_SCALE },
+        ];
+  for (const [id, sign] of [
+    ["hold", -1],
+    ["brace", 1],
+  ] as const) {
+    const rise: number = SIDE_RISE * d.height;
+    const scale: number =
+      below.scale +
+      ((above.scale - below.scale) * (SIDE_RISE - below.height)) /
+        (above.height - below.height);
+    // Up the wall along its band, toward the crown.
+    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+      x: -sign * (below.scale - above.scale) * halfWidth,
+      y: (above.height - below.height) * d.height,
+      z: 0,
+    });
+    builder.affordance({
+      id,
+      kind: "handle",
+      symmetry: "none",
+      frame: AutoMovieArchetypeFrame.facing(
+        { x: sign * scale * halfWidth, y: rise, z: 0 },
+        // Out of the wall: the along direction turned a quarter outward.
+        { x: sign * along.y, y: -sign * along.x, z: 0 },
+        along,
+      ),
+      extent: null,
+      grip: "power",
+      aperture: wall,
+    });
+  }
   builder.affordance({
     id: "wear",
     kind: "socket",
@@ -138,6 +172,12 @@ interface IScaleSection {
 }
 
 const SECTORS: number = 12;
+/*
+ * How far up the side wall a side hold's palm sits, a share of the shell's
+ * height (provisional: on the upper band, where the wall turns toward the
+ * crown, so the palm faces out and up and the fingers reach over the dome).
+ */
+const SIDE_RISE: number = 0.6;
 const LOWER_RISE: number = 0.55;
 const LOWER_SCALE: number = 0.86;
 const UPPER_RISE: number = 0.85;

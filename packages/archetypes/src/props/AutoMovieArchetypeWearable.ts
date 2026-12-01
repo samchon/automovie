@@ -51,9 +51,11 @@ export namespace AutoMovieArchetypeWearable {
    * The affordance ids across the four kinds; each kind's own producer states
    * its places:
    *
-   * - `hold`: where a hand takes the item to put it on or take it off: a hat's or
-   *   helmet's brim on its right, the spectacles' bridge at the front, or a
-   *   watch's case side.
+   * - `hold`: where a hand takes the item to put it on or take it off: a hat's
+   *   brim or a helmet's side wall on its right, the spectacles' bridge at the
+   *   front, or a watch's case side.
+   * - `brace`: a helmet's left side wall, where the second hand takes it
+   *   opposite the hold to put it on with both hands; only the helmet has it.
    * - `wear`: the socket that seats on the body: the crown's inside onto the
    *   head, facing down, for a hat or helmet; the bridge's back onto the nose
    *   for spectacles; the strap's inside onto the wrist for a watch.
