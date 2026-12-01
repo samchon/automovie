@@ -65,8 +65,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
-import { openingNominalExtent } from "./internal/openingNominalExtent";
-import { triangulatePolygon } from "./internal/triangulatePolygon";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineDrawingCellBound } from "./AutoMovieEngineDrawingCellBound";

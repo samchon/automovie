@@ -67,24 +67,6 @@ import {
   type IAutoMovieMeshWinding,
   type IAutoMovieHalfSpacePlane,
 } from "@automovie/interface";
-import { builtConnectorSection } from "./internal/builtConnectorSection";
-import { builtConnectorSectionAt } from "./internal/builtConnectorSectionAt";
-import { builtEnvironmentAdjacentSpaces } from "./internal/builtEnvironmentAdjacentSpaces";
-import { builtEnvironmentContainsPoint } from "./internal/builtEnvironmentContainsPoint";
-import { builtEnvironmentElementBounds } from "./internal/builtEnvironmentElementBounds";
-import { builtEnvironmentElementPartBounds } from "./internal/builtEnvironmentElementPartBounds";
-import { builtEnvironmentEnvelopeCorners } from "./internal/builtEnvironmentEnvelopeCorners";
-import { builtEnvironmentEnvelopeFaces } from "./internal/builtEnvironmentEnvelopeFaces";
-import { builtEnvironmentPartBoxes } from "./internal/builtEnvironmentPartBoxes";
-import { builtEnvironmentSpaceConnectors } from "./internal/builtEnvironmentSpaceConnectors";
-import { builtEnvironmentSpaceContentBounds } from "./internal/builtEnvironmentSpaceContentBounds";
-import { builtEnvironmentSpaceFidelity } from "./internal/builtEnvironmentSpaceFidelity";
-import { builtEnvironmentSpaceNodes } from "./internal/builtEnvironmentSpaceNodes";
-import { builtEnvironmentSpacePopulations } from "./internal/builtEnvironmentSpacePopulations";
-import { builtEnvironmentSupportStatus } from "./internal/builtEnvironmentSupportStatus";
-import { builtEnvironmentWorldMatrices } from "./internal/builtEnvironmentWorldMatrices";
-import { builtInstanceSetPlacementBounds } from "./internal/builtInstanceSetPlacementBounds";
-import { builtSpaceContainsPoint } from "./internal/builtSpaceContainsPoint";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";

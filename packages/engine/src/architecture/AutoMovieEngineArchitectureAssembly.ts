@@ -13,8 +13,6 @@ import {
   type IAutoMovieMaterialAssembly,
   type IAutoMovieMaterialLayer,
 } from "@automovie/interface";
-
-import { assemblyOpeningReveal } from "./internal/assemblyOpeningReveal";
 import { positive } from "../geometry/internal/positive";
 import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
 
