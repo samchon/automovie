@@ -63,28 +63,19 @@ Export every SDK operation and its types from its package's entry point. Land th
 
 ## Comments
 
-Write JSDoc under the [writing rules](../prompting/documentation.md).
-
-Every comment, public or private, says nothing its type, name or signature says. A member whose name and type say it all gets at most a noun phrase with its unit. Keep each sentence within 25 words. Give a block over 12 lines only for content a reader would lose without it.
+Write JSDoc under the [writing rules](../prompting/documentation.md). The reader already sees the name, type and signature: write only what they leave open. Keep a sentence within 25 words and a block within 8 lines, citations aside.
 
 ### Public JSDoc
 
-Document public declarations and public members with JSDoc. Open public SDK JSDoc with a brief, standalone summary of the contract, then give the details its [meaningful documentation](../contracts/development/common.md#meaningful-documentation) item asks for.
+Give each public declaration one sentence of what it does, in the author's terms, such as a hand, a step or a lean. Add a line only for:
 
-Write it concisely and exactly for the AI agents that call the SDK. An API that authors compose, such as the motion authoring owners and their contracts, must be usable from its JSDoc alone. Write each public item in the author's terms, such as a hand, a step or a lean, rather than the solver's, and state only what applies:
+- a nearer owner, where this one is the wrong choice;
+- a unit, frame, range or default the type leaves open;
+- a refusal whose fix its axis does not show;
+- the source of a ported algorithm.
 
-- what it does, in one plain sentence;
-- when to use it, and the nearer owner where it is the wrong choice;
-- each input's unit, frame, range and default, naming the default's key;
-- what its result claims, such as channels, events and reported defaults;
-- each refusal's kind and axis, with the fix the caller applies;
-- what skill and seed change in its output, if anything;
-- the paper, standard or algorithm it follows.
-
-Write it as finished documentation that names no campaign, work in progress or internal declaration.
-
-To check it, give a fresh agent only the JSDoc and the shipped skills, and have it write a use the repository lacks. Each place the agent stalls or guesses is a documentation defect.
+Give a member a noun phrase with its unit, and nothing when its name and type say it all. Write no example, rationale, restated type, list of what a result holds, or mention of a campaign, work in progress or internal declaration.
 
 ### Private comments
 
-Private declarations need no Evidence, but carry terse JSDoc in `/** */`, not a `/* */` block listing parameters. Open with one sentence of what it does. Then add only what the signature and names omit, such as unit, frame, range, why this approach, an invariant or a source. Write no line that restates a name or type, no history, no narration and no example the types make redundant.
+Private declarations need no Evidence. Give each one sentence in `/** */` of what it does, then only what its signature omits: a unit, a frame, an invariant, the reason for an unusual approach or a source.
