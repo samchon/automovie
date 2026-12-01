@@ -20,8 +20,9 @@ type Endpoint = Parameters<typeof checkSupportTransferDock>[0];
  * 1. With two level half-metre rectangles, admit still supports in both docking
  *    modes. Admit equal one-metre-per-second translation in co-moving mode and
  *    refuse it on `from` in stationary mode.
- * 2. Refuse the destination on `to` when it drifts 2 mm per second or is tilted
- *    five degrees.
+ * 2. Refuse the destination on `to` when it drifts 6 mm per second, beyond a
+ *    planted foot's 5 mm slip by the trailing touchdown, or is tilted five
+ *    degrees, which lifts its corners beyond a rigid contact's 2 mm.
  * 3. Supports certified at rest give the same verdict and refused second as
  *    sampled ones, reading no frame when both rest.
  *
@@ -102,7 +103,7 @@ export function test_motions_carrier_check_support_transfer_dock(): void {
       ),
       refused(
         endpoint("from", platform, sliding(1)),
-        endpoint("to", deck, sliding(1.002)),
+        endpoint("to", deck, sliding(1.006)),
         true,
       ),
       refused(
@@ -165,12 +166,12 @@ export function test_motions_carrier_check_support_transfer_dock(): void {
     same(
       verdict(
         endpoint("from", platform, still, up, true),
-        endpoint("to", deck, sliding(0.002)),
+        endpoint("to", deck, sliding(0.006)),
         false,
       ),
       verdict(
         endpoint("from", platform, still),
-        endpoint("to", deck, sliding(0.002)),
+        endpoint("to", deck, sliding(0.006)),
         false,
       ),
     ),
