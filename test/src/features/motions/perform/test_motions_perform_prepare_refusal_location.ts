@@ -16,14 +16,16 @@ import { AutoMovieMotionHumanAudit } from "../../../../../packages/motions/src/a
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPostureSource } from "../../../../../packages/motions/src/posture/internal/resolveHumanPostureSource";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
+import { nclose } from "../../internal/nclose";
 
 /**
- * A disconnected wrist turn between two wrist goals that each hold the arm
- * clear of the body is prepared as a planned swing clear of it, inside another
- * action's location, and is not refused: the planner reads the colliders swept
- * between its waypoints, and a clear way between the goals exists. (Before the
- * planner read only the colliders, its axis spheres refused this swing; no
- * refusal is located here now.)
+ * A refusal raised while preparing a wrist course locates the action that asks
+ * for it, inside another action's location. A disconnected wrist turn between
+ * two wrist goals that each hold the arm clear of the body is no such refusal:
+ * the planner reads the colliders swept between its waypoints, finds a clear
+ * way between the goals and prepares the swing (before it read only the
+ * colliders, its axis spheres refused this swing). An exact wrist goal past the
+ * arm's reach is one (`IAutoMovieHumanLimbGoal.reach`).
  *
  * Scenarios:
  *
@@ -36,6 +38,11 @@ import { standingPerformanceState } from "../../internal/fixtures/standingPerfor
  *    is prepared without a refusal, the displayed wrist is on the held goal at
  *    0.4 s and on the turned goal at 0.55 s (to 1 mm), and the generic audit,
  *    sampled every 4 ms, reads no tangle through the swing.
+ * 4. Ask the turn instead at a wrist goal 0.1 m past the arm's reach, along the
+ *    turned arm's line from its shoulder, and exact: preparing the take is
+ *    refused as `reach` on `rightArm.point` with its shortfall of 100 mm (to a
+ *    millimetre), and the refusal names its own placed action (`actor`,
+ *    `continueWrist`, its first instance), not the outer `reader.observe#3`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Distinguishes a held wrist course from a disconnected turn whose refusal passes through an outer location.
  * @evidence contracts/development/testing.md#behavioral-verification Builds a performance over a stored body, reads its held hand on both sides of the event, audits both arms as clear of the body, and checks the physical refusal and its action identity for the disconnected course.
@@ -45,7 +52,10 @@ export async function test_motions_perform_prepare_refusal_location(): Promise<v
   const { state } = await standingPerformanceState();
   const performer = state.performers[0]!;
   const HELD: IArm = { upper: [130, 110, 0], lower: [60, 0, 0] };
-  const TURNED: IArm = { upper: [-10, 0, 0], lower: [90, 0, -80] };
+  // The upper arm abducted off the waist: hanging there with the elbow bent,
+  // the forearm lay 38 mm inside the spine's collider, which the colliders'
+  // corner probes read as clear and their exact depth does not.
+  const TURNED: IArm = { upper: [-10, 20, 0], lower: [90, 0, -80] };
   function play(arm: IArm, turn?: IArm): AutoMovieMotionHumanPerformance {
     const law: IAutoMovieMotionHumanActionLaw = {
       name: "continueWrist",
@@ -70,10 +80,34 @@ export async function test_motions_perform_prepare_refusal_location(): Promise<v
           ).pose;
           const bones = poseBones(context.body, pose);
           const wrist = bones.get("rightHand")!;
+          const elbow = bones.get("rightLowerArm")!.worldPosition;
+          if (at.past === undefined)
+            return {
+              point: wrist.worldPosition,
+              bend: elbow,
+              rotation: wrist.worldRotation,
+            };
+          // The same line from the shoulder, `past` beyond the arm's reach.
+          const shoulder = bones.get("rightUpperArm")!.worldPosition;
+          const reach: number =
+            AutoMovieEngineVector3.distance(shoulder, elbow) +
+            AutoMovieEngineVector3.distance(elbow, wrist.worldPosition);
           return {
-            point: wrist.worldPosition,
-            bend: bones.get("rightLowerArm")!.worldPosition,
+            point: AutoMovieEngineVector3.add(
+              shoulder,
+              AutoMovieEngineVector3.scale(
+                AutoMovieEngineVector3.normalize(
+                  AutoMovieEngineVector3.subtract(
+                    wrist.worldPosition,
+                    shoulder,
+                  ),
+                ),
+                reach + at.past,
+              ),
+            ),
+            bend: elbow,
             rotation: wrist.worldRotation,
+            reach: "exact",
           };
         }
         const base: IAutoMovieMotionHumanPosture = posed(arm);
@@ -160,6 +194,32 @@ export async function test_motions_perform_prepare_refusal_location(): Promise<v
     "the planned swing stays clear of the body",
     untangled(turned, 250),
   );
+
+  // 4. An exact turned goal past reach: refused, located to its own action.
+  let refused: AutoMovieMotionHumanRefusal | undefined;
+  try {
+    play(HELD, { ...TURNED, past: 0.1 });
+  } catch (error) {
+    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+    refused = error;
+  }
+  TestValidator.equals(
+    "the exact goal past reach names its own placed action",
+    refused === undefined
+      ? undefined
+      : [
+          refused.kind,
+          refused.axis,
+          refused.performer,
+          refused.act,
+          refused.instance,
+        ],
+    ["reach", "rightArm.point", "actor", "continueWrist", 1],
+  );
+  TestValidator.predicate(
+    "its shortfall is the 100 mm past reach",
+    typeof refused?.value === "number" && nclose(refused.value, 100, 1),
+  );
 }
 
 /**
@@ -175,4 +235,10 @@ interface IArm {
    * The forearm's flexion, abduction and twist.
    */
   lower: [number, number, number];
+
+  /**
+   * Metres past the arm's reach, along its line from the shoulder, that its
+   * wrist goal is asked at, exact; the wrist itself when absent.
+   */
+  past?: number;
 }

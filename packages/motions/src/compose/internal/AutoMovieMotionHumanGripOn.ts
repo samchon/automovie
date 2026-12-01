@@ -24,7 +24,8 @@ import { AutoMovieMotionHumanContact } from "./AutoMovieMotionHumanContact";
  * forward (`HumanGrasp.hand`, `AutoMovieAffordanceKind`'s convention); the
  * contact is the grasped part's centre carried into the closed hand's frame,
  * so a free turn about the wrapped axis turns the hand about the part
- * (`AutoMovieMotionHumanContact.freedom`). The digits' closure and the
+ * (`AutoMovieMotionHumanContact.freedom`). The goal is exact: a grip the arm
+ * cannot reach is refused with its shortfall. The digits' closure and the
  * alternatives among grips are the grasp's own (`HumanGrasp`) and are added by
  * its owner.
  */
@@ -72,7 +73,10 @@ export namespace AutoMovieMotionHumanGripOn {
     );
     const kind: AutoMovieGripKind = grip.kind ?? target.grip;
     return {
+      // The hand holds the part: a contact, met exactly or refused with its
+      // shortfall, never clamped short of it (`IAutoMovieHumanLimbGoal.reach`).
       goal: {
+        reach: "exact",
         point: wrist.point,
         rotation: wrist.rotation,
         bend: grip.bend,

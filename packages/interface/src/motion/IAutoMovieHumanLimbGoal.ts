@@ -21,6 +21,32 @@ export interface IAutoMovieHumanLimbGoal {
   bend: IAutoMovieVector3;
 
   /**
+   * What the goal promises about `point` when the limb cannot reach it from
+   * where its root joint (shoulder or hip) stands.
+   *
+   * - `"exact"`: the end joint is on `point`; a point farther from the root joint
+   *   than the limb's two segments reach, by more than 1 mm, is refused by the
+   *   fit as `reach` on `<limb>.point` (`rightArm.point`) with the shortfall in
+   *   millimetres, located to the action that asked it. A contact the law lays
+   *   the hand or foot on (a grip, a touch, a rest) is exact.
+   * - `"toward"`: the limb extends toward `point` and stops where its segments
+   *   end, short of it, with no refusal. For a direction rather than a place (a
+   *   point to reach out toward), a search that fits a candidate and reads how
+   *   far it falls short, a declared miss (a strike's miss-at-maximum-reach),
+   *   and a planted foot under a nearly straight knee.
+   *
+   * `"toward"` when absent.
+   *
+   * @example
+   *   const grip: IAutoMovieHumanLimbGoal = {
+   *     point: handle,
+   *     bend: elbowHint,
+   *     reach: "exact",
+   *   };
+   */
+  reach?: "exact" | "toward";
+
+  /**
    * Where an arm's elbow goes when the law leaves it to the body: `"strain"`
    * takes, among the places that leave the hand's rotation error least, the one
    * where the arm strains least, read from the fit's own sweep

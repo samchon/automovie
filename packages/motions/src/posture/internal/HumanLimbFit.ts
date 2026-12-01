@@ -119,7 +119,8 @@ export namespace HumanLimbFit {
    * When a continued arm's arc of swivels admitting the
    * hand's asked turn vanished (`IAutoMovieSwivelSeed.vanished`); a `parameter`
    * refusal on `<limb>.<field>` for a goal with a coordinate that is not
-   * finite (`admitHumanLimbGoal`).
+   * finite (`admitHumanLimbGoal`); a `reach` refusal on `<limb>.point` for an
+   * exact goal past the limb's reach (`admitHumanLimbGoal.reach`).
    */
   export function fit(
     body: IAutoMovieMotionHumanBody,
@@ -132,7 +133,12 @@ export namespace HumanLimbFit {
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
   ): IAutoMovieSeededChainFit {
     return rolled(
-      admitHumanLimbGoal(limb, attached),
+      admitHumanLimbGoal.reach(
+        body,
+        pose,
+        limb,
+        admitHumanLimbGoal(limb, attached),
+      ),
       (goal: IAutoMovieHumanLimbGoal): IAutoMovieSeededChainFit =>
         solveHumanLimbFit.world(
           body,
@@ -243,7 +249,12 @@ export namespace HumanLimbFit {
     ...args: Parameters<typeof fit>
   ): IAutoMovieSeededChainFit {
     return rolled(
-      admitHumanLimbGoal(args[2], args[3]),
+      admitHumanLimbGoal.reach(
+        args[0],
+        args[1],
+        args[2],
+        admitHumanLimbGoal(args[2], args[3]),
+      ),
       (goal: IAutoMovieHumanLimbGoal): IAutoMovieSeededChainFit =>
         solveHumanLimbFit.world(
           args[0],

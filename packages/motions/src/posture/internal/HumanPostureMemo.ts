@@ -283,6 +283,11 @@ const PLACED: Write<IAutoMovieMotionHumanColliders.IPlaced> =
     pose: TRANSFORM,
     shapes: SHAPES,
   });
+const PRESSED: Write<IAutoMovieMotionHumanColliders.IPressed> =
+  fields<IAutoMovieMotionHumanColliders.IPressed>({
+    bones: list<AutoMovieHumanoidBone>(TEXT),
+    depth: NUMBER,
+  });
 const EXTERNAL: Write<IAutoMovieMotionHumanColliders.IExternal> =
   fields<IAutoMovieMotionHumanColliders.IExternal>({
     subject: TEXT,
@@ -290,6 +295,7 @@ const EXTERNAL: Write<IAutoMovieMotionHumanColliders.IExternal> =
     pose: TRANSFORM,
     shapes: SHAPES,
     rigid: FLAG,
+    pressed: PRESSED,
   });
 const ARC: Write<IAutoMovieSwivelArcs.IArc> = fields<IAutoMovieSwivelArcs.IArc>(
   {
@@ -322,6 +328,7 @@ const NEAR: Write<IAutoMovieSwivelNear> = fields<IAutoMovieSwivelNear>({
 });
 const GOAL: Write<IAutoMovieHumanLimbGoal> = fields<IAutoMovieHumanLimbGoal>({
   point: VECTOR,
+  reach: TEXT,
   bend: VECTOR,
   elbow: TEXT,
   rotation: QUATERNION,

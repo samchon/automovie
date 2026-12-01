@@ -22,7 +22,8 @@ import { solveHumanLimbFit } from "./solveHumanLimbFit";
  * or treats as immutable. A refit passes the admission its limbs share
  * (`HumanLimbView.IAdmission`), so the whole pose is admitted once for them.
  * A goal with a coordinate that is not finite is refused before the solve
- * (`admitHumanLimbGoal`).
+ * (`admitHumanLimbGoal`), and so is an exact goal past the limb's reach
+ * (`admitHumanLimbGoal.reach`).
  */
 export function applyHumanLimbFit(
   body: IAutoMovieMotionHumanBody,
@@ -39,7 +40,7 @@ export function applyHumanLimbFit(
     body,
     pose,
     limb,
-    admitHumanLimbGoal(limb, goal),
+    admitHumanLimbGoal.reach(body, pose, limb, admitHumanLimbGoal(limb, goal)),
     placed,
     rival,
     near,
@@ -64,7 +65,12 @@ export namespace applyHumanLimbFit {
       args[0],
       args[1],
       args[2],
-      admitHumanLimbGoal(args[2], args[3]),
+      admitHumanLimbGoal.reach(
+        args[0],
+        args[1],
+        args[2],
+        admitHumanLimbGoal(args[2], args[3]),
+      ),
       args[4],
       args[5],
       args[6],
