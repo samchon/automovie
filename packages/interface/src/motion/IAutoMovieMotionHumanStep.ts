@@ -20,21 +20,12 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
 import type { IAutoMovieMotionHumanWalkGait } from "./IAutoMovieMotionHumanWalkGait";
 import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWalkParams";
 
+import type { IAutoMovieMotionHumanCrossing } from "./IAutoMovieMotionHumanCrossing";
+
 /**
- * Fighting-stance footwork: steps that keep the stance, the foot on the side of
- * travel moving first and the other following to restore the stance without
- * crossing (IBA coaching manual pp. 36 to 39: forward, the lead foot then the
- * rear; back, the rear then the lead; sideways, the near foot then the far).
- *
- * Each step moves the whole stance by its length along its line from the rear
- * foot to the lead: the first foot swings in the first half of the step, the
- * second follows in the second once the first has landed, each on a
- * minimum-jerk path lifted clear of the floor, while the root follows the mean
- * of the two feet and the gloves keep the guard. The step length defaults to
- * `step.stanceShare` of the stance and the step period to `step.period`, about
- * three steps a second, inside the 2 to 3.5 steps a second of the ring-movement
- * reading. A turn in place pivots on the lead foot's ball; a changed lead lands
- * the last step mirrored.
+ * Contracts of stepping (`AutoMovieMotionHumanStep`): gaits, steps toward a
+ * frame, capture steps, fighting-stance footwork, strides over obstacles,
+ * stairs, lunges and following a partner.
  */
 export namespace IAutoMovieMotionHumanStep {
   /** A gait and any support that carries its whole route. */
@@ -79,9 +70,14 @@ export namespace IAutoMovieMotionHumanStep {
 
   /**
    * One fighting-stance step that keeps the stance
-   * (`AutoMovieMotionHumanStep.shuffle`): the foot nearer the direction of
-   * travel moves first, and the other follows it, stepping or dragged, without
+   * (`AutoMovieMotionHumanStep.shuffle`). The foot nearer the direction of
+   * travel moves first; the other follows, stepping or dragged, without
    * crossing (IBA coaching manual pp. 36 to 39).
+   *
+   * Each foot swings on a minimum-jerk path clear of the floor. The root
+   * follows the mean of the feet and the gloves keep the guard. The step
+   * length defaults to the key `step.stanceShare` of the stance. The period
+   * defaults to `step.period`, about three steps a second.
    *
    * @template Instant The instants the phases name.
    */
@@ -92,10 +88,8 @@ export namespace IAutoMovieMotionHumanStep {
     /**
      * How far the stance travels in each step, metres, world; its vertical
      * part is ignored. Each moving foot lands this far from where the turned
-     * stance would put it, and the root follows the mean of the two feet's
-     * travel, so it stays over the base. It may be zero only for a step that
-     * turns, changes lead or lands a foot an interrupted step left in the air;
-     * that foot lands first, at the height the other foot bears at.
+     * stance would put it. It may be zero only for a step that turns, changes
+     * lead or lands a foot an interrupted step left in the air.
      */
     travel: IAutoMovieVector3;
 
@@ -119,10 +113,10 @@ export namespace IAutoMovieMotionHumanStep {
     follow?: IFollow<Instant>;
 
     /**
-     * How many times the step repeats, back to back, a whole number of at
-     * least 1; 1 when absent. Each repetition takes the span from `from` to the
-     * later of `to` and the follow's end, and the event `step<k>` names the end
-     * of the k-th; the phases must last them all.
+     * How many times the step repeats back to back, a whole number, 1 or more;
+     * 1 when absent. Each repetition spans `from` to the later of `to` and the
+     * follow's end. The event `step<k>` names the k-th's end. The phases must
+     * last them all.
      */
     count?: number;
 
@@ -142,18 +136,16 @@ export namespace IAutoMovieMotionHumanStep {
     pivot?: "left" | "right";
 
     /**
-     * With a `pivot`, leaves the other foot to another part (a kick's leg in
-     * the air while the body turns on the support foot): the step writes only
-     * the pivot foot and the root, and publishes no plant for the other foot.
-     * Both feet when absent.
+     * With a `pivot`, whether the other foot is left to another part, such as
+     * a kick's leg in the air while the body turns on the support foot. The
+     * step then writes only the pivot foot and the root. Both feet when absent.
      */
     free?: boolean;
 
     /**
-     * The lead to finish with, on the last step: when it differs from the
-     * entry's, each foot of the last step lands on the mirror, across the
-     * facing through the stance's middle, of where the other foot stood, so
-     * the stance changes lead. The entry's lead when absent.
+     * The lead to finish with, on the last step. When it differs from the
+     * entry's, each foot lands where the other stood, mirrored across the
+     * facing, so the stance changes lead. The entry's lead when absent.
      */
     lead?: "left" | "right";
   }
@@ -165,11 +157,12 @@ export namespace IAutoMovieMotionHumanStep {
    */
   export interface IFollow<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
     /**
-     * `step`: lifted clear of the floor by `step.clearance` once the first foot
-     * has landed, so the weight moves to the landed foot before the trailing
-     * one lifts. `drag`: slid along the floor, which may begin while the first
-     * foot is still in the air (the stepping jab's rear-foot drag, from
-     * mid-delivery to mid-return).
+     * How the foot follows:
+     *
+     * - `step`: lifted clear by the key `step.clearance` once the first foot
+     *   has landed, so the weight moves to it first;
+     * - `drag`: slid along the floor, possibly while the first foot is still
+     *   in the air, as a stepping jab's rear foot.
      */
     type: "step" | "drag";
 
@@ -209,9 +202,8 @@ export namespace IAutoMovieMotionHumanStep {
 
   /**
    * A flight of stairs climbed up or down from the act's start, one foot per
-   * step (`AutoMovieMotionHumanStep.climb`): the flight, the pattern, the lead
-   * foot, the prop the treads belong to and the handrail, as the climbing law
-   * takes them.
+   * step (`AutoMovieMotionHumanStep.climb`). It takes the flight, the pattern,
+   * the lead foot, the prop the treads belong to and the handrail.
    *
    * @template Instant The instants the phases name.
    */
@@ -283,7 +275,19 @@ export namespace IAutoMovieMotionHumanStep {
   }
 
   /**
-   * A stride over an obstacle (`AutoMovieMotionHumanStep.over`).
+   * A stride over a low obstacle, such as a kerb or a hurdle
+   * (`AutoMovieMotionHumanStep.over`).
+   *
+   * The lead foot lifts over the obstacle and lands beyond; the trail foot
+   * follows and lands beside it. Every sole point clears the top by 0.1 m, a
+   * margin that does not grow with height (Patla and Rietdyk 1993, Gait
+   * Posture 1:45). The trail foot rises on its ball while the lead swings.
+   * Read the swings' lengths from `measureOver`.
+   *
+   * Refusals: `reach` (axis `obstacle`) when its near side is beyond one leg
+   * length of the feet: step nearer first. `parameter` (axis `obstacle`) when
+   * it is higher than 0.55 of the hip height: climb or vault it instead.
+   * `reach` (axis `onto`) when the landing is off that surface: move nearer.
    *
    * @template Instant The instants the phases name.
    */
@@ -294,11 +298,20 @@ export namespace IAutoMovieMotionHumanStep {
     /** The four instants of the two swings. */
     at: IOverAt<Instant>;
 
-    /** The obstacle prop's subject. */
+    /**
+     * The obstacle prop's subject, ahead along the heading; its contacts
+     * declare its near edge, height and depth.
+     */
     obstacle: string;
 
     /** The leading foot; the right when absent. */
     lead?: AutoMovieHumanSide;
+
+    /**
+     * The level surface beyond the obstacle both feet land on, such as a
+     * bathtub's floor inside its rim. The starting floor's height when absent.
+     */
+    onto?: IAutoMovieMotionHumanCrossing.ISurface;
   }
 
   /**
@@ -404,11 +417,16 @@ export namespace IAutoMovieMotionHumanStep {
   }
 
   /**
-   * How a locomotion travels: forward on a walk or run, with the knees kept
-   * bent (`crouch`), sideways without crossing the feet (`shuffle`), backward
-   * (`backpedal`), on one foot (`hop`), alternately stepping and hopping
-   * (`skip`), one foot always ahead (`gallop`), or face down on the forearms
-   * (`prone`).
+   * How a locomotion travels:
+   *
+   * - `walk`, `run`: forward;
+   * - `crouch`: forward with the knees kept bent;
+   * - `shuffle`: sideways without crossing the feet;
+   * - `backpedal`: backward;
+   * - `hop`: on one foot;
+   * - `skip`: stepping and hopping in turn;
+   * - `gallop`: one foot always ahead;
+   * - `prone`: face down on the forearms.
    */
   export type LocomoteMode =
     | "walk"
