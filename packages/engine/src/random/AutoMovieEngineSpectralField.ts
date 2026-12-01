@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
+import { drawSpectralWaves } from "./internal/drawSpectralWaves";
+import { sampleSpectralWaves } from "./internal/sampleSpectralWaves";
 
 /**
  * A field of travelling sine waves drawn from a spectrum, the synthesis behind
@@ -91,17 +92,19 @@ export namespace AutoMovieEngineSpectralField {
    * Draws waves whose squared amplitudes sum to twice the spectrum's variance
    * over the drawn band.
    *
-   * The seed draws each wave's phase and direction. No refusal.
+   * The band is cut into `count` parts of equal ratio, one wave at each part's
+   * geometric middle. The seed draws each wave's phase, and its direction
+   * evenly over the spread, turned about the axis square to `direction` nearest
+   * +Y. No refusal.
    *
    * Follows the sum of sinusoids in Tessendorf 2004, "Simulating Ocean Water",
    * sections 3 and 4.
    *
    * @param spectrum The spectrum, band, spread and seed.
    * @returns The waves, by increasing wavenumber.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function draw(spectrum: ISpectrum): IWave[] {
-    return pendingKernel("AutoMovieEngineSpectralField.draw", [spectrum]);
+    return drawSpectralWaves(spectrum);
   }
 
   /**
@@ -115,17 +118,12 @@ export namespace AutoMovieEngineSpectralField {
    * @param point The point, world metres.
    * @param seconds Film seconds.
    * @returns The value, slope, rate and shift.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function sample(
     waves: readonly IWave[],
     point: IAutoMovieVector3,
     seconds: number,
   ): ISample {
-    return pendingKernel("AutoMovieEngineSpectralField.sample", [
-      waves,
-      point,
-      seconds,
-    ]);
+    return sampleSpectralWaves(waves, point, seconds);
   }
 }
