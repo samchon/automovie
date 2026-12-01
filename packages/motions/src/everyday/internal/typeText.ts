@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineMotionSampling,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -33,6 +34,7 @@ import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
+import { easeHumanArms } from "./easeHumanArms";
 import { typeTextPresses } from "./typeTextPresses";
 import { typeTextTiming } from "./typeTextTiming";
 
@@ -420,13 +422,37 @@ export namespace typeText {
         undefined,
         times,
       );
+    // A hand entered off the keyboard (farther than the audit's skin from
+    // where the typing's course lays it at the start) settles onto its home
+    // key over the lead before the first press: its arm and digits eased from
+    // the entered ones onto the course by an IK weight rising from nothing
+    // (`easeHumanArms`), instead of snapping there in the entry's cut.
+    const lead: number = times[0] ?? 0;
+    const settling: easeHumanArms.ISettling =
+      lead > 0
+        ? easeHumanArms.settling(body, typing(0), context.entry.pose)
+        : { sides: {}, joints: {} };
+    const settles: boolean =
+      settling.sides.left === true || settling.sides.right === true;
     return {
       duration,
       events,
       variations: [use],
       contacts,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-        typing(seconds),
+      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
+        const at: IAutoMovieMotionHumanPosture = typing(seconds);
+        if (!settles || seconds >= lead) return at;
+        return easeHumanArms.eased(
+          body,
+          at,
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            Math.max(0, seconds) / lead,
+          ),
+          easeHumanArms.on(settling),
+          (bone: AutoMovieHumanoidBone) => settling.joints[bone],
+          (): undefined => undefined,
+        );
+      },
     };
   }
 

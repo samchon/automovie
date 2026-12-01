@@ -6,7 +6,6 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -14,16 +13,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanArmChain } from "../../compose/internal/AutoMovieMotionHumanArmChain";
 import { courseHumanLegs } from "../../compose/internal/courseHumanLegs";
 import type { stand } from "../../compose/locomotion/stand";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanTrunk } from "./HumanTrunk";
+import { easeHumanArms } from "./easeHumanArms";
 import type { prepareRiseFeet } from "./prepareRiseFeet";
 import { prepareRisePalmRoll } from "./prepareRisePalmRoll";
 import { prepareSeatedPalms } from "./prepareSeatedPalms";
@@ -334,44 +331,11 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
   // IK weight rising from nothing, as the release hands it over at the end,
   // instead of snapping there in the entry's cut. A hand entered at its rest
   // is read on the course from the start, as before.
-  const settles: Partial<Record<AutoMovieHumanSide, true>> = {};
-  const entering: IAutoMovieMotionHumanPosture["joints"] = {};
-  if (prepared > 0) {
-    const hands: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-      "leftHand",
-      "rightHand",
-    ]);
-    const laid: ReturnType<typeof poseBones> = poseBones(
-      body,
-      resolveHumanPosture(body, bearing(0, bare(0))),
-      undefined,
-      hands,
-    );
-    const shown: ReturnType<typeof poseBones> = poseBones(
-      body,
-      context.entry.pose,
-      undefined,
-      hands,
-    );
-    for (const side of ["left", "right"] as const) {
-      if (
-        AutoMovieEngineVector3.distance(
-          laid.get(`${side}Hand`)!.worldPosition,
-          shown.get(`${side}Hand`)!.worldPosition,
-        ) <= AutoMovieMotionHumanAuditSkin.BUILT
-      )
-        continue;
-      settles[side] = true;
-      const arm: IAutoMovieMotionHumanArmAngles.IAngles =
-        AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side);
-      entering[`${side}UpperArm`] = arm.upper;
-      entering[`${side}LowerArm`] = arm.lower;
-      entering[`${side}Hand`] = arm.hand;
-      for (const [bone, angles] of Object.entries(arm.fingers ?? {}))
-        if (angles !== undefined)
-          entering[bone as AutoMovieHumanoidBone] = angles;
-    }
-  }
+  const settling: easeHumanArms.ISettling =
+    prepared > 0
+      ? easeHumanArms.settling(body, bearing(0, bare(0)), context.entry.pose)
+      : { sides: {}, joints: {} };
+  const settles: Partial<Record<AutoMovieHumanSide, true>> = settling.sides;
   function rose(seconds: number): IAutoMovieMotionHumanPosture {
     if (seconds >= released) return risingPosture(seconds);
     const fitted: IAutoMovieMotionHumanPosture = bearing(
@@ -379,51 +343,25 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
       bare(seconds),
     );
     if (seconds < prepared && (settles.left || settles.right))
-      return eased(
+      return easeHumanArms.eased(
+        body,
         fitted,
         AutoMovieEngineMotionSampling.minimumJerkShare(seconds / prepared),
-        (bone: AutoMovieHumanoidBone): boolean =>
-          settles[bone.startsWith("left") ? "left" : "right"] === true,
-        (bone: AutoMovieHumanoidBone) => entering[bone] ?? fitted.joints[bone]!,
-        (bone: AutoMovieHumanoidBone) => fitted.joints[bone]!,
+        easeHumanArms.on(settling),
+        (bone: AutoMovieHumanoidBone) => settling.joints[bone],
+        (): undefined => undefined,
       );
     if (seconds <= handover) return fitted;
-    return eased(
+    return easeHumanArms.eased(
+      body,
       fitted,
       AutoMovieEngineMotionSampling.minimumJerkShare(
         (seconds - handover) / (released - handover),
       ),
       (): boolean => true,
-      (bone: AutoMovieHumanoidBone) => fitted.joints[bone]!,
+      (): undefined => undefined,
       (bone: AutoMovieHumanoidBone) => hanging[bone] ?? REST,
     );
-  }
-  // A posture with its arms' and digits' joints eased from one set to another
-  // by a weight, the arm links on their own joints' arcs (`blendHumanJoint`)
-  // and the digits angle by angle, as the course plays them.
-  function eased(
-    posture: IAutoMovieMotionHumanPosture,
-    weight: number,
-    eases: (bone: AutoMovieHumanoidBone) => boolean,
-    from: (bone: AutoMovieHumanoidBone) => readonly [number, number, number],
-    to: (bone: AutoMovieHumanoidBone) => readonly [number, number, number],
-  ): IAutoMovieMotionHumanPosture {
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {
-      ...posture.joints,
-    };
-    for (const bone of Object.keys(posture.joints) as AutoMovieHumanoidBone[]) {
-      if (!RELEASED.test(bone) || !eases(bone)) continue;
-      const a: readonly [number, number, number] = from(bone);
-      const b: readonly [number, number, number] = to(bone);
-      joints[bone] = LINKED.test(bone)
-        ? blendHumanJoint.between(body, bone, a, b)(weight)
-        : [
-            a[0] + (b[0] - a[0]) * weight,
-            a[1] + (b[1] - a[1]) * weight,
-            a[2] + (b[2] - a[2]) * weight,
-          ];
-    }
-    return { ...posture, joints };
   }
 
   return { posture: rose, settles };
@@ -620,18 +558,6 @@ const SOFTEN: number = 0.97;
  * thighs.
  */
 const HANDOVER: number = 0.3;
-
-/*
- * The joints a release hands over: the arms' and the digits'.
- */
-const RELEASED: RegExp =
-  /^(left|right)(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/;
-
-/*
- * The arm links, eased on their own joints' arcs (`blendHumanJoint`); the
- * digits are eased angle by angle, as the course plays them.
- */
-const LINKED: RegExp = /(UpperArm|LowerArm|Hand)$/;
 
 /*
  * A joint the hanging arm leaves unwritten.

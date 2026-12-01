@@ -1,0 +1,166 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
+import { poseBones } from "../../posture/internal/poseBones";
+import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+
+/*
+ * An action's arms handed between two sets of joints by an IK weight (ozz-
+ * animation `IKTwoBoneJob::weight`, which lerps the IK correction toward
+ * identity, `src/animation/runtime/ik_two_bone_job.cc`; Godot's modifier
+ * `influence`, `scene/3d/skeleton_3d.cpp`): a hand entered off where the
+ * action's course lays it settles onto the course over the action's first
+ * stretch, and an arm leaving a course is eased onto the arm that follows,
+ * instead of snapping between the two in a cut.
+ */
+export namespace easeHumanArms {
+  /*
+   * A posture with its arms' and digits' joints eased from one set to
+   * another by a weight, the arm links on their own joints' arcs
+   * (`blendHumanJoint`) and the digits angle by angle, as a course plays
+   * them.
+   * Parameter body: The body.
+   * Parameter posture: The posture whose joints are eased.
+   * Parameter weight: 0 for `from`, 1 for `to`.
+   * Parameter eases: Whether a joint is eased.
+   * Parameter from: A joint's angles at weight 0; the posture's own where
+   * none is given.
+   * Parameter to: A joint's angles at weight 1; the posture's own where none
+   * is given.
+   * Returns: The posture with those joints eased.
+   */
+  export function eased(
+    body: IAutoMovieMotionHumanBody,
+    posture: IAutoMovieMotionHumanPosture,
+    weight: number,
+    eases: (bone: AutoMovieHumanoidBone) => boolean,
+    from: (
+      bone: AutoMovieHumanoidBone,
+    ) => readonly [number, number, number] | undefined,
+    to: (
+      bone: AutoMovieHumanoidBone,
+    ) => readonly [number, number, number] | undefined,
+  ): IAutoMovieMotionHumanPosture {
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...posture.joints,
+    };
+    for (const bone of Object.keys(posture.joints) as AutoMovieHumanoidBone[]) {
+      const own: readonly [number, number, number] | undefined =
+        posture.joints[bone];
+      if (own === undefined || !ARM.test(bone) || !eases(bone)) continue;
+      const a: readonly [number, number, number] = from(bone) ?? own;
+      const b: readonly [number, number, number] = to(bone) ?? own;
+      joints[bone] = LINKED.test(bone)
+        ? blendHumanJoint.between(body, bone, a, b)(weight)
+        : [
+            a[0] + (b[0] - a[0]) * weight,
+            a[1] + (b[1] - a[1]) * weight,
+            a[2] + (b[2] - a[2]) * weight,
+          ];
+    }
+    return { ...posture, joints };
+  }
+
+  /*
+   * The hands an action is entered with off where its course lays them at
+   * its start: each wrist farther than the skin the tangle audit allows
+   * (`AutoMovieMotionHumanAuditSkin.BUILT`) from the course's, with that
+   * side's arm and digit joints as entered, to settle from.
+   * Parameter body: The body.
+   * Parameter laid: The action's posture at its start, its arms written.
+   * Parameter shown: The pose the action is entered with, as displayed.
+   * Returns: The settling sides and their entered joints.
+   */
+  export function settling(
+    body: IAutoMovieMotionHumanBody,
+    laid: IAutoMovieMotionHumanPosture,
+    shown: IAutoMoviePose,
+  ): ISettling {
+    const hands: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+      "leftHand",
+      "rightHand",
+    ]);
+    const course: ReturnType<typeof poseBones> = poseBones(
+      body,
+      resolveHumanPosture(body, laid),
+      undefined,
+      hands,
+    );
+    const entry: ReturnType<typeof poseBones> = poseBones(
+      body,
+      shown,
+      undefined,
+      hands,
+    );
+    const sides: Partial<Record<AutoMovieHumanSide, true>> = {};
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const side of ["left", "right"] as const) {
+      if (
+        AutoMovieEngineVector3.distance(
+          course.get(`${side}Hand`)!.worldPosition,
+          entry.get(`${side}Hand`)!.worldPosition,
+        ) <= AutoMovieMotionHumanAuditSkin.BUILT
+      )
+        continue;
+      sides[side] = true;
+      const arm: IAutoMovieMotionHumanArmAngles.IAngles =
+        AutoMovieMotionHumanArmAngles.angles(shown, side);
+      joints[`${side}UpperArm`] = arm.upper;
+      joints[`${side}LowerArm`] = arm.lower;
+      joints[`${side}Hand`] = arm.hand;
+      for (const [bone, angles] of Object.entries(arm.fingers ?? {}))
+        if (angles !== undefined)
+          joints[bone as AutoMovieHumanoidBone] = angles;
+    }
+    return { sides, joints };
+  }
+
+  /*
+   * The hands that settle and the joints they settle from.
+   */
+  export interface ISettling {
+    /*
+     * The sides entered off their course.
+     */
+    sides: Partial<Record<AutoMovieHumanSide, true>>;
+
+    /*
+     * Their arm and digit joints as entered.
+     */
+    joints: IAutoMovieMotionHumanPosture["joints"];
+  }
+
+  /*
+   * Whether a bone is on a settling side.
+   * Parameter settling: The settling hands.
+   * Returns: The test.
+   */
+  export function on(
+    settling: ISettling,
+  ): (bone: AutoMovieHumanoidBone) => boolean {
+    return (bone: AutoMovieHumanoidBone): boolean =>
+      settling.sides[bone.startsWith("left") ? "left" : "right"] === true;
+  }
+}
+
+/*
+ * The joints an arm's easing moves: the arms' and the digits'.
+ */
+const ARM: RegExp =
+  /^(left|right)(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/;
+
+/*
+ * The arm links, eased on their own joints' arcs (`blendHumanJoint`); the
+ * digits are eased angle by angle, as a course plays them.
+ */
+const LINKED: RegExp = /(UpperArm|LowerArm|Hand)$/;
