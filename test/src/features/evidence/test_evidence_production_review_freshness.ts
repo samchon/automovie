@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
-import { createProductionClaims } from "../../../../packages/evidence/src/narrative/internal/createProductionClaims";
+import { collectProductionClaims } from "../../../../packages/evidence/src/narrative/internal/collectProductionClaims";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**
@@ -48,7 +48,7 @@ export async function test_evidence_production_review_freshness(): Promise<void>
     );
     const props: IProductionConfigProps = ProductionWorkflowFixture.props(root);
     props.construction.scripts = "evidence";
-    const claim: IEvidenceClaim | undefined = createProductionClaims(
+    const claim: IEvidenceClaim | undefined = collectProductionClaims(
       props,
     ).find(
       (candidate: IEvidenceClaim): boolean =>

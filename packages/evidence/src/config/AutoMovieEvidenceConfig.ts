@@ -8,7 +8,7 @@ import { assertProductionContractLayout } from "../internal/assertProductionCont
 import { createReferenceRoot } from "../internal/createReferenceRoot";
 import { hasMatchingFile } from "../internal/hasMatchingFile";
 import { resolveSkillsDirectory } from "../internal/resolveSkillsDirectory";
-import { createProductionConfig } from "../narrative/internal/createProductionConfig";
+import { createGraphConfig } from "../narrative/internal/createGraphConfig";
 import type { IAutoMovieEvidenceConfigProps } from "./IAutoMovieEvidenceConfigProps";
 import { createEngineeringClaims } from "./claims/createEngineeringClaims";
 import { createResearchClaims } from "./claims/createResearchClaims";
@@ -104,7 +104,7 @@ export namespace AutoMovieEvidenceConfig {
         claims: [...claims, ...structuredClone(narrative.claims ?? [])],
       };
 
-    return createProductionConfig({
+    return createGraphConfig({
       location: props.location,
       skills,
       mode: narrative.mode,

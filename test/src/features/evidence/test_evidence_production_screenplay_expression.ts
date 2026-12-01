@@ -4,9 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 
 import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
+import { createGraphConfig } from "../../../../packages/evidence/src/narrative/internal/createGraphConfig";
 import { createPackageContract } from "../../../../packages/evidence/src/narrative/internal/createPackageContract";
 import { createPackagePopulationContract } from "../../../../packages/evidence/src/narrative/internal/createPackagePopulationContract";
-import { createProductionConfig } from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**
@@ -94,7 +94,7 @@ export async function test_evidence_production_screenplay_expression(): Promise<
         await ProductionWorkflowFixture.certify(root, props);
         const { report } = await ProductionWorkflowFixture.evaluate(
           root,
-          createProductionConfig(props).claims,
+          createGraphConfig(props).claims,
         );
         const messages: string = report.diagnostics
           .map((issue) => issue.message)
@@ -205,7 +205,7 @@ export async function test_evidence_production_screenplay_expression(): Promise<
           Object.assign(props.construction, {
             screenplay: ["disabled", value],
           });
-          assert.throws(() => createProductionConfig(props), /stage|tuple/i);
+          assert.throws(() => createGraphConfig(props), /stage|tuple/i);
         }
       }
     } finally {

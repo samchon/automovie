@@ -15,7 +15,7 @@ import os from "node:os";
 import path from "node:path";
 
 import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
-import { createProductionConfig } from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
+import { createGraphConfig } from "../../../../packages/evidence/src/narrative/internal/createGraphConfig";
 
 /** Temporary authored documents for portable production graph tests. */
 export class ProductionWorkflowFixture {
@@ -275,7 +275,7 @@ export class ProductionWorkflowFixture {
     input: IProductionConfigProps | IEvidenceConfig,
   ): Promise<void> {
     const config: IEvidenceConfig =
-      "construction" in input ? createProductionConfig(input) : input;
+      "construction" in input ? createGraphConfig(input) : input;
     const analysis: IEvidenceCheckAnalysis =
       await ProductionWorkflowFixture.evaluate(root, config.claims);
     for (const [index, claim] of config.claims.entries()) {

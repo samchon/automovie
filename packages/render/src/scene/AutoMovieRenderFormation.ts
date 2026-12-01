@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineFilm,
   AutoMovieEnginePopulationFormation,
+  AutoMovieEnginePopulationRuntime,
 } from "@automovie/engine";
 import {
   IAutoMovieCompiledFormationHero,
@@ -35,7 +36,6 @@ import { describeFormationTextureSources } from "./internal/describeFormationTex
 import { disposeFormationRepresentations } from "./internal/disposeFormationRepresentations";
 import { formationSpacingOffset } from "./internal/formationSpacingOffset";
 import { objectTransform } from "./internal/objectTransform";
-import { regenerateFormationSlot } from "./internal/regenerateFormationSlot";
 import { slotMatrix } from "./internal/slotMatrix";
 import { vector } from "./internal/vector";
 
@@ -88,7 +88,7 @@ export namespace AutoMovieRenderFormation {
               ++slot
             )
               if (heroes.has(slot) === false)
-                slots.push(regenerateFormationSlot(input.formation, slot));
+                slots.push(AutoMovieEnginePopulationRuntime.compiledFormationSlot(input.formation, slot));
             const tiers: Map<
               "hero" | "near" | "far",
               THREE.InstancedMesh<

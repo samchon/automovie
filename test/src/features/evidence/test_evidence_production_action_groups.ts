@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
-import { createProductionConfig } from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
+import { createGraphConfig } from "../../../../packages/evidence/src/narrative/internal/createGraphConfig";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**
@@ -51,7 +51,7 @@ export async function test_evidence_production_action_groups(): Promise<void> {
       "\n### Deliberate movement {#arrival-b01}\n\nThe guest folds the map.\n",
     );
     await ProductionWorkflowFixture.certify(root, props);
-    const config: IEvidenceConfig = createProductionConfig(props);
+    const config: IEvidenceConfig = createGraphConfig(props);
     const ready: IEvidenceCheckAnalysis =
       await ProductionWorkflowFixture.evaluate(root, config.claims);
     assert.equal(

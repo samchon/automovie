@@ -12,11 +12,7 @@ export function collectRenderModeMeshes(
 ): AutoMovieRenderModeMesh[] {
   const meshes: AutoMovieRenderModeMesh[] = [];
   root.traverse((object: THREE.Object3D<THREE.Object3DEventMap>): void => {
-    if (isMeshLike(object)) meshes.push(object);
+    if (AutoMovieRenderThreeKind.isMesh(object)) meshes.push(object);
   });
   return meshes;
-}
-
-function isMeshLike(object: THREE.Object3D): object is AutoMovieRenderModeMesh {
-  return AutoMovieRenderThreeKind.isMesh(object);
 }

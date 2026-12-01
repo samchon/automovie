@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
-import { createProductionClaims } from "../../../../packages/evidence/src/narrative/internal/createProductionClaims";
+import { collectProductionClaims } from "../../../../packages/evidence/src/narrative/internal/collectProductionClaims";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**
@@ -31,7 +31,7 @@ export async function test_evidence_production_relationships(): Promise<void> {
     const props: IProductionConfigProps = ProductionWorkflowFixture.props(root);
     props.construction.scripts = "evidence";
     props.construction.screenplay = "evidence";
-    const claims: IEvidenceClaim[] = createProductionClaims(props);
+    const claims: IEvidenceClaim[] = collectProductionClaims(props);
     const scripts: IEvidenceClaim | undefined = claims.find(
       (claim: IEvidenceClaim): boolean =>
         claim.name === "scripts unit files account for the layers they inherit",

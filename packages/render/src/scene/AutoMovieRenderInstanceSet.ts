@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineMath,
   AutoMovieEnginePopulationFormation,
+  AutoMovieEnginePopulationRuntime,
 } from "@automovie/engine";
 import type {
   IAutoMovieColor,
@@ -26,7 +27,6 @@ import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject"
 import { AutoMovieRenderSceneDeliveryCrop } from "./deliveryCrop";
 import { flattenInstancedModel } from "./internal/flattenInstancedModel";
 import { flattenInstancedObject } from "./internal/flattenInstancedObject";
-import { regenerateInstanceSlot } from "./internal/regenerateInstanceSlot";
 
 /** Public operations for Auto Movie Render Instance Set. */
 export namespace AutoMovieRenderInstanceSet {
@@ -186,7 +186,7 @@ export namespace AutoMovieRenderInstanceSet {
             const slots: IAutoMovieInstanceSlot[] = Array.from(
               { length: chunk.count },
               (_: unknown, index: number): IAutoMovieInstanceSlot =>
-                regenerateInstanceSlot(input.instanceSet, chunk.start + index),
+                AutoMovieEnginePopulationRuntime.instanceSlot(input.instanceSet, chunk.start + index),
             );
             const visibleSlots: IAutoMovieInstanceSlot[] = slots.filter(
               (slot: IAutoMovieInstanceSlot): boolean => slot.visible !== false,

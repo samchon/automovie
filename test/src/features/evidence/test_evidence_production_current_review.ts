@@ -7,8 +7,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
-import { createProductionClaims } from "../../../../packages/evidence/src/narrative/internal/createProductionClaims";
-import { createProductionConfig } from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
+import { collectProductionClaims } from "../../../../packages/evidence/src/narrative/internal/collectProductionClaims";
+import { createGraphConfig } from "../../../../packages/evidence/src/narrative/internal/createGraphConfig";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**
@@ -43,11 +43,11 @@ export async function test_evidence_production_current_review(): Promise<void> {
     async function inspect(): Promise<IEvidenceCheckAnalysis> {
       return ProductionWorkflowFixture.evaluate(
         root,
-        createProductionConfig(props).claims,
+        createGraphConfig(props).claims,
       );
     }
     function selected(): IEvidenceClaim[] {
-      return createProductionClaims(props).filter(
+      return collectProductionClaims(props).filter(
         (claim: IEvidenceClaim): boolean =>
           (claim.name?.startsWith("screenplay construction review") ?? false) ||
           (claim.name?.startsWith("screenplay construction verdict") ?? false),
@@ -169,7 +169,7 @@ export async function test_evidence_production_current_review(): Promise<void> {
       "docs/review/draft/scripts/002-part/001-scene.md",
       "# Outside this pilot\n\n## Arrival\n\nNot selected.\n",
     );
-    const pilotClaim: IEvidenceClaim | undefined = createProductionClaims(
+    const pilotClaim: IEvidenceClaim | undefined = collectProductionClaims(
       pilot,
     ).find(
       (claim: IEvidenceClaim): boolean =>
@@ -183,7 +183,7 @@ export async function test_evidence_production_current_review(): Promise<void> {
       review,
     );
     await ProductionWorkflowFixture.certify(pilotRoot, pilot);
-    const currentClaim: IEvidenceClaim | undefined = createProductionClaims(
+    const currentClaim: IEvidenceClaim | undefined = collectProductionClaims(
       pilot,
     ).find(
       (claim: IEvidenceClaim): boolean =>

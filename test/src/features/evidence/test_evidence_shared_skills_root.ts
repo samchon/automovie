@@ -16,9 +16,9 @@ import { createEngineeringClaims } from "../../../../packages/evidence/src/confi
 import { createResearchClaims } from "../../../../packages/evidence/src/config/claims/createResearchClaims";
 import { createDevelopmentContractClaims } from "../../../../packages/evidence/src/development/claims/createDevelopmentContractClaims";
 import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
+import { createGraphConfig } from "../../../../packages/evidence/src/narrative/internal/createGraphConfig";
 import { createPackageChecklistClaim } from "../../../../packages/evidence/src/narrative/internal/createPackageChecklistClaim";
 import { createPackagePopulationContract } from "../../../../packages/evidence/src/narrative/internal/createPackagePopulationContract";
-import { createProductionConfig } from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
 
 /**
  * A workspace's shared skills tree roots the bundled contracts, the production
@@ -197,8 +197,8 @@ export function test_evidence_shared_skills_root(): void {
     );
     TestValidator.equals(
       "createProductionConfig resolves a relative skills against location",
-      createProductionConfig({ ...production, skills: ".agents/skills" }),
-      createProductionConfig({ ...production, skills: local }),
+      createGraphConfig({ ...production, skills: ".agents/skills" }),
+      createGraphConfig({ ...production, skills: local }),
     );
 
     // 5. Public helpers.
@@ -284,7 +284,7 @@ export function test_evidence_shared_skills_root(): void {
     );
     TestValidator.equals(
       "createProductionConfig refuses the same layout",
-      refusal((): IEvidenceConfig => createProductionConfig(production)),
+      refusal((): IEvidenceConfig => createGraphConfig(production)),
       workOnly,
     );
     write(story(local, "language/principles/screenplay.md"));
