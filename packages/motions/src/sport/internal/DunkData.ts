@@ -55,16 +55,6 @@ export namespace DunkData {
   );
 
   /*
-   * Seconds from the ball's release above the ring to the hands on it, the
-   * time the ball takes through the opening.
-   */
-  export const THROW: IAutoMovieMotionHumanVariation.IRange = seconds(
-    "dunk.throw",
-    0.1,
-    "the release-to-grip interval in measured dunks",
-  );
-
-  /*
    * Seconds of the landing's give and recovery.
    */
   export const ABSORB: IAutoMovieMotionHumanVariation.IRange = seconds(
@@ -74,9 +64,9 @@ export namespace DunkData {
   );
 
   /*
-   * How far the apex clears the hang's height, metres, so the hands meet the
-   * ring just after the top of the arc, as a dunker grabs it on the way down;
-   * a novice leaves less to spare.
+   * The least the jump's apex must clear the hang's height, metres, so the
+   * body falls from the release onto the ring and the hands grab it on the
+   * way down; a novice needs less to spare.
    */
   export const APEX: IAutoMovieMotionHumanVariation.IRange = metres(
     "dunk.apex",
@@ -95,6 +85,25 @@ export namespace DunkData {
     0.2,
     0.3,
     "the ball's clearance of the ring at a dunk's release",
+  );
+
+  /*
+   * Where the gather has raised the ball as the feet leave the floor: its
+   * centre below the lead shoulder joint and ahead of it, each a share of the
+   * arm's length, before the chest and clear of the thighs the take-off
+   * drives up. A novice holds it lower and closer.
+   */
+  export const RAISE_BELOW: IAutoMovieMotionHumanVariation.IRange = share(
+    "dunk.raiseBelow",
+    0.2,
+    0.1,
+    "the ball's height below the shoulder at a dunk's take-off",
+  );
+  export const RAISE_AHEAD: IAutoMovieMotionHumanVariation.IRange = share(
+    "dunk.raiseAhead",
+    0.45,
+    0.5,
+    "the ball's distance ahead of the shoulder at a dunk's take-off",
   );
 
   /*
@@ -164,10 +173,11 @@ export namespace DunkData {
     STOP_PUSH,
     STRIDE_BRAKE,
     STRIDE_PUSH,
-    THROW,
     ABSORB,
     APEX,
     LIFT,
+    RAISE_BELOW,
+    RAISE_AHEAD,
     HANG,
     HANG_OUT,
     LAND_OUT,
@@ -255,6 +265,25 @@ function metres(
     novice,
     elite,
     unit: "m",
+    source: { type: "provisional", missing },
+    scatter: [0.1, 0.04],
+  };
+}
+
+/*
+ * A provisional range of arm shares from novice to elite.
+ */
+function share(
+  key: string,
+  novice: number,
+  elite: number,
+  missing: string,
+): IAutoMovieMotionHumanVariation.IRange {
+  return {
+    key,
+    novice,
+    elite,
+    unit: "",
     source: { type: "provisional", missing },
     scatter: [0.1, 0.04],
   };

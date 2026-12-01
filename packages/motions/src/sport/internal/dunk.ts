@@ -15,6 +15,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -29,19 +30,22 @@ import { dunkPlace } from "./dunkPlace";
  * The body loads on the plant and leaves the floor: off both feet after a jump
  * stop, or off one with the other knee driven up after a stride (Vint and
  * Hinrichs 1996, J Appl Biomech 12:338, one- against two-foot running jumps).
- * It rises on the ballistic arc that brings its hands to the ring
- * (`AutoMovieMotionHumanFlight.arc`, meeting the hang stance), the hands carry
- * the ball above the opening and throw it down through it
+ * The gather raises the ball before the chest as the legs load. The body
+ * rises on one ballistic arc from the plant to the hang
+ * (`AutoMovieMotionHumanFlight.arc`, meeting the hang stance), peaking at the
+ * performer's jump: at the apex the hands are highest and carry the ball
+ * above the opening, and as the body falls they throw it down through it
  * (`AutoMovieMotionHumanCustody.launch`), then hook the ring
  * (`AutoMovieMotionHumanGrip.on`) and the body hangs below it with the arms
  * straight (`AutoMovieMotionHumanBase.hang`). It lets go, drops on a second
  * arc and lands with its knees giving, facing the court.
  *
- * The leap is the performer's: the rise the hands need, from their reach at
- * the plant to the ring (`dunkPlace`), against the centre-of-mass rise of a
- * running jump at the performer's skill (`DunkData.RISE`). A dunk the
- * performer cannot jump is refused, as most adults cannot dunk on a
- * regulation ring.
+ * The leap is the performer's: the centre-of-mass rise of a running jump at
+ * the performer's skill (`DunkData.RISE`), which must clear the rise the
+ * hands need from their reach at the plant to the ring (`dunkPlace`) by
+ * `DunkData.APEX`. A dunk the performer cannot jump is refused, as most adults
+ * cannot dunk on a regulation ring. The release is reached in the air, on the
+ * body the arc carries, so it takes no trunk recourse from the plant.
  *
  * The dunk follows the approach cut at the take-off foot's strike: a `run`
  * toward the ring cut at that foot's contact (the penultimate step already
@@ -111,26 +115,36 @@ function act(
     landOut: read(DunkData.LAND_OUT),
   });
 
-  // The leap the hang needs against the performer's jump at their skill (a
-  // range without scatter, so the refusal never depends on the seed).
-  const rise: number = place.hung.y - place.root.y + read(DunkData.APEX);
+  // The leap: the performer's jump at their skill (a range without scatter,
+  // so the refusal never depends on the seed). The hands are highest at the
+  // apex, where they release the ball above the opening; the body then falls
+  // until the hands meet the ring, so the jump must clear the hang by at
+  // least `APEX`.
+  const need: number = place.hung.y - place.root.y + read(DunkData.APEX);
   const jump: number = read(DunkData.RISE);
-  if (rise > jump)
+  if (need > jump)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "hoop",
-      value: rise,
+      value: need,
       feasible: { kind: "range", minimum: null, maximum: jump, unit: "m" },
-      reason: `hanging from the ring needs a ${rise.toFixed(2)} m rise, beyond this performer's ${jump.toFixed(2)} m jump`,
+      reason: `hanging from the ring needs a ${need.toFixed(2)} m rise, beyond this performer's ${jump.toFixed(2)} m jump`,
       fix: "dunk with a taller or more skilled performer, or on a lower ring",
     });
 
-  // The phases: the load, the rise to the release, the throw through the
-  // ring, the hang, the drop and the landing's give.
+  // The phases: the load, the rise to the apex and the release, the fall to
+  // the ring while the ball goes through it, the hang, the drop and the
+  // landing's give. The flight from the plant to the hang is one parabola
+  // peaking `jump` above the plant (`apex` seconds after take-off).
+  const apex: number = AutoMovieMotionHumanFlight.solve(context, {
+    from: { type: "root" },
+    to: world({ ...place.root, y: place.root.y + jump }),
+    apex: jump,
+  }).seconds;
   const rising: number = AutoMovieMotionHumanFlight.solve(context, {
     from: { type: "root" },
     to: world(place.hung),
-    apex: rise,
+    apex: jump,
   }).seconds;
   const dropping: number = AutoMovieMotionHumanFlight.solve(context, {
     from: world(place.hung),
@@ -142,7 +156,7 @@ function act(
     hang,
     rising,
     dropping,
-    throwing: read(DunkData.THROW),
+    throwing: rising - apex,
   });
 
   // The stances: the plant loaded and extended, the hang, the landing and the
@@ -158,6 +172,34 @@ function act(
       }),
     },
   );
+
+  // The gather's raise, in the root's frame (the rig's origin on the floor):
+  // below and ahead of the lead shoulder joint by shares of the arm, centred
+  // between the shoulders for two hands, before the lead shoulder for one.
+  const shoulder = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
+    AutoMovieMotionHumanFrame.relative(context, {
+      target: { type: "link", link: `${side}UpperArm` },
+      in: { type: "root" },
+      seconds: 0,
+    }).position;
+  const arm: number =
+    context.body.measure.upperArm + context.body.measure.forearm;
+  const lifted: IAutoMovieVector3 = shoulder(lead);
+  const raised: IAutoMovieMotionFrameTarget = {
+    type: "offset",
+    of: { type: "root" },
+    transform: {
+      position: {
+        x:
+          sides.length === 2
+            ? (shoulder("left").x + shoulder("right").x) / 2
+            : lifted.x,
+        y: lifted.y - read(DunkData.RAISE_BELOW) * arm,
+        z: lifted.z + read(DunkData.RAISE_AHEAD) * arm,
+      },
+      rotation: IDENTITY,
+    },
+  };
 
   // The ball: carried above the opening, thrown down through the net.
   const opening = (y: number): IAutoMovieMotionFrameTarget => ({
@@ -187,8 +229,23 @@ function act(
             side,
             target: place.bars.get(side)!,
             grip: "hook",
-            from: "takeoff",
+            // The release above the ring is reached in the air: the leap
+            // carries the shoulders to it, so no trunk recourse judged on the
+            // standing entry applies.
+            recourse: [],
+            // The gather raises the ball before the chest while the legs
+            // load, clear of the thighs the take-off drives up.
+            from: "plant",
             stages: [
+              {
+                type: "goal",
+                goal: {
+                  effector: { type: "held", prop: params.ball },
+                  target: raised,
+                  track: "live",
+                },
+                at: "takeoff",
+              },
               {
                 type: "goal",
                 goal: {
