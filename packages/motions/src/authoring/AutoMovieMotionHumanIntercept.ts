@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineMath,
   AutoMovieEngineMotionOscillator,
   AutoMovieEngineQuaternion,
@@ -9,7 +8,6 @@ import {
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
@@ -19,7 +17,6 @@ import type {
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRefusalRange,
@@ -27,7 +24,6 @@ import type {
   IAutoMovieMotionOscillator,
   IAutoMovieMotionPropLaunch,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -35,16 +31,13 @@ import type {
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import {
-  readPreparedRotation,
-  readPreparedVector,
-} from "../perform/internal/readPreparedCurve";
-import { poseBones } from "../posture/internal/poseBones";
 import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { humanLimbBeneath } from "./internal/humanLimbBeneath";
+import { humanNaturalBend } from "./internal/humanNaturalBend";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
@@ -272,8 +265,10 @@ export namespace AutoMovieMotionHumanIntercept {
             to,
             weight,
             body: context.body,
-            limb: hand.track.limb,
-            ...(hand.input === undefined ? {} : { input: hand.input.name }),
+            limb: hand.beneath.track.limb,
+            ...(hand.beneath.input === undefined
+              ? {}
+              : { input: hand.beneath.input.name }),
             keys: times.map(
               (seconds: number): prepareHumanLimbTrack.IKey =>
                 given(context, hand, {
@@ -292,7 +287,7 @@ export namespace AutoMovieMotionHumanIntercept {
       ),
       inputs: held.flatMap(
         (hand: IHeld): IAutoMovieMotionHumanPreparedInput[] =>
-          hand.input === undefined ? [] : [hand.input],
+          hand.beneath.input === undefined ? [] : [hand.beneath.input],
       ),
       events: [
         {
@@ -349,13 +344,11 @@ export namespace AutoMovieMotionHumanIntercept {
 }
 
 /*
- * A hand's goal a part beneath holds at the meeting: the last limb track of
- * its arm that writes then, and the live input its goal is held in.
+ * A hand giving: its side and the goal a part beneath holds for it.
  */
 interface IHeld {
   side: AutoMovieHumanSide;
-  track: IAutoMovieMotionHumanPreparedLimb;
-  input?: IAutoMovieMotionHumanPreparedInput;
+  beneath: humanLimbBeneath.IBeneath;
 }
 
 /*
@@ -368,25 +361,12 @@ function heldAt(
   index: number,
   seconds: number,
 ): IHeld {
-  const parts: readonly IAutoMovieMotionHumanPreparedPart[] =
-    context.beneath ?? [];
-  const track: IAutoMovieMotionHumanPreparedLimb | undefined = parts
-    .flatMap(
-      (
-        part: IAutoMovieMotionHumanPreparedPart,
-      ): readonly IAutoMovieMotionHumanPreparedTrack[] => part.tracks,
-    )
-    .filter(
-      (
-        track: IAutoMovieMotionHumanPreparedTrack,
-      ): track is IAutoMovieMotionHumanPreparedLimb =>
-        track.type === "limb" &&
-        track.limb === `${side}Arm` &&
-        track.from <= seconds &&
-        seconds <= track.to,
-    )
-    .at(-1);
-  if (track === undefined)
+  const beneath: humanLimbBeneath.IBeneath | undefined = humanLimbBeneath(
+    context,
+    `${side}Arm`,
+    seconds,
+  );
+  if (beneath === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: `sides[${index}]`,
@@ -394,20 +374,7 @@ function heldAt(
       reason: `no part beneath holds the ${side} hand's goal at the meeting, so it has nothing to give with`,
       fix: "give only with the hands a grip or a reach beneath places at the contact",
     });
-  const input: IAutoMovieMotionHumanPreparedInput | undefined =
-    track.input === undefined
-      ? undefined
-      : parts
-          .flatMap(
-            (
-              part: IAutoMovieMotionHumanPreparedPart,
-            ): readonly IAutoMovieMotionHumanPreparedInput[] => part.inputs,
-          )
-          .find(
-            (input: IAutoMovieMotionHumanPreparedInput): boolean =>
-              input.name === track.input,
-          );
-  return { side, track, ...(input === undefined ? {} : { input }) };
+  return { side, beneath };
 }
 
 /*
@@ -420,32 +387,34 @@ function given(
   hand: IHeld,
   props: { seconds: number; first: boolean; shift: IAutoMovieVector3 },
 ): prepareHumanLimbTrack.IKey {
-  const frame: IAutoMovieRigidTransform | undefined =
-    hand.input === undefined
-      ? undefined
-      : AutoMovieMotionHumanFrame.at(context, {
-          target: hand.input.target,
-          seconds: props.seconds - (hand.input.delay ?? 0),
-        });
-  const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    readPreparedVector(hand.track.position, props.seconds),
-    frame === undefined
-      ? props.shift
-      : AutoMovieEngineRigidTransform.localDirection(frame, props.shift),
-  );
-  const bend: IAutoMovieVector3 = naturalBend(
+  const held: humanLimbBeneath.IGoal = humanLimbBeneath.goal(
     context,
-    hand.side,
-    frame === undefined ? point : AutoMovieEngineRigidTransform.point(frame, point),
+    hand.beneath,
+    props.seconds,
   );
+  const frame: IAutoMovieRigidTransform | undefined = held.frame;
+  // The hanging arm's bend where the natural pole is undefined: a catch
+  // declares no pole of its own.
+  const bend: IAutoMovieVector3 =
+    humanNaturalBend(
+      context,
+      hand.side,
+      AutoMovieEngineVector3.add(held.world, props.shift),
+    ) ??
+    AutoMovieMotionHumanBend.hang(context.body, context.entry.posture, hand.side);
   return {
     // The hand leaves the meeting moving, so it passes through its first key;
     // the response is at rest at its turn and once it has settled.
     type: props.first ? "pass" : "stop",
     time: props.seconds,
     goal: {
-      point,
-      rotation: readPreparedRotation(hand.track.rotation, props.seconds),
+      point: AutoMovieEngineVector3.add(
+        held.point,
+        frame === undefined
+          ? props.shift
+          : AutoMovieEngineRigidTransform.localDirection(frame, props.shift),
+      ),
+      rotation: held.rotation,
       bend:
         frame === undefined
           ? bend
@@ -454,38 +423,6 @@ function given(
     pose: context.entry.pose,
     ...(frame === undefined ? {} : { frame }),
   };
-}
-
-/*
- * The elbow's bend toward the natural pole of a free reach to a wrist (Kim,
- * Li, Milutinović and Rosen 2012), from the shoulder and the head on the entry
- * body; the hanging arm's bend where that pole is undefined.
- */
-function naturalBend(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  wrist: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const shoulder: AutoMovieHumanoidBone = `${side}UpperArm`;
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(
-      context.body,
-      context.entry.pose,
-      undefined,
-      new Set<AutoMovieHumanoidBone>(["head", shoulder]),
-    );
-  const root: IAutoMovieVector3 = bones.get(shoulder)!.worldPosition;
-  const pole: IAutoMovieVector3 | null = AutoMovieEngineHingedArmSwivel.natural(
-    root,
-    wrist,
-    bones.get("head")!.worldPosition,
-  );
-  return pole === null
-    ? AutoMovieMotionHumanBend.hang(context.body, context.entry.posture, side)
-    : AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.lerp(root, wrist, 0.5),
-        pole,
-      );
 }
 
 /*
