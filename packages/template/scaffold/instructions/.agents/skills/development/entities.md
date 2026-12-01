@@ -1,28 +1,24 @@
 # Entity work
 
-Prepare scene subjects under the production principles. Read [project context](../production/project-context.md) and the relevant installed package's JSDoc before preparing a body, model or attachment.
-
-[Source layout](source-layout.md#source) places each entity. A standalone asset defines its views and controls without a screenplay.
+Build each subject from its settings or brief record, [project context](../production/project-context.md) and the installed package's JSDoc. A standalone asset defines its views and controls without a screenplay.
 
 ## Coarse first
 
-Keep forms simple enough to read motion, staging, timing and camera. Use solid colors to distinguish or characterize subjects.
+Keep forms simple enough to read motion, staging, timing and camera. Distinguish or characterize subjects with solid colors.
 
 ### People
 
-Prepare cast bodies from their records and share the same body between drawing and motion. Compose crowd bodies through the group capability.
+Compose crowd bodies through the group capability.
 
-A person has no modeled surface of its own: clothing, a face and a build beyond the body facts stay out.
+A person has no modeled surface of its own. Clothing, a face and a build beyond the body facts stay out.
 
-Attach worn and held equipment as objects, fitted to the wearer under [rigging](../3d-modeling/rigging.md#binding). Hang a sheath or scabbard with `AutoMovieMotionHumanDress.Sheath.hang` from `@automovie/motions`.
+Attach worn and held equipment as objects fitted to the wearer under [rigging](../3d-modeling/rigging.md#binding). Hang a sheath or scabbard with `AutoMovieMotionHumanDress.Sheath.hang` from `@automovie/motions`.
 
 ### Objects
 
-Instantiate the archetype from the subject's facts and seed. Use its model, dimensions and connection frames for drawing and interaction.
+Instantiate the archetype from the subject's facts and seed. If no archetype exists, build a coarse form with the affordances, mass and articulations its actions need.
 
-An affordance defines where and how an action meets an object. Pass it to the installed motion vocabulary. Take the object's own movement, such as a ride, a gait or a fixture's run, from the installed law that publishes it.
-
-If no archetype exists, build a coarse form with the required affordances, mass and articulations.
+Pass the object's affordances, the sites where actions meet it, to the installed motion vocabulary. Take the object's own movement, such as a ride, a gait or a fixture's run, from the installed law that publishes it.
 
 ### Everything else
 
@@ -30,30 +26,26 @@ Identify other subjects with the simplest [coarse form](../3d-modeling/coarse-fo
 
 ### What stays out
 
-Carry appearance beyond the coarse form in canon references and the [shared generation prompt](../video/diffusion/prompts.md#shared-description), or a direct 3D detail option. Use images for reference or conditioning. Author motion in code.
+Carry appearance beyond the coarse form in canon references and the [shared generation prompt](../video/diffusion/prompts.md#shared-description), or in a direct 3D detail option. Use images only for reference or conditioning, and author motion in code.
 
 ## Flames, screens and lettering
 
 <!-- @reference `IAutoMovieFlameCue`, `IAutoMovieSurfaceGraphicTrack`, `IAutoMovieSurfaceGraphic`, `IAutoMovieSurfaceGraphicLayer`, `IAutoMovieAffordance` and `IAutoMovieFontSource` in `@automovie/interface`. -->
 
-Show what a prop declares. At a lit candle's, lantern's, torch's, lighter's or fire ring's flame frame, author a flame cue on the shot. Bind it to the practical light that frame motivates, so the light flickers with the flame and the flame's brightness follows the light. An unbound flame states its own luminance and color.
+Author a flame cue on the shot at the flame frame of each lit candle, lantern, torch, lighter or fire ring. Bind it to the practical light that flame motivates.
 
-Put pictures and text on a prop's `screen` or `face` surface with a surface-graphics track. Make a graphic emissive where the surface glows, as a lit screen does, and printed where the scene lights it, as ink does. Show another staged camera's view with a feed layer. Declare the `outline` of a face that is not a rectangle, such as a STOP sign's octagon. A surface that rides an articulation, such as a book's face or a folded sheet, is refused. `IAutoMovieSurfaceGraphic` and the surface's `IAutoMovieAffordance` set each field's units and effect.
+Put pictures and text on a prop's `screen` or `face` surface with a surface-graphics track. Show another staged camera's view with a feed layer. `IAutoMovieSurfaceGraphicTrack`, `IAutoMovieSurfaceGraphic` and the surface's `IAutoMovieAffordance` set each field, its units and its refusals.
 
-Letter only from a font source the shot lists, recorded under [media records](../production/media-records.md#fonts-and-stills). The source is a font the production synthesizes in its own code, or a licensed font file it holds as a project asset. For raised letters, such as channel letters over a storefront, decode the font in production code and build the lettering mesh as a set piece.
-
-Mount the flames and surface graphics in the film's shot and film modules.
+Letter only from a font source the shot lists, recorded under [media records](../production/media-records.md#fonts-and-stills). For raised letters, such as channel letters over a storefront, decode the font in production code and build the lettering mesh as a set piece.
 
 ## Detail
 
-Build commissioned detail as an option on the same entity definition. Keep identity, dimensions, pivots, attachments, contacts and controls independent of surface detail.
+Build commissioned detail as an option of the entity. Keep identity, dimensions, pivots, attachments, contacts and controls independent of it.
 
-Author motion, accept catalog cases and review segments on coarse forms.
+Author motion, accept catalog cases and review segments on coarse forms. Enable detail only for commissioned delivery, and record that in [project context](../production/project-context.md).
 
-Enable detail only for commissioned delivery and record it in [project context](../production/project-context.md). Compare both settings on the same segments for proportion, pivots, contacts, deformation, visibility, timing and silhouette.
+Compare both settings on the same segments for proportion, pivots, contacts, deformation, visibility, timing and silhouette.
 
-The 3D modeling skill makes, rigs and verifies a detailed form. The video skill's direct film page sets what a direct 3D film's detail adds.
+## Inspection
 
-## Inspection and handoff
-
-Inspect the entity against its cited facts in its catalog cases. For a standalone asset, test the commissioned views and controls. For a scene, inspect its states with the actual cameras, neighboring subjects and motion.
+Inspect the entity against its cited facts in its catalog cases. For a standalone asset, test the commissioned views and controls. For a scene, inspect the entity's states with the actual cameras, neighboring subjects and motion.

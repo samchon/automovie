@@ -2,7 +2,7 @@
 
 ## Source
 
-Pair each source module with the document it realizes by path. Apply the shared and folder-specific development contracts.
+Pair each source module by path with the document it realizes.
 
 | Location | Owns |
 | --- | --- |
@@ -20,43 +20,39 @@ Pair each source module with the document it realizes by path. Apply the shared 
 | `test/features/<source path>/` | Unit tests of the source at the same path |
 | `public/` | Small fixed browser inputs |
 
-Entities, scenes and films are every film's base. The laws, interactions and consequences folders wait for the needs described below, and no empty folder is created to fill the layout.
+Entities, scenes and films are every film's base. Add the laws, interactions and consequences folders only for the needs below, and create no empty folder.
 
 ### Entities
 
 `<kind>` is `cast`, `crowds`, `props`, `sets`, `cameras` or `lights`. Keep the public `<Subject>.ts` class and its fragments in the subject's folder.
 
-An entity realizes its settings or brief record's facts and the research its measurements follow, under the entities contract.
-
 ### Scenes and films
 
-A scene realizes its screenplay file, sections and beats. A film owns scene order, transitions, titles and subtitles. A direct 3D film also owns its camera response, grade included, its sound list and its loudness record. A film's delivered render implements the [delivery profile](../production/project-context.md#the-delivery-profile), and a channel render departs from it. Apply the composition contract to the screenplay's scenes, the films contract to its films, and the catalog contract to the catalog.
+A scene realizes its screenplay file, sections and beats.
 
-A catalog case exports a function or public method from its implementation module and takes the parameters of the behavior or entity state it exhibits. The catalog film exports its composition and gives the case its interval.
+A film owns scene order, transitions, titles and subtitles. A direct 3D film also owns its camera response and grade, its sound list and its loudness record. A film's delivered render implements the [delivery profile](../production/project-context.md#the-delivery-profile), and a channel render departs from it.
 
-Every film is registered in `src/composition/films/index.ts`.
+Register every film in `src/composition/films/index.ts`. Derive `<film>` from its path under `docs/body/screenplay/` by replacing `/` with `--`, and `<scene>` from its file name without `.md`. Keep the film's media in `media/automovie/<film>/` under [media records](../production/media-records.md).
 
-Derive `<film>` from its path under `docs/body/screenplay/` by replacing `/` with `--`. Derive `<scene>` from its file name without `.md`.
-
-Use the same film name in `media/automovie/<film>/`. Keep render output and channels under [media records](../production/media-records.md).
+A catalog case is a function or public method its implementation module exports. It takes the parameters of the behavior or entity state it exhibits.
 
 ### Laws, interactions and consequences
 
-These three folders answer the behaviors contract, and a film adds one only for the need below.
+Besides registered rows and laws, `src/laws/<discipline>/` holds laws for bodies the vocabulary does not support and rules or tables of practice.
 
-`src/laws/<discipline>/` holds registered rows and laws, unsupported bodies' laws and practice rules or tables. Follow adopted rules and relevant `docs/research/<discipline>/` studies.
+A relation stays in its scene until a second scene, a catalog case included, uses it.
 
-`src/interactions/<discipline>/` holds relations shared by scenes, including catalog cases. Keep relations used by one scene in that scene.
+Split `src/consequences/` into `effects/` for outcome effects and `sound/` for outcome sound cues.
 
-Keep commissioned outcome effects in `src/consequences/effects/` and outcome sound cues in `src/consequences/sound/`.
+### Hosts, commands and integrations
 
-### Host, commands and integrations
+The production owns and maintains its scaffold copies of unpublished Node tooling.
 
-Keep inspector and draw entries with film interfaces in `src/*.ts`. Keep command tooling in `src/executable/`. The production owns and maintains its scaffold copies of unpublished Node tooling.
+`src/integrations/<provider>/` realizes the `docs/prompts/` generation requests for an adopted provider, such as a video-generation service. No film or scene calls it, because generation stays outside deterministic playback.
 
-`src/integrations/<provider>/` realizes the generation requests in `docs/prompts/` for a provider the production adopts, such as a video-generation service. No film or scene calls it, because generation stays outside deterministic playback.
+Record each adopted host or integration and its authority in [project context](../production/project-context.md).
 
-Keep public setup and sample environment variables in the runtime `README.md` and `.env.example`. Keep secrets in ignored `.env` and audio and video under [media records](../production/media-records.md).
+Keep public setup and sample environment variables in the runtime `README.md` and `.env.example`, and secrets in the ignored `.env`.
 
 ### Records to code
 
@@ -70,27 +66,20 @@ Each settings or brief domain maps onto code:
 | Sound palettes | Each shot's sound description |
 | Weather and atmosphere | A set's state by story day |
 
-For a generated film, carry the sound description into video requests. For a commissioned separate soundtrack, follow the soundtrack route. Derive ambience from the set's state where sound is in scope.
+For a generated film, carry each shot's sound description into its video requests. Derive ambience from the set's state when the commission includes sound.
 
-A generated film carries its look in the video prompts' shared description. A direct 3D film carries it in the materials of the entities' detail options and the film's grade.
+A generated film carries its look in the video prompts' shared description. A direct 3D film carries it in its entities' detail materials and its grade.
 
-## Dependencies and files
+## Imports
 
-Imports go from hosts and commands to films, scenes, then consequences, interactions and entities, then laws and installed packages. Tests may import any source folder. Follow the source table.
+Import downward only: from hosts and commands to films, then scenes, then consequences, interactions and entities, then laws and installed packages. Tests may import any source folder.
 
-A subject never imports another subject and a scene never imports another scene: an interaction relates subjects by role, and a film orders scenes. Lint stays generic and rejects `Math.random` everywhere.
+A subject never imports another subject, because an interaction relates subjects by role. A scene never imports another scene, because a film orders scenes.
 
-What serves every production belongs to the installed packages, never to a production folder.
+## Files
 
-Each source file exports one declaration named as the file. Split a file by responsibility when it holds separable parts, not by line count.
+Each source file exports one declaration named as the file. Split a file by responsibility, never by line count.
 
-Start from the document the code realizes.
+Code that every production would need belongs in the installed packages, never in a production folder.
 
-- Use the subject's settings or brief to write its entity and tests.
-- Compose a scene from its screenplay file and beats. Place it in the film.
-
-Select installed actions before adding production laws.
-
-## Execution and runtime setup
-
-Before adopting a host or integration, read the entry, runtime configuration and installed APIs. Record the choice and its authority in [project context](../production/project-context.md). Verify the export on the assembled film.
+Add no production-specific rule to the lint configuration.

@@ -14,7 +14,7 @@ Fixing issues one at a time leaves those causes in place. Fixing A then breaks B
 
 ## Rounds
 
-A round is one finished type-check cycle with the tests, renders and logs. Collect all its findings before fixing any.
+A round is one finished type check with the tests, renders and logs. Collect all its findings before fixing any.
 
 Group the findings by cause as [repair](repair.md#before-editing) describes. Investigate and fix each cause with its side effects across the scope in one batch, never one symptom at a time. The next round checks the batch.
 
