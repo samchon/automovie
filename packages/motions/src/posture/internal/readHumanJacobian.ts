@@ -6,7 +6,19 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieChainBone, IAutoMovieJointAxes, IAutoMovieJointPose, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieRestFrame, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieChainBone,
+  IAutoMovieJointAxes,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieRestFrame,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { humanPostureHeading } from "./humanPostureHeading";
 import { HUMAN_JACOBIAN_ZERO } from "./HUMAN_JACOBIAN_ZERO";
 
@@ -48,9 +60,8 @@ export function readHumanJacobian(
     ),
   );
   const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
-  let clamp:
-    | ((joint: IAutoMovieJointPose) => IAutoMovieJointPose)
-    | undefined = projection;
+  let clamp: ((joint: IAutoMovieJointPose) => IAutoMovieJointPose) | undefined =
+    projection;
   let prepared: (IJointReading | undefined)[] | undefined;
   const clamped: (IAutoMovieJointPose | undefined)[] = [];
   function turning(
@@ -103,7 +114,8 @@ export function readHumanJacobian(
           null,
         );
       const bone: AutoMovieHumanoidBone = variable.bone;
-      let reading: IJointReading | undefined = prepared?.[AutoMovieEngineBoneIndex[bone]];
+      let reading: IJointReading | undefined =
+        prepared?.[AutoMovieEngineBoneIndex[bone]];
       if (reading === undefined) {
         const def: IAutoMovieBone = body.bones[AutoMovieEngineBoneIndex[bone]]!;
         const basis: IAutoMovieJointAxes =
@@ -112,9 +124,9 @@ export function readHumanJacobian(
               AutoMovieEngineDefaultJointAxes,
             bone,
           );
-        const set: readonly [number, number, number] = posture.joints[
-          bone
-        ] ?? [0, 0, 0];
+        const set: readonly [number, number, number] = posture.joints[bone] ?? [
+          0, 0, 0,
+        ];
         clamp ??= AutoMovieEngineKinematics.prepareClampJointToSkeleton(
           body.skeleton,
         );
@@ -256,7 +268,8 @@ function carriedBy(
   while (stack.length !== 0) {
     const at: AutoMovieHumanoidBone = stack.pop()!;
     if (!out.includes(at)) out.push(at);
-    for (const child of body.topology.childrenByParent.get(at) ?? [])
+    for (const child of body.topology.children[AutoMovieEngineBoneIndex[at]] ??
+      [])
       stack.push(child.bone);
   }
   return out;

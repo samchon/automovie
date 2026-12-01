@@ -9,7 +9,8 @@ export interface IHumanColliderPlacementMinimaSelection {
   count: number;
 
   /*
-   * Original ascending group indices for each actual selected bone name.
+   * Original ascending group indices by the bone's index; absent at a bone no
+   * group selects.
    */
-  membership: ReadonlyMap<string, readonly number[]>;
+  membership: readonly (readonly number[] | undefined)[];
 }

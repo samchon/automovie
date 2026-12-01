@@ -30,20 +30,18 @@ export function assembleHumanPosture(
   posture: IAutoMovieMotionHumanPosture,
   base?: IAutoMoviePose,
 ): IAutoMovieMotionHumanPosture.IAssembled {
-  const kept: readonly (IAutoMovieJointPose | undefined)[] = new Map(
-    (base?.joints ?? []).map(
-      (
-        joint: IAutoMovieJointPose,
-      ): [AutoMovieHumanoidBone, IAutoMovieJointPose] => [joint.bone, joint],
-    ),
-  );
+  const kept: (IAutoMovieJointPose | undefined)[] = [];
+  for (const joint of base?.joints ?? [])
+    kept[AutoMovieEngineBoneIndex[joint.bone]] = joint;
   const projection: IAutoMovieClampPose.IPrepared = body.projection;
 
   // The turn first, so a goal the turn refuses is refused before any clamp.
   const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
     turnHumanPosture(posture);
-  const root: NonNullable<IAutoMoviePose["root"]> =
-    AutoMovieEngineTransform.of({ ...turned.position }, turned.rotation);
+  const root: NonNullable<IAutoMoviePose["root"]> = AutoMovieEngineTransform.of(
+    { ...turned.position },
+    turned.rotation,
+  );
 
   // A direct joint's clamped record is made from its three angles; a base
   // record and a joint left at zero go through the record clamp.

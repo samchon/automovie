@@ -14,24 +14,25 @@ export function humanBodyFitLowest(r: IHumanBodyFitRowsReading): number[] {
     const mine: number[] = r.members[0];
     let best: number = -1;
     r.heights.forEach((h: number, c: number): void => {
-      if (mine.includes(r.of[c]!) && (best < 0 || h < r.heights[best]!)) best = c;
+      if (mine.includes(r.of[c]!) && (best < 0 || h < r.heights[best]!))
+        best = c;
     });
     return best < 0 ? [] : [best];
   }
 
   // Preserve every part's original candidate order while visiting a
   // candidate only for parts that actually own its shape.
-  const owners: Map<number, number[]> = new Map();
+  const owners: (number[] | undefined)[] = [];
   const out: number[] = r.members.map((): number => -1);
   r.members.forEach((shapes: number[], k: number): void => {
     for (const shape of shapes) {
-      const parts: number[] | undefined = owners.get(shape);
-      if (parts === undefined) owners.set(shape, [k]);
+      const parts: number[] | undefined = owners[shape];
+      if (parts === undefined) owners[shape] = [k];
       else if (parts[parts.length - 1] !== k) parts.push(k);
     }
   });
   r.heights.forEach((h: number, c: number): void => {
-    const parts: number[] | undefined = owners.get(r.of[c]!);
+    const parts: number[] | undefined = owners[r.of[c]!];
     if (parts === undefined) return;
     for (const k of parts) {
       const best: number = out[k]!;

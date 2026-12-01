@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineBoneIndex,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanColliders,
@@ -15,10 +18,10 @@ export function humanColliderPlacementPlace(
   segments: readonly IAutoMovieMotionHumanColliders.ISegment[],
   bones: IAutoMovieResolvedBones,
 ): IHumanColliderPlacementPlaced[] {
-  const byName: ReadonlyMap<string, IAutoMovieResolvedBone> = bones;
   const out: IHumanColliderPlacementPlaced[] = [];
   for (const segment of segments) {
-    const posed: IAutoMovieResolvedBone | undefined = byName.get(segment.bone);
+    const posed: IAutoMovieResolvedBone | undefined =
+      bones[AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone]];
     if (posed === undefined) continue;
 
     // The rotated offset is fresh; keep the original origin-plus-offset order.

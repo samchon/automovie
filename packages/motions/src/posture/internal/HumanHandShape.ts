@@ -216,13 +216,13 @@ export function humanHandDigit(
       }),
     ),
   };
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    pose,
-  );
+  const bones: IAutoMovieResolvedBones = poseBones(body, pose);
   function at(segment: DigitAtSegment): IAutoMovieVector3 {
-    return bones[AutoMovieEngineBoneIndex[`${side}${name}${segment}` as AutoMovieHumanoidBone]]!
-      .worldPosition;
+    return bones[
+      AutoMovieEngineBoneIndex[
+        `${side}${name}${segment}` as AutoMovieHumanoidBone
+      ]
+    ]!.worldPosition;
   }
   return AutoMovieEngineVector3.normalize(
     AutoMovieEngineQuaternion.rotateVector(
@@ -314,10 +314,11 @@ export function humanHandTip(
       twist: a![2],
     }),
   );
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    { skeleton: body.skeleton.id, root: null, joints },
-  );
+  const bones: IAutoMovieResolvedBones = poseBones(body, {
+    skeleton: body.skeleton.id,
+    root: null,
+    joints,
+  });
   const Side: HumanSideLabel = side === "left" ? "Left" : "Right";
   const region: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.regions[`${surface}${Side}` as AutoMovieHumanoidRegion];
@@ -337,7 +338,8 @@ export function humanHandTip(
   const point: IAutoMovieVector3 = surface.endsWith("Pad")
     ? padOf(body, bones, region.bone, placed)
     : placed.point;
-  const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+  const hand: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.worldRotation,
   );
@@ -373,10 +375,10 @@ function padOf(
 ): IAutoMovieVector3 {
   let best: IAutoMovieVector3 = placed.point;
   let reach: number = -Infinity;
-  for (const collider of HumanColliderPlacement(
-    body,
-    new Map([[bone, bones[AutoMovieEngineBoneIndex[bone]]!]]),
-  )) {
+  const placed: (IAutoMovieResolvedBone | undefined)[] = [];
+  placed[AutoMovieEngineBoneIndex[bone]] =
+    bones[AutoMovieEngineBoneIndex[bone]];
+  for (const collider of HumanColliderPlacement(body, placed)) {
     if (collider.bone !== bone) continue;
     const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(collider.pose.rotation),

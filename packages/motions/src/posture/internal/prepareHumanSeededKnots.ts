@@ -16,7 +16,9 @@ import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotT
  * condition and the limits.
  * Returns: The knots, each with its payload, and their trajectory.
  */
-export function prepareHumanSeededKnots<T>(props: IPrepareHumanAdaptiveKnotsSeededProps<T>): IPrepareHumanAdaptiveKnotsSeededKnots<T> {
+export function prepareHumanSeededKnots<T>(
+  props: IPrepareHumanAdaptiveKnotsSeededProps<T>,
+): IPrepareHumanAdaptiveKnotsSeededKnots<T> {
   const refine: number = props.refine ?? 1;
   const deviations: number = props.deviations ?? 1;
   const limit: number = props.maxKnots ?? Infinity;
@@ -60,11 +62,7 @@ export function prepareHumanSeededKnots<T>(props: IPrepareHumanAdaptiveKnotsSeed
       props.from,
       props.to,
     );
-    if (
-      time !== undefined &&
-      time > grid[grid.length - 1]! &&
-      time < props.to
-    )
+    if (time !== undefined && time > grid[grid.length - 1]! && time < props.to)
       grid.push(time);
   }
   grid.push(props.to);
@@ -78,8 +76,9 @@ export function prepareHumanSeededKnots<T>(props: IPrepareHumanAdaptiveKnotsSeed
               (time: number): boolean => props.from < time && time < props.to,
             ),
           ].filter(
-(value: number, at: number, list: readonly number[]): boolean => list.indexOf(value) === at,
-),
+            (value: number, at: number, list: readonly number[]): boolean =>
+              list.indexOf(value) === at,
+          ),
         ].sort((a: number, b: number): number => a - b);
 
   // Evaluate each knot from the one before, including the required events.
@@ -93,13 +92,16 @@ export function prepareHumanSeededKnots<T>(props: IPrepareHumanAdaptiveKnotsSeed
       status.forEach((s: number, i: number): void => {
         if (s < CONVERGED) pending.push(i);
       });
-      if (pending.length === 0 || times.length + pending.length > limit)
-        return;
+      if (pending.length === 0 || times.length + pending.length > limit) return;
       const trajectory: IPrepareHumanKnotTrajectoryTrajectory = join(
         times,
-        points.map((p: IPrepareHumanAdaptiveKnotsPoint<T>): readonly number[] => p.values),
+        points.map(
+          (p: IPrepareHumanAdaptiveKnotsPoint<T>): readonly number[] =>
+            p.values,
+        ),
       );
-      const added: Map<number, ISplit<T>> = new Map();
+      // The tested sub-intervals' splits, by the sub-interval's place.
+      const added: (ISplit<T> | undefined)[] = [];
       for (const i of pending) {
         const a: number = times[i]!;
         const b: number = times[i + 1]!;
@@ -121,7 +123,10 @@ export function prepareHumanSeededKnots<T>(props: IPrepareHumanAdaptiveKnotsSeed
           status[i] = CONVERGED;
           continue;
         }
-        const point: IPrepareHumanAdaptiveKnotsPoint<T> = props.evaluate(middle, points[i]);
+        const point: IPrepareHumanAdaptiveKnotsPoint<T> = props.evaluate(
+          middle,
+          points[i],
+        );
         const guess: readonly number[] = trajectory.position(middle);
         const integral: readonly number[] = gauss(trajectory, a, b);
         // The integral through the three points by the quadratic through
@@ -148,7 +153,7 @@ export function prepareHumanSeededKnots<T>(props: IPrepareHumanAdaptiveKnotsSeed
             );
           }) &&
           (props.accept?.(point, points[i]!, points[i + 1]!, guess) ?? true);
-        added.set(i, { at: middle, point, pass });
+        added[i] = { at: middle, point, pass };
       }
       // Each tested sub-interval split at its midpoint, both halves at the
       // status the test gave.
@@ -156,7 +161,7 @@ export function prepareHumanSeededKnots<T>(props: IPrepareHumanAdaptiveKnotsSeed
       const nextPoints: IPrepareHumanAdaptiveKnotsPoint<T>[] = [points[0]!];
       const nextStatus: number[] = [];
       for (let i: number = 0; i < status.length; ++i) {
-        const split: ISplit<T> | undefined = added.get(i);
+        const split: ISplit<T> | undefined = added[i];
         if (split !== undefined) {
           const s: number = status[i]! + (split.pass ? 1 : 0);
           nextTimes.push(split.at);
@@ -208,7 +213,9 @@ export function prepareHumanSeededKnots<T>(props: IPrepareHumanAdaptiveKnotsSeed
   return {
     times,
     values,
-    payloads: points.map((p: IPrepareHumanAdaptiveKnotsPoint<T>): T => p.payload),
+    payloads: points.map(
+      (p: IPrepareHumanAdaptiveKnotsPoint<T>): T => p.payload,
+    ),
     trajectory: join(times, values),
   };
 }
@@ -284,7 +291,8 @@ function gauss(
   const half: number = (b - a) / 2;
   const centre: number = (a + b) / 2;
   const at: (readonly number[])[] = NODES.map(
-    (node: number): readonly number[] => trajectory.position(centre + half * node),
+    (node: number): readonly number[] =>
+      trajectory.position(centre + half * node),
   );
   return at[0]!.map((_: number, c: number): number =>
     at.reduce(

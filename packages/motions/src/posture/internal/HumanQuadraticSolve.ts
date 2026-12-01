@@ -22,7 +22,7 @@ import { humanQuadraticPreparationFactor } from "./humanQuadraticPreparationFact
  * row order.
  * Parameter tolerance: The public solver's unchanged relative residual tolerance.
  * Parameter warm: Optional caller-owned unscaled iterates of these ordered rows.
- * Parameter duals: Optional keyed unscaled multipliers when warm is absent.
+ * Parameter duals: Optional unscaled multiplier of each row when warm is absent.
  * Parameter memory: Optional model-owned scratch; no returned iterate aliases it.
  * Returns: Fresh unscaled iterates with the existing termination diagnostics.
  * For incompatible warm data.
@@ -32,7 +32,7 @@ export function HumanQuadraticSolve(
   s: IHumanQuadraticBandScaled,
   tolerance: number,
   warm?: IAutoMovieMotionHumanQuadraticProgram.IState,
-  duals?: ReadonlyMap<string, number>,
+  duals?: readonly (number | undefined)[],
   memory?: IHumanQuadraticWorkspaceMemory,
 ): IAutoMovieMotionHumanQuadraticProgram.IState {
   const {
@@ -118,15 +118,10 @@ export function HumanQuadraticSolve(
     }
   } else
     for (let r: number = 0; r < m; ++r) {
-      const row: Pick<IAutoMovieMotionHumanQuadraticProgram.IRow, "key"> =
-        rows[r]!;
-
       // A solve of new rows starts from the multipliers of the rows they
       // linearise again (`Q.IRow.key`), the primal at the iterate itself.
       const known: number | undefined =
-        row.key === undefined || duals === undefined
-          ? undefined
-          : duals.get(row.key);
+        rows[r]!.key === undefined ? undefined : duals?.[r];
       if (known !== undefined) y[r] = (c * known) / e[r]!;
       const value: number = Math.min(hi[r]!, Math.max(lo[r]!, 0));
       z[r] = value;
@@ -139,7 +134,8 @@ export function HumanQuadraticSolve(
   const rhs: Float64Array = memory?.work.transpose ?? new Float64Array(n);
   const xt: Float64Array = memory?.work.curvature ?? new Float64Array(n);
   const before: Float64Array = memory?.work.rows ?? new Float64Array(m);
-  const work: IHumanQuadraticWorkspaceWork = memory?.work ?? HumanQuadraticWorkspace(rhs, xt, before);
+  const work: IHumanQuadraticWorkspaceWork =
+    memory?.work ?? HumanQuadraticWorkspace(rhs, xt, before);
   let status: IAutoMovieMotionHumanQuadraticProgram.IState["status"] =
     "unfinished";
   const residual: IHumanQuadraticSolveResidual = {
@@ -205,7 +201,13 @@ export function HumanQuadraticSolve(
     if (!check) continue;
 
     // Termination on the unscaled residuals (section 3.4).
-    const at: IHumanQuadraticBandResiduals = HumanQuadraticResiduals(s, x, z, y, work);
+    const at: IHumanQuadraticBandResiduals = HumanQuadraticResiduals(
+      s,
+      x,
+      z,
+      y,
+      work,
+    );
     residual.primal = at.primal;
     residual.dual = at.dual;
     if (
@@ -251,14 +253,8 @@ export function HumanQuadraticSolve(
 
   // Polishing on the active set (section 4).
   if (status === "solved") {
-    const polished: ReturnType<typeof HumanQuadraticPolish> | undefined = HumanQuadraticPolish(
-      s,
-      z,
-      y,
-      DELTA,
-      REFINE,
-      work,
-    );
+    const polished: ReturnType<typeof HumanQuadraticPolish> | undefined =
+      HumanQuadraticPolish(s, z, y, DELTA, REFINE, work);
     if (polished !== undefined) {
       const at: IHumanQuadraticBandResiduals = HumanQuadraticResiduals(
         s,

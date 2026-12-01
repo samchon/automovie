@@ -203,21 +203,15 @@ export namespace HumanHand {
     const bone: AutoMovieHumanoidBone = socket.bone;
     if (!humanColliderBones(body).includes(bone)) return undefined;
     const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+    const still: (IAutoMovieResolvedBone | undefined)[] = [];
+    still[AutoMovieEngineBoneIndex[bone]] = {
+      bone,
+      localRotation: identity,
+      worldPosition: { x: 0, y: 0, z: 0 },
+      worldRotation: identity,
+    };
     const sample: ReturnType<typeof humanCollidersReading> =
-      humanCollidersReading(
-        body,
-        new Map([
-          [
-            bone,
-            {
-              bone,
-              localRotation: identity,
-              worldPosition: { x: 0, y: 0, z: 0 },
-              worldRotation: identity,
-            },
-          ],
-        ]),
-      );
+      humanCollidersReading(body, still);
     const frame: IAutoMovieMotionHumanHand.IFrame = offset(
       body,
       side,
@@ -433,7 +427,14 @@ export namespace HumanHand {
       surface,
       form,
     );
-    return place(body, side, surface, target.point, alignHumanHandSurface(local, target), form);
+    return place(
+      body,
+      side,
+      surface,
+      target.point,
+      alignHumanHandSurface(local, target),
+      form,
+    );
   }
 
   /*
@@ -450,7 +451,10 @@ export namespace HumanHand {
    */
   export function frame(
     body: IAutoMovieMotionHumanBody,
-    bones: readonly (Pick<IAutoMovieResolvedBone, HumanWorldFrameKey> | undefined)[],
+    bones: readonly (
+      | Pick<IAutoMovieResolvedBone, HumanWorldFrameKey>
+      | undefined
+    )[],
     side: AutoMovieHumanSide,
     surface: IAutoMovieMotionHumanHand.Surface,
     form: IAutoMovieMotionHumanHand.Shape = "relaxed",

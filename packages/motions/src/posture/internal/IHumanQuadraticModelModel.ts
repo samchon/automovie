@@ -11,7 +11,7 @@ export interface IHumanQuadraticModelModel {
    * row; coefficient members on structural subtypes are not read.
    * Parameter warm: Optional compatible caller-owned unscaled iterates, left
    * unchanged.
-   * Parameter duals: Optional keyed multipliers when warm is absent.
+   * Parameter duals: Optional multiplier of each row when warm is absent.
    * Returns: Fresh caller-owned unscaled iterates and current diagnostics.
    * For malformed intervals, incompatible warm data or
    * nonfinite computation.
@@ -22,7 +22,7 @@ export interface IHumanQuadraticModelModel {
       SolveBoundsItem
     >[],
     warm?: IAutoMovieMotionHumanQuadraticProgram.IState,
-    duals?: ReadonlyMap<string, number>,
+    duals?: readonly (number | undefined)[],
   ): IAutoMovieMotionHumanQuadraticProgram.IState;
 }
 

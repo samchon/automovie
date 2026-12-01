@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HUMAN_HOLD_MESH_LIMBS } from "./HUMAN_HOLD_MESH_LIMBS";
@@ -33,25 +34,29 @@ export function humanHoldMeshAdapt(
   IAutoMovieMotionHumanMeeting.IMeshRole,
 ] {
   const points: IAutoMovieVector3[] = [];
-  const index: Map<string, number> = new Map();
+  // Each side's joints' places among the points, by the bone's index.
+  const index: [(number | undefined)[], (number | undefined)[]] = [[], []];
   key.forEach(
     (k: IAutoMovieMotionHumanMeeting.IMeshKey, side: number): void => {
-      for (const [bone, resolved] of k.bones) {
-        index.set(`${side}:${bone}`, points.length);
+      for (const { bone } of k.body.skeleton.bones) {
+        const resolved: IAutoMovieResolvedBone | undefined =
+          k.bones[AutoMovieEngineBoneIndex[bone]];
+        if (resolved === undefined) continue;
+        index[side]![AutoMovieEngineBoneIndex[bone]] = points.length;
         points.push(resolved.worldPosition);
       }
     },
   );
   function at(side: Side, bone: AutoMovieHumanoidBone): number {
-    return index.get(`${side}:${bone}`)!;
+    return index[side][AutoMovieEngineBoneIndex[bone]]!;
   }
   const bones: IAutoMovieMotionHumanInteractionMesh.IBone[] = [];
   to.forEach((body: IAutoMovieMotionHumanBody, side: number): void => {
     for (const bone of body.skeleton.bones)
       if (
         bone.parent !== null &&
-        index.has(`${side}:${bone.bone}`) &&
-        index.has(`${side}:${bone.parent}`)
+        index[side]![AutoMovieEngineBoneIndex[bone.bone]] !== undefined &&
+        index[side]![AutoMovieEngineBoneIndex[bone.parent]] !== undefined
       )
         bones.push({
           from: at(side as Side, bone.bone),
@@ -83,12 +88,15 @@ export function humanHoldMeshAdapt(
     });
   function adapted(side: Side): IAutoMovieMotionHumanMeeting.IMeshRole {
     const joints: (IAutoMovieVector3 | undefined)[] = [];
-    for (const bone of key[side].bones.keys())
-      joints[AutoMovieEngineBoneIndex[bone]] = result.points[at(side, bone)]!;
+    for (const { bone } of key[side].body.skeleton.bones)
+      if (key[side].bones[AutoMovieEngineBoneIndex[bone]] !== undefined)
+        joints[AutoMovieEngineBoneIndex[bone]] = result.points[at(side, bone)]!;
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
     for (const [limb, end, middle] of HUMAN_HOLD_MESH_LIMBS) {
-      const point: IAutoMovieVector3 | undefined = joints[AutoMovieEngineBoneIndex[end]];
-      const bend: IAutoMovieVector3 | undefined = joints[AutoMovieEngineBoneIndex[middle]];
+      const point: IAutoMovieVector3 | undefined =
+        joints[AutoMovieEngineBoneIndex[end]];
+      const bend: IAutoMovieVector3 | undefined =
+        joints[AutoMovieEngineBoneIndex[middle]];
       if (point !== undefined && bend !== undefined)
         limbs[limb] = { point, bend };
     }

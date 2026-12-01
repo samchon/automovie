@@ -8,8 +8,9 @@ import { humanQuadraticPreparationScaled } from "./humanQuadraticPreparationScal
  * Parameter problem: The problem; its numeric storage remains unchanged during
  * this synchronous solve.
  * Parameter warm: The iterates of a solve of the same rows; zero when absent.
- * Parameter duals: Multipliers by row key from a solve of other rows that
- * linearise the same constraints, read when `warm` is absent.
+ * Parameter duals: Each row's multiplier from a solve of other rows that linearise
+ * the same constraints (`humanQuadraticProgramMultipliers`), read when `warm` is
+ * absent.
  * Returns: The unscaled iterates and termination status; `x` is a minimiser
  * only when solved or polished.
  * For malformed or nonfinite input, noninvertible
@@ -18,7 +19,7 @@ import { humanQuadraticPreparationScaled } from "./humanQuadraticPreparationScal
 export function humanQuadraticProgramSolve(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
   warm?: IAutoMovieMotionHumanQuadraticProgram.IState,
-  duals?: ReadonlyMap<string, number>,
+  duals?: readonly (number | undefined)[],
 ): IAutoMovieMotionHumanQuadraticProgram.IState {
   return HumanQuadraticSolve(
     problem.rows,

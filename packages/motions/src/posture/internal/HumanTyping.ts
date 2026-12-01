@@ -11,7 +11,9 @@ import type { IHumanTypingFinger } from "./IHumanTypingFinger";
  * Returns: The key's finger; undefined for a key the map has not.
  */
 export function humanTypingFinger(key: string): IHumanTypingFinger | undefined {
-  return KEYS.get(key);
+  for (const [side, digit, home, keys] of COLUMNS)
+    if (key.length === 1 && keys.includes(key)) return { side, digit, home };
+  return undefined;
 }
 
 /* Each finger's columns, top row first, and its home key. */
@@ -31,15 +33,3 @@ const COLUMNS: readonly (readonly [
   ["right", "littleTip", ";", "0p;/-['=]\\"],
   ["right", "thumbTip", " ", " "],
 ];
-
-const KEYS: ReadonlyMap<string, IHumanTypingFinger> = new Map(
-  COLUMNS.flatMap(
-    ([side, digit, home, keys]): (readonly [string, IHumanTypingFinger])[] =>
-      [...keys].map(
-        (key: string): readonly [string, IHumanTypingFinger] => [
-          key,
-          { side, digit, home },
-        ],
-      ),
-  ),
-);

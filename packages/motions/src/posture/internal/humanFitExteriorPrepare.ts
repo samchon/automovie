@@ -3,7 +3,14 @@ import {
   AutoMovieEnginePhysics,
   type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanColliders, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+  IAutoMoviePhysicalShapeBounds,
+} from "@automovie/interface";
 import type { IHumanFitExteriorPair } from "./IHumanFitExteriorPair";
 import type { IHumanFitExteriorClearance } from "./IHumanFitExteriorClearance";
 import type { HumanFitExteriorReader } from "./HumanFitExteriorReader";
@@ -54,17 +61,25 @@ export function humanFitExteriorPrepare(
     const nearest: (IHumanFitExteriorPair | undefined)[] | undefined =
       held === undefined ? undefined : new Array(held.groups.length);
     for (const [s, segment] of placed.entries()) {
-      const selected: Map<number, IHeldMember> | undefined = held?.bones[AutoMovieEngineBoneIndex[segment.bone]];
+      const selected: readonly IHeldMember[] | undefined =
+        held?.bones[AutoMovieEngineBoneIndex[segment.bone]];
       const margin: number | undefined =
         clearance?.bones.includes(segment.bone) === true
           ? clearance.distance
           : undefined;
       for (const [i, shape] of segment.shapes.entries()) {
         if (selected !== undefined)
-          for (const { groups, obstacle } of selected.values()) {
-            const pair: IHumanFitExteriorPair = measurePair(segment, shape, s, i, obstacle);
+          for (const { groups, obstacle } of selected) {
+            const pair: IHumanFitExteriorPair = measurePair(
+              segment,
+              shape,
+              s,
+              i,
+              obstacle,
+            );
             for (const group of groups) {
-              const previous: IHumanFitExteriorPair | undefined = nearest![group];
+              const previous: IHumanFitExteriorPair | undefined =
+                nearest![group];
               if (
                 previous === undefined ||
                 pair.contact.distance < previous.contact.distance
@@ -73,13 +88,16 @@ export function humanFitExteriorPrepare(
             }
             if (pair.contact.distance < influence) result.push(pair);
           }
-        const bounds: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieEnginePhysics.physicalShapeBounds(segment.pose, shape);
+        const bounds: IAutoMoviePhysicalShapeBounds.IResult =
+          AutoMovieEnginePhysics.physicalShapeBounds(segment.pose, shape);
         let solid: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined;
         for (const obstacle of scene) {
           const { min, max }: IObstacle["bounds"] = obstacle.bounds;
           if (min.x - bounds.max.x >= influence) break;
           if (
-            selected?.has(obstacle.index) === true ||
+            selected?.some(
+              (member: IHeldMember): boolean => member.obstacle === obstacle,
+            ) === true ||
             bounds.min.x - max.x >= influence ||
             min.y - bounds.max.y >= influence ||
             bounds.min.y - max.y >= influence ||
@@ -140,9 +158,15 @@ function bindContacts(
   const groups: IHeld["groups"] = [];
   const bones: IHeld["bones"] = [];
   for (const declared of contacts) {
-    const names: AutoMovieHumanoidBone[] = (typeof declared.bone === "string" ? [declared.bone] : declared.bone).filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-);
+    const names: AutoMovieHumanoidBone[] = (
+      typeof declared.bone === "string" ? [declared.bone] : declared.bone
+    ).filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
     if (
       groups.some(
         (other: IHeldGroup): boolean =>
@@ -169,15 +193,14 @@ function bindContacts(
       bones: names,
     });
     for (const bone of names) {
-      let selected: Map<number, IHeldMember> | undefined = bones[AutoMovieEngineBoneIndex[bone]];
-      if (selected === undefined) {
-        selected = new Map();
-        bones[AutoMovieEngineBoneIndex[bone]] = selected;
-      }
+      const selected: IHeldMember[] =
+        bones[AutoMovieEngineBoneIndex[bone]] ?? [];
+      bones[AutoMovieEngineBoneIndex[bone]] = selected;
       for (const obstacle of matching) {
-        const member: IHeldMember | undefined = selected.get(obstacle.index);
-        if (member === undefined)
-          selected.set(obstacle.index, { groups: [group], obstacle });
+        const member: IHeldMember | undefined = selected.find(
+          (known: IHeldMember): boolean => known.obstacle === obstacle,
+        );
+        if (member === undefined) selected.push({ groups: [group], obstacle });
         else member.groups.push(group);
       }
     }
@@ -273,9 +296,9 @@ type IHeldGroup = Pick<
 };
 
 /*
- * Contact declarations indexed by the moving bone and material shape.
+ * Contact declarations by the moving bone, each bone's one a material shape.
  */
 interface IHeld {
   groups: IHeldGroup[];
-  bones: (Map<number, IHeldMember> | undefined)[];
+  bones: (IHeldMember[] | undefined)[];
 }

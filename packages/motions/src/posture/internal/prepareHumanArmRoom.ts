@@ -74,20 +74,23 @@ export function prepareHumanArmRoom(
     const bone: AutoMovieHumanoidBone = pending.pop()!;
     if (moved.includes(bone)) continue;
     moved.push(bone);
-    const children: readonly IAutoMovieBone[] | undefined =
-      body.topology.childrenByParent.get(bone);
-    if (children !== undefined)
-      for (const child of children) pending.push(child.bone);
+    for (const child of body.topology.children[
+      AutoMovieEngineBoneIndex[bone]
+    ] ?? [])
+      pending.push(child.bone);
   }
 
   // Which of the arm's three joints the pose carries: only those are written.
   const carried: AutoMovieHumanoidBone[] = [];
   for (const joint of pose.joints)
-    if ((joint.bone === upper || joint.bone === lower || joint.bone === hand) && !carried.includes(joint.bone)) carried.push(joint.bone);
+    if (
+      (joint.bone === upper || joint.bone === lower || joint.bone === hand) &&
+      !carried.includes(joint.bone)
+    )
+      carried.push(joint.bone);
 
   // The body as the pose puts it, read and placed once.
-  const base: IAutoMovieResolvedBones =
-    read?.bones ?? poseBones(body, pose);
+  const base: IAutoMovieResolvedBones = read?.bones ?? poseBones(body, pose);
   const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
     read?.placed ?? HumanColliderPlacement(body, base);
   const slots: number[] = [];
@@ -161,11 +164,14 @@ export function prepareHumanArmRoom(
         });
 
     // The whole body's bones in their original order, the subtree's replaced.
-    const turned: IAutoMovieResolvedBones =
-      fixed.resolveMap(edits);
+    const turned: IAutoMovieResolvedBones = fixed.resolveMap(edits);
     const bones: (IAutoMovieResolvedBone | undefined)[] = base.slice();
-    for (const [bone, frame] of turned)
-      if (bones[AutoMovieEngineBoneIndex[bone]] !== undefined) bones[AutoMovieEngineBoneIndex[bone]] = frame;
+    turned.forEach(
+      (frame: IAutoMovieResolvedBone | undefined, index: number): void => {
+        if (frame !== undefined && bones[index] !== undefined)
+          bones[index] = frame;
+      },
+    );
 
     // The whole body's placed segments in the profile's order, the subtree's replaced.
     const again: IAutoMovieMotionHumanColliders.IPlaced[] = place(bones);

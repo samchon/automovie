@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
 import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
 import { prepareHumanJointBlendFrame } from "./prepareHumanJointBlendFrame";
 import { blendHumanJointPair } from "./blendHumanJointPair";
@@ -23,23 +26,20 @@ export function prepareBlendHumanJoint(
   to: readonly [number, number, number],
   share: number,
 ) => readonly [number, number, number] {
-  const frames: readonly (IHumanJointBlendFrame | null | undefined)[] = new Map(
-    [...needed].map(
-      (
-        bone: AutoMovieHumanoidBone,
-      ): [AutoMovieHumanoidBone, IHumanJointBlendFrame | null] => [
-        bone,
-        prepareHumanJointBlendFrame(body, bone),
-      ],
-    ),
-  );
+  const frames: (IHumanJointBlendFrame | null | undefined)[] = [];
+  for (const bone of needed)
+    frames[AutoMovieEngineBoneIndex[bone]] = prepareHumanJointBlendFrame(
+      body,
+      bone,
+    );
   return (
     bone: AutoMovieHumanoidBone,
     from: readonly [number, number, number],
     to: readonly [number, number, number],
     share: number,
   ): readonly [number, number, number] => {
-    const frame: IHumanJointBlendFrame | null | undefined = frames[AutoMovieEngineBoneIndex[bone]];
+    const frame: IHumanJointBlendFrame | null | undefined =
+      frames[AutoMovieEngineBoneIndex[bone]];
     return blendHumanJointPair(
       frame === undefined ? prepareHumanJointBlendFrame(body, bone) : frame,
       from,

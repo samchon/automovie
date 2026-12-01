@@ -52,7 +52,7 @@ export function HumanQuadraticModel(
         OfBoundsItem
       >[],
       warm?: IAutoMovieMotionHumanQuadraticProgram.IState,
-      duals?: ReadonlyMap<string, number>,
+      duals?: readonly (number | undefined)[],
     ): IAutoMovieMotionHumanQuadraticProgram.IState => {
       if (bounds.length !== s.m)
         throw new RangeError("Malformed quadratic row count");

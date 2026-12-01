@@ -105,10 +105,9 @@ export function humanHandFrameBones(
   surface: IAutoMovieMotionHumanHand.Surface,
   digital: boolean,
 ): readonly AutoMovieHumanoidBone[] {
-  const requested: AutoMovieHumanoidBone[] =
-    [`${side}Hand`];
-  if (digital) requested.add(region(body, side, surface).bone);
-  return requested;
+  const hand: AutoMovieHumanoidBone = `${side}Hand`;
+  const digit: AutoMovieHumanoidBone = region(body, side, surface).bone;
+  return digital && digit !== hand ? [hand, digit] : [hand];
 }
 
 /*

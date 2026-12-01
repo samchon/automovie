@@ -1,20 +1,32 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMoviePhysicalSegment, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineVector3,
+  AutoMovieEngineBoneIndex,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalSegment,
+  IAutoMovieVector3,
+  IAutoMovieBone,
+} from "@automovie/interface";
 import type { HumanColliderRig } from "./HumanColliderRig";
 import { humanColliderPlacementMirrored } from "./humanColliderPlacementMirrored";
 
 /*
- * Read unchanged neutral data, lazily indexing first profile names in original
- * scan order.
+ * Read unchanged neutral data, a left segment from the first right one of its
+ * name.
  */
 export function humanColliderPlacementSided(
   body: Pick<IAutoMovieMotionHumanBody, HumanColliderRig>,
 ): IAutoMovieMotionHumanColliders.INeutral {
-  const rests: ReadonlyMap<string, IAutoMovieVector3> = body.rest;
   function own(
     segment: IAutoMoviePhysicalSegment,
   ): IAutoMovieMotionHumanColliders.ISegment | null {
-    const rest: IAutoMovieVector3 | undefined = rests.get(segment.bone);
+    const rest: IAutoMovieVector3 | undefined =
+      body.rest[
+        AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone]
+      ];
     return rest === undefined
       ? null
       : {
@@ -27,19 +39,10 @@ export function humanColliderPlacementSided(
           shapes: segment.shapes,
         };
   }
-  const first: Map<string, IAutoMoviePhysicalSegment> = new Map();
-  let scanned: number = 0;
   function twin(name: string): IAutoMoviePhysicalSegment | undefined {
-    const found: IAutoMoviePhysicalSegment | undefined = first.get(name);
-    if (found !== undefined) return found;
-    while (scanned < body.profile.segments.length) {
-      const segment: IAutoMoviePhysicalSegment =
-        body.profile.segments[scanned++]!;
-      const bone: string = segment.bone;
-      if (!first.has(bone)) first.set(bone, segment);
-      if (bone === name) return segment;
-    }
-    return undefined;
+    return body.profile.segments.find(
+      (segment: IAutoMoviePhysicalSegment): boolean => segment.bone === name,
+    );
   }
   const out: IAutoMovieMotionHumanColliders.ISegment[] = [];
   for (const segment of body.profile.segments) {
@@ -51,13 +54,17 @@ export function humanColliderPlacementSided(
       mirroredFrom ?? segment,
     );
     if (read === null) continue;
-    out.push(mirroredFrom === undefined ? read : humanColliderPlacementMirrored(read, segment.bone));
+    out.push(
+      mirroredFrom === undefined
+        ? read
+        : humanColliderPlacementMirrored(read, segment.bone),
+    );
   }
-  const canonical: Map<string, AutoMovieHumanoidBone> = new Map();
-  for (const bone of body.skeleton.bones) canonical.set(bone.bone, bone.bone);
   const bones: AutoMovieHumanoidBone[] = [];
   for (const segment of out) {
-    const bone: AutoMovieHumanoidBone | undefined = canonical.get(segment.bone);
+    const bone: AutoMovieHumanoidBone | undefined = body.skeleton.bones.find(
+      (known: IAutoMovieBone): boolean => known.bone === segment.bone,
+    )?.bone;
     if (bone !== undefined && !bones.includes(bone)) bones.push(bone);
   }
   return { segments: out, bones };

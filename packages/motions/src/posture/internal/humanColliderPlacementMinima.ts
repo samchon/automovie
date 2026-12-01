@@ -1,4 +1,8 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineBoneIndex,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanColliders,
@@ -19,13 +23,13 @@ export function humanColliderPlacementMinima(
   bones: IAutoMovieResolvedBones,
   selection?: IHumanColliderPlacementMinimaSelection,
 ): number[] {
-  const byName: ReadonlyMap<string, IAutoMovieResolvedBone> = bones;
   const names: AutoMovieHumanoidBone[] = [];
   const positions: number[] = [];
   const rotations: IAutoMovieRigidTransform["rotation"][] = [];
   const shapes: (readonly IAutoMoviePhysicalShape[])[] = [];
   for (const segment of segments) {
-    const posed: IAutoMovieResolvedBone | undefined = byName.get(segment.bone);
+    const posed: IAutoMovieResolvedBone | undefined =
+      bones[AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone]];
     if (posed === undefined) continue;
     const name: AutoMovieHumanoidBone = posed.bone;
     const origin: IAutoMovieVector3 = posed.worldPosition;
@@ -45,9 +49,8 @@ export function humanColliderPlacementMinima(
     Infinity,
   );
   for (let i: number = 0; i < positions.length; i++) {
-    const groups: readonly number[] | undefined = selection?.membership.get(
-      names[i]!,
-    );
+    const groups: readonly number[] | undefined =
+      selection?.membership[AutoMovieEngineBoneIndex[names[i]!]];
     if (selection !== undefined && groups === undefined) continue;
     for (const shape of shapes[i]!) {
       const low: number =

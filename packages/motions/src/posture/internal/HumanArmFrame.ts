@@ -51,22 +51,27 @@ export function HumanArmFrame(
 ): IAutoMovieMotionHumanArmGeometry.IFrame {
   const body: IAutoMovieMotionHumanBody = setup.body;
   const bones: IAutoMovieMotionHumanArmGeometry.ISetup["bones"] = setup.bones;
-  const resolved: IAutoMovieResolvedBones =
-    poseBones(body, base.pose);
+  const resolved: IAutoMovieResolvedBones = poseBones(body, base.pose);
   const side: AutoMovieHumanSide = bones.upper.startsWith("left")
     ? "left"
     : "right";
-  const parents: ReadonlyMap<string, IAutoMovieResolvedBone> = resolved;
-  const parentBone: string | null = readHumanBone(body, bones.upper)!.parent;
+  const parentBone: AutoMovieHumanoidBone | null = readHumanBone(
+    body,
+    bones.upper,
+  )!.parent;
   const parent: IAutoMovieResolvedBone | undefined =
-    parentBone === null ? undefined : parents.get(parentBone);
+    parentBone === null
+      ? undefined
+      : resolved[AutoMovieEngineBoneIndex[parentBone]];
   if (parent === undefined)
     throw new Error(`The arm's shoulder ${bones.upper} needs a posed parent.`);
-  const hand: IAutoMovieResolvedBone = resolved[AutoMovieEngineBoneIndex[bones.hand]]!;
+  const hand: IAutoMovieResolvedBone =
+    resolved[AutoMovieEngineBoneIndex[bones.hand]]!;
   // The middle fingertip: the distal phalanx's end, its joint carried by
   // the phalanx's own tip offset (`humanGripChain`), the point the speed
   // bound reads. The distal joint alone stood a phalanx short of it.
-  const distal: IAutoMovieResolvedBone | undefined = resolved[AutoMovieEngineBoneIndex[`${side}MiddleDistal`]];
+  const distal: IAutoMovieResolvedBone | undefined =
+    resolved[AutoMovieEngineBoneIndex[`${side}MiddleDistal`]];
   const end: IAutoMovieVector3 =
     distal === undefined
       ? hand.worldPosition
@@ -92,10 +97,11 @@ export function HumanArmFrame(
         )
       : carried(base.tip);
   function carried(pose: IAutoMoviePose): IAutoMovieVector3 {
-    const shaped: IAutoMovieResolvedBones =
-      poseBones(body, pose);
-    const carrier: IAutoMovieResolvedBone = shaped[AutoMovieEngineBoneIndex[setup.bones.hand]]!;
-    const last: IAutoMovieResolvedBone | undefined = shaped[AutoMovieEngineBoneIndex[`${side}MiddleDistal`]];
+    const shaped: IAutoMovieResolvedBones = poseBones(body, pose);
+    const carrier: IAutoMovieResolvedBone =
+      shaped[AutoMovieEngineBoneIndex[setup.bones.hand]]!;
+    const last: IAutoMovieResolvedBone | undefined =
+      shaped[AutoMovieEngineBoneIndex[`${side}MiddleDistal`]];
     return AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(carrier.worldRotation),
       last === undefined
@@ -160,7 +166,8 @@ export function HumanArmFrame(
     .filter((part: number | undefined): part is number => part !== undefined);
   // The performer's own segments the hand is laid on rest with it too.
   const restsOwn: readonly AutoMovieHumanoidBone[] = base.restsOwn ?? [];
-  const restingAll: readonly number[] = (restsOwn.length === 0
+  const restingAll: readonly number[] = (
+    restsOwn.length === 0
       ? resting
       : [
           ...resting,
@@ -170,9 +177,11 @@ export function HumanArmFrame(
               i: number,
             ): number[] => (restsOwn.includes(part.bone) ? [i] : []),
           ),
-        ]).filter(
-(value: number, at: number, list: readonly number[]): boolean => list.indexOf(value) === at,
-);
+        ]
+  ).filter(
+    (value: number, at: number, list: readonly number[]): boolean =>
+      list.indexOf(value) === at,
+  );
   const shapes: IAutoMovieMotionHumanArmGeometry.IShape[] = [];
   const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
     HumanColliderPlacement(body, resolved);

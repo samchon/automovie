@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -15,28 +16,25 @@ import type { IHumanColliderPlacementMinimaSelection } from "./IHumanColliderPla
 export function prepareHumanColliderMinima(
   body: IAutoMovieMotionHumanBody,
   groups?: readonly (readonly AutoMovieHumanoidBone[])[],
-): (
-  bones: IAutoMovieResolvedBones,
-) => number[] {
+): (bones: IAutoMovieResolvedBones) => number[] {
   if (groups === undefined) return bindMinima(body.colliders.segments);
-  const membership: Map<string, number[]> = new Map();
+  const membership: (number[] | undefined)[] = [];
   let count: number = 0;
   for (const group of groups) {
     const index: number = count++;
-    const names: AutoMovieHumanoidBone[] = [...group];
-    for (const name of names) {
-      let entries: number[] | undefined = membership.get(name);
-      if (entries === undefined) {
-        entries = [];
-        membership.set(name, entries);
-      }
-      entries.push(index);
+    for (const bone of group) {
+      const indices: number[] =
+        membership[AutoMovieEngineBoneIndex[bone]] ?? [];
+      indices.push(index);
+      membership[AutoMovieEngineBoneIndex[bone]] = indices;
     }
   }
   const selected: IAutoMovieMotionHumanColliders.ISegment[] =
     body.colliders.segments.filter(
       (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
-        membership.has(segment.bone),
+        membership[
+          AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone]
+        ] !== undefined,
     );
   return bindMinima(selected, { count, membership });
 }
@@ -47,10 +45,7 @@ export function prepareHumanColliderMinima(
 function bindMinima(
   segments: readonly IAutoMovieMotionHumanColliders.ISegment[],
   selection?: IHumanColliderPlacementMinimaSelection,
-): (
-  bones: IAutoMovieResolvedBones,
-) => number[] {
-  return (
-    bones: IAutoMovieResolvedBones,
-  ): number[] => humanColliderPlacementMinima(segments, bones, selection);
+): (bones: IAutoMovieResolvedBones) => number[] {
+  return (bones: IAutoMovieResolvedBones): number[] =>
+    humanColliderPlacementMinima(segments, bones, selection);
 }
