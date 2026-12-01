@@ -2,7 +2,7 @@
 
 ## Type checking
 
-Read type errors from the test program's no-emit watch, which checks its entire program. Start the watch only when none is active; its owner shares the log of completed cycles.
+Read type errors from `pnpm test:types:watch`, the test program's no-emit watch, which checks its entire program. Start it only when none is running; its owner shares the log of completed cycles.
 
 Report files outside that program as unchecked unless authorized to check them separately.
 
@@ -14,9 +14,7 @@ Batch export changes with their readers. Check uses and collisions before editin
 
 ## Tests
 
-Follow task-specific test restrictions and any verification they require. Where tests are allowed, start with a narrow failing case, run the affected tests and leave full suites to CI.
-
-Run all needed cases in one invocation so they compile once.
+Follow task-specific test restrictions and any verification they require. Where tests are allowed, start with a narrow failing case and [run the affected cases](testing.md#running); leave full suites to CI.
 
 ## Visual changes
 
