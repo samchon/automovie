@@ -5,11 +5,7 @@ import { curtsy } from "../../everyday/internal/curtsy";
 import { seatedHeelBounce } from "../../everyday/internal/seatedHeelBounce";
 import { shiftStandingWeight } from "../../everyday/internal/shiftStandingWeight";
 import { crabWalk } from "../../floor/internal/crabWalk";
-import { disarm } from "../../grappling/internal/disarm";
-import { disarmed } from "../../grappling/internal/disarmed";
 import { grapple } from "../../grappling/internal/grapple";
-import { heldHostage } from "../../grappling/internal/heldHostage";
-import { hostageHold } from "../../grappling/internal/hostageHold";
 import { spacecraftGlide } from "../../spacecraft/internal/spacecraftGlide";
 import { aquatic } from "../../sport/internal/aquatic";
 import { stickBall } from "../../sport/internal/stickBall";
@@ -248,10 +244,6 @@ export const HUMAN_LEXICON_BODY_LAWS: Pick<
     HumanStageProp,
     grapple,
     lungeGrab,
-    disarm,
-    disarmed,
-    hostageHold,
-    heldHostage,
     stagePalmStrike: HumanStageFight.stagePalmStrike,
     stageHeadbutt: HumanStageFight.stageHeadbutt,
     slap: HumanStageFight.slap,

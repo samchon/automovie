@@ -73,8 +73,6 @@ import { run } from "../../../../packages/motions/src/compose/locomotion/run";
 import { walk } from "../../../../packages/motions/src/compose/locomotion/walk";
 import { HumanForceTrunk } from "../../../../packages/motions/src/grappling/internal/HumanForceTrunk";
 import { clinch } from "../../../../packages/motions/src/grappling/internal/clinch";
-import { disarm } from "../../../../packages/motions/src/grappling/internal/disarm";
-import { disarmed } from "../../../../packages/motions/src/grappling/internal/disarmed";
 import { grapple } from "../../../../packages/motions/src/grappling/internal/grapple";
 import { kuzushi } from "../../../../packages/motions/src/grappling/internal/kuzushi";
 import { HumanClasp } from "../../../../packages/motions/src/handling/internal/HumanClasp";
@@ -458,8 +456,6 @@ const PRIVATE: Readonly<Record<string, unknown>> = {
   grapple,
   HumanForceTrunk,
   kuzushi,
-  disarm,
-  disarmed,
   step,
   closeStrike,
   defend,

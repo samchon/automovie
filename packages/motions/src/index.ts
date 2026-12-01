@@ -10,3 +10,4 @@ export * from "./grammar";
 export * from "./legged";
 export * from "./entity";
 export * from "./terrain";
+export * from "./grappling";
