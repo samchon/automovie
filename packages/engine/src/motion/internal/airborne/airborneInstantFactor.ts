@@ -8,5 +8,5 @@ import type { IAirborneOwnedInstant } from "./IAirborneOwnedInstant";
 export function airborneInstantFactor(
   instant: IAirborneOwnedInstant,
 ): physicalInertiaFactor.IPrepared | undefined {
-  return instant.shape?.factor ?? undefined;
+  return instant.factor;
 }

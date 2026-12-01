@@ -5368,12 +5368,9 @@ export namespace AutoMovieEngineKinematics {
   /**
    * Snapshot one mass model for a synchronous physical planning operation.
    *
-   * Call release in finally after the last inertia, momentum or centre query.
    * Preparation validates SI model values and copies every local numeric
    * prerequisite. A prepared model therefore keeps its meaning if its source is
-   * edited, while every requested posed bone is still read at its actual value. A
-   * getter may reenter this owner. Nested reads use the existing uncached
-   * formulas instead of overwriting the outer call's frame or interval scratch.
+   * edited, while every requested posed bone is still read at its actual value.
    */
   export function prepareAutoMovieMassModel(
     source: IAutoMovieResolveCenterOfMass.IModel,
@@ -5417,23 +5414,18 @@ export namespace AutoMovieEngineKinematics {
       throw new Error(
         "The prepared mass model needs its positive segment mass sum",
       );
-    return new PreparedMassModel({
-      model: { mass, segments },
-      active: false,
-      tensor: AutoMovieEnginePhysicalInertiaTensor.prepare(),
-      interval: AutoMovieEngineKinematics.prepareAutoMovieMomentumIntervals(),
-    });
+    return { type: "prepared-mass-model", model: { mass, segments } };
   }
   /**
-   * An opaque prepared mass-model handle from {@link prepareAutoMovieMassModel}:
-   * a snapshot of the model's numbers that later edits of its source leave
-   * unchanged. Pass it only to this owner's mass-model readers, and release it
-   * with {@link releaseAutoMovieMassModel} after the last read; a read after
-   * release throws.
+   * A prepared mass model from {@link prepareAutoMovieMassModel}: a snapshot of
+   * the model's numbers that later edits of its source leave unchanged.
    */
   export interface IPreparedMassModel {
-    /** The handle's kind. */
+    /** The record's kind. */
     readonly type: "prepared-mass-model";
+
+    /** The admitted copy of the model. */
+    readonly model: IAutoMovieResolveCenterOfMass.IModel;
   }
 
   /** A body's measure and its surfaces, read in one pass. */
@@ -5494,8 +5486,7 @@ export namespace AutoMovieEngineKinematics {
   export function prepareAutoMovieMassModelBones(
     prepared: AutoMovieEngineKinematics.IPreparedMassModel,
   ): readonly AutoMovieHumanoidBone[] {
-    return PreparedMassModel.read(prepared)
-      .model.segments.map(
+    return prepared.model.segments.map(
         (
           segment: IAutoMovieResolveCenterOfMass.ISegment,
         ): AutoMovieHumanoidBone => segment.bone,
@@ -5532,7 +5523,7 @@ export namespace AutoMovieEngineKinematics {
     const parts: IAutoMovieCombinePhysicalMassProperties.IPart[] = [];
     const centre: IAutoMovieVector3 =
       AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMean(
-        PreparedMassModel.read(prepared).model,
+        prepared.model,
         (
           segment: IAutoMovieResolveCenterOfMass.ISegment,
         ): IAutoMovieVector3 => {
@@ -5572,7 +5563,7 @@ export namespace AutoMovieEngineKinematics {
     bones: IAutoMovieResolvedBones,
   ): IAutoMovieVector3 {
     return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMean(
-      PreparedMassModel.read(prepared).model,
+      prepared.model,
       (segment: IAutoMovieResolveCenterOfMass.ISegment): IAutoMovieVector3 =>
         placeSegmentPoint(posedSegmentBone(bones, segment), segment),
     );
@@ -5601,18 +5592,10 @@ export namespace AutoMovieEngineKinematics {
     prepared: AutoMovieEngineKinematics.IPreparedMassModel,
     posed: AutoMovieEngineKinematics.IPosedBody,
   ): number[][] {
-    const state: IPreparedMassState = PreparedMassModel.read(prepared);
-    if (state.active)
-      return AutoMovieEnginePhysicalInertiaTensor.compute(
-        posed.parts,
-        posed.centre,
-      );
-    state.active = true;
-    try {
-      return state.tensor(posed.parts, posed.centre);
-    } finally {
-      state.active = false;
-    }
+    return AutoMovieEnginePhysicalInertiaTensor.compute(
+      posed.parts,
+      posed.centre,
+    );
   }
   /**
    * Apply the existing two-pose momentum reduction to this model's ordered
@@ -5637,20 +5620,7 @@ export namespace AutoMovieEngineKinematics {
     after: AutoMovieEngineKinematics.IPosedBody,
     seconds: number,
   ): IAutoMovieBodyMomentum {
-    const state: IPreparedMassState = PreparedMassModel.read(prepared);
-    if (state.active)
-      return AutoMovieEngineKinematics.resolveAutoMovieMomentumBetween(
-        state.model,
-        before,
-        after,
-        seconds,
-      );
-    state.active = true;
-    try {
-      return state.interval(state.model, before, after, seconds);
-    } finally {
-      state.active = false;
-    }
+    return reduceMomentumBetween(prepared.model, before, after, seconds);
   }
   /**
    * Instantaneous momentum of this exact owned model and its current posed/rate
@@ -5666,21 +5636,12 @@ export namespace AutoMovieEngineKinematics {
     )[],
   ): IAutoMovieBodyMomentum {
     return resolveMomentumRates(
-      PreparedMassModel.read(prepared).model,
+      prepared.model,
       posed,
       bones,
       rates,
     );
   }
-  /**
-   * Release the operation-owned prepared mass-model handle.
-   */
-  export function releaseAutoMovieMassModel(
-    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
-  ): void {
-    PreparedMassModel.release(prepared);
-  }
-
   /**
    * Resolve a body's mass model: every profile segment's mass and centre of mass
    * as a point riding its bone, so the whole-body centre of mass of any pose is
@@ -6069,148 +6030,6 @@ export namespace AutoMovieEngineKinematics {
     seconds: number,
   ): AutoMovieEngineKinematics.IMomentumMeasure {
     return reduceMomentumBetween(model, before, after, seconds);
-  }
-  /**
-   * Prepare exact per-segment quaternion differences for one physical plan.
-   *
-   * Unchanged endpoint principal frames share only their unscaled rotation
-   * vector and midpoint frame. Actual time intervals, point chords, masses,
-   * moments, spin products and model-order sums are evaluated on every call;
-   * unchanged midpoint intrinsic tensors share the physical owner's exact
-   * moment/quaternion preparation before those current spin products.
-   *
-   * States which endpoint prerequisites are retained and which current physical
-   * values remain evaluated. The shortest-arc rotation vector of Q1 Q0 inverse
-   * and the half-way slerp depend only on the two endpoint rotations; their
-   * reuse leaves the original angular-rate division and orbital-plus-spin
-   * formula unchanged. A bounded numeric quaternion reader is lent to the
-   * single shared interval reduction, while the raw entry computes fresh
-   * differences. Reentrant reads use that same uncached reduction so foreign
-   * getters cannot overwrite the active outer rate scratch. Exact copied
-   * quaternion coordinates are the only reuse key; current velocities, inertia
-   * and momentum answers are never replayed or clamped. O(S) current
-   * orbital/spin work for S segments. Unchanged endpoint frames omit quaternion
-   * inverse/product, logarithm and slerp; unchanged midpoint moments/rotation
-   * also omit intrinsic axis rotations. Changed dependencies do their original
-   * computations. Retained storage is O(S). Each ordered index captures all
-   * eight endpoint coordinates once, then uses that same private tuple for
-   * Object.is, inverse/log and slerp. A row becomes reusable only after both
-   * results complete. Mutation/signed zero remain visible; current mass, points
-   * and interval seconds remain outside this rotation-only key. The caller owns
-   * one closure, one active-call guard and at most one numeric interval per
-   * current part index; shrinking truncates old entries. Finally releases the
-   * guard after success or throw, with no depth pool or retained
-   * pose/model/result; the mass token drops this reader on release.
-   */
-  export function prepareAutoMovieMomentumIntervals(): (
-    model: IAutoMovieResolveCenterOfMass.IModel,
-    before: AutoMovieEngineKinematics.IPosedBody,
-    after: AutoMovieEngineKinematics.IPosedBody,
-    seconds: number,
-  ) => AutoMovieEngineKinematics.IMomentumMeasure {
-    const intervals: (IRotationInterval | undefined)[] = [];
-    const tensor: AutoMovieEnginePhysicalInertiaTensor.IPrepared =
-      AutoMovieEnginePhysicalInertiaTensor.prepare();
-    let active: boolean = false;
-    function read(
-      i: number,
-      from: IAutoMovieQuaternion,
-      to: IAutoMovieQuaternion,
-    ): IRotationInterval {
-      const fx: number = from.x;
-      const fy: number = from.y;
-      const fz: number = from.z;
-      const fw: number = from.w;
-      const tx: number = to.x;
-      const ty: number = to.y;
-      const tz: number = to.z;
-      const tw: number = to.w;
-      const known: IRotationInterval | undefined = intervals[i];
-      if (
-        known !== undefined &&
-        known.ready &&
-        Object.is(known.from.x, fx) &&
-        Object.is(known.from.y, fy) &&
-        Object.is(known.from.z, fz) &&
-        Object.is(known.from.w, fw) &&
-        Object.is(known.to.x, tx) &&
-        Object.is(known.to.y, ty) &&
-        Object.is(known.to.z, tz) &&
-        Object.is(known.to.w, tw)
-      )
-        return known;
-      if (known !== undefined) known.ready = false;
-      const before: IAutoMovieQuaternion = known?.from ?? {
-        x: fx,
-        y: fy,
-        z: fz,
-        w: fw,
-      };
-      const after: IAutoMovieQuaternion = known?.to ?? {
-        x: tx,
-        y: ty,
-        z: tz,
-        w: tw,
-      };
-      before.x = fx;
-      before.y = fy;
-      before.z = fz;
-      before.w = fw;
-      after.x = tx;
-      after.y = ty;
-      after.z = tz;
-      after.w = tw;
-      const turn: IAutoMovieVector3 =
-        AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
-          AutoMovieEngineQuaternion.multiply(
-            after,
-            AutoMovieEngineQuaternion.inverse(before),
-          ),
-        );
-      const middle: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-        before,
-        after,
-        0.5,
-      );
-
-      // Both computations consume this exact captured key. An existing row
-      // stays ineligible for reuse until both numeric results are complete.
-      const interval: IRotationInterval = known ?? {
-        ready: false,
-        from: before,
-        to: after,
-        turn,
-        middle,
-        rate: { x: 0, y: 0, z: 0 },
-      };
-      interval.turn = turn;
-      interval.middle = middle;
-      interval.ready = true;
-      intervals[i] = interval;
-      return interval;
-    }
-    return (
-      model: IAutoMovieResolveCenterOfMass.IModel,
-      before: AutoMovieEngineKinematics.IPosedBody,
-      after: AutoMovieEngineKinematics.IPosedBody,
-      seconds: number,
-    ): AutoMovieEngineKinematics.IMomentumMeasure => {
-      if (active) return reduceMomentumBetween(model, before, after, seconds);
-      active = true;
-      try {
-        intervals.length = before.parts.length;
-        return reduceMomentumBetween(
-          model,
-          before,
-          after,
-          seconds,
-          read,
-          tensor,
-        );
-      } finally {
-        active = false;
-      }
-    };
   }
   /**
    * Read a body's inertia tensor at a posed state.
@@ -7661,46 +7480,6 @@ function regionRayOrigin(
   );
 }
 
-interface IPreparedMassState {
-  readonly model: IAutoMovieResolveCenterOfMass.IModel;
-  active: boolean;
-  readonly tensor: AutoMovieEnginePhysicalInertiaTensor.IPrepared;
-  readonly interval: (
-    model: IAutoMovieResolveCenterOfMass.IModel,
-    before: AutoMovieEngineKinematics.IPosedBody,
-    after: AutoMovieEngineKinematics.IPosedBody,
-    seconds: number,
-  ) => AutoMovieEngineKinematics.IMomentumMeasure;
-}
-
-class PreparedMassModel
-  implements AutoMovieEngineKinematics.IPreparedMassModel
-{
-  public readonly type: "prepared-mass-model" = "prepared-mass-model";
-  #state: IPreparedMassState | undefined;
-
-  public constructor(state: IPreparedMassState) {
-    this.#state = state;
-  }
-
-  public static read(
-    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
-  ): IPreparedMassState {
-    // Every handle is made by this owner's run, so it is this class.
-    const state: IPreparedMassState | undefined = (
-      prepared as PreparedMassModel
-    ).#state;
-    if (state !== undefined) return state;
-    throw new Error("The prepared mass model is released");
-  }
-
-  public static release(
-    prepared: AutoMovieEngineKinematics.IPreparedMassModel,
-  ): void {
-    (prepared as PreparedMassModel).#state = undefined;
-  }
-}
-
 /*
  * The posed bone a segment rides on; a missing bone throws.
  */
@@ -7846,12 +7625,6 @@ function reduceMomentumBetween(
   before: AutoMovieEngineKinematics.IPosedBody,
   after: AutoMovieEngineKinematics.IPosedBody,
   seconds: number,
-  readRotation?: (
-    i: number,
-    from: IAutoMovieQuaternion,
-    to: IAutoMovieQuaternion,
-  ) => IRotationInterval,
-  tensor?: AutoMovieEnginePhysicalInertiaTensor.IPrepared,
 ): IAutoMovieBodyMomentum {
   if (seconds <= 0)
     throw new Error(`The momentum needs a positive interval, got ${seconds}`);
@@ -7886,39 +7659,26 @@ function reduceMomentumBetween(
     const vx: number = (p1.centerOfMass.x - p0.centerOfMass.x) * reciprocal;
     const vy: number = (p1.centerOfMass.y - p0.centerOfMass.y) * reciprocal;
     const vz: number = (p1.centerOfMass.z - p0.centerOfMass.z) * reciprocal;
-    const rotation: IRotationInterval | undefined = readRotation?.(
-      i,
-      p0.inertiaRotation,
-      p1.inertiaRotation,
-    );
     const w: IAutoMovieVector3 =
-      rotation === undefined
-        ? AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
-            AutoMovieEngineQuaternion.multiply(
-              p1.inertiaRotation,
-              AutoMovieEngineQuaternion.inverse(p0.inertiaRotation),
-            ),
-          )
-        : rotation.rate;
-    if (rotation !== undefined) {
-      w.x = rotation.turn.x;
-      w.y = rotation.turn.y;
-      w.z = rotation.turn.z;
-    }
+      AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
+        AutoMovieEngineQuaternion.multiply(
+          p1.inertiaRotation,
+          AutoMovieEngineQuaternion.inverse(p0.inertiaRotation),
+        ),
+      );
     w.x *= reciprocal;
     w.y *= reciprocal;
     w.z *= reciprocal;
-    const middle: IAutoMovieQuaternion =
-      rotation?.middle ??
-      AutoMovieEngineQuaternion.slerp(
-        p0.inertiaRotation,
-        p1.inertiaRotation,
-        0.5,
-      );
-    const spin: IAutoMovieVector3 =
-      tensor === undefined
-        ? AutoMovieEnginePhysicalInertiaTensor.spin(p0, middle, w)
-        : tensor.spin(before.parts, i, middle, w);
+    const middle: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+      p0.inertiaRotation,
+      p1.inertiaRotation,
+      0.5,
+    );
+    const spin: IAutoMovieVector3 = AutoMovieEnginePhysicalInertiaTensor.spin(
+      p0,
+      middle,
+      w,
+    );
 
     // m ((middle - centre) cross velocity) + spin, followed by the same
     // left-to-right model-order addition as the vector accumulation.
@@ -7932,40 +7692,4 @@ function reduceMomentumBetween(
     linear: AutoMovieEngineVector3.scale(velocity, model.mass),
     angular: { x: angularX, y: angularY, z: angularZ },
   };
-}
-
-/*
- * Numeric prerequisites of one exact endpoint principal-frame pair.
- */
-interface IRotationInterval {
-  /*
-   * False until both numeric prerequisites finish from this captured key.
-   */
-  ready: boolean;
-
-  /*
-   * Copied start principal-to-common quaternion.
-   */
-  from: IAutoMovieQuaternion;
-
-  /*
-   * Copied end principal-to-common quaternion.
-   */
-  to: IAutoMovieQuaternion;
-
-  /*
-   * Unscaled shortest-arc difference, radians, before interval division.
-   */
-  turn: IAutoMovieVector3;
-
-  /*
-   * Half-way principal frame used for the intrinsic momentum tensor.
-   */
-  middle: IAutoMovieQuaternion;
-
-  /*
-   * Current interval-rate scratch, overwritten before use and never returned or
-   * used as a cache key.
-   */
-  rate: IAutoMovieVector3;
 }

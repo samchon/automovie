@@ -1,15 +1,15 @@
 import type { IAutoMovieIntegrateAirborneRotation } from "@automovie/interface";
 
-import type { IAirborneInstantFactor } from "./IAirborneInstantFactor";
+import type { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
 
 /*
- * An airborne instant that may carry the private tensor factor it was issued
- * with.
+ * An instant a native history issued, with the factor of its own tensor.
  */
 export interface IAirborneOwnedInstant
   extends IAutoMovieIntegrateAirborneRotation.IInstant {
   /*
-   * The private factor; absent on an instant no native history issued.
+   * The positive-definite factor of the tensor; absent where the tensor is not
+   * positive definite and on an instant no native history issued.
    */
-  readonly shape?: IAirborneInstantFactor;
+  readonly factor?: physicalInertiaFactor.IPrepared | undefined;
 }

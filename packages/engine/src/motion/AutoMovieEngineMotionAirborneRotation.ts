@@ -24,17 +24,6 @@ export namespace AutoMovieEngineMotionAirborneRotation {
   /** Half-interval of the shape central difference, seconds. */
   export const DELTA: number = IntegrateAirborneRotationImplementation.DELTA;
 
-  /**
-   * A shape history with an owned numeric memo: the shape reader plus `clear`,
-   * which forgets the computed instants without changing what a new read
-   * computes. Clear it once the flight is solved or refused.
-   */
-  export interface ICachedHistory
-    extends IAutoMovieIntegrateAirborneRotation.IHistory {
-    /** Release every memoised instant; later reads recompute them. */
-    clear(): void;
-  }
-
   /** A mass model a history reads: a resolved one or a prepared one. */
   export type IMassModel =
     | IAutoMovieResolveCenterOfMass.IModel
@@ -92,46 +81,6 @@ export namespace AutoMovieEngineMotionAirborneRotation {
     turn?: number;
   }
 
-  /** Work totals over every history given the same observer. */
-  export interface IStatistics {
-    /** History reads, memo hits and throwing reads included. */
-    queries: number;
-
-    /** Reads answered by an already stored instant. */
-    memoHits: number;
-
-    /** Numeric mass nodes built. */
-    uniqueNumericNodes: number;
-
-    /** Inertia factorisations attempted. */
-    factorizations: number;
-
-    /** Principal-frame materialisations. */
-    publicJacobi: number;
-
-    /** Calls to the supplied rates. */
-    analyticAttempts: number;
-
-    /** Read instants whose relative momentum came from the supplied rates. */
-    analyticAccepted: number;
-
-    /** Read instants that fell back to the central difference. */
-    analyticFallbacks: number;
-  }
-
-  /** A work-counter handle the histories advance; {@link observe} makes one. */
-  export interface IObserver {
-    /** The live counters. */
-    readonly counters: IStatistics;
-
-    /**
-     * Read the totals so far.
-     *
-     * @returns A fresh copy of the counters.
-     */
-    read(): IStatistics;
-  }
-
   /**
    * Make the history of a shape held fixed over its span, from a copied rig
    * and fully resolved bones: one inertia and zero relative momentum.
@@ -140,7 +89,6 @@ export namespace AutoMovieEngineMotionAirborneRotation {
    * @param skeleton The rig, copied.
    * @param source The fixed bones, copied.
    * @param span The seconds it holds over; unbounded when absent.
-   * @param observer Work counters to advance; none when absent.
    * @returns The history, or undefined when the bones cannot be held fixed;
    *   use {@link history} then.
    */
@@ -149,24 +97,8 @@ export namespace AutoMovieEngineMotionAirborneRotation {
     skeleton: IAutoMovieSkeleton,
     source: IAutoMovieResolvedBones,
     span?: IConstantSpan,
-    observer?: IObserver,
-  ): ICachedHistory | undefined {
-    return AirborneConstantShapeHistory(
-      model,
-      skeleton,
-      source,
-      span,
-      observer,
-    );
-  }
-
-  /**
-   * Make a work-counter handle to pass to the history factories.
-   *
-   * @returns A new observer with zeroed counters.
-   */
-  export function observe(): IObserver {
-    return IntegrateAirborneRotationImplementation.observe();
+  ): IAutoMovieIntegrateAirborneRotation.IHistory | undefined {
+    return AirborneConstantShapeHistory(model, skeleton, source, span);
   }
 
   /**
@@ -177,21 +109,14 @@ export namespace AutoMovieEngineMotionAirborneRotation {
    * @param shape The shape's bones by second.
    * @param span The seconds read; the shape is read from `DELTA` before to
    *   `DELTA` after them. Unbounded when absent.
-   * @param observer Work counters to advance; none when absent.
    * @returns The history.
    */
   export function history(
     model: IMassModel,
     shape: IShape,
     span?: IAutoMovieIntegrateAirborneRotation.IHistorySpan,
-    observer?: IObserver,
-  ): ICachedHistory {
-    return IntegrateAirborneRotationImplementation.history(
-      model,
-      shape,
-      span,
-      observer,
-    );
+  ): IAutoMovieIntegrateAirborneRotation.IHistory {
+    return IntegrateAirborneRotationImplementation.history(model, shape, span);
   }
 
   /**
@@ -202,7 +127,6 @@ export namespace AutoMovieEngineMotionAirborneRotation {
    * @param shape The shape's bones by second.
    * @param analytic The bones' rates by second.
    * @param span The seconds read; unbounded when absent.
-   * @param observer Work counters to advance; none when absent.
    * @returns The history.
    */
   export function rated(
@@ -210,14 +134,12 @@ export namespace AutoMovieEngineMotionAirborneRotation {
     shape: IShape,
     analytic: IRates,
     span?: IAutoMovieIntegrateAirborneRotation.IHistorySpan,
-    observer?: IObserver,
-  ): ICachedHistory {
+  ): IAutoMovieIntegrateAirborneRotation.IHistory {
     return IntegrateAirborneRotationImplementation.rated(
       model,
       shape,
       analytic,
       span,
-      observer,
     );
   }
 
@@ -229,7 +151,6 @@ export namespace AutoMovieEngineMotionAirborneRotation {
    * @param model The mass model.
    * @param shape The shape's bones by second.
    * @param span The knots.
-   * @param observer Work counters to advance; none when absent.
    * @param uniformCentre Receives each knot's centre of mass.
    * @returns The history.
    */
@@ -237,14 +158,12 @@ export namespace AutoMovieEngineMotionAirborneRotation {
     model: IMassModel,
     shape: IShape,
     span: ITabulatedSpan,
-    observer?: IObserver,
     uniformCentre?: (index: number, centre: IAutoMovieVector3) => void,
-  ): ICachedHistory {
+  ): IAutoMovieIntegrateAirborneRotation.IHistory {
     return IntegrateAirborneRotationImplementation.tabulated(
       model,
       shape,
       span,
-      observer,
       uniformCentre,
     );
   }

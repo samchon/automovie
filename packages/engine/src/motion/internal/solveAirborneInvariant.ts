@@ -7,7 +7,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { physicalInertiaFactor } from "../../physics/internal/physicalInertiaFactor";
 import { AirborneMomentumDefect } from "./airborne/AirborneMomentumDefect";
-import { AirborneShapeHistory } from "./airborne/AirborneShapeHistory";
+import { constantAirborneFactor } from "./airborne/constantAirborneFactor";
 import { MotionTrajectoryRotation } from "./trajectory/MotionTrajectoryRotation";
 import { AutoMovieEngineMotionTrajectory } from "../AutoMovieEngineMotionTrajectory";
 
@@ -53,7 +53,7 @@ export function solveAirborneInvariant(
     return undefined;
 
   const factor: physicalInertiaFactor.IPrepared | undefined =
-    AirborneShapeHistory.constant(props.history, t0, t1);
+    constantAirborneFactor(props.history, t0, t1);
   if (factor === undefined) return undefined;
   const q0: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(props.q0);
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(q0);

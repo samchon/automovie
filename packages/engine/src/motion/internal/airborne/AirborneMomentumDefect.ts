@@ -9,8 +9,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import type { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
 import type { AutoMovieEngineMotionTrajectoryFailure } from "../../AutoMovieEngineMotionTrajectoryFailure";
-import { AirborneShapeHistory } from "./AirborneShapeHistory";
-import { AirborneTabulatedShapeHistory } from "./AirborneTabulatedShapeHistory";
+import { airborneInstantFactor } from "./airborneInstantFactor";
 
 /*
  * Measure a dense flight's angular-momentum defect in the actual mass model.
@@ -49,47 +48,31 @@ export function AirborneMomentumDefect(
     z: momentum.z,
   };
   const scale: number = physicalScale(target, relative, absolute);
-
-  // A tabulated history reads a new second's numbers and factorisation
-  // without issuing an instant; any other history issues its instant.
-  const reading: ((seconds: number) => AirborneTabulatedShapeHistory.NumericReading) | undefined =
-    AirborneTabulatedShapeHistory.reading(history);
   return (
     seconds: number,
     orientation: IAutoMovieQuaternion,
     angularVelocity: IAutoMovieVector3,
   ): number => {
-    const numeric: AirborneTabulatedShapeHistory.NumericReading | undefined =
-      reading?.(seconds);
-    const instant: IAutoMovieIntegrateAirborneRotation.IInstant | undefined =
-      numeric === undefined
-        ? history(seconds)
-        : numeric.type === "instant"
-          ? numeric.instant
-          : undefined;
+    const instant: IAutoMovieIntegrateAirborneRotation.IInstant =
+      history(seconds);
     const factor: physicalInertiaFactor.IPrepared | undefined =
-      numeric?.type === "factor"
-        ? numeric.factor
-        : AirborneShapeHistory.factor(instant!);
-    const relative: IAutoMovieVector3 =
-      numeric?.type === "factor" ? numeric.relative : instant!.relative;
+      airborneInstantFactor(instant);
+    const relative: IAutoMovieVector3 = instant.relative;
 
     let body: IAutoMovieVector3;
     if (factor !== undefined) body = factor.apply(angularVelocity);
     else {
-      // Only an instant leaves the factorisation undefined.
       const {
         moments,
         rotation,
       }: IAutoMovieIntegrateAirborneRotation.IInstant["inertia"] =
-        instant!.inertia;
+        instant.inertia;
       if (moments.x <= 0 || moments.y <= 0 || moments.z <= 0)
         throw new Error(
           "Airborne momentum defect needs positive principal moments",
         );
       const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AirborneShapeHistory.inverse(instant!) ??
-          AutoMovieEngineQuaternion.inverse(rotation),
+        AutoMovieEngineQuaternion.inverse(rotation),
         angularVelocity,
       );
       local.x *= moments.x;

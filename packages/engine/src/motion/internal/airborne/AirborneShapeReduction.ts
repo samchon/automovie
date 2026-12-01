@@ -2,7 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieBodyMomentum,
   IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
@@ -12,32 +12,24 @@ import { AutoMovieEnginePhysicalInertiaTensor } from "../../../physics/AutoMovie
 
 /*
  * The three reductions a flight's shape history makes of posed bones, chosen
- * together for one mass model: the posed mass parts of a bone map, the momentum
- * of the motion between two posed instants, and a posed instant's composite
+ * together for one mass model: the posed mass parts of resolved bones, the
+ * momentum of the motion between two posed instants, and a posed instant's composite
  * inertia tensor about its centre; with the admission of that tensor. A raw
  * model reduces through `AutoMovieEngineKinematics.resolveAutoMovieMomentum` and `AutoMovieEnginePhysicalInertiaTensor`;
- * a prepared token through its own entries, which share its private last-frame
- * work. Constructing the reduction of a prepared token reads the token once, so
- * a released token is refused before any shape is read.
- * Parameter model: The body's mass model, or a prepared token of it that stays
- * unreleased while the reduction is used.
+ * a prepared one through its own entries.
+ * Parameter model: The body's mass model, or a prepared copy of it.
  * Returns: The reductions of that one model.
- * For a released prepared token.
  */
 export function AirborneShapeReduction(
   model: AirborneShapeReduction.MassInput,
 ): AirborneShapeReduction.IReduction {
   if ("segments" in model)
     return {
-      bones(): ReadonlySet<AutoMovieHumanoidBone> {
-        return new Set(
-          model.segments.map(
-            (
-              segment: IAutoMovieResolveCenterOfMass.ISegment,
-            ): AutoMovieHumanoidBone => segment.bone,
-          ),
-        );
-      },
+      bones: model.segments.map(
+        (
+          segment: IAutoMovieResolveCenterOfMass.ISegment,
+        ): AutoMovieHumanoidBone => segment.bone,
+      ),
       pose(
         bones: AirborneShapeReduction.IBones,
       ): AutoMovieEngineKinematics.IPosedBody {
@@ -74,12 +66,8 @@ export function AirborneShapeReduction(
       admit,
     };
 
-  const required: ReadonlySet<AutoMovieHumanoidBone> =
-    AutoMovieEngineKinematics.prepareAutoMovieMassModelBones(model);
   return {
-    bones(): ReadonlySet<AutoMovieHumanoidBone> {
-      return required;
-    },
+    bones: AutoMovieEngineKinematics.prepareAutoMovieMassModelBones(model),
     pose(
       bones: AirborneShapeReduction.IBones,
     ): AutoMovieEngineKinematics.IPosedBody {
@@ -123,31 +111,32 @@ export function AirborneShapeReduction(
 }
 
 /*
- * The reductions of one mass model and the bone map they read.
+ * The reductions of one mass model and the bones they read.
  */
 export namespace AirborneShapeReduction {
   export type MassInput =
     | IAutoMovieResolveCenterOfMass.IModel
     | AutoMovieEngineKinematics.IPreparedMassModel;
 
-  export type IRates = ReadonlyMap<
-    AutoMovieHumanoidBone,
-    AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
-  >;
+  export type IRates = readonly (
+    | AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
+    | undefined
+  )[];
+
   /*
-   * Resolved bones by name, in one common frame: the map a shape callback
-   * returns.
+   * Resolved bones by bone index, in one common frame, as a shape callback
+   * returns them.
    */
-  export type IBones = ReadonlyMap<
-    AutoMovieHumanoidBone,
-    IAutoMovieResolvedBone
-  >;
+  export type IBones = IAutoMovieResolvedBones;
 
   /*
    * One model supplies every reader from the same mass snapshot.
    */
   export interface IReduction {
-    bones(): ReadonlySet<AutoMovieHumanoidBone>;
+    /*
+     * The mass-bearing bones.
+     */
+    bones: readonly AutoMovieHumanoidBone[];
 
     rates(
       posed: AutoMovieEngineKinematics.IPosedBody,
@@ -155,8 +144,8 @@ export namespace AirborneShapeReduction {
       rates: IRates,
     ): IAutoMovieBodyMomentum;
     /*
-     * The model's rigid parts and mass-weighted centre under a bone map, in the
-     * bones' frame.
+     * The model's rigid parts and mass-weighted centre under resolved bones, in
+     * the bones' frame.
      */
     pose(bones: IBones): AutoMovieEngineKinematics.IPosedBody;
 

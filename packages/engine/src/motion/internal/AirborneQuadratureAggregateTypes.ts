@@ -75,10 +75,44 @@ export namespace AirborneQuadratureAggregateTypes {
     /*
      * Select the true maximum for current weights, with earlier-time ties.
      */
-    worst(weights: readonly number[]): Panel;
+    worst(weights: readonly number[]): ILeaf<Panel>;
     /*
      * Replace exactly one live panel by its actual two children.
      */
-    replace(previous: Panel, left: Panel, right: Panel): void;
+    replace(previous: ILeaf<Panel>, left: Panel, right: Panel): void;
   }
+
+  /*
+   * Numeric subtree totals, with an explicit parent for local refresh.
+   */
+  export interface IBase<Panel extends IPanel> {
+    parent: IBranch<Panel> | null;
+    value: number[];
+    roundoff: number[];
+    sum: number[];
+    maximum: number[];
+    first: number;
+  }
+
+  /*
+   * An actual live panel and its fixed derived error coordinates.
+   */
+  export interface ILeaf<Panel extends IPanel> extends IBase<Panel> {
+    kind: "leaf";
+    panel: Panel;
+  }
+
+  /*
+   * A binary partition whose aggregates enclose both current children.
+   */
+  export interface IBranch<Panel extends IPanel> extends IBase<Panel> {
+    kind: "branch";
+    left: INode<Panel>;
+    right: INode<Panel>;
+  }
+
+  /*
+   * The discriminant makes a panel and child pair mutually exclusive.
+   */
+  export type INode<Panel extends IPanel> = ILeaf<Panel> | IBranch<Panel>;
 }

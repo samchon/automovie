@@ -1,11 +1,10 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieIntegrateAirborneRotation,
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMoviePrincipalTensorFrame,
   IAutoMovieQuaternion,
   IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,8 +18,9 @@ import { AutoMovieEngineMotionTrajectoryFailure } from "../AutoMovieEngineMotion
 import { AirborneMomentumDefect } from "./airborne/AirborneMomentumDefect";
 import { AirborneRotationFlight } from "./airborne/AirborneRotationFlight";
 import { AirborneShapeHistory } from "./airborne/AirborneShapeHistory";
-import { AirborneShapeStatistics } from "./airborne/AirborneShapeStatistics";
 import { AirborneTabulatedShapeHistory } from "./airborne/AirborneTabulatedShapeHistory";
+import { airborneInstantFactor } from "./airborne/airborneInstantFactor";
+import { isNativeAirborneHistory } from "./airborne/isNativeAirborneHistory";
 import { solveAirborneInvariant } from "./solveAirborneInvariant";
 
 /*
@@ -89,49 +89,10 @@ export namespace IntegrateAirborneRotationImplementation {
     // Native construction alone is insufficient: the exact solver additionally
     // requires its history owner's whole-curve constant proof. Unsupported
     // controls, tangents and physical classes keep the original numeric path.
-    if (AirborneShapeHistory.owned(history)) {
+    if (isNativeAirborneHistory(history)) {
       const invariant: IAutoMovieIntegrateAirborneRotation.IFlight | undefined =
         solveAirborneInvariant(props);
       if (invariant !== undefined) return invariant;
-    }
-
-    /*
-     * The previous principal rotation's copied numeric key and inverse.
-     */
-    let previous: IIntegrateAirborneRotationPrevious | undefined;
-
-    /*
-     * Reuse only exact component values, even when a history mutates a record.
-     */
-    function principalInverse(
-      rotation: IAutoMovieQuaternion,
-    ): IAutoMovieQuaternion {
-      if (
-        previous !== undefined &&
-        Object.is(previous.rotation.x, rotation.x) &&
-        Object.is(previous.rotation.y, rotation.y) &&
-        Object.is(previous.rotation.z, rotation.z) &&
-        Object.is(previous.rotation.w, rotation.w)
-      )
-        return previous.back;
-      if (previous !== undefined) {
-        previous.rotation.x = rotation.x;
-        previous.rotation.y = rotation.y;
-        previous.rotation.z = rotation.z;
-        previous.rotation.w = rotation.w;
-        previous.back = AutoMovieEngineQuaternion.inverse(previous.rotation);
-        return previous.back;
-      }
-      const current: IAutoMovieQuaternion = {
-        x: rotation.x,
-        y: rotation.y,
-        z: rotation.z,
-        w: rotation.w,
-      };
-      const back: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.inverse(current);
-      previous = { rotation: current, back };
-      return back;
     }
 
     // Sensitivities guide Newton but do not feed the physical orientation.
@@ -165,11 +126,10 @@ export namespace IntegrateAirborneRotationImplementation {
           // Owned unobserved tensors need no principal axes. A public or foreign
           // instant keeps its original mutable-principal semantics.
           const factor: physicalInertiaFactor.IPrepared | undefined =
-            AirborneShapeHistory.factor(instant);
+            airborneInstantFactor(instant);
           const principalBack: IAutoMovieQuaternion | undefined =
             factor === undefined
-              ? (AirborneShapeHistory.inverse(instant) ??
-                principalInverse(instant.inertia.rotation))
+              ? AutoMovieEngineQuaternion.inverse(instant.inertia.rotation)
               : undefined;
           const rootMomentum: IAutoMovieVector3 =
             AutoMovieEngineVector3.subtract(carried, instant.relative);
@@ -239,29 +199,6 @@ export namespace IntegrateAirborneRotationImplementation {
   }
 
   /*
-   * Create an optional callback-free observer for physical history costs. Pass it
-   * explicitly to history(); read returns independent numeric totals. Replacing
-   * public members cannot install code in physical evaluation.
-   * Returns: A privately issued numeric observation handle.
-   *
-   * States explicit operation wiring, numeric counters and independent snapshots.
-   * Delegates to the native observation owner; histories borrow only its
-   * private counter storage and never invoke a caller method. One factory
-   * forwards observation ownership without an ambient context or altered
-   * physical input. No monkeypatch, callback notification, trusted caller flag
-   * or default instrumentation is introduced. Allocates one fixed-size counter
-   * record only on this explicit request; ordinary histories allocate no
-   * observation record. The same explicit handle can accumulate actual history
-   * epochs; repeated reads copy totals rather than triggering physical work.
-   * The caller owns the small handle; private weak registration retains no
-   * observer after callers and histories release it. It contains no body, pose,
-   * query log or process.
-   */
-  export function observe(): AirborneShapeStatistics.IObserver {
-    return AirborneShapeStatistics();
-  }
-
-  /*
    * The half-interval of the shape's central difference, seconds: a millisecond.
    * The stencil is second order for a sufficiently smooth shape; its error
    * depends on that shape's derivatives and is separate from the orientation
@@ -272,33 +209,11 @@ export namespace IntegrateAirborneRotationImplementation {
   export const DELTA: number = 1e-3;
 
   /*
-   * A shape history with an explicitly owned numeric memo.
-   *
-   * It is the same seconds-to-root-frame-instant reader, with a clear operation
-   * for its numeric memo. Extends the history callback with cache lifetime
-   * ownership; clear forgets computed values without changing the pure shape or
-   * the values a new read computes. The history factory produces it and
-   * HumanPerformanceFlight clears it in finally after solving or refusal; general
-   * uncached IHistory callbacks remain unchanged. Shares IHistory instead of
-   * duplicating the callback contract; exact I/h and numeric mass nodes have no
-   * eviction cap or rounded time grid and belong only to this pure history
-   * operation.
-   */
-  export type ICachedHistory =
-    AutoMovieEngineMotionAirborneRotation.ICachedHistory;
-
-  /*
    * A shape's history: at each second, the composite inertia of the posed bones
    * and the relative momentum from the bones `DELTA` either side, second order in
-   * `DELTA` for a sufficiently smooth shape. Each query's inertia and relative
-   * momentum are computed once and kept by its exact second for the history's
-   * lifetime. Each reduction poses the parts once at each distinct instant,
-   * sharing their transformed centres with the mass-weighted centre. Exact nodes
-   * share their sufficient numeric mass parts across all overlapping stencils,
-   * stages and shooting trials of this history. The first demand reads the actual
-   * pure shape; later exact-node demands use those same numbers without retaining
-   * a full pose or raw bone map. The two fixed boundary stencils separately share
-   * their numeric moments.
+   * `DELTA` for a sufficiently smooth shape. Each reduction poses the parts once at each distinct instant,
+   * sharing their transformed centres with the mass-weighted centre. The two
+   * fixed boundary stencils are read at preparation.
    *
    * Given the flight's span, the three-point stencil slides up to its boundary
    * and then stays inside it. At a requested instant `t` away from the stencil's
@@ -309,58 +224,23 @@ export namespace IntegrateAirborneRotationImplementation {
    * continuous at the centred switch. For continuous interval momenta this adds
    * no switch-induced value jump. An actual shape jump at a boundary can
    * propagate through this stencil.
-   * Parameter model: The body's unchanged mass model for this reuse epoch, or an
-   * admitted planning-owned snapshot released separately after this history is
-   * cleared.
+   * Parameter model: The body's unchanged mass model, or a prepared copy of it.
    * Parameter shape: The posed bones at a second, in the root's own frame (the root
    * at the origin, unturned): the composed shape without the flight's rotation.
    * Pure, and read up to `DELTA` outside the flight, or up to `2 DELTA` inside
    * it at its ends when `span` is given.
    * Parameter span: The flight's take-off and touchdown, seconds; the shape is read
    * across them when absent.
-   * Parameter observer: Optional native callback-free work counter from observe();
-   * omitted histories allocate no counter record and retain the ordinary
-   * physical result/error behavior. Explicit handles accumulate across cache
-   * clears.
    * Returns: The history.
-   *
-   * States root-frame shape, millisecond central difference, unchanged boundary
-   * correction, exact-time memo and separate prepared-model ownership.
-   * AirborneShapeHistory reduces the same physical tensor and two-pose momentum
-   * with the unchanged stencil and quadratic boundary correction; only I and h
-   * enter the flight ODE. The public history entry selects the established
-   * DELTA and delegates memo, stencil and model reduction to one history owner.
-   * Every first demanded exact mass node reads its actual pure shape; no time
-   * grid, shape interpolation, stencil reduction or tolerance change is
-   * introduced. A new query uses at most four distinct numeric nodes and O(S)
-   * mass work. Each exact node performs shape/IK/FK only on its first demand,
-   * even when other queries separate repeated endpoint reads; actual current
-   * orbital terms, tensor sums and physical checks remain unchanged. Exact time
-   * under one unchanged model, pure shape and span identifies equivalent I/h
-   * and numeric mass parts across this operation. Fixed boundary moments are
-   * separately shared; no time is rounded. A prepared token supplies both model
-   * reducers without unrelated-model pairing, and no shooting target or IK
-   * answer enters node storage. For N distinct I/h queries and S fixed model
-   * parts, at most 3N+6 numeric nodes cost O(N*S), alongside O(N) I/h and two
-   * boundary moments. Private moments share 3S numeric fields after exact
-   * checks, leaving at most 8S+3 per node; exact unchanged principal
-   * quaternions can additionally share their four fields. O(S) last-value
-   * references and map keys/object/array overhead depend on runtime. clear
-   * releases every node/shared-vector list/map/inverse registration; no raw
-   * bone map/full pose is retained. The caller separately releases its borrowed
-   * O(S) model.
    */
   export function history(
     model:
       | IAutoMovieResolveCenterOfMass.IModel
       | AutoMovieEngineKinematics.IPreparedMassModel,
-    shape: (
-      seconds: number,
-    ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    shape: (seconds: number) => IAutoMovieResolvedBones,
     span?: IAutoMovieIntegrateAirborneRotation.IHistorySpan,
-    observer?: AirborneShapeStatistics.IObserver,
-  ): ICachedHistory {
-    return AirborneShapeHistory(model, shape, DELTA, span, observer);
+  ): IAutoMovieIntegrateAirborneRotation.IHistory {
+    return AirborneShapeHistory(model, shape, DELTA, span);
   }
 
   /*
@@ -378,14 +258,11 @@ export namespace IntegrateAirborneRotationImplementation {
     model:
       | IAutoMovieResolveCenterOfMass.IModel
       | AutoMovieEngineKinematics.IPreparedMassModel,
-    shape: (
-      seconds: number,
-    ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    shape: (seconds: number) => IAutoMovieResolvedBones,
     analytic: AirborneShapeHistory.IRates,
     span?: IAutoMovieIntegrateAirborneRotation.IHistorySpan,
-    observer?: AirborneShapeStatistics.IObserver,
-  ): ICachedHistory {
-    return AirborneShapeHistory(model, shape, DELTA, span, observer, analytic);
+  ): IAutoMovieIntegrateAirborneRotation.IHistory {
+    return AirborneShapeHistory(model, shape, DELTA, span, analytic);
   }
 
   /*
@@ -397,26 +274,20 @@ export namespace IntegrateAirborneRotationImplementation {
    * an interval is subdivided whenever a mass part's measured endpoint turn
    * exceeds that bound in radians. Each child is measured again. The inertia and
    * relative momentum are fourth order in the knot spacing for a smooth shape
-   * (second order under four intervals). The table is built at the first query;
-   * the observer's counters keep their meaning, `uniqueNumericNodes` counting the
-   * knots read.
+   * (second order under four intervals). The table is built at preparation.
    */
   export function tabulated(
     model:
       | IAutoMovieResolveCenterOfMass.IModel
       | AutoMovieEngineKinematics.IPreparedMassModel,
-    shape: (
-      seconds: number,
-    ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    shape: (seconds: number) => IAutoMovieResolvedBones,
     span: ITabulatedSpan,
-    observer?: AirborneShapeStatistics.IObserver,
     uniformCentre?: (index: number, centre: IAutoMovieVector3) => void,
-  ): ICachedHistory {
+  ): IAutoMovieIntegrateAirborneRotation.IHistory {
     return AirborneTabulatedShapeHistory(
       model,
       shape,
       span,
-      observer,
       uniformCentre,
     );
   }
@@ -436,7 +307,7 @@ export namespace IntegrateAirborneRotationImplementation {
     momentum: IAutoMovieVector3,
   ): IAutoMovieVector3 {
     const factor: physicalInertiaFactor.IPrepared | undefined =
-      AirborneShapeHistory.factor(instant);
+      airborneInstantFactor(instant);
     const carried: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       momentum,
       instant.relative,
@@ -470,10 +341,5 @@ export namespace IntegrateAirborneRotationImplementation {
     local.y /= frame.moments.y;
     local.z /= frame.moments.z;
     return AutoMovieEngineQuaternion.rotateVector(frame.rotation, local);
-  }
-
-  interface IIntegrateAirborneRotationPrevious {
-    rotation: IAutoMovieQuaternion;
-    back: IAutoMovieQuaternion;
   }
 }

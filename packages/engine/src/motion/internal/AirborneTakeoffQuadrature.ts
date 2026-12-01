@@ -197,7 +197,9 @@ export function AirborneTakeoffQuadrature(
         );
       if (tree.estimate(weights, rounding) <= props.tolerance)
         return [...value];
-      const selected: IPanel = tree.worst(weights);
+      const worst: AirborneQuadratureAggregateTypes.ILeaf<IPanel> =
+        tree.worst(weights);
+      const selected: IPanel = worst.panel;
       // No leaf left with an error the budget weighs: every one is resolved,
       // and the rest is the arithmetic's own roundoff.
       if (
@@ -208,7 +210,7 @@ export function AirborneTakeoffQuadrature(
         return [...value];
       const middle: number = selected.a + (selected.b - selected.a) / 2;
       tree.replace(
-        selected,
+        worst,
         panel(
           selected.a,
           middle,

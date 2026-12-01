@@ -1,25 +1,28 @@
-import type { IAirborneConstantShape } from "./IAirborneConstantShape";
-import type { IAirborneNumericReading } from "./IAirborneNumericReading";
+import type { IAutoMovieIntegrateAirborneRotation } from "@automovie/interface";
+
+import type { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
+import type { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngineMotionAirborneRotation";
+import type { IAirborneOwnedInstant } from "./IAirborneOwnedInstant";
 
 /*
- * The marks a native pure-history reader carries; absent on any other reader.
+ * What the engine's own pure histories add to a reader of seconds.
  */
-export interface IAirborneNativeHistory {
+export interface IAirborneNativeHistory
+  extends IAutoMovieIntegrateAirborneRotation.IHistory {
+  (seconds: number): IAirborneOwnedInstant;
+
   /*
    * Set by the factories of the pure histories.
    */
   readonly native?: true;
 
   /*
-   * A fixed-shape history's tensor state.
+   * A fixed shape's positive-definite tensor factor.
    */
-  readonly constantState?: IAirborneConstantShape;
+  readonly constant?: physicalInertiaFactor.IPrepared | undefined;
 
   /*
-   * A tabulated history's numeric reader: the issued instant where the second
-   * already has one, otherwise the same numbers and factorisation without an
-   * instant, or a newly issued instant where the tensor is not positive
-   * definite. Counted as the query and factorisation an instant would make.
+   * The seconds a fixed shape covers; absent, every second.
    */
-  readonly numericReading?: (seconds: number) => IAirborneNumericReading;
+  readonly span?: AutoMovieEngineMotionAirborneRotation.IConstantSpan | undefined;
 }

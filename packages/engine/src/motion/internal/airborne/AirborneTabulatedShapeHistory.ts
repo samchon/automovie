@@ -1,6 +1,5 @@
 import type {
   IAutoMovieCombinePhysicalMassProperties,
-  IAutoMovieIntegrateAirborneRotation,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -9,7 +8,6 @@ import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKi
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../../../physics/AutoMovieEnginePhysicalInertiaTensor";
 import { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
-import type { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngineMotionAirborneRotation";
 import { AutoMovieEngineMotionSampling } from "../../AutoMovieEngineMotionSampling";
 import {
   type IKnots,
@@ -17,8 +15,8 @@ import {
 } from "../tabulateAirborneShapeKnots";
 import { AirborneShapeInertia } from "./AirborneShapeInertia";
 import { AirborneShapeReduction } from "./AirborneShapeReduction";
-import { AirborneShapeStatistics } from "./AirborneShapeStatistics";
-import { AirborneTabulatedShapeHistoryData } from "./internal/AirborneTabulatedShapeHistoryData";
+import type { IAirborneNativeHistory } from "./IAirborneNativeHistory";
+import type { IAirborneOwnedInstant } from "./IAirborneOwnedInstant";
 
 /*
  * A shape history tabulated once on uniform knots and interpolated: the
@@ -42,19 +40,12 @@ import { AirborneTabulatedShapeHistoryData } from "./internal/AirborneTabulatedS
  * continuous first derivative. Relative momentum keeps its original slopes.
  * Queries outside the span hold an endpoint.
  *
- * The table is built at the first query, not at construction, so a history that
- * is never read costs nothing and counts nothing. A shape whose own period is
+ * The table is built at preparation. A shape whose own period is
  * the step (a pose track on that grid) loses nothing finer than its knots; a
  * shape with detail between knots is smoothed to them, which is the caller's
  * choice of `step`.
  *
- * The statistics keep the meaning the stencil history gives them: `queries`
- * every call of the reader, `memoHits` the calls answered from the exact-second
- * memo, `uniqueNumericNodes` the shapes actually read and reduced (here the
- * knots, once per table), and the factor and Jacobi counts the issued instants'
- * own work.
- * Parameter model: The body's unchanged mass model for this history's lifetime, or
- * a prepared token released by its caller after this history is cleared.
+ * Parameter model: The body's unchanged mass model, or a prepared copy of it.
  * Parameter shape: The posed bones at a second, in the root's own frame (the root
  * at the origin, unturned). Pure; read at the knots only, all inside the
  * span.
@@ -65,29 +56,22 @@ import { AirborneTabulatedShapeHistoryData } from "./internal/AirborneTabulatedS
  * Parameter uniformCentre: Optional consumer of each uniform knot index and a fresh
  * copy of its reduced root-frame centre in metres. Refined knots do not
  * supply playback centres.
- * Parameter observation: Optional native work counter
- * (`AutoMovieEngineMotionAirborneRotation.observe`); omitted, nothing is counted.
- * Returns: The history, with `clear` releasing the table and the issued
- * instants; a later query builds the table again.
+ * Returns: The history.
  * For a span that is not increasing, a step that is not positive, a turn
- * bound that is not positive, a released
- * prepared model, or a knot whose tensor has no positive scale, or a grid
+ * bound that is not positive, or a knot whose tensor has no positive scale, or a grid
  * that exceeds timestamp precision or table capacity.
  */
 export function AirborneTabulatedShapeHistory(
   model: AirborneShapeReduction.MassInput,
   shape: (seconds: number) => AirborneShapeReduction.IBones,
   span: IAirborneTabulatedShapeHistorySpan,
-  observation?: AirborneShapeStatistics.IObserver,
   uniformCentre?: (index: number, centre: IAutoMovieVector3) => void,
-): AutoMovieEngineMotionAirborneRotation.ICachedHistory {
+): IAirborneNativeHistory {
   const { from, to, step }: { from: number; to: number; step: number } = span;
   if (to <= from)
     throw new Error("A tabulated shape history needs an increasing span");
   if (step <= 0)
     throw new Error("A tabulated shape history needs a positive step");
-  const statistics: AirborneShapeStatistics.IStatistics | undefined =
-    AirborneShapeStatistics.borrow(observation);
   const reduction: AirborneShapeReduction.IReduction =
     AirborneShapeReduction(model);
 
@@ -95,23 +79,21 @@ export function AirborneTabulatedShapeHistory(
   // keeps a span that is a whole number of steps, up to the rounding of the
   // division, at that number.
   const intervals: number = Math.max(1, Math.ceil((to - from) / step - 1e-9));
-  if (intervals >= AirborneTabulatedShapeHistoryData.MAX_KNOTS)
+  if (intervals >= MAX_KNOTS)
     throw new Error("A tabulated shape history step needs too many knots");
   const turn: number = span.turn ?? Infinity;
   if (turn <= 0)
     throw new Error("A tabulated shape history needs a positive turn bound");
-  const instants: Map<number, IInstant> = new Map();
 
   function build(): ITable {
     const { times, knots }: IKnots =
       tabulateAirborneShapeKnots(
         { from, to, intervals, turn },
-        AirborneTabulatedShapeHistoryData.MAX_KNOTS,
+        MAX_KNOTS,
         (
           seconds: number,
           uniformIndex?: number,
         ): AutoMovieEngineKinematics.IPosedBody => {
-          if (statistics !== undefined) statistics.uniqueNumericNodes++;
           const posed: AutoMovieEngineKinematics.IPosedBody = reduction.pose(
             shape(seconds),
           );
@@ -123,12 +105,12 @@ export function AirborneTabulatedShapeHistory(
     const last: number = knots.length - 1;
 
     const values: Float64Array = new Float64Array(
-      AirborneTabulatedShapeHistoryData.WIDTH * knots.length,
+      WIDTH * knots.length,
     );
     for (let k: number = 0; k <= last; ++k) {
       const matrix: number[][] = reduction.tensor(knots[k]!);
       reduction.admit(matrix);
-      const at: number = AirborneTabulatedShapeHistoryData.WIDTH * k;
+      const at: number = WIDTH * k;
       values[at] = matrix[0]![0]!;
       values[at + 1] = matrix[1]![1]!;
       values[at + 2] = matrix[2]![2]!;
@@ -160,7 +142,7 @@ export function AirborneTabulatedShapeHistory(
         last < 4
           ? meanMomentum(mids, k, last)
           : pointMomentum(knots, stencils[k]!, k);
-      const at: number = AirborneTabulatedShapeHistoryData.WIDTH * k + 6;
+      const at: number = WIDTH * k + 6;
       values[at] = momentum.x;
       values[at + 1] = momentum.y;
       values[at + 2] = momentum.z;
@@ -176,20 +158,20 @@ export function AirborneTabulatedShapeHistory(
       const stencil: IStencil | undefined = stencils[k];
       for (
         let i: number = 0;
-        i < AirborneTabulatedShapeHistoryData.WIDTH;
+        i < WIDTH;
         ++i
       ) {
         function y(knot: number): number {
-          return values[AirborneTabulatedShapeHistoryData.WIDTH * knot + i]!;
+          return values[WIDTH * knot + i]!;
         }
         if (stencil !== undefined) {
           let sum: number = 0;
           for (const [knot, weight] of stencil) sum += weight * y(knot);
-          slopes[AirborneTabulatedShapeHistoryData.WIDTH * k + i] = sum;
+          slopes[WIDTH * k + i] = sum;
           continue;
         }
         const h: number = times[1]! - times[0]!;
-        slopes[AirborneTabulatedShapeHistoryData.WIDTH * k + i] =
+        slopes[WIDTH * k + i] =
           last === 1
             ? (y(1) - y(0)) / h
             : k === 0
@@ -202,7 +184,7 @@ export function AirborneTabulatedShapeHistory(
     // Hermite's interior Bézier controls are the endpoint values displaced
     // by one third of the interval times the signed endpoint derivative.
     for (let k: number = 0; k <= last; ++k) {
-      const at: number = AirborneTabulatedShapeHistoryData.WIDTH * k;
+      const at: number = WIDTH * k;
       const before: number = k === 0 ? 0 : (times[k - 1]! - times[k]!) / 3;
       const after: number = k === last ? 0 : (times[k + 1]! - times[k]!) / 3;
       function control(width: number): number[][] {
@@ -241,8 +223,8 @@ export function AirborneTabulatedShapeHistory(
     const h10: number = s * (1 - s) * (1 - s);
     const h01: number = s * s * (3 - 2 * s);
     const h11: number = s * s * (s - 1);
-    const a: number = AirborneTabulatedShapeHistoryData.WIDTH * index;
-    const b: number = a + AirborneTabulatedShapeHistoryData.WIDTH;
+    const a: number = WIDTH * index;
+    const b: number = a + WIDTH;
     function y(i: number): number {
       return (
         h00 * built.values[a + i]! +
@@ -256,159 +238,11 @@ export function AirborneTabulatedShapeHistory(
       relative: { x: y(6), y: y(7), z: y(8) },
     };
   }
-  function evaluate(seconds: number): IInstant {
-    const read: IAirborneTabulatedShapeHistoryRead = numbers(seconds);
-    return AirborneShapeInertia(read.matrix, read.relative, statistics);
+  function evaluate(seconds: number): IAirborneOwnedInstant {
+    const read: IAirborneTabulatedShapeHistoryNumbersResult = numbers(seconds);
+    return AirborneShapeInertia(read.matrix, read.relative);
   }
-  const query: IHistory = (seconds: number): IInstant => {
-    if (statistics !== undefined) statistics.queries++;
-    const known: IInstant | undefined = instants.get(seconds);
-    if (known !== undefined) {
-      if (statistics !== undefined) statistics.memoHits++;
-      return known;
-    }
-    // A defect read this second already: its numbers and factorisation make
-    // the instant, a memo hit as the instant the defect once made was.
-    const held: INumeric | undefined = numerics.get(seconds);
-    if (held !== undefined && statistics !== undefined) statistics.memoHits++;
-    const instant: IInstant =
-      held === undefined
-        ? evaluate(seconds)
-        : AirborneShapeInertia(
-            held.matrix,
-            held.relative,
-            statistics,
-            held.factor,
-          );
-    if (held !== undefined) numerics.delete(seconds);
-    instants.set(seconds, instant);
-    return instant;
-  };
-
-  // A defect's reading at a second: the issued instant's own, or the same
-  // numbers and factorisation without an instant, counted as a query and a
-  // factorisation as the instant's would be.
-  const numerics: Map<number, INumeric> = new Map();
-  function numeric(
-    seconds: number,
-  ): AirborneTabulatedShapeHistory.NumericReading {
-    const known: IInstant | undefined = instants.get(seconds);
-    if (known !== undefined) {
-      if (statistics !== undefined) {
-        statistics.queries++;
-        statistics.memoHits++;
-      }
-      return { type: "instant", instant: known };
-    }
-    const kept: INumeric | undefined = numerics.get(seconds);
-    if (statistics !== undefined) statistics.queries++;
-    if (kept !== undefined) {
-      if (statistics !== undefined) statistics.memoHits++;
-      return kept;
-    }
-    const read: IAirborneTabulatedShapeHistoryReadShape = numbers(seconds);
-    if (statistics !== undefined) statistics.factorizations++;
-    const factor: physicalInertiaFactor.IPrepared | null =
-      physicalInertiaFactor(read.matrix);
-    // A tensor that is not positive definite reads its principal axes, an
-    // instant's own path: the instant is issued, holding the failed factor.
-    if (factor === null) {
-      const instant: IInstant = AirborneShapeInertia(
-        read.matrix,
-        read.relative,
-        statistics,
-        null,
-      );
-      instants.set(seconds, instant);
-      return { type: "instant", instant };
-    }
-    const made: INumeric = {
-      type: "factor",
-      matrix: read.matrix,
-      relative: read.relative,
-      factor,
-    };
-    numerics.set(seconds, made);
-    return made;
-  }
-  return Object.assign(query, {
-    native: true as const,
-    numericReading: numeric,
-    clear: (): void => {
-      for (const instant of instants.values())
-        AirborneShapeInertia.release(instant);
-      instants.clear();
-      numerics.clear();
-    },
-  });
-}
-
-/*
- * Provenance of the tabulated reader.
- */
-export namespace AirborneTabulatedShapeHistory {
-  /*
-   * Whether a reader was issued by this producer: a pure function of time whose
-   * instants may be shared between an operation's stages. It proves
-   * construction, not a constant shape.
-   */
-  export function owned(history: IHistory & IReadable): boolean {
-    return history.native === true;
-  }
-
-  /*
-   * An issued history, carrying its numeric reader.
-   */
-  export interface IReadable {
-    /*
-     * Set by the factory.
-     */
-    readonly native?: true;
-
-    /*
-     * The history's numeric reader; absent on any other reader.
-     */
-    readonly numericReading?: (seconds: number) => NumericReading;
-  }
-
-  /*
-   * A second's relative momentum and positive-definite tensor factorisation,
-   * read without issuing an instant.
-   */
-  export interface IReading {
-    type: "factor";
-
-    /*
-     * The relative angular momentum in the root frame, kg m²/s.
-     */
-    relative: IAutoMovieVector3;
-
-    /*
-     * The tensor's factorisation.
-     */
-    factor: physicalInertiaFactor.IPrepared;
-  }
-
-  /*
-   * The issued reader's numeric reading of a second, for a defect that needs
-   * only the tensor's factorisation and the relative momentum: the issued
-   * instant where the second already has one, otherwise the same numbers and
-   * factorisation without an instant, or a newly issued instant where the
-   * tensor is not positive definite. Counted as the query and factorisation an
-   * instant would make. Undefined for a reader this producer did not issue.
-   */
-  export function reading(
-    history: IHistory & IReadable,
-  ): ((seconds: number) => NumericReading) | undefined {
-    return history.numericReading;
-  }
-
-  export type NumericReading = IReading | IIssuedReading;
-
-  export interface IIssuedReading {
-    type: "instant";
-    instant: IInstant;
-  }
+  return Object.assign(evaluate, { native: true as const });
 }
 
 /*
@@ -565,30 +399,9 @@ function meanMomentum(
 }
 
 /*
- * The numeric sufficient statistics a query returns.
- */
-type IInstant = IAutoMovieIntegrateAirborneRotation.IInstant;
-
-/*
  * The nonuniform first-derivative weights at one knot.
  */
 type IStencil = readonly (readonly [number, number])[];
-
-/*
- * The public query signature.
- */
-type IHistory = IAutoMovieIntegrateAirborneRotation.IHistory;
-
-/*
- * A defect's numeric reading at a second, with the tensor an instant made from
- * it would own.
- */
-interface INumeric extends AirborneTabulatedShapeHistory.IReading {
-  /*
-   * The interpolated root-frame tensor rows.
-   */
-  matrix: number[][];
-}
 
 /*
  * A built table: nine scalars and their slopes a knot, the knots' seconds in
@@ -623,12 +436,13 @@ interface IAirborneTabulatedShapeHistoryNumbersResult {
   relative: IAutoMovieVector3;
 }
 
-interface IAirborneTabulatedShapeHistoryRead {
-  matrix: number[][];
-  relative: IAutoMovieVector3;
-}
+/*
+ * Scalars tabulated a knot: six of the symmetric tensor, three of the relative
+ * momentum.
+ */
+const WIDTH: number = 9;
 
-interface IAirborneTabulatedShapeHistoryReadShape {
-  matrix: number[][];
-  relative: IAutoMovieVector3;
-}
+/*
+ * Maximum knot count within the portable 32-bit packed array length.
+ */
+const MAX_KNOTS: number = Math.floor(0xffff_ffff / WIDTH);

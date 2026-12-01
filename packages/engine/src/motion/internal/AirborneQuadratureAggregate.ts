@@ -19,40 +19,9 @@ export function AirborneQuadratureAggregate<
   first: Panel,
   components: (error: readonly number[]) => readonly number[],
 ): AirborneQuadratureAggregateTypes.ITree<Panel> {
-  /*
-   * Numeric subtree totals, with an explicit parent for local refresh.
-   */
-  interface IBase {
-    parent: IBranch | null;
-    value: number[];
-    roundoff: number[];
-    sum: number[];
-    maximum: number[];
-    first: number;
-  }
-  /*
-   * An actual live panel and its fixed derived error coordinates.
-   */
-  interface ILeaf extends IBase {
-    kind: "leaf";
-    panel: Panel;
-  }
-  /*
-   * A binary partition whose aggregates enclose both current children.
-   */
-  interface IBranch extends IBase {
-    kind: "branch";
-    left: INode;
-    right: INode;
-  }
-  /*
-   * The discriminant makes a panel and child pair mutually exclusive.
-   */
-  type INode = ILeaf | IBranch;
-  /*
-   * The live leaves by panel; a replaced panel leaves it, and it dies with the tree.
-   */
-  const index: Map<Panel, ILeaf> = new Map<Panel, ILeaf>();
+  type ILeaf = AirborneQuadratureAggregateTypes.ILeaf<Panel>;
+  type IBranch = AirborneQuadratureAggregateTypes.IBranch<Panel>;
+  type INode = AirborneQuadratureAggregateTypes.INode<Panel>;
   let width: number | undefined;
   function leaf(panel: Panel): ILeaf {
     const error: number[] = [...components(panel.error)];
@@ -65,7 +34,7 @@ export function AirborneQuadratureAggregate<
       throw new Error(
         "A quadrature aggregate needs fixed nonnegative error components",
       );
-    const node: ILeaf = {
+    return {
       kind: "leaf",
       panel,
       parent: null,
@@ -75,8 +44,6 @@ export function AirborneQuadratureAggregate<
       maximum: [...error],
       first: panel.a,
     };
-    index.set(panel, node);
-    return node;
   }
   let root: INode = leaf(first);
   function refresh(node: IBranch): void {
@@ -131,7 +98,7 @@ export function AirborneQuadratureAggregate<
       }
       return total;
     },
-    worst: (weights: readonly number[]): Panel => {
+    worst: (weights: readonly number[]): ILeaf => {
       weightsValid(weights);
       let best: ILeaf | undefined;
       let largest: number = -1;
@@ -167,11 +134,14 @@ export function AirborneQuadratureAggregate<
         }
       }
       visit(root, weighted(root.maximum, weights));
-      return best!.panel;
+      return best!;
     },
-    replace: (previous: Panel, leftPanel: Panel, rightPanel: Panel): void => {
-      const old: ILeaf | undefined = index.get(previous);
-      if (old === undefined)
+    replace: (old: ILeaf, leftPanel: Panel, rightPanel: Panel): void => {
+      if (
+        old.parent === null
+          ? root !== old
+          : old.parent.left !== old && old.parent.right !== old
+      )
         throw new Error("Only a live quadrature panel can be replaced");
       const left: ILeaf = leaf(leftPanel);
       const right: ILeaf = leaf(rightPanel);
@@ -191,7 +161,6 @@ export function AirborneQuadratureAggregate<
       if (old.parent === null) root = parent;
       else if (old.parent.left === old) old.parent.left = parent;
       else old.parent.right = parent;
-      index.delete(previous);
       for (let node: IBranch | null = parent; node !== null; node = node.parent)
         refresh(node);
     },

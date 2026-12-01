@@ -13,7 +13,7 @@ import { AutoMovieEnginePhysicalInertiaTensor } from "../../../physics/AutoMovie
 import type { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
 import { AutoMovieEngineMotionTrajectory } from "../../AutoMovieEngineMotionTrajectory";
 import { AirborneTakeoffQuadrature } from "../AirborneTakeoffQuadrature";
-import { AirborneShapeHistory } from "./AirborneShapeHistory";
+import { airborneInstantFactor } from "./airborneInstantFactor";
 
 /*
  * The linearized shooting relation `angle = turning L - lagging` in the
@@ -81,7 +81,7 @@ export function AirborneTakeoffLinear(
   function sample(t: number): ISample {
     const instant: IAutoMovieIntegrateAirborneRotation.IInstant = props.history(t);
     const factor: physicalInertiaFactor.IPrepared | undefined =
-      AirborneShapeHistory.factor(instant);
+      airborneInstantFactor(instant);
     if (factor !== undefined) {
       if (intoBasis === undefined) {
         const back: IAutoMovieQuaternion =

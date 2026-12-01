@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AirborneShapeHistory } from "./AirborneShapeHistory";
+import { isNativeAirborneHistory } from "./isNativeAirborneHistory";
 import { AirborneTakeoffAngles } from "./AirborneTakeoffAngles";
 import { AirborneTakeoffJacobian } from "./AirborneTakeoffJacobian";
 import { MotionTrajectoryPartition } from "../trajectory/MotionTrajectoryPartition";
@@ -30,7 +30,7 @@ export function AirborneTakeoffTrial(
   frame: IAutoMovieQuaternion,
 ): AirborneTakeoffTrial.IOperation {
   const partition: MotionTrajectoryPartition.IPartition | undefined =
-    props.integration !== undefined && AirborneShapeHistory.owned(props.history)
+    props.integration !== undefined && isNativeAirborneHistory(props.history)
       ? MotionTrajectoryPartition(props.t0, props.t1)
       : undefined;
   const directions: IAutoMovieVector3[] = [0, 1, 2].map(

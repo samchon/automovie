@@ -1,5 +1,3 @@
-import type { IAutoMovieIntegrateAirborneRotation } from "@automovie/interface";
-
 import type { IAirborneNativeHistory } from "./IAirborneNativeHistory";
 
 /*
@@ -7,7 +5,7 @@ import type { IAirborneNativeHistory } from "./IAirborneNativeHistory";
  * proves construction, not smoothness or constant shape.
  */
 export function isNativeAirborneHistory(
-  history: IAutoMovieIntegrateAirborneRotation.IHistory & IAirborneNativeHistory,
+  history: IAirborneNativeHistory,
 ): boolean {
-  return history.native === true || history.constantState !== undefined;
+  return history.native === true;
 }
