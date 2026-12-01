@@ -1,6 +1,6 @@
 # Website
 
-`@automovie/website` is the public Next.js site exported to static files. It shows the packages and owns none of their behavior, so a take that fails to bake, a wrong motion or a missing archetype is fixed in its package. [DESIGN.md](DESIGN.md) owns the layouts and visual rules.
+`@automovie/website` is the public Next.js site exported to static files. It shows the packages and owns none of their behavior. Fix a take that fails to bake, a wrong motion or a missing archetype in its package. [DESIGN.md](DESIGN.md) owns the layouts and visual rules.
 
 ## What the site says
 
