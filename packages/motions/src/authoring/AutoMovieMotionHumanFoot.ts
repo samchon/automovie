@@ -36,7 +36,6 @@ import { influenceWeightKeys } from "./internal/influenceWeightKeys";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { humanFootOffset } from "../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../posture/internal/HumanFootRotation";
-import { prepareHumanFootPoint } from "../posture/internal/prepareHumanFootPoint";
 import { humanFootSockets } from "../posture/internal/humanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFootRoll } from "../posture/internal/humanFootRoll";
@@ -55,36 +54,6 @@ import { humanFootHeadingPitch } from "../posture/internal/HumanFoot";
  * `AutoMovieMotionHumanBase.travel`, which plant their own feet.
  */
 export namespace AutoMovieMotionHumanFoot {
-  /**
-   * Read where a point of a foot's sole lies on the foot: its offset from the
-   * ankle joint in the foot's rest frame.
-   *
-   * Use it where a law derives a goal from the foot's own geometry: an ankle
-   * placed so the ball lands on a rung, a heel's reach behind the ankle. For a
-   * foot planted on a surface, compose `plant`, which places the bearing point
-   * itself. Inputs: the body; `side`, the foot; `point`, the sole point; `toes`,
-   * the toes' flexion, degrees, positive lifting them, 0 when absent, which
-   * moves only a point the toes carry. Result: metres from the ankle joint, in the
-   * foot's rest frame, the frame a foot placement's rotation turns. No
-   * refusal; skill and seed change nothing here.
-   *
-   * Modeled on Unity `Animator.GetBoneTransform` read in the foot's rest frame.
-   *
-   * @param body The body.
-   * @param side The foot.
-   * @param point The sole point.
-   * @param toes The toes' flexion, degrees; 0 when absent.
-   * @returns The offset, metres.
-   */
-  export function offset(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    point: IAutoMovieMotionHumanFoot.Point,
-    toes: number = 0,
-  ): IAutoMovieVector3 {
-    return humanFootOffset(body, side, point, toes);
-  }
-
   /**
    * Bounce a seated foot's heel at a rate, its ball kept planted on its
    * support.
@@ -186,25 +155,12 @@ export namespace AutoMovieMotionHumanFoot {
   }
 
   /**
-   * How high above a foot's lowest sole point a part of its sole still counts
-   * as on the floor, metres: 6 mm, under half the 12.9 mm mean minimum toe
-   * clearance of a swinging foot in normal walking (Winter 1992, "Foot
-   * trajectory in human gait", Physical Therapy 72(1):45-53), so a foot at the
-   * lowest point of a normal swing does not read as bearing.
-   *
-   * Use it where a law tells a bearing sole from a lifted one, such as which
-   * sockets of a foot stand on a platform.
-   */
-  export const BEARING: number = HUMAN_FOOT_BEARING;
-
-  /**
    * Read where a foot's three sole sockets are on a posture: the heel, the
    * ball and the toe, heel first, each on the bone it rides, so the toe socket
    * of jointed toes moves with the toes.
    *
    * Use it to test where a foot stands, such as whether its sole lies on a
-   * platform or how high its lowest point is. For a point on a foot placed by
-   * a law's own geometry, read `point`. Inputs: `side`, the foot; `posture`,
+   * platform or how high its lowest point is. Inputs: `side`, the foot; `posture`,
    * the posture to read, the action's entry pose when absent. Result: world
    * metres. No refusal; skill and seed change nothing here.
    *
@@ -228,91 +184,7 @@ export namespace AutoMovieMotionHumanFoot {
   }
 
   /**
-   * Read where a point of a foot's sole lies in the world for a foot placed by
-   * its ankle and rotation.
-   *
-   * Use it where a law derives geometry from a foot it places itself, such as
-   * where the ball of a foot planted on a rung lands. Inputs: `side`, the
-   * foot; `point`, the sole point; `foot`, the ankle joint, world metres, and
-   * the foot's world rotation from rest; `toes`, the toes' flexion, degrees,
-   * positive lifting them, 0 when absent. Result: world metres. No refusal;
-   * skill and seed change nothing here.
-   *
-   * Modeled on Drake `RigidTransform` applied to the sole point.
-   *
-   * @param body The body.
-   * @param props The foot, the point, the placement and the toes' flexion.
-   * @returns The point, world metres.
-   */
-  export function point(
-    body: IAutoMovieMotionHumanBody,
-    props: IAutoMovieMotionHumanFoot.IPointProps,
-  ): IAutoMovieVector3 {
-    return prepareHumanFootPoint(body, props.side, props.point, props.toes ?? 0)(props.foot);
-  }
-
-  /**
-   * Place a foot by keeping one of its sole points on a given world point:
-   * the foot turned to a heading, a pitch and a roll, and its ankle put where
-   * that point lands where asked.
-   *
-   * Use it to derive a foot's goal from where it bears, such as a ball on a
-   * rung or a heel on a step's edge; pass the result as a leg goal or a
-   * `plant`'s placement. Inputs: `side`, the foot; `pivot`, the sole point
-   * kept on `at`, or an ankle-local offset; `at`, world metres; `heading`,
-   * degrees about +Y; `pitch`, degrees, positive toes up; `toes`, the toes'
-   * flexion, degrees, 0 when absent; `roll`, degrees about the foot's forward
-   * axis, positive lifting its outer border, 0 when absent. Result: the
-   * ankle, world metres, and the foot's world rotation from rest. No refusal;
-   * skill and seed change nothing here.
-   *
-   * Modeled on Final IK `GrounderIK`'s foot pivot, the ankle placed so the pivot lands on its point.
-   *
-   * @param body The body.
-   * @param props The foot, its pivot, where it bears and its attitude.
-   * @returns The foot's placement.
-   */
-  export function placement(
-    body: IAutoMovieMotionHumanBody,
-    props: IAutoMovieMotionHumanFoot.IPlacementProps,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
-    return humanFootPivot(
-      body,
-      props.side,
-      props.pivot,
-      props.at,
-      props.heading,
-      props.pitch,
-      props.toes ?? 0,
-      props.roll ?? 0,
-    );
-  }
-
-  /**
-   * A foot's world rotation from rest for a heading, a pitch and a roll, the
-   * rotation a foot placement carries.
-   *
-   * Use it to orient a foot a law places itself; read a placed foot's angles
-   * back with `attitude`. No refusal; skill and seed change nothing here.
-   *
-   * Modeled on Unity `Quaternion.Euler` with the foot's heading, pitch and roll.
-   *
-   * @param heading Degrees about +Y; 0 faces world +Z.
-   * @param pitch Degrees, positive toes up.
-   * @param roll Degrees about the foot's forward axis, positive lifting its
-   *   outer border; 0 when absent.
-   * @returns The rotation.
-   */
-  export function rotation(
-    heading: number,
-    pitch: number,
-    roll: number = 0,
-  ): IAutoMovieQuaternion {
-    return HumanFootRotation(heading, pitch, roll);
-  }
-
-  /**
-   * A foot rotation's heading, pitch and roll, as `rotation` takes them.
+   * A foot rotation's heading, pitch and roll, degrees.
    *
    * The heading is read off the foot's lateral axis, which a pitch leaves
    * level, so it holds when the foot points past vertical; the pitch then
