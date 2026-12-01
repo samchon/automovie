@@ -8,7 +8,6 @@ import { splitPageHostOptions } from "../page/internal/splitPageHostOptions";
 import { AutoMovieCliProduction } from "../production/AutoMovieCliProduction";
 import { AutoMovieCliProductionPage } from "../production/AutoMovieCliProductionPage";
 import type { AutoMovieCliInspectTypes } from "./AutoMovieCliInspectTypes";
-import { AUTOMOVIE_INSPECT_OPTIONS } from "./internal/AUTOMOVIE_INSPECT_OPTIONS";
 
 /*
  * Highest TCP port.
@@ -18,14 +17,14 @@ const PORTS: number = 65_535;
 /** Public operations for the `automovie inspect` command and Inspector page. */
 export namespace AutoMovieCliInspect {
   /** Command options admitted by `readHostOptions`. */
-  export const OPTIONS: readonly string[] = AUTOMOVIE_INSPECT_OPTIONS;
+  export const OPTIONS: readonly string[] = AutoMovieCliInspect.OPTIONS;
 
   /** Separate Inspector host options from the page's request options. */
   export function readHostOptions(
     values: ReadonlyMap<string, string>,
   ): AutoMovieCliInspectTypes.HostOptions {
     const { taken, request }: ReturnType<typeof splitPageHostOptions> =
-      splitPageHostOptions(values, AUTOMOVIE_INSPECT_OPTIONS, "Inspect");
+      splitPageHostOptions(values, AutoMovieCliInspect.OPTIONS, "Inspect");
 
     const module: string | undefined = taken.get("module");
     if (module === undefined)

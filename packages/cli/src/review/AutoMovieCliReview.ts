@@ -18,7 +18,6 @@ import { readErrorCode } from "../file/internal/readErrorCode";
 import { AutoMovieCliProduction } from "../production/AutoMovieCliProduction";
 import type { AutoMovieCliReviewTypes } from "./AutoMovieCliReviewTypes";
 import type { IAutoMovieCliReviewObservation } from "./IAutoMovieCliReviewObservation";
-import { AUTOMOVIE_REVIEW_OPTIONS } from "./internal/AUTOMOVIE_REVIEW_OPTIONS";
 import { captureReviewPick } from "./internal/captureReviewPick";
 import { readReviewFileOperation } from "./internal/readReviewFileOperation";
 import { sameReviewFile } from "./internal/sameReviewFile";
@@ -48,16 +47,16 @@ const LONGEST: number = 86_400;
 /** Public operations for Inspector playback and file-bound review receipts. */
 export namespace AutoMovieCliReview {
   /** Command options admitted by `readOptions`. */
-  export const OPTIONS: readonly string[] = AUTOMOVIE_REVIEW_OPTIONS;
+  export const OPTIONS: readonly string[] = AutoMovieCliReview.OPTIONS;
 
   /** Admit exactly one Inspector recording or file-bound review request. */
   export function readOptions(
     values: ReadonlyMap<string, string>,
   ): AutoMovieCliReviewTypes.Options {
     for (const [key, value] of values) {
-      if (!AUTOMOVIE_REVIEW_OPTIONS.includes(key))
+      if (!AutoMovieCliReview.OPTIONS.includes(key))
         throw new Error(
-          `Review takes no option --${key}; it takes ${AUTOMOVIE_REVIEW_OPTIONS.map((option: string): string => `--${option}`).join(", ")}`,
+          `Review takes no option --${key}; it takes ${AutoMovieCliReview.OPTIONS.map((option: string): string => `--${option}`).join(", ")}`,
         );
       if (value.trim() === "")
         throw new Error(`Review option --${key} needs a value`);

@@ -7,7 +7,6 @@ import * as readline from "node:readline/promises";
 
 import type { AutoMovieCommand } from "../command/AutoMovieCommand";
 import type { IAutoMovieCliProjectNameSelection } from "./IAutoMovieCliProjectNameSelection";
-import { AUTOMOVIE_DEFAULT_PROJECT_NAME } from "./internal/AUTOMOVIE_DEFAULT_PROJECT_NAME";
 import { readNameOption } from "./internal/readNameOption";
 
 /*
@@ -24,7 +23,7 @@ const NPM_NAME_LIMIT: number = 214;
  */
 export namespace AutoMovieCliScaffold {
   /** The project name offered and used when no name can be derived. */
-  export const DEFAULT_PROJECT_NAME: string = AUTOMOVIE_DEFAULT_PROJECT_NAME;
+  export const DEFAULT_PROJECT_NAME: string = AutoMovieCliScaffold.DEFAULT_PROJECT_NAME;
 
   /** Derive a package-safe project name from a target directory. */
   export function deriveProjectName(targetDir: string): string {
@@ -34,7 +33,7 @@ export namespace AutoMovieCliScaffold {
       .replace(/[^a-z0-9._-]+/g, "-")
       .slice(0, NPM_NAME_LIMIT)
       .replace(/^[-._]+|[-.]+$/g, "");
-    return name.length === 0 ? AUTOMOVIE_DEFAULT_PROJECT_NAME : name;
+    return name.length === 0 ? AutoMovieCliScaffold.DEFAULT_PROJECT_NAME : name;
   }
 
   /** Admit the arguments following `add`. */
@@ -170,16 +169,16 @@ export namespace AutoMovieCliScaffold {
   /** Ask for a project name when the create target is the current directory. */
   export async function promptProjectName(): Promise<string> {
     if (process.stdin.isTTY !== true || process.stdout.isTTY !== true)
-      return AUTOMOVIE_DEFAULT_PROJECT_NAME;
+      return AutoMovieCliScaffold.DEFAULT_PROJECT_NAME;
     const terminal: readline.Interface = readline.createInterface({
       input: process.stdin,
       output: process.stdout,
     });
     try {
       const answer: string = await terminal.question(
-        `Project name (${AUTOMOVIE_DEFAULT_PROJECT_NAME}): `,
+        `Project name (${AutoMovieCliScaffold.DEFAULT_PROJECT_NAME}): `,
       );
-      return answer.trim() === "" ? AUTOMOVIE_DEFAULT_PROJECT_NAME : answer;
+      return answer.trim() === "" ? AutoMovieCliScaffold.DEFAULT_PROJECT_NAME : answer;
     } finally {
       terminal.close();
     }

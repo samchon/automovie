@@ -1,4 +1,4 @@
-import type { AutoMovieEngineCaptureRecord as CaptureRecord } from "@automovie/engine";
+import type { AutoMovieEngineCaptureRecord } from "@automovie/engine";
 import type {
   IAutoMovieCaptureCellComparison,
   IAutoMovieCaptureCellRecord,
@@ -333,7 +333,7 @@ export namespace AutoMovieCliCapture {
         `Capture record ${recordFile} does not match its expected SHA-256.`,
       );
     const value: unknown = JSON.parse(recordBytes.toString("utf8"));
-    const stored: CaptureRecord.IRetainedFrames | null =
+    const stored: AutoMovieEngineCaptureRecord.IRetainedFrames | null =
       AutoMovieEngineCaptureRecord.retainedFrames(value);
     if (stored === null || stored.subject !== props.subject)
       throw new Error(
@@ -361,7 +361,7 @@ export namespace AutoMovieCliCapture {
     const inspection: string =
       render === null ? "" : recordedInspection(render, value, recordFile);
     const stop: number = fromFrame + Math.min(limit, endFrame - fromFrame);
-    const byFrame: Map<number, CaptureRecord.IRetainedStill[]> = new Map();
+    const byFrame: Map<number, AutoMovieEngineCaptureRecord.IRetainedStill[]> = new Map();
     for (const row of stored.stills) {
       const index: number | null = row.time.frame;
       if (
@@ -378,7 +378,7 @@ export namespace AutoMovieCliCapture {
           cameras.recordedProjectionKey(row.camera) !== source.projectionKey)
       )
         continue;
-      const rows: CaptureRecord.IRetainedStill[] = byFrame.get(index) ?? [];
+      const rows: AutoMovieEngineCaptureRecord.IRetainedStill[] = byFrame.get(index) ?? [];
       rows.push(row);
       byFrame.set(index, rows);
     }
@@ -640,10 +640,10 @@ type FailedCell = IAutoMovieCaptureCellRecord.ICellMetadata &
   IAutoMovieCaptureCellRecord.IFailed;
 
 function videoClock(
-  stored: CaptureRecord.IRetainedSource,
+  stored: AutoMovieEngineCaptureRecord.IRetainedSource,
   source: AutoMovieCliCaptureTypes.IVideoSource,
 ): ReadonlyMap<number, IAutoMovieDeliveryContentAudit.ITimestamp> {
-  const clock: CaptureRecord.IRetainedVideoClock | undefined =
+  const clock: AutoMovieEngineCaptureRecord.IRetainedVideoClock | undefined =
     stored.type === "video" ? stored.clock : undefined;
   if (clock?.success === false && clock.reason === "invalid-frame")
     throw new Error(
@@ -702,7 +702,7 @@ function recordedInspection(
 async function readPicture(
   directory: string,
   frame: number,
-  rows: readonly CaptureRecord.IRetainedStill[],
+  rows: readonly AutoMovieEngineCaptureRecord.IRetainedStill[],
   clock: ReadonlyMap<number, IAutoMovieDeliveryContentAudit.ITimestamp> | null,
   inspection: string,
 ): Promise<AutoMovieCliCaptureTypes.RetainedFrame> {
@@ -725,7 +725,7 @@ async function readPicture(
     clock?.get(frame);
   if (clock !== null && presentation === undefined)
     return unavailable("The selected frame has no exact decoder timestamp.");
-  const row: CaptureRecord.IRetainedStill = rows[0]!;
+  const row: AutoMovieEngineCaptureRecord.IRetainedStill = rows[0]!;
   if (
     row.file === null ||
     !/^[^/\\:]+\.png$/u.test(row.file) ||

@@ -36,7 +36,6 @@ import { readPageTimeout } from "../page/internal/readPageTimeout";
 import { splitPageHostOptions } from "../page/internal/splitPageHostOptions";
 import { AutoMovieCliProduction } from "../production/AutoMovieCliProduction";
 import type { AutoMovieCliRenderTypes } from "./AutoMovieCliRenderTypes";
-import { AUTOMOVIE_RENDER_OPTIONS } from "./internal/AUTOMOVIE_RENDER_OPTIONS";
 import { renderVideoImplementation } from "./internal/renderVideoImplementation";
 
 /** Public operations for the `automovie render` command. */
@@ -281,14 +280,14 @@ export namespace AutoMovieCliRender {
   }
 
   /** Command options admitted by `readOptions`. */
-  export const OPTIONS: readonly string[] = AUTOMOVIE_RENDER_OPTIONS;
+  export const OPTIONS: readonly string[] = AutoMovieCliRender.OPTIONS;
 
   /** Separate render-owned options from the remaining capture request. */
   export function readOptions(
     values: ReadonlyMap<string, string>,
   ): AutoMovieCliRenderTypes.Options {
     const { taken, request }: ReturnType<typeof splitPageHostOptions> =
-      splitPageHostOptions(values, AUTOMOVIE_RENDER_OPTIONS, "Render");
+      splitPageHostOptions(values, AutoMovieCliRender.OPTIONS, "Render");
     const module: string | undefined = taken.get("module");
     if (module === undefined)
       throw new Error(
