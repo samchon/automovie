@@ -5,17 +5,18 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
-  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPreparedTrack,
-  IAutoMoviePlantChain,
+  IAutoMoviePrepareChainConstants,
 } from "@automovie/interface";
 
+import type { IHumanInputSpeed } from "./IHumanInputSpeed";
 import type { IHumanLimbTravel } from "./IHumanLimbTravel";
 import type { IHumanTravel } from "./IHumanTravel";
 import type { IHumanTravelSpan } from "./IHumanTravelSpan";
-import { travelHumanJoint } from "./travelHumanJoint";
-import { travelHumanLimb } from "./travelHumanLimb";
-import { travelHumanRoot } from "./travelHumanRoot";
+import { prepareTravelHumanJoint } from "./travelHumanJoint";
+import { prepareTravelHumanLimb } from "./travelHumanLimb";
+import { prepareTravelHumanRoot } from "./travelHumanRoot";
 
 /*
  * How far a bone can move over a span: its parent's travel, the turn of its own
@@ -24,54 +25,93 @@ import { travelHumanRoot } from "./travelHumanRoot";
  * ae86ecde, `tbv_motion_bound_visitor-inl.h`, BSD-3; Zhang, Redon, Lee and Kim
  * 2007).
  */
-export function travelHumanBone(
-  span: IHumanTravelSpan,
+export function prepareTravelHumanBone(
+  body: IAutoMovieMotionHumanBody,
+  tracks: readonly IAutoMovieMotionHumanPreparedTrack[],
+  speeds: readonly IHumanInputSpeed[],
   bone: AutoMovieHumanoidBone,
-): IHumanTravel {
-  const closing: IAutoMovieMotionHumanPreparedLimb | undefined = span.tracks
-    .filter(
-      (
-        track: IAutoMovieMotionHumanPreparedTrack,
-      ): track is IAutoMovieMotionHumanPreparedLimb =>
-        track.type === "limb" &&
-        track.from <= span.to &&
-        span.from <= track.to,
-    )
-    .filter((track: IAutoMovieMotionHumanPreparedLimb): boolean => {
-      const own: IAutoMoviePlantChain = span.body.chains[track.limb]!.chain;
-      return own.upper === bone || own.lower === bone || own.effector === bone;
+): (span: IHumanTravelSpan) => IHumanTravel {
+  // The tracks that close the bone, the last listed first.
+  const closings: readonly IClosing[] = tracks
+    .flatMap((track: IAutoMovieMotionHumanPreparedTrack): IClosing[] => {
+      if (track.type !== "limb") return [];
+      const own: IAutoMoviePrepareChainConstants.IConstants =
+        body.chains[track.limb]!;
+      const segment: keyof IHumanLimbTravel | undefined =
+        own.chain.upper === bone
+          ? "upper"
+          : own.chain.lower === bone
+            ? "lower"
+            : own.chain.effector === bone
+              ? "end"
+              : undefined;
+      if (segment === undefined) return [];
+      const parent: (span: IHumanTravelSpan) => IHumanTravel =
+        prepareTravelHumanBone(body, tracks, speeds, own.parent!);
+      const lever: number = AutoMovieEngineVector3.length(own.upperTranslation);
+      const limb: (
+        span: IHumanTravelSpan,
+        root: IHumanTravel,
+      ) => IHumanLimbTravel = prepareTravelHumanLimb(body, speeds, track);
+      return [
+        {
+          start: track.from,
+          end: track.to,
+          travel: (span: IHumanTravelSpan): IHumanTravel => {
+            const hung: IHumanTravel = parent(span);
+            return limb(span, {
+              place: hung.place + hung.turn * lever,
+              turn: hung.turn,
+            })[segment];
+          },
+        },
+      ];
     })
-    .at(-1);
-  if (closing !== undefined) {
-    const own: IAutoMoviePlantChain = span.body.chains[closing.limb]!.chain;
-    const hung: IHumanTravel = travelHumanBone(
-      span,
-      span.body.chains[closing.limb]!.parent!,
-    );
-    const limb: IHumanLimbTravel = travelHumanLimb(span, closing, {
-      place:
-        hung.place +
-        hung.turn *
-          AutoMovieEngineVector3.length(
-            span.body.chains[closing.limb]!.upperTranslation,
-          ),
-      turn: hung.turn,
-    });
-    return own.upper === bone
-      ? limb.upper
-      : own.lower === bone
-        ? limb.lower
-        : limb.end;
-  }
-  const own: IAutoMovieBone = span.body.bones[AutoMovieEngineBoneIndex[bone]]!;
-  const parent: IHumanTravel =
+    .reverse();
+  const own: IAutoMovieBone = body.bones[AutoMovieEngineBoneIndex[bone]]!;
+  const lever: number = AutoMovieEngineVector3.length(own.rest.translation);
+  const joint: (start: number, end: number) => number = prepareTravelHumanJoint(
+    tracks,
+    bone,
+  );
+  const carried: (span: IHumanTravelSpan) => IHumanTravel =
     own.parent === null
-      ? travelHumanRoot(span)
-      : travelHumanBone(span, own.parent);
-  return {
-    place:
-      parent.place +
-      parent.turn * AutoMovieEngineVector3.length(own.rest.translation),
-    turn: parent.turn + travelHumanJoint(span, bone),
+      ? prepareRooted(tracks, speeds)
+      : prepareTravelHumanBone(body, tracks, speeds, own.parent);
+  return (span: IHumanTravelSpan): IHumanTravel => {
+    for (const closing of closings)
+      if (closing.start <= span.end && span.start <= closing.end)
+        return closing.travel(span);
+    const parent: IHumanTravel = carried(span);
+    return {
+      place: parent.place + parent.turn * lever,
+      turn: parent.turn + joint(span.start, span.end),
+    };
   };
+}
+
+/*
+ * The root's travel over a span.
+ */
+function prepareRooted(
+  tracks: readonly IAutoMovieMotionHumanPreparedTrack[],
+  speeds: readonly IHumanInputSpeed[],
+): (span: IHumanTravelSpan) => IHumanTravel {
+  const root: (start: number, end: number) => IHumanTravel =
+    prepareTravelHumanRoot(tracks, speeds);
+  return (span: IHumanTravelSpan): IHumanTravel => root(span.start, span.end);
+}
+
+/*
+ * A limb track that closes the bone.
+ */
+interface IClosing {
+  /* Its window's first second. */
+  start: number;
+
+  /* Its last. */
+  end: number;
+
+  /* The bone's travel over a span it closes the limb in. */
+  travel: (span: IHumanTravelSpan) => IHumanTravel;
 }

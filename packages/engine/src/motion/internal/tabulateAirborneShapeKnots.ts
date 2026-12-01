@@ -17,32 +17,32 @@ export function tabulateAirborneShapeKnots(
   grid: IGrid,
   maxKnots: number,
   read: (
-    seconds: number,
+    t: number,
     uniformIndex?: number,
   ) => AutoMovieEngineKinematics.IPosedBody,
 ): IKnots {
-  const times: number[] = [grid.from];
-  const knots: AutoMovieEngineKinematics.IPosedBody[] = [read(grid.from, 0)];
-  const spacing: number = (grid.to - grid.from) / grid.intervals;
+  const times: number[] = [grid.start];
+  const knots: AutoMovieEngineKinematics.IPosedBody[] = [read(grid.start, 0)];
+  const spacing: number = (grid.end - grid.start) / grid.intervals;
   const refine: boolean = grid.intervals >= 4;
   const pending: IKnot[] = [];
   for (let k: number = 1; k <= grid.intervals; ++k) {
     const end: number =
-      k === grid.intervals ? grid.to : grid.from + k * spacing;
-    if (end <= times[times.length - 1]! || end > grid.to)
+      k === grid.intervals ? grid.end : grid.start + k * spacing;
+    if (end <= times[times.length - 1]! || end > grid.end)
       throw new Error(
         "A tabulated shape history needs distinct uniform knot times",
       );
-    pending.push([end, read(end, k)]);
+    pending.push({ time: end, pose: read(end, k) });
     while (pending.length !== 0) {
       const right: IKnot = pending.pop()!;
       const left: number = times[times.length - 1]!;
       const angle: number = refine
-        ? maximumTurn(knots[knots.length - 1]!, right[1])
+        ? maximumTurn(knots[knots.length - 1]!, right.pose)
         : 0;
       if (angle <= grid.turn) {
-        times.push(right[0]);
-        knots.push(right[1]);
+        times.push(right.time);
+        knots.push(right.pose);
         continue;
       }
       const available: number =
@@ -55,13 +55,13 @@ export function tabulateAirborneShapeKnots(
 
       // A constant-speed turn needs exactly this many pieces. Divide that
       // minimum between the children, then measure each actual child turn.
-      const fraction: number = Math.floor(required / 2) / required;
-      const middle: number = left + (right[0] - left) * fraction;
-      if (middle <= left || middle >= right[0])
+      const ratio: number = Math.floor(required / 2) / required;
+      const middle: number = left + (right.time - left) * ratio;
+      if (middle <= left || middle >= right.time)
         throw new Error(
-          `A tabulated shape history cannot resolve a ${angle} radian turn between ${left} and ${right[0]} seconds (limit ${grid.turn})`,
+          `A tabulated shape history cannot resolve a ${angle} radian turn between ${left} and ${right.time} seconds (limit ${grid.turn})`,
         );
-      pending.push(right, [middle, read(middle)]);
+      pending.push(right, { time: middle, pose: read(middle) });
     }
   }
   return { times, knots };
@@ -71,8 +71,8 @@ export function tabulateAirborneShapeKnots(
  * Uniform starting grid and the measured endpoint angle bound in radians.
  */
 interface IGrid {
-  readonly from: number;
-  readonly to: number;
+  readonly start: number;
+  readonly end: number;
   readonly intervals: number;
   readonly turn: number;
 }
@@ -88,10 +88,10 @@ export interface IKnots {
 /*
  * A posed shape at one representable second.
  */
-type IKnot = readonly [
-  seconds: number,
-  pose: AutoMovieEngineKinematics.IPosedBody,
-];
+interface IKnot {
+  readonly time: number;
+  readonly pose: AutoMovieEngineKinematics.IPosedBody;
+}
 
 /*
  * Greatest shortest-arc angle in radians among matching principal frames.

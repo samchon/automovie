@@ -2,9 +2,11 @@ import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieSecondaryChain,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
@@ -12,11 +14,11 @@ import type {
 import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanFollow } from "./IHumanFollow";
 import type { IHumanFollowKey } from "./IHumanFollowKey";
-import { frameHumanBone } from "./frameHumanBone";
-import { placeHumanBeneath } from "./placeHumanBeneath";
+import { prepareFrameHumanBone } from "./frameHumanBone";
+import { preparePlaceHumanBeneath } from "./placeHumanBeneath";
 import { prepareHumanFollowChain } from "./prepareHumanFollowChain";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
-import { swingHumanChain } from "./swingHumanChain";
+import { prepareSwingHumanChain } from "./swingHumanChain";
 
 /*
  * A chain of the body following its driver bone with damped motion, as joint
@@ -33,44 +35,56 @@ export function prepareHumanFollow(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanFollow,
 ): IAutoMovieMotionHumanPreparedTrack[] {
-  const { from, to }: IHumanFollow["window"] = props.window;
-  const opening: IAutoMovieSkeletonPoseResolution.IReading = placeHumanBeneath(
-    context,
-    from,
+  const { from: start, to: end }: IHumanFollow["window"] = props.window;
+  const place: (t: number) => IAutoMovieSkeletonPoseResolution.IReading =
+    preparePlaceHumanBeneath(context);
+  const frame: (
+    bones: IAutoMovieSkeletonPoseResolution.IReading,
+  ) => IAutoMovieRigidTransform = prepareFrameHumanBone(
+    context.body,
+    props.driver,
   );
+  function driver(t: number): IAutoMovieRigidTransform {
+    return frame(place(t));
+  }
+  const opening: IAutoMovieSkeletonPoseResolution.IReading = place(start);
+  const opened: IAutoMovieRigidTransform = frame(opening);
   const carried: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    frameHumanBone(opening, props.driver).rotation,
+    opened.rotation,
   );
   const rests: readonly IAutoMovieQuaternion[] = props.chain.map(
     (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion =>
       AutoMovieEngineQuaternion.multiply(
         carried,
-        frameHumanBone(opening, bone).rotation,
+        prepareFrameHumanBone(context.body, bone)(opening).rotation,
       ),
   );
   const chain: IAutoMovieSecondaryChain.IPrepared = prepareHumanFollowChain(
-    context,
+    context.body,
     props,
+    driver,
     opening,
+    opened,
+  );
+  const swing: (
+    driver: IAutoMovieQuaternion,
+    pose: IAutoMovieSecondaryChain.IPose,
+  ) => IAutoMovieJointPose[] = prepareSwingHumanChain(
+    context.body,
+    props.chain,
+    rests,
   );
   const count: number = Math.max(
     1,
-    Math.ceil((to - from) / (2 * HUMAN_KEY_FINEST)),
+    Math.ceil((end - start) / (2 * HUMAN_KEY_FINEST)),
   );
   const keys: readonly IHumanFollowKey[] = Array.from(
     { length: count + 1 },
     (_unused: unknown, i: number): IHumanFollowKey => {
-      const time: number = from + ((to - from) * i) / count;
+      const time: number = start + ((end - start) * i) / count;
       return {
         time,
-        joints: swingHumanChain(
-          context.body,
-          props.chain,
-          rests,
-          frameHumanBone(placeHumanBeneath(context, time), props.driver)
-            .rotation,
-          chain.sample(time),
-        ),
+        joints: swing(driver(time).rotation, chain.sample(time)),
       };
     },
   );
@@ -84,15 +98,21 @@ export function prepareHumanFollow(
         bone,
         blend: "replace",
         angles: keys.map(
-          (key: IHumanFollowKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-            type: "pass",
-            time: key.time,
-            value: {
-              x: key.joints[b]!.flexion ?? 0,
-              y: key.joints[b]!.abduction ?? 0,
-              z: key.joints[b]!.twist ?? 0,
-            },
-          }),
+          ({
+            time,
+            joints,
+          }: IHumanFollowKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+            const joint: IAutoMovieJointPose = joints[b]!;
+            return {
+              type: "pass",
+              time,
+              value: {
+                x: joint.flexion ?? 0,
+                y: joint.abduction ?? 0,
+                z: joint.twist ?? 0,
+              },
+            };
+          },
         ),
       }),
   );

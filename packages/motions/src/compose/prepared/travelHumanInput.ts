@@ -1,19 +1,20 @@
 import type { IHumanInputSpeed } from "./IHumanInputSpeed";
 import type { IHumanTravel } from "./IHumanTravel";
-import type { IHumanTravelSpan } from "./IHumanTravelSpan";
 
 /*
  * How far a live input can move over a span, by the speed its caller knows.
  */
-export function travelHumanInput(
-  span: IHumanTravelSpan,
+export function prepareTravelHumanInput(
+  speeds: readonly IHumanInputSpeed[],
   input: string | undefined,
-): IHumanTravel {
-  const speed: IHumanInputSpeed | undefined = span.speeds.find(
+): (start: number, end: number) => IHumanTravel {
+  const speed: IHumanInputSpeed | undefined = speeds.find(
     (own: IHumanInputSpeed): boolean => own.input === input,
   );
-  return {
-    place: (speed?.place ?? 0) * (span.to - span.from),
-    turn: (speed?.turn ?? 0) * (span.to - span.from),
-  };
+  const place: number = speed?.place ?? 0;
+  const turn: number = speed?.turn ?? 0;
+  return (start: number, end: number): IHumanTravel => ({
+    place: place * (end - start),
+    turn: turn * (end - start),
+  });
 }

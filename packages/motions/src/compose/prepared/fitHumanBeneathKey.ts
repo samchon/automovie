@@ -1,6 +1,8 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedInput,
   IAutoMoviePose,
   IAutoMovieRigidTransform,
   IAutoMovieSkeletonPoseResolution,
@@ -13,48 +15,68 @@ import { assembleHumanPosture } from "../../posture/internal/assembleHumanPostur
 import type { IHumanBeneathLimbKey } from "./IHumanBeneathLimbKey";
 import type { IHumanBeneathLimbKeys } from "./IHumanBeneathLimbKeys";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
+import { prepareFrameHumanBone } from "./frameHumanBone";
 
 /*
  * A goal as the key a limb track fits: on the pose the parts beneath show at
  * its second, with the middle joint's place there as its pole unless the goal
  * declares one, and with its input's frame as the evaluator reads it then.
  */
-export function fitHumanBeneathKey(
+export function prepareFitHumanBeneathKey(
   context: IAutoMovieMotionHumanActionContext,
-  props: IHumanBeneathLimbKeys,
-  key: IHumanBeneathLimbKey,
-): IHumanLimbKey {
-  const pose: IAutoMoviePose = assembleHumanPosture(
-    context.body,
-    prepareHumanBeneath(context)(key.time),
-  ).pose;
-  const bones: IAutoMovieSkeletonPoseResolution.IReading =
-    context.body.poseResolution.read(pose);
-  const middle: IAutoMovieVector3 = bones.bone(
-    bones.index(context.body.chains[props.limb]!.chain.lower),
-  ).worldPosition;
-  const frame: IAutoMovieRigidTransform | undefined =
-    props.input === undefined
-      ? undefined
-      : AutoMovieMotionHumanFrame.at(context, {
-          target: props.input.target,
-          seconds: key.time - (props.input.delay ?? 0),
-        });
-  return {
-    type: key.type,
-    time: key.time,
-    goal: {
-      point: key.point,
-      rotation: key.rotation,
-      bend:
-        key.bend ??
-        (frame === undefined
-          ? middle
-          : AutoMovieEngineRigidTransform.localPoint(frame, middle)),
-    },
-    pose,
-    ...(key.velocity === undefined ? {} : { velocity: key.velocity }),
-    ...(key.after === undefined ? {} : { after: key.after }),
-    ...(frame === undefined ? {} : { frame }),
+  props: Pick<IHumanBeneathLimbKeys, "limb" | "input">,
+): (key: IHumanBeneathLimbKey) => IHumanLimbKey {
+  const { body }: IAutoMovieMotionHumanActionContext = context;
+  const { input }: Pick<IHumanBeneathLimbKeys, "input"> = props;
+  const beneath: (t: number) => IAutoMovieMotionHumanPosture =
+    prepareHumanBeneath(context);
+  const lower: (
+    bones: IAutoMovieSkeletonPoseResolution.IReading,
+  ) => IAutoMovieRigidTransform = prepareFrameHumanBone(
+    body,
+    body.chains[props.limb]!.chain.lower,
+  );
+  const carried: (t: number) => IAutoMovieRigidTransform | undefined =
+    input === undefined
+      ? (): undefined => undefined
+      : prepareCarried(context, input);
+  return (key: IHumanBeneathLimbKey): IHumanLimbKey => {
+    const pose: IAutoMoviePose = assembleHumanPosture(
+      body,
+      beneath(key.time),
+    ).pose;
+    const middle: IAutoMovieVector3 = lower(
+      body.poseResolution.read(pose),
+    ).position;
+    const frame: IAutoMovieRigidTransform | undefined = carried(key.time);
+    return {
+      type: key.type,
+      time: key.time,
+      goal: {
+        point: key.point,
+        rotation: key.rotation,
+        bend:
+          key.bend ??
+          (frame === undefined
+            ? middle
+            : AutoMovieEngineRigidTransform.localPoint(frame, middle)),
+      },
+      pose,
+      ...(key.velocity === undefined ? {} : { velocity: key.velocity }),
+      ...(key.after === undefined ? {} : { after: key.after }),
+      ...(frame === undefined ? {} : { frame }),
+    };
   };
+}
+
+/*
+ * An input's frame as the evaluator reads it at a second.
+ */
+function prepareCarried(
+  context: IAutoMovieMotionHumanActionContext,
+  { target, delay }: IAutoMovieMotionHumanPreparedInput,
+): (t: number) => IAutoMovieRigidTransform {
+  const late: number = delay ?? 0;
+  return (t: number): IAutoMovieRigidTransform =>
+    AutoMovieMotionHumanFrame.at(context, { target, seconds: t - late });
 }

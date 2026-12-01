@@ -11,7 +11,7 @@ import { minimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
  * Refuse a limb track whose hand or foot moves faster than a law's own pace.
  *
  * A segment's squared speed is a polynomial of its seconds, of degree 8 for a
- * quintic one: it is read at nine equal shares and its greatest bracket is
+ * quintic one: it is read at nine equal ratios and its greatest bracket is
  * refined (Brent 1973). Scaling time by a factor keeps the path and divides
  * every speed on it by the factor (Hollerbach 1984, "Dynamic scaling of
  * manipulator trajectories", J Dyn Syst Meas Control 106:102), so the greatest
@@ -51,9 +51,9 @@ export function admitHumanLimbSpeed(
 }
 
 /*
- * The equal shares a segment's squared speed is read at.
+ * The equal ratios a segment's squared speed is read at.
  */
-const SHARES: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(
+const RATIOS:readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(
   (i: number): number => i / 8,
 );
 
@@ -69,33 +69,46 @@ function fastest(
   curve: IAutoMovieMotionHumanPreparedCurve,
   segment: number,
 ): number {
-  const length: number = curve.times[segment + 1]! - curve.times[segment]!;
-  function squared(share: number): number {
-    return [0, 1, 2].reduce((sum: number, axis: number): number => {
-      const first: number = (segment * 3 + axis) * (curve.degree + 1);
-      const velocity: number = curve.coefficients
-        .slice(first, first + curve.degree + 1)
-        .reduceRight(
-          (rate: number, coefficient: number, power: number): number =>
-            power === 0
-              ? rate
-              : rate * share * length + power * coefficient,
-          0,
-        );
-      return sum + velocity * velocity;
-    }, 0);
-  }
-  const read: readonly number[] = SHARES.map(squared);
-  const at: number = read.indexOf(Math.max(...read));
+  const squared: (u: number) => number = prepareSquared(curve, segment);
+  let greatest: number = 0;
+  const read: readonly number[] = RATIOS.map(squared);
+  read.forEach((value: number, i: number): void => {
+    if (value > read[greatest]!) greatest = i;
+  });
   return Math.sqrt(
     Math.max(
-      read[at]!,
+      read[greatest]!,
       -minimizeHumanBrent(
-        (share: number): number => -squared(share),
-        SHARES[Math.max(0, at - 1)]!,
-        SHARES[Math.min(SHARES.length - 1, at + 1)]!,
+        (u: number): number => -squared(u),
+        RATIOS[Math.max(0, greatest - 1)]!,
+        RATIOS[Math.min(RATIOS.length - 1, greatest + 1)]!,
         TOLERANCE,
       ).value,
     ),
   );
+}
+
+/*
+ * A segment's squared speed at a ratio of it.
+ */
+function prepareSquared(
+  curve: IAutoMovieMotionHumanPreparedCurve,
+  segment: number,
+): (u: number) => number {
+  const length: number = curve.times[segment + 1]! - curve.times[segment]!;
+  const axes: readonly (readonly number[])[] = [0, 1, 2].map(
+    (axis: number): readonly number[] => {
+      const first: number = (segment * 3 + axis) * (curve.degree + 1);
+      return curve.coefficients.slice(first, first + curve.degree + 1);
+    },
+  );
+  return (u: number): number =>
+    axes.reduce((sum: number, coefficients: readonly number[]): number => {
+      const velocity: number = coefficients.reduceRight(
+        (rate: number, coefficient: number, power: number): number =>
+          power === 0 ? rate : rate * u * length + power * coefficient,
+        0,
+      );
+      return sum + velocity * velocity;
+    }, 0);
 }

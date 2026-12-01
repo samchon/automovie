@@ -6,21 +6,23 @@ import type {
 
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanCarriedCouplingPoseStance } from "./humanCarriedCouplingPoseStance";
+import { prepareHumanCarriedCouplingPoseStance } from "./humanCarriedCouplingPoseStance";
 
 /*
  * A bearer's bones in its planted stance (`stance`), including at zero: every
  * trial is resolved by the same whole-body kinematics.
  * Parameter body: The bearer's body.
- * Parameter bent: The stance.
- * Returns: The resolved bones.
+ * Returns: The reader of the resolved bones of a stance.
  */
-export function humanCarriedCouplingPoseStood(
+export function prepareHumanCarriedCouplingPoseStood(
   body: IAutoMovieMotionHumanBody,
+): (
   bent: IAutoMovieMotionHumanCarriedCouplingPose.IStoodBent,
-): IAutoMovieResolvedBones {
-  return poseBones(
-    body,
-    resolveHumanPosture(body, humanCarriedCouplingPoseStance(body, bent)).pose,
-  );
+) => IAutoMovieResolvedBones {
+  const stance: ReturnType<typeof prepareHumanCarriedCouplingPoseStance> =
+    prepareHumanCarriedCouplingPoseStance(body);
+  return (
+    bent: IAutoMovieMotionHumanCarriedCouplingPose.IStoodBent,
+  ): IAutoMovieResolvedBones =>
+    poseBones(body, resolveHumanPosture(body, stance(bent)).pose);
 }

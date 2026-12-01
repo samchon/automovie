@@ -14,20 +14,21 @@ import { standPosture } from "../locomotion/stand";
  * feet and minimum knee bend are the same at zero and at every nonzero
  * inclination or depth, so the stance has no finite jump at zero.
  * Parameter body: The bearer's body.
- * Parameter bent: The stance: the trunk's forward inclination, degrees, and the
- * lowering, a share of a squat's drop.
- * Returns: The posture.
+ * Returns: The reader of the posture from the stance: the trunk's forward
+ * inclination, degrees, and the lowering, a share of a squat's drop.
  */
-export function humanCarriedCouplingPoseStance(
+export function prepareHumanCarriedCouplingPoseStance(
   body: IAutoMovieMotionHumanBody,
+): (
   bent: IAutoMovieMotionHumanCarriedCouplingPose.IStanceBent,
-): IAutoMovieMotionHumanPosture {
-  return bendLowerLower(
+) => IAutoMovieMotionHumanPosture {
+  const standing: IAutoMovieMotionHumanPosture = standPosture(
     body,
-    standPosture(body, { x: 0, y: 0, z: 0 }, 0),
-    "squat",
-    bent.incline,
-    bent.depth,
+    { x: 0, y: 0, z: 0 },
     0,
   );
+  return (
+    bent: IAutoMovieMotionHumanCarriedCouplingPose.IStanceBent,
+  ): IAutoMovieMotionHumanPosture =>
+    bendLowerLower(body, standing, "squat", bent.incline, bent.depth, 0);
 }

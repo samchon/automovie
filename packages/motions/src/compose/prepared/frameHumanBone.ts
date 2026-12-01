@@ -1,6 +1,10 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
   IAutoMovieRigidTransform,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
@@ -8,9 +12,17 @@ import type {
 /*
  * One bone's frame in a placed body.
  */
-export function frameHumanBone(
-  bones: IAutoMovieSkeletonPoseResolution.IReading,
+export function prepareFrameHumanBone(
+  body: IAutoMovieMotionHumanBody,
   bone: AutoMovieHumanoidBone,
-): IAutoMovieRigidTransform {
-  return AutoMovieEngineRigidTransform.bone(bones.bone(bones.index(bone)));
+): (
+  bones: IAutoMovieSkeletonPoseResolution.IReading,
+) => IAutoMovieRigidTransform {
+  const place: number = AutoMovieEngineBoneIndex[bone];
+  const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand =
+    body.poseResolution.prepareBones([bone]);
+  return (
+    bones: IAutoMovieSkeletonPoseResolution.IReading,
+  ): IAutoMovieRigidTransform =>
+    AutoMovieEngineRigidTransform.bone(demand.read(bones)[place]!);
 }

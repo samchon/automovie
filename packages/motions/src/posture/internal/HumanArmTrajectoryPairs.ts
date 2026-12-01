@@ -10,19 +10,20 @@ import type {
 } from "@automovie/interface";
 
 import type { resolveHumanArmChain } from "./resolveHumanArmChain";
-import { HumanArmShapeBox } from "./HumanArmShapeBox";
+import { prepareHumanArmShapeBoxDistance } from "./HumanArmShapeBox";
 import { HumanArmShapes } from "./HumanArmShapes";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
 import { noteHumanArmExcess } from "./noteHumanArmExcess";
 import { noteHumanArmExcessExact } from "./noteHumanArmExcessExact";
 import { readHumanArmExcessBucket } from "./readHumanArmExcessBucket";
-import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
+import { prepareHumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
+import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import { humanLinkCertificateCertify } from "./humanLinkCertificateCertify";
-import { humanContactFreedomHeld } from "./humanContactFreedomHeld";
-import { humanContactFreedomPoint } from "./humanContactFreedomPoint";
+import { prepareHumanContactFreedomHeld } from "./humanContactFreedomHeld";
+import { prepareHumanContactFreedomPoint } from "./humanContactFreedomPoint";
 import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
@@ -152,42 +153,85 @@ export namespace HumanArmTrajectoryPairs {
    * own reading, so every reading has its own row.
    * Parameter c: The context.
    * Parameter a: The arm.
-   * Parameter k: The waypoint.
-   * Parameter placed: The arm placed there.
    * Parameter cut: How far short of its bound a pair may be left unread,
    * millimetres (`CUT` where the reading's users need no more; negative, how
    * little past it, for a reader that refuses only past a slack); every pair
    * in reach is read when absent.
-   * Parameter stop: A predicate on an established depth that can only stay true as
-   * the pair grows deeper, for a reader that needs one rejecting witness.
-   * Parameter excess: Receives every bound the reading settles a probe by
-   * (`IHumanArmExcess`), complete where `stop` never fires.
-   * Returns: The pairs by part and shape, through the first such witness if any.
+   * Returns: The preparation by the waypoint, whose reader gives the pairs by
+   * part and shape at the arm placed there. Its `stop` is a predicate on an
+   * established depth that can only stay true as the pair grows deeper, for a
+   * reader that needs one rejecting witness, and the pairs run through the
+   * first such witness if any; its `excess` receives every bound the reading
+   * settles a probe by (`IHumanArmExcess`), complete where `stop` never fires.
    * ://doi.org/10.1177/0278364914528132
    * @see https://doi.org/10.1177/0278364914528132
    */
-  export function deepest(
+  export function prepareDeepest(
     c: HumanArmTrajectoryModel.IContext,
     a: number,
-    k: number,
-    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     cut: number = Infinity,
+  ): (
+    k: number,
+  ) => (
+    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     stop?: (short: number) => boolean,
     excess?: IHumanArmExcess,
-  ): IPair[] {
-    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-    const out: IPair[] = [];
+  ) => IPair[] {
     const floor: number = cut / 1000;
     const certifies: boolean = floor < Infinity;
-    for (const link of HumanArmTrajectoryLinks(c, a, k, placed)) {
-      const bucket: number = readHumanArmExcessBucket(a, link.owner);
-      for (const shape of c.reachable[a]![k]!) {
-        const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
+    const upper: number = readHumanArmExcessBucket(a, "upper");
+    const lower: number = readHumanArmExcessBucket(a, "lower");
+    const hand: number = readHumanArmExcessBucket(a, "hand");
+    const exactAt: (k: number) => (index: number) => boolean =
+      HumanArmTrajectoryOverlap.prepareExact(c, a);
+    return (
+      k: number,
+    ): ((
+      placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+      stop?: (short: number) => boolean,
+      excess?: IHumanArmExcess,
+    ) => IPair[]) => {
+      const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
+      const links: (
+        placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+      ) => IHumanArmTrajectoryLinksLink[] = prepareHumanArmTrajectoryLinks(
+        c,
+        a,
+        k,
+      );
+      const exact: (index: number) => boolean = exactAt(k);
+      // A segment no human body carries is read exactly as a solid
+      // (`HumanArmTrajectoryOverlap.prepareEmbedded`), unless the hand rests on
+      // it, whose contact its probes read.
+      const near: readonly INear[] = c.reachable[a]![k]!.flatMap(
+        (shape: number): INear[] => {
+          if (exact(shape)) return [];
+          const s: IAutoMovieMotionHumanArmGeometry.IShape =
+            frame.shapes[shape]!;
+          return [
+            {
+              index: shape,
+              shape: s,
+              solid: certifies
+                ? HumanArmShapes.fixedSolid(frame, shape)
+                : undefined,
+              query: HumanArmShapes.prepareGap(frame, shape),
+              box: prepareHumanArmShapeBoxDistance(s),
+            },
+          ];
+        },
+      );
+      return (
+        placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+        stop?: (short: number) => boolean,
+        excess?: IHumanArmExcess,
+      ): IPair[] => {
+    const out: IPair[] = [];
+    for (const link of links(placed)) {
+      const bucket: number =
+        link.owner === "upper" ? upper : link.owner === "lower" ? lower : hand;
+      for (const { index: shape, shape: s, solid, query, box } of near) {
         if (frame.related[link.part]?.[s.part] === true) continue;
-        // A segment no human body carries is read exactly as a solid
-        // (`HumanArmTrajectoryOverlap.embedded`), unless the hand rests on it,
-        // whose contact its probes read.
-        if (HumanArmTrajectoryOverlap.exact(c, a, k, s)) continue;
 
         // The part's screen: its probes' sphere against the shape's.
         const apart: number =
@@ -203,11 +247,11 @@ export namespace HumanArmTrajectoryPairs {
 
         // The link pair's certificate: every allowance is no more than zero,
         // so a bound past the cut leaves every probe of the pair beyond it.
-        if (certifies && !rested && link.solids.length !== 0) {
+        if (solid !== undefined && !rested && link.solids.length !== 0) {
           const least: number = humanLinkCertificateCertify(
             link.solids,
             link.offset,
-            HumanArmShapes.fixedSolid(frame, shape),
+            solid,
             floor,
           );
           if (least > floor) {
@@ -223,8 +267,6 @@ export namespace HumanArmTrajectoryPairs {
             continue;
           }
         }
-        const query: ReturnType<typeof HumanArmShapes.prepareGap> =
-          HumanArmShapes.prepareGap(frame, shape);
         // The pair's deepest probe so far, the last of `out` once there is one.
         let known: IPair | undefined;
         for (const probe of link.probes) {
@@ -242,7 +284,7 @@ export namespace HumanArmTrajectoryPairs {
             (allowance -
               (Math.max(
                 AutoMovieEngineVector3.distance(p, s.centre) - s.radius,
-                HumanArmShapeBox(s, p),
+                box(p),
               ) -
                 r));
           if (known !== undefined && bound <= known.short) continue;
@@ -268,6 +310,8 @@ export namespace HumanArmTrajectoryPairs {
       }
     }
     return out;
+      };
+    };
   }
 
   /*
@@ -275,19 +319,21 @@ export namespace HumanArmTrajectoryPairs {
    * nothing; the riding segment's frame carried by its arm's iterate
    * otherwise.
    * Parameter c: The context.
-   * Parameter placed: A reader of the arms placed at this one waypoint.
    * Parameter a: The arm whose site it is.
-   * Parameter k: The waypoint.
-   * Parameter site: The site.
-   * Returns: The site as placed.
+   * Returns: The preparation by the waypoint and its site, whose reader gives
+   * the site as placed by a reader of the arms placed at that one waypoint.
    */
-  export function located(
+  export function prepareLocated(
     c: HumanArmTrajectoryModel.IContext,
-    placed: LocatedPlaced,
     a: number,
+  ): (
     k: number,
     site: HumanArmTrajectoryModel.ISite,
-  ): ILocated {
+  ) => (placed: LocatedPlaced) => ILocated {
+    return (
+      k: number,
+      site: HumanArmTrajectoryModel.ISite,
+    ): ((placed: LocatedPlaced) => ILocated) => {
     const where: number = c.touched[a]![k]!;
     if (site.on === undefined) {
       const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
@@ -297,25 +343,24 @@ export namespace HumanArmTrajectoryPairs {
       // A contact free to slide (`humanContactFreedomPoint`) is read against
       // its site moved with the hand: every reader of the site's place reads
       // it here, the miss's finite differences included.
-      const own: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
+      const slides: boolean =
         (site.freedom?.type === "sphere" && site.freedom.round !== undefined) ||
-        (site.freedom?.type === "cylinder" && site.freedom.slide !== undefined)
-          ? placed(a)
-          : undefined;
-      return {
-        point:
-          own === undefined
-            ? site.point
-            : humanContactFreedomPoint(
-                site.point,
-                site.rotation,
-                site.freedom,
-                pad(own, site.contact),
-                own.hand,
-              ),
-        ...(c.normals[a]![k] === undefined
-          ? {}
-          : { normal: c.normals[a]![k]! }),
+        (site.freedom?.type === "cylinder" && site.freedom.slide !== undefined);
+      const normal: IAutoMovieVector3 | undefined = c.normals[a]![k];
+      const point: (
+        pad: IAutoMovieVector3,
+        hand: IAutoMovieQuaternion,
+      ) => IAutoMovieVector3 = prepareHumanContactFreedomPoint(
+        site.point,
+        site.rotation,
+        site.freedom,
+      );
+      const padOf: (
+        placed: ReturnType<typeof resolveHumanArmChain>,
+      ) => IAutoMovieVector3 = preparePad(site.contact);
+      const fixed: ILocated = {
+        point: site.point,
+        ...(normal === undefined ? {} : { normal }),
         ...(site.rotation === undefined ? {} : { rotation: site.rotation }),
         ...(shape === undefined ? {} : { shape }),
         ...(height === undefined ? {} : { height }),
@@ -330,16 +375,26 @@ export namespace HumanArmTrajectoryPairs {
               ),
         normalAt: (p: IAutoMovieVector3): IAutoMovieVector3 =>
           shape === undefined
-            ? c.normals[a]![k]!
+            ? normal!
             : AutoMovieEnginePhysics.physicalShapeNormal(
                 shape.pose,
                 shape.shape,
                 p,
-                c.normals[a]![k]!,
+                normal!,
               ),
+      };
+      return (placed: LocatedPlaced): ILocated => {
+        if (!slides) return fixed;
+        const own: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(a);
+        return { ...fixed, point: point(padOf(own), own.hand) };
       };
     }
     const on: NonNullable<HumanArmTrajectoryModel.ISite["on"]> = site.on;
+    const collidersAt: (
+      placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+    ) => IAutoMovieMotionHumanArmGeometry.IShape[] =
+      HumanArmShapes.prepareColliders(c.frames[on.arm]![k]!);
+    return (placed: LocatedPlaced): ILocated => {
     const theirs: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(on.arm);
     const [origin, turn]: [IAutoMovieVector3, IAutoMovieQuaternion] =
       on.owner === "upper"
@@ -368,7 +423,7 @@ export namespace HumanArmTrajectoryPairs {
     const shape: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
       where < 0
         ? undefined
-        : HumanArmShapes.colliders(c.frames[on.arm]![k]!, theirs)[where];
+        : collidersAt(theirs)[where];
     const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       turn,
       on.normal,
@@ -398,22 +453,27 @@ export namespace HumanArmTrajectoryPairs {
             ),
       on: { arm: on.arm, owner: on.owner, origin },
     };
+    };
+    };
   }
 
   /*
    * A hand's contact point in the world.
-   * Parameter placed: The arm placed.
    * Parameter contact: The contact in the hand's frame from the wrist.
-   * Returns: The point.
+   * Returns: The reader of the point at the arm placed.
    */
-  export function pad(
-    placed: ReturnType<typeof resolveHumanArmChain>,
+  export function preparePad(
     contact: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      placed.wrist,
-      AutoMovieEngineQuaternion.rotateVector(placed.hand, contact),
-    );
+  ): (
+    placed: ReturnType<typeof resolveHumanArmChain>,
+  ) => IAutoMovieVector3 {
+    return (
+      placed: ReturnType<typeof resolveHumanArmChain>,
+    ): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        placed.wrist,
+        AutoMovieEngineQuaternion.rotateVector(placed.hand, contact),
+      );
   }
 
   /*
@@ -435,21 +495,26 @@ export namespace HumanArmTrajectoryPairs {
    * rotation where it stands (`ILocated.rotation`, else the site's own),
    * turned by the hand's free turns (`HumanArmTrajectoryModel.ISite.freedom`,
    * `humanContactFreedomHeld`). None for a site that asks no rotation.
-   * Parameter at: The site as placed.
    * Parameter site: The site.
-   * Parameter hand: The hand's world rotation.
-   * Returns: The rotation.
+   * Returns: The reader of the rotation at the site as placed and the hand's
+   * world rotation.
    */
-  export function held(
-    at: ILocated,
+  export function prepareHeld(
     site: HumanArmTrajectoryModel.ISite,
+  ): (
+    located: ILocated,
     hand: IAutoMovieQuaternion,
-  ): IAutoMovieQuaternion | undefined {
-    const asked: IAutoMovieQuaternion | undefined =
-      at.rotation ?? site.rotation;
-    return asked === undefined
-      ? undefined
-      : humanContactFreedomHeld(asked, site.freedom, hand);
+  ) => IAutoMovieQuaternion | undefined {
+    const turned: ReturnType<typeof prepareHumanContactFreedomHeld> =
+      prepareHumanContactFreedomHeld(site.freedom);
+    return (
+      located: ILocated,
+      hand: IAutoMovieQuaternion,
+    ): IAutoMovieQuaternion | undefined => {
+      const asked: IAutoMovieQuaternion | undefined =
+        located.rotation ?? site.rotation;
+      return asked === undefined ? undefined : turned(asked, hand);
+    };
   }
 
   /*
@@ -472,6 +537,17 @@ export namespace HumanArmTrajectoryPairs {
     const theta: number = (2 * Math.atan2(s, q.w) * 180) / Math.PI;
     return { x: (q.x / s) * theta, y: (q.y / s) * theta, z: (q.z / s) * theta };
   }
+}
+
+/*
+ * A shape near an arm at a waypoint, with what its readings are prepared by.
+ */
+interface INear {
+  index: number;
+  shape: IAutoMovieMotionHumanArmGeometry.IShape;
+  solid: ReturnType<typeof HumanArmShapes.fixedSolid> | undefined;
+  query: ReturnType<typeof HumanArmShapes.prepareGap>;
+  box: (p: IAutoMovieVector3) => number;
 }
 
 /*

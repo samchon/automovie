@@ -16,28 +16,27 @@ import type { IHumanTrackKeys } from "../../compose/prepared/IHumanTrackKeys";
 export function humanInfluenceKeys(
   influence: IAutoMovieMotionInfluence,
 ): IHumanTrackKeys {
-  const { from, to, rise, fall, peak } = influence;
-  if (peak === 1 && rise === 0 && fall === 0) return { from, to };
-  const times: number[] = [];
-  const values: number[] = [];
-  function key(time: number, value: number): void {
-    if (times.length !== 0 && time <= times[times.length - 1]!) return;
-    times.push(time);
-    values.push(value);
-  }
-  if (rise > 0) key(from, 0);
-  key(from + rise, peak);
-  key(to - fall, peak);
-  if (fall > 0) key(to, 0);
+  const { from: start, to: end, rise, fall, peak } = influence;
+  if (peak === 1 && rise === 0 && fall === 0) return { from: start, to: end };
+  const keys: readonly AutoMovieEngineMotionKeyCurve.IKey[] = [
+    ...(rise > 0 ? [{ type: "stop" as const, time: start, value: 0 }] : []),
+    { type: "stop" as const, time: start + rise, value: peak },
+    { type: "stop" as const, time: end - fall, value: peak },
+    ...(fall > 0 ? [{ type: "stop" as const, time: end, value: 0 }] : []),
+  ];
   return {
-    from,
-    to,
-    weight: times.map(
-      (time: number, i: number): AutoMovieEngineMotionKeyCurve.IKey => ({
-        type: "stop",
-        time,
-        value: values[i]!,
-      }),
+    from: start,
+    to: end,
+    // A key no later than the one kept before it falls away.
+    weight: keys.reduce(
+      (
+        kept: AutoMovieEngineMotionKeyCurve.IKey[],
+        key: AutoMovieEngineMotionKeyCurve.IKey,
+      ): AutoMovieEngineMotionKeyCurve.IKey[] =>
+        kept.length !== 0 && key.time <= kept[kept.length - 1]!.time
+          ? kept
+          : [...kept, key],
+      [],
     ),
   };
 }

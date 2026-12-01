@@ -267,6 +267,11 @@ export namespace gymnastics {
       },
     ];
     for (const side of ["left", "right"] as const) {
+      const shoulder: IAutoMovieVector3 = {
+        x: (side === "left" ? 1 : -1) * m.shoulderHalfWidth,
+        y: 0,
+        z: 0,
+      };
       primitives.push(
         ...AutoMovieMotionHumanPlaced.arm({
           body,
@@ -280,11 +285,7 @@ export namespace gymnastics {
           ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
             point: humanFramePoint(
               { origin: hands, yaw: posture.yaw },
-              {
-                x: (side === "left" ? 1 : -1) * m.shoulderHalfWidth,
-                y: 0,
-                z: 0,
-              },
+              shoulder,
             ),
             facing: { x: 0, y: -1, z: 0 },
             forward,

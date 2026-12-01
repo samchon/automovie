@@ -19,7 +19,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { PRECISION_STROKE_FORMS } from "./PRECISION_STROKE_FORMS";
 import { PrecisionStrokeForms } from "./PrecisionStrokeForms";
-import { addressPrecisionStroke } from "./addressPrecisionStroke";
+import { prepareAddressPrecisionStroke } from "./addressPrecisionStroke";
 import { precisionStrokeTool } from "./precisionStrokeTool";
 import { standPosture } from "../../compose/locomotion/stand";
 import { humanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
@@ -118,7 +118,7 @@ export function PrecisionStrokeFormsAddress(
     const posture: IAutoMovieMotionHumanPosture =
       form.point === "tip"
         ? stance
-        : addressPrecisionStroke(
+        : prepareAddressPrecisionStroke(
             props.body,
             stance,
             feet,
@@ -190,13 +190,16 @@ export function PrecisionStrokeFormsAddress(
   // arm planner (`fitClearArmPose`); the nearest clear stance is the
   // address, the scan stepping further back first and then nearer, and the
   // bisection closing on the boundary from the refused side.
-  function judge(s: number): FitClearArmPoseVerdict {
-    return PrecisionStrokeForms.contact(
+  const verdict: ReturnType<typeof PrecisionStrokeForms.prepareContact> =
+    PrecisionStrokeForms.prepareContact(
       props,
       form,
       stroke,
       contact,
       direction,
+    );
+  function judge(s: number): FitClearArmPoseVerdict {
+    return verdict(
       AutoMovieEngineVector3.add(at, AutoMovieEngineVector3.scale(back, s)),
     );
   }

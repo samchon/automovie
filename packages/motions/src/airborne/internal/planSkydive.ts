@@ -1,6 +1,7 @@
 import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling, AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -81,33 +82,36 @@ export function planSkydive(
   };
   const entryOffset: IAutoMovieVector3 = stuntFallPose.offset(body, entry);
   // An offset read at the exit's yaw, turned about +Y to a heading.
-  function turned(
+  function prepareTurned(
     offset: IAutoMovieVector3,
-    heading: number,
-  ): IAutoMovieVector3 {
-    const d: number = ((heading - yaw) * Math.PI) / 180;
-    return {
-      x: offset.x * Math.cos(d) + offset.z * Math.sin(d),
-      y: offset.y,
-      z: -offset.x * Math.sin(d) + offset.z * Math.cos(d),
+  ): (heading: number) => IAutoMovieVector3 {
+    return (heading: number): IAutoMovieVector3 => {
+      const d: number = ((heading - yaw) * Math.PI) / 180;
+      return {
+        x: offset.x * Math.cos(d) + offset.z * Math.sin(d),
+        y: offset.y,
+        z: -offset.x * Math.sin(d) + offset.z * Math.cos(d),
+      };
     };
   }
   // The airborne poses are known before playback. Only their heading and
   // hip placement change, so bind their offsets before the first read.
-  const preparePlace =
-    (
-      pose: IAutoMovieMotionHumanPosture,
-      offset: IAutoMovieVector3 = stuntFallPose.offset(body, pose),
-    ): ((
+  const preparePlace = (
+    pose: IAutoMovieMotionHumanPosture,
+    offset: IAutoMovieVector3 = stuntFallPose.offset(body, pose),
+  ): ((
+    hips: IAutoMovieVector3,
+    heading: number,
+  ) => IAutoMovieMotionHumanPosture) => {
+    const turned: ReturnType<typeof prepareTurned> = prepareTurned(offset);
+    return (
       hips: IAutoMovieVector3,
       heading: number,
-    ) => IAutoMovieMotionHumanPosture) =>
-    (hips: IAutoMovieVector3, heading: number): IAutoMovieMotionHumanPosture =>
-      stuntFallPose.at(
-        { ...pose, yaw: heading },
-        hips,
-        turned(offset, heading),
-      );
+    ): IAutoMovieMotionHumanPosture =>
+      stuntFallPose.at({ ...pose, yaw: heading }, hips, turned(heading));
+  };
+  const entryTurned: ReturnType<typeof prepareTurned> =
+    prepareTurned(entryOffset);
   const arch: ReturnType<typeof preparePlace> = preparePlace(
     posed(skydivePoses.ARCH),
   );
@@ -135,17 +139,37 @@ export function planSkydive(
     );
   const flareBlend: ReturnType<typeof prepareHumanShapeBlend> =
     prepareHumanShapeBlend(skydivePoses.HANG.joints, skydivePoses.FLARE.joints);
-  function pulled(t: number, side: AutoMovieHumanSide): number {
-    let w: number = 0;
-    for (const toggle of p.toggles ?? []) {
-      if (toggle.side !== side) continue;
-      const from: number = path.open + toggle.at;
-      const to: number = from + toggle.hold;
-      if (t > from && t < to)
-        w = Math.max(w, Math.min(1, (t - from) / PULL, (to - t) / PULL));
-    }
-    return AutoMovieEngineMotionSampling.minimumJerkShare(w);
-  }
+  // Each arm: its toggles' pulls, and the joints its pull brings from the hang
+  // to the flare.
+  const arms: IArm[] = (["left", "right"] as const).map(
+    (side: AutoMovieHumanSide): IArm => {
+      const pulls: { start: number; end: number }[] = [];
+      for (const toggle of p.toggles ?? []) {
+        if (toggle.side !== side) continue;
+        const start: number = path.open + toggle.at;
+        pulls.push({ start, end: start + toggle.hold });
+      }
+      return {
+        pulled: (t: number): number => {
+          let w: number = 0;
+          for (const { start, end } of pulls)
+            if (t > start && t < end)
+              w = Math.max(
+                w,
+                Math.min(1, (t - start) / PULL, (end - t) / PULL),
+              );
+          return AutoMovieEngineMotionSampling.minimumJerkShare(w);
+        },
+        joints: ([`${side}UpperArm`, `${side}LowerArm`] as const).map(
+          (bone) => ({
+            bone,
+            from: skydivePoses.HANG.joints[bone]!,
+            to: skydivePoses.FLARE.joints[bone]!,
+          }),
+        ),
+      };
+    },
+  );
   const lying: IAutoMovieMotionHumanLieDown.IPose = LIE_DOWN_POSES_POSES.lateralLeft;
   const keys: skydivePoses.IKey[] = [
     { at: 0, pose: skydivePoses.FLARE },
@@ -200,9 +224,9 @@ export function planSkydive(
       : stuntFallPose.preparePlant(body, planted, ground);
 
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    seconds: number,
+    asked: number,
   ): IAutoMovieMotionHumanPosture => {
-    const t: number = Math.max(0, Math.min(duration, seconds));
+    const t: number = Math.max(0, Math.min(duration, asked));
     if (t >= touchdown) {
       const s: number = t - touchdown;
       if (absorb !== undefined) {
@@ -253,7 +277,7 @@ export function planSkydive(
         const from: IAutoMovieMotionHumanPosture = stuntFallPose.at(
           { ...entry, yaw: at.heading },
           at.hips,
-          turned(entryOffset, at.heading),
+          entryTurned(at.heading),
         );
         return stuntFallPose.blend(
           from,
@@ -286,20 +310,15 @@ export function planSkydive(
         const joints: IAutoMovieMotionHumanPosture["joints"] = {
           ...hang.joints,
         };
-        for (const side of ["left", "right"] as const) {
-          const w: number = pulled(t, side);
+        for (const arm of arms) {
+          const w: number = arm.pulled(t);
           if (w === 0) continue;
-          for (const bone of [`${side}UpperArm`, `${side}LowerArm`] as const) {
-            const from: readonly [number, number, number] =
-              skydivePoses.HANG.joints[bone]!;
-            const to: readonly [number, number, number] =
-              skydivePoses.FLARE.joints[bone]!;
+          for (const { bone, from, to } of arm.joints)
             joints[bone] = [
               from[0] + (to[0] - from[0]) * w,
               from[1] + (to[1] - from[1]) * w,
               from[2] + (to[2] - from[2]) * w,
             ];
-          }
         }
         return { ...hang, joints };
       }
@@ -317,9 +336,10 @@ export function planSkydive(
     }
   };
 
-  function share(seconds: number): number {
-    return seconds / duration;
+  function prepareShare(total: number): (t: number) => number {
+    return (t: number): number => t / total;
   }
+  const share: ReturnType<typeof prepareShare> = prepareShare(duration);
   const contacts: IAutoMovieMotionHumanContactWindow[] =
     landing === "standUp"
       ? [
@@ -402,6 +422,19 @@ export function planSkydive(
     posture,
     yields: [],
   };
+}
+
+/*
+ * An arm's pull at a time, and the joints the pull brings from the hang to the
+ * flare.
+ */
+interface IArm {
+  pulled: (t: number) => number;
+  joints: {
+    bone: AutoMovieHumanoidBone;
+    from: readonly [number, number, number];
+    to: readonly [number, number, number];
+  }[];
 }
 
 /*

@@ -82,12 +82,9 @@ function leastNorm(
 
   // Collinear: the lever rule along the principal line; coincident: equal.
   if (trace <= 0) return points.map((): number => 1 / n);
-  const angle: number = Math.atan2(2 * sxz, sxx - szz) / 2;
-  const ux: number = Math.cos(angle);
-  const uz: number = Math.sin(angle);
-  function along(x: number, z: number): number {
-    return x * ux + z * uz;
-  }
+  const along: (x: number, z: number) => number = prepareAlong(
+    Math.atan2(2 * sxz, sxx - szz) / 2,
+  );
   let sss: number = 0;
   for (const p of points) sss += along(p.x - mx, p.z - mz) ** 2;
   const ls: number = along(cx, cz) / sss;

@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanFramePrepared } from "./IHumanFramePrepared";
-import { humanFrameRelative } from "./humanFrameRelative";
-import { humanFrameWorld } from "./humanFrameWorld";
+import { prepareHumanFrameRelative } from "./humanFrameRelative";
+import { prepareHumanFrameWorld } from "./humanFrameWorld";
 
 /*
  * Snapshot a fixed floor frame for repeated conversions. Later mutations of
@@ -28,14 +28,14 @@ export function humanFramePrepare(
   const sine: number = Math.sin(radians);
   // The zero origin keeps the direction transform the point transform exactly.
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const world = prepareHumanFrameWorld(cosine, sine);
   return {
     point: (
       local: IAutoMovieVector3,
       at: IAutoMovieVector3 = origin,
-    ): IAutoMovieVector3 => humanFrameWorld(at, cosine, sine, local),
-    local: (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      humanFrameRelative(origin, cosine, sine, point),
+    ): IAutoMovieVector3 => world(at, local),
+    local: prepareHumanFrameRelative(origin, cosine, sine),
     direction: (local: IAutoMovieVector3): IAutoMovieVector3 =>
-      humanFrameWorld(zero, cosine, sine, local),
+      world(zero, local),
   };
 }

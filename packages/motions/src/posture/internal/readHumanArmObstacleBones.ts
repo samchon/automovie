@@ -14,12 +14,9 @@ import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "./HUMAN_ARM_OBSTACLE_BONES_TRUNK
 export function readHumanArmObstacleBones(
   arms: readonly AutoMovieHumanSide[] = [],
 ): readonly AutoMovieHumanoidBone[] {
-  let mask: number = 0;
-  for (const side of arms) {
-    if (side === "left") mask |= 1;
-    else if (side === "right") mask |= 2;
-  }
-  return SETS[mask]!;
+  const left: boolean = arms.some((side): boolean => side === "left");
+  const right: boolean = arms.some((side): boolean => side === "right");
+  return left ? (right ? WITH_BOTH : WITH_LEFT) : right ? WITH_RIGHT : BODY;
 }
 
 /*
@@ -59,16 +56,17 @@ const RIGHT_ARM: readonly AutoMovieHumanoidBone[] = [
 /*
  * Four fixed membership subsets; actual placement retains profile order.
  */
-// A Set, since the tangle audit's obstacle contract reads one.
-const SETS: readonly (readonly AutoMovieHumanoidBone[])[] = Array.from(
-  { length: 4 },
-  (_: unknown, mask: number): readonly AutoMovieHumanoidBone[] =>
-    [
-      ...HUMAN_ARM_OBSTACLE_BONES_TRUNK,
-      ...LEGS,
-      ...((mask & 1) === 0 ? [] : LEFT_ARM),
-      ...((mask & 2) === 0 ? [] : RIGHT_ARM),
-    ].filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-),
-);
+const BODY: readonly AutoMovieHumanoidBone[] = [
+  ...HUMAN_ARM_OBSTACLE_BONES_TRUNK,
+  ...LEGS,
+];
+
+const WITH_LEFT: readonly AutoMovieHumanoidBone[] = [...BODY, ...LEFT_ARM];
+
+const WITH_RIGHT: readonly AutoMovieHumanoidBone[] = [...BODY, ...RIGHT_ARM];
+
+const WITH_BOTH: readonly AutoMovieHumanoidBone[] = [
+  ...BODY,
+  ...LEFT_ARM,
+  ...RIGHT_ARM,
+];

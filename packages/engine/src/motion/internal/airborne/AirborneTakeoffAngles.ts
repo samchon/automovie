@@ -16,27 +16,30 @@ import { AirborneTakeoffAnglesData } from "./internal/AirborneTakeoffAnglesData"
  * This is the existing takeoff chart, with its original clamped asin and its
  * Euler-chart singularity.
  * Parameter into: The inverse of the unit reference orientation.
- * Parameter q: The unit body orientation in the reference's parent coordinates.
- * Returns: Principal somersault, tilt and twist angles, radians.
+ * Returns: A reader of the principal somersault, tilt and twist angles,
+ * radians, by the unit body orientation in the reference's parent coordinates.
  */
-export function AirborneTakeoffAngles(
+export function prepareAirborneTakeoffAngles(
   into: IAutoMovieQuaternion,
-  q: IAutoMovieQuaternion,
-): IAutoMovieSolveAirborneTakeoff.IAngles {
-  const m: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(into, q);
-  const long: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(m, AirborneTakeoffAnglesData.LONGITUDINAL);
-  const tilt: number = -Math.asin(Math.max(-1, Math.min(1, long.x)));
-  const somersault: number = Math.atan2(long.z, long.y);
-  const degrees: number = 180 / Math.PI;
-  const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle(AirborneTakeoffAnglesData.LATERAL, somersault * degrees),
-      AutoMovieEngineQuaternion.fromAxisAngle(AirborneTakeoffAnglesData.FORWARD, tilt * degrees),
-    ),
-  );
-  const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.multiply(back, m),
-    AirborneTakeoffAnglesData.LATERAL,
-  );
-  return { somersault, tilt, twist: Math.atan2(-lateral.z, lateral.x) };
+): (q: IAutoMovieQuaternion) => IAutoMovieSolveAirborneTakeoff.IAngles {
+  return (
+    q: IAutoMovieQuaternion,
+  ): IAutoMovieSolveAirborneTakeoff.IAngles => {
+    const m: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(into, q);
+    const long: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(m, AirborneTakeoffAnglesData.LONGITUDINAL);
+    const tilt: number = -Math.asin(Math.max(-1, Math.min(1, long.x)));
+    const somersault: number = Math.atan2(long.z, long.y);
+    const degrees: number = 180 / Math.PI;
+    const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.fromAxisAngle(AirborneTakeoffAnglesData.LATERAL, somersault * degrees),
+        AutoMovieEngineQuaternion.fromAxisAngle(AirborneTakeoffAnglesData.FORWARD, tilt * degrees),
+      ),
+    );
+    const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.multiply(back, m),
+      AirborneTakeoffAnglesData.LATERAL,
+    );
+    return { somersault, tilt, twist: Math.atan2(-lateral.z, lateral.x) };
+  };
 }

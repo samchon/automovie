@@ -44,9 +44,13 @@ export namespace AutoMovieMotionHumanAuditRange {
       overshoot: { value: 0, seconds: 0, where: "none" },
       share: 0,
     };
-    const frames: number[] = AutoMovieMotionHumanAuditMotion.grid(0, motion.duration, rate);
+    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
+      0,
+      motion.duration,
+      rate,
+    );
     let past: number = 0;
-    for (const t of frames) {
+    for (const t of times) {
       let faulted: boolean = false;
       for (const joint of motion.pose(subject, t).joints) {
         const constraint: IAutoMovieJointConstraint | undefined =
@@ -72,7 +76,7 @@ export namespace AutoMovieMotionHumanAuditRange {
       }
       if (faulted) past++;
     }
-    out.share = past / frames.length;
+    out.share = past / times.length;
     return out;
   }
 
@@ -109,7 +113,11 @@ export namespace AutoMovieMotionHumanAuditRange {
       overshoot: { value: 0, seconds: 0, where: "none" },
       share: 0,
     };
-    const frames: number[] = AutoMovieMotionHumanAuditMotion.grid(0, posed.duration, rate);
+    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
+      0,
+      posed.duration,
+      rate,
+    );
     const plants: IAutoMovieMotionHumanAuditMotion.IWindow[] =
       AutoMovieMotionHumanAuditMotion.windows(motion, subject).filter(
         (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
@@ -117,20 +125,22 @@ export namespace AutoMovieMotionHumanAuditRange {
           w.contact.kind === "pivot" ||
           w.contact.kind === "bear",
       );
-    function bears(part: UnloadedBearsPart, seconds: number): boolean {
-      return plants.some(
-        (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-          w.contact.part === part &&
-          w.from <= seconds + 1e-9 &&
-          seconds <= w.to + 1e-9,
-      );
-    }
+    const bearsLeft: (t: number) => boolean = prepareBears(
+      motion,
+      plants,
+      "leftFoot",
+    );
+    const bearsRight: (t: number) => boolean = prepareBears(
+      motion,
+      plants,
+      "rightFoot",
+    );
     let past: number = 0;
-    for (const t of frames) {
+    for (const t of times) {
       // The reading concerns only a foot that bears nothing, so an instant
       // where the plants bear both feet reads no pose.
-      const left: boolean = bears("leftFoot", t);
-      const right: boolean = bears("rightFoot", t);
+      const left: boolean = bearsLeft(t);
+      const right: boolean = bearsRight(t);
       if (left && right) continue;
       let faulted: boolean = false;
       for (const joint of posed.pose(subject, t).joints) {
@@ -150,12 +160,28 @@ export namespace AutoMovieMotionHumanAuditRange {
       }
       if (faulted) past++;
     }
-    out.share = past / frames.length;
+    out.share = past / times.length;
     return out;
   }
 }
 
 /*
- * The alternatives of `UnloadedBearsPart`'s site.
+ * Whether a plant of a foot holds a film second.
  */
-type UnloadedBearsPart = "leftFoot" | "rightFoot";
+function prepareBears(
+  motion: IAutoMovieMotionHumanAuditMotion,
+  plants: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
+  part: "leftFoot" | "rightFoot",
+): (t: number) => boolean {
+  const holds: readonly ((t: number) => boolean)[] = plants
+    .filter(
+      (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
+        w.contact.part === part,
+    )
+    .map(
+      (w: IAutoMovieMotionHumanAuditMotion.IWindow): ((t: number) => boolean) =>
+        AutoMovieMotionHumanAuditMotion.prepareHolds(motion, w),
+    );
+  return (t: number): boolean =>
+    holds.some((held: (t: number) => boolean): boolean => held(t));
+}

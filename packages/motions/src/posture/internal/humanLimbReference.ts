@@ -14,22 +14,31 @@ import { humanLimbChain } from "./humanLimbChain";
  * upper and lower bones. A law solves the limb once at the instant its action
  * is about (the grasp, the clasp, the placement) and hands the result to
  * every goal of the stroke as `HumanPosture.IGoal.reference`.
- * Parameter pose: The pose the limb was solved in.
  * Parameter limb: The limb.
- * Returns: The reference.
+ * Returns: The reader of the reference from the pose the limb was solved in.
  */
-export function humanLimbReference(
-  pose: IAutoMoviePose,
+export function prepareHumanLimbReference(
   limb: AutoMovieHumanLimb,
-): IAutoMovieHumanLimbReference {
+): (pose: IAutoMoviePose) => IAutoMovieHumanLimbReference {
   const bones: IAutoMoviePlantChain = humanLimbChain(limb);
-  function read(
-    bone: AutoMovieHumanoidBone,
-  ): readonly [number, number, number] {
+  const upper = prepareRead(bones.upper);
+  const lower = prepareRead(bones.lower);
+  return (pose: IAutoMoviePose): IAutoMovieHumanLimbReference => ({
+    upper: upper(pose),
+    lower: lower(pose),
+  });
+}
+
+/*
+ * A bone's clinical angles in a pose, clinical zero where it has no record.
+ */
+function prepareRead(
+  bone: AutoMovieHumanoidBone,
+): (pose: IAutoMoviePose) => readonly [number, number, number] {
+  return (pose: IAutoMoviePose): readonly [number, number, number] => {
     const joint: IAutoMovieJointPose | undefined = pose.joints.find(
       (j: IAutoMovieJointPose): boolean => j.bone === bone,
     );
     return [joint?.flexion ?? 0, joint?.abduction ?? 0, joint?.twist ?? 0];
-  }
-  return { upper: read(bones.upper), lower: read(bones.lower) };
+  };
 }

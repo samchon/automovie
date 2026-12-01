@@ -101,64 +101,67 @@ export namespace AutoMovieMotionHumanAuditContact {
       loose: none(),
       afloat: none(),
     };
-    const frames: number[] = AutoMovieMotionHumanAuditMotion.grid(0, motion.duration, rate);
+    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
+      0,
+      motion.duration,
+      rate,
+    );
     const windows: IAutoMovieMotionHumanAuditMotion.IWindow[] =
       AutoMovieMotionHumanAuditMotion.windows(motion, subject);
-    const skated: boolean[] = frames.map((): boolean => false);
-    // A socket's point in a support's frame at an instant: the world point
-    // itself on the ground or on a motion that moves no support.
-    function local(
-      support: IAutoMovieMotionHumanContactWindow.ISupport,
-      seconds: number,
-      point: IAutoMovieVector3,
-    ): IAutoMovieVector3 {
-      if (support.kind === "ground" || motion.support === undefined)
-        return point;
-      const frame: IAutoMovieRigidTransform = motion.support(support, seconds);
-      return AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(frame.rotation),
-        AutoMovieEngineVector3.subtract(point, frame.position),
-      );
-    }
+    const skated: boolean[] = times.map((): boolean => false);
+    const person: (t: number) => number | null =
+      AutoMovieMotionHumanAuditMotion.prepareFloors(motion, subject, windows);
     for (const side of ["left", "right"] as const) {
-      const part: MeasurePart = `${side}Foot`;
+      const part: MeasurePart = side === "left" ? "leftFoot" : "rightFoot";
       // Each foot is read against the floor under it, so a foot on one
       // tread is not read against the other foot's.
-      const floors: (number | null)[] = frames.map(
-        AutoMovieMotionHumanAuditMotion.feet(motion, subject, side),
+      const under: (t: number, floor: number | null) => number | null =
+        AutoMovieMotionHumanAuditMotion.prepareFeet(motion, side, windows);
+      const floors: (number | null)[] = times.map(
+        (t: number): number | null => under(t, person(t)),
       );
       const declared: IAutoMovieMotionHumanAuditMotion.IWindow[] =
         windows.filter(
           (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
             w.contact.part === part,
         );
+      const plants: IPlant[] = declared
+        .filter(
+          (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
+            w.contact.kind === "plant",
+        )
+        .map(
+          (w: IAutoMovieMotionHumanAuditMotion.IWindow): IPlant => ({
+            start: w.from,
+            end: w.to,
+            support: w.contact.support,
+            local: prepareLocal(motion, w.contact.support),
+            where: `${w.action} ${part}`,
+            // The point the window declares held, else the lowest socket.
+            held: AutoMovieMotionHumanAuditGround.prepareHeld(
+              body,
+              side,
+              w.contact.socket,
+            ),
+          }),
+        );
       // The support a foot is carried by at an instant: the one its bearing
       // window declares there, else the one its last bearing window ended
       // on, so a foot that rides a tread or a deck between its windows is
       // read on that support, never against a floor it is level with.
-      const carriers: IAutoMovieMotionHumanAuditMotion.IWindow[] =
+      const carried: (t: number) => Local = prepareCarried(
+        motion,
         declared.filter(
           (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
             w.contact.kind !== "grip" && w.contact.kind !== "strike",
-        );
-      function carrier(
-        seconds: number,
-      ): IAutoMovieMotionHumanContactWindow.ISupport {
-        let found: IAutoMovieMotionHumanAuditMotion.IWindow | undefined;
-        for (const w of carriers)
-          if (
-            w.from <= seconds + 1e-9 &&
-            (found === undefined || w.to >= found.to)
-          )
-            found = w;
-        return found?.contact.support ?? GROUND;
-      }
+        ),
+      );
       let before: IAutoMovieMotionHumanFoot.ISocket[] | null = null;
       let previous: ReturnType<
         IAutoMovieMotionHumanAuditMotion["bones"]
       > | null = null;
-      for (let i: number = 0; i < frames.length; i++) {
-        const t: number = frames[i]!;
+      for (let i: number = 0; i < times.length; i++) {
+        const t: number = times[i]!;
         const bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> =
           motion.bones(subject, t);
         const sole: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
@@ -166,21 +169,9 @@ export namespace AutoMovieMotionHumanAuditContact {
           bones,
           side,
         );
-        const holding: IAutoMovieMotionHumanAuditMotion.IWindow[] =
-          before === null
-            ? []
-            : declared.filter(
-                (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-                  w.from <= frames[i - 1]! + 1e-9 && t <= w.to + 1e-9,
-              );
-        const span: number = before === null ? 0 : t - frames[i - 1]!;
+        const last: number = i === 0 ? 0 : times[i - 1]!;
+        const span: number = before === null ? 0 : t - last;
         if (before !== null && span > 1e-9) {
-          function height(socket: IAutoMovieMotionHumanFoot.ISocket): number {
-            return before!.find(
-              (s: IAutoMovieMotionHumanFoot.ISocket): boolean =>
-                s.socket === socket.socket,
-            )!.point.y;
-          }
           // A step read for a skate lies wholly outside every window on the
           // foot: one a window's end or start falls inside is partly
           // declared, wherever the window falls between two instants.
@@ -191,29 +182,21 @@ export namespace AutoMovieMotionHumanAuditContact {
             was !== null &&
             !declared.some(
               (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-                w.from < t - 1e-9 && w.to > frames[i - 1]! + 1e-9,
+                w.from < t - 1e-9 && w.to > last + 1e-9,
             )
           )
-            for (const socket of sole) {
+            for (let s: number = 0; s < sole.length; ++s) {
+              const socket: IAutoMovieMotionHumanFoot.ISocket = sole[s]!;
               if (
                 socket.point.y - floor > HUMAN_FOOT_BEARING ||
-                height(socket) - was > HUMAN_FOOT_BEARING
+                before[s]!.point.y - was > HUMAN_FOOT_BEARING
               )
                 continue;
-              const on: IAutoMovieMotionHumanContactWindow.ISupport = carrier(
-                frames[i - 1]!,
-              );
-              const then: IAutoMovieVector3 = local(
-                on,
-                frames[i - 1]!,
-                before!.find(
-                  (s: IAutoMovieMotionHumanFoot.ISocket): boolean =>
-                    s.socket === socket.socket,
-                )!.point,
-              );
-              const now: IAutoMovieVector3 = local(on, t, socket.point);
+              const local: Local = carried(last);
+              const past: IAutoMovieVector3 = local(last, before[s]!.point);
+              const here: IAutoMovieVector3 = local(t, socket.point);
               const v: number =
-                Math.hypot(now.x - then.x, now.z - then.z) / span;
+                Math.hypot(here.x - past.x, here.z - past.z) / span;
               if (v > SPEED) skated[i] = true;
               if (worse(v, t, out.skate))
                 out.skate = {
@@ -222,37 +205,22 @@ export namespace AutoMovieMotionHumanAuditContact {
                   where: `${part} ${socket.socket}`,
                 };
             }
-          for (const window of holding) {
-            if (window.contact.kind !== "plant") continue;
-            const support: IAutoMovieMotionHumanContactWindow.ISupport =
-              window.contact.support;
-            const where: string = `${window.action} ${part}`;
-            // The point the window declares held, else the lowest socket.
-            const declared:
-              | IAutoMovieMotionHumanContactWindow.Socket
-              | undefined = window.contact.socket;
-            const low: AutoMovieMotionHumanAuditGround.IHeld =
-              AutoMovieMotionHumanAuditGround.held(body, bones, side, declared);
+          for (const { start, end, support, local, where, held } of plants) {
+            if (start > last + 1e-9 || t > end + 1e-9) continue;
+            const low: AutoMovieMotionHumanAuditGround.IHeld = held(bones);
             if (support.kind === "ground") {
               const above: number = low.point.y - (support.height ?? 0);
               if (worse(above, t, out.afloat))
                 out.afloat = { value: above, seconds: t, where };
             }
-            const prior: AutoMovieMotionHumanAuditGround.IHeld =
-              AutoMovieMotionHumanAuditGround.held(
-                body,
-                previous!,
-                side,
-                declared,
-              );
-            if (prior.key !== low.key) continue;
-            const now: IAutoMovieVector3 = local(support, t, low.point);
-            const then: IAutoMovieVector3 = local(
-              support,
-              frames[i - 1]!,
-              prior.point,
+            const prior: AutoMovieMotionHumanAuditGround.IHeld = held(
+              previous!,
             );
-            const v: number = Math.hypot(now.x - then.x, now.z - then.z) / span;
+            if (prior.place !== low.place) continue;
+            const here: IAutoMovieVector3 = local(t, low.point);
+            const past: IAutoMovieVector3 = local(last, prior.point);
+            const v: number =
+              Math.hypot(here.x - past.x, here.z - past.z) / span;
             if (worse(v, t, out.loose))
               out.loose = { value: v, seconds: t, where };
           }
@@ -262,12 +230,99 @@ export namespace AutoMovieMotionHumanAuditContact {
       }
     }
     out.share =
-      frames.length < 2
+      times.length < 2
         ? 0
         : skated.filter((s: boolean): boolean => s).length /
-          (frames.length - 1);
+          (times.length - 1);
     return out;
   }
+}
+
+/*
+ * A world point in a support's frame at a film second.
+ */
+type Local = (t: number, point: IAutoMovieVector3) => IAutoMovieVector3;
+
+/*
+ * A plant window of a foot as the steps inside it are read.
+ */
+interface IPlant {
+  /*
+   * Its first film second.
+   */
+  start: number;
+
+  /*
+   * Where it ends, film seconds.
+   */
+  end: number;
+
+  /*
+   * What it bears on.
+   */
+  support: IAutoMovieMotionHumanContactWindow.ISupport;
+
+  /*
+   * A point in the support's frame.
+   */
+  local: Local;
+
+  /*
+   * The action and the foot, for the reading's name.
+   */
+  where: string;
+
+  /*
+   * The foot's contact on the displayed bones of an instant.
+   */
+  held: (
+    bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>,
+  ) => AutoMovieMotionHumanAuditGround.IHeld;
+}
+
+/*
+ * A point in a support's frame: the world point itself on the ground or on a
+ * motion that moves no support.
+ */
+function prepareLocal(
+  motion: IAutoMovieMotionHumanAuditMotion,
+  support: IAutoMovieMotionHumanContactWindow.ISupport,
+): Local {
+  if (support.kind === "ground" || motion.support === undefined)
+    return (_: number, point: IAutoMovieVector3): IAutoMovieVector3 => point;
+  return (t: number, point: IAutoMovieVector3): IAutoMovieVector3 => {
+    const frame: IAutoMovieRigidTransform = motion.support!(support, t);
+    return AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(frame.rotation),
+      AutoMovieEngineVector3.subtract(point, frame.position),
+    );
+  };
+}
+
+/*
+ * A point in the frame of the support a foot is carried by at a film second:
+ * the window begun by then that ends last, the later declared of two that end
+ * together, else the world floor.
+ */
+function prepareCarried(
+  motion: IAutoMovieMotionHumanAuditMotion,
+  carriers: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
+): (t: number) => Local {
+  const locals: readonly Local[] = carriers.map(
+    (w: IAutoMovieMotionHumanAuditMotion.IWindow): Local =>
+      prepareLocal(motion, w.contact.support),
+  );
+  const floor: Local = prepareLocal(motion, GROUND);
+  return (t: number): Local => {
+    let found: number = -1;
+    for (let i: number = 0; i < carriers.length; ++i)
+      if (
+        carriers[i]!.from <= t &&
+        (found === -1 || carriers[i]!.to >= carriers[found]!.to)
+      )
+        found = i;
+    return found === -1 ? floor : locals[found]!;
+  };
 }
 
 /*
@@ -280,14 +335,14 @@ export namespace AutoMovieMotionHumanAuditContact {
  */
 function worse(
   value: number,
-  seconds: number,
+  t: number,
   worst: IAutoMovieMotionHumanAuditMeasure,
 ): boolean {
   if (worst.where === "none") return value > worst.value;
   if (value > worst.value + AutoMovieMotionHumanAuditContact.TIE) return true;
   return (
     value >= worst.value - AutoMovieMotionHumanAuditContact.TIE &&
-    seconds < worst.seconds
+    t < worst.seconds
   );
 }
 

@@ -14,15 +14,12 @@ export function humanInteractionMeshLaplacianRows(
   neighbours: readonly (readonly number[])[],
   bones: readonly IAutoMovieMotionHumanInteractionMesh.IBone[],
 ): HumanInteractionMeshLaplacianRow[] {
-  function edge(a: number, b: number): string {
-    return a < b ? `${a}|${b}` : `${b}|${a}`;
-  }
-  const omitted: string[] = bones.map((bone: IAutoMovieMotionHumanInteractionMesh.IBone): string =>
-      edge(bone.from, bone.to),
-    );
   return neighbours.map((around: readonly number[], i: number): HumanInteractionMeshLaplacianRow => {
-    const kept: number[] = around.filter(
-      (j: number): boolean => !omitted.includes(edge(i, j)),
+    const kept: number[] = around.filter((j: number): boolean =>
+      bones.every(
+        ({ from, to }: IAutoMovieMotionHumanInteractionMesh.IBone): boolean =>
+          (from !== i || to !== j) && (from !== j || to !== i),
+      ),
     );
     if (kept.length === 0) return [];
     const distances: number[] = kept.map((j: number): number =>

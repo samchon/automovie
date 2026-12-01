@@ -84,7 +84,7 @@ export namespace skydivePath {
     /*
      * The path at a time, clamped to the flight.
      */
-    at(seconds: number): IAt;
+    at(t: number): IAt;
   }
 
   /*
@@ -164,12 +164,23 @@ export namespace skydivePath {
       ...freefall(deploy),
       y: -fall,
     });
+    const openForward: ReturnType<typeof prepareEased> = prepareEased(
+      glide,
+      FORWARD,
+    );
+    const openSink: ReturnType<typeof prepareEased> = prepareEased(speed, SINK);
+    const flareForward: ReturnType<typeof prepareEased> = prepareEased(
+      FORWARD,
+      TOUCH_FORWARD,
+    );
+    const flareSink: ReturnType<typeof prepareEased> = prepareEased(
+      SINK,
+      TOUCH_SINK,
+    );
+    const drag: number = (TERMINAL * TERMINAL) / g;
     const openEnd: IAutoMovieVector3 = AutoMovieEngineVector3.add(ffEnd, {
-      ...AutoMovieEngineVector3.scale(
-        openedDirection,
-        OPEN * eased(glide, FORWARD, 1),
-      ),
-      y: -OPEN * eased(speed, SINK, 1),
+      ...AutoMovieEngineVector3.scale(openedDirection, OPEN * openForward(1)),
+      y: -OPEN * openSink(1),
     });
     const canopyAt: ReturnType<typeof prepareCanopy> = prepareCanopy(
       ffHeading,
@@ -185,11 +196,10 @@ export namespace skydivePath {
       flareStart.heading,
     );
 
-    function at(seconds: number): IAt {
-      const t: number = Math.max(0, Math.min(touchdown, seconds));
+    function at(asked: number): IAt {
+      const t: number = Math.max(0, Math.min(touchdown, asked));
       if (t < deploy) {
-        const drop: number =
-          ((TERMINAL * TERMINAL) / g) * Math.log(Math.cosh((g * t) / TERMINAL));
+        const drop: number = drag * Math.log(Math.cosh((g * t) / TERMINAL));
         return {
           hips: AutoMovieEngineVector3.add(hips, { ...freefall(t), y: -drop }),
           heading: yaw + spin * t,
@@ -203,9 +213,9 @@ export namespace skydivePath {
           hips: AutoMovieEngineVector3.add(ffEnd, {
             ...AutoMovieEngineVector3.scale(
               openedDirection,
-              OPEN * eased(glide, FORWARD, u),
+              OPEN * openForward(u),
             ),
-            y: -OPEN * eased(speed, SINK, u),
+            y: -OPEN * openSink(u),
           }),
           heading: ffHeading,
           phase: "opening",
@@ -226,9 +236,9 @@ export namespace skydivePath {
         hips: AutoMovieEngineVector3.add(flareOrigin, {
           ...AutoMovieEngineVector3.scale(
             flareDirection,
-            flareTime * eased(FORWARD, TOUCH_FORWARD, u),
+            flareTime * flareForward(u),
           ),
-          y: -flareTime * eased(SINK, TOUCH_SINK, u),
+          y: -flareTime * flareSink(u),
         }),
         heading: flareStart.heading,
         phase: "flare",
@@ -277,7 +287,7 @@ export namespace skydivePath {
     /*
      * Displacement from the start of this arc, horizontal world metres.
      */
-    at(seconds: number): IAutoMovieVector3;
+    at(t: number): IAutoMovieVector3;
   }
 
   /*
@@ -287,7 +297,7 @@ export namespace skydivePath {
     heading: number,
     duration: number,
     toggles: readonly IAutoMovieMotionHumanSkydive.IToggle[],
-  ): (seconds: number) => ICanopy {
+  ): (t: number) => ICanopy {
     const arcs: ICanopyArc[] = [
       {
         start: 0,
@@ -297,40 +307,44 @@ export namespace skydivePath {
         at: prepareArc(FORWARD, heading, 0),
       },
     ];
-    function add(start: number, rate: number): void {
-      const before: ICanopyArc = arcs.at(-1)!;
+    // The arc that follows one, from the second it starts at, at a rate.
+    function follow(
+      before: ICanopyArc,
+      start: number,
+      rate: number,
+    ): ICanopyArc {
       const elapsed: number = start - before.start;
       const turn: number = before.heading + before.rate * elapsed;
-      arcs.push({
+      return {
         start,
         offset: AutoMovieEngineVector3.add(before.offset, before.at(elapsed)),
         heading: turn,
         rate,
         at: prepareArc(FORWARD, turn, rate),
-      });
+      };
     }
     for (const toggle of toggles) {
       if (toggle.at >= duration) break;
-      add(toggle.at, toggle.side === "left" ? TURN : -TURN);
+      arcs.push(follow(arcs.at(-1)!, toggle.at, toggle.side === "left" ? TURN : -TURN));
       const end: number = toggle.at + toggle.hold;
       if (end >= duration) break;
-      add(end, 0);
+      arcs.push(follow(arcs.at(-1)!, end, 0));
     }
     function startAt(index: number): number {
       return arcs[index]!.start;
     }
-    return (seconds: number): ICanopy => {
+    return (t: number): ICanopy => {
       const i: number =
-        AutoMovieEngineKeyframeSearch.firstAfter(arcs.length, startAt, seconds) - 1;
+        AutoMovieEngineKeyframeSearch.firstAfter(arcs.length, startAt, t) - 1;
       const arc: ICanopyArc = arcs[Math.max(0, i)]!;
-      const t: number = Math.max(0, seconds - arc.start);
+      const elapsed: number = Math.max(0, t - arc.start);
       const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         arc.offset,
-        arc.at(t),
+        arc.at(elapsed),
       );
       return {
-        offset: { ...offset, y: -SINK * seconds },
-        heading: arc.heading + arc.rate * t,
+        offset: { ...offset, y: -SINK * t },
+        heading: arc.heading + arc.rate * elapsed,
       };
     };
   }
@@ -343,19 +357,19 @@ export namespace skydivePath {
     speed: number,
     heading: number,
     rate: number,
-  ): (seconds: number) => IAutoMovieVector3 {
+  ): (t: number) => IAutoMovieVector3 {
     if (Math.abs(rate) < 1e-9) {
       const forward: IAutoMovieVector3 = humanFrameForward(heading);
-      return (seconds: number): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.scale(forward, speed * seconds);
+      return (t: number): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.scale(forward, speed * t);
     }
     const w: number = (rate * Math.PI) / 180;
     const h0: number = (heading * Math.PI) / 180;
     const cosine: number = Math.cos(h0);
     const sine: number = Math.sin(h0);
     const scale: number = speed / w;
-    return (seconds: number): IAutoMovieVector3 => {
-      const h1: number = h0 + w * seconds;
+    return (t: number): IAutoMovieVector3 => {
+      const h1: number = h0 + w * t;
       return {
         x: scale * (cosine - Math.cos(h1)),
         y: 0,
@@ -365,12 +379,15 @@ export namespace skydivePath {
   }
 
   /*
-   * The distance share of a speed eased from one value to another by minimum
-   * jerk, per unit time, at progress u.
+   * Prepare the distance share of a speed eased from one value to another by
+   * minimum jerk, per unit time, at a ratio u of the easing.
    */
-  function eased(from: number, to: number, u: number): number {
-    const w: number = Math.max(0, Math.min(1, u));
-    return from * w + (to - from) * (2.5 * w ** 4 - 3 * w ** 5 + w ** 6);
+  function prepareEased(from: number, to: number): (u: number) => number {
+    const change: number = to - from;
+    return (u: number): number => {
+      const w: number = Math.max(0, Math.min(1, u));
+      return from * w + change * (2.5 * w ** 4 - 3 * w ** 5 + w ** 6);
+    };
   }
 
   /*

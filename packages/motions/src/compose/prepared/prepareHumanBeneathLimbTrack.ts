@@ -6,7 +6,7 @@ import type {
 import type { IHumanBeneathLimbKey } from "./IHumanBeneathLimbKey";
 import type { IHumanBeneathLimbKeys } from "./IHumanBeneathLimbKeys";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
-import { fitHumanBeneathKey } from "./fitHumanBeneathKey";
+import { prepareFitHumanBeneathKey } from "./fitHumanBeneathKey";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
 
 /*
@@ -16,20 +16,24 @@ import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
  */
 export function prepareHumanBeneathLimbTrack(
   context: IAutoMovieMotionHumanActionContext,
-  props: IHumanBeneathLimbKeys,
-): IAutoMovieMotionHumanPreparedLimb {
-  return prepareHumanLimbTrack({
-    from: props.from,
-    to: props.to,
-    ...(props.weight === undefined ? {} : { weight: props.weight }),
-    body: context.body,
-    limb: props.limb,
-    ...(props.input === undefined ? {} : { input: props.input.name }),
-    keys: props.keys.map(
-      (key: IHumanBeneathLimbKey): IHumanLimbKey =>
-        fitHumanBeneathKey(context, props, key),
-    ),
-    ...(context.work === undefined ? {} : { work: context.work }),
-    command: props.command,
-  });
+  props: Omit<IHumanBeneathLimbKeys, "keys">,
+): (
+  keys: readonly IHumanBeneathLimbKey[],
+) => IAutoMovieMotionHumanPreparedLimb {
+  const fit: (key: IHumanBeneathLimbKey) => IHumanLimbKey =
+    prepareFitHumanBeneathKey(context, props);
+  return (
+    keys: readonly IHumanBeneathLimbKey[],
+  ): IAutoMovieMotionHumanPreparedLimb =>
+    prepareHumanLimbTrack({
+      from: props.from,
+      to: props.to,
+      ...(props.weight === undefined ? {} : { weight: props.weight }),
+      body: context.body,
+      limb: props.limb,
+      ...(props.input === undefined ? {} : { input: props.input.name }),
+      keys: keys.map(fit),
+      ...(context.work === undefined ? {} : { work: context.work }),
+      command: props.command,
+    });
 }

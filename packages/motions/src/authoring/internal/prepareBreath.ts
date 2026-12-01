@@ -73,7 +73,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function prepareBreath(
   options: IAutoMovieMotionHumanBreath.IOptions,
 ): IAutoMovieMotionHumanLayer {
-  const exertion: (seconds: number) => IExertionRead = prepareExertion(
+  const exertion: (t: number) => IExertionRead = prepareExertion(
     admitExertion(options.exertion ?? []),
   );
   if (options.rate !== undefined)
@@ -100,7 +100,7 @@ export function prepareBreath(
           exertion,
         ),
         context.random("breath.sigh"),
-        (seconds: number): number => exertion(seconds).drive,
+        exertion,
         rate,
       );
       return prepareHumanPart({
@@ -132,7 +132,7 @@ function breaths(
   window: IAutoMovieMotionHumanLayer.IWindow,
   cycles: ICycles,
   sigh: IAutoMovieRandom,
-  drive: (seconds: number) => number,
+  exertion: (t: number) => IExertionRead,
   rate: number,
 ): readonly IBreathKey[] {
   const first: number = Math.floor(cycles.at(window.from));
@@ -140,7 +140,7 @@ function breaths(
   const keys: IBreathKey[] = [];
   for (let cycle: number = first; cycle <= last; ++cycle) {
     const top: number = cycles.time(cycle + INSPIRATION);
-    const driven: number = drive(top);
+    const driven: number = exertion(top).drive;
     const period: number = 60 / (rate + (EXERTION_RATE - rate) * driven);
     const sighs: boolean =
       sigh.float(Math.max(0, cycle)) < period / SIGH_INTERVAL;
@@ -165,19 +165,17 @@ function breaths(
 function prepareCycles(
   rate: number,
   phase: number,
-  exertion: (seconds: number) => IExertionRead,
+  exertion: (t: number) => IExertionRead,
 ): ICycles {
   const slowest: number = Math.min(rate, EXERTION_RATE) / 60;
-  function at(seconds: number): number {
-    return (
-      phase +
-      (rate * seconds + (EXERTION_RATE - rate) * exertion(seconds).driven) / 60
-    );
+  const gain: number = EXERTION_RATE - rate;
+  function at(t: number): number {
+    return phase + (rate * t + gain * exertion(t).driven) / 60;
   }
   function time(cycles: number): number {
     const bound: number = (cycles - phase) / slowest;
     return AutoMovieEngineMath.bracketedRoot(
-      (seconds: number): number => at(seconds) - cycles,
+      (t: number): number => at(t) - cycles,
       Math.min(0, bound),
       Math.max(0, bound),
       TIME_TOLERANCE,
@@ -216,65 +214,58 @@ function admitExertion(
     AutoMovieMotionHumanRefusal.Bound.above("exertion.recovery", recovery, 0, "s");
     if (bout.from !== undefined)
       AutoMovieMotionHumanRefusal.Bound.least("exertion.at", bout.at, bout.from, "s");
+    const weight: number = Math.cbrt(bout.level);
+    const start: number = bout.from ?? -Infinity;
+    const end: number = bout.at;
     return {
-      weight: Math.cbrt(bout.level),
-      from: bout.from ?? -Infinity,
-      at: bout.at,
+      start,
+      end,
       recovery,
+      drive: (t: number): number =>
+        weight *
+        Math.max(0, Math.min(1, (t - start) / ONSET, 1 - (t - end) / recovery)),
     };
   });
 }
 
 /*
- * One admitted bout: the cube root of its level, its start (`-Infinity` when
- * under way since before the film), its end and its recovery, seconds.
+ * One admitted bout: its start (`-Infinity` when under way since before the
+ * film), its end and its recovery, seconds.
  */
 interface IBout {
   /*
-   * The cube root of the bout's level, so `weight × share` cubed is its drive.
-   */
-  weight: number;
-
-  /*
    * Film second the bout starts.
    */
-  from: number;
+  start: number;
 
   /*
    * Film second the bout ends.
    */
-  at: number;
+  end: number;
 
   /*
    * Seconds the drive takes to recover.
    */
   recovery: number;
+
+  /*
+   * The cube root of its drive at a film second, at most the cube root of its
+   * level: rising over `ONSET` from its start, full until it ends, falling over
+   * its recovery. Linear between its knots.
+   */
+  drive: (t: number) => number;
 }
 
 /*
- * A bout's share of its full drive at a second, the cube root of its drive over
- * its level: rising over `ONSET` from its start, 1 until it ends, falling over
- * its recovery. Linear between its knots.
+ * The largest bout's, the cube root of the hardest bout's drive; 0 without
+ * bouts.
  */
-function share(bout: IBout, t: number): number {
-  return Math.max(
-    0,
-    Math.min(
-      1,
-      (t - bout.from) / ONSET,
-      1 - (t - bout.at) / bout.recovery,
-    ),
-  );
-}
-
-/*
- * The largest bout's `weight × share` at a second, the cube root of the hardest
- * bout's drive; 0 without bouts.
- */
-function envelope(bouts: readonly IBout[], t: number): number {
-  let most: number = 0;
-  for (const bout of bouts) most = Math.max(most, bout.weight * share(bout, t));
-  return most;
+function prepareEnvelope(bouts: readonly IBout[]): (t: number) => number {
+  return (t: number): number =>
+    bouts.reduce(
+      (most: number, bout: IBout): number => Math.max(most, bout.drive(t)),
+      0,
+    );
 }
 
 /* The analytic envelope is linear between these knots and pairwise crossings. */
@@ -286,11 +277,11 @@ function exertionCuts(
   const knots: number[] = lo === -Infinity && hi === Infinity ? [0] : [lo, hi];
   for (const bout of bouts) {
     const own: number[] = [
-      bout.from,
-      bout.from + ONSET,
-      bout.at,
-      bout.at + bout.recovery,
-      (1 + bout.from / ONSET + bout.at / bout.recovery) /
+      bout.start,
+      bout.start + ONSET,
+      bout.end,
+      bout.end + bout.recovery,
+      (1 + bout.start / ONSET + bout.end / bout.recovery) /
         (1 / ONSET + 1 / bout.recovery),
     ];
     for (const t of own) if (t > lo && t < hi) knots.push(t);
@@ -306,12 +297,8 @@ function exertionCuts(
     const crossings: number[] = [b];
     for (let i: number = 0; i < bouts.length; i++)
       for (let j: number = i + 1; j < bouts.length; j++) {
-        const da: number =
-          bouts[i]!.weight * share(bouts[i]!, a) -
-          bouts[j]!.weight * share(bouts[j]!, a);
-        const db: number =
-          bouts[i]!.weight * share(bouts[i]!, b) -
-          bouts[j]!.weight * share(bouts[j]!, b);
+        const da: number = bouts[i]!.drive(a) - bouts[j]!.drive(a);
+        const db: number = bouts[i]!.drive(b) - bouts[j]!.drive(b);
         if (da * db < 0) crossings.push(a + ((b - a) * da) / (da - db));
       }
     crossings.sort((x: number, y: number): number => x - y);
@@ -323,41 +310,52 @@ function exertionCuts(
 /* Store each cut's signed area from zero and integrate only the requested remainder. */
 function prepareExertion(
   bouts: readonly IBout[],
-): (seconds: number) => IExertionRead {
+): (t: number) => IExertionRead {
   if (bouts.length === 0) return () => RESTING_EXERTION;
-  const times: number[] = exertionCuts(bouts, -Infinity, Infinity);
-  const values: number[] = times.map((t: number): number => envelope(bouts, t));
-  const areas: number[] = times.map((_: number): number => 0);
-  const zero: number = times.indexOf(0);
+  const envelope: (t: number) => number = prepareEnvelope(bouts);
+  const cuts: ICut[] = exertionCuts(bouts, -Infinity, Infinity).map(
+    (time: number): ICut => ({ time, value: envelope(time), area: 0 }),
+  );
   function timeAt(index: number): number {
-    return times[index]!;
+    return cuts[index]!.time;
   }
-  for (let i: number = zero + 1; i < times.length; ++i)
-    areas[i] =
-      areas[i - 1]! +
-      cubicArea(times[i]! - times[i - 1]!, values[i - 1]!, values[i]!);
+  const zero: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+    cuts.length,
+    timeAt,
+    0,
+  );
+  for (let i: number = zero + 1; i < cuts.length; ++i)
+    cuts[i]!.area = areaTo(cuts[i - 1]!, cuts[i]!.time, cuts[i]!.value);
   for (let i: number = zero - 1; i >= 0; --i)
-    areas[i] =
-      areas[i + 1]! +
-      cubicArea(times[i]! - times[i + 1]!, values[i + 1]!, values[i]!);
+    cuts[i]!.area = areaTo(cuts[i + 1]!, cuts[i]!.time, cuts[i]!.value);
 
-  return (seconds: number): IExertionRead => {
+  return (t: number): IExertionRead => {
     const boundary: number =
-      seconds >= 0
-        ? AutoMovieEngineKeyframeSearch.firstAfter(times.length, timeAt, seconds) - 1
-        : AutoMovieEngineKeyframeSearch.firstAtOrAfter(times.length, timeAt, seconds);
-    const value: number = envelope(bouts, seconds);
+      t >= 0
+        ? AutoMovieEngineKeyframeSearch.firstAfter(cuts.length, timeAt, t) - 1
+        : AutoMovieEngineKeyframeSearch.firstAtOrAfter(cuts.length, timeAt, t);
+    const value: number = envelope(t);
     return {
       drive: value ** 3,
-      driven:
-        areas[boundary]! +
-        cubicArea(seconds - times[boundary]!, values[boundary]!, value),
+      driven: areaTo(cuts[boundary]!, t, value),
     };
   };
 }
 
-function cubicArea(seconds: number, a: number, b: number): number {
-  return (seconds * (a ** 3 + a * a * b + a * b * b + b ** 3)) / 4;
+/* A cut of the envelope: its value there and its signed area from zero. */
+interface ICut {
+  time: number;
+  value: number;
+  area: number;
+}
+
+/* The signed area from zero to a second next to a cut, the envelope's value there. */
+function areaTo(cut: ICut, t: number, b: number): number {
+  const a: number = cut.value;
+  return (
+    cut.area +
+    ((t - cut.time) * (a ** 3 + a * a * b + a * b * b + b ** 3)) / 4
+  );
 }
 
 const RESTING_EXERTION: IExertionRead = { drive: 0, driven: 0 };
@@ -421,8 +419,8 @@ interface IBreathKey {
 
 /* The breaths taken by a second, and the second they are taken by. */
 interface ICycles {
-  at(seconds: number): number;
-  time(cycles: number): number;
+  at: (t: number) => number;
+  time: (cycles: number) => number;
 }
 
 /* A bone and its clinical angles at one tidal breath, degrees. */

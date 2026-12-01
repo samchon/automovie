@@ -16,9 +16,9 @@ import type {
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HUMAN_GAZE_HEAD } from "../../compose/internal/HUMAN_GAZE_HEAD";
 import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
-import { kissCanLower } from "./kissCanLower";
+import { prepareKissCanLower } from "./kissCanLower";
 import { kissHandClearance } from "./kissHandClearance";
-import { kissPose } from "./kissPose";
+import { prepareKissPose } from "./kissPose";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
@@ -46,7 +46,7 @@ export function kissPresentedHand(
   at: IAutoMovieVector3,
   lifted: IAutoMovieMotionHumanKiss.ISolved,
   heldHand: kissPresentedHand.IHand,
-  postureAt: ReturnType<typeof kissPose>,
+  postureAt: ReturnType<typeof prepareKissPose>,
   mouth: ((
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieVector3),
@@ -77,12 +77,8 @@ export function kissPresentedHand(
     k <= Math.floor((heldHand.start + clock.duration) * 24);
     ++k
   ) {
-    const seconds: number = k / 24 - heldHand.start;
-    const phase: number = clock.envelope(
-      ["start", "ready"],
-      ["relax", "end"],
-      seconds,
-    );
+    const t: number = k / 24 - heldHand.start;
+    const phase: number = clock.envelope(["start", "ready"], ["relax", "end"], t);
     if (phase > 0 && !phases.includes(phase)) phases.push(phase);
   }
   const hipTurns: number[] = (["leftUpperLeg", "rightUpperLeg"] as const).map(
@@ -253,7 +249,7 @@ export function kissPresentedHand(
     const sink: number = Math.max(0, -d.y);
     if (
       sink > 0 &&
-      !kissCanLower(body, postureAt(turned), stance, sink)
+      !prepareKissCanLower(body, postureAt(turned), stance)(sink)
     )
       continue;
     turned.sink = sink;

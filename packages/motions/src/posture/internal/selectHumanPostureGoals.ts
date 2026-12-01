@@ -16,62 +16,78 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * solve, attached/reference/external goal or digit context keeps the complete
  * original fit request.
  */
-export function selectHumanPostureGoals(
+export function prepareSelectHumanPostureGoals(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   requested: readonly AutoMovieHumanoidBone[],
-): IAutoMovieMotionHumanPosture["limbs"] {
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = posture.limbs;
-  if (posture.digits !== undefined) return limbs;
-  for (const limb of HUMAN_POSTURE_LIMBS) {
-    const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
-    if (goal !== undefined && !simple(goal, limb.endsWith("Leg"))) return limbs;
-  }
-  const ancestors: AutoMovieHumanoidBone[] = [];
-  for (const bone of requested) {
-    let current: AutoMovieHumanoidBone | null | undefined = bone;
-    while (
-      current !== undefined &&
-      current !== null &&
-      !ancestors.includes(current)
-    ) {
-      if (!ancestors.includes(current)) ancestors.push(current);
-      current = body.bones[AutoMovieEngineBoneIndex[current]]?.parent;
-    }
-  }
-  const selected: IAutoMovieMotionHumanPosture["limbs"] = {};
-  for (const limb of HUMAN_POSTURE_LIMBS) {
-    const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
-    if (goal === undefined) continue;
+): (
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieMotionHumanPosture["limbs"] {
+  const ancestors: AutoMovieHumanoidBone[] = requested.flatMap(
+    (bone): AutoMovieHumanoidBone[] => lineage(body, bone),
+  );
+  const choices = HUMAN_POSTURE_LIMBS.map((limb) => {
+    const leg: boolean = limb === "leftLeg" || limb === "rightLeg";
     const chain: IAutoMoviePlantChain = humanLimbChain(limb);
-    const changed: AutoMovieHumanoidBone[] = [
-      chain.upper,
-      chain.lower,
-      chain.effector,
-    ];
-    if (
-      limb.endsWith("Leg") &&
-      goal.contact !== undefined &&
-      goal.rotation !== undefined
-    )
-      changed.push(limb === "leftLeg" ? "leftToes" : "rightToes");
-    if (
-      !changed.some((bone: AutoMovieHumanoidBone): boolean =>
-        ancestors.includes(bone),
+    return {
+      limb,
+      leg,
+      simple: prepareSimple(leg),
+      // Whether a requested bone stands on the chain, or on the leg's toes.
+      moves:
+        ancestors.includes(chain.upper) ||
+        ancestors.includes(chain.lower) ||
+        ancestors.includes(chain.effector),
+      toes:
+        leg &&
+        ancestors.includes(limb === "leftLeg" ? "leftToes" : "rightToes"),
+    };
+  });
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPosture["limbs"] => {
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = posture.limbs;
+    if (posture.digits !== undefined) return limbs;
+    for (const { limb, simple } of choices) {
+      const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
+      if (goal !== undefined && !simple(goal)) return limbs;
+    }
+    const selected: IAutoMovieMotionHumanPosture["limbs"] = {};
+    for (const { limb, leg, moves, toes } of choices) {
+      const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
+      if (goal === undefined) continue;
+      if (
+        !moves &&
+        !(toes && goal.contact !== undefined && goal.rotation !== undefined)
       )
-    )
-      continue;
-    if (limb.endsWith("Arm")) return limbs;
-    selected[limb] = goal;
-  }
-  return selected;
+        continue;
+      if (!leg) return limbs;
+      selected[limb] = goal;
+    }
+    return selected;
+  };
+}
+
+/*
+ * A bone and every ancestor of it.
+ */
+function lineage(
+  body: IAutoMovieMotionHumanBody,
+  bone: AutoMovieHumanoidBone,
+): AutoMovieHumanoidBone[] {
+  const parent: AutoMovieHumanoidBone | null | undefined =
+    body.bones[AutoMovieEngineBoneIndex[bone]]?.parent;
+  return parent === undefined || parent === null
+    ? [bone]
+    : [bone, ...lineage(body, parent)];
 }
 
 /*
  * Admit only the fields whose free-world independence the selector proves.
  */
-function simple(goal: IAutoMovieHumanLimbGoal, leg: boolean): boolean {
-  return (
+function prepareSimple(
+  leg: boolean,
+): (goal: IAutoMovieHumanLimbGoal) => boolean {
+  return (goal: IAutoMovieHumanLimbGoal): boolean =>
     goal.elbow === undefined &&
     goal.limits === undefined &&
     goal.on === undefined &&
@@ -82,6 +98,5 @@ function simple(goal: IAutoMovieHumanLimbGoal, leg: boolean): boolean {
     goal.rests === undefined &&
     goal.restsOwn === undefined &&
     goal.clearanceOn === undefined &&
-    (leg || (goal.contact === undefined && goal.planted === undefined))
-  );
+    (leg || (goal.contact === undefined && goal.planted === undefined));
 }

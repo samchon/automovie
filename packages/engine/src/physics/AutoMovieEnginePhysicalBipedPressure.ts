@@ -31,17 +31,22 @@ export namespace AutoMovieEnginePhysicalBipedPressure {
    * rotation and reflection of the floor leave valid: the controller's tasks
    * are symmetric and its rows are built from a hull in the same coordinates.
    *
-   * @param input The controller's state, the planted stance feet's outlines,
-   *   world metres, the plan's capture point and rate, world x and z, if any,
-   *   the authored centre of mass and velocity, the actual centre of mass and
-   *   its velocity, the pendulum's rate, per second, the controller's update
-   *   period, seconds, and the floor's height.
-   * @returns The centre of pressure and pivot on the floor, world metres,
+   * @param prepared The controller's update period, seconds, and the floor's
+   *   height.
+   * @returns The update: from the controller's state, the planted stance feet's
+   *   outlines, world metres, the plan's capture point and rate, world x and z,
+   *   if any, the authored centre of mass and velocity, the actual centre of
+   *   mass and its velocity and the pendulum's rate, per second, the centre of
+   *   pressure and pivot on the floor, world metres,
    *   whether the program was solved, and the controller's next state.
    */
-  export function compute(
-    input: AutoMovieEnginePhysicalBipedPressure.IInput,
-  ): AutoMovieEnginePhysicalBipedPressure.IResult {
+  export function prepareCompute(
+    prepared: IPrepareInput,
+  ): (input: IInput) => IResult {
+    const update: (
+      input: AutoMovieEnginePhysicalIcpController.IInput,
+    ) => AutoMovieEnginePhysicalIcpController.IResult =
+      AutoMovieEnginePhysicalIcpController.prepareUpdate({ dt: prepared.dt });
     function map(
       p: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
     ): AutoMovieEnginePhysicalPlanarPolygon.IPoint {
@@ -50,6 +55,7 @@ export namespace AutoMovieEnginePhysicalBipedPressure {
         y: p.z,
       };
     }
+    return (input: IInput): IResult => {
     const support: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(
       input.outlines.flatMap(
         (outline: readonly IAutoMovieVector3[]): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =>
@@ -57,7 +63,7 @@ export namespace AutoMovieEnginePhysicalBipedPressure {
       ),
     );
     const result: AutoMovieEnginePhysicalIcpController.IResult =
-      AutoMovieEnginePhysicalIcpController.update({
+      update({
         state: input.state,
         support,
         desired: input.desired
@@ -77,14 +83,23 @@ export namespace AutoMovieEnginePhysicalBipedPressure {
         },
         center: map(input.center),
         omega: input.omega,
-        dt: input.dt,
       });
     return {
-      pressure: { x: result.cop.x, y: input.floor, z: result.cop.y },
-      pivot: { x: result.cmp.x, y: input.floor, z: result.cmp.y },
+      pressure: { x: result.cop.x, y: prepared.floor, z: result.cop.y },
+      pivot: { x: result.cmp.x, y: prepared.floor, z: result.cmp.y },
       converged: result.converged,
       state: result.state,
     };
+    };
+  }
+
+  /** What every update shares. */
+  export interface IPrepareInput {
+    /** The controller's update period, seconds. */
+    dt: number;
+
+    /** The floor's height, world metres. */
+    floor: number;
   }
 
   /** One update's controller state, support, plan and centre of mass. */
@@ -112,12 +127,6 @@ export namespace AutoMovieEnginePhysicalBipedPressure {
 
     /** The pendulum's natural rate, per second. */
     omega: number;
-
-    /** The controller's update period, seconds. */
-    dt: number;
-
-    /** The floor's height, world metres. */
-    floor: number;
   }
 
   /** The plan's capture point and its rate. */

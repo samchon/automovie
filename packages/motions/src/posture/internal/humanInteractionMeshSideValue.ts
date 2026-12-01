@@ -1,23 +1,32 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideSide";
-import { humanInteractionMeshSideAt } from "./humanInteractionMeshSideAt";
+import { prepareHumanInteractionMeshSideAt } from "./humanInteractionMeshSideAt";
 import { humanInteractionMeshSideTriple } from "./humanInteractionMeshSideTriple";
 
 /*
  * A side's oriented determinant divided by the reference face area.
- * Parameter x: The points, x then y then z by point.
  * Parameter side: The side.
- * Returns: Metres; positive where the side is kept.
+ * Returns: The reader of the metres, positive where the side is kept, from the
+ * points, x then y then z by point.
  */
-export function humanInteractionMeshSideValue(x: Float64Array, side: IHumanInteractionMeshSideSide): number {
-  const [a, b, c, d] = side.corners;
-  const p: IAutoMovieVector3 = humanInteractionMeshSideAt(x, a);
-  return (
-    humanInteractionMeshSideTriple(
-      AutoMovieEngineVector3.subtract(humanInteractionMeshSideAt(x, b), p),
-      AutoMovieEngineVector3.subtract(humanInteractionMeshSideAt(x, c), p),
-      AutoMovieEngineVector3.subtract(humanInteractionMeshSideAt(x, d), p),
-    ) / side.area
-  );
+export function prepareHumanInteractionMeshSideValue(
+  side: IHumanInteractionMeshSideSide,
+): (x: Float64Array) => number {
+  const [i, j, k, l] = side.corners;
+  const a = prepareHumanInteractionMeshSideAt(i);
+  const b = prepareHumanInteractionMeshSideAt(j);
+  const c = prepareHumanInteractionMeshSideAt(k);
+  const d = prepareHumanInteractionMeshSideAt(l);
+  const area: number = side.area;
+  return (x: Float64Array): number => {
+    const p: IAutoMovieVector3 = a(x);
+    return (
+      humanInteractionMeshSideTriple(
+        AutoMovieEngineVector3.subtract(b(x), p),
+        AutoMovieEngineVector3.subtract(c(x), p),
+        AutoMovieEngineVector3.subtract(d(x), p),
+      ) / area
+    );
+  };
 }

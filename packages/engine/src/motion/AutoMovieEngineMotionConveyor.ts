@@ -55,9 +55,12 @@ export namespace AutoMovieEngineMotionConveyor {
     const orientation: (segment: number) => IAutoMovieQuaternion =
       prepareOrientation(props.orientation, path, stations);
     const { travel }: IAutoMovieMotionConveyor.IProps = props;
-    function stationAt(index: number): number {
-      return stations[index]!;
-    }
+    const segmentOf: (station: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        stations.length,
+        (index: number): number => stations[index]!,
+        "next",
+      );
     return {
       success: true,
       value: {
@@ -69,12 +72,7 @@ export namespace AutoMovieEngineMotionConveyor {
             // The last vertex whose station is not beyond `s`: a zero-length
             // segment is always followed by one starting at the same station,
             // which the search prefers, so the chosen segment has length.
-            const k: number = AutoMovieEngineKeyframeSearch.segment(
-              stations.length,
-              stationAt,
-              s,
-              "next",
-            );
+            const k: number = segmentOf(s);
             const a: IAutoMovieVector3 = path[k]!;
             const b: IAutoMovieVector3 = path[(k + 1) % path.length]!;
             const u: number =

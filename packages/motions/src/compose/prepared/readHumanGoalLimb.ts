@@ -4,39 +4,46 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMoviePose,
+  IAutoMovieRigidTransform,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
 import type { IPreparedLimbGoal } from "../../perform/internal/IPreparedLimbGoal";
-import { readPosedLimb } from "../../perform/internal/readPosedLimb";
+import { prepareReadPosedLimb } from "../../perform/internal/readPosedLimb";
+import { prepareFrameHumanBone } from "./frameHumanBone";
 
 /*
  * The frame a displayed pose holds a limb's end in, in the world or in a bone's
  * frame, with its swivel and twist.
  */
-export function readHumanGoalLimb(
-  context: IAutoMovieMotionHumanActionContext,
+export function prepareReadHumanGoalLimb(
+  { body }: IAutoMovieMotionHumanActionContext,
   limb: AutoMovieHumanLimb,
   on: AutoMovieHumanoidBone | undefined,
-  pose: IAutoMoviePose,
-): IPreparedLimbGoal {
-  const bones: IAutoMovieSkeletonPoseResolution.IReading =
-    context.body.poseResolution.read(pose);
-  const goal: IPreparedLimbGoal = readPosedLimb(
-    context.body,
-    limb,
-    AutoMovieEngineRigidTransform.bone(
-      bones.bone(bones.index(context.body.chains[limb]!.parent!)),
-    ),
-    pose,
+): (pose: IAutoMoviePose) => IPreparedLimbGoal {
+  const read: (
+    parent: IAutoMovieRigidTransform,
+    pose: IAutoMoviePose,
+  ) => IPreparedLimbGoal = prepareReadPosedLimb(body, limb);
+  const parent: (
+    bones: IAutoMovieSkeletonPoseResolution.IReading,
+  ) => IAutoMovieRigidTransform = prepareFrameHumanBone(
+    body,
+    body.chains[limb]!.parent!,
   );
-  return on === undefined
-    ? goal
-    : {
-        ...goal,
-        ...AutoMovieEngineRigidTransform.relative(
-          AutoMovieEngineRigidTransform.bone(bones.bone(bones.index(on))),
-          goal,
-        ),
-      };
+  if (on === undefined)
+    return (pose: IAutoMoviePose): IPreparedLimbGoal =>
+      read(parent(body.poseResolution.read(pose)), pose);
+  const carrier: (
+    bones: IAutoMovieSkeletonPoseResolution.IReading,
+  ) => IAutoMovieRigidTransform = prepareFrameHumanBone(body, on);
+  return (pose: IAutoMoviePose): IPreparedLimbGoal => {
+    const bones: IAutoMovieSkeletonPoseResolution.IReading =
+      body.poseResolution.read(pose);
+    const goal: IPreparedLimbGoal = read(parent(bones), pose);
+    return {
+      ...goal,
+      ...AutoMovieEngineRigidTransform.relative(carrier(bones), goal),
+    };
+  };
 }

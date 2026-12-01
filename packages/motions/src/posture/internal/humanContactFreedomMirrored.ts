@@ -4,14 +4,17 @@ import type { IAutoMovieMotionContactFreedom, IAutoMovieVector3 } from "@automov
  * A freedom's mirror image, its hand-frame directions reflected by the
  * mirror the hand's frame is reflected by, and a bounded turn's bounds
  * negated, a turn one way becoming the other.
- * Parameter freedom: The freedom.
  * Parameter flip: The hand-frame reflection of a direction.
- * Returns: The mirrored freedom.
+ * Returns: The reader of a freedom's mirror image.
  */
-export function humanContactFreedomMirrored(
-  freedom: IAutoMovieMotionContactFreedom,
+export function prepareHumanContactFreedomMirrored(
   flip: (v: IAutoMovieVector3) => IAutoMovieVector3,
-): IAutoMovieMotionContactFreedom {
+): (
+  freedom: IAutoMovieMotionContactFreedom,
+) => IAutoMovieMotionContactFreedom {
+  return (
+    freedom: IAutoMovieMotionContactFreedom,
+  ): IAutoMovieMotionContactFreedom => {
   switch (freedom.type) {
     case "fixed":
       return freedom;
@@ -64,4 +67,5 @@ export function humanContactFreedomMirrored(
         to: freedom.to,
       };
   }
+  };
 }

@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineBoneIndex,
+  AutoMovieEngineBoneNames,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
@@ -78,28 +78,29 @@ export namespace AutoMovieMotionHumanAuditSpin {
       turn: { value: 0, seconds: 0, where: "none" },
       spin: { value: 0, seconds: 0, where: "none" },
     };
-    function turned(i: number, bone: AutoMovieHumanoidBone): number {
-      return between(frames[i]!, frames[i + 1]!, bone);
-    }
+    const between: readonly ((a: IBones, b: IBones) => number)[] =
+      AutoMovieEngineBoneNames.map(prepareBetween);
     for (let i: number = 0; i + 1 < times.length; i++) {
-      for (const posed of frames[i]!) {
-        if (posed === undefined) continue;
-        const bone: AutoMovieHumanoidBone = posed.bone;
-        const now: number = turned(i, bone);
-        const spin: number = now / (times[i + 1]! - times[i]!);
+      for (let b: number = 0; b < frames[i]!.length; ++b) {
+        if (frames[i]![b] === undefined) continue;
+        const bone: AutoMovieHumanoidBone = AutoMovieEngineBoneNames[b]!;
+        const turned: (a: IBones, b: IBones) => number = between[b]!;
+        const turn: number = turned(frames[i]!, frames[i + 1]!);
+        const spin: number = turn / (times[i + 1]! - times[i]!);
         if (spin > result.spin.value)
           result.spin = { value: spin, seconds: times[i]!, where: bone };
         const around: number[] = [];
-        if (i > 0) around.push(turned(i - 1, bone));
-        if (i + 2 < times.length) around.push(turned(i + 1, bone));
+        if (i > 0) around.push(turned(frames[i - 1]!, frames[i]!));
+        if (i + 2 < times.length)
+          around.push(turned(frames[i + 1]!, frames[i + 2]!));
         const usual: number =
           around.length === 0
             ? 0
             : around.reduce((sum: number, v: number): number => sum + v, 0) /
               around.length;
-        if (now - usual <= limit) continue;
-        let from: number = times[i]!;
-        let to: number = times[i + 1]!;
+        if (turn - usual <= limit) continue;
+        let start: number = times[i]!;
+        let end: number = times[i + 1]!;
         let first: IBones = frames[i]!;
         let last: IBones = frames[i + 1]!;
 
@@ -110,20 +111,20 @@ export namespace AutoMovieMotionHumanAuditSpin {
         // has fallen at least twofold since the level above (the geometric
         // mean of a smooth turn's 4 and a snap's 1) follows a smooth turn,
         // and stops: the Richardson test.
-        let whole: number = now;
+        let whole: number = turn;
         let excess: number | undefined;
         let smooth: boolean = false;
         for (let level: number = 0; level < LEVELS; level++) {
-          const middle: number = (from + to) / 2;
+          const middle: number = (start + end) / 2;
           const halfway: IBones = motion.bones(subject, middle);
-          const early: number = between(first, halfway, bone);
-          const late: number = between(halfway, last, bone);
+          const early: number = turned(first, halfway);
+          const late: number = turned(halfway, last);
           const larger: number = Math.max(early, late);
           if (early >= late) {
-            to = middle;
+            end = middle;
             last = halfway;
           } else {
-            from = middle;
+            start = middle;
             first = halfway;
           }
           const surplus: number = larger - whole / 2;
@@ -139,9 +140,9 @@ export namespace AutoMovieMotionHumanAuditSpin {
           whole = larger;
         }
         if (smooth) continue;
-        const left: number = between(first, last, bone);
+        const left: number = turned(first, last);
         if (left > limit && left > result.turn.value)
-          result.turn = { value: left, seconds: from, where: bone };
+          result.turn = { value: left, seconds: start, where: bone };
       }
     }
     return result;
@@ -163,19 +164,22 @@ const RICHARDSON: number = 2;
 /*
  * The angle between one bone's orientations in two instants, degrees.
  */
-function between(a: IBones, b: IBones, bone: AutoMovieHumanoidBone): number {
-  const first: IAutoMovieResolvedBone | undefined =
-    a[AutoMovieEngineBoneIndex[bone]];
-  const second: IAutoMovieResolvedBone | undefined =
-    b[AutoMovieEngineBoneIndex[bone]];
-  if (first === undefined || second === undefined)
-    throw new Error(`A spin reading lost ${bone} between two instants`);
-  return (
-    (AutoMovieEngineQuaternion.angle(
-      first.worldRotation,
-      second.worldRotation,
-    ) *
-      180) /
-    Math.PI
-  );
+function prepareBetween(
+  bone: AutoMovieHumanoidBone,
+  index: number,
+): (a: IBones, b: IBones) => number {
+  return (a: IBones, b: IBones): number => {
+    const first: IAutoMovieResolvedBone | undefined = a[index];
+    const second: IAutoMovieResolvedBone | undefined = b[index];
+    if (first === undefined || second === undefined)
+      throw new Error(`A spin reading lost ${bone} between two instants`);
+    return (
+      (AutoMovieEngineQuaternion.angle(
+        first.worldRotation,
+        second.worldRotation,
+      ) *
+        180) /
+      Math.PI
+    );
+  };
 }

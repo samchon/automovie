@@ -70,10 +70,4 @@ const TRAVELLING: readonly AutoMovieHumanoidBone[] = (
 /*
  * FK returns the same twelve travel joints used by the ordered reduction.
  */
-const DEMAND: readonly AutoMovieHumanoidBone[] = TRAVELLING.filter(
-  (
-    value: AutoMovieHumanoidBone,
-    at: number,
-    list: readonly AutoMovieHumanoidBone[],
-  ): boolean => list.indexOf(value) === at,
-);
+const DEMAND: readonly AutoMovieHumanoidBone[] = TRAVELLING;

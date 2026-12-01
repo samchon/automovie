@@ -9,15 +9,14 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * Parameter hip: The hip pivot, world metres.
  * Parameter yaw: The yaw about world up, degrees.
  * Parameter mouth: The unbowed mouth, world metres.
- * Parameter point: The point the arc approaches, world metres.
- * Returns: A signed pitch in degrees.
+ * Returns: For the point the arc approaches, world metres, a signed pitch in
+ * degrees.
  */
-export function kissPitch(
+export function prepareKissPitch(
   hip: IAutoMovieVector3,
   yaw: number,
   mouth: IAutoMovieVector3,
-  point: IAutoMovieVector3,
-): number {
+): (point: IAutoMovieVector3) => number {
   const around: number = (yaw * Math.PI) / 180;
   const axis: IAutoMovieVector3 = {
     x: Math.cos(around),
@@ -29,13 +28,19 @@ export function kissPitch(
     arc,
     AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(arc, axis)),
   );
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, hip);
-  return (
-    (Math.atan2(
-      AutoMovieEngineVector3.dot(toward, AutoMovieEngineVector3.cross(axis, radial)),
-      AutoMovieEngineVector3.dot(toward, radial),
-    ) *
-      180) /
-    Math.PI
-  );
+  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(axis, radial);
+  return (point: IAutoMovieVector3): number => {
+    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      point,
+      hip,
+    );
+    return (
+      (Math.atan2(
+        AutoMovieEngineVector3.dot(toward, normal),
+        AutoMovieEngineVector3.dot(toward, radial),
+      ) *
+        180) /
+      Math.PI
+    );
+  };
 }

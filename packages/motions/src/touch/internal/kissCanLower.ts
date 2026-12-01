@@ -20,38 +20,50 @@ import { humanPostureShort } from "../../posture/internal/humanPostureShort";
  * Parameter body: The measured leg lengths and knee domains.
  * Parameter keyed: The candidate trunk before the additional downward shift.
  * Parameter stance: The original ankle positions.
- * Parameter sink: The required downward travel in metres.
- * Returns: Whether both hips remain above reachable planted ankles.
+ * Returns: For the required downward travel in metres, whether both hips remain
+ * above reachable planted ankles.
  */
-export function kissCanLower(
+export function prepareKissCanLower(
   body: IAutoMovieMotionHumanBody,
   keyed: IAutoMovieMotionHumanPosture,
   stance: IAutoMovieMotionHumanRise.Stance,
-  sink: number,
-): boolean {
+): (sink: number) => boolean {
   const hips: ReturnType<typeof resolveHumanTrunk> = resolveHumanTrunk(
     body,
     keyed,
     keyed.joints,
     ["leftUpperLeg", "rightUpperLeg"],
   );
-  return (["left", "right"] as const).every(
-    (side: AutoMovieHumanSide): boolean => {
+  const sides: readonly ISlack[] = (["left", "right"] as const).map(
+    (side: AutoMovieHumanSide): ISlack => {
       const name: AutoMovieHumanoidBone = `${side}LowerLeg`;
       const range = AutoMovieEngineKinematics.getConstraint(
         name,
         readHumanBone(body, name)?.constraint ?? null,
       )?.flexion;
-      if (range === null || range === undefined) return false;
+      if (range === null || range === undefined) return null;
       const hip: IAutoMovieVector3 = hips[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
       const ankle: IAutoMovieVector3 = stance[side].ankle;
-      const slack: number = humanPostureShort(
-        body,
+      return {
         hip,
         ankle,
-        range.max,
-      );
-      return hip.y - sink >= ankle.y && sink <= slack;
+        slack: humanPostureShort(body, hip, ankle, range.max),
+      };
     },
   );
+  return (sink: number): boolean =>
+    sides.every(
+      (one: ISlack): boolean =>
+        one !== null && one.hip.y - sink >= one.ankle.y && sink <= one.slack,
+    );
 }
+
+/*
+ * One leg's hip, its planted ankle and the descent its knee allows; none where
+ * the rig has no knee range.
+ */
+type ISlack = {
+  hip: IAutoMovieVector3;
+  ankle: IAutoMovieVector3;
+  slack: number;
+} | null;

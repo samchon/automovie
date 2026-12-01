@@ -42,21 +42,19 @@ export function prepareAffect(
 function display(
   shown: IAutoMovieMotionHumanAffect.IDisplay,
 ): readonly IAutoMovieMotionHumanPreparedJoint[] {
-  const length: number = shown.duration ?? LENGTH[shown.kind];
-  AutoMovieMotionHumanRefusal.Bound.above(
-    "seconds",
-    length,
-    LEAST[shown.kind],
-    "s",
-  );
+  const form: IDisplayForm = formOf(shown.kind);
+  const length: number = shown.duration ?? form.length;
+  AutoMovieMotionHumanRefusal.Bound.above("seconds", length, form.least, "s");
   const amplitude: number = shown.amplitude ?? 1;
-  return pulses(shown.kind, {
+  const start: number = shown.at;
+  const end: number = start + length;
+  return form.pulses({
     length,
     amplitude,
     random: AutoMovieEngineRandom.createRandom(
       AutoMovieEngineRandom.deriveSeed(
         "affect",
-        shown.seed ?? `${shown.kind}@${shown.at}`,
+        shown.seed ?? `${shown.kind}@${start}`,
       ),
     ),
   }).flatMap(
@@ -64,13 +62,13 @@ function display(
       pulse.angles.map(
         ([bone, angles]: IBoneAngles): IAutoMovieMotionHumanPreparedJoint =>
           prepareHumanJointTrack({
-            from: shown.at,
-            to: shown.at + length,
+            from: start,
+            to: end,
             bone,
             blend: "add",
             angles: pulse.keys.map(([time, value]: IKey) => ({
               type: "stop" as const,
-              time: shown.at + time,
+              time: start + time,
               value: {
                 x: amplitude * value * angles[0],
                 y: amplitude * value * angles[1],
@@ -82,30 +80,34 @@ function display(
   );
 }
 
-/* A display's pulses. */
-function pulses(
-  kind: IAutoMovieMotionHumanAffect.Kind,
-  shape: IShape,
-): readonly IPulse[] {
+/*
+ * A display's own length, the length it must exceed to fit, seconds, and its
+ * pulses.
+ */
+function formOf(kind: IAutoMovieMotionHumanAffect.Kind): IDisplayForm {
   switch (kind) {
     case "laugh":
-      return laugh(shape);
+      return { length: 1.5, least: 0, pulses: laugh };
     case "sigh":
-      return sigh(shape);
+      return { length: 3.5, least: 0, pulses: sigh };
     case "yawn":
-      return yawn(shape);
+      return { length: 6, least: 0, pulses: yawn };
     case "cough":
-      return cough(shape);
+      return { length: 1.7, least: 0, pulses: cough };
     case "sneeze":
-      return sneeze(shape);
+      return {
+        length: 2,
+        least: SNEEZE_BURST / (1 - SNEEZE_BUILD),
+        pulses: sneeze,
+      };
     case "shiver":
-      return shiver(shape);
+      return { length: 2, least: 0, pulses: shiver };
     case "sob":
-      return sob(shape);
+      return { length: 4, least: 0, pulses: sob };
     case "weep":
-      return weep(shape);
+      return { length: 6, least: 0, pulses: weep };
     case "gasp":
-      return gasp(shape);
+      return { length: 1.5, least: GASP_RISE, pulses: gasp };
   }
 }
 
@@ -406,11 +408,11 @@ function train(
 ): readonly IKey[] {
   const starts: number[] = [];
   for (
-    let at: number = interval / 3;
-    at + rise < length;
-    at += interval * (1 + 0.3 * (2 * random.float(starts.length - 1) - 1))
+    let start: number = interval / 3;
+    start + rise < length;
+    start += interval * (1 + 0.3 * (2 * random.float(starts.length - 1) - 1))
   )
-    starts.push(at);
+    starts.push(start);
   return starts.flatMap((start: number, i: number): IKey[] => {
     const before: number = i === 0 ? -Infinity : starts[i - 1]! + rise + fall;
     const next: number = starts[i + 1] ?? length;
@@ -445,18 +447,12 @@ interface IShape {
   random: IAutoMovieRandom;
 }
 
-/* Each display's own length, seconds. */
-const LENGTH: Readonly<Record<IAutoMovieMotionHumanAffect.Kind, number>> = {
-  laugh: 1.5,
-  sigh: 3.5,
-  yawn: 6,
-  cough: 1.7,
-  sneeze: 2,
-  shiver: 2,
-  sob: 4,
-  weep: 6,
-  gasp: 1.5,
-};
+/* A display's lengths, seconds, and its pulses. */
+interface IDisplayForm {
+  length: number;
+  least: number;
+  pulses: (shape: IShape) => readonly IPulse[];
+}
 
 /* The interval between laugh notes, seconds (Provine 1996). */
 const NOTE: number = 0.21;
@@ -472,16 +468,3 @@ const SNEEZE_BURST: number = 0.1;
 
 /* How long a gasp's inspiration takes to peak, seconds (provisional). */
 const GASP_RISE: number = 0.25;
-
-/* The length each display must exceed to fit, seconds. */
-const LEAST: Readonly<Record<IAutoMovieMotionHumanAffect.Kind, number>> = {
-  laugh: 0,
-  sigh: 0,
-  yawn: 0,
-  cough: 0,
-  sneeze: SNEEZE_BURST / (1 - SNEEZE_BUILD),
-  shiver: 0,
-  sob: 0,
-  weep: 0,
-  gasp: GASP_RISE,
-};

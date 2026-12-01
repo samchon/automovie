@@ -9,21 +9,24 @@ import type {
 /*
  * A body's rootless pose holding a posture's clinical joint degrees.
  * Parameter body: The body whose skeleton the pose names.
- * Parameter joints: Each bone's flexion, abduction and twist, degrees.
- * Returns: The pose.
+ * Returns: The reader of the pose from each bone's flexion, abduction and twist,
+ * degrees.
  */
-export function poseHumanJoints(
+export function preparePoseHumanJoints(
   body: IAutoMovieMotionHumanBody,
-  joints: IAutoMovieMotionHumanPosture["joints"],
-): IAutoMoviePose {
-  return {
-    skeleton: body.skeleton.id,
+): (joints: IAutoMovieMotionHumanPosture["joints"]) => IAutoMoviePose {
+  const skeleton: IAutoMoviePose["skeleton"] = body.skeleton.id;
+  return (joints: IAutoMovieMotionHumanPosture["joints"]): IAutoMoviePose => ({
+    skeleton,
     root: null,
-    joints: (Object.keys(joints) as AutoMovieHumanoidBone[]).map(
-      (bone: AutoMovieHumanoidBone): IAutoMovieJointPose => {
-        const [flexion, abduction, twist] = joints[bone]!;
-        return { bone, flexion, abduction, twist };
-      },
-    ),
-  };
+    joints: Object.entries(joints).map(([bone, set]): IAutoMovieJointPose => {
+      const [flexion, abduction, twist] = set!;
+      return {
+        bone: bone as AutoMovieHumanoidBone,
+        flexion,
+        abduction,
+        twist,
+      };
+    }),
+  });
 }

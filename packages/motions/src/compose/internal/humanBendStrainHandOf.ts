@@ -17,11 +17,13 @@ export function humanBendStrainHandOf(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): IHumanBendStrainHand {
+  const bone: "leftHand" | "rightHand" =
+    side === "left" ? "leftHand" : "rightHand";
   return {
     range: AutoMovieEngineKinematics.getConstraint(
-      `${side}Hand`,
-      readHumanBone(body, `${side}Hand`)?.constraint ?? null,
+      bone,
+      readHumanBone(body, bone)?.constraint ?? null,
     ),
-    axes: chain.axes[`${side}Hand`],
+    axes: side === "left" ? chain.axes.leftHand : chain.axes.rightHand,
   };
 }

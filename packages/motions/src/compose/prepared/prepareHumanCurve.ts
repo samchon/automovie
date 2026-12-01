@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
 import { polynomialThroughReads } from "./polynomialThroughReads";
 import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
-import { relateHumanRotation } from "./relateHumanRotation";
+import { prepareRelateHumanRotation } from "./relateHumanRotation";
 
 /*
  * A channel's stop, pass and velocity keys as a prepared curve's coefficients,
@@ -30,37 +30,40 @@ import { relateHumanRotation } from "./relateHumanRotation";
 export function prepareHumanCurve(
   channel: AutoMovieEngineMotionKeyChannels.IChannel,
 ): IAutoMovieMotionHumanPreparedCurve {
-  const keys: readonly { type: string; time: number }[] = channel.keys;
-  const times: number[] = keys.map((key: { time: number }): number => key.time);
+  const keys: readonly IKey[] = channel.keys;
+  const times: number[] = keys.map(({ time }: IKey): number => time);
   const width: 1 | 3 | 4 =
     channel.type === "scalar" ? 1 : channel.type === "vector" ? 3 : 4;
   const values: number = width === 4 ? 3 : width;
-  const quintic: boolean[] = times
-    .slice(1)
-    .map(
-      (_time: number, i: number): boolean =>
-        keys[i]!.type === "stop" && keys[i + 1]!.type === "stop",
-    );
+  const segments: readonly ISegment[] =
+    keys.length === 1
+      ? [{ start: keys[0]!.time, span: 0, degree: 0 }]
+      : keys.slice(1).map(
+          (next: IKey, i: number): ISegment => ({
+            start: keys[i]!.time,
+            span: next.time - keys[i]!.time,
+            degree: keys[i]!.type === "stop" && next.type === "stop" ? 5 : 3,
+          }),
+        );
   const degree: 0 | 3 | 5 =
-    times.length === 1 ? 0 : quintic.includes(true) ? 5 : 3;
-  const read: (time: number) => readonly number[] =
-    prepareHumanKeyReader(channel);
+    keys.length === 1
+      ? 0
+      : segments.some((segment: ISegment): boolean => segment.degree === 5)
+        ? 5
+        : 3;
+  const read: (t: number) => readonly number[] = prepareHumanKeyReader(channel);
   const origins: number[] = [];
   const coefficients: number[] = [];
-  const segments: number = Math.max(1, times.length - 1);
-  for (let s: number = 0; s < segments; ++s) {
-    const start: number = times[s]!;
-    const span: number = times.length === 1 ? 0 : times[s + 1]! - start;
-    const own: number = times.length === 1 ? 0 : quintic[s]! ? 5 : 3;
+  for (const { start, span, degree: own } of segments) {
     const origin: readonly number[] = read(start);
     if (width === 4) origins.push(...origin);
+    const relate: (value: readonly number[]) => readonly number[] =
+      width === 4
+        ? prepareRelateHumanRotation(origin)
+        : (value: readonly number[]): readonly number[] => value;
     const reads: (readonly number[])[] = [];
-    for (let x: number = 0; x <= own; ++x) {
-      const value: readonly number[] = read(
-        start + (own === 0 ? 0 : (x * span) / own),
-      );
-      reads.push(width === 4 ? relateHumanRotation(origin, value) : value);
-    }
+    for (let x: number = 0; x <= own; ++x)
+      reads.push(relate(read(start + (own === 0 ? 0 : (x * span) / own))));
     for (let v: number = 0; v < values; ++v) {
       const component: number = v;
       const polynomial: number[] = polynomialThroughReads(
@@ -78,4 +81,29 @@ export function prepareHumanCurve(
     coefficients,
     ...(width === 4 ? { origins } : {}),
   };
+}
+
+/*
+ * A key of any channel.
+ */
+interface IKey {
+  /* Whether it is a stop, a pass or a velocity key. */
+  type: string;
+
+  /* Its second. */
+  time: number;
+}
+
+/*
+ * A segment between two keys, or the one key's own.
+ */
+interface ISegment {
+  /* Its first second. */
+  start: number;
+
+  /* How long it lasts, seconds. */
+  span: number;
+
+  /* Its own degree. */
+  degree: 0 | 3 | 5;
 }

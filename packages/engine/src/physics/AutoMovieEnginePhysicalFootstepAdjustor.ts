@@ -24,35 +24,27 @@ export namespace AutoMovieEnginePhysicalFootstepAdjustor {
    * Every point is in one horizontal frame
    * (`AutoMovieEnginePhysicalPlanarPolygon`).
    *
-   * @param input The footstep's position, the swing foot's contact outline
-   *   placed at it, the support foot's centroid and the capture region,
+   * @param prepared The support foot's centroid and the capture region,
    *   clockwise.
-   * @returns The footstep's position, moved or not, and whether it moved; an
-   *   empty region moves nothing.
+   * @returns From the footstep's position and the swing foot's contact outline
+   *   placed at it, the footstep's position, moved or not, and whether it
+   *   moved; an empty region moves nothing.
    */
-  export function adjust(
-    input: AutoMovieEnginePhysicalFootstepAdjustor.IInput,
-  ): AutoMovieEnginePhysicalFootstepAdjustor.IResult {
-    if (input.region.length === 0)
-      return { position: { ...input.position }, adjusted: false };
+  export function prepareAdjust(
+    prepared: IPrepareInput,
+  ): (input: IInput) => IResult {
+    const { support, region }: IPrepareInput = prepared;
+    if (region.length === 0)
+      return (input: IInput): IResult => ({
+        position: { ...input.position },
+        adjusted: false,
+      });
 
-    // The touchdown outline shrunk to half about the footstep (l.156-166) meets
-    // the region: the footstep stays (l.89-100).
-    const touchdown: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(
-      AutoMovieEnginePhysicalPlanarPolygon.scale(
-        input.outline,
-        input.position,
-        AutoMovieEnginePhysicalFootstepAdjustor.SHRINK_TOUCHDOWN_POLYGON_FACTOR,
-      ),
-    );
-    if (AutoMovieEnginePhysicalPlanarPolygon.intersect(input.region, touchdown).length > 0)
-      return { position: { ...input.position }, adjusted: false };
-
-    // Otherwise to the region's boundary beyond its centroid, away from the
-    // support (l.120-147).
-    const centroid: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalPlanarPolygon.centroid(input.region);
-    const dx: number = centroid.x - input.support.x;
-    const dy: number = centroid.y - input.support.y;
+    // The region's boundary beyond its centroid, away from the support
+    // (l.120-147).
+    const centroid: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalPlanarPolygon.centroid(region);
+    const dx: number = centroid.x - support.x;
+    const dy: number = centroid.y - support.y;
     const length: number = Math.hypot(dx, dy);
     const far: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
       x:
@@ -64,22 +56,41 @@ export namespace AutoMovieEnginePhysicalFootstepAdjustor {
         (dy / length) *
           AutoMovieEnginePhysicalFootstepAdjustor.PROJECTION_DISTANCE,
     };
-    return { position: AutoMovieEnginePhysicalPlanarPolygon.project(input.region, far), adjusted: true };
+    const moved: AutoMovieEnginePhysicalPlanarPolygon.IPoint =
+      AutoMovieEnginePhysicalPlanarPolygon.prepareProject(region)(far);
+    return (input: IInput): IResult => {
+      // The touchdown outline shrunk to half about the footstep (l.156-166)
+      // meets the region: the footstep stays (l.89-100).
+      const touchdown: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(
+        AutoMovieEnginePhysicalPlanarPolygon.scale(
+          input.outline,
+          input.position,
+          AutoMovieEnginePhysicalFootstepAdjustor.SHRINK_TOUCHDOWN_POLYGON_FACTOR,
+        ),
+      );
+      return AutoMovieEnginePhysicalPlanarPolygon.intersect(region, touchdown)
+        .length > 0
+        ? { position: { ...input.position }, adjusted: false }
+        : { position: { ...moved }, adjusted: true };
+    };
   }
 
-  /** A planned footstep and the regions it is adjusted against. */
+  /** The support and region footsteps are adjusted against. */
+  export interface IPrepareInput {
+    /** The support foot's centroid. */
+    support: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
+
+    /** The capture region, clockwise; empty when there is none. */
+    region: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
+  }
+
+  /** A planned footstep. */
   export interface IInput {
     /** The planned footstep's position. */
     position: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The swing foot's contact outline placed at the footstep. */
     outline: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
-
-    /** The support foot's centroid. */
-    support: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
-
-    /** The capture region, clockwise; empty when there is none. */
-    region: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
   }
 
   /** The footstep after the adjustment. */

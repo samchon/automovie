@@ -1,51 +1,71 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
-import { humanLimbBeneath } from "./humanLimbBeneath";
+import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
+import { prepareHumanLimbBeneath } from "./humanLimbBeneath";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 
 /*
- * The posture beneath at one key second with the feet it stands on as planted
- * leg goals, for a fit that keeps them: each foot a part beneath closes on its
- * ankle then, or the entry plants.
+ * The posture beneath with the feet it stands on as planted leg goals, for a
+ * fit that keeps them: each foot a part beneath closes on its ankle at the
+ * second, or the entry plants.
  */
-export function readHumanStance(
+export function prepareReadHumanStance(
   context: IAutoMovieMotionHumanActionContext,
-  seconds: number,
-): IAutoMovieMotionHumanPosture {
-  const posture: IAutoMovieMotionHumanPosture =
-    prepareHumanBeneath(context)(seconds);
-  const bones: IAutoMovieSkeletonPoseResolution.IReading =
-    context.body.poseResolution.read(
-      assembleHumanPosture(context.body, posture).pose,
-    );
-  function goal(side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
-    const foot: IAutoMovieResolvedBone = bones.bone(bones.index(`${side}Foot`));
+): (t: number) => IAutoMovieMotionHumanPosture {
+  const body: IAutoMovieMotionHumanBody = context.body;
+  const read: (t: number) => IAutoMovieMotionHumanPosture =
+    prepareHumanBeneath(context);
+  const leftPlanted: boolean = context.entry.feet.left.planted;
+  const rightPlanted: boolean = context.entry.feet.right.planted;
+  const leftBeneath: (t: number) => IHumanLimbBeneath | undefined =
+    prepareHumanLimbBeneath(context, "leftLeg");
+  const rightBeneath: (t: number) => IHumanLimbBeneath | undefined =
+    prepareHumanLimbBeneath(context, "rightLeg");
+  return (t: number): IAutoMovieMotionHumanPosture => {
+    const posture: IAutoMovieMotionHumanPosture = read(t);
+    const bones: IAutoMovieSkeletonPoseResolution.IReading =
+      body.poseResolution.read(assembleHumanPosture(body, posture).pose);
+    const left: boolean = leftPlanted || leftBeneath(t) !== undefined;
+    const leftLeg: IAutoMovieHumanLimbGoal | undefined = left
+      ? goal(
+          bones.bone(bones.index("leftFoot")),
+          bones.bone(bones.index("leftLowerLeg")),
+        )
+      : undefined;
+    const right: boolean = rightPlanted || rightBeneath(t) !== undefined;
+    const rightLeg: IAutoMovieHumanLimbGoal | undefined = right
+      ? goal(
+          bones.bone(bones.index("rightFoot")),
+          bones.bone(bones.index("rightLowerLeg")),
+        )
+      : undefined;
     return {
-      point: foot.worldPosition,
-      bend: bones.bone(bones.index(`${side}LowerLeg`)).worldPosition,
-      rotation: foot.worldRotation,
-      planted: true,
+      ...posture,
+      limbs: {
+        ...(leftLeg === undefined ? {} : { leftLeg }),
+        ...(rightLeg === undefined ? {} : { rightLeg }),
+      },
     };
-  }
-  function stands(side: AutoMovieHumanSide): boolean {
-    return (
-      context.entry.feet[side].planted ||
-      humanLimbBeneath(context, `${side}Leg`, seconds) !== undefined
-    );
-  }
+  };
+}
+
+/* A foot planted where it stands, its knee where it bends. */
+function goal(
+  foot: IAutoMovieResolvedBone,
+  knee: IAutoMovieResolvedBone,
+): IAutoMovieHumanLimbGoal {
   return {
-    ...posture,
-    limbs: {
-      ...(stands("left") ? { leftLeg: goal("left") } : {}),
-      ...(stands("right") ? { rightLeg: goal("right") } : {}),
-    },
+    point: foot.worldPosition,
+    bend: knee.worldPosition,
+    rotation: foot.worldRotation,
+    planted: true,
   };
 }

@@ -25,7 +25,7 @@ import { WALK_STRIDE_RANGE } from "./WALK_STRIDE_RANGE";
 import { walkDelayed } from "./walkDelayed";
 import { walkStation } from "./walkStation";
 import { standPosture } from "./stand";
-import { walkClearBetween } from "./walkClear";
+import { prepareWalkClearBetween } from "./walkClear";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 
@@ -327,7 +327,8 @@ function to(
     };
   }
 
-  if (target.kind === "person") walkClearBetween(context, stop.at, point);
+  if (target.kind === "person")
+    prepareWalkClearBetween(context)(stop.at, point);
 
   // Walk round people in the way: a waypoint abeam each one the straight leg would pass nearer than the clearance plus their half breadth, on the side that deviates least. The person approached is walked round too when the stop lies on a side of them the straight leg would reach through them.
   const round: string[] = [...(p.avoid ?? [])];

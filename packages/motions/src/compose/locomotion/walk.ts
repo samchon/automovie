@@ -52,8 +52,16 @@ import { walkWalking } from "./walkWalking";
 export function planWalk(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
 ): IAutoMovieMotionHumanActionPlan {
+  const pace: NonNullable<IAutoMovieMotionHumanWalkParams["pace"]> =
+    context.params.pace ?? "normal";
   return planHumanGait(context, {
-    gait: walkWalking(WALK_FROUDE[context.params.pace ?? "normal"]),
+    gait: walkWalking(
+      pace === "slow"
+        ? WALK_FROUDE.slow
+        : pace === "fast"
+          ? WALK_FROUDE.fast
+          : WALK_FROUDE.normal,
+    ),
     ...(context.params.on === undefined ? {} : { on: context.params.on }),
   });
 }

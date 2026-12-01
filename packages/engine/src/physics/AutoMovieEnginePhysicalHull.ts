@@ -16,20 +16,18 @@ export namespace AutoMovieEnginePhysicalHull {
    * first-winner comparison and volume refusal still runs; only unobserved final
    * contact records are omitted. The implementation below owns both modes.
    */
-  export function nearest(
+  export function prepareNearest(
     points: readonly IAutoMovieVector3[],
-    p: IAutoMovieVector3,
     details: false,
-  ): number;
+  ): (p: IAutoMovieVector3) => number;
 
   /**
-   * Preserve the original two-argument full-contact signature and its result
-   * type. It remains the last overload for Parameters/ReturnType consumers.
+   * Read the full contact. It remains the last overload for
+   * Parameters/ReturnType consumers.
    */
-  export function nearest(
+  export function prepareNearest(
     points: readonly IAutoMovieVector3[],
-    p: IAutoMovieVector3,
-  ): IAutoMoviePhysicalHullNearest.IResult;
+  ): (p: IAutoMovieVector3) => IAutoMoviePhysicalHullNearest.IResult;
 
   /**
    * The nearest surface point of a convex hull to a point in the hull's own
@@ -56,12 +54,16 @@ export namespace AutoMovieEnginePhysicalHull {
    *   original surface point and outward unit normal in the points' frame.
    * @throws {Error} When the points span no volume.
    */
-  export function nearest(
+  export function prepareNearest(
     points: readonly IAutoMovieVector3[],
-    p: IAutoMovieVector3,
     details: boolean = true,
-  ): IAutoMoviePhysicalHullNearest.IResult | number {
-    return readPhysicalHullPoint(points, p, details);
+  ): (
+    p: IAutoMovieVector3,
+  ) => IAutoMoviePhysicalHullNearest.IResult | number {
+    return (
+      p: IAutoMovieVector3,
+    ): IAutoMoviePhysicalHullNearest.IResult | number =>
+      readPhysicalHullPoint(points, p, details);
   }
 
   /** Opens a group of hulls with a shared identity rotation. */

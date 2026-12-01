@@ -1,11 +1,13 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineBoneNames,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanBody,
@@ -27,10 +29,10 @@ import { humanFootSockets } from "../../posture/internal/humanFootSockets";
  * and whether a foot declared planted stays where it stands and on the floor.
  *
  * The floor is the floor under the person
- * (`AutoMovieMotionHumanAuditMotion.floors`): the ground their bearing contacts
+ * (`AutoMovieMotionHumanAuditMotion.prepareFloors`): the ground their bearing contacts
  * declare, none while a prop, a person or the water bears them; a leg is read
  * against the floor under its own foot
- * (`AutoMovieMotionHumanAuditMotion.feet`), so a person on two treads has one
+ * (`AutoMovieMotionHumanAuditMotion.prepareFeet`), so a person on two treads has one
  * leg over each. A planted foot rolls through the rockers of stance (Perry and
  * Burnfield, Gait Analysis, 2nd ed.): on its heel, flat, then on its ball and
  * its toe pad, so its contact at an instant is its lowest sole socket, the heel
@@ -70,16 +72,17 @@ export namespace AutoMovieMotionHumanAuditGround {
       seconds: 0,
       where: "none",
     };
-    const under: (seconds: number) => number | null =
-      AutoMovieMotionHumanAuditMotion.floors(motion, subject);
+    const windows: readonly IAutoMovieMotionHumanAuditMotion.IWindow[] =
+      AutoMovieMotionHumanAuditMotion.windows(motion, subject);
+    const under: (t: number) => number | null =
+      AutoMovieMotionHumanAuditMotion.prepareFloors(motion, subject, windows);
     // A leg is read against the floor under its own foot, the rest of the
     // body against the floor under the person: a person on two treads has
     // one leg over each.
-    const legs: Record<AutoMovieHumanSide, (seconds: number) => number | null> =
-      {
-        left: AutoMovieMotionHumanAuditMotion.feet(motion, subject, "left"),
-        right: AutoMovieMotionHumanAuditMotion.feet(motion, subject, "right"),
-      };
+    const underLeft: (t: number, floor: number | null) => number | null =
+      AutoMovieMotionHumanAuditMotion.prepareFeet(motion, "left", windows);
+    const underRight: (t: number, floor: number | null) => number | null =
+      AutoMovieMotionHumanAuditMotion.prepareFeet(motion, "right", windows);
     for (const t of AutoMovieMotionHumanAuditMotion.grid(
       0,
       motion.duration,
@@ -87,21 +90,17 @@ export namespace AutoMovieMotionHumanAuditGround {
     )) {
       const floor: number | null = under(t);
       if (floor === null) continue;
-      const leg: Record<AutoMovieHumanSide, number | null> = {
-        left: legs.left(t),
-        right: legs.right(t),
-      };
+      const left: number | null = underLeft(t, floor);
+      const right: number | null = underRight(t, floor);
       for (const { bone, pose, shapes } of HumanColliderPlacement(
         body,
         motion.bones(subject, t),
       ))
         for (const shape of shapes) {
-          const side: AutoMovieHumanSide | undefined = LEG.test(bone)
-            ? bone.startsWith("left")
-              ? "left"
-              : "right"
-            : undefined;
-          const level: number | null = side === undefined ? floor : leg[side];
+          const leg: AutoMovieHumanSide | undefined =
+            LEGS[AutoMovieEngineBoneIndex[bone]];
+          const level: number | null =
+            leg === undefined ? floor : leg === "left" ? left : right;
           if (level === null) continue;
           const depth: number =
             level -
@@ -154,59 +153,74 @@ export namespace AutoMovieMotionHumanAuditGround {
    * rest-frame point placed by the displayed foot bone, else its lowest sole
    * socket, the heel winning a tie within a micrometre and then the ball.
    * Parameter body: The body.
-   * Parameter bones: The displayed bones at the instant.
    * Parameter side: The foot.
    * Parameter declared: The window's held point; none when absent.
-   * Returns: The contact, keyed by which point it is.
+   * Returns: The reader of the contact on the displayed bones of an instant.
    */
-  export function held(
+  export function prepareHeld(
     body: IAutoMovieMotionHumanBody,
-    bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>,
     side: AutoMovieHumanSide,
     declared: IAutoMovieMotionHumanContactWindow.Socket | undefined,
-  ): IHeld {
+  ): (
+    bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>,
+  ) => IHeld {
     const selection:
       | IAutoMovieMotionHumanContactWindowSocketSelection
       | undefined = contactWindowSocket(declared);
     if (selection?.type === "point") {
-      const foot: IAutoMovieResolvedBone =
-        bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-      return {
-        key: "contact",
-        point: AutoMovieEngineVector3.add(
-          foot.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(
-            foot.worldRotation,
-            selection.point,
+      const ankle: number =
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftFoot
+          : AutoMovieEngineBoneIndex.rightFoot;
+      const { point }: typeof selection = selection;
+      return (
+        bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>,
+      ): IHeld => {
+        const foot: IAutoMovieResolvedBone = bones[ankle]!;
+        return {
+          place: DECLARED,
+          point: AutoMovieEngineVector3.add(
+            foot.worldPosition,
+            AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, point),
           ),
-        ),
+        };
       };
     }
-    const sole: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
-      body,
-      bones,
-      side,
-    );
-    let contact: IAutoMovieMotionHumanFoot.ISocket = sole[0]!;
-    if (selection !== undefined)
-      contact = sole.find(
-        (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
-          socket.socket === selection.name,
-      )!;
-    else
-      for (const socket of sole)
-        if (socket.point.y < contact.point.y - 1e-6) contact = socket;
-    return { key: contact.socket, point: contact.point };
+    if (selection !== undefined) {
+      // The sole's sockets are listed heel, ball and toe.
+      const place: number =
+        selection.name === "heel" ? 0 : selection.name === "ball" ? 1 : 2;
+      return (
+        bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>,
+      ): IHeld => ({
+        place,
+        point: humanFootSockets(body, bones, side)[place]!.point,
+      });
+    }
+    return (
+      bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>,
+    ): IHeld => {
+      const sole: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
+        body,
+        bones,
+        side,
+      );
+      let place: number = 0;
+      for (let i: number = 0; i < sole.length; ++i)
+        if (sole[i]!.point.y < sole[place]!.point.y - 1e-6) place = i;
+      return { place, point: sole[place]!.point };
+    };
   }
 
   /*
-   * A planted foot's contact point at an instant, keyed by which point it is.
+   * A planted foot's contact point at an instant, by which point it is.
    */
   export interface IHeld {
     /*
-     * The socket's name, or `contact` for a declared rest-frame point.
+     * The socket's place in the sole, heel first, or `DECLARED` for a declared
+     * rest-frame point.
      */
-    key: "contact" | IAutoMovieMotionHumanFoot.ISocket["socket"];
+    place: number;
 
     /*
      * Where it is, world metres.
@@ -216,10 +230,33 @@ export namespace AutoMovieMotionHumanAuditGround {
 }
 
 /*
- * The bones of a leg, thigh to toes, which the floor under their own foot
- * bears.
+ * The place of a declared rest-frame point, after the sole's three sockets.
  */
-const LEG: RegExp = /^(left|right)(UpperLeg|LowerLeg|Foot|Toes)$/;
+const DECLARED: number = 3;
+
+/*
+ * The side of each leg bone, thigh to toes, which the floor under its own foot
+ * bears, by the bone's index.
+ */
+const LEGS: readonly (AutoMovieHumanSide | undefined)[] =
+  AutoMovieEngineBoneNames.map(
+    (bone: AutoMovieHumanoidBone): AutoMovieHumanSide | undefined => {
+      switch (bone) {
+        case "leftUpperLeg":
+        case "leftLowerLeg":
+        case "leftFoot":
+        case "leftToes":
+          return "left";
+        case "rightUpperLeg":
+        case "rightLowerLeg":
+        case "rightFoot":
+        case "rightToes":
+          return "right";
+        default:
+          return undefined;
+      }
+    },
+  );
 
 /*
  * The worst slip, or the worst height off the floor, over every foot plant
@@ -237,7 +274,7 @@ function plants(
     seconds: 0,
     where: "none",
   };
-  const frames: number[] = AutoMovieMotionHumanAuditMotion.grid(
+  const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
     0,
     motion.duration,
     rate,
@@ -257,32 +294,36 @@ function plants(
     if (height && surface.kind !== "ground") continue;
     const elevation: number =
       surface.kind === "ground" ? (surface.height ?? 0) : 0;
-    // Slip is read in the support's frame: each anchor is kept in it.
-    const anchors: Partial<
-      Record<AutoMovieMotionHumanAuditGround.IHeld["key"], IAutoMovieVector3>
-    > = {};
-    const declared: IAutoMovieMotionHumanContactWindow.Socket | undefined =
-      window.contact.socket;
-    const side: AutoMovieHumanSide = part === "leftFoot" ? "left" : "right";
-    function frame(seconds: number): IAutoMovieRigidTransform | null {
-      return surface.kind === "ground" || motion.support === undefined
+    // Slip is read in the support's frame: the first point of each place of
+    // the contact (`IHeld.place`) is its anchor there.
+    const anchors: (IAutoMovieVector3 | undefined)[] = [];
+    const held: (
+      bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>,
+    ) => AutoMovieMotionHumanAuditGround.IHeld =
+      AutoMovieMotionHumanAuditGround.prepareHeld(
+        body,
+        part === "leftFoot" ? "left" : "right",
+        window.contact.socket,
+      );
+    const frame: ((t: number) => IAutoMovieRigidTransform) | null =
+      surface.kind === "ground" || motion.support === undefined
         ? null
-        : motion.support(surface, seconds);
-    }
+        : (t: number): IAutoMovieRigidTransform => motion.support!(surface, t);
     for (const t of [
       window.from,
-      ...frames.filter(
-        (f: number): boolean => f > window.from && f < window.to,
+      ...times.filter(
+        (time: number): boolean => time > window.from && time < window.to,
       ),
       ...(window.to > window.from ? [window.to] : []),
     ]) {
       const bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> =
         motion.bones(subject, t);
       const contact: AutoMovieMotionHumanAuditGround.IHeld =
-        AutoMovieMotionHumanAuditGround.held(body, bones, side, declared);
+        held(bones);
       let value: number = Math.abs(contact.point.y - elevation);
       if (!height) {
-        const carrier: IAutoMovieRigidTransform | null = frame(t);
+        const carrier: IAutoMovieRigidTransform | null =
+          frame === null ? null : frame(t);
         const local: IAutoMovieVector3 =
           carrier === null
             ? contact.point
@@ -293,9 +334,9 @@ function plants(
                   carrier.position,
                 ),
               );
-        const anchor: IAutoMovieVector3 = anchors[contact.key] ?? local;
-        anchors[contact.key] = anchor;
-        const held: IAutoMovieVector3 =
+        const anchor: IAutoMovieVector3 = anchors[contact.place] ?? local;
+        anchors[contact.place] = anchor;
+        const stood: IAutoMovieVector3 =
           carrier === null
             ? anchor
             : AutoMovieEngineVector3.add(
@@ -305,7 +346,10 @@ function plants(
                   anchor,
                 ),
               );
-        value = Math.hypot(contact.point.x - held.x, contact.point.z - held.z);
+        value = Math.hypot(
+          contact.point.x - stood.x,
+          contact.point.z - stood.z,
+        );
       }
       if (value > worst.value)
         worst = { value, seconds: t, where: `${window.action} ${part}` };

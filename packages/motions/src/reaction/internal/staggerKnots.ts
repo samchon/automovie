@@ -78,32 +78,39 @@ export namespace staggerKnots {
   }
 
   /*
-   * The point a leg's knee bends toward: ahead over its foot's heading from
-   * where the knee rests under the root.
+   * Prepare the point a leg's knee bends toward: ahead over its foot's heading
+   * from where the knee rests under the root.
    * Parameter body: The body.
-   * Parameter root: The lowered root, world metres.
-   * Parameter yaw: The pelvis's heading, degrees.
    * Parameter side: The leg.
-   * Parameter heading: The foot's heading, degrees.
-   * Returns: World metres.
+   * Returns: The reader of the point, world metres, by the lowered root, world
+   * metres, the pelvis's heading, degrees, and the foot's heading, degrees.
    */
-  export function kneePole(
+  export function prepareKneePole(
     body: IAutoMovieMotionHumanActionContext["body"],
+    side: AutoMovieHumanSide,
+  ): (
     root: IAutoMovieVector3,
     yaw: number,
-    side: AutoMovieHumanSide,
     heading: number,
-  ): IAutoMovieVector3 {
-    return humanFramePoint(
-      {
-        origin: humanFramePoint(
-          { origin: root, yaw },
-          body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!,
-        ),
-        yaw: heading,
-      },
-      { x: 0, y: 0, z: 1 },
-    );
+  ) => IAutoMovieVector3 {
+    const rest: IAutoMovieVector3 =
+      body.rest[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftLowerLeg
+          : AutoMovieEngineBoneIndex.rightLowerLeg
+      ]!;
+    return (
+      root: IAutoMovieVector3,
+      yaw: number,
+      heading: number,
+    ): IAutoMovieVector3 =>
+      humanFramePoint(
+        {
+          origin: humanFramePoint({ origin: root, yaw }, rest),
+          yaw: heading,
+        },
+        { x: 0, y: 0, z: 1 },
+      );
   }
 
   /*

@@ -21,27 +21,32 @@ import { humanBendStrainShare } from "./humanBendStrainShare";
  * the bound cannot decide a comparison (`hingedSwivelAhead`'s deferred
  * deviation).
  * Parameter chain: The prepared chain.
- * Parameter rotation: The hand's world rotation; absent, the strain is the
- * shoulder's share alone and nothing is deferred.
  * Parameter neutral: The hanging arm's shoulder angles; null leaves the
  * shoulder's strain at 0.
- * Returns: The bound of a place from its shoulder angles, or null where the
- * hand's turn adds no strain.
+ * Returns: The stage of the hand's world rotation that returns the bound of a
+ * place from its shoulder angles, or null where the hand's turn adds no strain:
+ * without a rotation, the strain is the shoulder's share alone and nothing is
+ * deferred.
  */
-export function humanBendStrainLeast(
+export function prepareHumanBendStrainLeast(
   chain: IHumanBendChain,
-  rotation: IAutoMovieQuaternion | undefined,
   neutral: IHumanBendSearchAngles | null,
-): ((u: IHumanBendSearchAngles) => number) | null {
-  if (rotation === undefined) return null;
+): (
+  rotation: IAutoMovieQuaternion | undefined,
+) => ((u: IHumanBendSearchAngles) => number) | null {
   const halves: IHumanBendStrainHalves = humanBendStrainHalvesOf(chain.prepared.upperDomain.constraint);
-  return (u: IHumanBendSearchAngles): number =>
-    Math.min(
-      neutral === null
-        ? 0
-        : humanBendStrainShare(u.flexion - neutral.flexion, halves[0]) +
-            humanBendStrainShare(u.abduction - neutral.abduction, halves[1]) +
-            humanBendStrainShare(u.twist - neutral.twist, halves[2]),
-      HUMAN_BEND_STRAIN_UNMADE,
-    );
+  const least: (u: IHumanBendSearchAngles) => number =
+    neutral === null
+      ? (): number => Math.min(0, HUMAN_BEND_STRAIN_UNMADE)
+      : (u: IHumanBendSearchAngles): number =>
+          Math.min(
+            humanBendStrainShare(u.flexion - neutral.flexion, halves[0]) +
+              humanBendStrainShare(u.abduction - neutral.abduction, halves[1]) +
+              humanBendStrainShare(u.twist - neutral.twist, halves[2]),
+            HUMAN_BEND_STRAIN_UNMADE,
+          );
+  return (
+    rotation: IAutoMovieQuaternion | undefined,
+  ): ((u: IHumanBendSearchAngles) => number) | null =>
+    rotation === undefined ? null : least;
 }

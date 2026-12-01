@@ -7,13 +7,13 @@ import type { IAirborneNativeHistory } from "./IAirborneNativeHistory";
  */
 export function constantAirborneFactor(
   history: IAirborneNativeHistory,
-  from: number,
-  to: number,
+  start: number,
+  end: number,
 ): physicalInertiaFactor.IPrepared | undefined {
   if (
-    to <= from ||
+    end <= start ||
     (history.span !== undefined &&
-      (from < history.span.from || to > history.span.to))
+      (start < history.span.from || end > history.span.to))
   )
     return undefined;
   return history.constant;

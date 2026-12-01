@@ -6,7 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanCarriedCouplingLoadStanding } from "./humanCarriedCouplingLoadStanding";
+import { prepareHumanCarriedCouplingLoadStanding } from "./humanCarriedCouplingLoadStanding";
+import { prepareHumanCarriedCouplingPoseStood } from "./humanCarriedCouplingPoseStood";
 import type { IHumanCarriedCouplingLoadStanding } from "./IHumanCarriedCouplingLoadStanding";
 
 /*
@@ -14,45 +15,55 @@ import type { IHumanCarriedCouplingLoadStanding } from "./IHumanCarriedCouplingL
  * own centre and its share of the borne load over the midpoint of its feet.
  * Parameter bearer: The bearer's body.
  * Parameter coupling: The coupling.
- * Parameter role: The bearer's role; the coupling's first bearer when absent.
- * Returns: Degrees forward (`pitch`) and toward the bearer's right (`roll`),
- * as `HumanCarriedLean.tipped` takes them.
+ * Returns: The reader, from the bearer's role (the coupling's first bearer when
+ * absent), of the degrees forward (`pitch`) and toward the bearer's right
+ * (`roll`), as `HumanCarriedLean.tipped` takes them.
  */
-export function humanCarriedCouplingLoadLean(
+export function prepareHumanCarriedCouplingLoadLean(
   bearer: IAutoMovieMotionHumanBody,
   coupling: IAutoMovieMotionCoupling,
-  role: string = coupling.bearer,
-): IAutoMovieMotionHumanCarriedCouplingLoad.ILeanResult {
-  // For one bearer the borne mass centre sets the gravitational moment
-  // of the pair about the floor. Shared loads act at their support contacts.
-  const sole: boolean =
-    coupling.contacts.some(
+): (role?: string) => IAutoMovieMotionHumanCarriedCouplingLoad.ILeanResult {
+  const bearing: readonly IAutoMovieMotionCoupling.IContact[] =
+    coupling.contacts.filter(
       (contact: IAutoMovieMotionCoupling.IContact): boolean =>
-        contact.load > 0,
-    ) &&
-    coupling.contacts.every(
-      (contact: IAutoMovieMotionCoupling.IContact): boolean =>
-        contact.load === 0 || contact.on.role === role,
+        contact.load !== 0,
     );
-  const at: IHumanCarriedCouplingLoadStanding = humanCarriedCouplingLoadStanding(
-    bearer,
-    coupling,
-    role,
-    undefined,
-    sole ? coupling.centre : undefined,
+  const pressed: boolean = bearing.some(
+    (contact: IAutoMovieMotionCoupling.IContact): boolean => contact.load > 0,
   );
-  const pair: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(at.own, at.mass),
-        AutoMovieEngineVector3.scale(at.borne, at.load),
+  const stood: ReturnType<typeof prepareHumanCarriedCouplingPoseStood> =
+    prepareHumanCarriedCouplingPoseStood(bearer);
+  return (
+    role: string = coupling.bearer,
+  ): IAutoMovieMotionHumanCarriedCouplingLoad.ILeanResult => {
+    // For one bearer the borne mass centre sets the gravitational moment
+    // of the pair about the floor. Shared loads act at their support contacts.
+    const sole: boolean =
+      pressed &&
+      bearing.every(
+        (contact: IAutoMovieMotionCoupling.IContact): boolean =>
+          contact.on.role === role,
+      );
+    const standing: ReturnType<
+      typeof prepareHumanCarriedCouplingLoadStanding
+    > = prepareHumanCarriedCouplingLoadStanding(bearer, coupling, role);
+    const at: IHumanCarriedCouplingLoadStanding = standing.at(
+      stood(standing.stance),
+      sole ? coupling.centre : undefined,
+    );
+    const pair: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(at.own, at.mass),
+          AutoMovieEngineVector3.scale(at.borne, at.load),
+        ),
+        1 / (at.mass + at.load),
       ),
-      1 / (at.mass + at.load),
-    ),
-    at.pivot,
-  );
-  return {
-    pitch: (-Math.atan2(pair.z, Math.hypot(pair.x, pair.y)) * 180) / Math.PI,
-    roll: (Math.atan2(pair.x, pair.y) * 180) / Math.PI,
+      at.pivot,
+    );
+    return {
+      pitch: (-Math.atan2(pair.z, Math.hypot(pair.x, pair.y)) * 180) / Math.PI,
+      roll: (Math.atan2(pair.x, pair.y) * 180) / Math.PI,
+    };
   };
 }

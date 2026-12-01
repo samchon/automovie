@@ -24,30 +24,30 @@ import type { IHumanPostureReach } from "./IHumanPostureReach";
  * reach, greatest at the band's entry. Held to the bound `J`, `w >= c step^2 /
  * (2 J^2) - g0`; a slow enough hip needs no band.
  * Parameter body: The performer's body.
- * Parameter knee: The least knee flexion, degrees.
- * Parameter step: The hip's largest vertical step a frame, metres; absent, the
- * reach is hard.
- * Returns: The reach.
+ * Returns: The reader of the reach from the least knee flexion, degrees, and the
+ * hip's largest vertical step a frame, metres; absent, the reach is hard.
  */
-export function solveHumanPostureReach(
+export function prepareSolveHumanPostureReach(
   body: IAutoMovieMotionHumanBody,
-  knee: number,
-  step?: number,
-): IHumanPostureReach {
+): (knee: number, step?: number) => IHumanPostureReach {
   const a: number = body.measure.thigh;
   const b: number = body.measure.shank;
-  const limit: number = Math.sqrt(
-    a * a + b * b + 2 * a * b * Math.cos((knee * Math.PI) / 180),
-  );
-  if (step === undefined) return { limit, limitSquared: limit * limit, width: 0 };
-  const c: number = (a * b) / (a + b);
+  const squares: number = a * a + b * b;
+  const product: number = 2 * a * b;
+  const straight: number = a + b;
+  const c: number = (a * b) / straight;
   const jump: number = AutoMovieMotionHumanAuditLimits.jump;
-  return {
-    limit,
-    limitSquared: limit * limit,
-    width: Math.max(
-      0,
-      (c * step * step) / (2 * jump * jump) - (a + b - limit),
-    ),
+  const bound: number = 2 * jump * jump;
+  return (knee: number, step?: number): IHumanPostureReach => {
+    const limit: number = Math.sqrt(
+      squares + product * Math.cos((knee * Math.PI) / 180),
+    );
+    if (step === undefined)
+      return { limit, limitSquared: limit * limit, width: 0 };
+    return {
+      limit,
+      limitSquared: limit * limit,
+      width: Math.max(0, (c * step * step) / bound - (straight - limit)),
+    };
   };
 }

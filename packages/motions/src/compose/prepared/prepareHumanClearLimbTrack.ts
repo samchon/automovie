@@ -4,12 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { readPreparedRotation } from "../../perform/internal/readPreparedRotation";
-import { readPreparedVector } from "../../perform/internal/readPreparedVector";
+import { prepareFindPreparedSegment } from "../../perform/internal/findPreparedSegment";
+import { prepareReadPreparedRotation } from "../../perform/internal/readPreparedRotation";
+import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
 import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanBeneathLimbKey } from "./IHumanBeneathLimbKey";
 import type { IHumanClearLimbKeys } from "./IHumanClearLimbKeys";
-import { certifyHumanLimb } from "./certifyHumanLimb";
+import { prepareCertifyHumanLimb } from "./certifyHumanLimb";
 import { prepareHumanBeneathLimbTrack } from "./prepareHumanBeneathLimbTrack";
 
 /*
@@ -31,44 +32,75 @@ export function prepareHumanClearLimbTrack(
       reason: "a limb blended by a weight is on no path a certificate can bound",
       fix: "key the limb from where the body beneath holds it, and drop the weight",
     });
-  const keys: IHumanBeneathLimbKey[] = [...props.keys];
-  for (;;) {
-    const track: IAutoMovieMotionHumanPreparedLimb =
-      prepareHumanBeneathLimbTrack(context, { ...props, keys });
-    const seconds: number | undefined = certifyHumanLimb(context, {
-      track,
+  const through: (
+    keys: readonly IHumanBeneathLimbKey[],
+  ) => IAutoMovieMotionHumanPreparedLimb = prepareHumanBeneathLimbTrack(
+    context,
+    props,
+  );
+  const prepareCertify: ReturnType<typeof prepareCertifyHumanLimb> =
+    prepareCertifyHumanLimb(context, {
+      limb: props.limb,
       ...(props.input === undefined ? {} : { input: props.input }),
       speeds: props.speeds ?? [],
       touches: props.touches ?? [],
-      from: keys[0]!.time,
-      to: keys[keys.length - 1]!.time,
     });
-    if (seconds === undefined) return track;
-    const after: number = keys.findIndex(
-      (key: IHumanBeneathLimbKey): boolean => key.time > seconds,
+  function clear(keys: readonly IPlaced[]): IAutoMovieMotionHumanPreparedLimb {
+    const track: IAutoMovieMotionHumanPreparedLimb = through(
+      keys.map(({ key }: IPlaced): IHumanBeneathLimbKey => key),
     );
+    const t: number | undefined = prepareCertify(track)(
+      keys[0]!.key.time,
+      keys[keys.length - 1]!.key.time,
+    );
+    if (t === undefined) return track;
+    const after: number = prepareFindPreparedSegment(track.position)(t) + 1;
+    const next: IPlaced = keys[after]!;
     if (
-      seconds - keys[after - 1]!.time < HUMAN_KEY_FINEST ||
-      keys[after]!.time - seconds < HUMAN_KEY_FINEST
+      t - keys[after - 1]!.key.time < HUMAN_KEY_FINEST ||
+      next.key.time - t < HUMAN_KEY_FINEST
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
-        axis: `keys[${props.keys.findIndex((key: IHumanBeneathLimbKey): boolean => key.time > seconds)}]`,
-        value: seconds,
+        axis: `keys[${next.index}]`,
+        value: t,
         feasible: {
           kind: "range",
           minimum: HUMAN_KEY_FINEST,
           maximum: null,
           unit: "s",
         },
-        reason: `the ${props.limb} is not certified clear of the body at ${seconds.toFixed(3)} s, with no room for a key there`,
+        reason: `the ${props.limb} is not certified clear of the body at ${t.toFixed(3)} s, with no room for a key there`,
         fix: "pass a key farther from the body, take the limb more slowly, or name the bones it touches",
       });
-    keys.splice(after, 0, {
-      type: "pass",
-      time: seconds,
-      point: readPreparedVector(track.position, seconds),
-      rotation: readPreparedRotation(track.rotation, seconds),
-    });
+    return clear([
+      ...keys.slice(0, after),
+      {
+        index: next.index,
+        key: {
+          type: "pass",
+          time: t,
+          point: prepareReadPreparedVector(track.position)(t),
+          rotation: prepareReadPreparedRotation(track.rotation)(t),
+        },
+      },
+      ...keys.slice(after),
+    ]);
   }
+  return clear(
+    props.keys.map(
+      (key: IHumanBeneathLimbKey, index: number): IPlaced => ({ index, key }),
+    ),
+  );
+}
+
+/*
+ * A key, and the declared one it is or comes before.
+ */
+interface IPlaced {
+  /* The declared key's place in the list. */
+  index: number;
+
+  /* The key. */
+  key: IHumanBeneathLimbKey;
 }

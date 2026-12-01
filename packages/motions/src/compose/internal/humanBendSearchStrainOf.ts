@@ -20,15 +20,17 @@ import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
  * lower arm's world rotation.
  * Parameter body: The body.
  * Parameter side: The arm.
- * Parameter rotation: The hand's world rotation, when its turn counts as strain.
- * Returns: The strain of a candidate, or null when the rig has no arm chain.
+ * Returns: The stage of the hand's world rotation, when its turn counts as
+ * strain, that returns the strain of a candidate, or null when the rig has no
+ * arm chain.
  */
-export function humanBendSearchStrainOf(
+export function prepareHumanBendSearchStrainOf(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  rotation: IAutoMovieQuaternion | undefined,
 ):
   | ((
+      rotation: IAutoMovieQuaternion | undefined,
+    ) => (
       upper: IAutoMovieQuaternion,
       lower: IAutoMovieQuaternion,
       lowerWorld: IAutoMovieQuaternion,
@@ -45,29 +47,34 @@ export function humanBendSearchStrainOf(
   const lowerAxes: IAutoMovieJointAxes | undefined =
     chain.axes[chain.prepared.chain.lower];
   if (lowerAxes === undefined) return null;
-  const strained: (
-    u: IHumanBendSearchAngles,
-    lowerWorld: () => IAutoMovieQuaternion,
-  ) => number = motionHumanBendStrain(
-    chain,
-    body,
-    side,
-    rotation,
-    neutral,
-    lowerAxes,
-  );
-  return (
-    upper: IAutoMovieQuaternion,
-    _lower: IAutoMovieQuaternion,
-    lowerWorld: IAutoMovieQuaternion,
-  ): number =>
-    strained(
-      AutoMovieEngineKinematics.decomposeJointRotation(
-        upper,
-        chain.axes[upperBone],
-        AutoMovieEngineHumanoidRestFrame[upperBone],
-        chain.prepared.upperDomain,
-      ),
-      (): IAutoMovieQuaternion => lowerWorld,
+  const upperAxes: IAutoMovieJointAxes | undefined = chain.axes[upperBone];
+  const upperRest: (typeof AutoMovieEngineHumanoidRestFrame)[AutoMovieHumanoidBone] =
+    AutoMovieEngineHumanoidRestFrame[upperBone];
+  return (rotation: IAutoMovieQuaternion | undefined) => {
+    const strained: (
+      u: IHumanBendSearchAngles,
+      lowerWorld: () => IAutoMovieQuaternion,
+    ) => number = motionHumanBendStrain(
+      chain,
+      body,
+      side,
+      rotation,
+      neutral,
+      lowerAxes,
     );
+    return (
+      upper: IAutoMovieQuaternion,
+      _lower: IAutoMovieQuaternion,
+      lowerWorld: IAutoMovieQuaternion,
+    ): number =>
+      strained(
+        AutoMovieEngineKinematics.decomposeJointRotation(
+          upper,
+          upperAxes,
+          upperRest,
+          chain.prepared.upperDomain,
+        ),
+        (): IAutoMovieQuaternion => lowerWorld,
+      );
+  };
 }

@@ -29,6 +29,7 @@ import { mixHumanPosture } from "../posture/internal/mixHumanPosture";
 import type { IInfluenceKeyTime } from "./internal/IInfluenceKeyTime";
 import { influenceKeyTimes } from "./internal/influenceKeyTimes";
 import { readHumanStance } from "./internal/readHumanStance";
+import type { IHumanFrameReader } from "./internal/IHumanFrameReader";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 
 /**
@@ -49,7 +50,7 @@ export namespace AutoMovieMotionHumanBalance {
    *
    * Use it when only the support matters (to draw it, or to test a point you
    * already hold). For the support with the centre and the margin in one
-   * reading, use `measure`.
+   * reading, use `prepareMeasure`.
    *
    * A sole point bears when it lies within 6 mm of its foot's lowest point,
    * so a raised heel
@@ -63,14 +64,20 @@ export namespace AutoMovieMotionHumanBalance {
    * Gazendam and Sinke 2005); Andrew's monotone chain for the hull.
    *
    * @param context The occurrence's context; its body sets the soles.
-   * @param props The posture.
-   * @returns The support polygon, world metres.
+   * @returns The reader, of a posture: the support polygon, world metres.
    */
-  export function support(
+  export function prepareSupport(
     context: IAutoMovieMotionHumanActionContext,
+  ): (
     props: IAutoMovieMotionHumanBalance.ISupportProps,
-  ): IAutoMovieMotionHumanBalance.IPolygon {
-    return { points: read(context, props.posture).hull };
+  ) => IAutoMovieMotionHumanBalance.IPolygon {
+    const read: (posture: IAutoMovieMotionHumanPosture) => IRead =
+      prepareRead(context);
+    return (
+      props: IAutoMovieMotionHumanBalance.ISupportProps,
+    ): IAutoMovieMotionHumanBalance.IPolygon => ({
+      points: read(props.posture).hull,
+    });
   }
 
   /**
@@ -78,7 +85,7 @@ export namespace AutoMovieMotionHumanBalance {
    * of mass and the extrapolated centre `x + v / omega` balance is judged by.
    *
    * Use it when only the centre matters (to aim a lean, to place a partner).
-   * To judge it against the support in the same reading, use `measure`.
+   * To judge it against the support in the same reading, use `prepareMeasure`.
    *
    * The centre comes from the body's segment masses on one solve of the
    * posture. `omega = sqrt(g / l)` per second, where `l` is the centre's
@@ -94,14 +101,20 @@ export namespace AutoMovieMotionHumanBalance {
    * the linear inverted pendulum (Kajita et al. 2001).
    *
    * @param context The occurrence's context; its body sets the masses.
-   * @param props The posture and the centre's velocity.
-   * @returns The centre, its extrapolation and omega, world metres.
+   * @returns The reader, of a posture and the centre's velocity: the centre,
+   *   its extrapolation and omega, world metres.
    */
-  export function centre(
+  export function prepareCentre(
     context: IAutoMovieMotionHumanActionContext,
+  ): (
     props: IAutoMovieMotionHumanBalance.ICentre,
-  ): IAutoMovieMotionHumanBalance.ICentred {
-    return centred(read(context, props.posture), props.velocity);
+  ) => IAutoMovieMotionHumanBalance.ICentred {
+    const read: (posture: IAutoMovieMotionHumanPosture) => IRead =
+      prepareRead(context);
+    return (
+      props: IAutoMovieMotionHumanBalance.ICentre,
+    ): IAutoMovieMotionHumanBalance.ICentred =>
+      centred(read(props.posture), props.velocity);
   }
 
   /**
@@ -112,7 +125,7 @@ export namespace AutoMovieMotionHumanBalance {
    *
    * Use it when a body hangs on one support and only the static equilibrium
    * decides how it hangs. For a body on its feet, judge the stance with
-   * `measure` and shift it with `keep`.
+   * `prepareMeasure` and shift it with `keep`.
    *
    * The family's centre must move monotonically along `axis` as the share
    * grows. The share is found on the centre's signed distance past `over`
@@ -138,18 +151,10 @@ export namespace AutoMovieMotionHumanBalance {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBalance.IPoise,
   ): IAutoMovieMotionHumanBalance.IPoised {
-    function sample(share: number): IPoiseSample {
-      const posture: IAutoMovieMotionHumanPosture = props.posture(share);
-      const { centre } = humanBalanceReadingPlacement(context.body, posture);
-      return {
-        share,
-        posture,
-        distance: AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(centre, props.over),
-          props.axis,
-        ),
-      };
-    }
+    const sample: (ratio: number) => IPoiseSample = preparePoiseSample(
+      context,
+      props,
+    );
     let low: number = 0;
     let high: number = 1;
     const first: IPoiseSample = sample(low);
@@ -200,10 +205,10 @@ export namespace AutoMovieMotionHumanBalance {
    * do about it. A small or negative `margin` is the cue for `keep` (shift the
    * hips or the trunk over the support) or for a step
    * (`AutoMovieMotionHumanStep.stance` or `capture`). For the support or the
-   * centre alone, `support` and `centre` read the same values.
+   * centre alone, `prepareSupport` and `prepareCentre` read the same values.
    *
-   * `centre`, `extrapolated` and `omega` are as `centre` gives them and
-   * `support` as `support` gives it. `margin` is the metres from the
+   * `centre`, `extrapolated` and `omega` are as `prepareCentre` gives them and
+   * `support` as `prepareSupport` gives it. `margin` is the metres from the
    * extrapolated centre to the support's nearest edge, positive inside and
    * negative outside; with no `velocity` it is the static margin. `offset` is
    * the metres the centre lies ahead of the support's middle along the
@@ -216,26 +221,36 @@ export namespace AutoMovieMotionHumanBalance {
    * base of support's boundary (Hof, Gazendam and Sinke 2005).
    *
    * @param context The occurrence's context; its body sets masses and soles.
-   * @param props The posture, the centre's velocity and the shift.
-   * @returns The balance reading.
+   * @returns The reader, of a posture, the centre's velocity and the shift: the
+   *   balance reading.
    */
-  export function measure(
+  export function prepareMeasure(
     context: IAutoMovieMotionHumanActionContext,
+  ): (
     props: IAutoMovieMotionHumanBalance.IMeasure,
-  ): IAutoMovieMotionHumanBalance.IMeasured {
-    const reading: IRead = shifted(read(context, props.posture), props.shift);
-    const weighed: IAutoMovieMotionHumanBalance.ICentred = centred(
-      reading,
-      props.velocity,
-    );
-    return {
-      ...weighed,
-      support: { points: reading.hull },
-      margin: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
-        weighed.extrapolated,
-        reading.hull,
-      ),
-      offset: humanBalanceReadingProjected(reading.placed, props.posture.yaw),
+  ) => IAutoMovieMotionHumanBalance.IMeasured {
+    const read: (posture: IAutoMovieMotionHumanPosture) => IRead =
+      prepareRead(context);
+    return (
+      props: IAutoMovieMotionHumanBalance.IMeasure,
+    ): IAutoMovieMotionHumanBalance.IMeasured => {
+      const reading: IRead = shifted(read(props.posture), props.shift);
+      const weighed: IAutoMovieMotionHumanBalance.ICentred = centred(
+        reading,
+        props.velocity,
+      );
+      return {
+        ...weighed,
+        support: { points: reading.hull },
+        margin: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
+          weighed.extrapolated,
+          reading.hull,
+        ),
+        offset: humanBalanceReadingProjected(
+          reading.placed,
+          props.posture.yaw,
+        ),
+      };
     };
   }
 
@@ -300,12 +315,14 @@ export namespace AutoMovieMotionHumanBalance {
             peak: 1,
           }
         : instants.phases.influence({ from: instants.from, to: instants.to });
-    for (const seconds of [
-      window.from,
-      (window.from + window.to) / 2,
-      window.to,
-    ])
-      admitKept(context, window, seconds);
+    const admitKept: (t: number) => void = prepareAdmitKept(context, window);
+    for (const t of [window.from, (window.from + window.to) / 2, window.to])
+      admitKept(t);
+    const grounded: ReturnType<typeof prepareGroundedBalance> =
+      prepareGroundedBalance(context.body, {
+        ...window,
+        ramp: { in: 0, out: 0 },
+      });
     return prepareHumanPart({
       tracks: prepareHumanChange(
         context,
@@ -325,10 +342,11 @@ export namespace AutoMovieMotionHumanBalance {
               beneath,
               changed: mixHumanPosture(
                 beneath,
-                prepareGroundedBalance(context.body, {
-                  ...window,
-                  ramp: { in: 0, out: 0 },
-                })(beneath, key.time, (): IAutoMovieMotionHumanPosture => beneath),
+                grounded(
+                  beneath,
+                  key.time,
+                  (): IAutoMovieMotionHumanPosture => beneath,
+                ),
                 AutoMovieEngineMotionStack.weight(influence, key.time),
               ),
             };
@@ -391,7 +409,15 @@ export namespace AutoMovieMotionHumanBalance {
       from: props.from,
       to: props.to,
     });
-    const needed: IAutoMovieVector3 = leant(context, props.force, influence.from);
+    const leant: (t: number) => IAutoMovieVector3 = prepareLeant(
+      context,
+      props.force,
+    );
+    const tipped: (
+      posture: IAutoMovieMotionHumanPosture,
+      delta: IAutoMovieVector3,
+    ) => IAutoMovieMotionHumanPosture = prepareTipped(context);
+    const needed: IAutoMovieVector3 = leant(influence.from);
     const length: number = Math.hypot(needed.x, needed.z);
     if (length > HUMAN_BALANCE_RANGE)
       throw new AutoMovieMotionHumanRefusal({
@@ -417,7 +443,7 @@ export namespace AutoMovieMotionHumanBalance {
               key.time,
             );
             const delta: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-              leant(context, props.force, key.time),
+              leant(key.time),
               AutoMovieEngineMotionStack.weight(influence, key.time),
             );
             return {
@@ -425,7 +451,7 @@ export namespace AutoMovieMotionHumanBalance {
               beneath,
               changed:
                 props.by === "trunk"
-                  ? tipped(context, beneath, delta)
+                  ? tipped(beneath, delta)
                   : {
                       ...beneath,
                       root: AutoMovieEngineVector3.add(beneath.root, delta),
@@ -447,43 +473,49 @@ export namespace AutoMovieMotionHumanBalance {
  * evenly between the spine and the chest. Forward flexion is a joint's first
  * angle and a lean to the body's right its second.
  */
-function tipped(
+function prepareTipped(
   context: IAutoMovieMotionHumanActionContext,
+): (
   posture: IAutoMovieMotionHumanPosture,
   delta: IAutoMovieVector3,
-): IAutoMovieMotionHumanPosture {
+) => IAutoMovieMotionHumanPosture {
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
   const height: number = HAT_CENTRE * (m.shoulderHeight - m.hipHeight);
-  const yaw: number = (posture.yaw * Math.PI) / 180;
-  // The body's forward and left on the floor at its heading.
-  const ahead: number = delta.x * Math.sin(yaw) + delta.z * Math.cos(yaw);
-  const left: number = delta.x * Math.cos(yaw) - delta.z * Math.sin(yaw);
   function angle(shift: number): number {
     const sine: number = shift / (HAT_MASS * height);
     return (Math.asin(Math.max(-1, Math.min(1, sine))) * 180) / Math.PI;
   }
-  const add: readonly [number, number, number] = [
-    angle(ahead) / 2,
-    angle(-left) / 2,
-    0,
-  ];
-  function sum(
-    held: readonly [number, number, number] | undefined,
-  ): readonly [number, number, number] {
-    return [
-      (held?.[0] ?? 0) + add[0],
-      (held?.[1] ?? 0) + add[1],
-      (held?.[2] ?? 0) + add[2],
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    delta: IAutoMovieVector3,
+  ): IAutoMovieMotionHumanPosture => {
+    const yaw: number = (posture.yaw * Math.PI) / 180;
+    // The body's forward and left on the floor at its heading.
+    const ahead: number = delta.x * Math.sin(yaw) + delta.z * Math.cos(yaw);
+    const left: number = delta.x * Math.cos(yaw) - delta.z * Math.sin(yaw);
+    const add: readonly [number, number, number] = [
+      angle(ahead) / 2,
+      angle(-left) / 2,
+      0,
     ];
-  }
-  return {
-    ...posture,
-    joints: {
-      ...posture.joints,
-      spine: sum(posture.joints.spine),
-      chest: sum(posture.joints.chest),
-    },
+    function sum(
+      held: readonly [number, number, number] | undefined,
+    ): readonly [number, number, number] {
+      return [
+        (held?.[0] ?? 0) + add[0],
+        (held?.[1] ?? 0) + add[1],
+        (held?.[2] ?? 0) + add[2],
+      ];
+    }
+    return {
+      ...posture,
+      joints: {
+        ...posture.joints,
+        spine: sum(posture.joints.spine),
+        chest: sum(posture.joints.chest),
+      },
+    };
   };
 }
 
@@ -502,63 +534,68 @@ const HAT_CENTRE: number = 0.626;
 /*
  * Refuse a centre beyond the shift range off the support at a second.
  */
-function admitKept(
+function prepareAdmitKept(
   context: IAutoMovieMotionHumanActionContext,
   window: IAutoMovieMotionHumanBalanceWindow,
-  seconds: number,
-): void {
-  const margin: number =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
-      ...placedCentre(context, readHumanStance(context, seconds)),
-    );
-  if (margin < -HUMAN_BALANCE_RANGE)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "base",
-      axis: "by",
-      value: window.by,
-      feasible: {
-        kind: "range",
-        minimum: -HUMAN_BALANCE_RANGE,
-        maximum: null,
-        unit: "metres",
-      },
-      reason: `the centre lies ${(-margin).toFixed(3)} m off the support at ${seconds.toFixed(3)} s, beyond the ${HUMAN_BALANCE_RANGE} m a ${window.by} shift reaches`,
-      fix: "step under the load (Step.stance) or reach less",
-    });
+): (t: number) => void {
+  const placedCentre: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => [IAutoMovieVector3, IAutoMovieVector3[]] = preparePlacedCentre(context);
+  return (t: number): void => {
+    const margin: number =
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
+        ...placedCentre(readHumanStance(context, t)),
+      );
+    if (margin < -HUMAN_BALANCE_RANGE)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: "by",
+        value: window.by,
+        feasible: {
+          kind: "range",
+          minimum: -HUMAN_BALANCE_RANGE,
+          maximum: null,
+          unit: "metres",
+        },
+        reason: `the centre lies ${(-margin).toFixed(3)} m off the support at ${t.toFixed(3)} s, beyond the ${HUMAN_BALANCE_RANGE} m a ${window.by} shift reaches`,
+        fix: "step under the load (Step.stance) or reach less",
+      });
+  };
 }
 
 /*
  * How far the body's centre moves off its ankles so its weight's moment meets a
  * force's at a second, world metres.
  */
-function leant(
+function prepareLeant(
   context: IAutoMovieMotionHumanActionContext,
   force: IAutoMovieMotionHumanBalance.IForce,
-  seconds: number,
-): IAutoMovieVector3 {
-  const posture: IAutoMovieMotionHumanPosture = readHumanStance(
-    context,
-    seconds,
-  );
+): (t: number) => IAutoMovieVector3 {
   const weight: number =
     context.body.massModel.mass * AutoMovieEngineGravity.STANDARD;
-  const moment: IAutoMovieVector3 = forces(
-    context,
-    force,
-    seconds,
-    (at: number): IAutoMovieMotionHumanPosture => readHumanStance(context, at),
-  ).reduce(
-    (sum: IAutoMovieVector3, applied: IApplied): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
-        sum,
-        AutoMovieEngineVector3.cross(
-          AutoMovieEngineVector3.subtract(applied.at, feet(posture)),
-          applied.force,
+  const forces: (
+    t: number,
+    before: (t: number) => IAutoMovieMotionHumanPosture,
+  ) => IApplied[] = prepareForces(context, force);
+  return (t: number): IAutoMovieVector3 => {
+    const posture: IAutoMovieMotionHumanPosture = readHumanStance(context, t);
+    const base: IAutoMovieVector3 = feet(posture);
+    const moment: IAutoMovieVector3 = forces(
+      t,
+      (at: number): IAutoMovieMotionHumanPosture => readHumanStance(context, at),
+    ).reduce(
+      (sum: IAutoMovieVector3, applied: IApplied): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.add(
+          sum,
+          AutoMovieEngineVector3.cross(
+            AutoMovieEngineVector3.subtract(applied.at, base),
+            applied.force,
+          ),
         ),
-      ),
-    { x: 0, y: 0, z: 0 },
-  );
-  return { x: moment.z / weight, y: 0, z: -moment.x / weight };
+      { x: 0, y: 0, z: 0 },
+    );
+    return { x: moment.z / weight, y: 0, z: -moment.x / weight };
+  };
 }
 
 /*
@@ -605,15 +642,40 @@ interface IApplied {
   at: IAutoMovieVector3;
 }
 
-function read(
+/*
+ * A posture's reading.
+ */
+function prepareRead(
   context: IAutoMovieMotionHumanActionContext,
-  posture: IAutoMovieMotionHumanPosture,
-): IRead {
-  const placed: IHumanBalanceReadingPlaced = humanBalanceReadingPlacement(
-    context.body,
-    posture,
-  );
-  return { placed, hull: AutoMovieEngineMath.convexHull2D(placed.base) };
+): (posture: IAutoMovieMotionHumanPosture) => IRead {
+  return (posture: IAutoMovieMotionHumanPosture): IRead => {
+    const placed: IHumanBalanceReadingPlaced = humanBalanceReadingPlacement(
+      context.body,
+      posture,
+    );
+    return { placed, hull: AutoMovieEngineMath.convexHull2D(placed.base) };
+  };
+}
+
+/*
+ * A member of a posture family and how far its centre lies past the point.
+ */
+function preparePoiseSample(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBalance.IPoise,
+): (ratio: number) => IPoiseSample {
+  return (ratio: number): IPoiseSample => {
+    const posture: IAutoMovieMotionHumanPosture = props.posture(ratio);
+    const { centre } = humanBalanceReadingPlacement(context.body, posture);
+    return {
+      share: ratio,
+      posture,
+      distance: AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(centre, props.over),
+        props.axis,
+      ),
+    };
+  };
 }
 
 /*
@@ -634,15 +696,20 @@ function shifted(reading: IRead, shift: IAutoMovieVector3 | undefined): IRead {
 /*
  * The centre and the bearing points of a posture, as the margin reads them.
  */
-function placedCentre(
+function preparePlacedCentre(
   context: IAutoMovieMotionHumanActionContext,
+): (
   posture: IAutoMovieMotionHumanPosture,
-): [IAutoMovieVector3, IAutoMovieVector3[]] {
-  const placed: IHumanBalanceReadingPlaced = humanBalanceReadingPlacement(
-    context.body,
-    posture,
-  );
-  return [placed.centre, placed.base];
+) => [IAutoMovieVector3, IAutoMovieVector3[]] {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): [IAutoMovieVector3, IAutoMovieVector3[]] => {
+    const placed: IHumanBalanceReadingPlaced = humanBalanceReadingPlacement(
+      context.body,
+      posture,
+    );
+    return [placed.centre, placed.base];
+  };
 }
 
 /*
@@ -689,44 +756,67 @@ function feet(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
 /*
  * The forces a leaned-into force applies to the body at a second.
  */
-function forces(
+function prepareForces(
   context: IAutoMovieMotionHumanActionContext,
   force: IAutoMovieMotionHumanBalance.IForce,
-  seconds: number,
-  before: (seconds: number) => IAutoMovieMotionHumanPosture,
-): IApplied[] {
-  function at(target: IAutoMovieMotionFrameTarget): IAutoMovieVector3 {
-    return prepareHumanFrame(context, target).at(seconds, before).position;
+): (
+  t: number,
+  before: (t: number) => IAutoMovieMotionHumanPosture,
+) => IApplied[] {
+  if (force.type === "force") {
+    const frame: IHumanFrameReader = prepareHumanFrame(context, force.at);
+    return (
+      t: number,
+      before: (t: number) => IAutoMovieMotionHumanPosture,
+    ): IApplied[] => [
+      { force: force.newtons, at: frame.at(t, before).position },
+    ];
   }
-  if (force.type === "force")
-    return [{ force: force.newtons, at: at(force.at) }];
   if (force.type === "weight") {
     const each: number =
       (force.share *
         context.body.massModel.mass *
         AutoMovieEngineGravity.STANDARD) /
       Math.max(1, force.at.length);
-    return force.at.map(
-      (target: IAutoMovieMotionFrameTarget): IApplied => ({
-        force: { x: 0, y: -each, z: 0 },
-        at: at(target),
-      }),
+    const frames: IHumanFrameReader[] = force.at.map(
+      (target: IAutoMovieMotionFrameTarget): IHumanFrameReader =>
+        prepareHumanFrame(context, target),
     );
+    return (
+      t: number,
+      before: (t: number) => IAutoMovieMotionHumanPosture,
+    ): IApplied[] =>
+      frames.map(
+        (frame: IHumanFrameReader): IApplied => ({
+          force: { x: 0, y: -each, z: 0 },
+          at: frame.at(t, before).position,
+        }),
+      );
   }
-  const through: IAutoMovieVector3 = at(force.through);
-  const partner: IAutoMovieVector3 = prepareHumanFrame(context, { type: "root", entity: force.subject }).at(seconds, before).position;
+  const held: IHumanFrameReader = prepareHumanFrame(context, force.through);
+  const root: IHumanFrameReader = prepareHumanFrame(context, {
+    type: "root",
+    entity: force.subject,
+  });
   const load: number =
     context.performer(force.subject).body.massModel.mass *
     AutoMovieEngineGravity.STANDARD;
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    through,
-    partner,
-  );
-  const drop: number = Math.max(Math.abs(line.y), 1e-3);
-  return [
-    {
-      force: AutoMovieEngineVector3.scale(line, load / drop),
-      at: through,
-    },
-  ];
+  return (
+    t: number,
+    before: (t: number) => IAutoMovieMotionHumanPosture,
+  ): IApplied[] => {
+    const through: IAutoMovieVector3 = held.at(t, before).position;
+    const partner: IAutoMovieVector3 = root.at(t, before).position;
+    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      through,
+      partner,
+    );
+    const drop: number = Math.max(Math.abs(line.y), 1e-3);
+    return [
+      {
+        force: AutoMovieEngineVector3.scale(line, load / drop),
+        at: through,
+      },
+    ];
+  };
 }

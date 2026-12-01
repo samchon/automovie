@@ -27,13 +27,24 @@ export function planGlances(
   props: IAutoMovieMotionHumanLook.IGlances,
 ): IAutoMovieMotionHumanGaze.ILayer[] {
   admitAnchors(props.turns);
-  const draws: (turn: IAutoMovieMotionHumanConversation.ITurn) => IDraws =
-    prepareDraws(props.random, props.subject);
-  return props.turns.flatMap(
+  return props.turns.reduce(
     (
+      planned: IPlanned,
       turn: IAutoMovieMotionHumanConversation.ITurn,
-    ): IAutoMovieMotionHumanGaze.ILayer[] => planTurn(props, turn, draws(turn)),
-  );
+    ): IPlanned => {
+      const glances: IPlanned = planTurn(
+        props,
+        turn,
+        drawsOf(props.random, props.subject, turn),
+        planned.drawn,
+      );
+      return {
+        layers: [...planned.layers, ...glances.layers],
+        drawn: glances.drawn,
+      };
+    },
+    { layers: [], drawn: 0 },
+  ).layers;
 }
 
 /* Every anchor is nonempty and names one turn. */
@@ -60,42 +71,44 @@ function admitAnchors(
 }
 
 /*
- * The draws of each turn: an anchored turn's from streams of its own, the
- * others' in order from the participant's stream.
+ * A turn's draws: an anchored turn's from streams of its own, the others' in
+ * order from the participant's stream.
  */
-function prepareDraws(
+function drawsOf(
   random: IAutoMovieRandom,
   subject: string,
-): (turn: IAutoMovieMotionHumanConversation.ITurn) => IDraws {
-  let drawn: number = 0;
-  function sequential(): number {
-    return random.float(drawn++);
+  turn: IAutoMovieMotionHumanConversation.ITurn,
+): IDraws {
+  if (turn.anchor === undefined) {
+    const next = (_index: number, drawn: number): number => random.float(drawn);
+    return { duration: next, direction: next, side: next, taken: 1 };
   }
-  return (turn: IAutoMovieMotionHumanConversation.ITurn): IDraws => {
-    if (turn.anchor === undefined)
-      return { duration: sequential, direction: sequential, side: sequential };
-    const stream: IAutoMovieRandom = random.stream(
-      "conversation.gaze",
-      subject,
-      turn.anchor,
-    );
-    const duration: IAutoMovieRandom = stream.stream("duration");
-    const direction: IAutoMovieRandom = stream.stream("direction");
-    const side: IAutoMovieRandom = stream.stream("side");
-    return {
-      duration: (index: number): number => duration.float(index),
-      direction: (index: number): number => direction.float(index),
-      side: (index: number): number => side.float(index),
-    };
+  const stream: IAutoMovieRandom = random.stream(
+    "conversation.gaze",
+    subject,
+    turn.anchor,
+  );
+  const duration: IAutoMovieRandom = stream.stream("duration");
+  const direction: IAutoMovieRandom = stream.stream("direction");
+  const side: IAutoMovieRandom = stream.stream("side");
+  return {
+    duration: (index: number): number => duration.float(index),
+    direction: (index: number): number => direction.float(index),
+    side: (index: number): number => side.float(index),
+    taken: 0,
   };
 }
 
-/* One turn's glances on the partner's face and away, until the turn ends. */
+/*
+ * One turn's glances on the partner's face and away, until the turn ends, after
+ * the draws already taken from the participant's stream.
+ */
 function planTurn(
   props: IAutoMovieMotionHumanLook.IGlances,
   turn: IAutoMovieMotionHumanConversation.ITurn,
   draws: IDraws,
-): IAutoMovieMotionHumanGaze.ILayer[] {
+  before: number,
+): IPlanned {
   // A span must end: its glances are drawn until its end.
   AutoMovieMotionHumanRefusal.Bound.within(
     "turns.to",
@@ -113,46 +126,56 @@ function planTurn(
     region: "face",
   };
   const layers: IAutoMovieMotionHumanGaze.ILayer[] = [];
-  let from: number = turn.from;
-  for (let index: number = 0; from < turn.to; ++index) {
+  const end: number = turn.to;
+  let start: number = turn.from;
+  let drawn: number = before;
+  for (let index: number = 0; start < end; ++index) {
     const on: boolean = index % 2 === 0;
+    // A look away draws its direction where it has several, then its side; a
+    // glance draws its length last.
+    const sideAt: number = drawn + (!on && speaking ? draws.taken : 0);
+    const durationAt: number = sideAt + (on ? 0 : draws.taken);
     const target: IAutoMovieMotionTarget = on
       ? face
       : away(
           props.eyes,
-          speaking ? aversion(draws.direction(index)) : "diagonal",
-          draws.side(index) < 0.5 ? 1 : -1,
+          speaking ? aversion(draws.direction(index, drawn)) : "diagonal",
+          draws.side(index, sideAt) < 0.5 ? 1 : -1,
         );
     const next: number =
-      from -
+      start -
       (on ? mean.on : mean.away) *
-        Math.log(Math.max(1e-12, 1 - draws.duration(index)));
+        Math.log(Math.max(1e-12, 1 - draws.duration(index, durationAt)));
+    drawn = durationAt + draws.taken;
 
     // If rounding makes a draw shorter than the clock can express, hold the
     // request to the span end to keep its starts strictly ordered.
-    const last: boolean = next >= turn.to || next <= from;
+    const last: boolean = next >= end || next <= start;
     layers.push({
       target,
-      from,
+      from: start,
       with: "head",
-      ...(props.release === true && last ? { to: turn.to } : {}),
+      ...(props.release === true && last ? { to: end } : {}),
     });
     if (last) break;
-    from = next;
+    start = next;
   }
-  return layers;
+  return { layers, drawn };
 }
 
 /* Where a speaker's look away goes, by a draw in [0, 1). */
-function aversion(share: number): Aversion {
-  let sum: number = 0;
-  const found: IAversionShare | undefined = AVERSIONS.find(
-    (entry: IAversionShare): boolean => {
-      sum += entry.share;
-      return share < sum;
-    },
-  );
-  return found?.direction ?? "right";
+function aversion(draw: number): Aversion {
+  return draw < RIGHT
+    ? "right"
+    : draw < LEFT
+      ? "left"
+      : draw < DOWN
+        ? "down"
+        : draw < DIAGONAL
+          ? "diagonal"
+          : draw < UP
+            ? "up"
+            : "right";
 }
 
 /* The point a look away turns to, in the performer's frame. */
@@ -192,10 +215,10 @@ function turned(direction: Aversion, side: number): readonly [number, number] {
 /* The directions a look away takes. */
 type Aversion = "right" | "left" | "down" | "diagonal" | "up";
 
-/* A direction and the share of a speaker's aversions that take it. */
-interface IAversionShare {
-  direction: Aversion;
-  share: number;
+/* Glances in order, and the draws taken from the participant's stream. */
+interface IPlanned {
+  layers: IAutoMovieMotionHumanGaze.ILayer[];
+  drawn: number;
 }
 
 /* Mean seconds on the partner's face and away from it. */
@@ -204,11 +227,17 @@ interface IGlanceMeans {
   away: number;
 }
 
-/* One turn's uniform draws in [0, 1), each by the glance's index. */
+/*
+ * One turn's uniform draws in [0, 1), each by the glance's index and the draws
+ * taken before it.
+ */
 interface IDraws {
-  duration: (index: number) => number;
-  direction: (index: number) => number;
-  side: (index: number) => number;
+  duration: (index: number, drawn: number) => number;
+  direction: (index: number, drawn: number) => number;
+  side: (index: number, drawn: number) => number;
+
+  /* What one draw takes from the participant's stream. */
+  taken: number;
 }
 
 /* The speaking interviewee's means (Acarturk et al. 2021, Table 3). */
@@ -217,14 +246,15 @@ const SPEAKING: IGlanceMeans = { on: 1.82, away: 0.83 };
 /* The listening interviewer's means (Acarturk et al. 2021, Table 3). */
 const LISTENING: IGlanceMeans = { on: 3.89, away: 0.29 };
 
-/* A speaker's aversions after a look at the face (Table 5). */
-const AVERSIONS: readonly IAversionShare[] = [
-  { direction: "right", share: 0.39 },
-  { direction: "left", share: 0.19 },
-  { direction: "down", share: 0.2 },
-  { direction: "diagonal", share: 0.19 },
-  { direction: "up", share: 0.03 },
-];
+/*
+ * A speaker's aversions after a look at the face (Table 5): right 0.39, left
+ * 0.19, down 0.2, diagonal 0.19 and up 0.03, each the sum up to its own.
+ */
+const RIGHT: number = 0.39;
+const LEFT: number = RIGHT + 0.19;
+const DOWN: number = LEFT + 0.2;
+const DIAGONAL: number = DOWN + 0.19;
+const UP: number = DIAGONAL + 0.03;
 
 /*
  * How far ahead a look-away point lies, metres: the personal gap people

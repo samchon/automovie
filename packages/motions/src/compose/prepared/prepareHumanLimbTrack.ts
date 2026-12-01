@@ -7,7 +7,7 @@ import type {
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import { admitHumanLimbSpeed } from "./admitHumanLimbSpeed";
-import { fitHumanLimbKey } from "./fitHumanLimbKey";
+import { prepareFitHumanLimbKey } from "./fitHumanLimbKey";
 import { keyHumanLimbPoint } from "./keyHumanLimbPoint";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
@@ -38,9 +38,19 @@ import { radiansHumanCurve } from "./radiansHumanCurve";
 export function prepareHumanLimbTrack(
   props: IHumanLimbTrackKeys,
 ): IAutoMovieMotionHumanPreparedLimb {
-  const seeds: readonly IAutoMovieSwivelSeed[] = props.keys.map(
-    (key: IHumanLimbKey, index: number): IAutoMovieSwivelSeed =>
-      fitHumanLimbKey(props, key, index),
+  const fit: (key: IHumanLimbKey, index: number) => IAutoMovieSwivelSeed =
+    prepareFitHumanLimbKey(props);
+  const fitted: readonly IFitted[] = props.keys.map(
+    (key: IHumanLimbKey, index: number): IFitted => {
+      const seed: IAutoMovieSwivelSeed = fit(key, index);
+      return {
+        type: key.type === "stop" ? "stop" : "pass",
+        time: key.time,
+        rotation: key.goal.rotation,
+        swivel: seed.swivel,
+        twist: seed.twist ?? 0,
+      };
+    },
   );
   const track: IAutoMovieMotionHumanPreparedLimb = {
     type: "limb",
@@ -53,11 +63,15 @@ export function prepareHumanLimbTrack(
     }),
     rotation: prepareHumanCurve({
       type: "rotation",
-      keys: props.keys.map(
-        (key: IHumanLimbKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
-          type: key.type === "stop" ? "stop" : "pass",
-          time: key.time,
-          value: key.goal.rotation,
+      keys: fitted.map(
+        ({
+          type,
+          time,
+          rotation,
+        }: IFitted): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+          type,
+          time,
+          value: rotation,
         }),
       ),
     }),
@@ -65,14 +79,15 @@ export function prepareHumanLimbTrack(
       prepareHumanCurve({
         type: "scalar",
         angle: true,
-        keys: props.keys.map(
-          (
-            key: IHumanLimbKey,
-            index: number,
-          ): AutoMovieEngineMotionKeyCurve.IKey => ({
-            type: key.type === "stop" ? "stop" : "pass",
-            time: key.time,
-            value: seeds[index]!.swivel,
+        keys: fitted.map(
+          ({
+            type,
+            time,
+            swivel,
+          }: IFitted): AutoMovieEngineMotionKeyCurve.IKey => ({
+            type,
+            time,
+            value: swivel,
           }),
         ),
       }),
@@ -80,14 +95,15 @@ export function prepareHumanLimbTrack(
     twist: radiansHumanCurve(
       prepareHumanCurve({
         type: "scalar",
-        keys: props.keys.map(
-          (
-            key: IHumanLimbKey,
-            index: number,
-          ): AutoMovieEngineMotionKeyCurve.IKey => ({
-            type: key.type === "stop" ? "stop" : "pass",
-            time: key.time,
-            value: seeds[index]!.twist ?? 0,
+        keys: fitted.map(
+          ({
+            type,
+            time,
+            twist,
+          }: IFitted): AutoMovieEngineMotionKeyCurve.IKey => ({
+            type,
+            time,
+            value: twist,
           }),
         ),
       }),
@@ -95,4 +111,24 @@ export function prepareHumanLimbTrack(
   };
   if (props.pace !== undefined) admitHumanLimbSpeed(track, props.pace);
   return track;
+}
+
+/*
+ * A key as the rotation, the swivel and the twist pass through it.
+ */
+interface IFitted {
+  /* Whether they rest there or pass through. */
+  type: "stop" | "pass";
+
+  /* Action seconds. */
+  time: number;
+
+  /* The hand's or foot's rotation. */
+  rotation: IHumanLimbKey["goal"]["rotation"];
+
+  /* The fit's swivel, degrees. */
+  swivel: number;
+
+  /* The fit's twist, degrees. */
+  twist: number;
 }

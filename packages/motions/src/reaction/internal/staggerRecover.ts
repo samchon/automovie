@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -158,17 +161,125 @@ export namespace staggerRecover {
     /*
      * The centre of mass's travel from the entry's.
      */
-    trajectory: (seconds: number) => IAutoMovieVector3;
+    trajectory: (t: number) => IAutoMovieVector3;
 
     /*
      * The centre of pressure on the floor, world metres.
      */
-    pressure: (seconds: number) => IAutoMovieVector3;
+    pressure: (t: number) => IAutoMovieVector3;
 
     /*
      * The extrapolated centre of mass on the floor, world metres.
      */
-    extrapolated: (seconds: number) => IAutoMovieVector3;
+    extrapolated: (t: number) => IAutoMovieVector3;
+  }
+
+  /*
+   * A recovery's steps read by the second; each answer is a step's place among
+   * the recovery's steps.
+   */
+  export interface ISchedule {
+    /*
+     * The latest step of a foot that has landed by a second, within a slack.
+     * Parameter side: The stepping foot.
+     * Parameter t: Seconds since the push.
+     * Parameter slack: Seconds a landing may lie after the second.
+     * Returns: The step's place, or undefined when the foot has landed none.
+     */
+    landed: (
+      side: AutoMovieHumanSide,
+      t: number,
+      slack: number,
+    ) => number | undefined;
+
+    /*
+     * The step a foot is swinging through at a second: after its start and
+     * before its landing less a slack.
+     * Parameter side: The stepping foot.
+     * Parameter t: Seconds since the push.
+     * Parameter slack: Seconds before the landing the swing is taken to end.
+     * Returns: The step's place, or undefined when the foot is not swinging.
+     */
+    swinging: (
+      side: AutoMovieHumanSide,
+      t: number,
+      slack: number,
+    ) => number | undefined;
+
+    /*
+     * Whether a foot lands within a tolerance of a second.
+     * Parameter side: The stepping foot.
+     * Parameter t: Seconds since the push.
+     * Parameter tolerance: Seconds.
+     * Returns: Whether one of its steps lands there.
+     */
+    touching: (
+      side: AutoMovieHumanSide,
+      t: number,
+      tolerance: number,
+    ) => boolean;
+  }
+
+  /*
+   * Prepare a recovery's steps to be read by the second. Each foot's steps
+   * follow one another in time, so a second finds its step on the landings.
+   * Parameter steps: The recovery's steps, in order.
+   * Returns: The reader of the steps by foot and second.
+   */
+  export function prepareSchedule(steps: readonly IStep[]): ISchedule {
+    const left: number[] = [];
+    const right: number[] = [];
+    steps.forEach((step: IStep, place: number): void => {
+      (step.side === "left" ? left : right).push(place);
+    });
+    function after(
+      list: readonly number[],
+      t: number,
+      slack: number,
+    ): number {
+      return AutoMovieEngineKeyframeSearch.firstAfter(
+        list.length,
+        (index: number): number => steps[list[index]!]!.land - slack,
+        t,
+      );
+    }
+    return {
+      landed: (
+        side: AutoMovieHumanSide,
+        t: number,
+        slack: number,
+      ): number | undefined => {
+        const list: readonly number[] = side === "left" ? left : right;
+        return list[after(list, t, slack) - 1];
+      },
+      swinging: (
+        side: AutoMovieHumanSide,
+        t: number,
+        slack: number,
+      ): number | undefined => {
+        const list: readonly number[] = side === "left" ? left : right;
+        const place: number | undefined = list[after(list, t, slack)];
+        return place !== undefined && t > steps[place]!.start
+          ? place
+          : undefined;
+      },
+      touching: (
+        side: AutoMovieHumanSide,
+        t: number,
+        tolerance: number,
+      ): boolean => {
+        const list: readonly number[] = side === "left" ? left : right;
+        const near: number = AutoMovieEngineKeyframeSearch.firstAfter(
+          list.length,
+          (index: number): number => steps[list[index]!]!.land,
+          t,
+        );
+        return [list[near - 1], list[near]].some(
+          (place: number | undefined): boolean =>
+            place !== undefined && Math.abs(steps[place]!.land - t) < tolerance,
+        );
+      },
+    };
   }
 
   /*

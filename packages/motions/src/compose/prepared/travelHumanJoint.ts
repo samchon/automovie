@@ -1,8 +1,11 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanPreparedTrack,
+} from "@automovie/interface";
 
-import type { IHumanTravelSpan } from "./IHumanTravelSpan";
 import { motionHumanChannel } from "../internal/motionHumanChannel";
-import { travelHumanCurve } from "./travelHumanCurve";
+import { prepareTravelHumanCurve } from "./travelHumanCurve";
 
 /*
  * How far a joint's own tracks can turn it over a span, radians: three angles
@@ -11,33 +14,62 @@ import { travelHumanCurve } from "./travelHumanCurve";
  * at most half a turn. An aim or a level has a live target, so it is not
  * bounded.
  */
-export function travelHumanJoint(
-  span: IHumanTravelSpan,
+export function prepareTravelHumanJoint(
+  tracks: readonly IAutoMovieMotionHumanPreparedTrack[],
   bone: AutoMovieHumanoidBone,
-): number {
-  let turn: number = 0;
-  for (const track of span.tracks) {
-    if (track.to < span.from || span.to < track.from) continue;
-    if (
-      track.type === "posture" &&
-      track.channels.includes(motionHumanChannel(bone))
-    )
-      return Infinity;
-    if (track.type === "aim" && track.bones.includes(bone)) return Infinity;
-    if (track.type === "level" && track.bone === bone) return Infinity;
-    if (track.type !== "joint" || track.bone !== bone) continue;
-    turn +=
-      (Math.sqrt(3) *
-        Math.PI *
-        travelHumanCurve(track.angles, span.from, span.to)) /
-        180 +
-      Math.PI *
-        ((track.weight === undefined
-          ? 0
-          : travelHumanCurve(track.weight, span.from, span.to)) +
-          (track.mask === undefined
-            ? 0
-            : travelHumanCurve(track.mask, span.from, span.to)));
-  }
-  return turn;
+): (start: number, end: number) => number {
+  const channel: AutoMovieMotionHumanChannel = motionHumanChannel(bone);
+  const own: readonly ITurning[] = tracks.flatMap(
+    (track: IAutoMovieMotionHumanPreparedTrack): ITurning[] => {
+      if (
+        (track.type === "posture" && track.channels.includes(channel)) ||
+        (track.type === "aim" && track.bones.includes(bone)) ||
+        (track.type === "level" && track.bone === bone)
+      )
+        return [{ start: track.from, end: track.to, turn: undefined }];
+      if (track.type !== "joint" || track.bone !== bone) return [];
+      const angles: (start: number, end: number) => number =
+        prepareTravelHumanCurve(track.angles);
+      const weight: (start: number, end: number) => number =
+        track.weight === undefined
+          ? (): number => 0
+          : prepareTravelHumanCurve(track.weight);
+      const mask: (start: number, end: number) => number =
+        track.mask === undefined
+          ? (): number => 0
+          : prepareTravelHumanCurve(track.mask);
+      return [
+        {
+          start: track.from,
+          end: track.to,
+          turn: (start: number, end: number): number =>
+            (Math.sqrt(3) * Math.PI * angles(start, end)) / 180 +
+            Math.PI * (weight(start, end) + mask(start, end)),
+        },
+      ];
+    },
+  );
+  return (start: number, end: number): number => {
+    let turn: number = 0;
+    for (const track of own) {
+      if (track.end < start || end < track.start) continue;
+      if (track.turn === undefined) return Infinity;
+      turn += track.turn(start, end);
+    }
+    return turn;
+  };
+}
+
+/*
+ * A track that turns the joint.
+ */
+interface ITurning {
+  /* Its window's first second. */
+  start: number;
+
+  /* Its last. */
+  end: number;
+
+  /* How far it can turn the joint over a span, radians; unbounded when absent. */
+  turn: ((start: number, end: number) => number) | undefined;
 }

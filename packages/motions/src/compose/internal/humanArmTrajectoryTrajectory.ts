@@ -1,6 +1,5 @@
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanResolveHumanPosture,
@@ -12,7 +11,7 @@ import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryContactContinuation } from "../../posture/internal/HumanArmTrajectoryContactContinuation";
 import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
-import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
@@ -30,9 +29,9 @@ import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
  * Returns: The trajectories in the group's order and the admission; none
  * without a hold instant.
  */
-export function humanArmTrajectoryTrajectory(
+export function prepareHumanArmTrajectoryTrajectory(
   props: IHumanArmTrajectoryProps,
-  inheritedPace?: (seconds: number) => number,
+  inheritedPace?: (t: number) => number,
 ): HumanArmTrajectoryLaid.IAdmitted | undefined {
   const { span, arms } = props;
 
@@ -47,19 +46,15 @@ export function humanArmTrajectoryTrajectory(
   // of tens of metres a second; a knot between two grid instants is met
   // only by the interpolation between them.
   const times: number[] = humanArmTrajectoryGrid(span);
-  function holding(t: number): boolean {
-    return t >= span.ready - 1e-9 && t <= span.relax + 1e-9;
-  }
+  const held: number[] = [];
+  times.forEach((t: number, k: number): void => {
+    if (t >= span.ready - 1e-9 && t <= span.relax + 1e-9) held.push(k);
+  });
   // The held arms, by the instant's place in the grid.
   const trajectory: IAutoMovieMotionHumanArmClearance.IArm[][] = [];
-  const fit: (
-    t: number,
-    goals: readonly IAutoMovieHumanLimbGoal[],
-    near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    before?: readonly IAutoMovieMotionHumanArmClearance.IArm[],
-  ) => ISolved = solver(props);
+  const fit: ReturnType<typeof prepareSolver> = prepareSolver(props);
 
-  if (!times.some(holding)) return undefined;
+  if (held.length === 0) return undefined;
 
   // The hold continued frame by frame: its first instant continuing the
   // law's own fit of its goal where the law gives its seed (`hold`), or,
@@ -75,23 +70,17 @@ export function humanArmTrajectoryTrajectory(
   // the reader's to lay between the rest and these. The full frame-grid
   // admission still checks every displayed instant.
   const problem: HumanArmTrajectory.IProblem = props.problem(times);
-  const held: number[] = [];
-  times.forEach((t: number, k: number): void => {
-    if (holding(t)) held.push(k);
-  });
-  function goals(k: number): IAutoMovieHumanLimbGoal[] {
-    return arms.map(
+  // What a hold's instant is fitted of: every arm's goal and the base pose.
+  function knotOf(k: number): IKnot {
+    const t: number = times[k]!;
+    const goals: IAutoMovieHumanLimbGoal[] = arms.map(
       (
         _: IHumanArmTrajectoryProps["arms"][number],
         a: number,
-      ): IAutoMovieHumanLimbGoal => props.aimed(a, times[k]!),
+      ): IAutoMovieHumanLimbGoal => props.aimed(a, t),
     );
-  }
-  function knot(k: number, from?: IEntered): IHeldFit {
-    return {
-      k,
-      ...fit(times[k]!, goals(k), from?.near ?? {}, from?.arms),
-    };
+    const pose: IAutoMoviePose = props.at(t).pose;
+    return { t, goals, pose, text: JSON.stringify([goals, pose]) };
   }
   // A hold from the trajectory's start, with no reach before it, starts on the
   // arms the trajectory leaves from; after a reach the reader lays the way to
@@ -109,32 +98,31 @@ export function humanArmTrajectoryTrajectory(
   // (godotengine/godot 7c97c297793ce4711679491d34693a5719a79ebe,
   // `scene/3d/skeleton_3d.cpp`, `Skeleton3D::_make_dirty` and
   // `force_update_all_dirty_bones`, MIT).
-  function reading(k: number): string {
-    return JSON.stringify([goals(k), props.at(times[k]!).pose]);
-  }
   try {
-    let previous: IHeldFit = knot(
-      held[0]!,
-      entered(props, times[held[0]!]!, span.ready > span.start + 1e-9),
-    );
-    trajectory[previous.k] = previous.arms;
-    let read: string = reading(held[0]!);
+    let k: number = held[0]!;
+    let knot: IKnot = knotOf(k);
+    const from: IEntered | undefined = prepareEntered(
+      props,
+      span.ready > span.start + 1e-9,
+    )(knot.pose);
+    let previous: ISolved = fit(knot, from?.near ?? {}, from?.arms);
+    trajectory[k] = previous.arms;
     let settled: boolean = false;
     for (let p: number = 1; p < held.length; ++p) {
-      const k: number = held[p]!;
-      const next: string = reading(k);
-      if (settled && next === read) {
-        previous = { ...previous, k };
+      k = held[p]!;
+      const next: IKnot = knotOf(k);
+      const still: boolean = next.text === knot.text;
+      if (settled && still) {
         trajectory[k] = previous.arms;
         continue;
       }
-      const fitted: IHeldFit = knot(k, previous);
+      const fitted: ISolved = fit(next, previous.near, previous.arms);
       settled =
-        next === read &&
+        still &&
         JSON.stringify([fitted.arms, fitted.near]) ===
           JSON.stringify([previous.arms, previous.near]);
       previous = fitted;
-      read = next;
+      knot = next;
       trajectory[k] = previous.arms;
     }
   } catch (error: unknown) {
@@ -185,38 +173,68 @@ interface ISolved {
 }
 
 /*
- * One hold instant's fit: its index on the frame grid and what was laid there.
+ * What one hold instant is fitted of, and it as text.
  */
-interface IHeldFit extends ISolved {
+interface IKnot {
   /*
-   * The instant's index in the trajectory's instants.
+   * The instant's time, seconds.
    */
-  k: number;
+  t: number;
+
+  /*
+   * Each arm's goal, in the group's order.
+   */
+  goals: readonly IAutoMovieHumanLimbGoal[];
+
+  /*
+   * The base pose, the group's arms left out.
+   */
+  pose: IAutoMoviePose;
+
+  /*
+   * The goals and the pose as text.
+   */
+  text: string;
+}
+
+/*
+ * One arm of the group as its fit reads it: its place in the group and its side.
+ */
+interface IFitted {
+  place: number;
+  left: boolean;
+  angles: ReturnType<typeof prepareHumanArmAnglesAngles>;
 }
 
 /*
  * The posture solve of every arm's goal at an instant, continued from (or
  * placed at) the seeds given.
  */
-function solver(
+function prepareSolver(
   props: IHumanArmTrajectoryProps,
 ): (
-  t: number,
-  goals: readonly IAutoMovieHumanLimbGoal[],
+  knot: IKnot,
   near: IAutoMovieMotionHumanResolveHumanPosture.INear,
   before?: readonly IAutoMovieMotionHumanArmClearance.IArm[],
 ) => ISolved {
+  const arms: readonly IFitted[] = props.arms.map(
+    (
+      arm: IHumanArmTrajectoryProps["arms"][number],
+      place: number,
+    ): IFitted => ({
+      place,
+      left: arm.side === "left",
+      angles: prepareHumanArmAnglesAngles(arm.side),
+    }),
+  );
   // An arm that rides another is fitted after it, on the pose it placed.
-  const order: number[] = props.arms
-    .map((_: IHumanArmTrajectoryProps["arms"][number], a: number): number => a)
-    .sort(
-      (p: number, q: number): number =>
-        Number(props.arms[p]!.on !== undefined) -
-          Number(props.arms[q]!.on !== undefined) || p - q,
-    );
+  const order: readonly IFitted[] = [...arms].sort(
+    (p: IFitted, q: IFitted): number =>
+      Number(props.arms[p.place]!.on !== undefined) -
+        Number(props.arms[q.place]!.on !== undefined) || p.place - q.place,
+  );
   return (
-    t: number,
-    goals: readonly IAutoMovieHumanLimbGoal[],
+    knot: IKnot,
     near: IAutoMovieMotionHumanResolveHumanPosture.INear,
     before?: readonly IAutoMovieMotionHumanArmClearance.IArm[],
   ): ISolved => {
@@ -230,34 +248,28 @@ function solver(
     // (a forearm twist of +41 then -41 degrees at one hand place). So the
     // arms the instant before are posed in first, and the fit continues
     // them.
-    let pose: IAutoMoviePose = props.at(t).pose;
+    let pose: IAutoMoviePose = knot.pose;
     if (before !== undefined)
-      props.arms.forEach(
-        (arm: IHumanArmTrajectoryProps["arms"][number], a: number): void => {
-          pose = HumanArmClearance.posed(pose, arm.side, before[a]!);
-        },
-      );
-    const next: Partial<
-      Record<
-        AutoMovieHumanLimb,
-        NonNullable<
-          IAutoMovieMotionHumanResolveHumanPosture.INear[AutoMovieHumanLimb]
-        >
-      >
-    > = {};
-    for (const a of order) {
-      const limb: AutoMovieHumanLimb = `${props.arms[a]!.side}Arm`;
+      for (const arm of arms)
+        pose = HumanArmClearance.posed(
+          pose,
+          arm.left ? "left" : "right",
+          before[arm.place]!,
+        );
+    let next: IAutoMovieMotionHumanResolveHumanPosture.INear = {};
+    for (const arm of order) {
+      const last: Near | undefined = arm.left ? near.leftArm : near.rightArm;
       // The fit itself, not `fitHumanLimb`'s independent
       // copy of it: the trajectory only reads the pose it returns and spreads its
       // seed, and a fit leaves its input pose's records as they are.
       const fitted: IAutoMovieSeededChainFit = fitHumanLimb(
         props.body,
         pose,
-        limb,
-        goals[a]!,
+        arm.left ? "leftArm" : "rightArm",
+        knot.goals[arm.place]!,
         ["left", "right"],
         undefined,
-        near[limb],
+        last,
       );
       pose = fitted.pose;
 
@@ -265,25 +277,36 @@ function solver(
       // resolves its swivel as finely as a cold one.
       // A fit that names no seed (another candidate won) leaves the last one,
       // so the next instant still continues rather than sweeping afresh.
-      if (fitted.seed !== undefined && fitted.seed !== null)
-        next[limb] = {
-          ...fitted.seed,
-          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-        };
-      else if (near[limb] !== undefined) next[limb] = near[limb]!;
+      const seed: Near | undefined =
+        fitted.seed !== undefined && fitted.seed !== null
+          ? {
+              ...fitted.seed,
+              tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+            }
+          : last;
+      if (seed !== undefined)
+        next = arm.left
+          ? { ...next, leftArm: seed }
+          : { ...next, rightArm: seed };
     }
+    const placed: IAutoMoviePose = pose;
     return {
-      arms: props.arms.map(
-        (
-          arm: IHumanArmTrajectoryProps["arms"][number],
-        ): IAutoMovieMotionHumanArmClearance.IArm =>
-          humanArmAnglesAngles(pose, arm.side),
+      arms: arms.map(
+        (arm: IFitted): IAutoMovieMotionHumanArmClearance.IArm =>
+          arm.angles(placed),
       ),
       near: next,
-      pose,
+      pose: placed,
     };
   };
 }
+
+/*
+ * A limb's seed as a continued fit takes it.
+ */
+type Near = NonNullable<
+  IAutoMovieMotionHumanResolveHumanPosture.INear["leftArm"]
+>;
 
 /*
  * What a hold's first instant continues: the seeds of its arms' fits, and the
@@ -313,13 +336,13 @@ interface IEntered {
  * the same hand with the elbow elsewhere: with no reach between them that
  * difference is a step. After a reach, an arm with no seed of its law's is
  * fitted on its own, the reader laying the way to it.
- * Returns: The continuation; none where every arm is fitted on its own.
+ * Returns: The continuation's reader, at the hold's first instant's base pose;
+ * none where every arm is fitted on its own.
  */
-function entered(
+function prepareEntered(
   props: IHumanArmTrajectoryProps,
-  t: number,
   reached: boolean,
-): IEntered | undefined {
+): (base: IAutoMoviePose) => IEntered | undefined {
   if (
     reached &&
     props.arms.every(
@@ -327,37 +350,39 @@ function entered(
         arm.hold === undefined,
     )
   )
-    return undefined;
-  let pose: IAutoMoviePose = props.at(t).pose;
-  if (!reached)
-    for (const arm of props.arms)
-      pose = HumanArmClearance.posed(pose, arm.side, arm.rest);
-  const near: Partial<
-    Record<
-      AutoMovieHumanLimb,
-      NonNullable<
-        IAutoMovieMotionHumanResolveHumanPosture.INear[AutoMovieHumanLimb]
-      >
-    >
-  > = {};
-  for (const arm of props.arms) {
-    const limb: AutoMovieHumanLimb = `${arm.side}Arm`;
-    const seed: IAutoMovieSwivelSeed | null =
-      arm.hold ?? (reached ? null : readHumanLimbSeed(props.body, pose, limb));
-    if (seed !== null)
-      near[limb] = {
-        ...seed,
-        tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-      };
-  }
-  return reached
-    ? { near }
-    : {
-        near,
-        arms: props.arms.map(
-          (
-            arm: IHumanArmTrajectoryProps["arms"][number],
-          ): IAutoMovieMotionHumanArmClearance.IArm => arm.rest,
-        ),
-      };
+    return (): undefined => undefined;
+  const rests: IAutoMovieMotionHumanArmClearance.IArm[] = props.arms.map(
+    (
+      arm: IHumanArmTrajectoryProps["arms"][number],
+    ): IAutoMovieMotionHumanArmClearance.IArm => arm.rest,
+  );
+  return (base: IAutoMoviePose): IEntered => {
+    let pose: IAutoMoviePose = base;
+    if (!reached)
+      for (const arm of props.arms)
+        pose = HumanArmClearance.posed(pose, arm.side, arm.rest);
+    let near: IAutoMovieMotionHumanResolveHumanPosture.INear = {};
+    for (const arm of props.arms) {
+      const left: boolean = arm.side === "left";
+      const seed: IAutoMovieSwivelSeed | null =
+        arm.hold ??
+        (reached
+          ? null
+          : readHumanLimbSeed(
+              props.body,
+              pose,
+              left ? "leftArm" : "rightArm",
+            ));
+      if (seed !== null) {
+        const refined: Near = {
+          ...seed,
+          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+        };
+        near = left
+          ? { ...near, leftArm: refined }
+          : { ...near, rightArm: refined };
+      }
+    }
+    return reached ? { near } : { near, arms: rests };
+  };
 }

@@ -32,15 +32,15 @@ export function walkCarriage(
     ...events
       .filter((e: IOfBoundsE): boolean => /^leftHeelStrike/.test(e.name))
       .map((e: IOfBoundsE2): number => e.seconds)
-      .filter((s: number): boolean => s > 0 && s < duration),
+      .filter((time: number): boolean => time > 0 && time < duration),
     duration,
   ];
   const times: number[] = [];
   for (let i: number = 1; i < bounds.length; i++) {
-    const a: number = bounds[i - 1]!;
-    const b: number = bounds[i]!;
+    const start: number = bounds[i - 1]!;
+    const end: number = bounds[i]!;
     for (let k: number = 0; k < HUMAN_ARM_SWING_PHASES; k++)
-      times.push(a + ((b - a) * k) / HUMAN_ARM_SWING_PHASES);
+      times.push(start + ((end - start) * k) / HUMAN_ARM_SWING_PHASES);
   }
   // And each footfall's toe-off and heel strike with the middle between
   // successive ones, where a swinging thigh rises furthest: a stepping turn
@@ -50,12 +50,12 @@ export function walkCarriage(
   const footfalls: number[] = events
     .filter((e: IOfBoundsE): boolean => /(HeelStrike|ToeOff)\d+$/.test(e.name))
     .map((e: IOfBoundsE2): number => e.seconds)
-    .filter((s: number): boolean => s > 0 && s < duration)
+    .filter((time: number): boolean => time > 0 && time < duration)
     .sort((x: number, y: number): number => x - y);
-  footfalls.forEach((s: number, i: number): void => {
-    times.push(s);
+  footfalls.forEach((time: number, i: number): void => {
+    times.push(time);
     const next: number = footfalls[i + 1] ?? duration;
-    times.push((s + next) / 2);
+    times.push((time + next) / 2);
   });
   return humanArmCarriage(
     body,

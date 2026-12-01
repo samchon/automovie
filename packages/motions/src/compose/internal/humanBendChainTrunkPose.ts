@@ -15,27 +15,31 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * are the fitted posture's. A posture that sets no joints stands the trunk at
  * the rig's rest.
  */
-export function humanBendChainTrunkPose(
+export function prepareHumanBendChainTrunkPose(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanBend.ISolve["posture"],
-): IAutoMoviePose {
-  const pitch: number = posture.pitch ?? 0;
-  const roll: number = posture.roll ?? 0;
-  if (posture.joints !== undefined)
-    return resolveHumanPosture(body, {
-      root: { ...posture.root },
-      yaw: posture.yaw,
-      pitch,
-      roll,
-      joints: posture.joints,
-      limbs: {},
-    }).pose;
-  return {
-    skeleton: body.skeleton.id,
-    root: AutoMovieEngineTransform.of(
-      { ...posture.root },
-      humanPostureHeading({ yaw: posture.yaw, pitch, roll }),
-    ),
-    joints: [],
+): (posture: IAutoMovieMotionHumanBend.ISolve["posture"]) => IAutoMoviePose {
+  const skeleton: string = body.skeleton.id;
+  return (
+    posture: IAutoMovieMotionHumanBend.ISolve["posture"],
+  ): IAutoMoviePose => {
+    const pitch: number = posture.pitch ?? 0;
+    const roll: number = posture.roll ?? 0;
+    if (posture.joints !== undefined)
+      return resolveHumanPosture(body, {
+        root: { ...posture.root },
+        yaw: posture.yaw,
+        pitch,
+        roll,
+        joints: posture.joints,
+        limbs: {},
+      }).pose;
+    return {
+      skeleton,
+      root: AutoMovieEngineTransform.of(
+        { ...posture.root },
+        humanPostureHeading({ yaw: posture.yaw, pitch, roll }),
+      ),
+      joints: [],
+    };
   };
 }

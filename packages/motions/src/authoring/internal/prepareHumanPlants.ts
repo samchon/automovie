@@ -12,8 +12,8 @@ import type {
 
 import { prepareHumanLegTrack } from "../../compose/prepared/prepareHumanLegTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
-import { humanLimbBeneath } from "./humanLimbBeneath";
+import { prepareHumanLimbBeneath } from "./humanLimbBeneath";
+import { prepareHumanFrame } from "./prepareHumanFrame";
 
 /*
  * The planted feet kept where they stand while the root or the trunk moves over
@@ -23,24 +23,30 @@ import { humanLimbBeneath } from "./humanLimbBeneath";
  */
 export function prepareHumanPlants(
   context: IAutoMovieMotionHumanActionContext,
-  from: number,
-  to: number,
+  start: number,
+  end: number,
 ): IAutoMovieMotionHumanPreparedPart {
-  return SIDES.filter(
-    (side: AutoMovieHumanSide): boolean =>
-      context.entry.feet[side].planted &&
-      !writesLeg(context, side, from) &&
-      humanLimbBeneath(context, `${side}Leg`, from) === undefined,
-  ).reduce(
+  const { left, right } = context.entry.feet;
+  const feet: readonly IFoot[] = [
+    { side: "left", limb: "leftLeg", part: "leftFoot", foot: left },
+    { side: "right", limb: "rightLeg", part: "rightFoot", foot: right },
+  ];
+  return feet
+    .filter(
+      ({ foot, limb }: IFoot): boolean =>
+        foot.planted &&
+        !writesLeg(context, limb, start) &&
+        prepareHumanLimbBeneath(context, limb)(start) === undefined,
+    )
+    .reduce(
     (
       part: IAutoMovieMotionHumanPreparedPart,
-      side: AutoMovieHumanSide,
+      planted: IFoot,
     ): IAutoMovieMotionHumanPreparedPart => {
-      const foot: IAutoMovieMotionHumanEntryState.IFoot =
-        context.entry.feet[side];
+      const { side, foot } = planted;
       const input: IAutoMovieMotionHumanPreparedInput | undefined = support(
         context,
-        side,
+        planted.part,
       );
       const world: IAutoMovieRigidTransform = {
         position: foot.ankle,
@@ -50,10 +56,7 @@ export function prepareHumanPlants(
         input === undefined
           ? world
           : AutoMovieEngineRigidTransform.relative(
-              AutoMovieMotionHumanFrame.at(context, {
-                target: input.target,
-                seconds: 0,
-              }),
+              prepareHumanFrame(context, input.target)().at(0),
               world,
             );
       return {
@@ -66,13 +69,13 @@ export function prepareHumanPlants(
               keys: [
                 {
                   type: "stop",
-                  time: from,
+                  time: start,
                   ankle: local.position,
                   rotation: local.rotation,
                 },
               ],
-              from,
-              to,
+              from: start,
+              to: end,
             }),
             ...(input === undefined ? {} : { input: input.name }),
           },
@@ -84,22 +87,30 @@ export function prepareHumanPlants(
   );
 }
 
+/* A foot, its leg's channel and its contact's part. */
+interface IFoot {
+  side: AutoMovieHumanSide;
+  limb: "leftLeg" | "rightLeg";
+  part: "leftFoot" | "rightFoot";
+  foot: IAutoMovieMotionHumanEntryState.IFoot;
+}
+
 /*
  * Whether a posture beneath writes a leg at a second.
  */
 function writesLeg(
   context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  seconds: number,
+  limb: IFoot["limb"],
+  time: number,
 ): boolean {
   return (context.beneath ?? []).some(
     (part: IAutoMovieMotionHumanPreparedPart): boolean =>
       part.tracks.some(
         (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
           track.type === "posture" &&
-          track.channels.includes(`${side}Leg`) &&
-          track.from <= seconds &&
-          seconds <= track.to,
+          track.channels.includes(limb) &&
+          track.from <= time &&
+          time <= track.to,
       ),
   );
 }
@@ -109,12 +120,12 @@ function writesLeg(
  */
 function support(
   context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
+  part: IFoot["part"],
 ): IAutoMovieMotionHumanPreparedInput | undefined {
   const found: IAutoMovieMotionHumanEntryState.ISupport | undefined =
     context.entry.supports.find(
       (support: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
-        support.part === `${side}Foot`,
+        support.part === part,
     );
   if (found === undefined || found.support.kind !== "prop") return undefined;
   const target: IAutoMovieMotionFrameTarget =
@@ -126,12 +137,7 @@ function support(
           site: found.support.point,
         };
   return {
-    name: `${side}Foot.${found.support.subject}.${found.support.point ?? "root"}`,
+    name: `${part}.${found.support.subject}.${found.support.point ?? "root"}`,
     target,
   };
 }
-
-/*
- * Both sides.
- */
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

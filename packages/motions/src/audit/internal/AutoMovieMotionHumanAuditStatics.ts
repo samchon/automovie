@@ -79,12 +79,17 @@ export namespace AutoMovieMotionHumanAuditStatics {
     );
 
     const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
-    function centre(i: number): IAutoMovieVector3 {
-      return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-          model,
-          motion.bones(subject, times[i]!),
-        );
-    }
+    const centre: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 = (
+      bones: IAutoMovieResolvedBones,
+    ): IAutoMovieVector3 =>
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones);
+    const bearing: (t: number) => IAutoMovieMotionHumanAuditMotion.IWindow[] =
+      prepareBearing(motion, windows);
+    const region: (
+      bones: IAutoMovieResolvedBones,
+      open: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
+      t: number,
+    ) => IAutoMovieVector3[] = prepareRegion(body, motion);
     let worst: IAutoMovieMotionHumanAuditMeasure = {
       value: 0,
       seconds: 0,
@@ -92,10 +97,7 @@ export namespace AutoMovieMotionHumanAuditStatics {
     };
     for (let i: number = 0; i < times.length; i++) {
       const t: number = times[i]!;
-      const open: IAutoMovieMotionHumanAuditMotion.IWindow[] = bearing(
-        windows,
-        t,
-      );
+      const open: IAutoMovieMotionHumanAuditMotion.IWindow[] = bearing(t);
       if (
         open.length === 0 ||
         open.some(
@@ -112,18 +114,21 @@ export namespace AutoMovieMotionHumanAuditStatics {
       // Held: the extrapolated centre stays within the bound of the centre.
       const before: number = Math.max(0, i - 1);
       const after: number = Math.min(times.length - 1, i + 1);
-      const a: IAutoMovieVector3 = centre(before);
-      const b: IAutoMovieVector3 = centre(after);
+      const a: IAutoMovieVector3 = centre(
+        motion.bones(subject, times[before]!),
+      );
+      const b: IAutoMovieVector3 = centre(motion.bones(subject, times[after]!));
       const span: number = times[after]! - times[before]!;
       const speed: number =
         span > 0 ? Math.hypot(b.x - a.x, b.z - a.z) / span : 0;
       if (speed * lead > bound) continue;
 
+      const bones: IAutoMovieResolvedBones = motion.bones(subject, t);
       const value: number = Math.max(
         0,
         -AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
-          centre(i),
-          region(body, motion.bones(subject, t), open, motion, t),
+          centre(bones),
+          region(bones, open, t),
         ),
       );
       if (value > worst.value)
@@ -144,21 +149,31 @@ export namespace AutoMovieMotionHumanAuditStatics {
   /*
    * The bearing windows open at an instant: those of a kind that bears the body
    * (`HumanContactWindow.BEARING`), or of any kind with a declared load.
+   * Parameter motion: The motion.
    * Parameter windows: The person's windows, film seconds.
-   * Parameter seconds: Film seconds.
-   * Returns: The open bearing windows.
+   * Returns: The reader of the open bearing windows at a film second.
    */
-  export function bearing(
+  export function prepareBearing(
+    motion: IAutoMovieMotionHumanAuditMotion,
     windows: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
-    seconds: number,
-  ): IAutoMovieMotionHumanAuditMotion.IWindow[] {
-    return windows.filter(
-      (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-        seconds >= w.from &&
-        seconds <= w.to &&
-        (HumanContactWindow.BEARING.includes(w.contact.kind) ||
-          w.contact.load !== undefined),
+  ): (t: number) => IAutoMovieMotionHumanAuditMotion.IWindow[] {
+    const borne: readonly IAutoMovieMotionHumanAuditMotion.IWindow[] =
+      windows.filter(
+        (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
+          HumanContactWindow.BEARING.includes(w.contact.kind) ||
+          w.contact.load !== undefined,
+      );
+    const holds: readonly ((t: number) => boolean)[] = borne.map(
+      (w: IAutoMovieMotionHumanAuditMotion.IWindow): ((t: number) => boolean) =>
+        AutoMovieMotionHumanAuditMotion.prepareHolds(motion, w),
     );
+    return (t: number): IAutoMovieMotionHumanAuditMotion.IWindow[] =>
+      borne.filter(
+        (
+          _: IAutoMovieMotionHumanAuditMotion.IWindow,
+          index: number,
+        ): boolean => holds[index]!(t),
+      );
   }
 
   /*
@@ -166,17 +181,24 @@ export namespace AutoMovieMotionHumanAuditStatics {
    * normalized to sum to one: the hull of the weighted sums of their corners,
    * folded one window at a time.
    * Parameter body: The body.
-   * Parameter bones: The displayed bones.
-   * Parameter open: The open windows, each with a load, at least one positive.
-   * Returns: The region's corners, world metres.
+   * Parameter motion: The motion.
+   * Returns: The reader of the region's corners, world metres, on the displayed
+   * bones of a film second, with the windows open there, each with a load, at
+   * least one positive.
    */
-  function region(
+  function prepareRegion(
     body: IAutoMovieMotionHumanBody,
+    motion: IAutoMovieMotionHumanAuditMotion,
+  ): (
     bones: IAutoMovieResolvedBones,
     open: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
-    motion: IAutoMovieMotionHumanAuditMotion,
-    seconds: number,
-  ): IAutoMovieVector3[] {
+    t: number,
+  ) => IAutoMovieVector3[] {
+    return (
+      bones: IAutoMovieResolvedBones,
+      open: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
+      t: number,
+    ): IAutoMovieVector3[] => {
     const total: number = open.reduce(
       (sum: number, w: IAutoMovieMotionHumanAuditMotion.IWindow): number =>
         sum + w.contact.load!,
@@ -194,7 +216,7 @@ export namespace AutoMovieMotionHumanAuditStatics {
                 position: { x: 0, y: w.contact.support.height ?? 0, z: 0 },
                 rotation: AutoMovieEngineQuaternion.identity(),
               }
-            : motion.support?.(w.contact.support, seconds);
+            : motion.support?.(w.contact.support, t);
       const corners: IAutoMovieVector3[] = HumanSupportPatch(
         body,
         bones,
@@ -212,5 +234,6 @@ export namespace AutoMovieMotionHumanAuditStatics {
       sum = next.length >= 3 ? AutoMovieEngineMath.convexHull2D(next) : next;
     }
     return sum;
+    };
   }
 }

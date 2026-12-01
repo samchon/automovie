@@ -9,34 +9,37 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
  * second and scaled to the span, and its coefficients by power are turned into
  * Bernstein ones, `b_i = sum_k C(i, k) / C(n, k) a_k`.
  */
-export function rangeHumanSegment(
+export function prepareRangeHumanSegment(
   curve: IAutoMovieMotionHumanPreparedCurve,
   segment: number,
   value: number,
-  from: number,
-  to: number,
-): number {
+): (start: number, end: number) => number {
   const n: number = curve.degree;
   const values: number = curve.width === 4 ? 3 : curve.width;
   const first: number = (segment * values + value) * (n + 1);
-  const moved: number[] = curve.coefficients.slice(first, first + n + 1);
-  // Synthetic division moves the origin to the first second.
-  const offset: number = from - curve.times[segment]!;
-  for (let k: number = 0; k < n; ++k)
-    for (let j: number = n - 1; j >= k; --j)
-      moved[j] = moved[j]! + offset * moved[j + 1]!;
-  for (let k: number = 0; k <= n; ++k) moved[k] = moved[k]! * (to - from) ** k;
-  let least: number = Infinity;
-  let most: number = -Infinity;
-  for (let i: number = 0; i <= n; ++i) {
-    let b: number = 0;
-    let ratio: number = 1;
-    for (let k: number = 0; k <= i; ++k) {
-      b += ratio * moved[k]!;
-      ratio = (ratio * (i - k)) / (n - k);
+  const own: readonly number[] = curve.coefficients.slice(first, first + n + 1);
+  const time: number = curve.times[segment]!;
+  return (start: number, end: number): number => {
+    const moved: number[] = [...own];
+    // Synthetic division moves the origin to the first second.
+    const offset: number = start - time;
+    for (let k: number = 0; k < n; ++k)
+      for (let j: number = n - 1; j >= k; --j)
+        moved[j] = moved[j]! + offset * moved[j + 1]!;
+    for (let k: number = 0; k <= n; ++k)
+      moved[k] = moved[k]! * (end - start) ** k;
+    let least: number = Infinity;
+    let most: number = -Infinity;
+    for (let i: number = 0; i <= n; ++i) {
+      let b: number = 0;
+      let ratio: number = 1;
+      for (let k: number = 0; k <= i; ++k) {
+        b += ratio * moved[k]!;
+        ratio = (ratio * (i - k)) / (n - k);
+      }
+      least = Math.min(least, b);
+      most = Math.max(most, b);
     }
-    least = Math.min(least, b);
-    most = Math.max(most, b);
-  }
-  return most - least;
+    return most - least;
+  };
 }

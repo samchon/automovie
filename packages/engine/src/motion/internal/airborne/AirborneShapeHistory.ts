@@ -10,7 +10,10 @@ import type { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEng
 import type { AutoMovieEngineKinematicsTypes } from "../../../kinematics/AutoMovieEngineKinematicsTypes";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { AirborneShapeInertia } from "./AirborneShapeInertia";
-import { AirborneShapeReduction } from "./AirborneShapeReduction";
+import {
+  type AirborneShapeReduction,
+  prepareAirborneShapeReduction,
+} from "./AirborneShapeReduction";
 import type { IAirborneNativeHistory } from "./IAirborneNativeHistory";
 import type { IAirborneOwnedInstant } from "./IAirborneOwnedInstant";
 
@@ -27,27 +30,25 @@ import type { IAirborneOwnedInstant } from "./IAirborneOwnedInstant";
  * assesses derivatives during its shape read, including stencil neighbors, so
  * query order cannot change its derivative path.
  */
-export function AirborneShapeHistory(
+export function prepareAirborneShapeHistory(
   model: AirborneShapeReduction.MassInput,
-  shape: (seconds: number) => IAutoMovieResolvedBones,
+  shape: (t: number) => IAutoMovieResolvedBones,
   difference: number,
   span?: IAirborneShapeHistorySpan,
   analytic?: AirborneShapeHistory.IRates,
 ): IAirborneNativeHistory {
-  const limits: IAirborneShapeHistorySpan | undefined =
-    span === undefined ? undefined : { to: span.to, from: span.from };
   const delta: number =
-    limits === undefined
+    span === undefined
       ? difference
-      : Math.min(difference, (limits.to - limits.from) / 2);
+      : Math.min(difference, (span.to - span.from) / 2);
   const stencil: IAirborneShapeHistoryStencil | undefined =
-    limits === undefined
+    span === undefined
       ? undefined
       : {
-          from: limits.from,
-          to: limits.to,
-          lower: limits.from + delta,
-          upper: limits.to - delta,
+          start: span.from,
+          end: span.to,
+          lower: span.from + delta,
+          upper: span.to - delta,
         };
   // The mass snapshot and its reductions are selected together
   // (`AirborneShapeReduction`); its admission keeps the original zero refusal
@@ -59,88 +60,102 @@ export function AirborneShapeHistory(
     admit,
     bones: required,
     rates: momentumRates,
-  }: AirborneShapeReduction.IReduction = AirborneShapeReduction(model);
+  }: AirborneShapeReduction.IReduction = prepareAirborneShapeReduction(model);
+  const requiredIndexes: readonly number[] = required.map(
+    (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
+  );
 
-  function read(at: number): INode {
-    const bones: IAutoMovieResolvedBones = shape(at);
-    const posed: AutoMovieEngineKinematics.IPosedBody = pose(bones);
-    if (analytic === undefined) return posed;
-    const matrix: number[][] = tensor(posed);
-    admit(matrix);
-    const rates: ReturnType<AirborneShapeHistory.IRates> = analytic(at, bones);
-    const complete: boolean =
-      rates !== undefined &&
-      required.every(
-        (bone: AutoMovieHumanoidBone): boolean =>
-          rates[AutoMovieEngineBoneIndex[bone]] !== undefined,
-      );
-    const instantaneous: IAutoMovieBodyMomentum | undefined =
-      rates === undefined || !complete
-        ? undefined
-        : momentumRates(posed, bones, rates);
-    return { ...posed, rated: { matrix, relative: instantaneous?.angular } };
+  const read: (t: number) => INode =
+    analytic === undefined
+      ? (t: number): INode => pose(shape(t))
+      : (t: number): INode => {
+          const bones: IAutoMovieResolvedBones = shape(t);
+          const posed: AutoMovieEngineKinematics.IPosedBody = pose(bones);
+          const matrix: number[][] = tensor(posed);
+          admit(matrix);
+          const rates: AirborneShapeReduction.IRates | undefined = analytic(
+            t,
+            bones,
+          );
+          const complete: boolean =
+            rates !== undefined &&
+            requiredIndexes.every(
+              (index: number): boolean => rates[index] !== undefined,
+            );
+          const instantaneous: IAutoMovieBodyMomentum | undefined =
+            rates === undefined || !complete
+              ? undefined
+              : momentumRates(posed, bones, rates);
+          return {
+            ...posed,
+            rated: { matrix, relative: instantaneous?.angular },
+          };
+        };
+  function momentum(start: number, end: number): IAutoMovieVector3 {
+    const before: AutoMovieEngineKinematics.IPosedBody = read(start);
+    const after: AutoMovieEngineKinematics.IPosedBody = read(end);
+    return interval(before, after, end - start).angular;
   }
-  function momentum(from: number, to: number): IAutoMovieVector3 {
-    const before: AutoMovieEngineKinematics.IPosedBody = read(from);
-    const after: AutoMovieEngineKinematics.IPosedBody = read(to);
-    return interval(before, after, to - from).angular;
-  }
-  function boundaryAt(
-    centre: number,
+  function prepareBoundary(
     limit: IAirborneShapeHistoryStencil,
-  ): IAirborneShapeHistoryBoundary {
-    const a: number = Math.max(limit.from, centre - delta);
-    const b: number = Math.min(limit.to, centre + delta);
-    return {
-      central: momentum(a, b),
-      change: AutoMovieEngineVector3.subtract(
-        momentum(centre, b),
-        momentum(a, centre),
-      ),
+  ): (centre: number) => IAirborneShapeHistoryBoundary {
+    return (centre: number): IAirborneShapeHistoryBoundary => {
+      const a: number = Math.max(limit.start, centre - delta);
+      const b: number = Math.min(limit.end, centre + delta);
+      return {
+        central: momentum(a, b),
+        change: AutoMovieEngineVector3.subtract(
+          momentum(centre, b),
+          momentum(a, centre),
+        ),
+      };
     };
   }
 
   // The two boundary stencils are fixed by the span. A rated history reads
   // them only where its rates fall short, at the second that asks.
-  const sampled: IAirborneShapeHistoryStencil | undefined =
-    analytic === undefined ? stencil : undefined;
-  const lower: IAirborneShapeHistoryBoundary | undefined =
-    sampled && boundaryAt(sampled.lower, sampled);
-  const upper: IAirborneShapeHistoryBoundary | undefined =
-    sampled && boundaryAt(sampled.upper, sampled);
-  function evaluate(seconds: number): IAirborneOwnedInstant {
-    const node: INode = read(seconds);
-    const matrix: number[][] = node.rated?.matrix ?? tensor(node);
-    if (node.rated === undefined) admit(matrix);
-    if (node.rated?.relative !== undefined)
-      return AirborneShapeInertia(matrix, node.rated.relative);
-    if (stencil === undefined)
-      return AirborneShapeInertia(
-        matrix,
-        momentum(seconds - difference, seconds + difference),
-      );
-    const centre: number = Math.max(
-      stencil.lower,
-      Math.min(stencil.upper, seconds),
-    );
-    const a: number = Math.max(stencil.from, centre - delta);
-    const b: number = Math.min(stencil.to, centre + delta);
-    if (centre === seconds)
-      return AirborneShapeInertia(matrix, momentum(a, b));
-    const boundary: IAirborneShapeHistoryBoundary =
-      (centre === stencil.lower ? lower : upper) ??
-      boundaryAt(centre, stencil);
-    return AirborneShapeInertia(
-      matrix,
-      AutoMovieEngineVector3.add(
+  const prepareRelative = (
+    limit: IAirborneShapeHistoryStencil,
+  ): ((t: number) => IAutoMovieVector3) => {
+    const boundaryAt: (centre: number) => IAirborneShapeHistoryBoundary =
+      prepareBoundary(limit);
+    const lower: IAirborneShapeHistoryBoundary | undefined =
+      analytic === undefined ? boundaryAt(limit.lower) : undefined;
+    const upper: IAirborneShapeHistoryBoundary | undefined =
+      analytic === undefined ? boundaryAt(limit.upper) : undefined;
+    return (t: number): IAutoMovieVector3 => {
+      const centre: number = Math.max(limit.lower, Math.min(limit.upper, t));
+      const a: number = Math.max(limit.start, centre - delta);
+      const b: number = Math.min(limit.end, centre + delta);
+      if (centre === t) return momentum(a, b);
+      const boundary: IAirborneShapeHistoryBoundary =
+        (centre === limit.lower ? lower : upper) ?? boundaryAt(centre);
+      return AutoMovieEngineVector3.add(
         boundary.central,
         AutoMovieEngineVector3.scale(
           boundary.change,
-          (2 * (seconds - centre)) / (b - a),
+          (2 * (t - centre)) / (b - a),
         ),
-      ),
-    );
-  }
+      );
+    };
+  };
+  const relative: (t: number) => IAutoMovieVector3 =
+    stencil === undefined
+      ? (t: number): IAutoMovieVector3 =>
+          momentum(t - difference, t + difference)
+      : prepareRelative(stencil);
+  const evaluate: (t: number) => IAirborneOwnedInstant =
+    analytic === undefined
+      ? (t: number): IAirborneOwnedInstant => {
+          const node: INode = read(t);
+          const matrix: number[][] = tensor(node);
+          admit(matrix);
+          return AirborneShapeInertia(matrix, relative(t));
+        }
+      : (t: number): IAirborneOwnedInstant => {
+          const { matrix, relative: rated }: INode.IRated = read(t).rated!;
+          return AirborneShapeInertia(matrix, rated ?? relative(t));
+        };
   return Object.assign(evaluate, { native: true as const });
 }
 
@@ -156,7 +171,7 @@ export namespace AirborneShapeHistory {
    * truth is inferred from callback identity.
    */
   export type IRates = (
-    seconds: number,
+    t: number,
     bones: IAutoMovieResolvedBones,
   ) =>
     | readonly (
@@ -182,8 +197,8 @@ interface IAirborneShapeHistorySpan {
 }
 
 interface IAirborneShapeHistoryStencil {
-  from: number;
-  to: number;
+  start: number;
+  end: number;
   lower: number;
   upper: number;
 }

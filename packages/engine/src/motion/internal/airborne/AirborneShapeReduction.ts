@@ -19,7 +19,7 @@ import { AutoMovieEnginePhysicalInertiaTensor } from "../../../physics/AutoMovie
  * Parameter model: The body's mass model, or a prepared copy of it.
  * Returns: The reductions of that one model.
  */
-export function AirborneShapeReduction(
+export function prepareAirborneShapeReduction(
   model: AirborneShapeReduction.MassInput,
 ): AirborneShapeReduction.IReduction {
   if ("segments" in model)
@@ -40,13 +40,13 @@ export function AirborneShapeReduction(
       between(
         before: AutoMovieEngineKinematics.IPosedBody,
         after: AutoMovieEngineKinematics.IPosedBody,
-        seconds: number,
+        duration: number,
       ): IAutoMovieBodyMomentum {
         return AutoMovieEngineKinematics.resolveAutoMovieMomentumBetween(
           model,
           before,
           after,
-          seconds,
+          duration,
         );
       },
       tensor(posed: AutoMovieEngineKinematics.IPosedBody): number[][] {
@@ -83,13 +83,13 @@ export function AirborneShapeReduction(
     between(
       before: AutoMovieEngineKinematics.IPosedBody,
       after: AutoMovieEngineKinematics.IPosedBody,
-      seconds: number,
+      duration: number,
     ): IAutoMovieBodyMomentum {
       return AutoMovieEngineKinematics.prepareAutoMovieMassModelBetween(
         model,
         before,
         after,
-        seconds,
+        duration,
       );
     },
     tensor(posed: AutoMovieEngineKinematics.IPosedBody): number[][] {
@@ -154,13 +154,14 @@ export namespace AirborneShapeReduction {
     pose(bones: IBones): AutoMovieEngineKinematics.IPosedBody;
 
     /*
-     * The momentum of the motion from one posed instant to another `seconds`
-     * later; its angular part is about the mean of their centres, kg m²/s.
+     * The momentum of the motion from one posed instant to another `duration`
+     * seconds later; its angular part is about the mean of their centres, kg
+     * m²/s.
      */
     between(
       before: AutoMovieEngineKinematics.IPosedBody,
       after: AutoMovieEngineKinematics.IPosedBody,
-      seconds: number,
+      duration: number,
     ): IAutoMovieBodyMomentum;
 
     /*

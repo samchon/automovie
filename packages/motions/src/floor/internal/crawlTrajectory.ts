@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanCrawl,
   IAutoMovieVector3,
@@ -10,10 +14,7 @@ import type {
  */
 export function crawlTrajectory(
   props: crawlTrajectory.IProps,
-): (
-  limb: IAutoMovieMotionHumanCrawl.Limb,
-  seconds: number,
-) => IAutoMovieVector3 {
+): (limb: IAutoMovieMotionHumanCrawl.Limb) => (t: number) => IAutoMovieVector3 {
   const trajectories: Partial<
     Record<IAutoMovieMotionHumanCrawl.Limb, ITrajectory>
   > = {};
@@ -23,8 +24,8 @@ export function crawlTrajectory(
     for (let k: number = 0; k <= props.cycles; k++) {
       points.push(props.print(limb, k));
       if (k === 0) continue;
-      const from: number = props.lift(limb, k);
-      intervals.push({ from, to: from + props.swing });
+      const start: number = props.lift(limb, k);
+      intervals.push({ from: start, to: start + props.swing });
     }
     trajectories[limb] = {
       points,
@@ -35,27 +36,28 @@ export function crawlTrajectory(
   const swing: number = props.swing;
   return (
     limb: IAutoMovieMotionHumanCrawl.Limb,
-    seconds: number,
-  ): IAutoMovieVector3 => {
+  ): ((t: number) => IAutoMovieVector3) => {
     const trajectory: ITrajectory = trajectories[limb]!;
-    let lo: number = 0;
-    let hi: number = trajectory.intervals.length;
-    while (lo < hi) {
-      const mid: number = Math.floor((lo + hi) / 2);
-      if (seconds < trajectory.intervals[mid]!.to) hi = mid;
-      else lo = mid + 1;
-    }
-    if (lo === trajectory.intervals.length) return { ...trajectory.points[lo]! };
-    const interval: IInterval = trajectory.intervals[lo]!;
-    if (seconds < interval.from) return { ...trajectory.points[lo]! };
+    return (t: number): IAutoMovieVector3 => {
+      // The first swing that has not ended by `t`.
+      const lo: number = AutoMovieEngineKeyframeSearch.firstAfter(
+        trajectory.intervals.length,
+        (index: number): number => trajectory.intervals[index]!.to,
+        t,
+      );
+      if (lo === trajectory.intervals.length)
+        return { ...trajectory.points[lo]! };
+      const interval: IInterval = trajectory.intervals[lo]!;
+      if (t < interval.from) return { ...trajectory.points[lo]! };
 
-    const p: number = (seconds - interval.from) / swing;
-    const at: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      trajectory.points[lo]!,
-      trajectory.points[lo + 1]!,
-      AutoMovieEngineMotionSampling.minimumJerkShare(p),
-    );
-    return { ...at, y: at.y + 4 * trajectory.height * p * (1 - p) };
+      const p: number = (t - interval.from) / swing;
+      const at: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+        trajectory.points[lo]!,
+        trajectory.points[lo + 1]!,
+        AutoMovieEngineMotionSampling.minimumJerkShare(p),
+      );
+      return { ...at, y: at.y + 4 * trajectory.height * p * (1 - p) };
+    };
   };
 }
 

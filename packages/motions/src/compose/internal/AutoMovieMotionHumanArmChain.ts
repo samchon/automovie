@@ -1,7 +1,10 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import {
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineKeyframeSearch,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmTrajectory,
@@ -11,15 +14,14 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
-import { humanArmPlayedWritten } from "./humanArmPlayedWritten";
+import { prepareHumanArmPlayedWritten } from "./humanArmPlayedWritten";
 import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
 import { trajectoryHumanElbowPathLaid } from "./trajectoryHumanElbowPathLaid";
 import { trajectoryHumanElbowPathSeed } from "./trajectoryHumanElbowPathSeed";
-import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";
 
 /*
  * A law's arm goals fitted along the action's trajectory, each instant's fit
@@ -61,18 +63,30 @@ import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";
  * goals removed; given the law's posture at that second already read, that
  * posture is the one written.
  */
-export function humanArmChainContinued(
+export function prepareHumanArmChainContinued(
   body: IAutoMovieMotionHumanBody,
   duration: number,
-  posture: (seconds: number) => IAutoMovieMotionHumanPosture,
+  posture: (t: number) => IAutoMovieMotionHumanPosture,
   sides: readonly AutoMovieHumanSide[] = ["left", "right"],
   playback?: "angles",
   knots: readonly number[] = [],
 ): (
-  seconds: number,
-  now?: IAutoMovieMotionHumanPosture,
+  t: number,
+  given?: IAutoMovieMotionHumanPosture,
 ) => IAutoMovieMotionHumanPosture {
   const step: number = HUMAN_ARM_TRAJECTORY_STEP;
+  const chained: readonly IChained[] = sides.map(
+    (side: AutoMovieHumanSide): IChained => ({
+      left: side === "left",
+      angles: prepareHumanArmAnglesAngles(side),
+      written: prepareHumanArmPlayedWritten(side),
+      blend: prepareHumanArmChainBlend(body, side),
+    }),
+  );
+  const leftWritten: ReturnType<typeof prepareHumanArmPlayedWritten> =
+    prepareHumanArmPlayedWritten("left");
+  const rightWritten: ReturnType<typeof prepareHumanArmPlayedWritten> =
+    prepareHumanArmPlayedWritten("right");
 
   // The grid's instants: the frames from the start, the knots and the
   // action's end. A knot between two frames would otherwise be met only by
@@ -84,58 +98,49 @@ export function humanArmChainContinued(
   for (const knot of knots)
     if (
       knot > 0 &&
-      times.every((at: number): boolean => Math.abs(at - knot) > 1e-9)
+      times.every((t: number): boolean => Math.abs(t - knot) > 1e-9)
     )
       times.push(knot);
   times.sort((a: number, b: number): number => a - b);
   while (times.at(-1)! > duration) times.pop();
-  // The last instant at or before a second: 0 before the first.
-  function lastAtOrBefore(t: number): number {
-    let low: number = 0;
-    let high: number = times.length - 1;
-    while (high - low > 1) {
-      const middle: number = (low + high) >> 1;
-      if (times[middle]! <= t + 1e-9) low = middle;
-      else high = middle;
-    }
-    return times[high]! <= t + 1e-9 ? high : low;
-  }
-  const trajectory: IInstant[] = [];
+  const timeAt: (k: number) => number = (k: number): number => times[k]!;
 
   // An instant's goals fitted continuing the seeds given: the arms the fit
   // chose and their seeds; a fit that names no seed leaves the one it
   // continued. A released arm supplies its actual unforced endpoint
   // angles for the preceding interpolation without supplying an IK seed.
   function fit(
-    at: IAutoMovieMotionHumanPosture,
+    goaled: IAutoMovieMotionHumanPosture,
     near: IAutoMovieMotionHumanResolveHumanPosture.INear,
   ): IInstant {
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(body, at, { near });
-    const arms: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-    > = {};
-    const next: Partial<
-      Record<
-        AutoMovieHumanLimb,
-        NonNullable<
-          IAutoMovieMotionHumanResolveHumanPosture.INear[AutoMovieHumanLimb]
-        >
-      >
-    > = { ...near };
-    for (const side of sides) {
-      const limb: "leftArm" | "rightArm" = `${side}Arm`;
-      arms[side] = humanArmAnglesAngles(solved.pose, side);
-      if (at.limbs[limb] === undefined) continue;
-      const seed: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"][typeof limb] =
-        solved.seeds[limb];
-      if (seed !== undefined && seed !== null)
-        next[limb] = {
-          ...seed,
-          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-        };
-    }
-    return { arms, near: next };
+      resolveHumanPosture(body, goaled, { near });
+    let left: IAutoMovieMotionHumanArmAngles.IAngles | undefined;
+    let right: IAutoMovieMotionHumanArmAngles.IAngles | undefined;
+    let next: IAutoMovieMotionHumanResolveHumanPosture.INear = { ...near };
+    for (const arm of chained)
+      if (arm.left) {
+        left = arm.angles(solved.pose);
+        if (goaled.limbs.leftArm !== undefined && solved.seeds.leftArm)
+          next = {
+            ...next,
+            leftArm: {
+              ...solved.seeds.leftArm,
+              tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+            },
+          };
+      } else {
+        right = arm.angles(solved.pose);
+        if (goaled.limbs.rightArm !== undefined && solved.seeds.rightArm)
+          next = {
+            ...next,
+            rightArm: {
+              ...solved.seeds.rightArm,
+              tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+            },
+          };
+      }
+    return { left, right, near: next, text: undefined };
   }
   // An instant whose posture, goals included, is the one before it keeps
   // that instant's fit: the refinement a continued fit runs never returns
@@ -152,26 +157,21 @@ export function humanArmChainContinued(
   // instants take the planned arm, the other arms fitted on it
   // (`trajectoryHumanElbowPathLaid`). An instant whose posture, goals included,
   // is the one before it keeps that instant's fit.
-  let previous: string | undefined;
-  function next(at: IAutoMovieMotionHumanPosture, before?: IInstant): IInstant {
-    const key: string = JSON.stringify(at);
-    const made: IInstant =
-      before !== undefined && key === previous
-        ? before
-        : fit(at, before === undefined ? {} : before.near);
-    previous = key;
-    return made;
+  function next(
+    goaled: IAutoMovieMotionHumanPosture,
+    before?: IInstant,
+  ): IInstant {
+    const text: string = JSON.stringify(goaled);
+    return before !== undefined && text === before.text
+      ? before
+      : { ...fit(goaled, before === undefined ? {} : before.near), text };
   }
-  trajectory.push(
-    ...trajectoryHumanElbowPathLaid<IInstant>({
+  const trajectory: readonly IInstant[] = trajectoryHumanElbowPathLaid<IInstant>(
+    {
       body,
       times,
-      instants: knots.filter(
-        (value: number, at: number, list: readonly number[]): boolean =>
-          list.indexOf(value) === at,
-      ),
-      posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-        posture(seconds),
+      instants: distinct(knots),
+      posture,
       first: (): IInstant => next(posture(times[0]!)),
       next: (k: number, before: IInstant): IInstant =>
         next(posture(times[k]!), before),
@@ -180,26 +180,22 @@ export function humanArmChainContinued(
         _k: number,
         limb: TrajectoryHumanElbowPathLimb,
       ): IAutoMovieMotionHumanArmAngles.IAngles =>
-        knot.arms[trajectoryHumanElbowPathSide(limb)]!,
+        (limb === "leftArm" ? knot.left : knot.right)!,
       seed: (
         knot: IInstant,
         limb: TrajectoryHumanElbowPathLimb,
-      ): IAutoMovieSwivelSeed | undefined => knot.near[limb],
+      ): IAutoMovieSwivelSeed | undefined =>
+        limb === "leftArm" ? knot.near.leftArm : knot.near.rightArm,
       planned: (
         k: number,
         before: IInstant,
         limb: TrajectoryHumanElbowPathLimb,
         arm: IAutoMovieMotionHumanArmTrajectory.IPlayed,
       ): IInstant => {
-        previous = undefined;
+        const left: boolean = limb === "leftArm";
         const goaled: IAutoMovieMotionHumanPosture = posture(times[k]!);
         const instant: IInstant = fit(
-          humanArmPlayedWritten(
-            goaled,
-            trajectoryHumanElbowPathSide(limb),
-            arm,
-            arm.digits,
-          ),
+          (left ? leftWritten : rightWritten)(goaled, arm, arm.digits),
           before.near,
         );
         const seed: IAutoMovieSwivelSeed | null = trajectoryHumanElbowPathSeed(
@@ -208,139 +204,185 @@ export function humanArmChainContinued(
           limb,
           arm,
         );
+        if (seed === null) return instant;
+        const refined: IAutoMovieSwivelSeed & { tolerance: number } = {
+          ...seed,
+          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+        };
         return {
-          arms: instant.arms,
-          near: {
-            ...instant.near,
-            ...(seed === null
-              ? {}
-              : {
-                  [limb]: {
-                    ...seed,
-                    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-                  },
-                }),
-          },
+          ...instant,
+          near: left
+            ? { ...instant.near, leftArm: refined }
+            : { ...instant.near, rightArm: refined },
         };
       },
-    }),
+    },
   );
-  function instant(k: number): IInstant {
-    return trajectory[k]!;
-  }
-  const tracks =
-    playback === undefined
-      ? undefined
-      : sides.map((side) => {
-          function angles(k: number): IAutoMovieMotionHumanArmAngles.IAngles {
-            return instant(k).arms[side]!;
-          }
-          return {
-            side,
-            fingers: prepareHumanArmPlayed(
-              times,
-              times.map((_, k) => angles(k).fingers ?? {}),
-            ),
-            intervals: times.map((_, k) =>
-              blend(
-                body,
-                side,
-                angles(k),
-                angles(Math.min(k + 1, times.length - 1)),
-              ),
-            ),
-          };
-        });
+  // Each arm's blends between two neighbouring instants, by the first one.
+  const last: number = times.length - 1;
+  const tracks: readonly ITrack[] = chained.map((arm: IChained): ITrack => {
+    function angles(k: number): IAutoMovieMotionHumanArmAngles.IAngles {
+      const instant: IInstant = trajectory[k]!;
+      return (arm.left ? instant.left : instant.right)!;
+    }
+    return {
+      left: arm.left,
+      written: arm.written,
+      fingers: prepareHumanArmPlayed(
+        times,
+        times.map((_, k) => angles(k).fingers ?? {}),
+      ),
+      intervals: times.map((_, k) =>
+        arm.blend(angles(k), angles(Math.min(k + 1, last))),
+      ),
+    };
+  });
   return (
-    seconds: number,
-    now?: IAutoMovieMotionHumanPosture,
+    t: number,
+    given?: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture => {
-    const t: number = Math.min(duration, Math.max(0, seconds));
-    const at: IAutoMovieMotionHumanPosture = now ?? posture(t);
-    // The instants about the second: the instant at or before it and the
+    const held: number = Math.min(duration, Math.max(0, t));
+    const goaled: IAutoMovieMotionHumanPosture = given ?? posture(held);
+    // The instants about the time: the instant at or before it and the
     // next, found by bisection since knots break the frames' even spacing.
-    const k: number = Math.min(times.length - 2, lastAtOrBefore(t));
-    const share: number =
+    const k: number = Math.min(
+      last - 1,
+      AutoMovieEngineKeyframeSearch.firstAfter(times.length, timeAt, held) - 1,
+    );
+    const u: number =
       k < 0
         ? 0
         : Math.min(
             1,
-            Math.max(0, (t - times[k]!) / (times[k + 1]! - times[k]!)),
+            Math.max(0, (held - times[k]!) / (times[k + 1]! - times[k]!)),
           );
-    if (tracks !== undefined) {
-      let out: IAutoMovieMotionHumanPosture = at;
+    const interval: number = Math.max(0, k);
+    let out: IAutoMovieMotionHumanPosture = goaled;
+    if (playback !== undefined) {
       for (const track of tracks)
-        out = humanArmPlayedWritten(
+        out = track.written(
           out,
-          track.side,
-          track.intervals[Math.max(0, k)]!(share),
-          track.fingers(t),
+          track.intervals[interval]!(u),
+          track.fingers(held),
         );
       return out;
     }
-    const before: IInstant = instant(Math.max(0, k));
-    const after: IInstant = k < 0 ? before : instant(k + 1);
-    const joints: IAutoMovieMotionHumanPosture["joints"] = { ...at.joints };
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...at.limbs };
-    for (const side of sides) {
-      const limb: "leftArm" | "rightArm" = `${side}Arm`;
-      if (at.limbs[limb] === undefined) continue;
-      const from: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
-        before.arms[side] ?? after.arms[side];
-      const to: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
-        after.arms[side] ?? before.arms[side];
-      if (from === undefined || to === undefined) continue;
-      const arm: IAutoMovieMotionHumanArmClearance.IArm = blend(
-        body,
-        side,
-        from,
-        to,
-      )(share);
-      joints[`${side}UpperArm`] = arm.upper;
-      joints[`${side}LowerArm`] = arm.lower;
-      joints[`${side}Hand`] = arm.hand;
-      delete limbs[limb];
+    out = {
+      ...goaled,
+      joints: { ...goaled.joints },
+      limbs: { ...goaled.limbs },
+    };
+    for (const track of tracks) {
+      if (track.left) {
+        if (goaled.limbs.leftArm === undefined) continue;
+        const arm: IAutoMovieMotionHumanArmClearance.IArm =
+          track.intervals[interval]!(u);
+        const { leftArm: _, ...limbs } = out.limbs;
+        out = {
+          ...out,
+          joints: {
+            ...out.joints,
+            leftUpperArm: arm.upper,
+            leftLowerArm: arm.lower,
+            leftHand: arm.hand,
+          },
+          limbs,
+        };
+      } else {
+        if (goaled.limbs.rightArm === undefined) continue;
+        const arm: IAutoMovieMotionHumanArmClearance.IArm =
+          track.intervals[interval]!(u);
+        const { rightArm: _, ...limbs } = out.limbs;
+        out = {
+          ...out,
+          joints: {
+            ...out.joints,
+            rightUpperArm: arm.upper,
+            rightLowerArm: arm.lower,
+            rightHand: arm.hand,
+          },
+          limbs,
+        };
+      }
     }
-    return { ...at, joints, limbs };
+    return out;
   };
 }
 
 /*
- * Prepare the three canonical joint blends of one arm interval.
+ * The times without their repeats, in order of first appearance.
  */
-function blend(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  from: IAutoMovieMotionHumanArmAngles.IAngles,
-  to: IAutoMovieMotionHumanArmAngles.IAngles,
-): (share: number) => IAutoMovieMotionHumanArmClearance.IArm {
-  const upper = blendHumanJointBetween(
-    body,
-    `${side}UpperArm`,
-    from.upper,
-    to.upper,
-  );
-  const lower = blendHumanJointBetween(
-    body,
-    `${side}LowerArm`,
-    from.lower,
-    to.lower,
-  );
-  const hand = blendHumanJointBetween(body, `${side}Hand`, from.hand, to.hand);
-  return (share: number): IAutoMovieMotionHumanArmClearance.IArm => ({
-    upper: upper(share),
-    lower: lower(share),
-    hand: hand(share),
-  });
+function distinct(times: readonly number[]): number[] {
+  const out: number[] = [];
+  for (const t of times)
+    if (out.every((other: number): boolean => other !== t)) out.push(t);
+  return out;
 }
 
 /*
- * A grid instant of the trajectory: each goaled arm's fitted angles and the seeds
- * that continue them.
+ * Prepare the three canonical joint blends of one arm's intervals.
+ */
+export function prepareHumanArmChainBlend(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): (
+  from: IAutoMovieMotionHumanArmClearance.IArm,
+  to: IAutoMovieMotionHumanArmClearance.IArm,
+) => (u: number) => IAutoMovieMotionHumanArmClearance.IArm {
+  const left: boolean = side === "left";
+  const upperBone: AutoMovieHumanoidBone = left
+    ? "leftUpperArm"
+    : "rightUpperArm";
+  const lowerBone: AutoMovieHumanoidBone = left
+    ? "leftLowerArm"
+    : "rightLowerArm";
+  const handBone: AutoMovieHumanoidBone = left ? "leftHand" : "rightHand";
+  return (
+    from: IAutoMovieMotionHumanArmClearance.IArm,
+    to: IAutoMovieMotionHumanArmClearance.IArm,
+  ): ((u: number) => IAutoMovieMotionHumanArmClearance.IArm) => {
+    const upper: (u: number) => readonly [number, number, number] =
+      blendHumanJointBetween(body, upperBone, from.upper, to.upper);
+    const lower: (u: number) => readonly [number, number, number] =
+      blendHumanJointBetween(body, lowerBone, from.lower, to.lower);
+    const hand: (u: number) => readonly [number, number, number] =
+      blendHumanJointBetween(body, handBone, from.hand, to.hand);
+    return (u: number): IAutoMovieMotionHumanArmClearance.IArm => ({
+      upper: upper(u),
+      lower: lower(u),
+      hand: hand(u),
+    });
+  };
+}
+
+/*
+ * One arm fitted along the trajectory, its readers of the body alone.
+ */
+interface IChained {
+  left: boolean;
+  angles: ReturnType<typeof prepareHumanArmAnglesAngles>;
+  written: ReturnType<typeof prepareHumanArmPlayedWritten>;
+  blend: ReturnType<typeof prepareHumanArmChainBlend>;
+}
+
+/*
+ * One arm's readers of the trajectory.
+ */
+interface ITrack {
+  left: boolean;
+  written: ReturnType<typeof prepareHumanArmPlayedWritten>;
+  fingers: (t: number) => IAutoMovieMotionHumanPosture["joints"];
+  intervals: ((u: number) => IAutoMovieMotionHumanArmClearance.IArm)[];
+}
+
+/*
+ * A grid instant of the trajectory: each goaled arm's fitted angles, the seeds
+ * that continue them and the posture it was fitted of, as text, none for a
+ * planned arm's.
  */
 interface IInstant {
-  arms: Partial<
-    Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-  >;
+  left: IAutoMovieMotionHumanArmAngles.IAngles | undefined;
+  right: IAutoMovieMotionHumanArmAngles.IAngles | undefined;
   near: IAutoMovieMotionHumanResolveHumanPosture.INear;
+  text: string | undefined;
 }

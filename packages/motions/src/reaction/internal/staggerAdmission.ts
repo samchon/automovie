@@ -20,10 +20,10 @@ import { placeHumanLeg } from "../../posture/internal/placeHumanLeg";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
-import { staggerDorsal } from "./staggerDorsal";
+import { prepareStaggerDorsal } from "./staggerDorsal";
 import { staggerKnots } from "./staggerKnots";
 import { staggerLean } from "./staggerLean";
-import type { staggerRecover } from "./staggerRecover";
+import { staggerRecover } from "./staggerRecover";
 import { walkReachPelvis } from "../../compose/locomotion/walkReach";
 import { walkLegTrailing } from "../../compose/locomotion/walkLeg";
 import { walkReachSwing } from "../../compose/locomotion/walkReach";
@@ -38,7 +38,7 @@ import type { IWalkFootEnd } from "../../compose/locomotion/walkFoot";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
- * Whether a stagger's legs hold its recovery at the given instants
+ * Prepare whether a stagger's legs hold its recovery at the given instants
  * (`staggerRecover`): at each, the pelvis carried by the centre of mass's
  * trajectory less the trunk's shift of it (`staggerLean`; the hips read upright,
  * the trunk's tilt about them left out of the legs' reading) and lowered to the
@@ -59,37 +59,33 @@ import { humanFootHeading } from "../../posture/internal/humanFootHeading";
  * stance trajectory is solved.
  * Parameter body: The body.
  * Parameter entry: The posture the push meets.
- * Parameter walk: The recovery's steps, the centre of mass's trajectory from the
- * entry's, the extrapolated centre of mass and the entry's centre, at seconds
- * since the action's start.
  * Parameter bend: The centre of mass's shift per sine of the trunk's pitch and roll
  * (`staggerKnots.bending`).
- * Parameter instants: The seconds to read, since the action's start.
- * Parameter crossing: Whether the feet cross at these instants, so the two planted
+ * Returns: The stage that takes the recovery's steps, the centre of mass's
+ * trajectory from the entry's, the extrapolated centre of mass and the entry's
+ * centre, at seconds since the action's start, and returns the reader of
+ * whether every planted leg holds at the seconds to read, since the action's
+ * start, with whether the feet cross at these instants, so the two planted
  * legs' clearance is read.
- * Returns: Whether every planted leg holds at every instant.
  */
-export function staggerAdmission(
+export function prepareStaggerAdmission(
   body: IAutoMovieMotionHumanActionContext["body"],
   entry: IAutoMovieMotionHumanActionContext["entry"],
-  walk: IStaggerAdmissionWalk,
   bend: Record<StaggerAdmissionBendEntry, IAutoMovieVector3>,
-  instants: readonly number[],
-  crossing: boolean,
-): boolean {
-  const lean: ReturnType<typeof staggerLean> = staggerLean(
-    body,
-    entry,
-    walk,
-    bend,
-  );
+): (
+  walk: IStaggerAdmissionWalk,
+) => (instants: readonly number[], crossing: boolean) => boolean {
   const entered: Record<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanFoot.IPlacement
   > = StrikingTarget.feet(entry);
   const thigh: number = body.measure.thigh;
   const shank: number = body.measure.shank;
-  function knee(side: AutoMovieHumanSide): number {
+  const flexion: Record<AutoMovieHumanSide, number> = {
+    left: kneeFlexion("left"),
+    right: kneeFlexion("right"),
+  };
+  function kneeFlexion(side: AutoMovieHumanSide): number {
     return (
       AutoMovieEngineKinematics.getConstraint(
         `${side}LowerLeg`,
@@ -97,6 +93,8 @@ export function staggerAdmission(
       )?.flexion?.max ?? 180
     );
   }
+  const dorsal: ReturnType<typeof prepareStaggerDorsal> =
+    prepareStaggerDorsal(body);
 
   // Crossed legs clear in closed form: each leg a two-bone chain whose knee
   // lies on its circle about the hip-to-ankle axis toward its knee hint
@@ -107,46 +105,197 @@ export function staggerAdmission(
   // tangle audit reads them. The premise is the fit's knee lying in the
   // plane of its hint, which the fit's own hint asks of it.
   // Only a crossed double support needs the leg collision geometry.
-  const clearance: IWalkLegCapsulesPrepared | undefined = crossing
-    ? prepareWalkLegCapsules(body)
-    : undefined;
-  function segment(
-    p: IAutoMovieVector3,
-    q: IAutoMovieVector3,
-    r: IAutoMovieVector3,
-    s: IAutoMovieVector3,
-  ): number {
-    // The closest points of two segments (Ericson 2005, section 5.1.9).
-    const d1: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(q, p);
-    const d2: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(s, r);
-    const w: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p, r);
-    const a: number = AutoMovieEngineVector3.dot(d1, d1);
-    const e: number = AutoMovieEngineVector3.dot(d2, d2);
-    const f: number = AutoMovieEngineVector3.dot(d2, w);
-    const c: number = AutoMovieEngineVector3.dot(d1, w);
-    const b: number = AutoMovieEngineVector3.dot(d1, d2);
-    const denom: number = a * e - b * b;
-    let u: number =
-      a > 1e-12 && denom > 1e-12
-        ? Math.min(1, Math.max(0, (b * f - c * e) / denom))
-        : 0;
-    let v: number = e > 1e-12 ? (b * u + f) / e : 0;
-    if (v < 0) {
-      v = 0;
-      u = a > 1e-12 ? Math.min(1, Math.max(0, -c / a)) : 0;
-    } else if (v > 1) {
-      v = 1;
-      u = a > 1e-12 ? Math.min(1, Math.max(0, (b - c) / a)) : 0;
-    }
-    return AutoMovieEngineVector3.distance(
-      AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(d1, u)),
-      AutoMovieEngineVector3.add(r, AutoMovieEngineVector3.scale(d2, v)),
+  const clearance: IWalkLegCapsulesPrepared = prepareWalkLegCapsules(body);
+  const poles: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof staggerKnots.prepareKneePole>
+  > = {
+    left: staggerKnots.prepareKneePole(body, "left"),
+    right: staggerKnots.prepareKneePole(body, "right"),
+  };
+  const apart: ReturnType<typeof prepareApart> = prepareApart(
+    poles,
+    thigh,
+    shank,
+    clearance.capsules,
+  );
+  return (walk: IStaggerAdmissionWalk) => {
+    const lean: ReturnType<typeof staggerLean> = staggerLean(
+      body,
+      entry,
+      walk,
+      bend,
     );
-  }
-  function apart(
-    ground: IWalkReachGround,
-    capsules: IWalkLegCapsulesPrepared["capsules"],
-  ): boolean {
+    const schedule: staggerRecover.ISchedule = staggerRecover.prepareSchedule(
+      walk.steps,
+    );
+    return (instants: readonly number[], crossing: boolean): boolean => {
+      for (const t of instants) {
+        // The feet as the steps schedule them, a swinging foot read where it
+        // left with its share, as the displayed feet are (`StaggerFeet`).
+        const feet: Record<
+          AutoMovieHumanSide,
+          IAutoMovieMotionHumanWalkFoot.IScheduled
+        > = {
+          left: {
+            placement: schedule.landed("left", t, 1e-9)?.to ?? entered.left,
+            toes: 0,
+          },
+          right: {
+            placement: schedule.landed("right", t, 1e-9)?.to ?? entered.right,
+            toes: 0,
+          },
+        };
+        for (const side of ["left", "right"] as const) {
+          const step: staggerRecover.IStep | undefined = schedule.swinging(
+            side,
+            t,
+            1e-9,
+          );
+          if (step !== undefined)
+            feet[side] = {
+              placement: step.from,
+              toes: 0,
+              swing: {
+                u: (t - step.start) / (step.land - step.start),
+                off: step.start,
+                on: step.land,
+              },
+            };
+        }
+
+        // The pelvis on the centre of mass's trajectory less the trunk's shift of
+        // it (`staggerLean`), lowered as the legs ask.
+        const root: IAutoMovieVector3 = lean(t).root;
+        const ground: IWalkReachGround = walkReachGround(
+          body,
+          root,
+          walkReachPelvis(
+            body,
+            root,
+            entry.posture.yaw,
+            entry.posture.joints.hips ?? [0, 0, 0],
+            feet,
+          ),
+          feet,
+          {},
+          undefined,
+          undefined,
+          dorsal(walk.pressure(t), feet),
+        );
+        const planted: AutoMovieHumanSide[] = (
+          ["left", "right"] as const
+        ).filter(
+          (side: AutoMovieHumanSide): boolean => feet[side].swing === undefined,
+        );
+        for (const side of planted) {
+          const hip: IAutoMovieVector3 = ground.hips[side];
+          const ankle: IAutoMovieVector3 = ground.feet[side].ankle;
+          const reach: number = AutoMovieEngineVector3.distance(hip, ankle);
+          if (reach > thigh + shank + 1e-9) return false;
+
+          // The knee's flexion by the cosine law: 180 degrees less the angle
+          // between the thigh and the shank at the knee.
+          const inner: number = Math.acos(
+            Math.min(
+              1,
+              Math.max(
+                -1,
+                (thigh ** 2 + shank ** 2 - reach ** 2) / (2 * thigh * shank),
+              ),
+            ),
+          );
+          if (180 - (inner * 180) / Math.PI > flexion[side]) return false;
+          if (
+            walkLegTrailing(body, hip, ankle, ground.yaw) > WALK_REACH_EXTENSION
+          )
+            return false;
+
+          // A foot touching down here ends its swing where the swing's own leg
+          // ranges hold it (`walkReach.swing`), or the displayed swing, held
+          // short of it, would snap onto it at the touch-down.
+          if (schedule.touching(side, t, 1e-9)) {
+            const foot: IWalkFootEnd = ground.feet[side];
+            const swung: IWalkFootEnd = walkReachSwing(body, side, ground, {
+              placement: { ankle: foot.ankle, rotation: foot.rotation },
+              toes: foot.toes,
+            });
+            if (
+              AutoMovieEngineVector3.distance(swung.ankle, foot.ankle) >
+              staggerBounds.SETTLED
+            )
+              return false;
+          }
+        }
+
+        // Crossed feet: the two planted legs as the posture's fit poses them,
+        // their knees toward the hints the posture gives them.
+        if (crossing && planted.length === 2) {
+          if (apart(ground)) continue;
+          const pelvis: IAutoMovieQuaternion =
+            ground.pelvis ??
+            humanPostureHeading({ yaw: ground.yaw, pitch: 0, roll: 0 });
+          const legs: IAutoMovieMotionHumanWalkLegClearance.ILeg[] = [];
+          for (const side of planted) {
+            const foot: IWalkFootEnd = ground.feet[side];
+            const pole: IAutoMovieVector3 = poles[side](
+              ground.root,
+              ground.yaw,
+              humanFootHeading(foot.rotation),
+            );
+            const swivel: IAutoMovieMotionHumanLegChain.ISwivel =
+              fitHumanLegSwivel(
+                body,
+                side,
+                pelvis,
+                ground.hips[side],
+                foot.ankle,
+                pole,
+                foot.rotation,
+              );
+            const posed: IAutoMovieMotionHumanLegChain.IPosed | null =
+              placeHumanLeg(
+                body,
+                side,
+                pelvis,
+                ground.hips[side],
+                foot.ankle,
+                swivel,
+              );
+            if (posed === null) return false;
+            legs.push({ ...posed, side, rotation: foot.rotation });
+          }
+          if (
+            walkLegClearanceExcess(clearance, legs[0]!, legs[1]!) >
+            AutoMovieEngineFilmTolerance.SELF
+          )
+            return false;
+        }
+      }
+      return true;
+    };
+  };
+}
+
+/*
+ * Prepare whether two planted legs' capsules keep apart.
+ * Parameter poles: Each leg's knee hint (`staggerKnots.prepareKneePole`).
+ * Parameter thigh: The thigh's length, metres.
+ * Parameter shank: The shank's length, metres.
+ * Parameter capsules: The bounding capsule of each leg segment, by bone.
+ * Returns: The reader of whether the capsules of the legs that the ground
+ * carries keep apart.
+ */
+function prepareApart(
+  poles: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof staggerKnots.prepareKneePole>
+  >,
+  thigh: number,
+  shank: number,
+  capsules: IWalkLegCapsulesPrepared["capsules"],
+): (ground: IWalkReachGround) => boolean {
+  return (ground: IWalkReachGround): boolean => {
     const parts: Record<AutoMovieHumanSide, IPartsItemEntry[]> = {
       left: [],
       right: [],
@@ -167,11 +316,9 @@ export function staggerAdmission(
         Math.max(-thigh, (thigh ** 2 - shank ** 2 + d ** 2) / (2 * d)),
       );
       const pole: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        staggerKnots.kneePole(
-          body,
+        poles[side](
           ground.root,
           ground.yaw,
-          side,
           humanFootHeading(ground.feet[side].rotation),
         ),
         hip,
@@ -221,144 +368,44 @@ export function staggerAdmission(
         )
           return false;
     return true;
+  };
+}
+
+/*
+ * The distance between the closest points of two segments (Ericson 2005,
+ * section 5.1.9).
+ */
+function segment(
+  p: IAutoMovieVector3,
+  q: IAutoMovieVector3,
+  r: IAutoMovieVector3,
+  s: IAutoMovieVector3,
+): number {
+  const d1: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(q, p);
+  const d2: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(s, r);
+  const w: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p, r);
+  const a: number = AutoMovieEngineVector3.dot(d1, d1);
+  const e: number = AutoMovieEngineVector3.dot(d2, d2);
+  const f: number = AutoMovieEngineVector3.dot(d2, w);
+  const c: number = AutoMovieEngineVector3.dot(d1, w);
+  const b: number = AutoMovieEngineVector3.dot(d1, d2);
+  const denom: number = a * e - b * b;
+  let u: number =
+    a > 1e-12 && denom > 1e-12
+      ? Math.min(1, Math.max(0, (b * f - c * e) / denom))
+      : 0;
+  let v: number = e > 1e-12 ? (b * u + f) / e : 0;
+  if (v < 0) {
+    v = 0;
+    u = a > 1e-12 ? Math.min(1, Math.max(0, -c / a)) : 0;
+  } else if (v > 1) {
+    v = 1;
+    u = a > 1e-12 ? Math.min(1, Math.max(0, (b - c) / a)) : 0;
   }
-
-  for (const t of instants) {
-    // The feet as the steps schedule them, a swinging foot read where it
-    // left with its share, as the displayed feet are (`StaggerFeet`).
-    const feet: Record<
-      AutoMovieHumanSide,
-      IAutoMovieMotionHumanWalkFoot.IScheduled
-    > = {
-      left: { placement: entered.left, toes: 0 },
-      right: { placement: entered.right, toes: 0 },
-    };
-    for (const step of walk.steps)
-      if (t >= step.land - 1e-9)
-        feet[step.side] = { placement: step.to, toes: 0 };
-    for (const step of walk.steps)
-      if (t > step.start && t < step.land - 1e-9)
-        feet[step.side] = {
-          placement: step.from,
-          toes: 0,
-          swing: {
-            u: (t - step.start) / (step.land - step.start),
-            off: step.start,
-            on: step.land,
-          },
-        };
-
-    // The pelvis on the centre of mass's trajectory less the trunk's shift of
-    // it (`staggerLean`), lowered as the legs ask.
-    const root: IAutoMovieVector3 = lean(t).root;
-    const ground: IWalkReachGround = walkReachGround(
-      body,
-      root,
-      walkReachPelvis(
-        body,
-        root,
-        entry.posture.yaw,
-        entry.posture.joints.hips ?? [0, 0, 0],
-        feet,
-      ),
-      feet,
-      {},
-      undefined,
-      undefined,
-      staggerDorsal(body, walk.pressure(t), feet),
-    );
-    const planted: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
-      (side: AutoMovieHumanSide): boolean => feet[side].swing === undefined,
-    );
-    for (const side of planted) {
-      const hip: IAutoMovieVector3 = ground.hips[side];
-      const ankle: IAutoMovieVector3 = ground.feet[side].ankle;
-      const reach: number = AutoMovieEngineVector3.distance(hip, ankle);
-      if (reach > thigh + shank + 1e-9) return false;
-
-      // The knee's flexion by the cosine law: 180 degrees less the angle
-      // between the thigh and the shank at the knee.
-      const inner: number = Math.acos(
-        Math.min(
-          1,
-          Math.max(
-            -1,
-            (thigh ** 2 + shank ** 2 - reach ** 2) / (2 * thigh * shank),
-          ),
-        ),
-      );
-      if (180 - (inner * 180) / Math.PI > knee(side)) return false;
-      if (walkLegTrailing(body, hip, ankle, ground.yaw) > WALK_REACH_EXTENSION)
-        return false;
-
-      // A foot touching down here ends its swing where the swing's own leg
-      // ranges hold it (`walkReach.swing`), or the displayed swing, held
-      // short of it, would snap onto it at the touch-down.
-      if (
-        walk.steps.some(
-          (step: staggerRecover.IStep): boolean =>
-            step.side === side && Math.abs(step.land - t) < 1e-9,
-        )
-      ) {
-        const foot: IWalkFootEnd = ground.feet[side];
-        const swung: IWalkFootEnd = walkReachSwing(body, side, ground, {
-          placement: { ankle: foot.ankle, rotation: foot.rotation },
-          toes: foot.toes,
-        });
-        if (
-          AutoMovieEngineVector3.distance(swung.ankle, foot.ankle) >
-          staggerBounds.SETTLED
-        )
-          return false;
-      }
-    }
-
-    // Crossed feet: the two planted legs as the posture's fit poses them,
-    // their knees toward the hints the posture gives them.
-    if (clearance !== undefined && planted.length === 2) {
-      if (apart(ground, clearance.capsules)) continue;
-      const pelvis: IAutoMovieQuaternion =
-        ground.pelvis ??
-        humanPostureHeading({ yaw: ground.yaw, pitch: 0, roll: 0 });
-      const legs: IAutoMovieMotionHumanWalkLegClearance.ILeg[] = [];
-      for (const side of planted) {
-        const foot: IWalkFootEnd = ground.feet[side];
-        const bend: IAutoMovieVector3 = staggerKnots.kneePole(
-          body,
-          ground.root,
-          ground.yaw,
-          side,
-          humanFootHeading(foot.rotation),
-        );
-        const swivel: IAutoMovieMotionHumanLegChain.ISwivel = fitHumanLegSwivel(
-          body,
-          side,
-          pelvis,
-          ground.hips[side],
-          foot.ankle,
-          bend,
-          foot.rotation,
-        );
-        const posed: IAutoMovieMotionHumanLegChain.IPosed | null =
-          placeHumanLeg(
-            body,
-            side,
-            pelvis,
-            ground.hips[side],
-            foot.ankle,
-            swivel,
-          );
-        if (posed === null) return false;
-        legs.push({ ...posed, side, rotation: foot.rotation });
-      }
-      if (
-        walkLegClearanceExcess(clearance, legs[0]!, legs[1]!) >
-        AutoMovieEngineFilmTolerance.SELF
-      )
-        return false;
-    }
-  }
-  return true;
+  return AutoMovieEngineVector3.distance(
+    AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(d1, u)),
+    AutoMovieEngineVector3.add(r, AutoMovieEngineVector3.scale(d2, v)),
+  );
 }
 
 /*
@@ -380,8 +427,8 @@ type StaggerAdmissionBendEntry = "pitch" | "roll";
  */
 type IStaggerAdmissionWalk = {
   steps: readonly staggerRecover.IStep[];
-  trajectory: (seconds: number) => IAutoMovieVector3;
-  pressure: (seconds: number) => IAutoMovieVector3;
-  extrapolated: (seconds: number) => IAutoMovieVector3;
+  trajectory: (t: number) => IAutoMovieVector3;
+  pressure: (t: number) => IAutoMovieVector3;
+  extrapolated: (t: number) => IAutoMovieVector3;
   centre: IAutoMovieVector3;
 };

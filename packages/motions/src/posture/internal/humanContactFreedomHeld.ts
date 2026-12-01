@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionContactFreedom, IAutoMovieMotionContactFreedomRing, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { humanContactFreedomTwisted } from "./humanContactFreedomTwisted";
-import { humanContactFreedomCone } from "./humanContactFreedomCone";
+import { prepareHumanContactFreedomTwisted } from "./humanContactFreedomTwisted";
+import { prepareHumanContactFreedomCone } from "./humanContactFreedomCone";
 import { humanContactFreedomAcross } from "./humanContactFreedomAcross";
 import { humanContactFreedomUnresolved } from "./humanContactFreedomUnresolved";
 
@@ -15,92 +15,126 @@ import { humanContactFreedomUnresolved } from "./humanContactFreedomUnresolved";
  * clamped to its bounds. A hook takes its twist about the bar, then its
  * bounded diagonal about the palm's normal. The axes are in the hand's
  * frame, so a turned rotation is `asked twist`.
- * Parameter asked: The site's asked world rotation.
  * Parameter freedom: The contact's freedom; the whole frame held when absent.
- * Parameter hand: The hand's world rotation.
- * Returns: The rotation the hand's turn is read against.
+ * Returns: The reader of the rotation the hand's turn is read against, at the
+ * site's asked world rotation and the hand's world rotation.
  */
-export function humanContactFreedomHeld(
-  asked: IAutoMovieQuaternion,
+export function prepareHumanContactFreedomHeld(
   freedom: IAutoMovieMotionContactFreedom | undefined,
-  hand: IAutoMovieQuaternion,
-): IAutoMovieQuaternion {
-  if (freedom === undefined) return asked;
+): Turned {
+  if (freedom === undefined)
+    return (asked: IAutoMovieQuaternion): IAutoMovieQuaternion => asked;
   switch (freedom.type) {
     case "fixed":
-      return asked;
-    case "sphere":
-      return humanContactFreedomTwisted(
-        freedom.round === undefined
-          ? asked
-          : swung(asked, freedom.normal, hand, freedom.round.band),
+      return (asked: IAutoMovieQuaternion): IAutoMovieQuaternion => asked;
+    case "sphere": {
+      const twisted: Turned = prepareHumanContactFreedomTwisted(
         freedom.normal,
-        hand,
         undefined,
       );
+      if (freedom.round === undefined) return twisted;
+      const swung: Turned = prepareSwung(freedom.normal, freedom.round.band);
+      return (
+        asked: IAutoMovieQuaternion,
+        hand: IAutoMovieQuaternion,
+      ): IAutoMovieQuaternion => twisted(swung(asked, hand), hand);
+    }
     case "cylinder":
-      return humanContactFreedomTwisted(asked, freedom.axis, hand, undefined);
+      return prepareHumanContactFreedomTwisted(freedom.axis, undefined);
     case "slab":
-      return humanContactFreedomTwisted(asked, freedom.normal, hand, freedom.turn);
-    case "hook":
-      return humanContactFreedomTwisted(
-        humanContactFreedomTwisted(asked, freedom.axis, hand, undefined),
+      return prepareHumanContactFreedomTwisted(freedom.normal, freedom.turn);
+    case "hook": {
+      const round: Turned = prepareHumanContactFreedomTwisted(
+        freedom.axis,
+        undefined,
+      );
+      const diagonal: Turned = prepareHumanContactFreedomTwisted(
         freedom.across,
-        hand,
         { from: -freedom.diagonal, to: freedom.diagonal },
       );
-    case "ring":
+      return (
+        asked: IAutoMovieQuaternion,
+        hand: IAutoMovieQuaternion,
+      ): IAutoMovieQuaternion => diagonal(round(asked, hand), hand);
+    }
+    case "ring": {
       // Round the ring's axis within the arc, then the roll about the rim.
-      return humanContactFreedomTwisted(
-        humanContactFreedomTwisted(asked, freedom.axis, hand, freedom.arc),
-        tangent(freedom),
-        hand,
-        undefined,
-      );
-    case "path":
-      throw humanContactFreedomUnresolved();
-    case "cone":
-      // The line swung into the cone toward the hand's, then its free turn.
-      return humanContactFreedomTwisted(
-        between(asked, freedom.axis, hand, freedom.from, freedom.to),
+      const round: Turned = prepareHumanContactFreedomTwisted(
         freedom.axis,
-        hand,
+        freedom.arc,
+      );
+      const roll: Turned = prepareHumanContactFreedomTwisted(
+        tangent(freedom),
         undefined,
       );
+      return (
+        asked: IAutoMovieQuaternion,
+        hand: IAutoMovieQuaternion,
+      ): IAutoMovieQuaternion => roll(round(asked, hand), hand);
+    }
+    case "path":
+      return (): IAutoMovieQuaternion => {
+        throw humanContactFreedomUnresolved();
+      };
+    case "cone": {
+      // The line swung into the cone toward the hand's, then its free turn.
+      const between: Turned = prepareBetween(
+        freedom.axis,
+        freedom.from,
+        freedom.to,
+      );
+      const twisted: Turned = prepareHumanContactFreedomTwisted(
+        freedom.axis,
+        undefined,
+      );
+      return (
+        asked: IAutoMovieQuaternion,
+        hand: IAutoMovieQuaternion,
+      ): IAutoMovieQuaternion => twisted(between(asked, hand), hand);
+    }
   }
 }
+
+/*
+ * A rotation read at the site's asked rotation and the hand's.
+ */
+type Turned = (
+  asked: IAutoMovieQuaternion,
+  hand: IAutoMovieQuaternion,
+) => IAutoMovieQuaternion;
 
 /*
  * The asked rotation swung, on the shortest arc, so its view of a hand-frame
  * direction turns toward the hand's, no further than a bound, degrees.
  */
-function swung(
-  asked: IAutoMovieQuaternion,
-  direction: IAutoMovieVector3,
-  hand: IAutoMovieQuaternion,
-  bound: number,
-): IAutoMovieQuaternion {
-  const from: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    asked,
-    direction,
-  );
-  const to: IAutoMovieVector3 = humanContactFreedomCone(
-    from,
-    AutoMovieEngineQuaternion.rotateVector(hand, direction),
-    bound,
-  );
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
-  const sine: number = AutoMovieEngineVector3.length(axis);
-  if (sine < 1e-12) return asked;
-  const angle: number =
-    (Math.atan2(sine, AutoMovieEngineVector3.dot(from, to)) * 180) / Math.PI;
-  return AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.fromAxisAngle(
-      AutoMovieEngineVector3.scale(axis, 1 / sine),
-      angle,
-    ),
-    asked,
-  );
+function prepareSwung(direction: IAutoMovieVector3, bound: number): Turned {
+  const cone: ReturnType<typeof prepareHumanContactFreedomCone> =
+    prepareHumanContactFreedomCone(bound);
+  return (
+    asked: IAutoMovieQuaternion,
+    hand: IAutoMovieQuaternion,
+  ): IAutoMovieQuaternion => {
+    const from: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      asked,
+      direction,
+    );
+    const to: IAutoMovieVector3 = cone(
+      from,
+      AutoMovieEngineQuaternion.rotateVector(hand, direction),
+    );
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
+    const sine: number = AutoMovieEngineVector3.length(axis);
+    if (sine < 1e-12) return asked;
+    const angle: number =
+      (Math.atan2(sine, AutoMovieEngineVector3.dot(from, to)) * 180) / Math.PI;
+    return AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        AutoMovieEngineVector3.scale(axis, 1 / sine),
+        angle,
+      ),
+      asked,
+    );
+  };
 }
 
 /*
@@ -123,34 +157,42 @@ function tangent(
  * first direction across it, so the result is still a function of its
  * inputs alone.
  */
-function between(
-  asked: IAutoMovieQuaternion,
+function prepareBetween(
   line: IAutoMovieVector3,
-  hand: IAutoMovieQuaternion,
   from: number,
   to: number,
-): IAutoMovieQuaternion {
-  const centre: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    asked,
-    line,
-  );
-  const toward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    hand,
-    line,
-  );
-  const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(centre, toward);
-  const sine: number = AutoMovieEngineVector3.length(cross);
-  const angle: number =
-    (Math.atan2(sine, AutoMovieEngineVector3.dot(centre, toward)) * 180) /
-    Math.PI;
-  const clamped: number = Math.min(to, Math.max(from, angle));
-  if (clamped === 0) return asked;
-  const axis: IAutoMovieVector3 =
-    sine < 1e-12
-      ? AutoMovieEngineQuaternion.rotateVector(asked, humanContactFreedomAcross(line)[0])
-      : AutoMovieEngineVector3.scale(cross, 1 / sine);
-  return AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.fromAxisAngle(axis, clamped),
-    asked,
-  );
+): Turned {
+  const [across]: [IAutoMovieVector3, IAutoMovieVector3] =
+    humanContactFreedomAcross(line);
+  return (
+    asked: IAutoMovieQuaternion,
+    hand: IAutoMovieQuaternion,
+  ): IAutoMovieQuaternion => {
+    const centre: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      asked,
+      line,
+    );
+    const toward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      hand,
+      line,
+    );
+    const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      centre,
+      toward,
+    );
+    const sine: number = AutoMovieEngineVector3.length(cross);
+    const angle: number =
+      (Math.atan2(sine, AutoMovieEngineVector3.dot(centre, toward)) * 180) /
+      Math.PI;
+    const clamped: number = Math.min(to, Math.max(from, angle));
+    if (clamped === 0) return asked;
+    const axis: IAutoMovieVector3 =
+      sine < 1e-12
+        ? AutoMovieEngineQuaternion.rotateVector(asked, across)
+        : AutoMovieEngineVector3.scale(cross, 1 / sine);
+    return AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.fromAxisAngle(axis, clamped),
+      asked,
+    );
+  };
 }

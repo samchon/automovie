@@ -14,20 +14,19 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
- * The obstacle a prop is, at a second.
+ * The obstacle a prop is, where the action starts.
  * Parameter context: The action's context.
  * Parameter subject: The obstacle's prop subject.
- * Parameter from: Where the performer stands, world metres; from behind the edge's
- * face the near side is the top's far edge.
- * Returns: The near side, the height and the depth.
+ * Returns: For where the performer stands, world metres (from behind the
+ * edge's face the near side is the top's far edge), the near side, the height
+ * and the depth.
  * When the prop declares no edge or top, no depth, or a
  * non-positive height or depth.
  */
-export function HumanObstacle(
+export function prepareHumanObstacle(
   context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
   subject: string,
-  from?: IAutoMovieVector3,
-): HumanObstacle.IObstacle {
+): (from?: IAutoMovieVector3) => HumanObstacle.IObstacle {
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
   const affordances: readonly IAutoMovieAffordance[] =
     read.prop.affordances ?? [];
@@ -83,26 +82,28 @@ export function HumanObstacle(
     near,
     AutoMovieEngineVector3.scale(across, depth),
   );
-  const side: IAutoMovieVector3 =
-    from !== undefined &&
-    Math.abs(
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(from, back),
-        across,
-      ),
-    ) <
+  return (from?: IAutoMovieVector3): HumanObstacle.IObstacle => {
+    const side: IAutoMovieVector3 =
+      from !== undefined &&
       Math.abs(
         AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(from, near),
+          AutoMovieEngineVector3.subtract(from, back),
           across,
         ),
-      )
-      ? back
-      : near;
-  return {
-    at: { x: side.x, y: frame.position.y, z: side.z },
-    height,
-    depth,
+      ) <
+        Math.abs(
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(from, near),
+            across,
+          ),
+        )
+        ? back
+        : near;
+    return {
+      at: { x: side.x, y: frame.position.y, z: side.z },
+      height,
+      depth,
+    };
   };
 }
 

@@ -25,43 +25,6 @@ import { HumanSupportAim } from "./HumanSupportAim";
 import { HumanSupportFrame } from "./HumanSupportFrame";
 
 /*
- * The carry from a start to a second of a support whose frame a function gives.
- * A carried rider's travel is the support's, so a ride takes no pace or skill
- * of its own: the vehicle or animal owns the clock, and only the rider's own
- * free limbs and stance follow the laws that perform them.
- * Parameter frame: The support's world frame at a film second.
- * Parameter start: The film second the posture was planned at.
- * Parameter seconds: The film second carried to.
- * Returns: The carry.
- */
-function carrySupport(
-  frame: (seconds: number) => IAutoMovieRigidTransform,
-  start: number,
-  seconds: number,
-): IAutoMovieMotionHumanSupportCarry.ICarry {
-  const first: IAutoMovieRigidTransform = frame(start);
-  const now: IAutoMovieRigidTransform = frame(seconds);
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
-      now.rotation,
-      AutoMovieEngineQuaternion.inverse(first.rotation),
-    ),
-  );
-  return {
-    point: (p: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
-        now.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          turn,
-          AutoMovieEngineVector3.subtract(p, first.position),
-        ),
-      ),
-    turn,
-    yaw: yawOf(turn),
-  };
-}
-
-/*
  * The one owner of goals in a moving support's frame: a posture planned in the
  * world at an action's start, expressed in the support's frame there and
  * carried back to the world at every second by the support's rigid motion since
@@ -78,8 +41,42 @@ function carrySupport(
  * there.
  */
 export namespace HumanSupportCarry {
-  /* The carry from a start to a second of a moving support (`carrySupport`). */
-  export const of: typeof carrySupport = carrySupport;
+  /*
+   * The carry from a start to a second of a support whose frame a function
+   * gives. A carried rider's travel is the support's, so a ride takes no pace or
+   * skill of its own: the vehicle or animal owns the clock, and only the rider's
+   * own free limbs and stance follow the laws that perform them.
+   * Parameter frame: The support's world frame at a film second.
+   * Parameter start: The film second the posture was planned at.
+   * Returns: A reader of the carry to a film second.
+   */
+  export function prepareOf(
+    frame: (t: number) => IAutoMovieRigidTransform,
+    start: number,
+  ): (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry {
+    const origin: IAutoMovieRigidTransform = frame(start);
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      origin.rotation,
+    );
+    return (t: number): IAutoMovieMotionHumanSupportCarry.ICarry => {
+      const current: IAutoMovieRigidTransform = frame(t);
+      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(current.rotation, inverse),
+      );
+      return {
+        point: (p: IAutoMovieVector3): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.add(
+            current.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              turn,
+              AutoMovieEngineVector3.subtract(p, origin.position),
+            ),
+          ),
+        turn,
+        yaw: yawOf(turn),
+      };
+    };
+  }
 
   /*
    * Blend the rigid carries that share a staging frame at entry. End weights
@@ -170,7 +167,7 @@ export namespace HumanSupportCarry {
   /*
    * An action's entry as the prop it is planned on carries it: the pelvis's and
    * each foot's velocity and acceleration less the prop's own at the action's
-   * start (`HumanSupportFrame.at`, the rate of the prop's origin), places and
+   * start (`HumanSupportFrame.prepareAt`, the rate of the prop's origin), places and
    * joint rates unchanged. A plan made on the prop as it stood at the start and
    * then carried by its motion (`on`) reads the body's motion on the prop, not
    * in the world: a body standing still on a wagon rolling at 2 m/s enters a
@@ -186,10 +183,10 @@ export namespace HumanSupportCarry {
   ): IAutoMovieMotionHumanEntryState {
     const support: IAutoMovieMotionHumanSupportFrame.IFrame =
       typeof bearing === "string"
-        ? HumanSupportFrame.at(context, context.start, {
+        ? HumanSupportFrame.prepareAt(context, {
             kind: "prop",
             subject: bearing,
-          })
+          })(context.start)
         : bearing;
     const entered: IAutoMovieMotionHumanEntryState = context.entry;
     function foot(
@@ -246,12 +243,13 @@ export namespace HumanSupportCarry {
       subject: prop,
       ...(site === undefined ? {} : { point: site }),
     };
-    function frame(seconds: number): IAutoMovieRigidTransform {
-      const reader: ReturnType<typeof context.prop> = context.prop(prop);
-      return site === undefined
-        ? reader.frame(seconds)
-        : (reader.site?.(site, seconds) ?? reader.frame(seconds));
-    }
+    const reader: ReturnType<typeof context.prop> = context.prop(prop);
+    const frame = (t: number): IAutoMovieRigidTransform =>
+      site === undefined
+        ? reader.frame(t)
+        : (reader.site?.(site, t) ?? reader.frame(t));
+    const carry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
+      prepareOf(frame, context.start);
     const { still: _still, legsStill: _legsStill, ...moving } = plan;
     return {
       ...moving,
@@ -264,13 +262,13 @@ export namespace HumanSupportCarry {
             : c,
       ),
       posture: (
-        seconds: number,
+        t: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture =>
         posture(
-          HumanSupportCarry.of(frame, context.start, context.start + seconds),
-          plan.posture(seconds, channels, projection),
+          carry(context.start + t),
+          plan.posture(t, channels, projection),
         ),
     };
   }
@@ -303,48 +301,42 @@ export namespace HumanSupportCarry {
     // On the ground there is nothing to carry: the plan is kept as made.
     if (HumanSupportFrame.entered(context).kind === "ground")
       return { ...plan, channels };
-    function frame(seconds: number): IAutoMovieRigidTransform {
-      return HumanSupportFrame.placement(context, seconds);
-    }
-    function carryAt(
-      seconds: number,
-    ): IAutoMovieMotionHumanSupportCarry.ICarry {
-      return HumanSupportCarry.of(
-        frame,
-        context.start,
-        context.start + seconds,
-      );
-    }
+    const carryFilm: (
+      t: number,
+    ) => IAutoMovieMotionHumanSupportCarry.ICarry = prepareOf(
+      HumanSupportFrame.preparePlacement(context),
+      context.start,
+    );
+    const carryAt = (t: number): IAutoMovieMotionHumanSupportCarry.ICarry =>
+      carryFilm(context.start + t);
+    const aimed: HumanSupportAim.IPrepared | undefined =
+      aim === undefined ? undefined : HumanSupportAim.prepare(aim);
     // The root and the heading are the carrier's, which its own plan has
     // already carried; only the goals this plan made at its start ride on.
     function carried(
-      seconds: number,
+      t: number,
       requested?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture {
       const own: IAutoMovieMotionHumanPosture = plan.posture(
-        seconds,
-        aim === undefined ? requested : undefined,
+        t,
+        aimed === undefined ? requested : undefined,
         projection,
       );
-      const carry: IAutoMovieMotionHumanSupportCarry.ICarry = carryAt(seconds);
+      const carry: IAutoMovieMotionHumanSupportCarry.ICarry = carryAt(t);
       const placed: IAutoMovieMotionHumanPosture = {
         ...posture(carry, own),
         root: own.root,
         yaw: own.yaw,
       };
-      return aim === undefined
-        ? placed
-        : HumanSupportAim.posture(carry, placed, aim);
+      return aimed === undefined ? placed : aimed.posture(carry, placed);
     }
     // Admission reads only yaw and joint angles, which the carried posture
     // retains from the source. It needs no carried limb goals.
-    if (aim !== undefined)
-      HumanSupportAim.check(
-        (seconds: number): IAutoMovieMotionHumanPosture =>
-          plan.posture(seconds),
+    if (aimed !== undefined)
+      aimed.check(
+        (t: number): IAutoMovieMotionHumanPosture => plan.posture(t),
         carryAt,
-        aim,
         plan.duration,
       );
     const { still: _still, legsStill: _legsStill, ...moving } = plan;
@@ -355,10 +347,7 @@ export namespace HumanSupportCarry {
       ...(plan.launches === undefined
         ? {}
         : {
-            launches: plan.launches.map(
-              (l: IAutoMovieMotionPropLaunch): IAutoMovieMotionPropLaunch =>
-                launch(context, frame, l),
-            ),
+            launches: plan.launches.map(prepareLaunch(context, carryFilm)),
           }),
     };
   }
@@ -367,35 +356,43 @@ export namespace HumanSupportCarry {
    * A launch planned at the start carried to its second: its point and rotation
    * by the carry, its velocity relative to the support turned by the carry's
    * turn, the support's own velocity there (which the act already added) kept.
+   * Parameter context: The action's context.
+   * Parameter carry: The carry to a film second.
+   * Returns: A reader of the carried launch.
    */
-  function launch(
+  function prepareLaunch(
     context: Pick<IAutoMovieMotionHumanActionContext, LaunchContext>,
-    frame: (seconds: number) => IAutoMovieRigidTransform,
-    l: IAutoMovieMotionPropLaunch,
-  ): IAutoMovieMotionPropLaunch {
-    const carry: IAutoMovieMotionHumanSupportCarry.ICarry =
-      HumanSupportCarry.of(frame, context.start, context.start + l.seconds);
-    const support: IAutoMovieVector3 = HumanSupportFrame.at(
-      context,
-      context.start + l.seconds,
-    ).velocity;
-    return {
-      ...l,
-      point: carry.point(l.point),
-      velocity: AutoMovieEngineVector3.add(
-        AutoMovieEngineQuaternion.rotateVector(
-          carry.turn,
-          AutoMovieEngineVector3.subtract(l.velocity, support),
+    carry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry,
+  ): (l: IAutoMovieMotionPropLaunch) => IAutoMovieMotionPropLaunch {
+    const supportAt: (
+      t: number,
+    ) => IAutoMovieMotionHumanSupportFrame.IFrame =
+      HumanSupportFrame.prepareAt(context);
+    return (l: IAutoMovieMotionPropLaunch): IAutoMovieMotionPropLaunch => {
+      const carried: IAutoMovieMotionHumanSupportCarry.ICarry = carry(
+        context.start + l.seconds,
+      );
+      const support: IAutoMovieVector3 = supportAt(
+        context.start + l.seconds,
+      ).velocity;
+      return {
+        ...l,
+        point: carried.point(l.point),
+        velocity: AutoMovieEngineVector3.add(
+          AutoMovieEngineQuaternion.rotateVector(
+            carried.turn,
+            AutoMovieEngineVector3.subtract(l.velocity, support),
+          ),
+          support,
         ),
-        support,
-      ),
-      ...(l.rotation === undefined
-        ? {}
-        : {
-            rotation: AutoMovieEngineQuaternion.normalize(
-              AutoMovieEngineQuaternion.multiply(carry.turn, l.rotation),
-            ),
-          }),
+        ...(l.rotation === undefined
+          ? {}
+          : {
+              rotation: AutoMovieEngineQuaternion.normalize(
+                AutoMovieEngineQuaternion.multiply(carried.turn, l.rotation),
+              ),
+            }),
+      };
     };
   }
 }

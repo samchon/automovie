@@ -76,20 +76,21 @@ export namespace HumanMountedStride {
    * A held grip moved along its own axis, toward what it leads and back, once a
    * stride: a jockey's hand ride along the reins.
    * Parameter stride: The stride, seconds.
-   * Parameter reach: How far the hands go each way, metres.
-   * Returns: A reader of the grip where the carrier has it and the seconds into
-   * the stride clock, giving the moved grip.
+   * Returns: A reader of the grip where the carrier has it, the seconds into
+   * the stride clock and how far the hands go each way (metres), giving the
+   * moved grip.
    */
   export function preparePush(
     stride: number,
-    reach: number,
   ): (
     grip: HumanRideHands.IMaterialGrip,
     t: number,
+    reach: number,
   ) => HumanRideHands.IMaterialGrip {
     return (
       grip: HumanRideHands.IMaterialGrip,
       t: number,
+      reach: number,
     ): HumanRideHands.IMaterialGrip => {
       if (grip.axis === undefined || reach === 0) return grip;
       return {

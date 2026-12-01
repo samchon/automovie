@@ -61,15 +61,7 @@ export function walkClock(
       ? retimeWalk(planned, clock)
       : gait.called === true
         ? planned
-        : walkTempo(
-            planned,
-            (index: number): number =>
-              Math.SQRT2 *
-              HumanSkill.quantity(context.skill, "timing", 0.03, 0.01) *
-              (gait.unevenness ?? 1) *
-              HumanSkill.normal(context.random("stride"), 2 * index),
-            gait.limp,
-          );
+        : walkTempo(planned, prepareUnevenness(context, gait), gait.limp);
 
   // A gait that draws its own tempo keeps its station by matching the slot's speed; a cadenced one keeps its count.
   const station: IAutoMovieMotionHumanFormation.IStation | undefined =
@@ -86,6 +78,23 @@ export function walkClock(
 /*
  * Companions of walkClock.
  */
+
+/*
+ * Each step's own draw of its time, by the step's index.
+ */
+function prepareUnevenness(
+  context: Pick<IAutoMovieMotionHumanActionContext, "random" | "skill">,
+  gait: IAutoMovieMotionHumanWalkGait,
+): (index: number) => number {
+  const spread: number =
+    Math.SQRT2 *
+    HumanSkill.quantity(context.skill, "timing", 0.03, 0.01) *
+    (gait.unevenness ?? 1);
+  const draws: ReturnType<IAutoMovieMotionHumanActionContext["random"]> =
+    context.random("stride");
+  return (index: number): number =>
+    spread * HumanSkill.normal(draws, 2 * index);
+}
 
 interface IWalkClockStepsResult {
   plan: IAutoMovieMotionHumanWalkSteps.IPlan & IWalkStepsPlanResult;
@@ -127,8 +136,8 @@ export function walkClockSteps(
     const fitted: IAutoMovieMotionHumanWalkSteps.IPlan & IWalkStepsPlanResult = planWalkSteps(
       {
         ...input,
-        travel: (seconds: number): number =>
-          travel(clock.toFilm(seconds + opening.seconds) - start),
+        travel: (t: number): number =>
+          travel(clock.toFilm(t + opening.seconds) - start),
       },
       opening,
     );
@@ -151,16 +160,16 @@ export function walkClockEntrainment(
 ): IWalkTempoClock | null {
   if (context.params.cadence === undefined) return null;
   const strikes: IWalkTempoStrike[] = walkTempoStrikes(planned);
-  const seconds: number[] | null = walkCadenceStrikes(
+  const times: number[] | null = walkCadenceStrikes(
     context,
     context.params.cadence,
     strikes,
   );
-  return seconds === null
+  return times === null
     ? null
     : (walkTempoEntrainment(
         strikes,
-        seconds.map((s: number): number => s - context.start),
+        times.map((time: number): number => time - context.start),
       ) ?? null);
 }
 

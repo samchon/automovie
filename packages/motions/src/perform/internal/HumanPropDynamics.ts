@@ -85,28 +85,29 @@ export namespace HumanPropDynamics {
 
     const path: IAutoMovieIntegrateMotionTrajectory.ITrajectory = hinge(
       inertia,
-      (seconds: number): number => drive.torque(seconds),
+      (t: number): number => drive.torque(t),
       0,
       duration,
       drive.breaks,
     );
-    function travel(seconds: number): number {
-      const degrees: number = path.at(seconds).x[0]! * (180 / Math.PI);
+    const affordances: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
+    function travel(t: number): number {
+      const degrees: number = path.at(t).x[0]! * (180 / Math.PI);
       const input: IAutoMovieAffordanceArticulation.IInput =
         AutoMovieEngineAffordanceArticulation.input(
-          prop.affordances ?? [],
+          affordances,
           articulation,
           degrees,
         );
       if (!input.success)
         throw new Error(
-          `${subject}.${input.id}: hinge drive travel ${input.travel} at ${seconds}s is inadmissible (${input.kind})`,
+          `${subject}.${input.id}: hinge drive travel ${input.travel} at ${t}s is inadmissible (${input.kind})`,
         );
       return degrees;
     }
 
     // Refuse invalid integration knots at plan time and interpolated travel on read.
-    for (const seconds of path.times) travel(seconds);
+    for (const t of path.times) travel(t);
     const track: IAutoMovieMotionHumanProp.ITrack = {
       articulation,
       start,
@@ -192,21 +193,21 @@ export namespace HumanPropDynamics {
       mass,
       friction: body.friction,
       kinetic: body.kineticFriction,
-      force: (seconds: number): number => {
-        const force: number = drive.force(seconds);
+      force: (t: number): number => {
+        const force: number = drive.force(t);
         if (force < 0)
           throw new Error(
-            `${prop.subject}: a force-driven slide needs a nonnegative force with force and acceleration at ${seconds}s`,
+            `${prop.subject}: a force-driven slide needs a nonnegative force with force and acceleration at ${t}s`,
           );
         return force;
       },
     });
     return {
       ...prop,
-      motion: (seconds: number): IAutoMovieRigidTransform => ({
+      motion: (t: number): IAutoMovieRigidTransform => ({
         position: AutoMovieEngineVector3.add(
           frame.position,
-          AutoMovieEngineVector3.scale(direction, path.at(seconds).x[0]!),
+          AutoMovieEngineVector3.scale(direction, path.at(t).x[0]!),
         ),
         rotation: { ...frame.rotation },
       }),
@@ -235,26 +236,28 @@ export namespace HumanPropDynamics {
   export function slide(
     props: IAutoMovieMotionHumanPropDynamics.ISlide,
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
+    const { mass } = props;
     const g: number = AutoMovieEngineGravity.STANDARD;
+    const held: number = props.friction * mass * g;
+    const braked: number = props.kinetic * mass * g;
     const pieces: IPiece[] = [];
     let x0: readonly number[] = [0, 0];
     for (const [start, end] of spans(props.from, props.to, props.breaks)) {
+      const inside: (t: number) => number = prepareInside(start, end);
       function force(t: number): number {
-        return props.force(inside(t, start, end));
+        return props.force(inside(t));
       }
       function sliding(
         t: number,
         x: readonly number[],
       ): IAutoMovieIntegrateMotionTrajectory.IRate {
-        return {
-          dx: [x[1]!, (force(t) - props.kinetic * props.mass * g) / props.mass],
-        };
+        return { dx: [x[1]!, (force(t) - braked) / mass] };
       }
       function law(
         t: number,
         x: readonly number[],
       ): IAutoMovieIntegrateMotionTrajectory.IRate {
-        return x[1]! <= 0 && force(t) <= props.friction * props.mass * g
+        return x[1]! <= 0 && force(t) <= held
           ? { dx: [0, 0] }
           : sliding(t, x);
       }
@@ -342,13 +345,14 @@ export namespace HumanPropDynamics {
     const pieces: IPiece[] = [];
     let x0: readonly number[] = [0, 0];
     for (const [start, end] of spans(from, to, breaks)) {
+      const inside: (t: number) => number = prepareInside(start, end);
       const path: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
         AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
           f: (
             t: number,
             x: readonly number[],
           ): IAutoMovieIntegrateMotionTrajectory.IRate => ({
-            dx: [x[1]!, torque(inside(t, start, end)) / inertia],
+            dx: [x[1]!, torque(inside(t)) / inertia],
           }),
           x0,
           t0: start,
@@ -419,12 +423,19 @@ export namespace HumanPropDynamics {
    * end, so an input that jumps at an end is read as this stretch's side of
    * it.
    */
-  function inside(t: number, start: number, end: number): number {
-    function ulp(x: number): number {
-      return Math.max(Number.MIN_VALUE, Math.abs(x) * Number.EPSILON);
-    }
-    return Math.min(end - ulp(end), Math.max(start + ulp(start), t));
+  function prepareInside(start: number, end: number): (t: number) => number {
+    const least: number = start + ulp(start);
+    const most: number = end - ulp(end);
+    return (t: number): number => Math.min(most, Math.max(least, t));
   }
+
+  /*
+   * One rounding step of a second.
+   */
+  function ulp(x: number): number {
+    return Math.max(Number.MIN_VALUE, Math.abs(x) * Number.EPSILON);
+  }
+
   /*
    * The stretches' trajectories as one, each piece's knots within its span.
    */

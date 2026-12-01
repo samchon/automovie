@@ -167,6 +167,8 @@ export namespace AutoMovieEngineQuaternion {
   export function fromEuler(euler: IAutoMovieEuler): IAutoMovieQuaternion {
     let result: IAutoMovieQuaternion = identity();
     for (const letter of euler.order) {
+      if (letter !== "X" && letter !== "Y" && letter !== "Z")
+        throw new TypeError(`Euler order ${euler.order} names no axis ${letter}`);
       const factor: IAutoMovieQuaternion =
         letter === "X"
           ? eulerX(euler.x)

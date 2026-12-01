@@ -61,21 +61,21 @@ export namespace AutoMovieEngineMathPinnedElastica {
   }
 
   /*
-   * The tangent's angle from the chord at a share of the arc.
+   * Prepare the tangent's angle from the chord along the arc.
    * Parameter m: The parameter.
-   * Parameter share: The arc from the first end over the whole, 0 to 1.
-   * Returns: `θ`, radians, toward the bow.
+   * Returns: A reader of `θ`, radians, toward the bow, at the ratio of the arc
+   * from the first end over the whole, 0 to 1.
    */
-  export function pinnedElasticaSlope(m: number, share: number): number {
-    if (m === 0) return 0;
+  export function preparePinnedElasticaSlope(
+    m: number,
+  ): (ratio: number) => number {
+    if (m === 0) return (): number => 0;
     const K: number = AutoMovieEngineEllipticFunctions.firstKind(1 - m);
-    return (
-      2 *
-      Math.asin(
-        Math.sqrt(m) *
-          AutoMovieEngineEllipticFunctions.jacobi(K * (1 - 2 * share), m).sn,
-      )
-    );
+    const k: number = Math.sqrt(m);
+    const jacobi: (u: number) => AutoMovieEngineEllipticFunctions.IJacobi =
+      AutoMovieEngineEllipticFunctions.prepareJacobi(m);
+    return (ratio: number): number =>
+      2 * Math.asin(k * jacobi(K * (1 - 2 * ratio)).sn);
   }
 
   /*

@@ -91,30 +91,30 @@ export function prepareSurfaceSwimTransfer(
     connect(plan) {
       const settle: number = CHANGE * Math.min(plan.duration, tempo);
       const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-        seconds,
+        t,
         channels,
         projection,
       ) => {
         const target: IAutoMovieMotionHumanPosture = plan.posture(
-          seconds,
+          t,
           channels,
           projection,
         );
-        if (seconds >= settle) return target;
-        const share: number = AutoMovieMotionHumanPhases.progress({
-          value: seconds,
+        if (t >= settle) return target;
+        const u: number = AutoMovieMotionHumanPhases.progress({
+          value: t,
           from: 0,
           to: settle,
         });
-        const blended = mixHumanPosture(start, target, share);
+        const blended = mixHumanPosture(start, target, u);
         const pointed = turnHumanPosture(target);
         const facing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
           along,
           pointed.rotation,
-          share,
+          u,
         );
         const aimed: IAutoMovieQuaternion = reversing
-          ? AutoMovieEngineQuaternion.multiply(turn(-180 * (1 - share)), facing)
+          ? AutoMovieEngineQuaternion.multiply(turn(-180 * (1 - u)), facing)
           : facing;
         const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
           hips,
@@ -122,7 +122,7 @@ export function prepareSurfaceSwimTransfer(
             pointed.position,
             AutoMovieEngineQuaternion.rotateVector(pointed.rotation, rest),
           ),
-          share,
+          u,
         );
         const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           hinge,
@@ -138,7 +138,7 @@ export function prepareSurfaceSwimTransfer(
           roll: 0,
           rotation: { about: root, turn: rotation },
         };
-        if (seconds <= 0) return projected;
+        if (t <= 0) return projected;
         // Carry the actual breathing line through the turn to the new stroke.
         const height: number =
           level +
@@ -148,7 +148,7 @@ export function prepareSurfaceSwimTransfer(
             region: "mouth",
           }).point.y -
             level) *
-            share;
+            u;
         const lifted: IAutoMovieVector3 = {
           ...root,
           y:

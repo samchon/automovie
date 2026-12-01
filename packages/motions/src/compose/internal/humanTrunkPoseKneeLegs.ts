@@ -12,7 +12,7 @@ import type {
 
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { humanLegGoal } from "./humanLegGoal";
+import { prepareHumanLegGoal } from "./humanLegGoal";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import type { IHumanTrunkPoseKneeScope } from "./IHumanTrunkPoseKneeScope";
 import type { IHumanTrunkPoseKneeShares } from "./IHumanTrunkPoseKneeShares";
@@ -22,11 +22,11 @@ import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 import { HUMAN_TRUNK_POSE_RHYTHM } from "./HUMAN_TRUNK_POSE_RHYTHM";
-import { humanTrunkPoseIncline } from "./humanTrunkPoseIncline";
-import { humanTrunkPosePelvisLimit } from "./humanTrunkPosePelvisLimit";
-import { humanTrunkPoseTip } from "./humanTrunkPoseTip";
-import { humanTrunkPoseFooting } from "./humanTrunkPoseFooting";
-import { humanTrunkPoseAddInclination } from "./humanTrunkPoseAddInclination";
+import { prepareHumanTrunkPoseIncline } from "./humanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "./humanTrunkPosePelvisLimit";
+import { prepareHumanTrunkPoseTip } from "./humanTrunkPoseTip";
+import { prepareHumanTrunkPoseFooting } from "./humanTrunkPoseFooting";
+import { prepareHumanTrunkPoseAddInclination } from "./humanTrunkPoseAddInclination";
 
 /*
  * A forward trunk inclination whose pelvis keeps its own time: the pelvis
@@ -35,33 +35,49 @@ import { humanTrunkPoseAddInclination } from "./humanTrunkPoseAddInclination";
  * by the movement's share, plus whatever the pelvis's room turns away. With
  * equal shares it is `incline` of the inclination at that share. A backward
  * inclination is the pelvis alone, by the movement's share.
- * Parameter joints: The posture's joints.
- * Parameter inclination: The trunk's forward inclination at the movement's
- * end, degrees.
- * Parameter pelvisShare: The pelvis's share of its own movement, 0 to 1.
- * Parameter spineShare: The movement's share, 0 to 1, which the spine keeps.
- * Parameter pelvisLimit: The most the pelvis may take now, degrees.
- * Returns: The pelvis pitch, degrees, and the joints with the flexion added.
+ * Returns: The reader of the pelvis pitch, degrees, and the joints with the
+ * flexion added, from the posture's joints, the trunk's forward inclination at
+ * the movement's end, degrees, the pelvis's ratio of its own movement, 0 to 1,
+ * the movement's ratio, 0 to 1, which the spine keeps, and the most the pelvis
+ * may take now, degrees.
  */
-function humanTrunkPoseInclineLed(
+function prepareHumanTrunkPoseInclineLed(): (
   joints: IAutoMovieMotionHumanPosture["joints"],
   inclination: number,
-  pelvisShare: number,
-  spineShare: number,
-  pelvisLimit: number = Infinity,
-): IAutoMovieMotionHumanTrunk.IInclineResult {
-  if (inclination <= 0)
-    return humanTrunkPoseIncline(joints, inclination * spineShare, pelvisLimit);
-  const whole: number = HUMAN_TRUNK_POSE_RHYTHM.pelvis * inclination;
-  const wanted: number = whole * pelvisShare;
-  const pelvis: number = Math.max(0, Math.min(wanted, pelvisLimit));
-  const spine: number =
-    (inclination - whole) * spineShare + (wanted - pelvis);
-  const out: IAutoMovieMotionHumanPosture["joints"] = { ...joints };
-  const share: number = HUMAN_TRUNK_POSE_RHYTHM.lumbar / (HUMAN_TRUNK_POSE_RHYTHM.lumbar + HUMAN_TRUNK_POSE_RHYTHM.thorax);
-  humanTrunkPoseAddInclination(out, "spine", share, spine);
-  humanTrunkPoseAddInclination(out, "chest", 1 - share, spine);
-  return { pitch: pelvis, joints: out };
+  pelvisRatio: number,
+  spineRatio: number,
+  pelvisLimit: number,
+) => IAutoMovieMotionHumanTrunk.IInclineResult {
+  const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =
+    prepareHumanTrunkPoseIncline();
+  const lumbar: number = HUMAN_TRUNK_POSE_RHYTHM.lumbar / (HUMAN_TRUNK_POSE_RHYTHM.lumbar + HUMAN_TRUNK_POSE_RHYTHM.thorax);
+  const addSpine: ReturnType<typeof prepareHumanTrunkPoseAddInclination> =
+    prepareHumanTrunkPoseAddInclination(lumbar);
+  const addChest: ReturnType<typeof prepareHumanTrunkPoseAddInclination> =
+    prepareHumanTrunkPoseAddInclination(1 - lumbar);
+  return (
+    joints: IAutoMovieMotionHumanPosture["joints"],
+    inclination: number,
+    pelvisRatio: number,
+    spineRatio: number,
+    pelvisLimit: number,
+  ): IAutoMovieMotionHumanTrunk.IInclineResult => {
+    if (inclination <= 0)
+      return incline(joints, inclination * spineRatio, pelvisLimit);
+    const whole: number = HUMAN_TRUNK_POSE_RHYTHM.pelvis * inclination;
+    const wanted: number = whole * pelvisRatio;
+    const pelvis: number = Math.max(0, Math.min(wanted, pelvisLimit));
+    const spine: number =
+      (inclination - whole) * spineRatio + (wanted - pelvis);
+    return {
+      pitch: pelvis,
+      joints: {
+        ...joints,
+        spine: addSpine(joints.spine, spine),
+        chest: addChest(joints.chest, spine),
+      },
+    };
+  };
 }
 
 /*
@@ -75,7 +91,7 @@ function humanTrunkPoseInclineLed(
  * Parameter scope: What the legs are read from.
  * Returns: The posture at the shares for each inclination at the lowest pose.
  */
-export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTrunkPoseKneeAtShare {
+export function prepareHumanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTrunkPoseKneeAtShare {
   const {
     body,
     yaw,
@@ -93,65 +109,95 @@ export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTr
     return Math.max(0, shankTilt * ankle - dorsiflexion);
   }
   const heading: IAutoMovieQuaternion = humanFrameTurn(yaw);
-  const sockets: Record<AutoMovieHumanSide, IAutoMovieVector3> | undefined =
-    heel === 0
-      ? undefined
-      : {
-          left: humanFootOffset(body, "left", "mtp"),
-          right: humanFootOffset(body, "right", "mtp"),
-        };
 
   // A leg held by joint angles alone has no goal to read its foot from: its
   // foot is planted where the posture at the window's opening puts it.
-  // The feet at the ankle's share: each pivots about its toes' joint by the
+  const stood: Record<
+    AutoMovieHumanSide,
+    IAutoMovieMotionHumanFoot.IPlacement
+  > = prepareHumanTrunkPoseFooting(body)(standing);
+
+  // The feet at the ankle's ratio: each pivots about its toes' joint by the
   // heel's lift there.
+  function prepareFoot(
+    side: AutoMovieHumanSide,
+    rest: IAutoMovieMotionHumanFoot.IPlacement,
+  ): (
+    goal: IAutoMovieHumanLimbGoal | undefined,
+    ankle: number,
+  ) => IAutoMovieMotionHumanFoot.IPlacement {
+    function flat(
+      goal: IAutoMovieHumanLimbGoal | undefined,
+    ): IAutoMovieMotionHumanFoot.IPlacement {
+      return goal === undefined
+        ? rest
+        : { ankle: goal.point, rotation: goal.rotation ?? heading };
+    }
+    if (heel === 0) return flat;
+    const socket: IAutoMovieVector3 = humanFootOffset(body, side, "mtp");
+    const pivot: IAutoMovieMotionHumanFoot.IPivotPoint = {
+      type: "offset",
+      offset: socket,
+    };
+    return (
+      goal: IAutoMovieHumanLimbGoal | undefined,
+      ankle: number,
+    ): IAutoMovieMotionHumanFoot.IPlacement => {
+      const standingFoot: IAutoMovieMotionHumanFoot.IPlacement = flat(goal);
+      return humanFootPivot(
+        body,
+        side,
+        pivot,
+        AutoMovieEngineVector3.add(
+          standingFoot.ankle,
+          AutoMovieEngineQuaternion.rotateVector(standingFoot.rotation, socket),
+        ),
+        humanFootHeading(standingFoot.rotation),
+        -lift(ankle),
+      );
+    };
+  }
+  const leftFoot: ReturnType<typeof prepareFoot> = prepareFoot(
+    "left",
+    stood.left,
+  );
+  const rightFoot: ReturnType<typeof prepareFoot> = prepareFoot(
+    "right",
+    stood.right,
+  );
   function placements(
     posture: IAutoMovieMotionHumanPosture,
     ankle: number,
   ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> {
-    function foot(
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanFoot.IPlacement {
-      const goal: IAutoMovieHumanLimbGoal | undefined =
-        posture.limbs[`${side}Leg`];
-      const flat: IAutoMovieMotionHumanFoot.IPlacement =
-        goal === undefined
-          ? humanTrunkPoseFooting(body, standing)[side]
-          : { ankle: goal.point, rotation: goal.rotation ?? heading };
-      const socket: IAutoMovieVector3 | undefined = sockets?.[side];
-      return socket === undefined
-        ? flat
-        : humanFootPivot(
-            body,
-            side,
-            { type: "offset", offset: socket },
-            AutoMovieEngineVector3.add(
-              flat.ankle,
-              AutoMovieEngineQuaternion.rotateVector(flat.rotation, socket),
-            ),
-            humanFootHeading(flat.rotation),
-            -lift(ankle),
-          );
-    }
-    return { left: foot("left"), right: foot("right") };
+    return {
+      left: leftFoot(posture.limbs.leftLeg, ankle),
+      right: rightFoot(posture.limbs.rightLeg, ankle),
+    };
   }
+  const leftGoal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
+    body,
+    "left",
+  );
+  const rightGoal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
+    body,
+    "right",
+  );
   function feet(
     posture: IAutoMovieMotionHumanPosture,
     placed: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
   ): IAutoMovieMotionHumanPosture["limbs"] {
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+    return {
       ...posture.limbs,
+      leftLeg: leftGoal(posture, placed.left, true),
+      rightLeg: rightGoal(posture, placed.right, true),
     };
-    for (const side of ["left", "right"] as const)
-      limbs[`${side}Leg`] = humanLegGoal(
-        body,
-        posture,
-        side,
-        placed[side],
-        true,
-      );
-    return limbs;
   }
+  const inclineLed: ReturnType<typeof prepareHumanTrunkPoseInclineLed> =
+    prepareHumanTrunkPoseInclineLed();
+  const pelvisLimit: ReturnType<typeof prepareHumanTrunkPosePelvisLimit> =
+    prepareHumanTrunkPosePelvisLimit(body);
+  const tip: ReturnType<typeof prepareHumanTrunkPoseTip> =
+    prepareHumanTrunkPoseTip(body);
 
   // The hip joints over each ankle at the shares, from the leg's two
   // lengths at their tilts, averaged over the two legs: the shank's by the
@@ -173,17 +219,17 @@ export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTr
     heading,
   );
   function over(
-    shares: IHumanTrunkPoseKneeShares,
+    ratios: IHumanTrunkPoseKneeShares,
     placed: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
-    > = placements(standing, shares.ankle),
+    > = placements(standing, ratios.ankle),
   ): IAutoMovieVector3 {
-    const shank: number = rad(shankTilt * shares.ankle);
+    const shank: number = rad(shankTilt * ratios.ankle);
     const thigh: number = rad(
       Math.max(
         0,
-        (shankTilt + thighTilt) * shares.knee - shankTilt * shares.ankle,
+        (shankTilt + thighTilt) * ratios.knee - shankTilt * ratios.ankle,
       ),
     );
     const vertical: IAutoMovieVector3 = {
@@ -195,30 +241,35 @@ export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTr
       forward,
       m.shank * Math.sin(shank) - m.thigh * Math.sin(thigh),
     );
-    let out: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const side of ["left", "right"] as const) {
+    function half(
+      ankle: IAutoMovieVector3,
+      joint: IAutoMovieVector3,
+    ): IAutoMovieVector3 {
       const hip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(placed[side].ankle, vertical),
+        AutoMovieEngineVector3.add(ankle, vertical),
         horizontal,
       );
-      out = AutoMovieEngineVector3.add(
-        out,
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.subtract(hip, joints[side]),
-          0.5,
-        ),
+      return AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(hip, joint),
+        0.5,
       );
     }
-    return out;
+    return AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.add(
+        { x: 0, y: 0, z: 0 },
+        half(placed.left.ankle, joints.left),
+      ),
+      half(placed.right.ankle, joints.right),
+    );
   }
   const start: IAutoMovieVector3 = over({ knee: 0, ankle: 0, pelvis: 0 });
   function move(
-    shares: IHumanTrunkPoseKneeShares,
+    ratios: IHumanTrunkPoseKneeShares,
     placed?: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
   ): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.subtract(over(shares, placed), start),
-      AutoMovieEngineVector3.scale(start, shares.knee),
+      AutoMovieEngineVector3.subtract(over(ratios, placed), start),
+      AutoMovieEngineVector3.scale(start, ratios.knee),
     );
   }
 
@@ -226,7 +277,7 @@ export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTr
   // tips the trunk and writes actual current-root knee goals.
   return (
     posture: IAutoMovieMotionHumanPosture,
-    shares: IHumanTrunkPoseKneeShares,
+    ratios: IHumanTrunkPoseKneeShares,
   ): ((
     inclination: number,
   ) => IAutoMovieMotionHumanPosture) => {
@@ -236,39 +287,38 @@ export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTr
     const placed: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
-    > = placements(posture, shares.ankle);
+    > = placements(posture, ratios.ankle);
     const moved: IAutoMovieMotionHumanPosture = {
       ...posture,
       root: AutoMovieEngineVector3.add(
         posture.root,
-        move(shares, posture === standing ? placed : undefined),
+        move(ratios, posture === standing ? placed : undefined),
       ),
     };
-    const limit: number = humanTrunkPosePelvisLimit(body, moved.root, yaw, {
+    const limit: number = pelvisLimit(moved.root, yaw, {
       left: placed.left.ankle,
       right: placed.right.ankle,
     });
+    const toes: readonly [number, number, number] = [
+      heel === 0 ? 0 : lift(ratios.ankle),
+      0,
+      0,
+    ];
     return (
       inclination: number,
     ): IAutoMovieMotionHumanPosture => {
-      const inclined: IAutoMovieMotionHumanTrunk.IInclineResult = humanTrunkPoseInclineLed(
+      const inclined: IAutoMovieMotionHumanTrunk.IInclineResult = inclineLed(
         moved.joints,
         inclination,
-        shares.pelvis,
-        shares.knee,
+        ratios.pelvis,
+        ratios.knee,
         limit,
       );
-      const tipped: IAutoMovieMotionHumanPosture = humanTrunkPoseTip(
-        body,
+      const tipped: IAutoMovieMotionHumanPosture = tip(
         { ...moved, joints: inclined.joints },
         inclined.pitch,
         0,
       );
-      const toes: readonly [number, number, number] = [
-        heel === 0 ? 0 : lift(shares.ankle),
-        0,
-        0,
-      ];
       return lowerHumanPosture(
         body,
         {
@@ -276,7 +326,7 @@ export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTr
           joints:
             heel === 0
               ? tipped.joints
-              : { ...tipped.joints, leftToes: toes, rightToes: [...toes] },
+              : { ...tipped.joints, leftToes: toes, rightToes: toes },
           limbs: feet(tipped, placed),
         },
         undefined,

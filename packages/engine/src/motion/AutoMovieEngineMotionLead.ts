@@ -116,16 +116,11 @@ function heading(direction: IAutoMovieVector3): IAutoMovieQuaternion {
  * by bisection; the last interval for the table's end.
  */
 function prepareSegment(table: readonly number[]): (value: number) => number {
-  function valueAt(index: number): number {
-    return table[index]!;
-  }
-  return (value: number): number =>
-    AutoMovieEngineKeyframeSearch.segment(
-      table.length,
-      valueAt,
-      value,
-      "next",
-    );
+  return AutoMovieEngineKeyframeSearch.prepareSegment(
+    table.length,
+    (index: number): number => table[index]!,
+    "next",
+  );
 }
 
 /*

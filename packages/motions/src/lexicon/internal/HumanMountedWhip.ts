@@ -52,13 +52,13 @@ export namespace HumanMountedWhip {
     /*
      * The stroke's contact, local seconds.
      */
-    at: number;
+    time: number;
   }
 
   /*
    * Every figure's strokes, read from its cue track inside its hold.
    * Parameter cue: The performance's cue reader.
-   * Parameter start: The performance's start, film seconds.
+   * Parameter offset: The performance's start, film seconds.
    * Parameter figures: The figures.
    * Parameter clock: The performance's clock.
    * Returns: The strokes in time order.
@@ -67,7 +67,7 @@ export namespace HumanMountedWhip {
    */
   export function strokes(
     cue: IAutoMovieMotionHumanActionContext["cue"],
-    start: number,
+    offset: number,
     figures: readonly IAutoMovieMotionHumanMounted.IFigure[],
     clock: HumanMountedTimeline,
   ): IStroke[] {
@@ -78,33 +78,37 @@ export namespace HumanMountedWhip {
           figure.whip;
         if (whip === undefined) return;
         const axis: string = `figures.${i}.whip`;
-        if (figure.supports?.[`${whip.hand}Hand`] === undefined)
+        if (
+          (whip.hand === "left"
+            ? figure.supports?.leftHand
+            : figure.supports?.rightHand) === undefined
+        )
           refuse(
             axis,
             whip,
             `the ${whip.hand} hand strikes from a rein, and figure ${i} holds none`,
           );
-        const from: number = clock.arrivals[i]!;
-        const to: number = from + figure.hold;
+        const start: number = clock.arrivals[i]!;
+        const end: number = start + figure.hold;
         const instants: number[] = cue(whip.cue)
-          .map((c: Cue): number => c.seconds - start)
-          .filter((t: number): boolean => t >= from && t <= to)
+          .map((c: Cue): number => c.seconds - offset)
+          .filter((t: number): boolean => t >= start && t <= end)
           .sort((a: number, b: number): number => a - b);
-        for (const at of instants) {
+        for (const time of instants) {
           const last: IStroke | undefined = out[out.length - 1];
-          if (at - REACH < from || at + REACH > to)
+          if (time - REACH < start || time + REACH > end)
             refuse(
               axis,
-              at,
-              `a stroke at ${at.toFixed(3)} s does not fit its reach inside figure ${i}'s hold`,
+              time,
+              `a stroke at ${time.toFixed(3)} s does not fit its reach inside figure ${i}'s hold`,
             );
-          if (last !== undefined && last.at + 2 * REACH > at)
+          if (last !== undefined && last.time + 2 * REACH > time)
             refuse(
               axis,
-              at,
-              `the stroke at ${at.toFixed(3)} s overlaps the one before`,
+              time,
+              `the stroke at ${time.toFixed(3)} s overlaps the one before`,
             );
-          out.push({ side: whip.hand, at });
+          out.push({ side: whip.hand, time });
         }
       },
     );
@@ -116,18 +120,21 @@ export namespace HumanMountedWhip {
    * contact, eased by minimum jerk both ways.
    * Parameter strokes: The strokes.
    * Parameter side: The hand.
-   * Parameter at: Local seconds.
-   * Returns: The weight.
+   * Returns: A reader of local seconds, giving the weight.
    */
-  export function weight(
+  export function prepareWeight(
     strokes: readonly IStroke[],
     side: AutoMovieHumanSide,
-    at: number,
-  ): number {
-    for (const stroke of strokes)
-      if (stroke.side === side && Math.abs(at - stroke.at) < REACH)
-        return AutoMovieEngineMotionSampling.minimumJerkShare(1 - Math.abs(at - stroke.at) / REACH);
-    return 0;
+  ): (t: number) => number {
+    const own: IStroke[] = strokes.filter(
+      (stroke: IStroke): boolean => stroke.side === side,
+    );
+    return (t: number): number => {
+      for (const stroke of own)
+        if (Math.abs(t - stroke.time) < REACH)
+          return AutoMovieEngineMotionSampling.minimumJerkShare(1 - Math.abs(t - stroke.time) / REACH);
+      return 0;
+    };
   }
 
   /*
@@ -147,8 +154,8 @@ export namespace HumanMountedWhip {
   ): IAutoMovieMotionHumanContactWindow[] {
     let out: IAutoMovieMotionHumanContactWindow[] = [...windows];
     for (const stroke of strokes) {
-      const leave: number = (stroke.at - REACH) / duration;
-      const back: number = (stroke.at + REACH) / duration;
+      const leave: number = (stroke.time - REACH) / duration;
+      const back: number = (stroke.time + REACH) / duration;
       out = out.flatMap(
         (
           window: IAutoMovieMotionHumanContactWindow,
@@ -172,60 +179,85 @@ export namespace HumanMountedWhip {
    * leaving its rein for the stroke and returning to it; an arm with no goal is
    * left alone.
    * Parameter body: The body.
-   * Parameter posture: The displayed posture, for the hips the target is read from.
-   * Parameter limbs: The limb goals to amend, the holding arms included.
    * Parameter strokes: The strokes.
-   * Parameter at: Local seconds.
+   * Returns: A reader of the displayed posture, for the hips the target is
+   * read from, the limb goals to amend, the holding arms included, and local
+   * seconds, giving the limb goals amended.
    */
-  export function strike(
+  export function prepareStrike(
     body: IAutoMovieMotionHumanBody,
+    strokes: readonly IStroke[],
+  ): (
     posture: IAutoMovieMotionHumanPosture,
     limbs: IAutoMovieMotionHumanPosture["limbs"],
-    strokes: readonly IStroke[],
-    at: number,
-  ): void {
-    for (const side of ["left", "right"] as const) {
-      const struck: number = weight(strokes, side, at);
-      const arm: IAutoMovieMotionHumanPosture["limbs"]["leftArm"] =
-        limbs[`${side}Arm`];
-      if (struck > 0 && arm !== undefined)
-        limbs[`${side}Arm`] = {
-          ...arm,
-          point: AutoMovieEngineVector3.lerp(arm.point, target(body, posture, side), struck),
-          planted: false,
+    t: number,
+  ) => IAutoMovieMotionHumanPosture["limbs"] {
+    const leftWeight: (t: number) => number = prepareWeight(strokes, "left");
+    const rightWeight: (t: number) => number = prepareWeight(strokes, "right");
+    const leftTarget: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 =
+      prepareTarget(body, "left");
+    const rightTarget: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 =
+      prepareTarget(body, "right");
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      limbs: IAutoMovieMotionHumanPosture["limbs"],
+      t: number,
+    ): IAutoMovieMotionHumanPosture["limbs"] => {
+      let out: IAutoMovieMotionHumanPosture["limbs"] = limbs;
+      const left: number = leftWeight(t);
+      if (left > 0 && out.leftArm !== undefined)
+        out = {
+          ...out,
+          leftArm: {
+            ...out.leftArm,
+            point: AutoMovieEngineVector3.lerp(out.leftArm.point, leftTarget(posture), left),
+            planted: false,
+          },
         };
-    }
+      const right: number = rightWeight(t);
+      if (right > 0 && out.rightArm !== undefined)
+        out = {
+          ...out,
+          rightArm: {
+            ...out.rightArm,
+            point: AutoMovieEngineVector3.lerp(out.rightArm.point, rightTarget(posture), right),
+            planted: false,
+          },
+        };
+      return out;
+    };
   }
 
   /*
    * Where a stroke lands for a posture: `TARGET` thighs from the striking
    * side's hip joint, turned with the pelvis.
    * Parameter body: The body.
-   * Parameter posture: The posture.
    * Parameter side: The striking hand.
-   * Returns: The point, in the posture's frame.
+   * Returns: A reader of the posture, giving the point in the posture's frame.
    */
-  export function target(
+  export function prepareTarget(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
-  ): IAutoMovieVector3 {
-    const turn: IAutoMovieQuaternion = humanPostureHeading(posture);
-    const hip: IAutoMovieVector3 = hipJoints(
-      body,
-      posture.root,
-      turn,
-      posture.joints.hips,
-    )[side];
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
     const sign: number = side === "left" ? 1 : -1;
-    return AutoMovieEngineVector3.add(
-      hip,
-      AutoMovieEngineQuaternion.rotateVector(turn, {
-        x: sign * TARGET.x * body.measure.thigh,
-        y: TARGET.y * body.measure.thigh,
-        z: TARGET.z * body.measure.thigh,
-      }),
-    );
+    const offset: IAutoMovieVector3 = {
+      x: sign * TARGET.x * body.measure.thigh,
+      y: TARGET.y * body.measure.thigh,
+      z: TARGET.z * body.measure.thigh,
+    };
+    return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
+      const turn: IAutoMovieQuaternion = humanPostureHeading(posture);
+      const hip: IAutoMovieVector3 = hipJoints(
+        body,
+        posture.root,
+        turn,
+        posture.joints.hips,
+      )[side];
+      return AutoMovieEngineVector3.add(
+        hip,
+        AutoMovieEngineQuaternion.rotateVector(turn, offset),
+      );
+    };
   }
 
   /*

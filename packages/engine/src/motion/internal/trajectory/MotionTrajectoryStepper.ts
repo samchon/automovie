@@ -8,8 +8,9 @@ import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaterni
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectoryFailure } from "../../AutoMovieEngineMotionTrajectoryFailure";
 import {
+  type IMotionTrajectoryDenseBuilder,
   type IMotionTrajectoryDenseResult,
-  MotionTrajectoryDense,
+  prepareMotionTrajectoryDense,
 } from "./MotionTrajectoryDense";
 import { MotionTrajectoryPartition } from "./MotionTrajectoryPartition";
 import { MotionTrajectoryRead } from "./MotionTrajectoryRead";
@@ -50,7 +51,7 @@ export namespace MotionTrajectoryStepper {
    * When more than `ATTEMPTS` (DOPRI5's default `nmax`) step
    * attempts are needed.
    */
-  export function dormandPrince(
+  export function prepareDormandPrince(
     props: IAutoMovieIntegrateMotionTrajectory.IProps,
     rate: (
       t: number,
@@ -76,9 +77,19 @@ export namespace MotionTrajectoryStepper {
       : null;
     let k1: IAutoMovieIntegrateMotionTrajectory.IRate = rate(t, x, q);
     let rateQ: IAutoMovieQuaternion | null = q;
-    const stage: IAutoMovieVector3 | undefined = oriented
-      ? { x: 0, y: 0, z: 0 }
-      : undefined;
+    const buildDense: IMotionTrajectoryDenseBuilder =
+      prepareMotionTrajectoryDense({
+        empty: emptyTerms,
+        rate,
+        defect: props.rotationDefect,
+      });
+    const mesh: IMesh | undefined =
+      props.partition === undefined
+        ? undefined
+        : {
+            end: MotionTrajectoryPartition.prepareEnd(props.partition),
+            split: MotionTrajectoryPartition.prepareSplit(props.partition),
+          };
     let h: number = first;
     let rejected: boolean = false;
     let previous: number = CONTROL.previous;
@@ -92,12 +103,8 @@ export namespace MotionTrajectoryStepper {
         );
       let last: boolean = t + CONTROL.stretch * h - t1 > 0;
       if (last) h = t1 - t;
-      if (props.partition !== undefined) {
-        const end: number = MotionTrajectoryPartition.end(
-          props.partition,
-          t,
-          last ? t1 : t + h,
-        );
+      if (mesh !== undefined) {
+        const end: number = mesh.end(t, last ? t1 : t + h);
         h = end - t;
         last = end === t1;
       }
@@ -139,7 +146,7 @@ export namespace MotionTrajectoryStepper {
                 return v + h * increment;
               });
         const vi: IAutoMovieVector3 | undefined = oriented
-          ? sum(row, us!, h, C[i]!, i < 6 ? stage : undefined)
+          ? STAGE_SUMS[i]!(us!, h)
           : undefined;
         const qi: IAutoMovieQuaternion | null = oriented ? MotionTrajectoryRotation.turn(q, vi) : null;
         const ki: IAutoMovieIntegrateMotionTrajectory.IRate = rate(
@@ -201,7 +208,7 @@ export namespace MotionTrajectoryStepper {
       if (oriented) {
         // The embedded weights sum to zero mathematically. Differencing
         // their shared first stage avoids a spurious defect for constant rates.
-        const e: IAutoMovieVector3 = sum(E, us!, h, 0)!;
+        const e: IAutoMovieVector3 = ERROR_SUM(us!, h)!;
         const scale: number =
           absolute + relative * AutoMovieEngineVector3.length(r!);
         rotationSquares =
@@ -224,7 +231,7 @@ export namespace MotionTrajectoryStepper {
       >["probe"];
       if (norm <= 1) {
         const built: IMotionTrajectoryDenseResult | null =
-          MotionTrajectoryDense({
+          buildDense({
             t,
             h,
             x,
@@ -233,9 +240,6 @@ export namespace MotionTrajectoryStepper {
             rotation: r,
             stages: ks,
             algebra: us,
-            empty: emptyTerms,
-            rate,
-            defect: props.rotationDefect,
           });
         if (built === null) {
           norm = Infinity;
@@ -276,7 +280,7 @@ export namespace MotionTrajectoryStepper {
         };
         const reduced: number =
           h / Math.min(1 / CONTROL.least, stretched / CONTROL.safety);
-        if (props.partition !== undefined && !MotionTrajectoryPartition.split(props.partition, t, reduced))
+        if (mesh !== undefined && !mesh.split(t, reduced))
           throw new AutoMovieEngineMotionTrajectoryFailure(
             t,
             reduced,
@@ -310,7 +314,7 @@ export namespace MotionTrajectoryStepper {
       h = next;
     }
 
-    return MotionTrajectoryRead.dense(t0, t1, first, steps, { x, q });
+    return MotionTrajectoryRead.prepareDense(t0, t1, first, steps, { x, q });
   }
 
   /*
@@ -383,38 +387,41 @@ export namespace MotionTrajectoryStepper {
   /*
    * A weighted sum of rotation-vector rates times a step: `h Σ wⱼ uⱼ`.
    * Parameter weights: The weights, as many as the rates or fewer.
-   * Parameter us: The rates.
-   * Parameter h: The step.
    * Parameter total: The exact mathematical weight sum from the tableau, C_i or
    * zero.
-   * Parameter out: An exclusively owned workspace, absent from rates, callback
-   * inputs and dense records; omitted where the result must be retained.
-   * Returns: The workspace or a fresh vector, or undefined without orientation.
+   * Returns: A reader of the sum, undefined without orientation.
    */
-  function sum(
-    weights: readonly number[],
-    us: readonly (IAutoMovieVector3 | undefined)[],
-    h: number,
-    total: number,
-    out?: IAutoMovieVector3,
-  ): IAutoMovieVector3 | undefined {
-    if (us[0] === undefined) return undefined;
-    const origin: IAutoMovieVector3 = us[0];
-    let x: number = total * origin.x;
-    let y: number = total * origin.y;
-    let z: number = total * origin.z;
-    weights.forEach((w: number, j: number): void => {
-      if (w === 0) return;
-      x += w * (us[j]!.x - origin.x);
-      y += w * (us[j]!.y - origin.y);
-      z += w * (us[j]!.z - origin.z);
-    });
-    if (out === undefined) return { x: h * x, y: h * y, z: h * z };
-    out.x = h * x;
-    out.y = h * y;
-    out.z = h * z;
-    return out;
+  function prepareSum(weights: readonly number[], total: number): ISum {
+    return (
+      us: readonly (IAutoMovieVector3 | undefined)[],
+      h: number,
+    ): IAutoMovieVector3 | undefined => {
+      if (us[0] === undefined) return undefined;
+      const origin: IAutoMovieVector3 = us[0];
+      let x: number = total * origin.x;
+      let y: number = total * origin.y;
+      let z: number = total * origin.z;
+      weights.forEach((w: number, j: number): void => {
+        if (w === 0) return;
+        x += w * (us[j]!.x - origin.x);
+        y += w * (us[j]!.y - origin.y);
+        z += w * (us[j]!.z - origin.z);
+      });
+      return { x: h * x, y: h * y, z: h * z };
+    };
   }
+
+  /*
+   * The stages' weighted sums, entry `i` for stage `i + 1`.
+   */
+  const STAGE_SUMS: readonly ISum[] = A.map(
+    (row: readonly number[], i: number): ISum => prepareSum(row, C[i]!),
+  );
+
+  /*
+   * The step's weighted error sum.
+   */
+  const ERROR_SUM: ISum = prepareSum(E, 0);
 
   /*
    * One component's squared share of the error norm, zero for no error.
@@ -424,6 +431,31 @@ export namespace MotionTrajectoryStepper {
    */
   function ratio(e: number, scale: number): number {
     return e === 0 ? 0 : (e / scale) ** 2;
+  }
+
+  /*
+   * A weighted sum of the rates `us` times the step `h`.
+   */
+  interface ISum {
+    (
+      us: readonly (IAutoMovieVector3 | undefined)[],
+      h: number,
+    ): IAutoMovieVector3 | undefined;
+  }
+
+  /*
+   * A reusable partition's two operations.
+   */
+  interface IMesh {
+    /*
+     * An existing interval's exact end, or the proposal, which becomes its end.
+     */
+    end: (start: number, proposed: number) => number;
+
+    /*
+     * Bisect a rejected interval.
+     */
+    split: (start: number, maximumStep?: number) => boolean;
   }
 
   interface IControl {

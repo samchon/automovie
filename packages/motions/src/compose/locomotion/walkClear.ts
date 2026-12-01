@@ -95,28 +95,31 @@ interface IWalkClearContext {
  * two: a walker escorting, following or meeting someone ends on their side of
  * a wall, not across it.
  * Parameter context: The action's context.
- * Parameter place: Where the walker would stand, world metres.
- * Parameter person: Where the person is, world metres.
+ * Returns: The check of a place the walker would stand at and of the place the
+ * person is at, world metres.
  * A `reach` refusal on `path` naming the obstacle
  * between them.
  */
-export function walkClearBetween(
+export function prepareWalkClearBetween(
   context: IAutoMovieMotionHumanActionContext<object>,
-  place: IAutoMovieVector3,
-  person: IAutoMovieVector3,
-): void {
-  const block: IAutoMovieMotionHumanObstacle.IBlock | null =
-    HumanObstacle.blocking(context.obstacles(), place, person, {
-      breadth: context.body.measure.chestBreadth,
-      height: context.body.measure.stature,
-    });
-  if (block !== null)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "path",
-      value: block.subject,
-      feasible: null,
-      reason: `${block.subject} stands between the place to stop at and the person, ${block.distance.toFixed(2)} m from that place`,
-      fix: "stop on the person's own side of it: name another side of them or another gap",
-    });
+): (place: IAutoMovieVector3, person: IAutoMovieVector3) => void {
+  const obstacles: readonly IAutoMovieMotionHumanObstacle[] =
+    context.obstacles();
+  const need: IAutoMovieMotionHumanObstacle.INeed = {
+    breadth: context.body.measure.chestBreadth,
+    height: context.body.measure.stature,
+  };
+  return (place: IAutoMovieVector3, person: IAutoMovieVector3): void => {
+    const block: IAutoMovieMotionHumanObstacle.IBlock | null =
+      HumanObstacle.blocking(obstacles, place, person, need);
+    if (block !== null)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "path",
+        value: block.subject,
+        feasible: null,
+        reason: `${block.subject} stands between the place to stop at and the person, ${block.distance.toFixed(2)} m from that place`,
+        fix: "stop on the person's own side of it: name another side of them or another gap",
+      });
+  };
 }

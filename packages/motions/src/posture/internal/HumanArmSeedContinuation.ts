@@ -23,74 +23,104 @@ import { humanContactFreedomHeld } from "./humanContactFreedomHeld";
  * coordinates. A step the local solver does not meet ends the continuation: the
  * path has left the feasible set.
  * Parameter context: The instant's context, the hold's waypoint its middle.
- * Parameter rest: Each arm's coordinates the continuation starts from.
- * Parameter at: The instant's context with every site moved a share of the way from
- * its start to its goal.
+ * Parameter at: The instant's context with every site moved a ratio of the way
+ * from its start to its goal.
  * Parameter solve: The local solve of a context from each arm's coordinates.
- * Returns: Each arm's coordinates at the goal; none where a step is not met.
+ * Returns: The reader of each arm's coordinates at the goal, none where a step
+ * is not met, at the coordinates the continuation starts from.
  */
-export function HumanArmSeedContinuation(
+export function prepareHumanArmSeedContinuation(
   context: HumanArmTrajectoryModel.IContext,
-  rest: readonly (readonly number[])[],
-  at: (sites: (HumanArmTrajectoryModel.ISite | undefined)[]) => HumanArmTrajectoryModel.IContext,
-  solve: (c: HumanArmTrajectoryModel.IContext, q: readonly (readonly number[])[]) => ISolved,
-): number[][] | undefined {
-  // Where the arm at rest puts each hand, and the steps the farthest arm
-  // needs to cross its coordinates' range at `NEEDLE` a step.
-  const goals: (HumanArmTrajectoryModel.ISite | undefined)[] = context.sites.map(
-    (sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[]): HumanArmTrajectoryModel.ISite | undefined => sites[1],
-  );
-  const starts: (IStart | undefined)[] = goals.map(
-    (site: HumanArmTrajectoryModel.ISite | undefined, a: number): IStart | undefined => {
-      if (site === undefined) return undefined;
-      const placed: ReturnType<typeof placeHumanArm> = placeHumanArm(
-        context.setups[a]!,
-        context.frames[a]![1]!,
-        rest[a]!,
-      );
-      return { point: HumanArmTrajectoryPairs.pad(placed, site.contact), rotation: placed.hand };
-    },
-  );
-  const steps: number = Math.ceil(1 / HUMAN_ARM_SEED_CONTINUATION_NEEDLE);
-  let q: number[][] = rest.map((v: readonly number[]): number[] => [...v]);
-  for (let s: number = 1; s < steps; ++s) {
-    const share: number = s / steps;
-    const sites: (HumanArmTrajectoryModel.ISite | undefined)[] = goals.map(
-      (site: HumanArmTrajectoryModel.ISite | undefined, a: number): HumanArmTrajectoryModel.ISite | undefined => {
-        const start: IStart | undefined = starts[a];
-        if (site === undefined || start === undefined) return site;
-        return {
-          ...site,
-          point: AutoMovieEngineVector3.lerp(start.point, site.point, share),
-          // The attitude slerps to the goal's as turned to the start's twist
-          // by the site's free turns (`humanContactFreedomHeld`): a free turn is no
-          // part of the way to go.
-          ...(site.rotation === undefined
-            ? {}
-            : {
-                rotation: AutoMovieEngineQuaternion.slerp(
-                  start.rotation,
-                  humanContactFreedomHeld(
-                    site.rotation,
-                    site.freedom,
-                    start.rotation,
-                  ),
-                  share,
-                ),
-              }),
-        };
-      },
+  at: (
+    sites: (HumanArmTrajectoryModel.ISite | undefined)[],
+  ) => HumanArmTrajectoryModel.IContext,
+  solve: (
+    c: HumanArmTrajectoryModel.IContext,
+  ) => (q: readonly (readonly number[])[]) => ISolved,
+): (rest: readonly (readonly number[])[]) => number[][] | undefined {
+  const goals: readonly (HumanArmTrajectoryModel.ISite | undefined)[] =
+    context.sites.map(
+      (
+        sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[],
+      ): HumanArmTrajectoryModel.ISite | undefined => sites[1],
     );
-    const step: ISolved = solve(at(sites), q);
-    if (!step.met) return undefined;
-    q = step.x;
-  }
-  // The intermediate attitude guides the seed toward a permitted turn.
-  // Close on the original site so its freedom is measured about the
-  // authored rotation, with the original contact and clearance constraints.
-  const closed: ISolved = solve(context, q);
-  return closed.met ? closed.x : undefined;
+  // The steps the farthest arm needs to cross its coordinates' range at
+  // `NEEDLE` a step.
+  const steps: number = Math.ceil(1 / HUMAN_ARM_SEED_CONTINUATION_NEEDLE);
+  return (
+    rest: readonly (readonly number[])[],
+  ): number[][] | undefined => {
+    // Where the arm at rest puts each hand.
+    const ways: ((ratio: number) => HumanArmTrajectoryModel.ISite | undefined)[] =
+      goals.map(
+        (
+          site: HumanArmTrajectoryModel.ISite | undefined,
+          a: number,
+        ): ((ratio: number) => HumanArmTrajectoryModel.ISite | undefined) => {
+          if (site === undefined) return (): undefined => undefined;
+          const placed: ReturnType<typeof placeHumanArm> = placeHumanArm(
+            context.setups[a]!,
+            context.frames[a]![1]!,
+            rest[a]!,
+          );
+          return prepareWay(site, {
+            point: HumanArmTrajectoryPairs.pad(placed, site.contact),
+            rotation: placed.hand,
+          });
+        },
+      );
+    let q: number[][] = rest.map((v: readonly number[]): number[] => [...v]);
+    for (let s: number = 1; s < steps; ++s) {
+      const ratio: number = s / steps;
+      const step: ISolved = solve(
+        at(
+          ways.map(
+            (
+              way: (ratio: number) => HumanArmTrajectoryModel.ISite | undefined,
+            ): HumanArmTrajectoryModel.ISite | undefined => way(ratio),
+          ),
+        ),
+      )(q);
+      if (!step.met) return undefined;
+      q = step.x;
+    }
+    // The intermediate attitude guides the seed toward a permitted turn.
+    // Close on the original site so its freedom is measured about the
+    // authored rotation, with the original contact and clearance constraints.
+    const closed: ISolved = solve(context)(q);
+    return closed.met ? closed.x : undefined;
+  };
 }
+
+/*
+ * A site on its way from where the arm at rest puts the hand to its goal.
+ */
+function prepareWay(
+  site: HumanArmTrajectoryModel.ISite,
+  start: IStart,
+): (ratio: number) => HumanArmTrajectoryModel.ISite {
+  // The attitude slerps to the goal's as turned to the start's twist
+  // by the site's free turns (`humanContactFreedomHeld`): a free turn is no
+  // part of the way to go.
+  const attitude: IAutoMovieQuaternion | undefined =
+    site.rotation === undefined
+      ? undefined
+      : humanContactFreedomHeld(site.rotation, site.freedom, start.rotation);
+  return (ratio: number): HumanArmTrajectoryModel.ISite => ({
+    ...site,
+    point: AutoMovieEngineVector3.lerp(start.point, site.point, ratio),
+    ...(attitude === undefined
+      ? {}
+      : {
+          rotation: AutoMovieEngineQuaternion.slerp(
+            start.rotation,
+            attitude,
+            ratio,
+          ),
+        }),
+  });
+}
+
 /*
  * The share of a coordinate's range a needle solution's basin stays within:
  * no solve started 0.02 of the range from the hat-on-crown hold instant's

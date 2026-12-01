@@ -27,7 +27,7 @@ import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
 import { motionIntervalProgress } from "./motionIntervalProgress";
 import { HumanArmTrajectoryInvalid } from "../../posture/internal/HumanArmTrajectoryInvalid";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { humanArmObservationMoved } from "./humanArmObservationMoved";
+import { prepareHumanArmObservationMoved } from "./humanArmObservationMoved";
 import type { IHumanArmObservationMoved } from "./IHumanArmObservationMoved";
 import type { IHumanArmTrajectoryContextProblem } from "../../posture/internal/IHumanArmTrajectoryContextProblem";
 import { prepareHumanArmTrajectoryContext } from "../../posture/internal/HumanArmTrajectoryContext";
@@ -65,58 +65,117 @@ import { prepareHumanArmTrajectoryContext } from "../../posture/internal/HumanAr
  * Parameter carry: The arm.
  * Parameter span: The span's instants.
  * Parameter trajectory: The planned arm.
- * Parameter before: The posture so far at any second.
- * Returns: The arm at a second.
+ * Parameter before: The posture so far at any time.
+ * Returns: The arm at a time.
  */
-export function humanArmFollowFollower(
+export function prepareHumanArmFollowFollower(
   body: IAutoMovieMotionHumanBody,
   carry: IAutoMovieMotionHumanArmPlanned.IPlanned,
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
   trajectory: IAutoMovieMotionHumanArmTrajectory.Trajectory,
   before: IAutoMovieMotionHumanActionPlan["posture"],
-): (seconds: number) => IAutoMovieMotionHumanArmClearance.IArm {
+): (t: number) => IAutoMovieMotionHumanArmClearance.IArm {
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
     prepareHumanArmSetup(body, carry.side);
-  const contextOf: (problem: IHumanArmTrajectoryContextProblem, previous?: HumanArmTrajectoryModel.IContext) => HumanArmTrajectoryModel.IContext =
-    prepareHumanArmTrajectoryContext(body, [carry.side]);
-  const zero: number[] = new Array(HUMAN_ARM_DIMENSIONS).fill(0);
-  const corrections: number[][] = [zero];
-  let settled: boolean = false;
-  // The plan's own fastest probe travel over a frame, metres, read once;
-  // the goal's fastest travel over a frame so far, and the motion it asked
-  // of the correction at the frame before.
-  let pace: number | undefined;
-  let tracked: number = 0;
-  let aimed: IAutoMovieVector3 | undefined;
+  const { start, end }: IAutoMovieMotionHumanArmPlanned.ISpan = span;
+  const frame: ReturnType<typeof prepareFrame> = prepareFrame(
+    body,
+    carry,
+    span,
+    trajectory,
+    before,
+    setup,
+  );
   // The correction runs from the reach's start: a shot corrects toward the
   // moving person all the way in, as visually guided reaching does
   // (Brenner and Smeets 1997), not only once the hand is on the hold.
-  function at(j: number): number {
-    return span.start + j * STEP;
+  const frames: IFrame[] = [
+    {
+      time: start,
+      correction: ZERO,
+      settled: false,
+      pace: undefined,
+      tracked: 0,
+      aimed: undefined,
+      planned: undefined,
+    },
+  ];
+  for (let j: number = 1; start + j * STEP <= end; ++j) {
+    const made: IFrame = frame(start + j * STEP, frames[j - 1]!);
+    frames.push(made);
+    if (made.settled) break;
   }
-  // On the reach the goal's motion counts by the share of the reach made,
-  // the carry's own weight, so the correction starts from zero with the
-  // reach and is the whole motion by the hold.
-  function share(t: number): number {
-    return t >= span.ready
-      ? 1
-      : motionIntervalProgress(span.start, span.ready, t);
-  }
-  function add(
-    a: readonly number[],
-    b: readonly number[],
-    s: number = 1,
-  ): number[] {
-    return a.map((v: number, i: number): number => v + s * b[i]!);
-  }
-  function still(c: readonly number[]): boolean {
-    return c.every((v: number): boolean => v === 0);
-  }
+  const last: number = frames.length - 1;
+  const { time, settled, correction }: IFrame = frames[last]!;
+  const held: readonly number[] = settled ? ZERO : correction;
+  return (t: number): IAutoMovieMotionHumanArmClearance.IArm => {
+    if (t <= start) return trajectory(t);
+    const corrected: readonly number[] =
+      t >= time ? held : interpolated(frames, last, start, t);
+    return still(corrected)
+      ? trajectory(t)
+      : decodeHumanArm(
+          setup,
+          add(encodeHumanArm(setup, trajectory(t)), corrected),
+        );
+  };
+}
+
+/*
+ * The correction between two grid frames.
+ */
+function interpolated(
+  frames: readonly IFrame[],
+  last: number,
+  start: number,
+  t: number,
+): number[] {
+  const j: number = Math.min(last - 1, Math.floor((t - start) / STEP));
+  const u: number = (t - (start + j * STEP)) / STEP;
+  const next: readonly number[] = frames[j + 1]!.correction;
+  return frames[j]!.correction.map(
+    (v: number, i: number): number => v + (next[i]! - v) * u,
+  );
+}
+
+/*
+ * One grid frame's correction, at its time and the frame before it.
+ */
+function prepareFrame(
+  body: IAutoMovieMotionHumanBody,
+  carry: IAutoMovieMotionHumanArmPlanned.IPlanned,
+  span: IAutoMovieMotionHumanArmPlanned.ISpan,
+  trajectory: IAutoMovieMotionHumanArmTrajectory.Trajectory,
+  before: IAutoMovieMotionHumanActionPlan["posture"],
+  setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+): (t: number, previous: IFrame) => IFrame {
+  const { start, ready, relax, end }: IAutoMovieMotionHumanArmPlanned.ISpan =
+    span;
+  const contextOf: (problem: IHumanArmTrajectoryContextProblem, previous?: HumanArmTrajectoryModel.IContext) => HumanArmTrajectoryModel.IContext =
+    prepareHumanArmTrajectoryContext(body, [carry.side]);
+  const moved: ReturnType<typeof prepareHumanArmObservationMoved> =
+    prepareHumanArmObservationMoved(body, carry);
+  const travel: ReturnType<typeof prepareTravel> = prepareTravel(setup);
   const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
-  while (!settled && at(corrections.length) <= span.end) {
-    const j: number = corrections.length;
-    const t: number = at(j);
-    const previous: number[] = corrections[j - 1]!;
+  // The planned arm in the optimiser's coordinates.
+  function planned(t: number): number[] {
+    return encodeHumanArm(setup, trajectory(t));
+  }
+  // The plan's own pace: its fastest probe's travel over a frame of the
+  // span, read once, on the base of the first frame that steps; the
+  // correction keeps within it.
+  function paceOver(frame: IAutoMovieMotionHumanArmGeometry.IFrame): number {
+    let most: number = 0;
+    let last: number[] = planned(start);
+    for (let t: number = start + STEP; t < end + STEP / 2; t += STEP) {
+      const next: number[] = planned(Math.min(t, end));
+      most = Math.max(most, travel(frame, last, next));
+      last = next;
+    }
+    return most;
+  }
+  return (t: number, previousFrame: IFrame): IFrame => {
+    const previous: readonly number[] = previousFrame.correction;
 
     // A correction still at zero stays there wherever the step is zero by
     // construction, so the frame is settled without reading anything.
@@ -125,103 +184,65 @@ export function humanArmFollowFollower(
     // same pose, so their sites' difference is exactly zero. After the hold
     // the step is the correction's own negation, zero, which the travel
     // bound cannot scale and the depth test cannot refuse.
-    if (
-      still(previous) &&
-      (t >= span.relax || carry.perceived === undefined)
-    ) {
-      corrections.push(zero);
-      if (t >= span.relax) settled = true;
-      continue;
-    }
+    if (still(previous) && (t >= relax || carry.perceived === undefined))
+      return {
+        ...previousFrame,
+        time: t,
+        correction: ZERO,
+        settled: t >= relax,
+        planned: undefined,
+      };
     const posture: IAutoMovieMotionHumanPosture = before(
       t,
       undefined,
       project,
     );
-    const here: number[] = encodeHumanArm(setup, trajectory(t));
-    const there: number[] = encodeHumanArm(setup, trajectory(at(j - 1)));
-    const read:
-      | IHumanArmObservationMoved
-      | undefined =
-      t < span.relax
-        ? humanArmObservationMoved(
-            body,
-            carry,
-            posture,
-            t,
-            project,
-          )
-        : undefined;
+    const here: number[] = planned(t);
+    const there: readonly number[] =
+      previousFrame.planned ?? planned(previousFrame.time);
+    const read: IHumanArmObservationMoved | undefined =
+      t < relax ? moved(posture, t, project) : undefined;
     if (
       read !== undefined &&
       still(previous) &&
       AutoMovieEngineVector3.length(read.error) === 0
-    ) {
-      aimed = { x: 0, y: 0, z: 0 };
-      corrections.push(zero);
-      continue;
-    }
+    )
+      return {
+        ...previousFrame,
+        time: t,
+        correction: ZERO,
+        settled: false,
+        aimed: { x: 0, y: 0, z: 0 },
+        planned: here,
+      };
     const context: HumanArmTrajectoryModel.IContext = contextOf({
       body,
       times: [t],
-      bases: [
-        read?.base ??
-          humanArmObservationMoved(
-            body,
-            carry,
-            posture,
-            span.relax,
-            project,
-          ).base,
-      ],
+      bases: [read?.base ?? moved(posture, relax, project).base],
       arms: [{ side: carry.side, rest: carry.rest, sites: [undefined] }],
     });
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame =
       context.frames[0]![0]!;
-    function placed(
-      q: readonly number[],
-    ): IAutoMovieMotionHumanArmGeometry.IPlaced {
-      return placeHumanArm(setup, frame, q, false);
-    }
-    function contact(
-      p: IAutoMovieMotionHumanArmGeometry.IPlaced,
-      offset: IAutoMovieVector3,
-    ): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
-        p.wrist,
-        AutoMovieEngineQuaternion.rotateVector(p.hand, offset),
-      );
-    }
-    function travel(a: readonly number[], b: readonly number[]): number {
-      const p: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(a);
-      const q: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(b);
-      let most: number = 0;
-      for (const i of [
-        HUMAN_ARM_ELBOW_PROBE,
-        HUMAN_ARM_WRIST_PROBE,
-        HUMAN_ARM_TIP_PROBE,
-      ])
-        most = Math.max(
-          most,
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(p.probes[i]![0], q.probes[i]![0]),
-          ),
-        );
-      return most;
-    }
     const current: number[] = add(here, previous);
+    // The goal's fastest travel over a frame so far, and the motion it asks
+    // of the correction at this one.
+    let tracked: number = previousFrame.tracked;
+    let aimed: IAutoMovieVector3 | undefined = previousFrame.aimed;
 
     // The step: toward the goal's motion on the hold, back to the plan after it.
     let step: number[];
     if (read === undefined) step = previous.map((v: number): number => -v);
     else {
       const made: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        contact(placed(current), read.contact),
-        contact(placed(here), read.contact),
+        contact(placeHumanArm(setup, frame, current, false), read.contact),
+        contact(placeHumanArm(setup, frame, here, false), read.contact),
       );
+      // On the reach the goal's motion counts by the ratio of the reach made,
+      // the carry's own weight, so the correction starts from zero with the
+      // reach and is the whole motion by the hold.
       const target: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         read.error,
-        share(t),
+        t >= ready ? 1 : motionIntervalProgress(start, ready, t),
       );
       step = solveHumanArmDifferentialStep(
         setup,
@@ -241,27 +262,7 @@ export function humanArmFollowFollower(
         );
       aimed = target;
     }
-    // The plan's own pace: its fastest probe's travel over a frame of the
-    // span, read once, on the base of the first frame that steps; the
-    // correction keeps within it.
-    function paceOver(): number {
-      let most: number = 0;
-      let last: number[] = encodeHumanArm(setup, trajectory(span.start));
-      for (
-        let s: number = span.start + STEP;
-        s < span.end + STEP / 2;
-        s += STEP
-      ) {
-        const now: number[] = encodeHumanArm(
-          setup,
-          trajectory(Math.min(s, span.end)),
-        );
-        most = Math.max(most, travel(last, now));
-        last = now;
-      }
-      return most;
-    }
-    if (pace === undefined) pace = paceOver();
+    const pace: number = previousFrame.pace ?? paceOver(frame);
     // The correction moves no faster in a frame than the person it follows
     // moved in their fastest frame so far, so it keeps the person's pace as
     // a hand's online correction toward a moving target does (Brenner and
@@ -273,9 +274,9 @@ export function humanArmFollowFollower(
     // lines 87-93), so a lag is closed over frames, not in one.
     const room: number = Math.max(
       0,
-      Math.max(pace, tracked) - travel(add(there, previous), current),
+      Math.max(pace, tracked) - travel(frame, add(there, previous), current),
     );
-    const extra: number = travel(current, add(current, step));
+    const extra: number = travel(frame, current, add(current, step));
     if (extra > room)
       step = step.map((v: number): number => (v * room) / extra);
 
@@ -305,43 +306,142 @@ export function humanArmFollowFollower(
       step = step.map((v: number): number => v / 2);
       reached = depth(add(current, step));
     }
-    if (reached > limit) step = zero;
-    const corrected: number[] = add(previous, step);
-    corrections.push(corrected);
-    if (
-      t >= span.relax &&
-      corrected.every((v: number): boolean => Math.abs(v) < 1e-9)
-    )
-      settled = true;
-  }
-  const ended: boolean = settled;
-  return (seconds: number): IAutoMovieMotionHumanArmClearance.IArm => {
-    if (seconds <= span.start) return trajectory(seconds);
-    const last: number = corrections.length - 1;
-    const correction: readonly number[] =
-      seconds >= at(last)
-        ? ended
-          ? zero
-          : corrections[last]!
-        : ((): number[] => {
-            const j: number = Math.min(
-              last - 1,
-              Math.floor((seconds - span.start) / STEP),
-            );
-            const u: number = (seconds - at(j)) / STEP;
-            return corrections[j]!.map(
-              (v: number, i: number): number =>
-                v + (corrections[j + 1]![i]! - v) * u,
-            );
-          })();
-    return still(correction)
-      ? trajectory(seconds)
-      : decodeHumanArm(
-          setup,
-          add(encodeHumanArm(setup, trajectory(seconds)), correction),
-        );
+    const corrected: number[] =
+      reached > limit ? add(previous, ZERO) : add(previous, step);
+    return {
+      time: t,
+      correction: corrected,
+      settled:
+        t >= relax &&
+        corrected.every((v: number): boolean => Math.abs(v) < 1e-9),
+      pace,
+      tracked,
+      aimed,
+      planned: here,
+    };
   };
 }
+
+/*
+ * The fastest probe's travel between two configurations on one frame.
+ */
+function prepareTravel(
+  setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+): (
+  frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+  a: readonly number[],
+  b: readonly number[],
+) => number {
+  return (
+    frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+    a: readonly number[],
+    b: readonly number[],
+  ): number => {
+    const p: IAutoMovieMotionHumanArmGeometry.IPlaced = placeHumanArm(
+      setup,
+      frame,
+      a,
+      false,
+    );
+    const q: IAutoMovieMotionHumanArmGeometry.IPlaced = placeHumanArm(
+      setup,
+      frame,
+      b,
+      false,
+    );
+    let most: number = 0;
+    for (const i of PROBES)
+      most = Math.max(
+        most,
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(p.probes[i]![0], q.probes[i]![0]),
+        ),
+      );
+    return most;
+  };
+}
+
+/*
+ * The place of a contact in a placed arm's hand.
+ */
+function contact(
+  placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+  offset: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.add(
+    placed.wrist,
+    AutoMovieEngineQuaternion.rotateVector(placed.hand, offset),
+  );
+}
+
+/*
+ * The sum of two configurations.
+ */
+function add(a: readonly number[], b: readonly number[]): number[] {
+  return a.map((v: number, i: number): number => v + b[i]!);
+}
+
+/*
+ * Whether a correction is exactly zero.
+ */
+function still(c: readonly number[]): boolean {
+  return c.every((v: number): boolean => v === 0);
+}
+
+/*
+ * One grid frame of the correction.
+ */
+interface IFrame {
+  /*
+   * Its time, seconds.
+   */
+  time: number;
+
+  /*
+   * The correction there.
+   */
+  correction: readonly number[];
+
+  /*
+   * Whether the correction has returned to zero for good.
+   */
+  settled: boolean;
+
+  /*
+   * The plan's own fastest probe travel over a frame, metres, once a frame has
+   * stepped.
+   */
+  pace: number | undefined;
+
+  /*
+   * The goal's fastest travel over a frame so far, metres.
+   */
+  tracked: number;
+
+  /*
+   * The motion the goal asked of the correction, once it asked one.
+   */
+  aimed: IAutoMovieVector3 | undefined;
+
+  /*
+   * The planned arm there, where the frame read it.
+   */
+  planned: readonly number[] | undefined;
+}
+
+/*
+ * No correction.
+ */
+const ZERO: readonly number[] = new Array<number>(HUMAN_ARM_DIMENSIONS).fill(0);
+
+/*
+ * The probes whose travel is bounded.
+ */
+const PROBES: readonly number[] = [
+  HUMAN_ARM_ELBOW_PROBE,
+  HUMAN_ARM_WRIST_PROBE,
+  HUMAN_ARM_TIP_PROBE,
+];
 
 /*
  * The correction's grid, seconds: the frame grid the planner's hold is sampled

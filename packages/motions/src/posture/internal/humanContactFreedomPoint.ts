@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionContactFreedom, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { humanContactFreedomTwisted } from "./humanContactFreedomTwisted";
-import { humanContactFreedomCone } from "./humanContactFreedomCone";
+import { prepareHumanContactFreedomTwisted } from "./humanContactFreedomTwisted";
+import { prepareHumanContactFreedomCone } from "./humanContactFreedomCone";
 import { humanContactFreedomUnresolved } from "./humanContactFreedomUnresolved";
 
 /*
@@ -17,19 +17,20 @@ import { humanContactFreedomUnresolved } from "./humanContactFreedomUnresolved";
  * Parameter site: The site's point, world metres.
  * Parameter asked: The site's asked world rotation; none holds the point.
  * Parameter freedom: The contact's freedom.
- * Parameter pad: The hand's contact, world metres.
- * Parameter hand: The hand's world rotation.
- * Returns: The point the contact is read against, world metres.
+ * Returns: The reader of the point the contact is read against, world metres,
+ * at the hand's contact, world metres, and the hand's world rotation.
  */
-export function humanContactFreedomPoint(
+export function prepareHumanContactFreedomPoint(
   site: IAutoMovieVector3,
   asked: IAutoMovieQuaternion | undefined,
   freedom: IAutoMovieMotionContactFreedom | undefined,
-  pad: IAutoMovieVector3,
-  hand: IAutoMovieQuaternion,
-): IAutoMovieVector3 {
-  if (freedom === undefined || asked === undefined) return site;
-  if (freedom.type === "path") throw humanContactFreedomUnresolved();
+): (pad: IAutoMovieVector3, hand: IAutoMovieQuaternion) => IAutoMovieVector3 {
+  if (freedom === undefined || asked === undefined)
+    return (): IAutoMovieVector3 => site;
+  if (freedom.type === "path")
+    return (): IAutoMovieVector3 => {
+      throw humanContactFreedomUnresolved();
+    };
   if (freedom.type === "sphere" && freedom.round !== undefined) {
     const wanted: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       asked,
@@ -39,15 +40,21 @@ export function humanContactFreedomPoint(
       site,
       AutoMovieEngineVector3.scale(wanted, freedom.round.radius),
     );
-    const facing: IAutoMovieVector3 = humanContactFreedomCone(
-      wanted,
-      AutoMovieEngineQuaternion.rotateVector(hand, freedom.normal),
-      freedom.round.band,
-    );
-    return AutoMovieEngineVector3.subtract(
-      centre,
-      AutoMovieEngineVector3.scale(facing, freedom.round.radius),
-    );
+    const { normal }: typeof freedom = freedom;
+    const { radius }: NonNullable<typeof freedom.round> = freedom.round;
+    const cone: ReturnType<typeof prepareHumanContactFreedomCone> =
+      prepareHumanContactFreedomCone(freedom.round.band);
+    return (
+      _pad: IAutoMovieVector3,
+      hand: IAutoMovieQuaternion,
+    ): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.subtract(
+        centre,
+        AutoMovieEngineVector3.scale(
+          cone(wanted, AutoMovieEngineQuaternion.rotateVector(hand, normal)),
+          radius,
+        ),
+      );
   }
   if (freedom.type === "ring") {
     // The contact goes round the centre by the hand's turn about the axis.
@@ -58,34 +65,49 @@ export function humanContactFreedomPoint(
         freedom.radius,
       ),
     );
-    const around: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      humanContactFreedomTwisted(asked, freedom.axis, hand, freedom.arc),
-      AutoMovieEngineQuaternion.inverse(asked),
-    );
-    return AutoMovieEngineVector3.add(
+    const twisted: ReturnType<typeof prepareHumanContactFreedomTwisted> =
+      prepareHumanContactFreedomTwisted(freedom.axis, freedom.arc);
+    const back: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.inverse(asked);
+    const spoke: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      site,
       centre,
-      AutoMovieEngineQuaternion.rotateVector(
-        around,
-        AutoMovieEngineVector3.subtract(site, centre),
-      ),
     );
+    return (
+      _pad: IAutoMovieVector3,
+      hand: IAutoMovieQuaternion,
+    ): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        centre,
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.multiply(twisted(asked, hand), back),
+          spoke,
+        ),
+      );
   }
   if (freedom.type === "cylinder" && freedom.slide !== undefined) {
     const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       asked,
       freedom.axis,
     );
-    const share: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(pad, site),
-      along,
-    );
-    return AutoMovieEngineVector3.add(
-      site,
-      AutoMovieEngineVector3.scale(
-        along,
-        Math.min(freedom.slide.ahead, Math.max(-freedom.slide.back, share)),
-      ),
-    );
+    const { ahead, back }: NonNullable<typeof freedom.slide> = freedom.slide;
+    return (pad: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        site,
+        AutoMovieEngineVector3.scale(
+          along,
+          Math.min(
+            ahead,
+            Math.max(
+              -back,
+              AutoMovieEngineVector3.dot(
+                AutoMovieEngineVector3.subtract(pad, site),
+                along,
+              ),
+            ),
+          ),
+        ),
+      );
   }
-  return site;
+  return (): IAutoMovieVector3 => site;
 }

@@ -16,21 +16,22 @@ import type { WalkStationHorizontalPoint } from "./walkStation";
  * Parameter steps: The walking plan's fixed foot and root schedule.
  * Returns: The world X and Z coordinates at an action second.
  */
-export function walkHorizontalRoot(
+export function prepareWalkHorizontalRoot(
   body: IAutoMovieMotionHumanBody,
   gait: IAutoMovieMotionHumanWalkGait,
   steps: IAutoMovieMotionHumanWalkSteps.IPlan,
 ): WalkStationHorizontalRoot {
-  return (seconds: number): WalkStationHorizontalPoint => {
-    const t: number = Math.min(steps.duration, Math.max(0, seconds));
-    const yaw: number = walkReachTurn(steps.yaw(t), {
-      left: steps.foot("left", t),
-      right: steps.foot("right", t),
+  const { lean }: IAutoMovieMotionHumanWalkGait = gait;
+  return (t: number): WalkStationHorizontalPoint => {
+    const inside: number = Math.min(steps.duration, Math.max(0, t));
+    const yaw: number = walkReachTurn(steps.yaw(inside), {
+      left: steps.foot("left", inside),
+      right: steps.foot("right", inside),
     }).yaw;
     return humanTrunkPosePivot(
       body,
-      { root: steps.root(t), yaw, pitch: 0, roll: 0, joints: {}, limbs: {} },
-      { pitch: humanTrunkPosePelvisPitch(gait.lean * steps.amount(t)), roll: 0 },
+      { root: steps.root(inside), yaw, pitch: 0, roll: 0, joints: {}, limbs: {} },
+      { pitch: humanTrunkPosePelvisPitch(lean * steps.amount(inside)), roll: 0 },
     ).root;
   };
 }

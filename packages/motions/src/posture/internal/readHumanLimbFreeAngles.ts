@@ -8,7 +8,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { readHumanLimbRequest } from "./readHumanLimbRequest";
+import { prepareReadHumanLimbRequest } from "./readHumanLimbRequest";
 
 /*
  * The limb's joint angles at a swivel and branch before the range of motion
@@ -18,27 +18,33 @@ import { readHumanLimbRequest } from "./readHumanLimbRequest";
  * as the right limb of its mirror image, so its angles are that right limb's,
  * read against the right bone's range (the ranges are mirror images).
  * Parameter body: The performer's body.
- * Parameter pose: The pose before the limb is placed.
  * Parameter limb: The limb.
- * Parameter goal: Its goal, attached or not; its point is the end joint's target
- * and its rotation, if any, the end joint's.
- * Parameter swivel: The swivel, degrees, in the fit's seed frame (a left limb's
- * in its mirror image).
- * Parameter branch: The bend branch, 0 or 1.
- * Returns: The angles, clinical degrees, in the fit's frame; null for a chain
- * that is not hinged or is degenerate.
+ * Returns: The reader of the angles, clinical degrees, in the fit's frame, null
+ * for a chain that is not hinged or is degenerate, from the pose before the
+ * limb is placed, its goal, attached or not, whose point is the end joint's
+ * target and whose rotation, if any, the end joint's, the swivel, degrees, in
+ * the fit's seed frame (a left limb's in its mirror image), and the bend
+ * branch, 0 or 1.
  */
-export function readHumanLimbFreeAngles(
+export function prepareReadHumanLimbFreeAngles(
   body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
   limb: AutoMovieHumanLimb,
+): (
+  pose: IAutoMoviePose,
   goal: IAutoMovieHumanLimbGoal,
   swivel: number,
   branch: number,
-): AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null {
-  return AutoMovieEngineMotionKinematics.fitHingedChainAtFree(
-    readHumanLimbRequest(body, pose, limb, goal).request,
-    swivel,
-    branch,
-  );
+) => AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null {
+  const read = prepareReadHumanLimbRequest(body, limb);
+  return (
+    pose: IAutoMoviePose,
+    goal: IAutoMovieHumanLimbGoal,
+    swivel: number,
+    branch: number,
+  ): AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null =>
+    AutoMovieEngineMotionKinematics.fitHingedChainAtFree(
+      read(pose, goal).request,
+      swivel,
+      branch,
+    );
 }

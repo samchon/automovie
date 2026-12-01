@@ -6,23 +6,32 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * bound, degrees, on the great circle through both; the centre itself where
  * the two are opposite and no circle is named.
  */
-export function humanContactFreedomCone(
+export function prepareHumanContactFreedomCone(
+  bound: number,
+): (
   centre: IAutoMovieVector3,
   toward: IAutoMovieVector3,
-  bound: number,
-): IAutoMovieVector3 {
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(centre, toward);
-  const sine: number = AutoMovieEngineVector3.length(axis);
-  const angle: number =
-    (Math.atan2(sine, AutoMovieEngineVector3.dot(centre, toward)) * 180) /
-    Math.PI;
-  if (angle <= bound) return toward;
-  if (sine < 1e-12) return centre;
-  return AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.fromAxisAngle(
-      AutoMovieEngineVector3.scale(axis, 1 / sine),
-      bound,
-    ),
-    centre,
-  );
+) => IAutoMovieVector3 {
+  return (
+    centre: IAutoMovieVector3,
+    toward: IAutoMovieVector3,
+  ): IAutoMovieVector3 => {
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      centre,
+      toward,
+    );
+    const sine: number = AutoMovieEngineVector3.length(axis);
+    const angle: number =
+      (Math.atan2(sine, AutoMovieEngineVector3.dot(centre, toward)) * 180) /
+      Math.PI;
+    if (angle <= bound) return toward;
+    if (sine < 1e-12) return centre;
+    return AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        AutoMovieEngineVector3.scale(axis, 1 / sine),
+        bound,
+      ),
+      centre,
+    );
+  };
 }

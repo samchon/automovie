@@ -58,24 +58,10 @@ export namespace crawlFeet {
    * Parameter standing: The standing foot's placement.
    * Parameter heading: The heading the foot turns to as it rolls, degrees about +Y.
    * Parameter lift: The heel's lift at the end of the roll, degrees.
-   * Parameter share: How far through the roll, in [0, 1].
-   * Returns: The foot's placement, its toes' extension in degrees and its toes'
-   * joint, world metres.
-   */
-  export function rolled(
-    body: IHumanFootOffsetBody,
-    side: AutoMovieHumanSide,
-    standing: IAutoMovieMotionHumanFoot.IPlacement,
-    heading: number,
-    lift: number,
-    share: number,
-  ): IPrepareRollResult2 {
-    return prepareRoll(body, side, standing, heading, lift)(share);
-  }
-
-  /*
-   * Prepare a fixed standing foot's roll for independent progress queries. The
-   * heading, toe range and standing toes' tip are invariant.
+   * Returns: A reader of the foot's placement, its toes' extension in degrees
+   * and its toes' joint, world metres, from how far through the roll, the
+   * ratio in [0, 1]. The heading, toe range and standing toes' tip are
+   * invariant.
    */
   export function prepareRoll(
     body: IHumanFootOffsetBody,
@@ -83,7 +69,7 @@ export namespace crawlFeet {
     standing: IAutoMovieMotionHumanFoot.IPlacement,
     heading: number,
     lift: number,
-  ): (share: number) => IPrepareRollResult2 {
+  ): (ratio: number) => IPrepareRollResult2 {
     const from: number = humanFootHeading(standing.rotation);
     const extension: number = Math.min(
       lift,
@@ -106,8 +92,8 @@ export namespace crawlFeet {
     // taken about that tip too; taken about the toes' joint, it would sweep
     // the flat toes across the floor.
     const tip: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "toe", 0)(standing);
-    return (share: number): IPrepareRollResult2 => {
-      const q: number = lift * share;
+    return (ratio: number): IPrepareRollResult2 => {
+      const q: number = lift * ratio;
       const toes: number = Math.min(q, extension);
       const rotation: IAutoMovieQuaternion = HumanFootRotation(
         from + (turn * q) / lift,
@@ -127,7 +113,7 @@ export namespace crawlFeet {
    * The feet a crawl kneels on, and the floor frame that keeps them where the
    * standing feet were: each foot tucked behind its knee (`kneelKeys.tucked`),
    * the frame moved along the heading and each tucked foot across it until its
-   * toes' joint is where the standing foot rolls onto its toes (`rolled`), so
+   * toes' joint is where the standing foot rolls onto its toes (`prepareRoll`), so
    * the feet do not slide as the body gets down.
    * Parameter body: The body.
    * Parameter standing: The standing posture, its feet on their goals.
@@ -160,14 +146,13 @@ export namespace crawlFeet {
         measured.yaw,
         prepareHumanFootPoint(body, side, "mtp")(placement).y,
       );
-      const toes: IAutoMovieVector3 = rolled(
+      const toes: IAutoMovieVector3 = prepareRoll(
         body,
         side,
         placement,
         foot.heading,
         -foot.pitch,
-        1,
-      ).mtp;
+      )(1).mtp;
       const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         toes,
         foot.at,

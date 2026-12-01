@@ -138,12 +138,12 @@ function planSwimImmersed(
     const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
       HumanWater.stroke(
         body,
-        (phase: number): IAutoMovieResolvedBones =>
-          phase === 0
+        (ratio: number): IAutoMovieResolvedBones =>
+          ratio === 0
             ? bones
             : poseBones(
                 body,
-                resolveHumanPosture(body, keys.posture(phase * keys.duration))
+                resolveHumanPosture(body, keys.posture(ratio * keys.duration))
                   .pose,
               ),
         direction,
@@ -153,21 +153,21 @@ function planSwimImmersed(
       duration,
       events: keys.events,
       contacts: keys.contacts,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const phase: number = AutoMovieMotionHumanPhases.progress({
-          value: seconds,
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const ratio: number = AutoMovieMotionHumanPhases.progress({
+          value: t,
           from: 0,
           to: duration,
           shape: "linear",
         });
         const key: IAutoMovieMotionHumanPosture = keys.posture(
-          phase * keys.duration,
+          ratio * keys.duration,
         );
         return {
           ...key,
           root: AutoMovieEngineVector3.add(
             { ...key.root, y: key.root.y + lift },
-            AutoMovieEngineVector3.scale(direction, trajectory.at(phase).x[0]!),
+            AutoMovieEngineVector3.scale(direction, trajectory.at(ratio).x[0]!),
           ),
         };
       },
@@ -185,7 +185,7 @@ function planSwimImmersed(
     y: shape.root.y + lift,
   };
   // Integrate the scalar coast from its prescribed initial speed.
-  const distanceAt: (seconds: number) => number = swimImmersedCoast(
+  const distanceAt: (t: number) => number = swimImmersedCoast(
     k,
     speed,
     duration,
@@ -194,11 +194,11 @@ function planSwimImmersed(
     duration,
     events: [{ name: "afloat", share: 0 }],
     contacts: [],
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => ({
+    posture: (t: number): IAutoMovieMotionHumanPosture => ({
       ...shape,
       root: AutoMovieEngineVector3.add(
         afloat,
-        AutoMovieEngineVector3.scale(direction, distanceAt(seconds)),
+        AutoMovieEngineVector3.scale(direction, distanceAt(t)),
       ),
     }),
   };

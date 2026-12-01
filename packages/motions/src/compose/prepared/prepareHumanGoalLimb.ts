@@ -10,7 +10,7 @@ import type {
 import type { IPreparedLimbGoal } from "../../perform/internal/IPreparedLimbGoal";
 import type { IHumanGoalKey } from "./IHumanGoalKey";
 import { prepareHumanCurve } from "./prepareHumanCurve";
-import { readHumanGoalLimb } from "./readHumanGoalLimb";
+import { prepareReadHumanGoalLimb } from "./readHumanGoalLimb";
 import { unwrapHumanAngle } from "./unwrapHumanAngle";
 
 /*
@@ -21,72 +21,84 @@ export function prepareHumanGoalLimb(
   context: IAutoMovieMotionHumanActionContext,
   limb: AutoMovieHumanLimb,
   on: AutoMovieHumanoidBone | undefined,
-  keys: readonly IHumanGoalKey[],
-  poses: readonly IAutoMoviePose[],
-  from: number,
-  to: number,
+  keys: readonly IHumanGoalKey.IShown[],
+  start: number,
+  end: number,
 ): IAutoMovieMotionHumanPreparedLimb {
-  const goals: readonly IPreparedLimbGoal[] = poses.map(
-    (pose: IAutoMoviePose): IPreparedLimbGoal =>
-      readHumanGoalLimb(context, limb, on, pose),
+  const read: (pose: IAutoMoviePose) => IPreparedLimbGoal =
+    prepareReadHumanGoalLimb(context, limb, on);
+  const goals: readonly IGoal[] = keys.map(
+    ({ type, time, pose }: IHumanGoalKey.IShown): IGoal => ({
+      ...read(pose),
+      type,
+      time,
+    }),
   );
+  const first: IGoal = goals[0]!;
   return {
     type: "limb",
     limb,
-    from,
-    to,
+    from: start,
+    to: end,
     ...(on === undefined ? {} : { on }),
     position: prepareHumanCurve({
       type: "vector",
-      keys: keys.map(
-        (
-          key: IHumanGoalKey,
-          i: number,
-        ): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-          type: key.type,
-          time: key.time,
-          value: goals[i]!.position,
+      keys: goals.map(
+        ({
+          type,
+          time,
+          position,
+        }: IGoal): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+          type,
+          time,
+          value: position,
         }),
       ),
     }),
     rotation: prepareHumanCurve({
       type: "rotation",
-      keys: keys.map(
-        (
-          key: IHumanGoalKey,
-          i: number,
-        ): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
-          type: key.type,
-          time: key.time,
-          value: goals[i]!.rotation,
+      keys: goals.map(
+        ({
+          type,
+          time,
+          rotation,
+        }: IGoal): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+          type,
+          time,
+          value: rotation,
         }),
       ),
     }),
     swivel: prepareHumanCurve({
       type: "scalar",
-      keys: keys.map(
-        (
-          key: IHumanGoalKey,
-          i: number,
-        ): AutoMovieEngineMotionKeyCurve.IKey => ({
-          type: key.type,
-          time: key.time,
-          value: unwrapHumanAngle(goals[0]!.swivel, goals[i]!.swivel),
+      keys: goals.map(
+        ({
+          type,
+          time,
+          swivel,
+        }: IGoal): AutoMovieEngineMotionKeyCurve.IKey => ({
+          type,
+          time,
+          value: unwrapHumanAngle(first.swivel, swivel),
         }),
       ),
     }),
     twist: prepareHumanCurve({
       type: "scalar",
-      keys: keys.map(
-        (
-          key: IHumanGoalKey,
-          i: number,
-        ): AutoMovieEngineMotionKeyCurve.IKey => ({
-          type: key.type,
-          time: key.time,
-          value: unwrapHumanAngle(goals[0]!.twist, goals[i]!.twist),
+      keys: goals.map(
+        ({ type, time, twist }: IGoal): AutoMovieEngineMotionKeyCurve.IKey => ({
+          type,
+          time,
+          value: unwrapHumanAngle(first.twist, twist),
         }),
       ),
     }),
   };
 }
+
+/*
+ * The limb's goal at a key.
+ */
+interface IGoal
+  extends IPreparedLimbGoal,
+    Pick<IHumanGoalKey, "type" | "time"> {}

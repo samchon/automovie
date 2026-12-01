@@ -1,16 +1,17 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
 import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
 import { HumanArmConnect } from "./HumanArmConnect";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import { HumanArmMotionBound } from "./HumanArmMotionBound";
-import { HumanArmSeedHold } from "./HumanArmSeedHold";
+import { prepareHumanArmSeedHold } from "./HumanArmSeedHold";
 import type { IHumanArmSeedSpace } from "./IHumanArmSeedSpace";
 import { readHumanArmSeedPathAt } from "./readHumanArmSeedPathAt";
 import { readHumanArmSeedSpace } from "./readHumanArmSeedSpace";
 import { splitHumanArmCoordinates } from "./splitHumanArmCoordinates";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
+import { prepareHumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 
@@ -54,137 +55,223 @@ export namespace HumanArmSeed {
    * fixed).
    * Parameter problem: The problem.
    * Parameter context: Its context.
-   * Parameter from: A proposed trajectory's coordinates at these knots, by arm.
    * Parameter times: The seconds of the knots `fixed` is solved on, a subset of
    * these.
    * Parameter fixed: Hold poses already solved on those knots.
-   * Returns: The hold poses.
+   * Returns: The reader of the hold poses, at a proposed trajectory's
+   * coordinates at these knots, by arm.
    * When a hold waypoint has no feasible pose.
    */
-  export function holds(
+  export function prepareHolds(
     problem: IProblem,
     context: HumanArmTrajectoryModel.IContext,
-    from?: readonly (readonly (readonly number[])[])[],
     times: readonly number[] = [],
     fixed: IHolds = [],
-  ): IHolds {
-    const out: (number[][] | undefined)[] = [];
-    let solved: number = 0;
-    let previous: number[][] | undefined;
-    for (let k: number = 1; k < context.n; ++k) {
-      if (
-        !HumanArmTrajectoryModel.inner(context, k) ||
-        !context.sites.some(
+  ): (from?: readonly (readonly (readonly number[])[])[]) => IHolds {
+    const inner: ReturnType<typeof HumanArmTrajectoryModel.prepareInner> =
+      HumanArmTrajectoryModel.prepareInner(context);
+    const still: ReturnType<typeof prepareStill> = prepareStill(problem);
+    const sited: readonly boolean[] = context.times.map(
+      (_: number, k: number): boolean =>
+        inner(k) &&
+        context.sites.some(
           (
             sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[],
           ): boolean => sites[k] !== undefined,
-        )
-      ) {
-        previous = undefined;
-        continue;
+        ),
+    );
+    // How each waypoint holds: the pose already solved at its second, the one
+    // of the waypoint before it where it reads nothing else, or its own solve.
+    const holds: IHold[] = [];
+    let solved: number = 0;
+    context.times.forEach((time: number, k: number): void => {
+      if (!sited[k]) {
+        holds.push({ kind: "none" });
+        return;
       }
-      const seconds: number = context.times[k]!;
-      while (solved < times.length && times[solved]! < seconds) ++solved;
-      const proposed: readonly (readonly number[])[] | undefined = from?.map(
-        (arm: readonly (readonly number[])[]): readonly number[] => arm[k]!,
+      while (solved < times.length && times[solved]! < time) ++solved;
+      const pose: number[][] | undefined =
+        times[solved] === time ? fixed[solved] : undefined;
+      holds.push(
+        pose !== undefined
+          ? { kind: "fixed", pose }
+          : sited[k - 1] === true && still(k - 1, k)
+            ? { kind: "still" }
+            : {
+                kind: "solved",
+                solve: prepareHumanArmSeedHold(problem, context, k),
+              },
       );
-      previous =
-        (times[solved] === seconds ? fixed[solved] : undefined) ??
-        (previous !== undefined && still(problem, k - 1, k)
-          ? previous
-          : HumanArmSeedHold(problem, context, k, previous, proposed));
-      out[k] = previous;
-    }
-    return out;
+    });
+    return (
+      from?: readonly (readonly (readonly number[])[])[],
+    ): IHolds => {
+      const out: (number[][] | undefined)[] = [];
+      holds.forEach((hold: IHold, k: number): void => {
+        const previous: number[][] | undefined = out[k - 1];
+        if (hold.kind === "fixed") out[k] = hold.pose;
+        else if (hold.kind === "still") out[k] = previous;
+        else if (hold.kind === "solved")
+          out[k] = hold.solve(
+            previous,
+            from?.map(
+              (arm: readonly (readonly number[])[]): readonly number[] =>
+                arm[k]!,
+            ),
+          );
+      });
+      return out;
+    };
+  }
+
+  /*
+   * How a waypoint holds.
+   */
+  type IHold = IHoldNone | IHoldFixed | IHoldStill | IHoldSolved;
+
+  /*
+   * A waypoint that is no hold.
+   */
+  interface IHoldNone {
+    /*
+     * The kind.
+     */
+    kind: "none";
+  }
+
+  /*
+   * A hold whose pose is already solved.
+   */
+  interface IHoldFixed {
+    /*
+     * The kind.
+     */
+    kind: "fixed";
+
+    /*
+     * Its pose.
+     */
+    pose: number[][];
+  }
+
+  /*
+   * A hold that reads what the one before it read.
+   */
+  interface IHoldStill {
+    /*
+     * The kind.
+     */
+    kind: "still";
+  }
+
+  /*
+   * A hold solved for.
+   */
+  interface IHoldSolved {
+    /*
+     * The kind.
+     */
+    kind: "solved";
+
+    /*
+     * Its solve.
+     */
+    solve: ReturnType<typeof prepareHumanArmSeedHold>;
   }
 
   /*
    * Build one seed through the fixed poses. Run the sampling planner once
    * for each reach, return or gap that contains free knots.
    * Parameter context: The context on the seed's knots.
-   * Parameter pinned: The hold poses.
    * Parameter fine: The context on the finer frame grid.
-   * Returns: Each arm's coordinates at every knot.
+   * Returns: The reader of each arm's coordinates at every knot, at the hold
+   * poses.
    */
-  export function seed(
+  export function prepareSeed(
     context: HumanArmTrajectoryModel.IContext,
-    pinned: IHolds,
     fine: HumanArmTrajectoryModel.IContext,
-  ): number[][][] {
+  ): (pinned: IHolds) => number[][][] {
     const times: readonly number[] = context.times;
-    const space: IHumanArmSeedSpace = readHumanArmSeedSpace(context);
-    const last: number = context.n - 1;
-    const knots: number[][][] = [context.rest];
-    let previous: number = 0;
-    for (let k: number = 1; k <= last; ++k) {
-      const held: number[][] | undefined = pinned[k];
-      if (held === undefined && k !== last) continue;
-      const destination: number[][] = held ?? context.back;
-      if (k - previous > 1) {
-        // Search a return backwards from its fixed rest, as an approach to
-        // the last hold. Search the other intervals in playback order.
-        const back: boolean = k === last && held === undefined && previous > 0;
-        const begin: number = times[back ? k : previous]!;
-        const end: number = times[back ? previous : k]!;
-        const start: number[][] = knots[previous]!;
-        const route: number[][] = back
-          ? path(space, fine, destination, start, begin, end, true)
-          : path(
-              space,
-              fine,
-              start,
-              destination,
-              begin,
-              end,
-              held !== undefined,
-            );
-        for (let j: number = previous + 1; j < k; ++j) {
-          const share: number = (times[j]! - begin) / (end - begin);
-          knots[j] = splitHumanArmCoordinates(
-            readHumanArmSeedPathAt(route, share),
-          );
-        }
-      }
-      knots[k] = destination;
-      previous = k;
-    }
-    return context.rest.map((_: number[], a: number): number[][] =>
-      knots.map((pose: number[][]): number[] => [...pose[a]!]),
+    const path: ReturnType<typeof preparePath> = preparePath(
+      readHumanArmSeedSpace(context),
+      fine,
     );
+    const last: number = context.n - 1;
+    return (pinned: IHolds): number[][][] => {
+      const knots: number[][][] = [context.rest];
+      let previous: number = 0;
+      for (let k: number = 1; k <= last; ++k) {
+        const held: number[][] | undefined = pinned[k];
+        if (held === undefined && k !== last) continue;
+        const destination: number[][] = held ?? context.back;
+        if (k - previous > 1) {
+          // Search a return backwards from its fixed rest, as an approach to
+          // the last hold. Search the other intervals in playback order.
+          const back: boolean =
+            k === last && held === undefined && previous > 0;
+          const start: number = times[back ? k : previous]!;
+          const end: number = times[back ? previous : k]!;
+          const origin: number[][] = knots[previous]!;
+          const route: number[][] = back
+            ? path(destination, origin, start, end, true)
+            : path(origin, destination, start, end, held !== undefined);
+          for (let j: number = previous + 1; j < k; ++j)
+            knots[j] = splitHumanArmCoordinates(
+              readHumanArmSeedPathAt(route, (times[j]! - start) / (end - start)),
+            );
+        }
+        knots[k] = destination;
+        previous = k;
+      }
+      return context.rest.map((_: number[], a: number): number[][] =>
+        knots.map((pose: number[][]): number[] => [...pose[a]!]),
+      );
+    };
   }
 
   /*
    * Read the first shared hold's feasibility without solving its trajectory.
    * Parameter problem: The problem.
    * Parameter context: Its context.
-   * Parameter from: A proposed trajectory's coordinates at these knots, by arm.
-   * Returns: The solved pose, or undefined if there is no shared hold.
+   * Returns: The reader of the solved pose, or undefined if there is no shared
+   * hold, at a proposed trajectory's coordinates at these knots, by arm.
    * When the first shared hold has no feasible pose.
    */
-  export function held(
+  export function prepareHeld(
     problem: IProblem,
     context: HumanArmTrajectoryModel.IContext,
+  ): (
     from: readonly (readonly (readonly number[])[])[],
-  ): number[][] | undefined {
-    for (let k: number = 1; k < context.n; ++k)
-      if (
-        HumanArmTrajectoryModel.inner(context, k) &&
+  ) => number[][] | undefined {
+    const inner: ReturnType<typeof HumanArmTrajectoryModel.prepareInner> =
+      HumanArmTrajectoryModel.prepareInner(context);
+    let k: number = 1;
+    while (
+      k < context.n &&
+      !(
+        inner(k) &&
         context.sites.every(
           (
             sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[],
           ): boolean => sites[k] !== undefined,
         )
       )
-        return HumanArmSeedHold(
-          problem,
-          context,
-          k,
-          undefined,
-          from.map(
-            (arm: readonly (readonly number[])[]): readonly number[] => arm[k]!,
-          ),
-        );
-    return undefined;
+    )
+      ++k;
+    if (k === context.n) return (): undefined => undefined;
+    const hold: number = k;
+    const solve: ReturnType<typeof prepareHumanArmSeedHold> =
+      prepareHumanArmSeedHold(problem, context, hold);
+    return (
+      from: readonly (readonly (readonly number[])[])[],
+    ): number[][] =>
+      solve(
+        undefined,
+        from.map(
+          (arm: readonly (readonly number[])[]): readonly number[] =>
+            arm[hold]!,
+        ),
+      );
   }
 }
 
@@ -198,86 +285,111 @@ export namespace HumanArmSeed {
  * line is its initial iterate (Schulman et al. 2014, IJRR 33:1251, section
  * VIII-A).
  */
-function path(
+function preparePath(
   space: IHumanArmSeedSpace,
   scene: HumanArmTrajectoryModel.IContext,
+): (
   from: number[][],
   to: number[][],
-  begin: number,
+  start: number,
   end: number,
   hold: boolean,
-): number[][] {
-  const dims: number = from.length * HUMAN_ARM_DIMENSIONS;
-  const start: number[] = [...from.flat(), 0];
-  const goal: number[] = [...to.flat(), 1];
-  const configuration = (q: readonly number[]): HumanArmMotionBound.IState => ({
-    k: nearest(scene.times, begin + q[dims]! * (end - begin)),
-    q: splitHumanArmCoordinates(q.slice(0, dims)),
-    tasks: hold && q[dims]! >= 1,
-  });
-
-  // A motion's state is compared with the readings on both sides of it: its
-  // chains are read once, for the last state compared.
-  let compared: readonly number[] | undefined;
-  let state: HumanArmMotionBound.IState | undefined;
-  return (
-    HumanArmConnect.connect({
-      start,
-      goal,
-      low: space.low,
-      high: space.high,
-      discs: space.discs,
-      valid: (q: readonly number[]): boolean =>
-        HumanArmTrajectoryInvalid(
-          scene,
-          nearest(scene.times, begin + q[dims]! * (end - begin)),
-          splitHumanArmCoordinates(q.slice(0, dims)),
-          false,
-          hold && q[dims]! >= 1,
-        ).value <= HUMAN_ARM_TRAJECTORY_TOLERANCE,
-      reading: (q: readonly number[]): HumanArmConnect.Cover | null => {
-        const read: HumanArmMotionBound.IRead | null = HumanArmMotionBound.read(
-          scene,
-          configuration(q),
-        );
-        return read === null
-          ? null
-          : (other: readonly number[]): boolean => {
-              if (other !== compared || state === undefined) {
-                compared = other;
-                state = configuration(other);
-              }
-              return HumanArmMotionBound.covers(scene, read, state);
-            };
-      },
-      seconds: Math.abs(end - begin),
-      velocities: from.flatMap(
-        (): readonly number[] => HUMAN_ARM_COORDINATE_RATES,
-      ),
-    }) ?? [start, goal]
+) => number[][] {
+  const nearest: ReturnType<typeof prepareNearest> = prepareNearest(
+    scene.times,
   );
+  const invalid: ReturnType<typeof prepareHumanArmTrajectoryInvalid> =
+    prepareHumanArmTrajectoryInvalid(scene);
+  const approaches: readonly Validity[] = scene.times.map(
+    (_: number, k: number): Validity => invalid(k, false, false),
+  );
+  const holds: readonly Validity[] = scene.times.map(
+    (_: number, k: number): Validity => invalid(k, false, true),
+  );
+  const read: ReturnType<typeof HumanArmMotionBound.prepareRead> =
+    HumanArmMotionBound.prepareRead(scene);
+  const compared: ReturnType<typeof HumanArmMotionBound.prepareCompared> =
+    HumanArmMotionBound.prepareCompared(scene);
+  const covers: ReturnType<typeof HumanArmMotionBound.prepareCovers> =
+    HumanArmMotionBound.prepareCovers(scene);
+  return (
+    from: number[][],
+    to: number[][],
+    start: number,
+    end: number,
+    hold: boolean,
+  ): number[][] => {
+    const dims: number = from.length * HUMAN_ARM_DIMENSIONS;
+    const origin: number[] = [...from.flat(), 0];
+    const goal: number[] = [...to.flat(), 1];
+    function configuration(q: readonly number[]): HumanArmMotionBound.IState {
+      return {
+        k: nearest(start + q[dims]! * (end - start)),
+        q: splitHumanArmCoordinates(q.slice(0, dims)),
+        tasks: hold && q[dims]! >= 1,
+      };
+    }
+    return (
+      HumanArmConnect.connect<HumanArmMotionBound.ICompared>({
+        start: origin,
+        goal,
+        low: space.low,
+        high: space.high,
+        discs: space.discs,
+        valid: (q: readonly number[]): boolean => {
+          const state: HumanArmMotionBound.IState = configuration(q);
+          return (
+            (state.tasks ? holds : approaches)[state.k]!(state.q).value <=
+            HUMAN_ARM_TRAJECTORY_TOLERANCE
+          );
+        },
+        // A motion's state is compared with the readings on both sides of it:
+        // its chains are read once for both.
+        reading: {
+          cover: (
+            q: readonly number[],
+          ): HumanArmConnect.Cover<HumanArmMotionBound.ICompared> | null => {
+            const known: HumanArmMotionBound.IRead | null = read(
+              configuration(q),
+            );
+            return known === null ? null : covers(known);
+          },
+          state: (q: readonly number[]): HumanArmMotionBound.ICompared =>
+            compared(configuration(q)),
+        },
+        seconds: Math.abs(end - start),
+        velocities: from.flatMap(
+          (): readonly number[] => HUMAN_ARM_COORDINATE_RATES,
+        ),
+      }) ?? [origin, goal]
+    );
+  };
 }
+
+/*
+ * A waypoint's validity.
+ */
+type Validity = ReturnType<ReturnType<typeof prepareHumanArmTrajectoryInvalid>>;
 
 /*
  * Whether hold knot `k` reads what hold knot `j` read: the same base and every
  * arm's same site. A share of a grasp's or a rest's depth also changes with
  * the second wherever an arm is off its site, so such a knot is never still.
  */
-function still(problem: HumanArmSeed.IProblem, j: number, k: number): boolean {
-  if (
-    problem.share !== undefined &&
-    problem.arms.some(
-      (arm: HumanArmSeed.IProblem["arms"][number]): boolean =>
-        arm.sites[k] === undefined,
-    )
-  )
-    return false;
-  return (
-    same(problem.bases[j], problem.bases[k]) &&
-    problem.arms.every((arm: HumanArmSeed.IProblem["arms"][number]): boolean =>
+function prepareStill(
+  problem: HumanArmSeed.IProblem,
+): (j: number, k: number) => boolean {
+  const { bases, arms, share }: HumanArmSeed.IProblem = problem;
+  return (j: number, k: number): boolean =>
+    (share === undefined ||
+      arms.every(
+        (arm: HumanArmSeed.IProblem["arms"][number]): boolean =>
+          arm.sites[k] !== undefined,
+      )) &&
+    same(bases[j], bases[k]) &&
+    arms.every((arm: HumanArmSeed.IProblem["arms"][number]): boolean =>
       same(arm.sites[j], arm.sites[k]),
-    )
-  );
+    );
 }
 
 /*
@@ -309,28 +421,44 @@ function same(a: unknown, b: unknown): boolean {
     Object.getPrototypeOf(a) !== null
   )
     return false;
-  const keys: string[] = Object.keys(a);
-  if (keys.length !== Object.keys(b).length) return false;
-  return keys.every(
-    (key: string): boolean =>
-      Object.prototype.hasOwnProperty.call(b, key) &&
-      same(
-        (a as Record<string, unknown>)[key],
-        (b as Record<string, unknown>)[key],
-      ),
+  const first: [string, unknown][] = fields(a);
+  const second: [string, unknown][] = fields(b);
+  return (
+    first.length === second.length &&
+    first.every(
+      ([name, value]: [string, unknown], i: number): boolean =>
+        name === second[i]![0] && same(value, second[i]![1]),
+    )
+  );
+}
+
+/*
+ * A record's own fields in the order of their names.
+ */
+function fields(record: object): [string, unknown][] {
+  return Object.entries(record).sort(
+    ([a]: [string, unknown], [b]: [string, unknown]): number =>
+      a < b ? -1 : a > b ? 1 : 0,
   );
 }
 
 /*
  * Find the nearest frame to a sample on the ascending frame grid.
  */
-function nearest(times: readonly number[], seconds: number): number {
-  let low: number = 0;
-  let high: number = times.length - 1;
-  while (high - low > 1) {
-    const middle: number = Math.floor((low + high) / 2);
-    if (times[middle]! < seconds) low = middle;
-    else high = middle;
+function prepareNearest(times: readonly number[]): (t: number) => number {
+  const last: number = times.length - 1;
+  function timeAt(index: number): number {
+    return times[index]!;
   }
-  return seconds - times[low]! <= times[high]! - seconds ? low : high;
+  return (t: number): number => {
+    const high: number = Math.min(
+      last,
+      Math.max(
+        1,
+        AutoMovieEngineKeyframeSearch.firstAtOrAfter(times.length, timeAt, t),
+      ),
+    );
+    const low: number = Math.max(0, high - 1);
+    return t - times[low]! <= times[high]! - t ? low : high;
+  };
 }

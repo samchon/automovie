@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
   IAutoMovieRigidTransform,
   IAutoMovieSecondaryChain,
   IAutoMovieSkeletonPoseResolution,
@@ -14,30 +14,27 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanFollow } from "./IHumanFollow";
-import { frameHumanBone } from "./frameHumanBone";
-import { placeHumanBeneath } from "./placeHumanBeneath";
-import { readHumanChainTip } from "./readHumanChainTip";
+import { prepareFrameHumanBone } from "./frameHumanBone";
+import { prepareReadHumanChainTip } from "./readHumanChainTip";
 
 /*
  * A driven chain, its joints in the driver's frame as the window opens, its
  * driver read at knots as close as a body's motion resolves.
  */
 export function prepareHumanFollowChain(
-  context: IAutoMovieMotionHumanActionContext,
+  body: IAutoMovieMotionHumanBody,
   props: IHumanFollow,
+  driver: (t: number) => IAutoMovieRigidTransform,
   opening: IAutoMovieSkeletonPoseResolution.IReading,
+  opened: IAutoMovieRigidTransform,
 ): IAutoMovieSecondaryChain.IPrepared {
-  const driver: IAutoMovieRigidTransform = frameHumanBone(
-    opening,
-    props.driver,
-  );
   const result:
     | IAutoMovieSecondaryChain.ISuccess
     | IAutoMovieSecondaryChain.IFailure =
     AutoMovieEngineMotionSecondary.prepare({
       root: AutoMovieEngineRigidTransform.localPoint(
-        driver,
-        frameHumanBone(opening, props.chain[0]!).position,
+        opened,
+        prepareFrameHumanBone(body, props.chain[0]!)(opening).position,
       ),
       joints: props.chain.map(
         (
@@ -45,10 +42,11 @@ export function prepareHumanFollowChain(
           i: number,
         ): IAutoMovieSecondaryChain.IJoint => ({
           tip: AutoMovieEngineRigidTransform.localPoint(
-            driver,
+            opened,
             i + 1 < props.chain.length
-              ? frameHumanBone(opening, props.chain[i + 1]!).position
-              : readHumanChainTip(context.body, opening, bone),
+              ? prepareFrameHumanBone(body, props.chain[i + 1]!)(opening)
+                  .position
+              : prepareReadHumanChainTip(body, bone)(opening),
           ),
           frequency: props.frequency,
           damping: props.damping,
@@ -56,14 +54,11 @@ export function prepareHumanFollowChain(
           radius: 0,
         }),
       ),
-      anchor: (seconds: number): IAutoMovieTransform => {
-        const at: IAutoMovieRigidTransform = frameHumanBone(
-          placeHumanBeneath(context, seconds),
-          props.driver,
-        );
+      anchor: (t: number): IAutoMovieTransform => {
+        const frame: IAutoMovieRigidTransform = driver(t);
         return {
-          translation: at.position,
-          rotation: at.rotation,
+          translation: frame.position,
+          rotation: frame.rotation,
           scale: { x: 1, y: 1, z: 1 },
         };
       },

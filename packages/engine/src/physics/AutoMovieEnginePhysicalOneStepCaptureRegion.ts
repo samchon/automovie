@@ -36,35 +36,63 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
    *    capture region; it is empty when they do not meet, or when a ray misses
    *    the circle.
    *
-   * @param input The support foot's side, the swing time left, seconds, the
-   *   capture point, the pendulum's rate, per second, the support foot's
-   *   clockwise outline, the foot width, metres, and the kinematic step range,
-   *   metres.
-   * @returns The capture region, clockwise; empty when there is none.
+   * @param prepared The support foot's side, the foot width, metres, and the
+   *   kinematic step range, metres.
+   * @returns From the support foot's clockwise outline, the reader of the
+   *   swing time left, seconds, the capture point and the pendulum's rate, per
+   *   second: the capture region, clockwise; empty when there is none.
    */
-  export function compute(
-    input: AutoMovieEnginePhysicalOneStepCaptureRegion.IInput,
-  ): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
+  export function prepareCompute(
+    prepared: IPrepareInput,
+  ): (
+    foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
+  ) => (input: IInput) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
     const reachable: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
       AutoMovieEnginePhysicalOneStepCaptureRegion.reachable(
-        input.support,
-        input.footWidth,
-        input.range,
+        prepared.support,
+        prepared.footWidth,
+        prepared.range,
       );
-    const raw: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined =
-      AutoMovieEnginePhysicalOneStepCaptureRegion.raw(input);
-    if (raw === undefined) return reachable;
-    if (raw.length === 0) return [];
+    const prepareFoot: ReturnType<typeof prepareRaw> = prepareRaw(
+      prepared.range,
+    );
+    return (foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[]) => {
+      const raw: (
+        input: IInput,
+      ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined =
+        prepareFoot(foot);
+      return (
+        input: IInput,
+      ): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] => {
+        const region:
+          | AutoMovieEnginePhysicalPlanarPolygon.IPoint[]
+          | undefined = raw(input);
+        if (region === undefined) return reachable;
+        if (region.length === 0) return [];
 
-    // 3. The raw region intersected with the reachable region (l.220-231).
-    return AutoMovieEnginePhysicalPlanarPolygon.intersect(raw, reachable);
+        // 3. The raw region intersected with the reachable region (l.220-231).
+        return AutoMovieEnginePhysicalPlanarPolygon.intersect(
+          region,
+          reachable,
+        );
+      };
+    };
   }
 
-  /** The support, swing timing and capture point a region is read from. */
-  export interface IInput {
+  /** The support and the steps' range every region of it shares. */
+  export interface IPrepareInput {
     /** The support foot's side. */
     support: "left" | "right";
 
+    /** The foot's width, metres. */
+    footWidth: number;
+
+    /** The kinematic step range, metres. */
+    range: number;
+  }
+
+  /** The swing timing and capture point a region is read from. */
+  export interface IInput {
     /** The swing time left, seconds. */
     remaining: number;
 
@@ -73,15 +101,6 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
 
     /** The pendulum's natural rate, per second. */
     omega: number;
-
-    /** The support foot's outline, clockwise, metres. */
-    foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
-
-    /** The foot's width, metres. */
-    footWidth: number;
-
-    /** The kinematic step range, metres. */
-    range: number;
   }
 
   /** The reachable region's vertex count, its fan's plus one (l.27). */
@@ -101,14 +120,44 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
    * visible support vertex's predicted capture point and its ray's point on the
    * far circle, with the circle's points between the first and last rays.
    *
-   * @param input The swing time left, seconds, the capture point, the
-   *   pendulum's rate, per second, the support's clockwise outline, and the
-   *   step range, metres, for the far circle.
-   * @returns The raw region; undefined when the capture point lies inside the
-   *   support, so every reachable point captures; empty when a ray misses the
-   *   circle.
+   * @param range The step range, metres, for the far circle.
+   * @returns From the support's clockwise outline, the reader of the swing time
+   *   left, seconds, the capture point and the pendulum's rate, per second: the
+   *   raw region; undefined when the capture point lies inside the support, so
+   *   every reachable point captures; empty when a ray misses the circle.
    */
-  export function raw(input: IRawRegionInput): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined {
+  export function prepareRaw(
+    range: number,
+  ): (
+    foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
+  ) => (
+    input: IInput,
+  ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined {
+    const radius: number =
+      AutoMovieEnginePhysicalOneStepCaptureRegion.APPROXIMATION_MULTIPLIER *
+      range;
+    const alphas: readonly number[] = Array.from(
+      {
+        length:
+          AutoMovieEnginePhysicalOneStepCaptureRegion.KINEMATIC_LIMIT_POINTS -
+          1,
+      },
+      (_: unknown, i: number): number =>
+        (i + 1) /
+        (AutoMovieEnginePhysicalOneStepCaptureRegion.KINEMATIC_LIMIT_POINTS +
+          1),
+    );
+    return (foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[]) => {
+      const centroid: AutoMovieEnginePhysicalPlanarPolygon.IPoint =
+        AutoMovieEnginePhysicalPlanarPolygon.centroid(foot);
+      const visible: (
+        observer: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+      ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined =
+        AutoMovieEnginePhysicalPlanarPolygon.prepareVisible(foot);
+      const ray: ReturnType<typeof prepareRay> = prepareRay(centroid, radius);
+      return (
+        input: IInput,
+      ): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined => {
     /*
      * Steps 1 and 2: the raw region before the reachable cut, the hull of the
      * predicted capture points and the far circle's points; undefined when the
@@ -118,18 +167,12 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
     // 1. The capture point inside the support foot: the whole reachable region
     // (l.165-175).
     const remaining: number = Math.max(0, input.remaining);
-    const centroid: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalPlanarPolygon.centroid(input.foot);
-    const extremes: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined = AutoMovieEnginePhysicalPlanarPolygon.visible(
-      input.foot,
-      input.capture,
-    );
+    const extremes: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined =
+      visible(input.capture);
     if (!extremes) return undefined;
 
     // 2. Each extreme's predicted capture point and its ray's point on the
     // far circle (l.177-209; CaptureRegionMathTools l.17-71).
-    const radius: number =
-      AutoMovieEnginePhysicalOneStepCaptureRegion.APPROXIMATION_MULTIPLIER *
-      input.range;
     const raw: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = [];
     let first: AutoMovieEnginePhysicalPlanarPolygon.IPoint = { x: 0, y: 0 };
     let last: AutoMovieEnginePhysicalPlanarPolygon.IPoint = { x: 0, y: 0 };
@@ -142,10 +185,8 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
       };
       raw.push(predicted);
       const extreme: AutoMovieEnginePhysicalPlanarPolygon.IPoint | undefined = ray(
-        centroid,
         predicted,
         { x: predicted.x - cop.x, y: predicted.y - cop.y },
-        radius,
       );
       if (!extreme) return [];
       raw.push(extreme);
@@ -167,14 +208,7 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
       ),
     );
     const span: number = Math.hypot(first.x, first.y);
-    for (
-      let i: number = 0;
-      i < AutoMovieEnginePhysicalOneStepCaptureRegion.KINEMATIC_LIMIT_POINTS - 1;
-      i++
-    ) {
-      const alpha: number =
-        (i + 1) /
-        (AutoMovieEnginePhysicalOneStepCaptureRegion.KINEMATIC_LIMIT_POINTS + 1);
+    for (const alpha of alphas) {
       const angle: number = between * alpha;
       const cos: number = Math.cos(angle);
       const sin: number = Math.sin(angle);
@@ -185,6 +219,8 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
     }
 
     return AutoMovieEnginePhysicalPlanarPolygon.hull(raw);
+      };
+    };
   }
 
   /**
@@ -218,24 +254,6 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
     points.push({ x: 0, y: (sign * footWidth) / 2 });
     return AutoMovieEnginePhysicalPlanarPolygon.hull(points);
   }
-
-  /** The `input` argument of `raw`. */
-  export interface IRawInput {
-    /** The swing time left, seconds. */
-    remaining: number;
-
-    /** The capture point. */
-    capture: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
-
-    /** The pendulum's rate, per second. */
-    omega: number;
-
-    /** The support's clockwise outline. */
-    foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
-
-    /** The step range for the far circle, metres. */
-    range: number;
-  }
 }
 
 /*
@@ -244,25 +262,24 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
  * J. Pratt's notes of 18 February 2009); undefined when the ray's line misses
  * the circle.
  */
-function ray(
+function prepareRay(
   a: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+  r: number,
+): (
   b: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
   v: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-  r: number,
-): AutoMovieEnginePhysicalPlanarPolygon.IPoint | undefined {
-  const qa: number = v.x * v.x + v.y * v.y;
-  const qb: number = 2 * v.x * (b.x - a.x) + 2 * v.y * (b.y - a.y);
-  const qc: number = (b.x - a.x) ** 2 + (b.y - a.y) ** 2 - r * r;
-  const discriminant: number = qb * qb - 4 * qa * qc;
-  if (discriminant < 0) return undefined;
-  const l: number = (-qb + Math.sqrt(discriminant)) / (2 * qa);
-  return { x: b.x + l * v.x, y: b.y + l * v.y };
-}
-
-interface IRawRegionInput {
-  remaining: number;
-  capture: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
-  omega: number;
-  foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
-  range: number;
+) => AutoMovieEnginePhysicalPlanarPolygon.IPoint | undefined {
+  const r2: number = r * r;
+  return (
+    b: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+    v: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+  ): AutoMovieEnginePhysicalPlanarPolygon.IPoint | undefined => {
+    const qa: number = v.x * v.x + v.y * v.y;
+    const qb: number = 2 * v.x * (b.x - a.x) + 2 * v.y * (b.y - a.y);
+    const qc: number = (b.x - a.x) ** 2 + (b.y - a.y) ** 2 - r2;
+    const discriminant: number = qb * qb - 4 * qa * qc;
+    if (discriminant < 0) return undefined;
+    const l: number = (-qb + Math.sqrt(discriminant)) / (2 * qa);
+    return { x: b.x + l * v.x, y: b.y + l * v.y };
+  };
 }

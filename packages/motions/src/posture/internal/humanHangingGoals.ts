@@ -5,8 +5,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { poseBones } from "./poseBones";
-import { resolveHumanPosture } from "./resolveHumanPosture";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./resolveHumanPosture";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
@@ -15,25 +15,32 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * ending on the hanging hands (`trajectoryArmGoal`) reads a goal at its last
  * instant, where a law's eased hand goals have none left.
  * Parameter body: The body.
- * Parameter posture: The posture, its arms hanging.
- * Returns: The posture with both arms' goals at their hands.
+ * Returns: The reader of the posture with both arms' goals at their hands, from
+ * the posture, its arms hanging.
  */
-export function humanHangingGoals(
+export function prepareHumanHangingGoals(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieMotionHumanPosture {
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    resolveHumanPosture(body, posture).pose,
-  );
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-  for (const side of ["left", "right"] as const) {
-    const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-    limbs[`${side}Arm`] = {
-      point: hand.worldPosition,
-      rotation: hand.worldRotation,
-      bend: bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
-    };
-  }
-  return { ...posture, limbs };
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
+  const resolve = prepareResolveHumanPosture(body);
+  const pose = preparePoseBones(body);
+  const arms = (["left", "right"] as const).map((side) => ({
+    limb: `${side}Arm` as const,
+    hand: AutoMovieEngineBoneIndex[`${side}Hand`],
+    elbow: AutoMovieEngineBoneIndex[`${side}LowerArm`],
+  }));
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPosture => {
+    const bones: IAutoMovieResolvedBones = pose(resolve(posture).pose);
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+    for (const { limb, hand: at, elbow } of arms) {
+      const hand: IAutoMovieResolvedBone = bones[at]!;
+      limbs[limb] = {
+        point: hand.worldPosition,
+        rotation: hand.worldRotation,
+        bend: bones[elbow]!.worldPosition,
+      };
+    }
+    return { ...posture, limbs };
+  };
 }

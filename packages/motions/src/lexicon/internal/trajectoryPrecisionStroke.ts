@@ -11,7 +11,8 @@ import type {
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { precisionStrokePeak } from "./precisionStrokePeak";
+import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
+import { preparePrecisionStrokePeak } from "./precisionStrokePeak";
 
 /*
  * A precision stroke's arms laid as one trajectory on the stroke's own goals
@@ -34,7 +35,7 @@ import { precisionStrokePeak } from "./precisionStrokePeak";
  * When no arm trajectory meets the trajectory's constraints,
  * as the plan is composed.
  */
-export function trajectoryPrecisionStroke(
+export function prepareTrajectoryPrecisionStroke(
   plan: IAutoMovieMotionHumanActionPlan,
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
@@ -50,15 +51,16 @@ export function trajectoryPrecisionStroke(
   // finding its own clear attitude.
   const ready: number = clock.at("stroke");
   const relax: number = ready;
+  const limb: TrajectoryArmGoalLimb = side === "left" ? "leftArm" : "rightArm";
   const fastest: number = Math.max(
-    precisionStrokePeak(plan.posture, `${side}Arm`, clock.duration),
+    preparePrecisionStrokePeak(clock.duration)(plan.posture, limb),
     // The reach from the entry to the backswing, a minimum-jerk movement
     // over the stroke's preparation: its peak is 15/8 of its mean speed.
     ready > 0
       ? (15 / 8) *
           (AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
-              plan.posture(ready).limbs[`${side}Arm`]?.point ?? hand,
+              plan.posture(ready).limbs[limb]?.point ?? hand,
               hand,
             ),
           ) /
@@ -69,7 +71,7 @@ export function trajectoryPrecisionStroke(
     (15 / 8) *
       (AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
-          plan.posture(relax).limbs[`${side}Arm`]?.point ?? hand,
+          plan.posture(relax).limbs[limb]?.point ?? hand,
           hand,
         ),
       ) /

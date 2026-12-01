@@ -236,24 +236,17 @@ export namespace AutoMovieEngineMotionBallistic {
         });
       }
     }
-    function startAt(index: number): number {
-      return segments[index]!.start;
-    }
+    const firstAfter: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        segments.length,
+        (index: number): number => segments[index]!.start,
+      );
     return {
       impacts,
       at: (t: number): IState => {
         const held: number = Math.min(Math.max(t, start), end);
         const segment: ISegment =
-          segments[
-            Math.max(
-              0,
-              AutoMovieEngineKeyframeSearch.firstAfter(
-                segments.length,
-                startAt,
-                held,
-              ) - 1,
-            )
-          ]!;
+          segments[Math.max(0, firstAfter(held) - 1)]!;
         return segment.state(held - segment.start);
       },
     };

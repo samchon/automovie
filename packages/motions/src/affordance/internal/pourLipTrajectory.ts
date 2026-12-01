@@ -66,12 +66,12 @@ export function pourLipTrajectory(
   };
   const resting: boolean =
     receiving.reader.restsThrough?.(context.start + phases.duration) === true;
-  const above = (seconds: number): IAutoMovieVector3 => {
+  const above = (t: number): IAutoMovieVector3 => {
     const { position } = resting
       ? receiving.opening
       : AutoMovieMotionHumanFrame.at(context, {
           target: { type: "site", entity: target, site: "mouth" },
-          seconds,
+          seconds: t,
         });
     return { ...position, y: position.y + gap };
   };
@@ -123,20 +123,34 @@ export function pourLipTrajectory(
     to: TIP_CONE,
   };
 
-  const share = (seconds: number, from: number, to: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.max(0, Math.min(1, (seconds - from) / (to - from))),
-    );
+  // The eased ratio of a time between two instants, 0 before and 1 after.
+  const prepareRatio = (
+    start: number,
+    end: number,
+  ): ((t: number) => number) => {
+    const length: number = end - start;
+    return (t: number): number =>
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.max(0, Math.min(1, (t - start) / length)),
+      );
+  };
+  const tipIn: ReturnType<typeof prepareRatio> = prepareRatio(ready, flowStart);
+  const tipOut: ReturnType<typeof prepareRatio> = prepareRatio(flowEnd, relax);
+  const weightIn: ReturnType<typeof prepareRatio> = prepareRatio(
+    span.start,
+    ready,
+  );
+  const weightOut: ReturnType<typeof prepareRatio> = prepareRatio(
+    relax,
+    span.end,
+  );
   const goal = (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ): IAutoMovieHumanLimbGoal => {
-    const tipping: number =
-      seconds <= flowEnd
-        ? share(seconds, ready, flowStart)
-        : 1 - share(seconds, flowEnd, relax);
+    const tipping: number = t <= flowEnd ? tipIn(t) : 1 - tipOut(t);
     const point: IAutoMovieVector3 =
-      seconds <= flowEnd
+      t <= flowEnd
         ? AutoMovieEngineVector3.lerp(approach, flow, tipping)
         : AutoMovieEngineVector3.lerp(retreat, flow, tipping);
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
@@ -157,7 +171,7 @@ export function pourLipTrajectory(
     };
   };
 
-  for (const [index, seconds, position] of [
+  for (const [index, t, position] of [
     [0, ready, approach],
     [1, flowStart, flow],
     [2, relax, retreat],
@@ -165,7 +179,7 @@ export function pourLipTrajectory(
     const reach = AutoMovieMotionHumanReach.measure(context, {
       limb: `${side}Arm`,
       side,
-      seconds,
+      seconds: t,
       target: { type: "world", transform: { position, rotation: upright } },
       effector: { type: "held", prop: source, site: "lip" },
     });
@@ -194,10 +208,7 @@ export function pourLipTrajectory(
         rest: humanArmAnglesAngles(context.entry.pose, side),
         span,
         goal,
-        weight: (seconds) =>
-          seconds < ready
-            ? share(seconds, span.start, ready)
-            : 1 - share(seconds, relax, span.end),
+        weight: (t) => (t < ready ? weightIn(t) : 1 - weightOut(t)),
       }),
     ],
   });

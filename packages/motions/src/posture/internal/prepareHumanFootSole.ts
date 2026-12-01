@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootOffset } from "./humanFootOffset";
+import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
 import { HumanFootOutline } from "./HumanFootOutline";
 import { HUMAN_FOOT_SOCKETS } from "./HUMAN_FOOT_SOCKETS";
 
@@ -25,15 +25,16 @@ export function prepareHumanFootSole(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3[] {
-  const ankle: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+  const index: number = AutoMovieEngineBoneIndex[`${side}Foot`];
+  const ankle: IAutoMovieVector3 = body.rest[index]!;
   const local: IAutoMovieVector3[] = [
     ...HUMAN_FOOT_SOCKETS.map(
       (socket: IAutoMovieMotionHumanFoot.Socket): IAutoMovieVector3 =>
-        humanFootOffset(body, side, socket),
+        prepareHumanFootOffset(body, side, socket)(),
     ),
     ...HumanFootOutline(body, side).map(
       (frame: IAutoMovieHumanoidSurfaces.IFrame): IAutoMovieVector3 =>
-        frame.bone === `${side}Foot`
+        AutoMovieEngineBoneIndex[frame.bone] === index
           ? frame.point
           : AutoMovieEngineVector3.add(
               AutoMovieEngineVector3.subtract(

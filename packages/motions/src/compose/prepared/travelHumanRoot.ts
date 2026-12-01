@@ -1,42 +1,94 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { readPreparedVector } from "../../perform/internal/readPreparedVector";
+import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
+import type { IHumanInputSpeed } from "./IHumanInputSpeed";
 import type { IHumanTravel } from "./IHumanTravel";
-import type { IHumanTravelSpan } from "./IHumanTravelSpan";
-import { travelHumanCurve } from "./travelHumanCurve";
-import { travelHumanInput } from "./travelHumanInput";
+import { prepareTravelHumanCurve } from "./travelHumanCurve";
+import { prepareTravelHumanInput } from "./travelHumanInput";
 
 /*
  * How far the root can move over a span: the sum of what each root track moves
  * it, an input's turn carrying the place it holds. A weighted root track and a posture
  * read by the second are not bounded, so their travel is infinite.
  */
-export function travelHumanRoot(span: IHumanTravelSpan): IHumanTravel {
-  let place: number = 0;
-  let turn: number = 0;
-  for (const track of span.tracks) {
-    if (
-      track.type === "posture" &&
-      track.channels.includes("root") &&
-      track.from <= span.to &&
-      span.from <= track.to
-    )
-      return { place: Infinity, turn: Infinity };
-    if (track.type !== "root" || track.to < span.from || span.to < track.from)
-      continue;
-    if (track.weight !== undefined || track.mask !== undefined)
-      return { place: Infinity, turn: Infinity };
-    const input: IHumanTravel = travelHumanInput(span, track.input);
-    place +=
-      travelHumanCurve(track.position, span.from, span.to) +
-      input.place +
-      (input.turn === 0
-        ? 0
-        : input.turn *
-          AutoMovieEngineVector3.length(
-            readPreparedVector(track.position, span.from),
-          ));
-    turn += travelHumanCurve(track.rotation, span.from, span.to) + input.turn;
-  }
-  return { place, turn };
+export function prepareTravelHumanRoot(
+  tracks: readonly IAutoMovieMotionHumanPreparedTrack[],
+  speeds: readonly IHumanInputSpeed[],
+): (start: number, end: number) => IHumanTravel {
+  const own: readonly IMoving[] = tracks.flatMap(
+    (track: IAutoMovieMotionHumanPreparedTrack): IMoving[] => {
+      if (
+        (track.type === "posture" && track.channels.includes("root")) ||
+        (track.type === "root" &&
+          (track.weight !== undefined || track.mask !== undefined))
+      )
+        return [{ start: track.from, end: track.to, bound: undefined }];
+      if (track.type !== "root") return [];
+      const read: (t: number) => IAutoMovieVector3 = prepareReadPreparedVector(
+        track.position,
+      );
+      return [
+        {
+          start: track.from,
+          end: track.to,
+          bound: {
+            input: prepareTravelHumanInput(speeds, track.input),
+            position: prepareTravelHumanCurve(track.position),
+            rotation: prepareTravelHumanCurve(track.rotation),
+            held: (t: number): number => AutoMovieEngineVector3.length(read(t)),
+          },
+        },
+      ];
+    },
+  );
+  return (start: number, end: number): IHumanTravel => {
+    let place: number = 0;
+    let turn: number = 0;
+    for (const track of own) {
+      if (track.end < start || end < track.start) continue;
+      if (track.bound === undefined) return { place: Infinity, turn: Infinity };
+      const input: IHumanTravel = track.bound.input(start, end);
+      place +=
+        track.bound.position(start, end) +
+        input.place +
+        (input.turn === 0 ? 0 : input.turn * track.bound.held(start));
+      turn += track.bound.rotation(start, end) + input.turn;
+    }
+    return { place, turn };
+  };
+}
+
+/*
+ * A track that moves the root.
+ */
+interface IMoving {
+  /* Its window's first second. */
+  start: number;
+
+  /* Its last. */
+  end: number;
+
+  /* What bounds its travel over a span; unbounded when absent. */
+  bound: IBound | undefined;
+}
+
+/*
+ * What bounds a track's travel.
+ */
+interface IBound {
+  /* Its input's travel. */
+  input: (start: number, end: number) => IHumanTravel;
+
+  /* Its place's travel, metres. */
+  position: (start: number, end: number) => number;
+
+  /* Its rotation's, radians. */
+  rotation: (start: number, end: number) => number;
+
+  /* How far from its input it holds the root at a second, metres. */
+  held: (t: number) => number;
 }

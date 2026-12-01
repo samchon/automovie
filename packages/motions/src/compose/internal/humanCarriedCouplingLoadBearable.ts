@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanLoad } from "../../perform/internal/HumanLoad";
-import { humanCarriedCouplingLoadStanding } from "./humanCarriedCouplingLoadStanding";
+import { prepareHumanCarriedCouplingLoadStanding } from "./humanCarriedCouplingLoadStanding";
 import type { IHumanCarriedCouplingLoadStanding } from "./IHumanCarriedCouplingLoadStanding";
 import type { HumanCarriedCouplingLoadBones } from "./HumanCarriedCouplingLoadBones";
 
@@ -24,24 +24,30 @@ import type { HumanCarriedCouplingLoadBones } from "./HumanCarriedCouplingLoadBo
  * its distance ahead of the bearer's centre along the facing.
  * Parameter bearer: The bearer's body.
  * Parameter coupling: The coupling.
- * Parameter role: The bearer's role; the coupling's first bearer when absent.
- * Parameter bones: The actual key bones already resolved for this bearer and
- * coupling, when available.
- * Returns: The load: the share of the borne mass this bearer's contacts
- * carry.
+ * Parameter role: The bearer's role.
+ * Returns: The reader of the load, the share of the borne mass this bearer's
+ * contacts carry, from the actual key bones resolved for this bearer and
+ * coupling.
  */
-function loadHumanCarriedCouplingLoad(
+function prepareHumanCarriedCouplingLoad(
   bearer: IAutoMovieMotionHumanBody,
   coupling: IAutoMovieMotionCoupling,
-  role: string = coupling.bearer,
-  bones?: HumanCarriedCouplingLoadBones,
-): IAutoMovieMotionHumanLoad.ILeanProps {
-  const at: IHumanCarriedCouplingLoadStanding = humanCarriedCouplingLoadStanding(bearer, coupling, role, bones);
-  return {
-    mass: at.mass,
-    height: at.own.y,
-    load: at.load,
-    ahead: at.borne.z - at.own.z,
+  role: string,
+): (
+  bones: HumanCarriedCouplingLoadBones,
+) => IAutoMovieMotionHumanLoad.ILeanProps {
+  const { at }: ReturnType<typeof prepareHumanCarriedCouplingLoadStanding> =
+    prepareHumanCarriedCouplingLoadStanding(bearer, coupling, role);
+  return (
+    bones: HumanCarriedCouplingLoadBones,
+  ): IAutoMovieMotionHumanLoad.ILeanProps => {
+    const standing: IHumanCarriedCouplingLoadStanding = at(bones);
+    return {
+      mass: standing.mass,
+      height: standing.own.y,
+      load: standing.load,
+      ahead: standing.borne.z - standing.own.z,
+    };
   };
 }
 
@@ -50,35 +56,38 @@ function loadHumanCarriedCouplingLoad(
  * Parameter bearer: The bearer's body.
  * Parameter coupling: The coupling.
  * Parameter role: The bearer's role; the coupling's first bearer when absent.
- * Parameter bones: The actual fitted key bones for this bearer and coupling, when
- * available.
+ * Returns: The check on the actual fitted key bones for this bearer and
+ * coupling.
  * A `participant` refusal on `mass` with the feasible
  * mass.
  */
-export function humanCarriedCouplingLoadBearable(
+export function prepareHumanCarriedCouplingLoadBearable(
   bearer: IAutoMovieMotionHumanBody,
   coupling: IAutoMovieMotionCoupling,
   role: string = coupling.bearer,
-  bones?: HumanCarriedCouplingLoadBones,
-): void {
-  const props: IAutoMovieMotionHumanLoad.ILeanProps = loadHumanCarriedCouplingLoad(
+): (bones: HumanCarriedCouplingLoadBones) => void {
+  const load: (
+    bones: HumanCarriedCouplingLoadBones,
+  ) => IAutoMovieMotionHumanLoad.ILeanProps = prepareHumanCarriedCouplingLoad(
     bearer,
     coupling,
     role,
-    bones,
   );
-  if (HumanLoad.lean(props) !== null) return;
-  // The bound is on this bearer's share; the feasible borne mass is that
-  // bound over the share.
-  const share: number = props.load / coupling.mass;
-  const feasible: number =
-    (props.mass * props.height) / Math.abs(props.ahead) / share;
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "participant",
-    axis: "mass",
-    value: coupling.mass,
-    feasible: { kind: "range", minimum: 0, maximum: feasible, unit: "kg" },
-    reason: `a borne mass of ${coupling.mass.toFixed(1)} kg ${Math.abs(props.ahead).toFixed(2)} m from a bearer of ${props.mass.toFixed(1)} kg with its centre ${props.height.toFixed(2)} m high has a moment no lean balances`,
-    fix: `carry at most ${feasible.toFixed(1)} kg in this carry, or choose a carry that holds the body closer`,
-  });
+  return (bones: HumanCarriedCouplingLoadBones): void => {
+    const props: IAutoMovieMotionHumanLoad.ILeanProps = load(bones);
+    if (HumanLoad.lean(props) !== null) return;
+    // The bound is on this bearer's share; the feasible borne mass is that
+    // bound over the share.
+    const share: number = props.load / coupling.mass;
+    const feasible: number =
+      (props.mass * props.height) / Math.abs(props.ahead) / share;
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "participant",
+      axis: "mass",
+      value: coupling.mass,
+      feasible: { kind: "range", minimum: 0, maximum: feasible, unit: "kg" },
+      reason: `a borne mass of ${coupling.mass.toFixed(1)} kg ${Math.abs(props.ahead).toFixed(2)} m from a bearer of ${props.mass.toFixed(1)} kg with its centre ${props.height.toFixed(2)} m high has a moment no lean balances`,
+      fix: `carry at most ${feasible.toFixed(1)} kg in this carry, or choose a carry that holds the body closer`,
+    });
+  };
 }

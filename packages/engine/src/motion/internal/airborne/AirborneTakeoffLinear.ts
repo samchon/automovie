@@ -77,24 +77,20 @@ export function AirborneTakeoffLinear(
    */
   type Relation = { turning: number[][]; lagging: number[] };
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  let intoBasis: IAutoMovieVector3[] | undefined;
+  const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(into);
+  const intoBasis: readonly IAutoMovieVector3[] = [0, 1, 2].map(
+    (axis: number): IAutoMovieVector3 =>
+      AutoMovieEngineQuaternion.rotateVector(back, {
+        x: axis === 0 ? 1 : 0,
+        y: axis === 1 ? 1 : 0,
+        z: axis === 2 ? 1 : 0,
+      }),
+  );
   function sample(t: number): ISample {
     const instant: IAutoMovieIntegrateAirborneRotation.IInstant = props.history(t);
     const factor: physicalInertiaFactor.IPrepared | undefined =
       airborneInstantFactor(instant);
     if (factor !== undefined) {
-      if (intoBasis === undefined) {
-        const back: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.inverse(into);
-        intoBasis = [0, 1, 2].map(
-          (axis: number): IAutoMovieVector3 =>
-            AutoMovieEngineQuaternion.rotateVector(back, {
-              x: axis === 0 ? 1 : 0,
-              y: axis === 1 ? 1 : 0,
-              z: axis === 2 ? 1 : 0,
-            }),
-        );
-      }
       const columns: IAutoMovieVector3[] = intoBasis.map(
         (basis: IAutoMovieVector3): IAutoMovieVector3 =>
           AutoMovieEngineQuaternion.rotateVector(into, factor.solve(basis)),
@@ -142,18 +138,20 @@ export function AirborneTakeoffLinear(
     };
   }
   if (props.integration !== undefined && angularTolerance !== undefined) {
-    let current: readonly number[] | undefined;
-    let momentum: number = 0;
+    const maximum: number = props.maximum ?? Infinity;
+    const requests: readonly IRequest[] = [0, 1].map(
+      (ratio: number): IRequest => ({
+        somersault: 2 * Math.PI * props.somersault * ratio,
+        twist: 2 * Math.PI * props.twist * ratio,
+      }),
+    );
     function bound(integral: readonly number[]): number {
-      if (integral === current) return momentum;
-      current = integral;
       const { turning, lagging }: Relation = unpack(integral);
-      const maximum: number = props.maximum ?? Infinity;
-      momentum = Math.max(
-        ...[0, 1].map((share: number): number => {
+      return Math.max(
+        ...requests.map(({ somersault, twist }: IRequest): number => {
           const local: number[] | null = AirborneTakeoffLinear.solve(turning, [
-            2 * Math.PI * props.somersault * share + lagging[0]!,
-            2 * Math.PI * props.twist * share + lagging[1]!,
+            somersault + lagging[0]!,
+            twist + lagging[1]!,
             lagging[2]!,
           ]);
           if (local === null) return Math.abs(maximum);
@@ -162,7 +160,6 @@ export function AirborneTakeoffLinear(
           return Math.hypot(...local.map((v: number): number => scale * v));
         }),
       );
-      return momentum;
     }
     const value: number[] = AutoMovieEngineMotionAirborneTakeoff.quadrature({
       t0: props.t0,
@@ -204,31 +201,31 @@ export function AirborneTakeoffLinear(
     throw new Error(`The take-off seed needs a positive step, got ${step}`);
   const turning: number[][] = [0, 1, 2].map((): number[] => [0, 0, 0]);
   const lagging: number[] = [0, 0, 0];
-  let endpointTime: number | undefined;
-  let endpoint: ISample | undefined;
+  const panel = (k: number): { start: number; end: number } => {
+    const start: number = props.t0 + k * step;
+    return { start, end: k === steps - 1 ? props.t1 : start + step };
+  };
+  let ended: ISample | undefined;
   for (let k: number = 0; k < steps; k++) {
-    const a: number = props.t0 + k * step;
-    const b: number = k === steps - 1 ? props.t1 : a + step;
-    for (const [t, weight] of [
-      [a, (b - a) / 6],
-      [(a + b) / 2, (4 * (b - a)) / 6],
-      [b, (b - a) / 6],
+    const { start, end } = panel(k);
+    const first: ISample =
+      ended !== undefined && Object.is(start, panel(k - 1).end)
+        ? ended
+        : sample(start);
+    const middle: ISample = sample((start + end) / 2);
+    const last: ISample = sample(end);
+    for (const [{ inverse, lag }, weight] of [
+      [first, (end - start) / 6],
+      [middle, (4 * (end - start)) / 6],
+      [last, (end - start) / 6],
     ] as const) {
-      const current: ISample =
-        endpoint !== undefined && Object.is(t, endpointTime)
-          ? endpoint
-          : sample(t);
-      const { inverse, lag }: ISample = current;
       [lag.x, lag.y, lag.z].forEach((v: number, i: number): void => {
         lagging[i]! += weight * v;
         for (let j: number = 0; j < 3; j++)
           turning[i]![j]! += weight * inverse[i]![j]!;
       });
-      if (Object.is(t, b)) {
-        endpointTime = t;
-        endpoint = current;
-      }
     }
+    ended = last;
   }
   return { turning, lagging };
 }
@@ -270,6 +267,18 @@ export namespace AirborneTakeoffLinear {
       b[2]!,
     ]);
   }
+}
+
+interface IRequest {
+  /*
+   * The somersault asked at one end of the continuation, radians.
+   */
+  somersault: number;
+
+  /*
+   * The twist asked there, radians.
+   */
+  twist: number;
 }
 
 interface IAirborneTakeoffLinearResult {

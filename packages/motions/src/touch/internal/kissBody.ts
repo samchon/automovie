@@ -24,68 +24,72 @@ import { humanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot"
  * Parameter body: The body.
  * Parameter posture: The posture the kiss is written over.
  * Parameter stance: Both feet as they stand.
- * Parameter solved: The lean's pitch and roll and the heel raise, degrees, with
- * optional supported descent in metres.
- * Parameter share: The share of each angle, 0 to 1.
  * Parameter seated: Whether a seat bears the body: it neither rises nor is lowered
  * onto the feet.
- * Returns: The posture; its neck and head are the given posture's.
+ * Returns: For the lean's pitch and roll and the heel raise, degrees, with
+ * optional supported descent in metres, and the ratio of each angle, 0 to 1,
+ * the posture; its neck and head are the given posture's.
  */
-export function kissBody(
+export function prepareKissBody(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   stance: IAutoMovieMotionHumanRise.Stance,
-  solved: Pick<IAutoMovieMotionHumanKiss.ISolved, KissBodySolved>,
-  share: number,
   seated: boolean,
-): IAutoMovieMotionHumanPosture {
-  const raise: number = seated ? 0 : solved.raise * share;
-  const lateral: number = (solved.shift ?? 0) * share;
-  const forward: number = (solved.advance ?? 0) * share;
+): (
+  solved: Pick<IAutoMovieMotionHumanKiss.ISolved, KissBodySolved>,
+  ratio: number,
+) => IAutoMovieMotionHumanPosture {
   const yaw: number = (posture.yaw * Math.PI) / 180;
-  const feet: IAutoMovieVector3 = humanRiseLift(
-    body,
-    stance,
-    raise,
-  );
-  const leaned: IAutoMovieMotionHumanPosture = humanTrunkPosePivot(
-    body,
-    {
-      ...posture,
-      yaw: posture.yaw + (solved.bearing ?? 0) * share,
-      root: AutoMovieEngineVector3.add(posture.root, {
-        x: feet.x + lateral * Math.cos(yaw) + forward * Math.sin(yaw),
-        y: feet.y,
-        z: feet.z - lateral * Math.sin(yaw) + forward * Math.cos(yaw),
-      }),
-    },
-    { pitch: solved.pitch * share, roll: solved.roll * share },
-  );
-  if (seated) return leaned;
-
-  // Standing, the root comes down as far as the planted legs ask to reach
-  // their risen feet.
-  function goal(
-    side: AutoMovieHumanSide,
-  ): ReturnType<typeof humanLegGoal> {
-    return humanLegGoal(
+  const cos: number = Math.cos(yaw);
+  const sin: number = Math.sin(yaw);
+  return (
+    solved: Pick<IAutoMovieMotionHumanKiss.ISolved, KissBodySolved>,
+    ratio: number,
+  ): IAutoMovieMotionHumanPosture => {
+    const raise: number = seated ? 0 : solved.raise * ratio;
+    const lateral: number = (solved.shift ?? 0) * ratio;
+    const forward: number = (solved.advance ?? 0) * ratio;
+    const feet: IAutoMovieVector3 = humanRiseLift(body, stance, raise);
+    const leaned: IAutoMovieMotionHumanPosture = humanTrunkPosePivot(
       body,
-      leaned,
-      side,
-      humanRiseFoot(body, side, stance[side], raise),
-      true,
+      {
+        ...posture,
+        yaw: posture.yaw + (solved.bearing ?? 0) * ratio,
+        root: AutoMovieEngineVector3.add(posture.root, {
+          x: feet.x + lateral * cos + forward * sin,
+          y: feet.y,
+          z: feet.z - lateral * sin + forward * cos,
+        }),
+      },
+      { pitch: solved.pitch * ratio, roll: solved.roll * ratio },
     );
-  }
-  const root: IAutoMovieVector3 = lowerHumanPosture(body, {
-    ...leaned,
-    limbs: {
-      ...leaned.limbs,
-      leftLeg: goal("left"),
-      rightLeg: goal("right"),
-    },
-  }).root;
-  const sink: number = (solved.sink ?? 0) * share;
-  return { ...leaned, root: sink === 0 ? root : { ...root, y: root.y - sink } };
+    if (seated) return leaned;
+
+    // Standing, the root comes down as far as the planted legs ask to reach
+    // their risen feet.
+    function goal(side: AutoMovieHumanSide): ReturnType<typeof humanLegGoal> {
+      return humanLegGoal(
+        body,
+        leaned,
+        side,
+        humanRiseFoot(body, side, stance[side], raise),
+        true,
+      );
+    }
+    const root: IAutoMovieVector3 = lowerHumanPosture(body, {
+      ...leaned,
+      limbs: {
+        ...leaned.limbs,
+        leftLeg: goal("left"),
+        rightLeg: goal("right"),
+      },
+    }).root;
+    const sink: number = (solved.sink ?? 0) * ratio;
+    return {
+      ...leaned,
+      root: sink === 0 ? root : { ...root, y: root.y - sink },
+    };
+  };
 }
 
 /*

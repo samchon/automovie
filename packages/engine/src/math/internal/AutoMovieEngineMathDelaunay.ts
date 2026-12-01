@@ -88,46 +88,50 @@ export namespace AutoMovieEngineMathDelaunay {
           ),
       ),
     ];
-    let tetrahedra: [number, number, number, number][] = [
-      orientDelaunayTetrahedronImplementation(all, [n, n + 1, n + 2, n + 3]),
-    ];
+    function cell(t: [number, number, number, number]): ICell {
+      const corners: [number, number, number, number] =
+        orientDelaunayTetrahedronImplementation(all, t);
+      return {
+        corners,
+        circumscribes: prepareDelaunayCircumscribesImplementation(all, corners),
+      };
+    }
+    let cells: ICell[] = [cell([n, n + 1, n + 2, n + 3])];
     for (let i: number = 0; i < n; i++) {
       const p: IAutoMovieVector3 = all[i]!;
-      const bad: [number, number, number, number][] = [];
-      const kept: [number, number, number, number][] = [];
-      for (const t of tetrahedra)
-        (delaunayCircumscribesImplementation(all, t, p) ? bad : kept).push(t);
-      const faces: [number, number, number][] = bad.flatMap(
-        (t): [number, number, number][] => [
-          [t[0], t[1], t[2]],
-          [t[0], t[1], t[3]],
-          [t[0], t[2], t[3]],
-          [t[1], t[2], t[3]],
-        ],
-      );
+      const bad: ICell[] = [];
+      const kept: ICell[] = [];
+      for (const one of cells) (one.circumscribes(p) ? bad : kept).push(one);
+      const faces: IFace[] = bad.flatMap(({ corners: t }): IFace[] => [
+        face(t[0], t[1], t[2]),
+        face(t[0], t[1], t[3]),
+        face(t[0], t[2], t[3]),
+        face(t[1], t[2], t[3]),
+      ]);
       // A face two removed tetrahedra share lies inside the cavity.
-      for (const face of faces)
-        if (
-          !faces.some(
-            (other): boolean =>
-              other !== face &&
-              face.every((v: number): boolean => other.includes(v)),
-          )
-        )
-          kept.push(
-            orientDelaunayTetrahedronImplementation(all, [
-              face[0],
-              face[1],
-              face[2],
-              i,
-            ]),
-          );
-      tetrahedra = kept;
+      const inside: boolean[] = faces.map((): boolean => false);
+      for (let a: number = 0; a < faces.length; a++)
+        for (let b: number = a + 1; b < faces.length; b++)
+          if (
+            faces[a]!.low === faces[b]!.low &&
+            faces[a]!.middle === faces[b]!.middle &&
+            faces[a]!.high === faces[b]!.high
+          ) {
+            inside[a] = true;
+            inside[b] = true;
+          }
+      faces.forEach(({ corners }: IFace, index: number): void => {
+        if (!inside[index])
+          kept.push(cell([corners[0], corners[1], corners[2], i]));
+      });
+      cells = kept;
     }
     return {
-      tetrahedra: tetrahedra.filter((t: readonly number[]): boolean =>
-        t.every((v: number): boolean => v < n),
-      ),
+      tetrahedra: cells
+        .map(({ corners }: ICell): [number, number, number, number] => corners)
+        .filter((t: readonly number[]): boolean =>
+          t.every((v: number): boolean => v < n),
+        ),
       points: joggled,
     };
   }
@@ -159,10 +163,14 @@ export namespace AutoMovieEngineMathDelaunay {
     for (const t of mesh.tetrahedra)
       for (let a: number = 0; a < 4; a++)
         for (let b: number = 0; b < 4; b++)
-          if (a !== b && !neighbours[t[a]!]!.includes(t[b]!))
-            neighbours[t[a]!]!.push(t[b]!);
+          if (a !== b) neighbours[t[a]!]!.push(t[b]!);
     return neighbours.map((list: number[]): number[] =>
-      list.sort((a: number, b: number): number => a - b),
+      list
+        .sort((a: number, b: number): number => a - b)
+        .filter(
+          (point: number, index: number): boolean =>
+            index === 0 || point !== list[index - 1],
+        ),
     );
   }
 
@@ -204,17 +212,16 @@ export namespace AutoMovieEngineMathDelaunay {
   }
 
   /*
-   * Whether a point lies strictly inside a tetrahedron's circumsphere.
+   * Prepare whether points lie strictly inside a tetrahedron's circumsphere.
    * Parameter points: The points.
    * Parameter t: The tetrahedron.
-   * Parameter p: The point.
-   * Returns: Whether it lies inside; false for a flat tetrahedron.
+   * Returns: A reader of whether a point lies inside; false for a flat
+   * tetrahedron.
    */
-  export function delaunayCircumscribesImplementation(
+  export function prepareDelaunayCircumscribesImplementation(
     points: readonly IAutoMovieVector3[],
     t: readonly [number, number, number, number],
-    p: IAutoMovieVector3,
-  ): boolean {
+  ): (p: IAutoMovieVector3) => boolean {
     // The circumcentre c solves 2 (q_k - a) · c = |q_k|² - |a|² for the
     // three other corners q_k, by Cramer's rule.
     const a: IAutoMovieVector3 = points[t[0]]!;
@@ -248,15 +255,52 @@ export namespace AutoMovieEngineMathDelaunay {
       );
     }
     const d: number = det(rows[0]!, rows[1]!, rows[2]!);
-    if (d === 0) return false;
+    if (d === 0) return (): boolean => false;
     const [cx, cy, cz] = [0, 1, 2].map((k: number): number => {
       const m: IAutoMovieVector3[] = column(k);
       return det(m[0]!, m[1]!, m[2]!) / d;
     }) as [number, number, number];
     const c: IAutoMovieVector3 = { x: cx, y: cy, z: cz };
-    return (
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(p, c)) <
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, c))
+    const radius: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(a, c),
     );
+    return (p: IAutoMovieVector3): boolean =>
+      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(p, c)) <
+      radius;
+  }
+
+  /*
+   * A tetrahedron of the growing mesh with its circumsphere.
+   */
+  interface ICell {
+    /*
+     * Its four points, positively oriented.
+     */
+    corners: [number, number, number, number];
+
+    /*
+     * Whether a point lies strictly inside its circumsphere.
+     */
+    circumscribes: (p: IAutoMovieVector3) => boolean;
+  }
+
+  /*
+   * A face of a removed tetrahedron: its corners in the tetrahedron's order, and
+   * from the least to the greatest.
+   */
+  interface IFace {
+    corners: readonly [number, number, number];
+    low: number;
+    middle: number;
+    high: number;
+  }
+
+  /*
+   * One face by its three corners.
+   */
+  function face(a: number, b: number, c: number): IFace {
+    const low: number = Math.min(a, b, c);
+    const high: number = Math.max(a, b, c);
+    return { corners: [a, b, c], low, middle: a + b + c - low - high, high };
   }
 }

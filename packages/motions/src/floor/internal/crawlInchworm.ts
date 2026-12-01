@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { motionManner } from "../../compose/internal/motionManner";
-import { crawlChain } from "./crawlChain";
+import { crawlChain, prepareCrawlChain } from "./crawlChain";
 import { crawlFrame } from "./crawlFrame";
 import { crawlInchwormPose } from "./crawlInchwormPose";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -129,7 +129,7 @@ export namespace crawlInchworm {
       origin: { ...standing.root, y: 0 },
       yaw: standing.yaw,
     };
-    const chain: crawlChain.IChain = crawlChain(
+    const chain: crawlChain.IChain = prepareCrawlChain(
       body,
       standing,
       frame,
@@ -164,7 +164,7 @@ export namespace crawlInchworm {
       // Each limb's place along the heading, in the floor frame: the wrists at
       // the fold's reach before the feet's balls, the balls where they stand.
       const mu0: number = (chain.balls.left.z + chain.balls.right.z) / 2;
-      const now: Record<Limb, number> = {
+      const start: Record<Limb, number> = {
         leftHand: mu0 + chain.folding,
         rightHand: mu0 + chain.folding,
         leftFoot: chain.balls.left.z,
@@ -172,7 +172,7 @@ export namespace crawlInchworm {
       };
       // A bearing hand is placed by its wrist across the floor (`support`), so
       // its place is the wrist over its flat palm, under the shoulder.
-      function point(limb: Limb): IAutoMovieMotionTarget {
+      function point(limb: Limb, along: number): IAutoMovieMotionTarget {
         const side: AutoMovieHumanSide = limb.startsWith("left")
           ? "left"
           : "right";
@@ -184,17 +184,23 @@ export namespace crawlInchworm {
               ? chain.palms[side] + chain.wrists[side].x
               : chain.balls[side].x,
             y: 0,
-            z: now[limb],
+            z: along,
           }),
         };
       }
-      const targets: Record<Limb, IAutoMovieMotionTarget> = {
-        leftHand: point("leftHand"),
-        rightHand: point("rightHand"),
-        leftFoot: point("leftFoot"),
-        rightFoot: point("rightFoot"),
-      };
+      // Each limb's target at the places the walk has brought the limbs to.
+      function targetsAt(
+        now: Record<Limb, number>,
+      ): Record<Limb, IAutoMovieMotionTarget> {
+        return {
+          leftHand: point("leftHand", now.leftHand),
+          rightHand: point("rightHand", now.rightHand),
+          leftFoot: point("leftFoot", now.leftFoot),
+          rightFoot: point("rightFoot", now.rightFoot),
+        };
+      }
       function contacts(
+        targets: Record<Limb, IAutoMovieMotionTarget>,
         only?: readonly Limb[],
       ): IAutoMovieMotionHumanSupport.IContact[] {
         return (only ?? LIMBS).map(
@@ -208,7 +214,9 @@ export namespace crawlInchworm {
 
       // Each walking stance is solved from, and kept nearest, the chain's shape
       // at its placement (`crawlInchwormPose`).
-      function prefer(): IAutoMovieMotionHumanLieDown.IPose {
+      function prefer(
+        now: Record<Limb, number>,
+      ): IAutoMovieMotionHumanLieDown.IPose {
         return posed(
           { left: now.leftFoot, right: now.rightFoot },
           { left: now.leftHand, right: now.rightHand },
@@ -216,52 +224,54 @@ export namespace crawlInchworm {
         );
       }
 
-      // The stances: the fold, one per step, and standing on the feet.
-      const stances: IAutoMovieMotionHumanSupport.IStance[] = [
-        {
-          contacts: contacts(),
-          seconds: DOWN * scale,
-          event: "down",
-          prefer: prefer(),
-        },
-      ];
-      const steps: IPlanStepsItem2[] = [];
-      const counts: Record<Limb, number> = {
-        leftHand: 0,
-        rightHand: 0,
-        leftFoot: 0,
-        rightFoot: 0,
-      };
-      function go(limb: Limb, length: number, event?: string): void {
-        now[limb] += length;
-        targets[limb] = point(limb);
-        counts[limb] += 1;
-        steps.push({ limb, n: counts[limb], at: stances.length });
-        stances.push({
-          contacts: contacts(),
-          seconds: step,
-          prefer: prefer(),
-          ...(event === undefined ? {} : { event }),
-        });
-      }
+      // The walk: each cycle takes the hands out a step at a time, left then
+      // right, and the feet in after them; a limb's step is the count of its
+      // steps so far.
+      const walk: IWalkStep[] = [];
       for (let c: number = 1; c <= cycles; c++) {
         for (let i: number = 0; i < hands; i++)
           for (const side of ["left", "right"] as const)
-            go(
-              `${side}Hand`,
-              travel / hands,
-              i === hands - 1 && side === "right" ? `plank${c}` : undefined,
-            );
+            walk.push({
+              limb: `${side}Hand`,
+              n: (c - 1) * hands + i + 1,
+              length: travel / hands,
+              event:
+                i === hands - 1 && side === "right" ? `plank${c}` : undefined,
+            });
         for (let i: number = 0; i < feet; i++)
           for (const side of ["left", "right"] as const)
-            go(
-              `${side}Foot`,
-              travel / feet,
-              i === feet - 1 && side === "right" ? `folded${c}` : undefined,
-            );
+            walk.push({
+              limb: `${side}Foot`,
+              n: (c - 1) * feet + i + 1,
+              length: travel / feet,
+              event:
+                i === feet - 1 && side === "right" ? `folded${c}` : undefined,
+            });
+      }
+
+      // The stances: the fold, one per step, and standing on the feet.
+      const stances: IAutoMovieMotionHumanSupport.IStance[] = [
+        {
+          contacts: contacts(targetsAt(start)),
+          seconds: DOWN * scale,
+          event: "down",
+          prefer: prefer(start),
+        },
+      ];
+      const steps: IPlanStepsItem2[] = [];
+      let now: Record<Limb, number> = start;
+      for (const each of walk) {
+        now = { ...now, [each.limb]: now[each.limb] + each.length };
+        steps.push({ limb: each.limb, n: each.n, at: stances.length });
+        stances.push({
+          contacts: contacts(targetsAt(now)),
+          seconds: step,
+          prefer: prefer(now),
+          ...(each.event === undefined ? {} : { event: each.event }),
+        });
       }
       stances.push({
-        contacts: contacts(["leftFoot", "rightFoot"]),
+        contacts: contacts(targetsAt(now), ["leftFoot", "rightFoot"]),
         seconds: RISE * scale,
         event: "standing",
         prefer: standQuietKey(body),
@@ -313,6 +323,17 @@ export namespace crawlInchworm {
    * The record of `IPlanStepsItem2`'s site.
    */
   type IPlanStepsItem2 = { limb: Limb; n: number; at: number };
+
+  /*
+   * One limb's step of the walk: its count, its length along the heading and
+   * the event its stance names.
+   */
+  type IWalkStep = {
+    limb: Limb;
+    n: number;
+    length: number;
+    event: string | undefined;
+  };
 
   /*
    * The record of `IPlanResult`'s site.

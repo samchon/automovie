@@ -76,7 +76,7 @@ export namespace AutoMovieEngineMotionCrowd {
     noise: number;
 
     /** Where the flock heads at a film second, world metres; nowhere absent. */
-    goal?: (seconds: number) => IAutoMovieVector3;
+    goal?: (t: number) => IAutoMovieVector3;
 
     /** The goal's weight against the others, 0 to 1; 0.5 when absent. */
     lead?: number;
@@ -91,10 +91,10 @@ export namespace AutoMovieEngineMotionCrowd {
     ceiling?: number;
 
     /** The first film second. */
-    from: number;
+    start: number;
 
-    /** The last film second, after `from`. */
-    to: number;
+    /** The last film second, after `start`. */
+    end: number;
 
     /** Seconds between the planned keys; 0.1 when absent. */
     step?: number;
@@ -106,7 +106,7 @@ export namespace AutoMovieEngineMotionCrowd {
   /** A sphere a flock avoids. */
   export interface IFlockObstacle {
     /** Its centre at a film second, world metres. */
-    centre: (seconds: number) => IAutoMovieVector3;
+    centre: (t: number) => IAutoMovieVector3;
 
     /** Its radius, metres, positive. */
     radius: number;
@@ -121,14 +121,14 @@ export namespace AutoMovieEngineMotionCrowd {
     agents: readonly IAutoMovieEngineMotionPlan[];
 
     /** How aligned the flock is at a film second, 0 to 1. */
-    polarization: (seconds: number) => number;
+    polarization: (t: number) => number;
 
     /** How much it turns about its centre at a film second, 0 to 1. */
-    milling: (seconds: number) => number;
+    milling: (t: number) => number;
   }
 
   /** Why a flock is refused. */
-  export type FlockRefusal = "agents" | "zones" | "speed" | "seconds";
+  export type FlockRefusal = "agents" | "zones" | "speed" | "time";
 
   /**
    * Plans a flock, a school or a swarm in three dimensions.
@@ -146,7 +146,7 @@ export namespace AutoMovieEngineMotionCrowd {
    * @returns The flock, or a refusal: `agents` (axis `agents`) for none: give
    *   one; `zones` (axis `orientation` or `attraction`) out of order: use one
    *   in `feasible`; `speed` (axis `speed` or `turn`) not positive: give one
-   *   that is; `seconds` (axis `to`) not after `from`: move it later.
+   *   that is; `time` (axis `end`) not after `start`: move it later.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function flock(

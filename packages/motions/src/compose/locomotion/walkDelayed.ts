@@ -23,7 +23,7 @@ export function walkDelayed(
   wait: number,
 ): IAutoMovieMotionHumanActionPlan {
   const duration: number = wait + plan.duration;
-  function share(was: number): number {
+  function ratio(was: number): number {
     return was <= 1e-12 ? 0 : (wait + was * plan.duration) / duration;
   }
   return {
@@ -34,7 +34,7 @@ export function walkDelayed(
       ...plan.events.map(
         (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
           ...e,
-          share: share(e.share),
+          share: ratio(e.share),
         }),
       ),
     ],
@@ -43,19 +43,19 @@ export function walkDelayed(
         c: IAutoMovieMotionHumanContactWindow,
       ): IAutoMovieMotionHumanContactWindow => ({
         ...c,
-        from: share(c.from),
-        to: share(c.to),
+        from: ratio(c.from),
+        to: ratio(c.to),
       }),
     ),
     // The contact is one of the events, moved with them.
     ...(plan.contact === undefined ? {} : { contact: plan.contact }),
     posture: (
-      seconds: number,
+      t: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
       plan.posture(
-        Math.max(0, seconds - wait),
+        Math.max(0, t - wait),
         channels,
         projection,
       ),

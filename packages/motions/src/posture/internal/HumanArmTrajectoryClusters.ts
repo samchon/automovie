@@ -45,19 +45,17 @@ export function HumanArmTrajectoryClusters(
  * sphere (`HumanArmTrajectoryOverlap.embedded`'s per-corner screen), with a
  * slack far above the rounding of the distances.
  * Parameter cluster: The cluster.
- * Parameter centre: The segment's sphere's centre, world metres.
- * Parameter radius: The segment's sphere's radius, metres.
- * Returns: Whether a corner of the cluster can be within reach.
+ * Returns: The reader of whether a corner of the cluster can be within reach, at
+ * the segment's sphere's centre, world metres, and radius, metres.
  */
-export function reachesHumanArmCluster(
+export function prepareReachesHumanArmCluster(
   cluster: IHumanArmTrajectoryClustersCluster,
-  centre: IAutoMovieVector3,
-  radius: number,
-): boolean {
-  return (
-    AutoMovieEngineVector3.distance(cluster.centre, centre) - cluster.radius - radius <
-    HUMAN_ARM_TRAJECTORY_REACH + MARGIN
-  );
+): (centre: IAutoMovieVector3, radius: number) => boolean {
+  return (centre: IAutoMovieVector3, radius: number): boolean =>
+    AutoMovieEngineVector3.distance(cluster.centre, centre) -
+      cluster.radius -
+      radius <
+    HUMAN_ARM_TRAJECTORY_REACH + MARGIN;
 }
 
 /*

@@ -8,8 +8,9 @@ import { AutoMovieEngineVector3 } from "../AutoMovieEngineVector3";
 
 /*
  * Exact normalized-direction core, shared by ordinary and fixed-source turns,
- * prepared for one source direction `from` and read for a direction `to`. Both must already be unit vectors; zero cross product returns the
- * identity for same-direction inputs and a perpendicular half-turn otherwise.
+ * prepared for one source direction `from` and read for a direction `to`. Both
+ * must already be unit vectors; zero cross product returns the identity for
+ * same-direction inputs and a perpendicular half-turn otherwise.
  */
 export function prepareShortestArcTurn(
   from: IAutoMovieVector3,

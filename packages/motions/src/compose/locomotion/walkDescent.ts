@@ -28,7 +28,7 @@ export interface IWalkDescentPlan {
   /*
    * The share of the swing at which the schedule meets the leg's claim.
    */
-  until: number;
+  end: number;
 
   /*
    * The lowering the leg asks there, metres.
@@ -81,20 +81,20 @@ export const WALK_DESCENT_STEP: number = 4e-3;
 export function planWalkDescent(need: (u: number) => number): IWalkDescentPlan {
   // The leg folds through mid-swing and asks nothing there, so the search
   // starts a quarter into the second half and runs to the strike.
-  let until: number = 1;
+  let end: number = 1;
   let most: number = need(1);
   for (let k: number = WALK_DESCENT_SAMPLES / 4; k < WALK_DESCENT_SAMPLES; k++) {
     const u: number = WALK_DESCENT_START + ((1 - WALK_DESCENT_START) * k) / WALK_DESCENT_SAMPLES;
     const value: number = need(u);
     if (value > most) {
       most = value;
-      until = u;
+      end = u;
     }
   }
-  const before: number = need(until - WALK_DESCENT_STEP);
-  const earlier: number = need(until - 2 * WALK_DESCENT_STEP);
+  const before: number = need(end - WALK_DESCENT_STEP);
+  const earlier: number = need(end - 2 * WALK_DESCENT_STEP);
   return {
-    until,
+    end,
     need: most,
     rate: (3 * most - 4 * before + earlier) / (2 * WALK_DESCENT_STEP),
     bend: (most - 2 * before + earlier) / (WALK_DESCENT_STEP * WALK_DESCENT_STEP),
@@ -104,26 +104,25 @@ export function planWalkDescent(need: (u: number) => number): IWalkDescentPlan {
 /*
  * A swinging leg's claim on the pelvis under its schedule.
  * Parameter schedule: The swing's schedule.
- * Parameter u: The share of the swing, from `START` on.
- * Parameter actual: The lowering the leg asks at that share, metres.
- * Parameter from: The claim the descent starts from, metres: a foot's that asks
- * nothing.
- * Returns: The claim, metres.
+ * Returns: The claim, metres, at a ratio of the swing from `START` on, by the
+ * lowering the leg asks at that ratio and the claim the descent starts from,
+ * a foot's that asks nothing, both in metres.
  */
-export function walkDescentClaim(
+export function prepareWalkDescentClaim(
   schedule: IWalkDescentPlan,
-  u: number,
-  actual: number,
-  from: number,
-): number {
-  if (u >= schedule.until) return actual;
-  const span: number = schedule.until - WALK_DESCENT_START;
-  const x: number = Math.max(0, (u - WALK_DESCENT_START) / span);
-  return Math.max(
-    actual,
-    from +
-      (schedule.need - from) * AutoMovieEngineMotionSampling.minimumJerkShare(x) -
-      schedule.rate * span * AutoMovieEngineMotionSampling.carriedRate(1, 1 - x) +
-      schedule.bend * span * span * AutoMovieEngineMotionSampling.carriedAcceleration(1, 1 - x),
-  );
+): (u: number, actual: number, from: number) => number {
+  const span: number = schedule.end - WALK_DESCENT_START;
+  const rate: number = schedule.rate * span;
+  const bend: number = schedule.bend * span * span;
+  return (u: number, actual: number, from: number): number => {
+    if (u >= schedule.end) return actual;
+    const x: number = Math.max(0, (u - WALK_DESCENT_START) / span);
+    return Math.max(
+      actual,
+      from +
+        (schedule.need - from) * AutoMovieEngineMotionSampling.minimumJerkShare(x) -
+        rate * AutoMovieEngineMotionSampling.carriedRate(1, 1 - x) +
+        bend * AutoMovieEngineMotionSampling.carriedAcceleration(1, 1 - x),
+    );
+  };
 }

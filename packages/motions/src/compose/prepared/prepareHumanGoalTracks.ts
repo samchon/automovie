@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanGoalKey } from "./IHumanGoalKey";
-import { displayHumanGoalKey } from "./displayHumanGoalKey";
+import { prepareDisplayHumanGoalKey } from "./displayHumanGoalKey";
 import { prepareHumanGoalJoint } from "./prepareHumanGoalJoint";
 import { prepareHumanGoalLimb } from "./prepareHumanGoalLimb";
 
@@ -25,11 +25,16 @@ import { prepareHumanGoalLimb } from "./prepareHumanGoalLimb";
 export function prepareHumanGoalTracks(
   context: IAutoMovieMotionHumanActionContext,
   keys: readonly IHumanGoalKey[],
-  from: number,
-  to: number,
+  start: number,
+  end: number,
 ): IAutoMovieMotionHumanPreparedTrack[] {
-  const poses: readonly IAutoMoviePose[] = keys.map(
-    (key: IHumanGoalKey): IAutoMoviePose => displayHumanGoalKey(context, key),
+  const display: (key: IHumanGoalKey) => IAutoMoviePose =
+    prepareDisplayHumanGoalKey(context);
+  const shown: readonly IHumanGoalKey.IShown[] = keys.map(
+    (key: IHumanGoalKey): IHumanGoalKey.IShown => ({
+      ...key,
+      pose: display(key),
+    }),
   );
   const first: IAutoMovieMotionHumanPosture = keys[0]!.posture;
   return [
@@ -38,14 +43,14 @@ export function prepareHumanGoalTracks(
         const goal: IAutoMovieHumanLimbGoal | undefined = first.limbs[limb];
         return goal === undefined
           ? []
-          : [prepareHumanGoalLimb(context, limb, goal.on, keys, poses, from, to)];
+          : [prepareHumanGoalLimb(context, limb, goal.on, shown, start, end)];
       },
     ),
     ...(Object.keys(first.digits ?? {}) as AutoMovieHumanDigit[]).flatMap(
       (digit: AutoMovieHumanDigit): IAutoMovieMotionHumanPreparedTrack[] =>
         AutoMovieEngineKinematics.humanoidDigitBones(digit).map(
           (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack =>
-            prepareHumanGoalJoint(bone, keys, poses, from, to),
+            prepareHumanGoalJoint(bone, shown, start, end),
         ),
     ),
   ];

@@ -30,27 +30,28 @@ export function crawlContacts(
   const bearing: (readonly [
     IAutoMovieMotionHumanContactWindow["part"],
     IAutoMovieMotionHumanCrawl.Limb,
+    AutoMovieHumanSide,
   ])[] = [
-    ["leftHand", "leftHand"],
-    ["rightHand", "rightHand"],
-    ["leftFoot", "leftKnee"],
-    ["rightFoot", "rightKnee"],
+    ["leftHand", "leftHand", "left"],
+    ["rightHand", "rightHand", "right"],
+    ["leftFoot", "leftKnee", "left"],
+    ["rightFoot", "rightKnee", "right"],
   ];
-  for (const [part, limb] of bearing)
+  for (const [part, limb, side] of bearing)
     for (let k: number = 0; k <= cycles; k++) {
-      const from: number =
+      const start: number =
         k === 0
           ? part.endsWith("Foot")
             ? 0
             : handsDown
           : lift(limb, k) + swing;
-      const to: number = k === cycles ? duration : lift(limb, k + 1);
+      const end: number = k === cycles ? duration : lift(limb, k + 1);
       contacts.push({
         part,
         kind: "plant",
-        from: from / duration,
-        to: to / duration,
-        support: support[part.startsWith("left") ? "left" : "right"],
+        from: start / duration,
+        to: end / duration,
+        support: support[side],
       });
     }
 
@@ -62,15 +63,15 @@ export function crawlContacts(
     for (const side of ["left", "right"] as const)
       for (let k: number = 0; k <= cycles; k++) {
         const limb: IAutoMovieMotionHumanCrawl.Limb = `${side}Knee`;
-        const from: number = k === 0 ? kneesDown : lift(limb, k) + swing;
-        const to: number = k === cycles ? duration : lift(limb, k + 1);
-        if (to > from)
+        const start: number = k === 0 ? kneesDown : lift(limb, k) + swing;
+        const end: number = k === cycles ? duration : lift(limb, k + 1);
+        if (end > start)
           contacts.push({
             part: `${side}LowerLeg`,
             kind: "bear",
             region: side === "left" ? "kneeLeft" : "kneeRight",
-            from: from / duration,
-            to: to / duration,
+            from: start / duration,
+            to: end / duration,
             support: support[side],
           });
       }

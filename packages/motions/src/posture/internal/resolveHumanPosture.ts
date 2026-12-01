@@ -33,38 +33,48 @@ import { fitHumanPosture } from "./fitHumanPosture";
  * from a preparation carries its own solve (`HumanPosturePreparation.IPlaced`)
  * for its reader to take instead of resolving it here.
  * Parameter body: The performer's body.
- * Parameter posture: The posture.
- * Parameter options: What the fit starts from and what is asked of it.
- * Returns: The canonical pose and each fitted limb's seed and value.
+ * Parameter requested: Observational bone demand: only these frames equal full
+ * resolution; unneeded world limb goals may remain at clamped authored joints.
+ * Foot contacts retain re-aim/toe correction; continued, unsupported or
+ * arm-dependent context keeps full resolution.
+ * Returns: The reader of the canonical pose and each fitted limb's seed and
+ * value, from the posture and what the fit starts from.
  */
-export function resolveHumanPosture(
+export function prepareResolveHumanPosture(
   body: IAutoMovieMotionHumanBody,
+  requested?: readonly AutoMovieHumanoidBone[],
+): (
   posture: IAutoMovieMotionHumanPosture,
-  { base, near = {}, requested }: IOptions = {},
-): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
-  // A base's records are not the assembly's own, so only a base-free assembly
-  // skips the fits' admission.
-  const seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-    fitHumanPosture(
-      body,
-      assembleHumanPosture(body, posture, base),
-      near,
-      requested,
-      { assembled: base === undefined },
-    );
+  options?: IOptions,
+) => IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    { base, near = {} }: IOptions = {},
+  ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded => {
+    // A base's records are not the assembly's own, so only a base-free assembly
+    // skips the fits' admission.
+    const seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      fitHumanPosture(
+        body,
+        assembleHumanPosture(body, posture, base),
+        near,
+        requested,
+        { assembled: base === undefined },
+      );
 
-  // The chest's compression moves no bone; the pose carries it to the
-  // drawing.
-  return posture.compression === undefined
-    ? seeded
-    : {
-        ...seeded,
-        pose: { ...seeded.pose, compression: posture.compression },
-      };
+    // The chest's compression moves no bone; the pose carries it to the
+    // drawing.
+    return posture.compression === undefined
+      ? seeded
+      : {
+          ...seeded,
+          pose: { ...seeded.pose, compression: posture.compression },
+        };
+  };
 }
 
 /*
- * What a fit starts from and what is asked of it.
+ * What a fit starts from.
  */
 interface IOptions {
   /*
@@ -77,12 +87,4 @@ interface IOptions {
    * Each limb's nearby fit to continue; a limb not named is solved cold.
    */
   near?: IAutoMovieMotionHumanResolveHumanPosture.INear | undefined;
-
-  /*
-   * Observational bone demand: only these frames equal full resolution;
-   * unneeded world limb goals may remain at clamped authored joints. Foot
-   * contacts retain re-aim/toe correction; continued, unsupported or
-   * arm-dependent context keeps full resolution.
-   */
-  requested?: readonly AutoMovieHumanoidBone[] | undefined;
 }

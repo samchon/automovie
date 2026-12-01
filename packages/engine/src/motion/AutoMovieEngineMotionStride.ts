@@ -414,16 +414,15 @@ function prepareSample(
             360) -
           180,
   );
-  function startAt(index: number): number {
-    return stances[index]!.start;
-  }
+  const firstAfter: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      stances.length,
+      (index: number): number => stances[index]!.start,
+    );
   return (t: number): IAutoMovieMotionStride.IFoot => {
     // The last stance whose touchdown is not after the second; the first stance
     // starts at or before `from`, so one always exists.
-    const k: number = Math.max(
-      0,
-      AutoMovieEngineKeyframeSearch.firstAfter(stances.length, startAt, t) - 1,
-    );
+    const k: number = Math.max(0, firstAfter(t) - 1);
     const from: IAutoMovieMotionStride.IStance = stances[k]!;
     if (t < from.end || k === stances.length - 1) return planted[k]!;
     const to: IAutoMovieMotionStride.IStance = stances[k + 1]!;

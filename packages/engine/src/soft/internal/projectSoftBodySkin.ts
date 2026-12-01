@@ -1,12 +1,12 @@
 import { IAutoMovieSoftSkin } from "@automovie/interface";
 
-import { projectSoftBodySkinParticle } from "./projectSoftBodySkinParticle";
+import { prepareProjectSoftBodySkinParticle } from "./projectSoftBodySkinParticle";
 
 /*
- * Project every skinned particle against its skin, in place, in skin order:
- * within `maxDistance` of its skinned position, then out of its back-stop
- * sphere, or onto the skinned position when `maxDistance` is zero
- * (`projectSoftBodySkinParticle`).
+ * Prepare the projection of every skinned particle against its skin, in place,
+ * in skin order: within `maxDistance` of its skinned position, then out of its
+ * back-stop sphere, or onto the skinned position when `maxDistance` is zero
+ * (`prepareProjectSoftBodySkinParticle`).
  *
  * Ported from Jolt Physics (MIT), `SoftBodyMotionProperties.cpp`,
  * `ApplySkinConstraints`. The back stop's centre is the skinned position moved
@@ -24,18 +24,57 @@ import { projectSoftBodySkinParticle } from "./projectSoftBodySkinParticle";
  * normal (no skinned triangle, or one that collapsed) leaves the back stop
  * out, where Jolt would centre the sphere on the skinned position itself. A
  * held particle keeps its anchor's target.
+ * Returns: Each skinned particle's projection, in skin order, and the whole
+ * skin's.
  */
-export function projectSoftBodySkin(
-  predicted: Float64Array<ArrayBufferLike>,
-  inverseMass: Float64Array<ArrayBufferLike>,
+export function prepareProjectSoftBodySkin(
   skin: IAutoMovieSoftSkin,
-  target: Float64Array<ArrayBufferLike>,
-  normal: Float64Array<ArrayBufferLike>,
-): void {
-  skin.particles.forEach(
-    (entry: IAutoMovieSoftSkin.IParticle, index: number): void => {
-      if (inverseMass[entry.particle] !== 0)
-        projectSoftBodySkinParticle(predicted, entry, index, target, normal);
+): prepareProjectSoftBodySkin.IResult {
+  const particles: ((
+    predicted: Float64Array<ArrayBufferLike>,
+    target: Float64Array<ArrayBufferLike>,
+    normal: Float64Array<ArrayBufferLike>,
+  ) => void)[] = skin.particles.map(prepareProjectSoftBodySkinParticle);
+  return {
+    particles,
+    project: (
+      predicted: Float64Array<ArrayBufferLike>,
+      inverseMass: Float64Array<ArrayBufferLike>,
+      target: Float64Array<ArrayBufferLike>,
+      normal: Float64Array<ArrayBufferLike>,
+    ): void => {
+      for (const [index, entry] of skin.particles.entries())
+        if (inverseMass[entry.particle] !== 0)
+          particles[index]!(predicted, target, normal);
     },
-  );
+  };
+}
+
+/*
+ * Companion types of prepareProjectSoftBodySkin.
+ */
+export namespace prepareProjectSoftBodySkin {
+  /*
+   * A skin's projections.
+   */
+  export interface IResult {
+    /*
+     * Each skinned particle's projection, in skin order.
+     */
+    particles: readonly ((
+      predicted: Float64Array<ArrayBufferLike>,
+      target: Float64Array<ArrayBufferLike>,
+      normal: Float64Array<ArrayBufferLike>,
+    ) => void)[];
+
+    /*
+     * Project every free skinned particle, in skin order.
+     */
+    project(
+      predicted: Float64Array<ArrayBufferLike>,
+      inverseMass: Float64Array<ArrayBufferLike>,
+      target: Float64Array<ArrayBufferLike>,
+      normal: Float64Array<ArrayBufferLike>,
+    ): void;
+  }
 }

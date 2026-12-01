@@ -9,27 +9,30 @@ import type {
  * Expose a completed numeric trajectory as an airborne flight, outside the
  * integration right-hand side's scope.
  */
-export function AirborneRotationFlight(
+export function prepareAirborneRotationFlight(
   trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory,
   count: number,
 ): IAutoMovieIntegrateAirborneRotation.IFlight {
+  const variations: readonly number[] = Array.from(
+    { length: count },
+    (_: unknown, i: number): number => 3 * i,
+  );
+  const orientation: (t: number) => IAutoMovieQuaternion | null =
+    trajectory.orientation ??
+    ((t: number): IAutoMovieQuaternion | null => trajectory.at(t).q);
   return {
     t0: trajectory.t0,
     t1: trajectory.t1,
     h: trajectory.h,
     knots: trajectory.knots,
-    orientation: (seconds: number): IAutoMovieQuaternion =>
-      trajectory.orientation === undefined
-        ? trajectory.at(seconds).q!
-        : trajectory.orientation(seconds)!,
-    variations: (seconds: number): IAutoMovieVector3[] => {
-      const x: number[] = trajectory.at(seconds).x;
-      return Array.from(
-        { length: count },
-        (_: unknown, i: number): IAutoMovieVector3 => ({
-          x: x[3 * i]!,
-          y: x[3 * i + 1]!,
-          z: x[3 * i + 2]!,
+    orientation: (t: number): IAutoMovieQuaternion => orientation(t)!,
+    variations: (t: number): IAutoMovieVector3[] => {
+      const x: number[] = trajectory.at(t).x;
+      return variations.map(
+        (first: number): IAutoMovieVector3 => ({
+          x: x[first]!,
+          y: x[first + 1]!,
+          z: x[first + 2]!,
         }),
       );
     },

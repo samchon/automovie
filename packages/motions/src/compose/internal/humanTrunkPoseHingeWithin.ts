@@ -247,4 +247,6 @@ interface IArmAbout {
 const OFFSET_GRID: number = 32;
 
 /*
- * The hinge tolerance of that refinement, radi
+ * The hinge tolerance of that refinement, radians: a thousandth of a degree.
+ */
+const OFFSET_RADIANS: number = (1e-3 * Math.PI) / 180;

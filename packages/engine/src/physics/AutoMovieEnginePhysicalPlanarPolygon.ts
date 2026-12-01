@@ -20,7 +20,7 @@ import {
  *
  * Points are `{ x, y }` in a right-handed frame with z up, as IHMC's sole and
  * mid-feet frames: x forward, y to the left. A world point maps into it by
- * `local` and back by `world`, the frame given by an origin and a forward
+ * `prepareLocal` and back by `prepareWorld`, the frame given by an origin and a forward
  * direction on the floor of the engine's y-up world, left being up x forward.
  *
  * @see https://github.com/ihmcrobotics/euclid/blob/0.11.0/src/geometry/java/us/ihmc/euclid/geometry/tools/EuclidGeometryPolygonTools.java
@@ -49,30 +49,37 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
    * forward = (forward.z, -forward.x) in world x and z.
    *
    * @param frame The frame.
-   * @param point The world point; its y is ignored.
-   * @returns The point in the frame.
+   * @returns The reader of a world point, its y ignored, in the frame.
    */
-  export function local(frame: IFrame, point: ILocalPoint): IPoint {
-    const dx: number = point.x - frame.origin.x;
-    const dz: number = point.z - frame.origin.z;
-    return {
-      x: dx * frame.forward.x + dz * frame.forward.z,
-      y: dx * frame.forward.z - dz * frame.forward.x,
+  export function prepareLocal(frame: IFrame): (point: ILocalPoint) => IPoint {
+    const ox: number = frame.origin.x;
+    const oz: number = frame.origin.z;
+    const fx: number = frame.forward.x;
+    const fz: number = frame.forward.z;
+    return (point: ILocalPoint): IPoint => {
+      const dx: number = point.x - ox;
+      const dz: number = point.z - oz;
+      return { x: dx * fx + dz * fz, y: dx * fz - dz * fx };
     };
   }
 
   /**
-   * A frame point on the world floor, the inverse of `local`.
+   * A frame point on the world floor, the inverse of `prepareLocal`.
    *
    * @param frame The frame.
-   * @param point The point in the frame.
-   * @returns The world x and z.
+   * @returns The reader of a frame point's world x and z.
    */
-  export function world(frame: IFrame, point: IPoint): IWorldResult {
-    return {
-      x: frame.origin.x + point.x * frame.forward.x + point.y * frame.forward.z,
-      z: frame.origin.z + point.x * frame.forward.z - point.y * frame.forward.x,
-    };
+  export function prepareWorld(
+    frame: IFrame,
+  ): (point: IPoint) => IWorldResult {
+    const ox: number = frame.origin.x;
+    const oz: number = frame.origin.z;
+    const fx: number = frame.forward.x;
+    const fz: number = frame.forward.z;
+    return (point: IPoint): IWorldResult => ({
+      x: ox + point.x * fx + point.y * fz,
+      z: oz + point.x * fz - point.y * fx,
+    });
   }
 
   /**
@@ -163,29 +170,28 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
    * (Euclid `lineOfSightStartIndex`, `lineOfSightEndIndex`).
    *
    * @param polygon The clockwise polygon.
-   * @param observer The observer.
-   * @returns The visible vertices, or undefined when the observer is inside or
-   *   on the polygon, or the polygon is empty.
+   * @returns The reader of the vertices an observer sees, or undefined when the
+   *   observer is inside or on the polygon, or the polygon is empty.
    */
-  export function visible(
+  export function prepareVisible(
     polygon: readonly IPoint[],
-    observer: IPoint,
-  ): IPoint[] | undefined {
-    const sight: IVisibleSight | undefined = AutoMovieEnginePhysicalPlanarPolygonEdges.lineOfSight(
-      polygon,
-      observer,
-    );
-    if (!sight) return undefined;
-    const out: IPoint[] = [];
-    let index: number = sight.end;
-    for (;;) {
-      out.push({ ...polygon[index]! });
-      index = (index + polygon.length - 1) % polygon.length;
-      if (index === sight.start) {
+  ): (observer: IPoint) => IPoint[] | undefined {
+    const lineOfSight: (observer: IPoint) => IVisibleSight | undefined =
+      AutoMovieEnginePhysicalPlanarPolygonEdges.prepareLineOfSight(polygon);
+    return (observer: IPoint): IPoint[] | undefined => {
+      const sight: IVisibleSight | undefined = lineOfSight(observer);
+      if (!sight) return undefined;
+      const out: IPoint[] = [];
+      let index: number = sight.end;
+      for (;;) {
         out.push({ ...polygon[index]! });
-        return out;
+        index = (index + polygon.length - 1) % polygon.length;
+        if (index === sight.start) {
+          out.push({ ...polygon[index]! });
+          return out;
+        }
       }
-    }
+    };
   }
 
   /**
@@ -194,16 +200,31 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
    * vertex, on the segment for two, else on no edge's outer side.
    *
    * @param polygon The clockwise polygon.
-   * @param point The point.
-   * @returns Whether it is inside.
+   * @returns The reader of whether a point is inside.
    */
-  export function inside(polygon: readonly IPoint[], point: IPoint): boolean {
-    if (polygon.length === 0) return false;
-    if (polygon.length < 3) return AutoMovieEnginePhysicalPlanarPolygonEdges.segmentDistance(polygon, point) <= 0;
-    for (let i: number = 0; i < polygon.length; i++)
-      if (AutoMovieEnginePhysicalPlanarPolygonEdges.outer(polygon[i]!, polygon[(i + 1) % polygon.length]!, point))
-        return false;
-    return true;
+  export function prepareInside(
+    polygon: readonly IPoint[],
+  ): (point: IPoint) => boolean {
+    if (polygon.length === 0) return (): boolean => false;
+    if (polygon.length < 3) {
+      const distance: (point: IPoint) => number =
+        AutoMovieEnginePhysicalPlanarPolygonEdges.prepareSegmentDistance(
+          polygon,
+        );
+      return (point: IPoint): boolean => distance(point) <= 0;
+    }
+    const outer: readonly ((point: IPoint) => boolean)[] = polygon.map(
+      (a: IPoint, i: number): ((point: IPoint) => boolean) =>
+        AutoMovieEnginePhysicalPlanarPolygonEdges.prepareOuter(
+          a,
+          polygon[(i + 1) % polygon.length]!,
+        ),
+    );
+    return (point: IPoint): boolean => {
+      for (let i: number = 0; i < outer.length; i++)
+        if (outer[i]!(point)) return false;
+      return true;
+    };
   }
 
   /**
@@ -211,17 +232,26 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
    * boundary, negative inside (Euclid `signedDistance`).
    *
    * @param polygon The clockwise polygon.
-   * @param point The point.
-   * @returns The signed distance; not a number for an empty polygon.
+   * @returns The reader of a point's signed distance; not a number for an empty
+   *   polygon.
    */
-  export function signedDistance(
+  export function prepareSignedDistance(
     polygon: readonly IPoint[],
-    point: IPoint,
-  ): number {
-    if (polygon.length === 0) return Number.NaN;
-    if (polygon.length < 3) return AutoMovieEnginePhysicalPlanarPolygonEdges.segmentDistance(polygon, point);
-    const distance: number = AutoMovieEnginePhysicalPlanarPolygonEdges.boundary(polygon, point).distance;
-    return inside(polygon, point) ? -distance : distance;
+  ): (point: IPoint) => number {
+    if (polygon.length === 0) return (): number => Number.NaN;
+    if (polygon.length < 3)
+      return AutoMovieEnginePhysicalPlanarPolygonEdges.prepareSegmentDistance(
+        polygon,
+      );
+    const boundary: (
+      point: IPoint,
+    ) => AutoMovieEnginePhysicalPlanarPolygonEdges.IBoundaryResult =
+      AutoMovieEnginePhysicalPlanarPolygonEdges.prepareBoundary(polygon);
+    const inside: (point: IPoint) => boolean = prepareInside(polygon);
+    return (point: IPoint): number => {
+      const distance: number = boundary(point).distance;
+      return inside(point) ? -distance : distance;
+    };
   }
 
   /**
@@ -230,12 +260,20 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
    * boundary.
    *
    * @param polygon The clockwise polygon, not empty.
-   * @param point The point.
-   * @returns The projection.
+   * @returns The reader of a point's projection.
    */
-  export function project(polygon: readonly IPoint[], point: IPoint): IPoint {
-    if (polygon.length >= 3 && inside(polygon, point)) return { ...point };
-    return AutoMovieEnginePhysicalPlanarPolygonEdges.boundary(polygon, point).nearest;
+  export function prepareProject(
+    polygon: readonly IPoint[],
+  ): (point: IPoint) => IPoint {
+    const boundary: (
+      point: IPoint,
+    ) => AutoMovieEnginePhysicalPlanarPolygonEdges.IBoundaryResult =
+      AutoMovieEnginePhysicalPlanarPolygonEdges.prepareBoundary(polygon);
+    if (polygon.length < 3)
+      return (point: IPoint): IPoint => boundary(point).nearest;
+    const inside: (point: IPoint) => boolean = prepareInside(polygon);
+    return (point: IPoint): IPoint =>
+      inside(point) ? { ...point } : boundary(point).nearest;
   }
 
   /**
@@ -252,18 +290,24 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
     second: readonly IPoint[],
   ): IPoint[] {
     if (first.length === 0 || second.length === 0) return [];
-    if (second.length < 3)
-      return hull(second.filter((p: IPoint): boolean => inside(first, p)));
-    if (first.length < 3)
-      return hull(first.filter((p: IPoint): boolean => inside(second, p)));
+    if (second.length < 3) {
+      const inside: (point: IPoint) => boolean = prepareInside(first);
+      return hull(second.filter((p: IPoint): boolean => inside(p)));
+    }
+    if (first.length < 3) {
+      const inside: (point: IPoint) => boolean = prepareInside(second);
+      return hull(first.filter((p: IPoint): boolean => inside(p)));
+    }
     let out: IPoint[] = [...first];
     for (let k: number = 0; k < second.length && out.length > 0; k++) {
       const a: IPoint = second[k]!;
       const b: IPoint = second[(k + 1) % second.length]!;
 
       // Inside a clockwise polygon is right of each edge: cross <= 0.
+      const cross: (point: IPoint) => number =
+        AutoMovieEnginePhysicalPlanarPolygonEdges.prepareCross(a, b);
       function side(p: IPoint): number {
-        return -AutoMovieEnginePhysicalPlanarPolygonEdges.cross(a, b, p);
+        return -cross(p);
       }
       const kept: IPoint[] = [];
       out.forEach((p: IPoint, i: number): void => {
@@ -342,8 +386,10 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
 
       // Inside a clockwise polygon is right of each edge; the moved line
       // keeps the points at least the distance to the right.
+      const cross: (point: IPoint) => number =
+        AutoMovieEnginePhysicalPlanarPolygonEdges.prepareCross(a, b);
       function side(p: IPoint): number {
-        return -AutoMovieEnginePhysicalPlanarPolygonEdges.cross(a, b, p) / length - distance;
+        return -cross(p) / length - distance;
       }
       const kept: IPoint[] = [];
       out.forEach((p: IPoint, i: number): void => {
@@ -415,7 +461,7 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   /** Euclid's polygon tolerance for coincident vertices, metres. */
   export const EPSILON: number = 1.0e-7;
 
-  /** The `point` argument of `local`. */
+  /** The `point` argument of `prepareLocal`'s reader. */
   export interface ILocalPoint {
     /** The world x coordinate, metres. */
     x: number;
@@ -424,7 +470,7 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
     z: number;
   }
 
-  /** The result of `world`. */
+  /** The result of `prepareWorld`'s reader. */
   export interface IWorldResult {
     /** The world x coordinate, metres. */
     x: number;

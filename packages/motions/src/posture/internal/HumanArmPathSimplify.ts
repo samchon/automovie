@@ -1,3 +1,5 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 import { humanMersenneTwisterUniformReal } from "./humanMersenneTwisterUniformReal";
 import { humanMersenneTwisterUniformInt } from "./humanMersenneTwisterUniformInt";
@@ -36,8 +38,7 @@ export namespace HumanArmPathSimplify {
     interpolate: (
       a: readonly number[],
       b: readonly number[],
-      t: number,
-    ) => number[];
+    ) => (u: number) => number[];
 
     /*
      * Whether the straight motion between two states is valid (`checkMotion`).
@@ -51,56 +52,87 @@ export namespace HumanArmPathSimplify {
    * src/ompl/base/terminationconditions/src/IterationTerminationCondition.cpp
    * at the same commit): it fires once it has been asked more than `max`
    * times.
+   * Parameter max: How many asks it answers no to (`maxCalls_`).
+   * Returns: The reader of whether the planner must stop, at how many times it
+   * has been asked, this ask included (`timesCalled_`).
    */
-  export interface ITermination {
-    /*
-     * How many times it has been asked (`timesCalled_`).
-     */
-    calls: number;
-
-    /*
-     * How many asks it answers no to (`maxCalls_`).
-     */
-    max: number;
-  }
-
-  /*
-   * Ask the termination condition (`IterationTerminationCondition::eval`).
-   * Parameter ptc: The condition, its count advanced.
-   * Returns: Whether the planner must stop.
-   */
-  export function fired(ptc: ITermination): boolean {
-    ++ptc.calls;
-    return ptc.calls > ptc.max;
+  export function prepareFired(max: number): (calls: number) => boolean {
+    return (calls: number): boolean => calls > max;
   }
 
   /*
    * EXOTica's smoothing of a solution path (`GetPath`, `Smooth`).
-   * Parameter path: The path's states, shortened in place.
    * Parameter space: The space.
-   * Parameter rng: The planner's generator.
-   * Parameter ptc: The planner's termination condition.
+   * Parameter fired: The planner's termination condition.
+   * Returns: The reader of the path's states shortened, at them, the planner's
+   * generator and how many times the condition has been asked.
    */
-  export function smooth(
-    path: number[][],
+  export function prepareSmooth(
     space: ISpace,
+    fired: (calls: number) => boolean,
+  ): (
+    path: readonly (readonly number[])[],
     rng: IHumanMersenneTwisterState,
-    ptc: ITermination,
-  ): void {
-    let tryMore: boolean = false;
-    if (!fired(ptc)) tryMore = reduceVertices(path, space, rng);
-    if (!fired(ptc)) collapseCloseVertices(path, space);
-    let times: number = 0;
-    while (times < 10 && tryMore && !fired(ptc)) {
-      tryMore = reduceVertices(path, space, rng);
-      ++times;
-    }
-    if (!fired(ptc)) tryMore = partialShortcutPath(path, space, rng);
-    else tryMore = false;
-    while (times < 10 && tryMore && !fired(ptc)) {
-      tryMore = partialShortcutPath(path, space, rng);
-      ++times;
-    }
+    calls: number,
+  ) => number[][] {
+    const reduceVertices: ReturnType<typeof prepareReduceVertices> =
+      prepareReduceVertices(space);
+    const collapseCloseVertices: ReturnType<
+      typeof prepareCollapseCloseVertices
+    > = prepareCollapseCloseVertices(space);
+    const partialShortcutPath: ReturnType<typeof preparePartialShortcutPath> =
+      preparePartialShortcutPath(space);
+    return (
+      path: readonly (readonly number[])[],
+      rng: IHumanMersenneTwisterState,
+      calls: number,
+    ): number[][] => {
+      let asked: number = calls;
+      let states: number[][] = path.map((q: readonly number[]): number[] => [
+        ...q,
+      ]);
+      let tryMore: boolean = false;
+      if (!fired(++asked)) {
+        const reduced: IShortened = reduceVertices(states, rng);
+        states = reduced.states;
+        tryMore = reduced.shortened;
+      }
+      if (!fired(++asked)) states = collapseCloseVertices(states);
+      let times: number = 0;
+      while (times < 10 && tryMore && !fired(++asked)) {
+        const reduced: IShortened = reduceVertices(states, rng);
+        states = reduced.states;
+        tryMore = reduced.shortened;
+        ++times;
+      }
+      if (!fired(++asked)) {
+        const cut: IShortened = partialShortcutPath(states, rng);
+        states = cut.states;
+        tryMore = cut.shortened;
+      } else tryMore = false;
+      while (times < 10 && tryMore && !fired(++asked)) {
+        const cut: IShortened = partialShortcutPath(states, rng);
+        states = cut.states;
+        tryMore = cut.shortened;
+        ++times;
+      }
+      return states;
+    };
+  }
+
+  /*
+   * What a pass of the simplifier gives.
+   */
+  interface IShortened {
+    /*
+     * The path's states.
+     */
+    states: number[][];
+
+    /*
+     * Whether the pass shortened it.
+     */
+    shortened: boolean;
   }
 
   /*
@@ -109,48 +141,56 @@ export namespace HumanArmPathSimplify {
    * where its ends see each other, else random vertex pairs within the range
    * joined where their segment is valid.
    */
-  function reduceVertices(
-    states: number[][],
+  function prepareReduceVertices(
     space: ISpace,
+  ): (
+    path: readonly number[][],
     rng: IHumanMersenneTwisterState,
-  ): boolean {
-    if (states.length < 3) return false;
-    const maxSteps: number = states.length;
-    const maxEmptySteps: number = states.length;
-    const rangeRatio: number = 0.33;
-    let result: boolean = false;
-    let nochange: number = 0;
-    if (space.checkMotion(states[0]!, states[states.length - 1]!)) {
-      states.splice(1, states.length - 2);
-      return true;
-    }
-    for (
-      let i: number = 0;
-      i < maxSteps && nochange < maxEmptySteps;
-      ++i, ++nochange
-    ) {
-      const count: number = states.length;
-      const maxN: number = count - 1;
-      const range: number = 1 + Math.floor(0.5 + count * rangeRatio);
-      let p1: number = humanMersenneTwisterUniformInt(rng, 0, maxN);
-      let p2: number = humanMersenneTwisterUniformInt(
-        rng,
-        Math.max(p1 - range, 0),
-        Math.min(maxN, p1 + range),
-      );
-      if (Math.abs(p1 - p2) < 2) {
-        if (p1 < maxN - 1) p2 = p1 + 2;
-        else if (p1 > 1) p2 = p1 - 2;
-        else continue;
+  ) => IShortened {
+    return (
+      path: readonly number[][],
+      rng: IHumanMersenneTwisterState,
+    ): IShortened => {
+      const states: number[][] = [...path];
+      if (states.length < 3) return { states, shortened: false };
+      const maxSteps: number = states.length;
+      const maxEmptySteps: number = states.length;
+      const rangeRatio: number = 0.33;
+      let result: boolean = false;
+      let nochange: number = 0;
+      if (space.checkMotion(states[0]!, states[states.length - 1]!))
+        return {
+          states: [states[0]!, states[states.length - 1]!],
+          shortened: true,
+        };
+      for (
+        let i: number = 0;
+        i < maxSteps && nochange < maxEmptySteps;
+        ++i, ++nochange
+      ) {
+        const count: number = states.length;
+        const maxN: number = count - 1;
+        const range: number = 1 + Math.floor(0.5 + count * rangeRatio);
+        let p1: number = humanMersenneTwisterUniformInt(rng, 0, maxN);
+        let p2: number = humanMersenneTwisterUniformInt(
+          rng,
+          Math.max(p1 - range, 0),
+          Math.min(maxN, p1 + range),
+        );
+        if (Math.abs(p1 - p2) < 2) {
+          if (p1 < maxN - 1) p2 = p1 + 2;
+          else if (p1 > 1) p2 = p1 - 2;
+          else continue;
+        }
+        if (p1 > p2) [p1, p2] = [p2, p1];
+        if (space.checkMotion(states[p1]!, states[p2]!)) {
+          states.splice(p1 + 1, p2 - p1 - 1);
+          nochange = 0;
+          result = true;
+        }
       }
-      if (p1 > p2) [p1, p2] = [p2, p1];
-      if (space.checkMotion(states[p1]!, states[p2]!)) {
-        states.splice(p1 + 1, p2 - p1 - 1);
-        nochange = 0;
-        result = true;
-      }
-    }
-    return result;
+      return { states, shortened: result };
+    };
   }
 
   /*
@@ -158,47 +198,94 @@ export namespace HumanArmPathSimplify {
    * of non-adjacent vertices joined where their segment is valid, a pair whose
    * segment is not valid set aside.
    */
-  function collapseCloseVertices(states: number[][], space: ISpace): boolean {
-    if (states.length < 3) return false;
-    const maxSteps: number = states.length;
-    const maxEmptySteps: number = states.length;
+  function prepareCollapseCloseVertices(
+    space: ISpace,
+  ): (path: readonly number[][]) => number[][] {
+    return (path: readonly number[][]): number[][] => {
+      if (path.length < 3) return [...path];
+      const maxSteps: number = path.length;
+      const maxEmptySteps: number = path.length;
 
-    // Pairwise distances by the vertices' places in the path, cut with them.
-    const distances: number[][] = states.map(
-      (a: readonly number[], i: number): number[] =>
-        states.map((b: readonly number[], j: number): number =>
-          j < i + 2 ? Infinity : space.distance(a, b),
-        ),
-    );
-    let result: boolean = false;
-    let nochange: number = 0;
-    for (
-      let s: number = 0;
-      s < maxSteps && nochange < maxEmptySteps;
-      ++s, ++nochange
-    ) {
-      let minDist: number = Infinity;
-      let p1: number = -1;
-      let p2: number = -1;
-      for (let i: number = 0; i < states.length; ++i)
-        for (let j: number = i + 2; j < states.length; ++j) {
-          const d: number = distances[i]![j]!;
-          if (d < minDist) {
-            minDist = d;
-            p1 = i;
-            p2 = j;
+      // Each vertex with its distances to the ones after the next, by their
+      // places in the path; a cut takes a vertex and its place from each row.
+      let vertices: IVertex[] = path.map(
+        (state: number[], i: number): IVertex => ({
+          state,
+          distances: path.map((other: readonly number[], j: number): number =>
+            j < i + 2 ? Infinity : space.distance(state, other),
+          ),
+        }),
+      );
+      let nochange: number = 0;
+      for (
+        let s: number = 0;
+        s < maxSteps && nochange < maxEmptySteps;
+        ++s, ++nochange
+      ) {
+        let minDist: number = Infinity;
+        let p1: number = -1;
+        let p2: number = -1;
+        vertices.forEach(({ distances }: IVertex, i: number): void => {
+          for (let j: number = i + 2; j < vertices.length; ++j) {
+            const d: number = distances[j]!;
+            if (d < minDist) {
+              minDist = d;
+              p1 = i;
+              p2 = j;
+            }
           }
-        }
-      if (p1 < 0 || p2 < 0) break;
-      if (space.checkMotion(states[p1]!, states[p2]!)) {
-        states.splice(p1 + 1, p2 - p1 - 1);
-        distances.splice(p1 + 1, p2 - p1 - 1);
-        for (const row of distances) row.splice(p1 + 1, p2 - p1 - 1);
-        result = true;
-        nochange = 0;
-      } else distances[p1]![p2] = Infinity;
-    }
-    return result;
+        });
+        if (p1 < 0 || p2 < 0) break;
+        const joined: boolean = space.checkMotion(
+          vertices[p1]!.state,
+          vertices[p2]!.state,
+        );
+        if (joined) {
+          vertices = cut(vertices, p1, p2).map(
+            ({ state, distances }: IVertex): IVertex => ({
+              state,
+              distances: cut(distances, p1, p2),
+            }),
+          );
+          nochange = 0;
+        } else
+          vertices = vertices.map(
+            (vertex: IVertex, i: number): IVertex =>
+              i !== p1
+                ? vertex
+                : {
+                    ...vertex,
+                    distances: vertex.distances.map(
+                      (d: number, j: number): number =>
+                        j === p2 ? Infinity : d,
+                    ),
+                  },
+          );
+      }
+      return vertices.map(({ state }: IVertex): number[] => state);
+    };
+  }
+
+  /*
+   * A vertex of a path and its distances to the others.
+   */
+  interface IVertex {
+    /*
+     * The state.
+     */
+    state: number[];
+
+    /*
+     * Its distance to each vertex of the path, by the vertex's place.
+     */
+    distances: readonly number[];
+  }
+
+  /*
+   * A list without what lies strictly between two of its places.
+   */
+  function cut<T>(list: readonly T[], first: number, last: number): T[] {
+    return [...list.slice(0, first + 1), ...list.slice(last)];
   }
 
   /*
@@ -208,123 +295,147 @@ export namespace HumanArmPathSimplify {
    * each snapped to a vertex nearer than the threshold, joined where their
    * segment is valid and shorter than the path between them.
    */
-  function partialShortcutPath(
-    states: number[][],
+  function preparePartialShortcutPath(
     space: ISpace,
+  ): (
+    path: readonly number[][],
     rng: IHumanMersenneTwisterState,
-  ): boolean {
-    if (states.length < 3) return false;
-    const maxSteps: number = states.length;
-    const maxEmptySteps: number = states.length;
-    const rangeRatio: number = 0.33;
-    const snapToVertex: number = 0.005;
+  ) => IShortened {
+    return (
+      path: readonly number[][],
+      rng: IHumanMersenneTwisterState,
+    ): IShortened => {
+      const states: number[][] = [...path];
+      if (states.length < 3) return { states, shortened: false };
+      const maxSteps: number = states.length;
+      const maxEmptySteps: number = states.length;
+      const rangeRatio: number = 0.33;
+      const snapToVertex: number = 0.005;
 
-    // The path length up to each state (OMPL's costs and dists alike).
-    const dists: number[] = [0];
-    for (let i: number = 1; i < states.length; ++i)
-      dists.push(dists[i - 1]! + space.distance(states[i - 1]!, states[i]!));
-    let threshold: number = dists[dists.length - 1]! * snapToVertex;
-    let rd: number = rangeRatio * dists[dists.length - 1]!;
-    let result: boolean = false;
-    let nochange: number = 0;
-    for (
-      let i: number = 0;
-      i < maxSteps && nochange < maxEmptySteps;
-      ++i, ++nochange
-    ) {
-      const total: number = dists[dists.length - 1]!;
-      const distTo0: number = humanMersenneTwisterUniformReal(rng, 0, total);
-      const [pos0, index0]: ISnap = snap(dists, distTo0, threshold);
-      const distTo1: number = humanMersenneTwisterUniformReal(
-        rng,
-        Math.max(0, distTo0 - rd),
-        Math.min(distTo0 + rd, total),
-      );
-      const [pos1, index1]: ISnap = snap(dists, distTo1, threshold);
+      // The path length up to each state (OMPL's costs and dists alike).
+      const dists: number[] = [0];
+      for (let i: number = 1; i < states.length; ++i)
+        dists.push(dists[i - 1]! + space.distance(states[i - 1]!, states[i]!));
+      let threshold: number = dists[dists.length - 1]! * snapToVertex;
+      let rd: number = rangeRatio * dists[dists.length - 1]!;
+      let result: boolean = false;
+      let nochange: number = 0;
+      for (
+        let i: number = 0;
+        i < maxSteps && nochange < maxEmptySteps;
+        ++i, ++nochange
+      ) {
+        const total: number = dists[dists.length - 1]!;
+        const snap: ReturnType<typeof prepareSnap> = prepareSnap(
+          dists,
+          threshold,
+        );
+        const distTo0: number = humanMersenneTwisterUniformReal(rng, 0, total);
+        const [pos0, index0]: ISnap = snap(distTo0);
+        const distTo1: number = humanMersenneTwisterUniformReal(
+          rng,
+          Math.max(0, distTo0 - rd),
+          Math.min(distTo0 + rd, total),
+        );
+        const [pos1, index1]: ISnap = snap(distTo1);
 
-      // Points on the same path segment are not worth a try.
-      if (
-        pos0 === pos1 ||
-        index0 === pos1 ||
-        index1 === pos0 ||
-        pos0 + 1 === index1 ||
-        pos1 + 1 === index0 ||
-        (index0 >= 0 && index1 >= 0 && Math.abs(index0 - index1) < 2)
-      )
-        continue;
-      function at(pos: number, index: number, d: number): number[] {
-        return index >= 0
-          ? states[index]!
-          : space.interpolate(
-              states[pos]!,
-              states[pos + 1]!,
-              (d - dists[pos]!) / (dists[pos + 1]! - dists[pos]!),
-            );
-      }
-      let s0: number[] = at(pos0, index0, distTo0);
-      let s1: number[] = at(pos1, index1, distTo1);
-      if (!space.checkMotion(s0, s1)) continue;
-      let [p0, p1, i0, i1]: [number, number, number, number] = [
-        pos0,
-        pos1,
-        index0,
-        index1,
-      ];
-      if (p0 > p1) {
-        [p0, p1] = [p1, p0];
-        [i0, i1] = [i1, i0];
-        [s0, s1] = [s1, s0];
-      }
-
-      // The shortcut must be shorter than the path between its ends.
-      let alongPath: number = i0 >= 0 ? 0 : space.distance(s0, states[p0 + 1]!);
-      for (let k: number = p0 + 1; k < p1; ++k)
-        alongPath += space.distance(states[k]!, states[k + 1]!);
-      alongPath += i1 >= 0 ? 0 : space.distance(states[p1]!, s1);
-      if (alongPath < space.distance(s0, s1)) continue;
-
-      if (i0 < 0 && i1 < 0) {
-        if (p0 + 1 === p1) {
-          states[p1] = s0;
-          states.splice(p1 + 1, 0, s1);
-        } else {
-          states[p0 + 1] = s0;
-          states[p1] = s1;
-          states.splice(p0 + 2, p1 - p0 - 2);
+        // Points on the same path segment are not worth a try.
+        if (
+          pos0 === pos1 ||
+          index0 === pos1 ||
+          index1 === pos0 ||
+          pos0 + 1 === index1 ||
+          pos1 + 1 === index0 ||
+          (index0 >= 0 && index1 >= 0 && Math.abs(index0 - index1) < 2)
+        )
+          continue;
+        function at(pos: number, index: number, d: number): number[] {
+          return index >= 0
+            ? states[index]!
+            : space.interpolate(
+                states[pos]!,
+                states[pos + 1]!,
+              )((d - dists[pos]!) / (dists[pos + 1]! - dists[pos]!));
         }
-      } else if (i0 >= 0 && i1 >= 0) states.splice(i0 + 1, i1 - i0 - 1);
-      else if (i0 < 0 && i1 >= 0) {
-        states[p0 + 1] = s0;
-        states.splice(p0 + 2, i1 - p0 - 2);
-      } else {
-        states[p1] = s1;
-        states.splice(i0 + 1, p1 - i0 - 1);
-      }
+        let s0: number[] = at(pos0, index0, distTo0);
+        let s1: number[] = at(pos1, index1, distTo1);
+        if (!space.checkMotion(s0, s1)) continue;
+        let [p0, p1, i0, i1]: [number, number, number, number] = [
+          pos0,
+          pos1,
+          index0,
+          index1,
+        ];
+        if (p0 > p1) {
+          [p0, p1] = [p1, p0];
+          [i0, i1] = [i1, i0];
+          [s0, s1] = [s1, s0];
+        }
 
-      // The helper lengths from the first changed state on.
-      dists.length = states.length;
-      for (let j: number = p0 + 1; j < states.length; ++j)
-        dists[j] = dists[j - 1]! + space.distance(states[j - 1]!, states[j]!);
-      threshold = dists[dists.length - 1]! * snapToVertex;
-      rd = rangeRatio * dists[dists.length - 1]!;
-      result = true;
-      nochange = 0;
-    }
-    return result;
+        // The shortcut must be shorter than the path between its ends.
+        let alongPath: number =
+          i0 >= 0 ? 0 : space.distance(s0, states[p0 + 1]!);
+        for (let k: number = p0 + 1; k < p1; ++k)
+          alongPath += space.distance(states[k]!, states[k + 1]!);
+        alongPath += i1 >= 0 ? 0 : space.distance(states[p1]!, s1);
+        if (alongPath < space.distance(s0, s1)) continue;
+
+        if (i0 < 0 && i1 < 0) {
+          if (p0 + 1 === p1) {
+            states[p1] = s0;
+            states.splice(p1 + 1, 0, s1);
+          } else {
+            states[p0 + 1] = s0;
+            states[p1] = s1;
+            states.splice(p0 + 2, p1 - p0 - 2);
+          }
+        } else if (i0 >= 0 && i1 >= 0) states.splice(i0 + 1, i1 - i0 - 1);
+        else if (i0 < 0 && i1 >= 0) {
+          states[p0 + 1] = s0;
+          states.splice(p0 + 2, i1 - p0 - 2);
+        } else {
+          states[p1] = s1;
+          states.splice(i0 + 1, p1 - i0 - 1);
+        }
+
+        // The helper lengths from the first changed state on.
+        dists.length = states.length;
+        for (let j: number = p0 + 1; j < states.length; ++j)
+          dists[j] = dists[j - 1]! + space.distance(states[j - 1]!, states[j]!);
+        threshold = dists[dists.length - 1]! * snapToVertex;
+        rd = rangeRatio * dists[dists.length - 1]!;
+        result = true;
+        nochange = 0;
+      }
+      return { states, shortened: result };
+    };
   }
 
   /*
-   * A point along the path as `partialShortcutPath` places it: the index of the
-   * waypoint at or after it (`std::lower_bound`), moved back to the segment's
-   * start, and the waypoint it snaps to, or -1.
+   * A point along the path as `preparePartialShortcutPath` places it: the index
+   * of the waypoint at or after it (`std::lower_bound`), moved back to the
+   * segment's start, and the waypoint it snaps to, or -1.
    */
-  function snap(dists: readonly number[], d: number, threshold: number): ISnap {
-    let lower: number = dists.findIndex((v: number): boolean => v >= d);
-    let pos: number = lower < 0 ? dists.length - 1 : lower;
-    if (pos === 0 || dists[pos]! - d < threshold) return [pos, pos];
-    while (pos > 0 && d < dists[pos]!) --pos;
-    lower = d - dists[pos]! < threshold ? pos : -1;
-    return [pos, lower];
+  function prepareSnap(
+    dists: readonly number[],
+    threshold: number,
+  ): (d: number) => ISnap {
+    function distanceAt(index: number): number {
+      return dists[index]!;
+    }
+    return (d: number): ISnap => {
+      let pos: number = Math.min(
+        dists.length - 1,
+        AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+          dists.length,
+          distanceAt,
+          d,
+        ),
+      );
+      if (pos === 0 || dists[pos]! - d < threshold) return [pos, pos];
+      while (pos > 0 && d < dists[pos]!) --pos;
+      return [pos, d - dists[pos]! < threshold ? pos : -1];
+    };
   }
 
   /*

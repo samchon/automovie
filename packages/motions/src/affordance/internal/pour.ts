@@ -38,25 +38,25 @@ import { pourLipTrajectory } from "./pourLipTrajectory";
  *
  * Events: `approachStart`, `tipStart`, `flowStart` (the decisive instant),
  * `flowEnd` and `retreatStart`; `flowStart` and `flowEnd` bound the transfer
- * that `pour.liquid` accounts for.
+ * that `pour.prepareLiquid` accounts for.
  */
 export const pour: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPour.IParams> & {
   /**
-   * Reads the liquid balance in millilitres from this pour's flow events.
-   * `seconds` is relative to the start of the matched `plan`. Transfer is
-   * uniform from `flowStart` to `flowEnd`. The recipient takes only the volume
-   * it has room for, and the rest is reported as spill. A `parameter` refusal
-   * on `transferMl` asks for feasible authored volumes. A refusal on `time`
-   * asks for the pour's plan with ordered flow events.
+   * Prepares the liquid balance in millilitres from this pour's flow events.
+   * The reader's time is relative to the start of the matched `plan`. Transfer
+   * is uniform from `flowStart` to `flowEnd`. The recipient takes only the
+   * volume it has room for, and the rest is reported as spill. A `parameter`
+   * refusal on `transferMl` asks for feasible authored volumes. A refusal on
+   * `time` asks for the pour's plan with ordered flow events.
    */
-  liquid: typeof liquid;
+  prepareLiquid: typeof prepareLiquid;
 } = {
   ...AutoMovieMotionHumanAuthoring.law({
     name: "pour",
     interrupts: {},
     plan: act,
   }),
-  liquid,
+  prepareLiquid,
 };
 
 /*
@@ -157,22 +157,21 @@ function act(
 }
 
 /*
- * The liquid balance at a second of a pour instance's plan: the volume left in
+ * Prepare the liquid balance of a pour instance's plan: the volume left in
  * each vessel and what overflowed, the transfer spread evenly from `flowStart`
  * to `flowEnd` and clamped outside them. The plan's own events give the
  * interval, so it follows the instance's tempo.
  * Parameter params: The authored amounts the pour was planned with.
  * Parameter plan: The pour instance's duration and events.
- * Parameter seconds: Seconds from the plan's start.
- * Returns: Millilitres in both vessels and the cumulative overflow.
- * When a volume is out of range or the plan's flow events are missing or out
- * of order.
+ * Returns: The balance at a time from the plan's start: millilitres in both
+ * vessels and the cumulative overflow.
+ * When a volume is out of range, or the plan's flow events are missing or out
+ * of order at the time read.
  */
-function liquid(
+function prepareLiquid(
   params: IAutoMovieMotionHumanPour.IParams,
   plan: Pick<IAutoMovieMotionHumanActionPlan, "duration" | "events">,
-  seconds: number,
-): IAutoMovieMotionHumanPour.ILiquid {
+): (t: number) => IAutoMovieMotionHumanPour.ILiquid {
   volumes(params);
   const share = (name: string): number | null =>
     plan.events.find(
@@ -180,32 +179,47 @@ function liquid(
     )?.share ?? null;
   const from: number | null = share("flowStart");
   const to: number | null = share("flowEnd");
-  if (
+  const flow: IFlow | undefined =
     plan.duration <= 0 ||
     from === null ||
     to === null ||
     from < 0 ||
     to <= from ||
     to > 1
-  )
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "time",
-      value: seconds,
-      reason: "liquid sampling needs ordered flow events from a pour plan",
-      fix: "give action-relative seconds and the corresponding pour plan",
-    });
-  const start: number = plan.duration * from;
-  const end: number = plan.duration * to;
-  const amount: number =
-    params.transferMl *
-    Math.max(0, Math.min(1, (seconds - start) / (end - start)));
-  const caught: number = Math.min(amount, params.capacityMl - params.targetMl);
-  return {
-    sourceMl: params.sourceMl - amount,
-    targetMl: params.targetMl + caught,
-    spillMl: amount - caught,
+      ? undefined
+      : { start: plan.duration * from, end: plan.duration * to };
+  const length: number | undefined =
+    flow === undefined ? undefined : flow.end - flow.start;
+  return (t: number): IAutoMovieMotionHumanPour.ILiquid => {
+    if (flow === undefined || length === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "time",
+        value: t,
+        reason: "liquid sampling needs ordered flow events from a pour plan",
+        fix: "give action-relative seconds and the corresponding pour plan",
+      });
+    const amount: number =
+      params.transferMl *
+      Math.max(0, Math.min(1, (t - flow.start) / length));
+    const caught: number = Math.min(
+      amount,
+      params.capacityMl - params.targetMl,
+    );
+    return {
+      sourceMl: params.sourceMl - amount,
+      targetMl: params.targetMl + caught,
+      spillMl: amount - caught,
+    };
   };
+}
+
+/*
+ * The interval of a pour's flow, seconds from the plan's start.
+ */
+interface IFlow {
+  start: number;
+  end: number;
 }
 
 /*

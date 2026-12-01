@@ -166,13 +166,13 @@ export namespace stepOver {
       trail,
       yaw,
       feet,
-      restX,
+      rest,
       end,
       flat,
       duration,
       windows,
       heeled,
-      smooth,
+      prepareSmooth,
       rising,
       rocker,
       footAt,
@@ -183,7 +183,7 @@ export namespace stepOver {
     const centre: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       {
-        x: (restX("left") + restX("right")) / 2,
+        x: (rest.left + rest.right) / 2,
         y: 0,
         z: (body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z + body.rest[AutoMovieEngineBoneIndex.rightFoot]!.z) / 2,
       },
@@ -202,11 +202,15 @@ export namespace stepOver {
     // ankle, so the trail leg stands as straight as at the start while the
     // lead foot crosses, and the lift is shed as the trail foot swings.
     const hike: number =
-      heeled(trail, feet[trail], -PUSH).ankle.y -
-      flat(trail, feet[trail]).ankle.y;
+      heeled[trail](feet[trail], -PUSH).ankle.y -
+      flat[trail](feet[trail]).ankle.y;
     const trailMiddle: number = (windows[trail][0] + windows[trail][1]) / 2;
+    const released: (t: number) => number = prepareSmooth(
+      windows[trail][0],
+      trailMiddle,
+    );
     function hiked(t: number): number {
-      return rising(t) * (1 - smooth(t, windows[trail][0], trailMiddle));
+      return rising(t) * (1 - released(t));
     }
     // The pelvis goes halfway to the landed feet from TRANSFER[0] over
     // TRANSFER[1] of the action, then over the lead support during the
@@ -262,17 +266,22 @@ export namespace stepOver {
       left: humanFootOffset(body, "left", "mtp"),
       right: humanFootOffset(body, "right", "mtp"),
     };
+    // The bone of each of a foot's sockets, once each, in the sockets' order.
     function sockets(
       side: AutoMovieHumanSide,
     ): readonly AutoMovieHumanoidBone[] {
-      return HUMAN_FOOT_SOCKETS.map(
+      const [heel, ball, toe]: AutoMovieHumanoidBone[] =
+        HUMAN_FOOT_SOCKETS.map(
           (socket): AutoMovieHumanoidBone =>
             body.surfaces.sockets[
               `${socket}${side === "left" ? "Left" : "Right"}`
             ].bone,
-        ).filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-);
+        );
+      return [
+        heel!,
+        ...(ball !== heel ? [ball!] : []),
+        ...(toe !== heel && toe !== ball ? [toe!] : []),
+      ];
     }
     const requested: Record<
       AutoMovieHumanSide,
@@ -302,6 +311,10 @@ export namespace stepOver {
       WALK_FOOT_STANCE_RISE,
       duration - windows[trail][1],
     );
+    const settling: (t: number) => number = prepareSmooth(
+      windows[trail][1],
+      windows[trail][1] + settle,
+    );
     const swing: stepOverSwing.Swing = stepOverSwing({
       body,
       lead,
@@ -310,7 +323,7 @@ export namespace stepOver {
       end,
       windows,
       heeled,
-      smooth,
+      prepareSmooth,
       footAt,
       needed,
       advance,
@@ -350,7 +363,24 @@ export namespace stepOver {
           },
         ],
       ),
-      posture: (
+      // Read before the trail's contact, the posture reads no landing pitch.
+      posture: preparePosture(
+        Math.min(
+          0,
+          humanFootPitch(
+            preparePosture(0)(windows[trail][1] - CONTACT).limbs[trailLimb]!
+              .rotation!,
+          ),
+        ),
+      ),
+    };
+    return result;
+
+    // The plan's posture, once the pitch the trail foot lands with is known.
+    function preparePosture(
+      landed: number,
+    ): IAutoMovieMotionHumanActionPlan["posture"] {
+      return (
         seconds: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
@@ -361,19 +391,17 @@ export namespace stepOver {
         const toes: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
         const footings: Record<
           AutoMovieHumanSide,
-          ReturnType<typeof footAt>
+          ReturnType<(typeof footAt)[AutoMovieHumanSide]>
         > = {
-          left: footAt("left", t),
-          right: footAt("right", t),
+          left: footAt.left(t),
+          right: footAt.right(t),
         };
         if (footings[trail].planted && t >= windows[trail][1] && settle > 0) {
           const pitch: number = landed;
           if (pitch < 0)
-            footings[trail].placement = heeled(
-              trail,
+            footings[trail].placement = heeled[trail](
               end[trail],
-              pitch *
-                (1 - smooth(t, windows[trail][1], windows[trail][1] + settle)),
+              pitch * (1 - settling(t)),
             );
         }
         if (!footings[trail].planted) {
@@ -381,18 +409,19 @@ export namespace stepOver {
           // deepest fold. The pelvis follows the rocker's ankle translation,
           // preserving the stance leg's reach while the trailing toes clear.
           const rested: IAutoMovieVector3 = footings[lead].placement.ankle;
-          const placed: ReturnType<typeof heeled> = heeled(
-            lead,
-            rested,
-            -PUSH * rocker(footings[trail].placement.ankle.y),
-          );
+          const placed: ReturnType<(typeof heeled)[AutoMovieHumanSide]> =
+            heeled[lead](
+              rested,
+              -PUSH * rocker(footings[trail].placement.ankle.y),
+            );
           root.x += placed.ankle.x - rested.x;
           root.y += placed.ankle.y - rested.y;
           root.z += placed.ankle.z - rested.z;
           footings[lead].placement = placed;
         }
         for (const side of ["left", "right"] as const) {
-          const f: ReturnType<typeof footAt> = footings[side];
+          const f: ReturnType<(typeof footAt)[AutoMovieHumanSide]> =
+            footings[side];
           const knee: IAutoMovieVector3 = knees[side](root);
           // A foot on its ball extends its toes so they stay on the floor.
           toes[side] = Math.max(0, -humanFootPitch(f.placement.rotation));
@@ -424,25 +453,9 @@ export namespace stepOver {
             { pitch: inclined.pitch, roll: 0 },
           ),
         );
-        return swing(
-          posture,
-          t,
-          footings,
-          toes,
-          channels,
-          projection,
-        );
-      },
-    };
-
-    // Read before the trail's contact, the posture reads no landing pitch.
-    const landed: number = Math.min(
-      0,
-      humanFootPitch(
-        result.posture(windows[trail][1] - CONTACT).limbs[trailLimb]!.rotation!,
-      ),
-    );
-    return result;
+        return swing(posture, t, footings, toes, channels, projection);
+      };
+    }
   }
 
   /*

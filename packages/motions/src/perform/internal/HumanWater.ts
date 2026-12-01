@@ -60,32 +60,42 @@ export namespace HumanWater {
   /*
    * The water's forces on a posed body moving at one velocity.
    * Parameter body: The body.
-   * Parameter bones: The posed bones.
-   * Parameter velocity: The body's velocity relative to the water, m/s.
    * Parameter water: The water.
-   * Returns: The summed forces.
+   * Returns: Of the posed bones and the body's velocity relative to the water,
+   * m/s, the summed forces.
    */
-  export function sum(
+  export function prepareSum(
     body: IBody,
+    water: IAutoMovieMotionHumanWater,
+  ): (
     bones: IAutoMovieResolvedBones,
     velocity: IAutoMovieVector3,
-    water: IAutoMovieMotionHumanWater,
-  ): IAutoMovieMotionHumanWater.ISum {
-    let buoyancy: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    let drag: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    let submerged: number = 0;
-    let volume: number = 0;
+  ) => IAutoMovieMotionHumanWater.ISum {
     const model: IBody["massModel"] = body.massModel;
-    body.profile.segments.forEach(
-      (segment: IAutoMoviePhysicalSegment, i: number): void => {
+    const volumes: readonly IVolume[] = body.profile.segments.flatMap(
+      (segment: IAutoMoviePhysicalSegment, i: number): IVolume[] => {
         const v: number = AutoMovieEngineMotionHydrodynamics.volume(segment);
-        if (v <= 0) return;
+        if (v <= 0) return [];
         const s: IBody["massModel"]["segments"][number] = model.segments[i]!;
-        const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[s.bone]]!;
+        return [
+          { volume: v, bone: AutoMovieEngineBoneIndex[s.bone], point: s.point },
+        ];
+      },
+    );
+    const fins: number = water.fins ?? 0;
+    return (
+      bones: IAutoMovieResolvedBones,
+      velocity: IAutoMovieVector3,
+    ): IAutoMovieMotionHumanWater.ISum => {
+      let buoyancy: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      let drag: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      let submerged: number = 0;
+      let volume: number = 0;
+      for (const { volume: v, bone, point } of volumes) {
         const force: IAutoMovieResolveHydrodynamicForce.IForce =
           AutoMovieEngineMotionHydrodynamics.resolve({
             volume: v,
-            centre: centre(bone, s.point),
+            centre: centre(bones[bone]!, point),
             velocity,
             surface: water.surface,
             density: water.density,
@@ -94,127 +104,149 @@ export namespace HumanWater {
         drag = AutoMovieEngineVector3.add(drag, force.drag);
         submerged += force.submerged;
         volume += v;
-      },
-    );
-    // A worn fin is a flat plate along each sole: the water drags on it
-    // across its face, 0.5 rho C A |v_n| v_n against the velocity normal to
-    // the blade, while edgewise it adds nothing (Hoerner, Fluid-Dynamic Drag,
-    // a flat plate normal to the flow).
-    const fins: number = water.fins ?? 0;
-    if (fins > 0)
-      for (const side of ["leftFoot", "rightFoot"] as const) {
-        const foot: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex[side]];
-        if (foot === undefined || foot.worldPosition.y > water.surface)
-          continue;
-        const normal: IAutoMovieVector3 =
-          AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, {
-            x: 0,
-            y: 1,
-            z: 0,
-          });
-        const across: number = AutoMovieEngineVector3.dot(velocity, normal);
-        drag = AutoMovieEngineVector3.add(
-          drag,
-          AutoMovieEngineVector3.scale(
-            normal,
-            -0.5 *
-              (water.density ?? FRESH) *
-              PLATE *
-              fins *
-              Math.abs(across) *
-              across,
-          ),
-        );
       }
-    return { buoyancy, drag, submerged, volume };
+      // A worn fin is a flat plate along each sole: the water drags on it
+      // across its face, 0.5 rho C A |v_n| v_n against the velocity normal to
+      // the blade, while edgewise it adds nothing (Hoerner, Fluid-Dynamic Drag,
+      // a flat plate normal to the flow).
+      if (fins > 0)
+        for (const index of FEET) {
+          const foot: IAutoMovieResolvedBone | undefined = bones[index];
+          if (foot === undefined || foot.worldPosition.y > water.surface)
+            continue;
+          const normal: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, {
+              x: 0,
+              y: 1,
+              z: 0,
+            });
+          const across: number = AutoMovieEngineVector3.dot(velocity, normal);
+          drag = AutoMovieEngineVector3.add(
+            drag,
+            AutoMovieEngineVector3.scale(
+              normal,
+              -0.5 *
+                (water.density ?? FRESH) *
+                PLATE *
+                fins *
+                Math.abs(across) *
+                across,
+            ),
+          );
+        }
+      return { buoyancy, drag, submerged, volume };
+    };
   }
 
   /*
    * How far a still body must be lowered so its buoyancy equals its weight: the
    * root's vertical offset from the posed bones at which it floats.
    * Parameter body: The body.
-   * Parameter bones: The posed bones.
    * Parameter water: The water.
-   * Returns: Metres to add to the root's height, or null for a body that sinks.
+   * Returns: Of the posed bones, metres to add to the root's height, or null for
+   * a body that sinks.
    */
-  export function float(
+  export function prepareFloat(
     body: IBody,
-    bones: IAutoMovieResolvedBones,
     water: IAutoMovieMotionHumanWater,
-  ): number | null {
+  ): (bones: IAutoMovieResolvedBones) => number | null {
     const weight: number = body.profile.mass * AutoMovieEngineGravity.STANDARD;
-    function lift(dy: number): number {
-      return sum(body, shifted(bones, dy), { x: 0, y: 0, z: 0 }, water).buoyancy
-        .y;
-    }
-    // Bracket: a stature below the highest bone sinking under the surface,
-    // and a stature above the lowest bone leaving it, so every collider is
-    // wholly under and wholly out.
-    const heights: number[] = bones.flatMap(
-      (r: IAutoMovieResolvedBone | undefined): number[] =>
-        r === undefined ? [] : [r.worldPosition.y],
-    );
     const reach: number = body.measure.stature;
-    let low: number = water.surface - Math.max(...heights) - reach;
-    let high: number = water.surface - Math.min(...heights) + reach;
-    if (lift(low) < weight) return null;
+    const sum: ReturnType<typeof prepareSum> = prepareSum(body, water);
+    return (bones: IAutoMovieResolvedBones): number | null => {
+      function lift(dy: number): number {
+        return sum(shifted(bones, dy), { x: 0, y: 0, z: 0 }).buoyancy.y;
+      }
+      // Bracket: a stature below the highest bone sinking under the surface,
+      // and a stature above the lowest bone leaving it, so every collider is
+      // wholly under and wholly out.
+      const heights: number[] = bones.flatMap(
+        (r: IAutoMovieResolvedBone | undefined): number[] =>
+          r === undefined ? [] : [r.worldPosition.y],
+      );
+      let low: number = water.surface - Math.max(...heights) - reach;
+      let high: number = water.surface - Math.min(...heights) + reach;
+      if (lift(low) < weight) return null;
 
-    // A micrometre or the heights' own resolution, whichever is coarser: a
-    // surface past 2^33 m spaces adjacent heights wider than a micrometre,
-    // and there the midpoint rounds onto an end, so the bisection also ends
-    // there: after log2 of the bracket over the coarser of the two, at most
-    // 2098 halvings of any finite bracket (binary64 spans 2^1024 down to
-    // spacings of 2^-1074).
-    while (high - low > 1e-6) {
-      const middle: number = (low + high) / 2;
-      if (middle === low || middle === high) break;
-      if (lift(middle) >= weight) low = middle;
-      else high = middle;
-    }
-    return low;
+      // A micrometre or the heights' own resolution, whichever is coarser: a
+      // surface past 2^33 m spaces adjacent heights wider than a micrometre,
+      // and there the midpoint rounds onto an end, so the bisection also ends
+      // there: after log2 of the bracket over the coarser of the two, at most
+      // 2098 halvings of any finite bracket (binary64 spans 2^1024 down to
+      // spacings of 2^-1074).
+      while (high - low > 1e-6) {
+        const middle: number = (low + high) / 2;
+        if (middle === low || middle === high) break;
+        if (lift(middle) >= weight) low = middle;
+        else high = middle;
+      }
+      return low;
+    };
   }
 
   /*
    * A glide: the horizontal speed of a body held in its shape and slowed by the
    * water's drag, integrated from `v0`.
    * Parameter body: The body.
-   * Parameter bones: The posed bones, in the water.
-   * Parameter direction: The glide's horizontal direction, unit.
-   * Parameter v0: The starting speed, m/s.
-   * Parameter seconds: The glide's length, seconds.
    * Parameter water: The water.
-   * Returns: The speed's trajectory, its state `[speed, distance]`.
+   * Returns: Of the posed bones, in the water, the glide's horizontal direction,
+   * unit, the starting speed, m/s, and the glide's length, seconds, the speed's
+   * trajectory, its state `[speed, distance]`.
    */
-  export function glide(
+  export function prepareGlide(
     body: IBody,
+    water: IAutoMovieMotionHumanWater,
+  ): (
     bones: IAutoMovieResolvedBones,
     direction: IAutoMovieVector3,
     v0: number,
-    seconds: number,
-    water: IAutoMovieMotionHumanWater,
-  ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
-    return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-      f: (
-        _t: number,
-        x: readonly number[],
-      ): IAutoMovieIntegrateMotionTrajectory.IRate => {
-        const drag: IAutoMovieVector3 = sum(
-          body,
-          bones,
-          AutoMovieEngineVector3.scale(direction, x[0]!),
-          water,
-        ).drag;
-        return {
-          dx: [
-            AutoMovieEngineVector3.dot(drag, direction) / body.profile.mass,
-            x[0]!,
-          ],
-        };
-      },
-      x0: [v0, 0],
-      t0: 0,
-      t1: seconds,
-    });
+    duration: number,
+  ) => IAutoMovieIntegrateMotionTrajectory.ITrajectory {
+    const sum: ReturnType<typeof prepareSum> = prepareSum(body, water);
+    const { mass } = body.profile;
+    return (
+      bones: IAutoMovieResolvedBones,
+      direction: IAutoMovieVector3,
+      v0: number,
+      duration: number,
+    ): IAutoMovieIntegrateMotionTrajectory.ITrajectory =>
+      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+        f: (
+          _t: number,
+          x: readonly number[],
+        ): IAutoMovieIntegrateMotionTrajectory.IRate => {
+          const { drag }: IAutoMovieMotionHumanWater.ISum = sum(
+            bones,
+            AutoMovieEngineVector3.scale(direction, x[0]!),
+          );
+          return {
+            dx: [AutoMovieEngineVector3.dot(drag, direction) / mass, x[0]!],
+          };
+        },
+        x0: [v0, 0],
+        t0: 0,
+        t1: duration,
+      });
+  }
+
+  /*
+   * A segment the water bears.
+   */
+  interface IVolume {
+    /*
+     * Its volume.
+     */
+    volume: number;
+
+    /*
+     * The index of the bone its centre of mass rides.
+     */
+    bone: number;
+
+    /*
+     * Its centre of mass on that bone.
+     */
+    point: IAutoMovieVector3;
   }
 
   /*
@@ -237,12 +269,13 @@ export namespace HumanWater {
   export function stroke(
     body: IBody,
     bonesAt: (
-      phase: number,
+      ratio: number,
     ) => IAutoMovieResolvedBones,
     direction: IAutoMovieVector3,
     water: IAutoMovieMotionHumanWater,
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
     const intervals: number = 120;
+    const { mass } = body.profile;
     const volumes: readonly number[] = body.profile.segments.map(
       AutoMovieEngineMotionHydrodynamics.volume,
     );
@@ -299,7 +332,7 @@ export namespace HumanWater {
       t1: 1,
       h: 1 / intervals,
       f: (
-        phase: number,
+        ratio: number,
         x: readonly number[],
       ): IAutoMovieIntegrateMotionTrajectory.IRate => {
         const speed: number = x[1]!;
@@ -307,19 +340,19 @@ export namespace HumanWater {
           direction,
           speed,
         );
-        const position: number = Math.min(1, Math.max(0, phase)) * intervals;
+        const position: number = Math.min(1, Math.max(0, ratio)) * intervals;
         const index: number = Math.min(intervals - 1, Math.floor(position));
-        const share: number = position - index;
+        const u: number = position - index;
         let drag: number = 0;
         for (let i: number = 0; i < segments.length; ++i) {
           const a: number = coefficients[index]![i]!;
           const b: number = coefficients[index + 1]![i]!;
-          const coefficient: number = a + (b - a) * share;
+          const coefficient: number = a + (b - a) * u;
           const relative: IAutoMovieVector3 = AutoMovieEngineVector3.add(
             travel,
             AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.scale(local[index]![i]!, 1 - share),
-              AutoMovieEngineVector3.scale(local[index + 1]![i]!, share),
+              AutoMovieEngineVector3.scale(local[index]![i]!, 1 - u),
+              AutoMovieEngineVector3.scale(local[index + 1]![i]!, u),
             ),
           );
           drag -=
@@ -327,7 +360,7 @@ export namespace HumanWater {
             AutoMovieEngineVector3.length(relative) *
             AutoMovieEngineVector3.dot(relative, direction);
         }
-        return { dx: [speed, drag / body.profile.mass] };
+        return { dx: [speed, drag / mass] };
       },
     });
   }
@@ -376,6 +409,14 @@ export namespace HumanWater {
     );
   }
 }
+
+/*
+ * The feet, by bone index.
+ */
+const FEET: readonly number[] = [
+  AutoMovieEngineBoneIndex.leftFoot,
+  AutoMovieEngineBoneIndex.rightFoot,
+];
 
 /*
  * Fresh water's density, kg/m^3: the engine's default when the water states

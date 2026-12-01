@@ -16,39 +16,6 @@ import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
 
 /*
- * The posture at a placement.
- * Parameter body: The body.
- * Parameter chain: The chain built for the body's standing.
- * Parameter frame: The floor frame of the heading.
- * Parameter feet: Each foot's ball along the heading, metres in the frame.
- * Parameter wrists: Each wrist along the heading, metres in the frame.
- * Parameter laid: Fixed palm geometry from this unchanged body/frame, or the same
- * native preparation when omitted; current FK is borrowed only during this
- * placement.
- * Parameter projector: Optional genuine ROM metadata from that same construction;
- * every current joint remains projected.
- * Returns: The whole body's tilt and its joint angles.
- */
-export function crawlInchwormPose(
-  body: IAutoMovieMotionHumanBody,
-  chain: crawlChain.IChain,
-  frame: IAutoMovieMotionHumanFrame,
-  feet: Record<AutoMovieHumanSide, number>,
-  wrists: Record<AutoMovieHumanSide, number>,
-  laid: ReturnType<typeof crawlFrame.prepareLaid> = crawlFrame.prepareLaid(
-    body,
-    humanFrameForward(frame.yaw),
-  ),
-  projector?: IAutoMovieMotionHumanPosture.Projection,
-): IAutoMovieMotionHumanLieDown.IPose {
-  return crawlInchwormPose.prepare(body, chain, frame, laid)(
-    feet,
-    wrists,
-    projector,
-  );
-}
-
-/*
  * The inchworm's posture at a placement of its hands and feet, by its
  * middle-plane chain (`crawlChain`): the stated posture each stance of the walk
  * is solved from and kept nearest (`HumanSupport.IStance.prefer`), so the
@@ -124,6 +91,8 @@ export namespace crawlInchwormPose {
       left: { ...humanFootOffset(body, "left", "mtp") },
       right: { ...humanFootOffset(body, "right", "mtp") },
     };
+    const rootFor: ReturnType<typeof crawlFrame.prepareRootFor> =
+      crawlFrame.prepareRootFor(body);
     return (
       feet: Record<AutoMovieHumanSide, number>,
       wrists: Record<AutoMovieHumanSide, number>,
@@ -139,18 +108,15 @@ export namespace crawlInchwormPose {
         ) *
           DEG -
         chain.lean;
-      const target: IAutoMovieMotionHumanPosture = crawlFrame.posed(
+      const target: IAutoMovieMotionHumanPosture = crawlFrame.preparePosed(
         body,
         yaw,
-        1,
         pitch,
         0,
-        0,
-      );
+      )(1, 0);
       const posture: IAutoMovieMotionHumanPosture = {
         ...target,
-        root: crawlFrame.rootFor(
-          body,
+        root: rootFor(
           target,
           floor.point({ x: 0, y: shape.hips.v, z: shape.hips.u }),
         ),

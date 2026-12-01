@@ -1,49 +1,60 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieHumanDigitGoal,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { HUMAN_ARM_PLAYED_HAND_DIGITS } from "./HUMAN_ARM_PLAYED_HAND_DIGITS";
+import { prepareHumanArmObservationLimbs } from "./humanArmObservationReaching";
+import { prepareHumanArmPlayedDigits } from "./humanArmPlayedGrasp";
 
 /*
  * A posture with a planned arm written as joints and its hand's fingers as
  * the plan plays them; the arm's limb goal and the hand's digit goals are
  * removed, so no fit after the plan moves either.
- * Parameter posture: The posture before the arm.
  * Parameter side: The arm.
- * Parameter arm: The arm's joints.
- * Parameter digits: The hand's finger state.
- * Returns: The posture.
+ * Returns: The posture's reader, at the posture before the arm, the arm's joints
+ * and the hand's finger state.
  */
-export function humanArmPlayedWritten(
-  posture: IAutoMovieMotionHumanPosture,
+export function prepareHumanArmPlayedWritten(
   side: AutoMovieHumanSide,
+): (
+  posture: IAutoMovieMotionHumanPosture,
   arm: IAutoMovieMotionHumanArmClearance.IArm,
   digits: IAutoMovieMotionHumanPosture["joints"],
-): IAutoMovieMotionHumanPosture {
-  const joints: IAutoMovieMotionHumanPosture["joints"] = {
-    ...posture.joints,
-    ...digits,
-  };
-  joints[`${side}UpperArm`] = arm.upper;
-  joints[`${side}LowerArm`] = arm.lower;
-  joints[`${side}Hand`] = arm.hand;
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-  delete limbs[`${side}Arm`];
-  const out: IAutoMovieMotionHumanPosture = { ...posture, joints, limbs };
-
+) => IAutoMovieMotionHumanPosture {
+  const left: boolean = side === "left";
+  const without: ReturnType<typeof prepareHumanArmObservationLimbs> =
+    prepareHumanArmObservationLimbs(side);
   // The other hand's digit goals are kept; this hand's are dropped.
-  const goals: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
-  let kept: boolean = false;
-  for (const digit of HUMAN_ARM_PLAYED_HAND_DIGITS[side === "left" ? "right" : "left"]) {
-    const goal: IAutoMovieHumanDigitGoal | undefined =
-      posture.digits?.[digit];
-    if (goal === undefined) continue;
-    goals[digit] = goal;
-    kept = true;
-  }
-  if (kept) out.digits = goals;
-  else delete out.digits;
-  return out;
+  const others: ReturnType<typeof prepareHumanArmPlayedDigits> =
+    prepareHumanArmPlayedDigits(left ? "right" : "left");
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    arm: IAutoMovieMotionHumanArmClearance.IArm,
+    digits: IAutoMovieMotionHumanPosture["joints"],
+  ): IAutoMovieMotionHumanPosture => {
+    const { digits: goals, ...rest }: IAutoMovieMotionHumanPosture = posture;
+    const kept:
+      | NonNullable<IAutoMovieMotionHumanPosture["digits"]>
+      | undefined = others(goals);
+    return {
+      ...rest,
+      joints: left
+        ? {
+            ...posture.joints,
+            ...digits,
+            leftUpperArm: arm.upper,
+            leftLowerArm: arm.lower,
+            leftHand: arm.hand,
+          }
+        : {
+            ...posture.joints,
+            ...digits,
+            rightUpperArm: arm.upper,
+            rightLowerArm: arm.lower,
+            rightHand: arm.hand,
+          },
+      limbs: without(posture.limbs),
+      ...(kept === undefined ? {} : { digits: kept }),
+    };
+  };
 }

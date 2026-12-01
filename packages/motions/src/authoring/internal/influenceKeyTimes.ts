@@ -12,11 +12,12 @@ export function influenceKeyTimes(
   influence: IAutoMovieMotionInfluence,
   live: boolean,
 ): IInfluenceKeyTime[] {
-  const rises: number = influence.from + influence.rise;
-  const falls: number = influence.to - influence.fall;
+  const { from: start, to: end, rise, fall } = influence;
+  const rises: number = start + rise;
+  const falls: number = end - fall;
   const count: number = live ? Math.floor((falls - rises) / STEP) : 0;
   return [
-    { type: "stop" as const, time: influence.from },
+    { type: "stop" as const, time: start },
     { type: "stop" as const, time: rises },
     ...Array.from(
       { length: count },
@@ -26,7 +27,7 @@ export function influenceKeyTimes(
       }),
     ),
     { type: "stop" as const, time: falls },
-    { type: "stop" as const, time: influence.to },
+    { type: "stop" as const, time: end },
   ].filter(
     (
       key: IInfluenceKeyTime,

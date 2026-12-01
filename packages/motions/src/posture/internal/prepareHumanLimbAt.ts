@@ -15,9 +15,9 @@ import { mirrorHumanLimb } from "./mirrorHumanLimb";
 import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
 import type { IHumanLimbPlaced } from "./IHumanLimbPlaced";
 import type { IHumanLimbRead } from "./IHumanLimbRead";
-import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
-import { humanLimbRequest } from "./humanLimbRequest";
-import { readHumanLimbRequest } from "./readHumanLimbRequest";
+import { prepareHumanLimbGoalWorld } from "./humanLimbGoalWorld";
+import { prepareHumanLimbRequest } from "./humanLimbRequest";
+import { prepareReadHumanLimbRequest } from "./readHumanLimbRequest";
 import { mergeHumanLimbView } from "./HumanLimbView";
 
 /*
@@ -28,47 +28,49 @@ import { mergeHumanLimbView } from "./HumanLimbView";
  * into the world and places the chain there. Keep the body, pose and goal
  * unchanged while the result is in use.
  * Parameter body: The performer's body.
- * Parameter pose: The pose before the limb is placed.
  * Parameter limb: The limb.
- * Parameter goal: Its goal, attached or not; each call replaces its point.
- * Returns: The limb placed at a point (the goal's frame, as goal.point), a
- * swivel, degrees, in the fit's seed frame (a left limb's in its mirror
- * image), and a branch, 0 or 1; null for a chain that is not hinged or is
- * degenerate.
+ * Returns: The stage of the pose before the limb is placed and its goal,
+ * attached or not, whose point each call replaces. Its reader gives the limb
+ * placed at a point (the goal's frame, as goal.point), a swivel, degrees, in
+ * the fit's seed frame (a left limb's in its mirror image), and a branch, 0 or
+ * 1; null for a chain that is not hinged or is degenerate.
  */
 export function prepareHumanLimbAt(
   body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
   limb: AutoMovieHumanLimb,
-  goal: IAutoMovieHumanLimbGoal,
 ): (
+  pose: IAutoMoviePose,
+  goal: IAutoMovieHumanLimbGoal,
+) => (
   point: IAutoMovieVector3,
   swivel: number,
   branch: number,
 ) => IHumanLimbPlaced | null {
-  const read: IHumanLimbRead = readHumanLimbRequest(body, pose, limb, goal);
-  const placer: AutoMovieEngineMotionKinematics.IHingedChainPlacer =
-    AutoMovieEngineMotionKinematics.prepareHingedChainAt(read.request);
-  const chain: AutoMovieHumanLimb = read.left
-    ? mirrorHumanLimb(limb)
-    : limb;
-  return (
-    point: IAutoMovieVector3,
-    swivel: number,
-    branch: number,
-  ): IHumanLimbPlaced | null => {
-    const moved: IAutoMovieHumanLimbGoal = { ...goal, point };
-    const carried: IAutoMovieHumanLimbGoal = humanLimbGoalWorld(
-      body,
-      read.image,
-      chain,
-      read.left ? mirrorHumanLimbGoal(moved) : moved,
-    );
-    return placed(
-      pose,
-      read,
-      placer.place(humanLimbRequest(body, read.image, chain, carried), swivel, branch),
-    );
+  const left: boolean = limb === "leftArm" || limb === "leftLeg";
+  const chain: AutoMovieHumanLimb = left ? mirrorHumanLimb(limb) : limb;
+  const request = prepareReadHumanLimbRequest(body, limb);
+  const world = prepareHumanLimbGoalWorld(body, chain);
+  const asked = prepareHumanLimbRequest(body, chain);
+  const place = preparePlaced(left);
+  return (pose: IAutoMoviePose, goal: IAutoMovieHumanLimbGoal) => {
+    const read: IHumanLimbRead = request(pose, goal);
+    const placer: AutoMovieEngineMotionKinematics.IHingedChainPlacer =
+      AutoMovieEngineMotionKinematics.prepareHingedChainAt(read.request);
+    const placed = place(pose, read);
+    return (
+      point: IAutoMovieVector3,
+      swivel: number,
+      branch: number,
+    ): IHumanLimbPlaced | null => {
+      const moved: IAutoMovieHumanLimbGoal = { ...goal, point };
+      const carried: IAutoMovieHumanLimbGoal = world(
+        read.image,
+        left ? mirrorHumanLimbGoal(moved) : moved,
+      );
+      return placed(
+        placer.place(asked(read.image, carried), swivel, branch),
+      );
+    };
   };
 }
 
@@ -77,24 +79,28 @@ export function prepareHumanLimbAt(
  * chain is posed on the records it reads (`HumanLimbView`), a left limb's in
  * their mirror image, and the posed records are merged back.
  */
-function placed(
+function preparePlaced(
+  left: boolean,
+): (
   pose: IAutoMoviePose,
   read: IHumanLimbRead,
-  posed: IHumanLimbPlaced | null,
-): IHumanLimbPlaced | null {
-  return posed === null
-    ? null
-    : {
-        ...posed,
-        pose: mergeHumanLimbView(
-          pose,
-          read.view,
-          read.image.joints,
-          posed.pose.joints,
-          null,
-          read.left
-            ? mirrorHumanJoint
-            : (joint: IAutoMovieJointPose): IAutoMovieJointPose => joint,
-        ),
-      };
+) => (posed: IHumanLimbPlaced | null) => IHumanLimbPlaced | null {
+  const back: (joint: IAutoMovieJointPose) => IAutoMovieJointPose = left
+    ? mirrorHumanJoint
+    : (joint: IAutoMovieJointPose): IAutoMovieJointPose => joint;
+  return (pose: IAutoMoviePose, read: IHumanLimbRead) =>
+    (posed: IHumanLimbPlaced | null): IHumanLimbPlaced | null =>
+      posed === null
+        ? null
+        : {
+            ...posed,
+            pose: mergeHumanLimbView(
+              pose,
+              read.view,
+              read.image.joints,
+              posed.pose.joints,
+              null,
+              back,
+            ),
+          };
 }

@@ -61,21 +61,57 @@ export namespace AutoMovieEnginePhysicalIcpController {
    * Points are in one horizontal frame of the caller's, metres; the controller
    * is invariant under its rotations and reflections.
    *
-   * @param input The controller's state; the support polygon's vertices, in any
-   *   order; the planned capture point and its rate; the capture point and the
-   *   centre of mass; the pendulum's rate omega, per second; the control
-   *   period, seconds; and the parameters.
-   * @returns The state after the update, which holds the program's feedback
+   * @param prepared The control period, seconds, and the parameters.
+   * @returns The update: from the controller's state, the support polygon's
+   *   vertices, in any order, the planned capture point and its rate, the
+   *   capture point and the centre of mass, and the pendulum's rate omega, per
+   *   second, the state after the update, which holds the program's feedback
    *   pair, the commanded centre of pressure and pivot, and whether the program
    *   was solved.
    */
-  export function update(
-    input: AutoMovieEnginePhysicalIcpController.IInput,
-  ): AutoMovieEnginePhysicalIcpController.IResult {
+  export function prepareUpdate(
+    prepared: IPrepareInput,
+  ): (input: IInput) => IResult {
     const p: AutoMovieEnginePhysicalIcpController.IParameters = {
       ...AutoMovieEnginePhysicalIcpController.ZULU,
-      ...input.parameters,
+      ...prepared.parameters,
     };
+    const along: number = p.kpParallel + 1.0;
+    const across: number = p.kpOrthogonal + 1.0;
+
+    // The gains' magnitude's inverse at rest and in motion (l.506-519).
+    const restScale: number = p.scaleWeightWithGain
+      ? 1.0 / Math.sqrt(2.0 * across * across)
+      : 1.0;
+    const motionScale: number = p.scaleWeightWithGain
+      ? 1.0 / Math.hypot(along, across)
+      : 1.0;
+    const solve: (
+      input: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpInput,
+    ) => AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpSolution | null =
+      AutoMovieEnginePhysicalBalance.prepareIcpControllerQp({
+        cmpWeight: p.cmpWeight,
+        dynamicsWeight: p.dynamicsWeight,
+        directionWeight: p.directionWeight,
+        rateWeight: p.rateWeight / (prepared.dt * prepared.dt),
+        copCmpRateWeight: p.copCmpRateWeight / (prepared.dt * prepared.dt),
+        safeDistance: p.safeCopDistance,
+        dt: prepared.dt,
+      });
+    const integrate: (
+      input: AutoMovieEnginePhysicalAngularMomentumIntegrator.IInput,
+    ) => AutoMovieEnginePhysicalAngularMomentumIntegrator.IState =
+      AutoMovieEnginePhysicalAngularMomentumIntegrator.prepareAdvance({
+        dt: prepared.dt,
+        gains: {
+          smart: p.smartIntegrator,
+          ki: p.ki,
+          threshold: p.stuckThreshold,
+          leak: p.integralLeak,
+          maximum: p.maxIntegral,
+        },
+      });
+    return (input: IInput): IResult => {
     const velocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint = input.desiredVelocity;
 
     // The centre of mass's velocity omega (xi - c) (l.302;
@@ -109,15 +145,11 @@ export namespace AutoMovieEnginePhysicalIcpController {
     // Gains, weights and the motion-frame transform (l.319, l.361-366,
     // l.506-519); the unconstrained feedback K e (l.436-445).
     const gains: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix =
-      fromMotion(velocity, p.kpParallel + 1.0, p.kpOrthogonal + 1.0);
+      fromMotion(velocity, along, across);
     const weight: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix =
       fromMotion(velocity, p.forwardWeight, p.lateralWeight);
-    const scale: number = p.scaleWeightWithGain
-      ? 1.0 /
-        (stationary(velocity)
-          ? Math.sqrt(2.0 * (p.kpOrthogonal + 1.0) * (p.kpOrthogonal + 1.0))
-          : Math.hypot(p.kpParallel + 1.0, p.kpOrthogonal + 1.0))
-      : 1.0;
+    const atRest: boolean = stationary(velocity);
+    const scale: number = atRest ? restScale : motionScale;
     const feedback: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
       x: gains[0][0] * error.x + gains[0][1] * error.y,
       y: gains[1][0] * error.x + gains[1][1] * error.y,
@@ -127,7 +159,7 @@ export namespace AutoMovieEnginePhysicalIcpController {
     const limited: boolean =
       !input.state.ignoreRateLimit && input.state.failures < 5;
     const solution: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpSolution | null =
-      AutoMovieEnginePhysicalBalance.icpControllerQp({
+      solve({
         error,
         feedForwardCop: perfectCop,
         gains,
@@ -135,25 +167,17 @@ export namespace AutoMovieEnginePhysicalIcpController {
           [weight[0][0] * scale, weight[0][1] * scale],
           [weight[1][0] * scale, weight[1][1] * scale],
         ],
-        cmpWeight: p.cmpWeight,
-        dynamicsWeight: p.dynamicsWeight,
         direction: feedback,
-        directionWeight: p.directionWeight,
-        rateWeight: p.rateWeight / (input.dt * input.dt),
-        copCmpRateWeight: p.copCmpRateWeight / (input.dt * input.dt),
         previous: { cop: input.state.copDelta, cmp: input.state.cmpDelta },
         support: input.support,
-        safeDistance: p.safeCopDistance,
         maximum: limited
           ? {
               transform: toMotion(velocity),
-              x: stationary(velocity)
-                ? p.maxFeedbackOrthogonal
-                : p.maxFeedbackParallel,
+              x: atRest ? p.maxFeedbackOrthogonal : p.maxFeedbackParallel,
               y: p.maxFeedbackOrthogonal,
             }
           : { transform: IDENTITY, x: Infinity, y: Infinity },
-        rate: { limit: limited ? p.maxFeedbackRate : Infinity, dt: input.dt },
+        rateLimit: limited ? p.maxFeedbackRate : Infinity,
       });
 
     // The new solution only when solved (l.418-434, l.447-460), and the
@@ -164,19 +188,11 @@ export namespace AutoMovieEnginePhysicalIcpController {
     const cmpDelta: AutoMovieEnginePhysicalPlanarPolygon.IPoint = solution
       ? solution.cmp
       : { ...input.state.cmpDelta };
-    const integrator: AutoMovieEnginePhysicalAngularMomentumIntegrator.IState = AutoMovieEnginePhysicalAngularMomentumIntegrator.advance({
+    const integrator: AutoMovieEnginePhysicalAngularMomentumIntegrator.IState = integrate({
       state: input.state.integrator,
       desiredVelocity: velocity,
       velocity: comVelocity,
       error,
-      dt: input.dt,
-      gains: {
-        smart: p.smartIntegrator,
-        ki: p.ki,
-        threshold: p.stuckThreshold,
-        leak: p.integralLeak,
-        maximum: p.maxIntegral,
-      },
     });
 
     // The outputs with zero alphas (l.490-504).
@@ -206,6 +222,16 @@ export namespace AutoMovieEnginePhysicalIcpController {
       cmp,
       converged: solution !== null,
     };
+    };
+  }
+
+  /** What every update shares. */
+  export interface IPrepareInput {
+    /** The control period, seconds. */
+    dt: number;
+
+    /** Overrides of {@link ZULU}'s parameters; absent, Zulu's apply. */
+    parameters?: Partial<IParameters>;
   }
 
   /** One update's state, support, plan and measured capture point. */
@@ -230,12 +256,6 @@ export namespace AutoMovieEnginePhysicalIcpController {
 
     /** The pendulum's natural rate, per second. */
     omega: number;
-
-    /** The control period, seconds. */
-    dt: number;
-
-    /** Overrides of {@link ZULU}'s parameters; absent, Zulu's apply. */
-    parameters?: Partial<IParameters>;
   }
 
   /** What the controller keeps between updates. */

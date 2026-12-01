@@ -103,7 +103,6 @@ export function touchSide(
       side,
     );
     return (target: IAutoMovieMotionTarget): number => {
-      if (own(side, target)) return Infinity;
       const laid: touchHold.ILaid = lay(side, target);
       const goal: IAutoMovieHumanLimbGoal = humanTouchLaidRest(
         body,
@@ -129,18 +128,37 @@ export function touchSide(
       );
     };
   }
-  const strains: Record<
-    AutoMovieHumanSide,
-    (target: IAutoMovieMotionTarget) => number
-  > = { left: prepareStrain("left"), right: prepareStrain("right") };
-  function cost(side: AutoMovieHumanSide): number {
-    return (
-      strains[side](p.target) +
-      (p.other === undefined ? 0 : strains[other(side)](p.other))
-    );
+  // One hand's strain on one region: a hand on its own arm is infinite and is
+  // not prepared; any other is prepared at its first use and kept for its
+  // second.
+  function strain(
+    side: AutoMovieHumanSide,
+    target: IAutoMovieMotionTarget,
+    held: ((target: IAutoMovieMotionTarget) => number) | undefined,
+  ): IStrained {
+    if (own(side, target)) return { value: Infinity, held };
+    const reader: (target: IAutoMovieMotionTarget) => number =
+      held ?? prepareStrain(side);
+    return { value: reader(target), held: reader };
   }
-  const left: number = cost("left");
-  const right: number = cost("right");
+  // The left hand's cost is its strain on the target and the right hand's on
+  // the other region; the right hand's, the other way about.
+  const leftOnTarget: IStrained = strain("left", p.target, undefined);
+  const rightOnOther: IStrained | undefined =
+    p.other === undefined ? undefined : strain("right", p.other, undefined);
+  const rightOnTarget: IStrained = strain(
+    "right",
+    p.target,
+    rightOnOther?.held,
+  );
+  const leftOnOther: IStrained | undefined =
+    p.other === undefined
+      ? undefined
+      : strain("left", p.other, leftOnTarget.held);
+  const left: number =
+    leftOnTarget.value + (rightOnOther === undefined ? 0 : rightOnOther.value);
+  const right: number =
+    rightOnTarget.value + (leftOnOther === undefined ? 0 : leftOnOther.value);
   // Feasibility first: a hand whose goal no elbow place allows loses to
   // one whose goal is held, whatever the other's strain. Its resolution is
   // infinite, so the tie below would keep it.
@@ -151,6 +169,14 @@ export function touchSide(
       prepareResolution(body, "right")(right)
     ? "left"
     : "right";
+}
+
+/*
+ * A strain and the reader of the hand that gave it, when one was prepared.
+ */
+interface IStrained {
+  value: number;
+  held: ((target: IAutoMovieMotionTarget) => number) | undefined;
 }
 
 /*

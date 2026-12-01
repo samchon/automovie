@@ -295,24 +295,21 @@ export namespace AutoMovieEngineMotionKeyCurve {
     const end: number = times[n - 1]!;
     const firstValue: number = values[0]!;
     const lastValue: number = values[n - 1]!;
-    function timeAt(index: number): number {
-      return times[index]!;
-    }
-    // The segment holding a second inside the keys.
-    function segment(t: number): IPrepared {
-      return segments[
-        AutoMovieEngineKeyframeSearch.segment(n, timeAt, t, "next")
-      ]!;
-    }
+    const segmentOf: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        n,
+        (index: number): number => times[index]!,
+        "next",
+      );
     return Object.assign(
       (t: number): number => {
         if (!(t > start)) return firstValue;
         if (!(t < end)) return lastValue;
-        return segment(t)(t);
+        return segments[segmentOf(t)]!(t);
       },
       {
         rate: (t: number): number =>
-          t > start && t < end ? segment(t).rate(t) : 0,
+          t > start && t < end ? segments[segmentOf(t)]!.rate(t) : 0,
       },
     );
   }
@@ -527,6 +524,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
           : q,
       );
     }
+    // The values held before the first key and after the last.
     const firstValue: IAutoMovieQuaternion = values[0]!;
     if (n === 1) return (): IAutoMovieQuaternion => firstValue;
     const lastValue: IAutoMovieQuaternion = values[n - 1]!;
@@ -551,15 +549,16 @@ export namespace AutoMovieEngineMotionKeyCurve {
     }
     const start: number = keys[0]!.time;
     const end: number = keys[n - 1]!.time;
-    function timeAt(index: number): number {
-      return keys[index]!.time;
-    }
+    const segmentOf: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        n,
+        (index: number): number => keys[index]!.time,
+        "next",
+      );
     return (t: number): IAutoMovieQuaternion => {
       if (!(t > start)) return firstValue;
       if (!(t < end)) return lastValue;
-      return segments[
-        AutoMovieEngineKeyframeSearch.segment(n, timeAt, t, "next")
-      ]!(t);
+      return segments[segmentOf(t)]!(t);
     };
   }
 

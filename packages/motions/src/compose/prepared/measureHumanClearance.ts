@@ -23,55 +23,66 @@ import type { IHumanClearance } from "./IHumanClearance";
  * their limb. Pairs that are one part or share a joint, and the bones the limb
  * touches by intent, are left out.
  */
-export function measureHumanClearance(
+export function prepareMeasureHumanClearance(
   body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
   limb: AutoMovieHumanLimb,
   touches: readonly AutoMovieHumanoidBone[],
-): IHumanClearance[] {
+): IHumanClearance {
   const model: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
-  const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-    HumanColliderPlacement(body, poseBones(body, pose));
   const hand: string = limb.replace("Arm", "Hand");
-  const mine: readonly boolean[] = placed.map(
-    (part: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-      motionHumanChannel(part.bone) === limb ||
-      motionHumanChannel(part.bone) === hand,
+  const sided: readonly { mine: boolean; touched: boolean }[] = model.parts.map(
+    ({ bone }) => ({
+      mine:
+        motionHumanChannel(bone) === limb || motionHumanChannel(bone) === hand,
+      touched: touches.includes(bone),
+    }),
   );
-  const rooms: IHumanClearance[] = [];
-  for (let i: number = 0; i < placed.length; ++i)
-    for (let j: number = 0; j < placed.length; ++j) {
-      if (!mine[i]! || mine[j]! || model.related[i]![j]!) continue;
-      if (touches.includes(placed[j]!.bone)) continue;
-      const apart: number = humanLinkCertificateClearance(
-        placed[i]!,
-        model.parts[i]!,
-        placed[j]!,
-        model.parts[j]!,
-      );
-      const depth: number =
-        apart > 0
-          ? -apart
-          : Math.max(
-              0,
-              ...AutoMovieMotionHumanAuditTangleModel.beyond(
-                model,
-                placed,
-                i,
-                j,
-              ),
-              ...AutoMovieMotionHumanAuditTangleModel.beyond(
-                model,
-                placed,
-                j,
-                i,
-              ),
-            );
-      rooms.push({
-        part: i,
-        other: j,
-        room: AutoMovieEngineFilmTolerance.SELF - depth,
+  const pairs: readonly IHumanClearance.IPair[] = sided.flatMap(
+    (own, part: number): IHumanClearance.IPair[] =>
+      sided.flatMap((rest, other: number): IHumanClearance.IPair[] =>
+        !own.mine || rest.mine || model.related[part]![other]! || rest.touched
+          ? []
+          : [{ part, other }],
+      ),
+  );
+  return {
+    pairs,
+    held: sided.map((_unused, i: number): boolean =>
+      pairs.some(
+        (pair: IHumanClearance.IPair): boolean =>
+          pair.part === i || pair.other === i,
+      ),
+    ),
+    rooms: (pose: IAutoMoviePose): readonly number[] => {
+      const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
+        HumanColliderPlacement(body, poseBones(body, pose));
+      return pairs.map(({ part, other }: IHumanClearance.IPair): number => {
+        const apart: number = humanLinkCertificateClearance(
+          placed[part]!,
+          model.parts[part]!,
+          placed[other]!,
+          model.parts[other]!,
+        );
+        const depth: number =
+          apart > 0
+            ? -apart
+            : Math.max(
+                0,
+                ...AutoMovieMotionHumanAuditTangleModel.beyond(
+                  model,
+                  placed,
+                  part,
+                  other,
+                ),
+                ...AutoMovieMotionHumanAuditTangleModel.beyond(
+                  model,
+                  placed,
+                  other,
+                  part,
+                ),
+              );
+        return AutoMovieEngineFilmTolerance.SELF - depth;
       });
-    }
-  return rooms;
+    },
+  };
 }

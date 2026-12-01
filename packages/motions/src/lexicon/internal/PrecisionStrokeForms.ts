@@ -23,9 +23,9 @@ import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingSupport } from "../../striking/internal/StrikingSupport";
 import { PrecisionStrokeFormsAddress } from "./PrecisionStrokeFormsAddress";
 import { PrecisionStrokeFormsFeed } from "./PrecisionStrokeFormsFeed";
-import { addressPrecisionStroke } from "./addressPrecisionStroke";
+import { prepareAddressPrecisionStroke } from "./addressPrecisionStroke";
 import { trajectoryPrecisionStroke } from "./trajectoryPrecisionStroke";
-import { holdPrecisionSwing } from "./holdPrecisionSwing";
+import { prepareHoldPrecisionSwing } from "./holdPrecisionSwing";
 import { precisionStrokeTool } from "./precisionStrokeTool";
 import { standPosture } from "../../compose/locomotion/stand";
 import { humanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
@@ -329,44 +329,42 @@ export namespace PrecisionStrokeForms {
    * stance.
    * Returns: The hand frame by progress, world metres.
    */
-  export function swing(
+  export function prepareSwing(
     props: ISwing,
-  ): (progress: number) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+  ): (ratio: number) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
     const { body, form, side, tool, contact, direction } = props;
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const cue: boolean = form.point === "tip";
     const working: IAutoMovieVector3 = axis(form, side, direction);
-    const arc: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-      working,
-      direction,
-    );
-    const radius: number = tool.length + body.measure.forearm * 0.25;
-    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      contact,
-      AutoMovieEngineVector3.scale(working, radius),
-    );
-    function path(
-      progress: number,
-    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-      if (form.sweep === 0)
-        return StrikingHeld.hand(
+    const facing: IAutoMovieVector3 = cue ? up : direction;
+    const forearm: number = body.measure.forearm;
+    const radius: number = tool.length + forearm * 0.25;
+    if (form.sweep === 0)
+      return (ratio: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
+        StrikingHeld.hand(
           tool,
           0,
           AutoMovieEngineVector3.add(
             contact,
             AutoMovieEngineVector3.scale(
               direction,
-              (progress - 1) * form.draw * body.measure.forearm,
+              (ratio - 1) * form.draw * forearm,
             ),
           ),
           working,
-          cue ? up : direction,
+          facing,
         );
+    const arc: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      working,
+      direction,
+    );
+    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      contact,
+      AutoMovieEngineVector3.scale(working, radius),
+    );
+    const path = (ratio: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
       const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          arc,
-          (progress - 1) * form.sweep,
-        );
+        AutoMovieEngineQuaternion.fromAxisAngle(arc, (ratio - 1) * form.sweep);
       return StrikingHeld.hand(
         tool,
         0,
@@ -380,27 +378,22 @@ export namespace PrecisionStrokeForms {
         AutoMovieEngineQuaternion.rotateVector(rotation, working),
         AutoMovieEngineQuaternion.rotateVector(rotation, direction),
       );
-    }
-    if (form.sweep === 0) return path;
+    };
     const forward: IAutoMovieVector3 = humanFrameForward(props.entry.yaw);
-    return holdPrecisionSwing(path, (progress: number): number =>
-      Math.min(
+    const arm: number = reach(body);
+    return prepareHoldPrecisionSwing(path, (ratio: number): number => {
+      const point: IAutoMovieVector3 = path(ratio).point;
+      return Math.min(
         AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(
-            path(progress).point,
-            props.entry.root,
-          ),
+          AutoMovieEngineVector3.subtract(point, props.entry.root),
           forward,
         ) - body.measure.chestDepth,
-        reach(body) -
+        arm -
           AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(
-              path(progress).point,
-              props.shoulder,
-            ),
+            AutoMovieEngineVector3.subtract(point, props.shoulder),
           ),
-      ),
-    );
+      );
+    });
   }
 
   /*
@@ -430,85 +423,98 @@ export namespace PrecisionStrokeForms {
    * Parameter at: The stance's floor point, world metres.
    * Returns: The planner's verdict (`fitClearArmPose`).
    */
-  export function contact(
+  export function prepareContact(
     props: IAddress,
     form: IForm,
     stroke: precisionStrokeTool.IStrokeTool,
     contacted: IAutoMovieVector3,
     direction: IAutoMovieVector3,
-    at: IAutoMovieVector3,
-  ): FitClearArmPoseVerdict {
-    const stance: IAutoMovieMotionHumanPosture = standPosture(
-      props.body,
-      at,
-      props.yaw,
-    );
+  ): (at: IAutoMovieVector3) => FitClearArmPoseVerdict {
     const sign: number = handed(form, props.side);
     const other: AutoMovieHumanSide = props.side === "right" ? "left" : "right";
-    // The swing as the stroke lays it from this stance (`swing`), its grip
-    // judged at the contact with the row's turn.
-    const path: (
-      progress: number,
-    ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame = swing({
-      body: props.body,
-      form,
-      side: props.side,
-      tool: stroke.tool,
-      contact: contacted,
-      direction,
-      entry: stance,
-      shoulder: poseBones(
+    const upperArm: number =
+      props.side === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperArm
+        : AutoMovieEngineBoneIndex.rightUpperArm;
+    return (at: IAutoMovieVector3): FitClearArmPoseVerdict => {
+      const stance: IAutoMovieMotionHumanPosture = standPosture(
         props.body,
-        resolveHumanPosture(props.body, stance).pose,
-      )[AutoMovieEngineBoneIndex[`${props.side}UpperArm`]]!.worldPosition,
-    });
-    const hinge: ReturnType<typeof addressPrecisionStroke> =
-      addressPrecisionStroke(
-        props.body,
-        stance,
-        humanTrunkPoseFooting(props.body, stance),
-        props.side,
-        path(1).point,
-        undefined,
-        0,
-        Infinity,
+        at,
+        props.yaw,
       );
-    const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = path(1);
-    const posture: IAutoMovieMotionHumanPosture = hinge(
-      StrikingBlade.turned(stance, sign * form.turn),
-      1,
-    );
-    return fitClearArmPose({
-      body: props.body,
-      posture: {
-        ...posture,
-        limbs: {
-          ...posture.limbs,
-          [`${props.side}Arm`]: StrikingHeld.goal(
-            props,
-            stroke.tool,
-            frame,
-            0,
-            AutoMovieMotionHumanBend.hang(props.body, posture, props.side),
-          ),
-          ...(stroke.support === null
-            ? {}
-            : {
-                [`${other}Arm`]: StrikingSupport.goal(
-                  props.body,
-                  posture,
-                  stroke.tool,
-                  frame,
-                  stroke.support,
-                ),
-              }),
+      // The swing as the stroke lays it from this stance (`prepareSwing`), its
+      // grip judged at the contact with the row's turn.
+      const path: (
+        ratio: number,
+      ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame = prepareSwing({
+        body: props.body,
+        form,
+        side: props.side,
+        tool: stroke.tool,
+        contact: contacted,
+        direction,
+        entry: stance,
+        shoulder: poseBones(
+          props.body,
+          resolveHumanPosture(props.body, stance).pose,
+        )[upperArm]!.worldPosition,
+      });
+      const hinge: ReturnType<typeof prepareAddressPrecisionStroke> =
+        prepareAddressPrecisionStroke(
+          props.body,
+          stance,
+          humanTrunkPoseFooting(props.body, stance),
+          props.side,
+          path(1).point,
+          undefined,
+          0,
+          Infinity,
+        );
+      const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = path(1);
+      const posture: IAutoMovieMotionHumanPosture = hinge(
+        StrikingBlade.turned(stance, sign * form.turn),
+        1,
+      );
+      const striking: ReturnType<typeof StrikingHeld.goal> =
+        StrikingHeld.goal(
+          props,
+          stroke.tool,
+          frame,
+          0,
+          AutoMovieMotionHumanBend.hang(props.body, posture, props.side),
+        );
+      const supporting: ReturnType<typeof StrikingSupport.goal> | undefined =
+        stroke.support === null
+          ? undefined
+          : StrikingSupport.goal(
+              props.body,
+              posture,
+              stroke.tool,
+              frame,
+              stroke.support,
+            );
+      return fitClearArmPose({
+        body: props.body,
+        posture: {
+          ...posture,
+          limbs: {
+            ...posture.limbs,
+            ...(props.side === "left"
+              ? { leftArm: striking }
+              : { rightArm: striking }),
+            ...(supporting === undefined
+              ? {}
+              : other === "left"
+                ? { leftArm: supporting }
+                : { rightArm: supporting }),
+          },
         },
-      },
-      side: props.side,
-      ...(stroke.support === null
-        ? {}
-        : { second: other, grasp: trajectoryPrecisionStroke.GRASP }),
-    });
+        side: props.side,
+        ...(stroke.support === null
+          ? {}
+          : { second: other, grasp: trajectoryPrecisionStroke.GRASP }),
+      });
+    };
   }
 
   /*

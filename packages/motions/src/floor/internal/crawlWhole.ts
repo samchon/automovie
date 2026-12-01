@@ -53,23 +53,20 @@ export function crawlWhole(
       down !== null
         ? (
             posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
+            t: number,
           ): IAutoMovieMotionHumanPosture =>
-            seconds < downAt
+            t < downAt
               ? down.write(
                   posture,
-                  seconds,
-                  window?.by === "hips"
-                    ? HumanPhysics.weightAt(window, seconds)
-                    : 0,
+                  t,
+                  window?.by === "hips" ? HumanPhysics.weightAt(window, t) : 0,
                 )
-              : crawling(posture, seconds)
+              : crawling(posture, t)
         : floorEntryDown(
             body,
             entered,
             CrawlData.DOWN,
-            (seconds: number): number =>
-              clock.progress("start", "down", seconds),
+            (t: number): number => clock.progress("start", "down", t),
             crawling,
             standing,
           ),
@@ -109,7 +106,7 @@ export namespace crawlWhole {
      */
     crawling: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ) => IAutoMovieMotionHumanPosture;
 
     /*

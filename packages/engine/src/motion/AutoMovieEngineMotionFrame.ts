@@ -498,13 +498,19 @@ function prepareCompose(
   offset: IAutoMovieRigidTransform,
   axes: "of" | "world",
 ): (base: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
+  if (axes === "of")
+    return (base: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
+      position: AutoMovieEngineVector3.add(
+        base.position,
+        AutoMovieEngineQuaternion.rotateVector(base.rotation, offset.position),
+      ),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        base.rotation,
+        offset.rotation,
+      ),
+    });
   return (base: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
-    position: AutoMovieEngineVector3.add(
-      base.position,
-      axes === "of"
-        ? AutoMovieEngineQuaternion.rotateVector(base.rotation, offset.position)
-        : offset.position,
-    ),
+    position: AutoMovieEngineVector3.add(base.position, offset.position),
     rotation: AutoMovieEngineQuaternion.multiply(
       base.rotation,
       offset.rotation,

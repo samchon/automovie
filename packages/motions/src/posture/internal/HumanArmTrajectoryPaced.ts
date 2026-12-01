@@ -18,14 +18,13 @@ import { HumanArmTrajectoryStretch } from "./HumanArmTrajectoryStretch";
  * another term without the bound too: the refusal is then the region's.
  * Parameter grid: The span's frame grid and readers.
  * Parameter refused: The refused solution on its refined knots.
- * Parameter told: Where the path is handed on.
- * Returns: The refusal for time; none where the pace is not what binds.
+ * Returns: The refusal for time and the path handed on; none where the pace is
+ * not what binds.
  */
 export function HumanArmTrajectoryPaced(
   grid: HumanArmTrajectoryStretch.IGrid,
   refused: HumanArmTrajectoryStretch.ISolved,
-  told: HumanArmTrajectory.IMirrorTold,
-): AutoMovieMotionHumanRefusal | undefined {
+): IPaced | undefined {
   function free(c: HumanArmTrajectoryModel.IContext): HumanArmTrajectoryModel.IContext {
     return {
       ...c,
@@ -48,23 +47,34 @@ export function HumanArmTrajectoryPaced(
   const at: readonly number[] = loose.context.times;
   const span: number = at[at.length - 1]! - at[0]!;
   const timing: HumanArmTrajectoryRetime.ITiming =
-    HumanArmTrajectoryRetime.timing(grid.fine, loose.played.x);
+    HumanArmTrajectoryRetime.prepareTiming(grid.fine)(loose.played.x);
   const least: number =
     timing.status === "ok" ? timing.timed.times.at(-1)! : Infinity;
-  told.state = { times: [...at], x: loose.x, penalty: loose.penalty };
-  return new AutoMovieMotionHumanRefusal({
-    kind: "reach",
-    axis: "duration",
-    value: span,
-    feasible: {
-      kind: "range",
-      minimum: closeHumanArmPaceDuration(
-        Math.max(least, span * readHumanArmPaceSlower(grid.fine, loose.played.x)),
-      ),
-      maximum: null,
-      unit: "s",
-    },
-    reason: `the path of the ${loose.problem.arms.map((a: HumanArmTrajectory.IArm): string => a.side).join(" and ")} arm over the action moves faster than the law's own pace`,
-    fix: "give the action more time",
-  });
+  return {
+    state: { times: [...at], x: loose.x, penalty: loose.penalty },
+    refusal: new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "duration",
+      value: span,
+      feasible: {
+        kind: "range",
+        minimum: closeHumanArmPaceDuration(
+          Math.max(least, span * readHumanArmPaceSlower(grid.fine, loose.played.x)),
+        ),
+        maximum: null,
+        unit: "s",
+      },
+      reason: `the path of the ${loose.problem.arms.map((a: HumanArmTrajectory.IArm): string => a.side).join(" and ")} arm over the action moves faster than the law's own pace`,
+      fix: "give the action more time",
+    }),
+  };
+}
+
+/*
+ * A span the law's own pace holds off: the refusal for time, and the path the
+ * law re-times its action from.
+ */
+interface IPaced {
+  state: NonNullable<HumanArmTrajectory.IMirrorTold["state"]>;
+  refusal: AutoMovieMotionHumanRefusal;
 }

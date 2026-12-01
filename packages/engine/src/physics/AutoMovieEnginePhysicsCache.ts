@@ -71,6 +71,13 @@ export class AutoMovieEnginePhysicsCache {
     step: number,
   ) => (body: string, bone: string) => boolean;
   /*
+   * A segment's recorded native authority, by its body and bone.
+   */
+  private readonly owner: (
+    body: string,
+    bone: string,
+  ) => (t: number) => IAutoMoviePhysicalOwnershipEvent["kind"];
+  /*
    * One segment's state between two fixed steps.
    */
   private readonly segment: (
@@ -92,6 +99,7 @@ export class AutoMovieEnginePhysicsCache {
     /** Complete film seconds. */
     public readonly duration: number,
   ) {
+    this.owner = prepareSamplePhysicalOwnership(this.ownership, duration);
     this.breaks = physicalPlaybackInterpolation.prepareBreaks(
       this.contacts,
       this.impulses,
@@ -146,11 +154,6 @@ export class AutoMovieEnginePhysicsCache {
     bone: string,
     t: number,
   ): IAutoMoviePhysicalOwnershipEvent["kind"] {
-    return prepareSamplePhysicalOwnership(
-      this.ownership,
-      this.duration,
-      body,
-      bone,
-    )(t);
+    return this.owner(body, bone)(t);
   }
 }

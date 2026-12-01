@@ -1,10 +1,11 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanCarriedCouplingPoseStood } from "./humanCarriedCouplingPoseStood";
+import { prepareHumanCarriedCouplingPoseStood } from "./humanCarriedCouplingPoseStood";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
@@ -13,24 +14,35 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * `elbow` degrees from hanging, and the palm's middle half a hand beyond the
  * wrist.
  * Parameter body: The bearer.
- * Parameter side: The hand.
- * Parameter elbow: The elbow's carrying flexion, degrees.
- * Returns: World metres.
+ * Returns: Each hand's reader of the place, world metres, from the elbow's
+ * carrying flexion, degrees.
  */
-export function humanCarriedCouplingSeatReach(
+export function prepareHumanCarriedCouplingSeatReach(
   body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  elbow: number,
-): IAutoMovieVector3 {
-  const shoulder: IAutoMovieVector3 = humanCarriedCouplingPoseStood(body, {
-    incline: 0,
-    depth: 0,
-  })[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
-  const rad: number = (elbow * Math.PI) / 180;
+): Record<AutoMovieHumanSide, (elbow: number) => IAutoMovieVector3> {
+  const bones: IAutoMovieResolvedBones = prepareHumanCarriedCouplingPoseStood(
+    body,
+  )({ incline: 0, depth: 0 });
+  const { upperArm }: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const along: number = body.measure.forearm + body.measure.hand / 2;
+  function prepareHand(
+    shoulder: IAutoMovieVector3,
+  ): (elbow: number) => IAutoMovieVector3 {
+    return (elbow: number): IAutoMovieVector3 => {
+      const rad: number = (elbow * Math.PI) / 180;
+      return {
+        x: shoulder.x,
+        y: shoulder.y - upperArm - Math.cos(rad) * along,
+        z: shoulder.z + Math.sin(rad) * along,
+      };
+    };
+  }
   return {
-    x: shoulder.x,
-    y: shoulder.y - body.measure.upperArm - Math.cos(rad) * along,
-    z: shoulder.z + Math.sin(rad) * along,
+    left: prepareHand(
+      bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+    ),
+    right: prepareHand(
+      bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+    ),
   };
 }

@@ -6,15 +6,15 @@ import type { IAutoMovieMotionHumanStrikingHeld } from "@automovie/interface";
  * clock's passage overshoot) go on only while `clear` stays positive, and hold
  * at the edge where it would turn, found by bisection between the contact
  * (progress 1, which must be clear) and the swing's end.
- * Parameter path: The swing's hand frame by progress.
- * Parameter clear: How far the arm is clear at a progress, metres: positive where
+ * Parameter path: The swing's hand frame by ratio.
+ * Parameter clear: How far the arm is clear at a ratio, metres: positive where
  * clear.
  * Returns: The held path.
  */
-export function holdPrecisionSwing(
-  path: (progress: number) => IAutoMovieMotionHumanStrikingHeld.IHandFrame,
-  clear: (progress: number) => number,
-): (progress: number) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+export function prepareHoldPrecisionSwing(
+  path: (ratio: number) => IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+  clear: (ratio: number) => number,
+): (ratio: number) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
   function edge(open: number, blocked: number): number {
     for (let i: number = 0; i < ROUNDS; i++) {
       const middle: number = (open + blocked) / 2;
@@ -26,8 +26,8 @@ export function holdPrecisionSwing(
   const contact: boolean = clear(1) > 0;
   const cap: number = contact && clear(2) <= 0 ? edge(1, 2) : 2;
   const floor: number = contact && clear(0) <= 0 ? edge(1, 0) : 0;
-  return (progress: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
-    path(Math.min(Math.max(progress, floor), cap));
+  return (ratio: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
+    path(Math.min(Math.max(ratio, floor), cap));
 }
 
 /*

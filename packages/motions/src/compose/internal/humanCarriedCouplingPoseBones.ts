@@ -36,19 +36,19 @@ const HUMAN_CARRIED_COUPLING_POSE_TRUNK: readonly AutoMovieHumanoidBone[] = [
  * (`resolveHumanTrunk`) for a trunk anchor, the whole fitted pose for a
  * limb's.
  * Parameter body: The body.
- * Parameter posture: The posture.
  * Parameter anchor: The anchor bone.
  * Parameter requested: The bones the caller reads; every bone when absent.
- * Returns: The resolved bones, only the requested ones and their ancestors
- * when a set is given.
+ * Returns: The reader of a posture's resolved bones, only the requested ones
+ * and their ancestors when a set is given.
  */
-export function humanCarriedCouplingPoseBones(
+export function prepareHumanCarriedCouplingPoseBones(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   anchor: AutoMovieHumanoidBone,
   requested?: readonly AutoMovieHumanoidBone[],
-): IAutoMovieResolvedBones {
-  if (HUMAN_CARRIED_COUPLING_POSE_TRUNK.includes(anchor))
-    return resolveHumanTrunk(body, posture, undefined, requested);
-  return poseBones(body, resolveHumanPosture(body, posture).pose, requested);
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResolvedBones {
+  return HUMAN_CARRIED_COUPLING_POSE_TRUNK.includes(anchor)
+    ? (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
+        resolveHumanTrunk(body, posture, undefined, requested)
+    : (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
+        poseBones(body, resolveHumanPosture(body, posture).pose, requested);
 }

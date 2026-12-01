@@ -9,7 +9,7 @@ import type { IAirborneOwnedInstant } from "./IAirborneOwnedInstant";
  */
 export interface IAirborneNativeHistory
   extends IAutoMovieIntegrateAirborneRotation.IHistory {
-  (seconds: number): IAirborneOwnedInstant;
+  (t: number): IAirborneOwnedInstant;
 
   /*
    * Set by the factories of the pure histories.
