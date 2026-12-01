@@ -1,8 +1,11 @@
 import {
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -38,6 +41,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArmAngles } from "../compose/internal/AutoMovieMotionHumanArmAngles";
@@ -54,9 +58,14 @@ import { motionHumanReachTrajectory } from "../compose/internal/motionHumanReach
 import { motionHumanReachVariation } from "../compose/internal/motionHumanReachVariation";
 import { motionHumanStroke } from "../compose/internal/motionHumanStroke";
 import { motionHumanTrace } from "../compose/internal/motionHumanTrace";
+import { prepareHumanAimTrack } from "../compose/prepared/prepareHumanAimTrack";
+import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../posture/internal/HumanFrame";
 import { HumanHand } from "../posture/internal/HumanHand";
+import { HumanHandShape } from "../posture/internal/HumanHandShape";
 import { poseBones } from "../posture/internal/poseBones";
 import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
@@ -422,33 +431,234 @@ export namespace AutoMovieMotionHumanReach {
    * Use it for a target out of touch. Use `arm` with the `indexTip` surface to
    * touch one, and `AutoMovieMotionHumanLook` to look where the finger points.
    *
-   * The target is read live while it is pointed at. The elbow takes its natural
-   * pole.
+   * The arm is fitted once at each key on the body as the action is entered.
+   * At `at.point` the wrist lies on the line from the shoulder to the target,
+   * as far out as the elbow's `reach.margin` lets it, the hand turned so the
+   * index finger runs along that line, and the elbow on its natural pole (Kim,
+   * Li, Milutinović and Rosen 2012). The arm leaves its entry place the
+   * minimum-jerk time a daily reach takes over the wrist's travel before
+   * `at.point` (1.875 times the travel over a 0.55 m/s peak), or at the
+   * action's start when that is later, and is back on it by `at.relax`, leaving
+   * the line that long before; it holds the line to the action's end when
+   * `relax` is absent. The hand turns about the wrist toward the target read
+   * live at every second, so the index finger's line passes through a moving
+   * target, and the fingers take the `point` shape by the same weight.
    *
-   * Result: the arm and the hand in the `point` shape, and the events `point` and
-   * `relax`. It reports the default `reach.margin`.
+   * Result: a limb track on the arm, an aim track on the hand and the index
+   * finger's first phalanx toward the target, the finger joints of the `point`
+   * shape, the target as a live input named `reach.point.<side>`, and the
+   * events `point` and `relax` (the latter only with `at.relax`). It reports
+   * the default `reach.margin`.
    *
-   * Skill sets the arm's smoothness. The seed changes nothing: the line is exact.
+   * Skill and seed change nothing here: the line is exact.
    *
    * Modeled on Godot `AimModifier3D` (`scene/3d/aim_modifier_3d.h` at
-   * 7c97c297793ce4711679491d34693a5719a79ebe).
+   * 7c97c297793ce4711679491d34693a5719a79ebe) for the hand's live aim.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, hand and target.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `target`) for a target
-   *   behind the body the arm cannot aim at: turn toward it first. `parameter`
-   *   (axis `at`) for a relax not after the point: order them.
-   * @todo Not implemented: the call throws until its body lands.
+   *   behind the shoulder's frontal plane, or one on the line from the head
+   *   through the shoulder, where the elbow has no natural pole: turn toward
+   *   it first. `parameter` (axis `at`) for a relax not after the point: order
+   *   them. A key the arm cannot take refuses with the limb fit's kind, its
+   *   axis under `keys[i]`.
    */
   export function point<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IPoint<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanReach.point",
-      [context, props],
+    const at: number = props.phases.at(props.at.point);
+    const relax: number | undefined =
+      props.at.relax === undefined ? undefined : props.phases.at(props.at.relax);
+    if (relax !== undefined && !(relax > at))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "at",
+        value: { point: props.at.point, relax: props.at.relax },
+        reason: `the arm relaxes at ${relax} s, not after it points at ${at} s`,
+        fix: "name a relax instant after the point instant",
+      });
+    const side: AutoMovieHumanSide = props.side;
+    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+    const pose: IAutoMoviePose = context.entry.pose;
+    const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const hand: AutoMovieHumanoidBone = `${side}Hand`;
+    const finger: AutoMovieHumanoidBone = `${side}IndexProximal`;
+    const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+      poseBones(
+        context.body,
+        pose,
+        undefined,
+        new Set<AutoMovieHumanoidBone>([
+          "head",
+          `${side}UpperArm`,
+          `${side}LowerArm`,
+          hand,
+          finger,
+          `${side}IndexIntermediate`,
+        ]),
+      );
+    const shoulder: IAutoMovieVector3 = bones.get(`${side}UpperArm`)!.worldPosition;
+    const target: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+      target: props.target,
+      seconds: at,
+    }).position;
+    const floor: { origin: IAutoMovieVector3; yaw: number } = {
+      origin: posture.root,
+      yaw: posture.yaw,
+    };
+    if (HumanFrame.local(floor, target).z < HumanFrame.local(floor, shoulder).z)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "target",
+        value: target,
+        reason: `the target lies behind the ${side} shoulder's frontal plane, where the arm cannot aim`,
+        fix: "turn the body toward the target first",
+      });
+    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(target, shoulder),
     );
+    const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      shoulder,
+      AutoMovieEngineVector3.scale(
+        direction,
+        marginReach(
+          { type: "bend", least: defaulted(context, "reach.margin", uses) },
+          context.body.measure.upperArm,
+          context.body.measure.forearm,
+        ),
+      ),
+    );
+    const pole: IAutoMovieVector3 | null = AutoMovieEngineHingedArmSwivel.natural(
+      shoulder,
+      wrist,
+      bones.get("head")!.worldPosition,
+    );
+    if (pole === null)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "target",
+        value: target,
+        reason: `the target lies on the line from the head through the ${side} shoulder, where the elbow has no natural pole`,
+        fix: "turn the body toward the target first",
+      });
+    const entry: IAutoMovieResolvedBone = bones.get(hand)!;
+    const rest: prepareHumanLimbTrack.IKey["goal"] = {
+      point: entry.worldPosition,
+      rotation: entry.worldRotation,
+      bend: bones.get(`${side}LowerArm`)!.worldPosition,
+    };
+    const aimed: prepareHumanLimbTrack.IKey["goal"] = {
+      point: wrist,
+      // The hand turned so the index finger's rest line, wrist to knuckle,
+      // runs along the line to the target.
+      rotation: AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineKinematics.aimRotation(
+          AutoMovieEngineVector3.subtract(
+            bones.get(finger)!.worldPosition,
+            entry.worldPosition,
+          ),
+          direction,
+        ),
+        entry.worldRotation,
+      ),
+      bend: AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.lerp(shoulder, wrist, 0.5),
+        pole,
+      ),
+    };
+    const lead: number = straight(
+      AutoMovieEngineVector3.distance(entry.worldPosition, wrist),
+    );
+    const rise: number = Math.max(0, at - lead);
+    const fall: number | undefined =
+      relax === undefined ? undefined : Math.max(at, relax - lead);
+    const end: number = relax ?? props.phases.duration;
+    const keys: prepareHumanLimbTrack.IKey[] = [
+      ...(rise < at ? [{ time: rise, goal: rest }] : []),
+      { time: at, goal: aimed },
+      ...(fall !== undefined && fall > at ? [{ time: fall, goal: aimed }] : []),
+      ...(relax === undefined ? [] : [{ time: relax, goal: rest }]),
+    ].map(
+      (key: {
+        time: number;
+        goal: prepareHumanLimbTrack.IKey["goal"];
+      }): prepareHumanLimbTrack.IKey => ({ type: "stop", pose, ...key }),
+    );
+    // The aim and the finger shape fade in over the rise and out over the
+    // fall, each between two stops (a minimum-jerk ramp).
+    const weight: AutoMovieEngineMotionKeyCurve.IKey[] = [
+      ...(rise < at ? [{ time: rise, value: 0 }] : []),
+      { time: at, value: 1 },
+      ...(fall !== undefined && fall > at ? [{ time: fall, value: 1 }] : []),
+      ...(relax === undefined ? [] : [{ time: relax, value: 0 }]),
+    ].map(
+      (key: { time: number; value: number }): AutoMovieEngineMotionKeyCurve.IKey => ({
+        type: "stop",
+        ...key,
+      }),
+    );
+    const input: string = `reach.point.${side}`;
+    const knuckle: IAutoMovieResolvedBone = bones.get(finger)!;
+    const tracks: IAutoMovieMotionHumanPreparedTrack[] = [
+      prepareHumanLimbTrack({
+        from: rise,
+        to: end,
+        body: context.body,
+        limb: `${side}Arm`,
+        keys,
+        command: "AutoMovieMotionHumanReach.point",
+        ...(context.work === undefined ? {} : { work: context.work }),
+      }),
+      prepareHumanAimTrack({
+        from: rise,
+        to: end,
+        weight,
+        input,
+        bones: [hand, finger],
+        weights: [1, 1],
+        // The first phalanx's own line, knuckle to middle joint, in its frame.
+        axis: AutoMovieEngineVector3.normalize(
+          AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieEngineQuaternion.inverse(knuckle.worldRotation),
+            AutoMovieEngineVector3.subtract(
+              bones.get(`${side}IndexIntermediate`)!.worldPosition,
+              knuckle.worldPosition,
+            ),
+          ),
+        ),
+      }),
+      ...Object.entries(HumanHandShape(side, "point")).map(
+        ([bone, angles]): IAutoMovieMotionHumanPreparedTrack =>
+          prepareHumanJointTrack({
+            from: rise,
+            to: end,
+            weight,
+            bone: bone as AutoMovieHumanoidBone,
+            angles: [
+              {
+                type: "stop",
+                time: at,
+                value: { x: angles![0], y: angles![1], z: angles![2] },
+              },
+            ],
+            blend: "replace",
+          }),
+      ),
+    ];
+    return prepareHumanPart({
+      tracks,
+      inputs: [{ name: input, target: props.target }],
+      events: [
+        { name: "point", share: at / props.phases.duration },
+        ...(relax === undefined
+          ? []
+          : [{ name: "relax", share: relax / props.phases.duration }]),
+      ],
+      defaults: uses,
+    });
   }
 
   /**
