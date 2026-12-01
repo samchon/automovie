@@ -8,20 +8,18 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function admitHumanTools(
   parts: readonly IAutoMovieMotionHumanPreparedPart[],
 ): void {
-  const first: IAutoMovieMotionHumanPreparedPart | undefined = parts.find(
-    (part: IAutoMovieMotionHumanPreparedPart): boolean =>
-      part.wields !== undefined,
-  );
-  const tool: string | undefined = JSON.stringify(first?.wields);
-  parts.forEach((part: IAutoMovieMotionHumanPreparedPart, i: number): void => {
-    if (part.wields !== undefined && JSON.stringify(part.wields) !== tool)
+  let first: IAutoMovieMotionHumanPreparedPart["wields"];
+  for (const [i, { wields }] of parts.entries()) {
+    if (wields === undefined) continue;
+    if (first === undefined) first = wields;
+    else if (JSON.stringify(wields) !== JSON.stringify(first))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: i === 0 ? "base.wields" : `parts[${i - 1}].wields`,
-        value: part.wields,
-        feasible: { kind: "alternatives", values: [first!.wields!.prop] },
-        reason: `two parts of the motion wield ${first!.wields!.prop} and ${part.wields.prop}`,
+        value: wields,
+        feasible: { kind: "alternatives", values: [first.prop] },
+        reason: `two parts of the motion wield ${first.prop} and ${wields.prop}`,
         fix: "wield one tool in a motion",
       });
-  });
+  }
 }

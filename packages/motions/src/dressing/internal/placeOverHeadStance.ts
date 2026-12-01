@@ -64,6 +64,12 @@ export function placeOverHeadStance(
     holding,
     grasping,
   }: placeOverHeadStance.IScope = scope;
+  const near: IHand = prepareHand(body, side, holding(path.apex));
+  const hands: readonly IHand[] = [
+    near,
+    prepareHand(body, other, grasping(path.apex)),
+  ];
+
   // A stance from which both hands clear the crown: each shoulder within
   // its arm of the hand's place at the path's apex, or brought within it
   // by the hip hinge the descent takes (`HumanTrunkPose`). A crown no
@@ -76,28 +82,18 @@ export function placeOverHeadStance(
         ? pose
         : poseBones(body, resolveHumanPosture(body, stance).pose, shoulders);
     const from: IAutoMovieMotionHumanActionContext<object> = on(stance);
-    const targets: readonly (readonly [
-      AutoMovieHumanSide,
-      IAutoMovieMotionHumanArmTarget.ITarget,
-    ])[] = [
-      [side, holding(path.apex)],
-      [other, grasping(path.apex)],
-    ];
-    for (const [arm, target] of targets) {
-      const shoulder: IAutoMovieVector3 =
-        placed[AutoMovieEngineBoneIndex[`${arm}UpperArm`]]!.worldPosition;
+    for (const { shoulder, point, wrist } of hands) {
       const miss: number =
-        AutoMovieEngineVector3.distance(shoulder, target.point) - reach;
+        AutoMovieEngineVector3.distance(
+          placed[shoulder]!.worldPosition,
+          point,
+        ) - reach;
       if (miss <= 0) continue;
       if (
         !humanTouchStanceReaches(
-          (wrist: IHumanTrunkPoseWrist): number =>
-            humanTrunkPoseLeast(from, [wrist]),
-          {
-            side: arm,
-            point: humanArmTargetGoal(body, arm, target).point,
-            rotation: target.rotation,
-          },
+          (asked: IHumanTrunkPoseWrist): number =>
+            humanTrunkPoseLeast(from, [asked]),
+          wrist,
         )
       )
         throw new AutoMovieMotionHumanRefusal({
@@ -110,7 +106,7 @@ export function placeOverHeadStance(
             maximum: reach,
             unit: "m",
           },
-          reason: `the ${arm} hand would pass ${(miss * 1000).toFixed(0)} mm beyond the arm's reach to clear the partner's crown`,
+          reason: `the ${wrist.side} hand would pass ${(miss * 1000).toFixed(0)} mm beyond the arm's reach to clear the partner's crown`,
           fix: "have the partner bow, kneel or sit first, or stand nearer",
         });
     }
@@ -152,7 +148,7 @@ export function placeOverHeadStance(
       const stride: pickUpPosture.IStance | null = pickUpAdjust.stepped(
         context,
         side,
-        humanArmTargetGoal(body, side, holding(path.apex)).point,
+        near.wrist.point,
         standing,
         undefined,
         reach,
@@ -173,6 +169,38 @@ export function placeOverHeadStance(
   });
 
   return { on, stance };
+}
+
+/*
+ * A hand at the path's apex: its shoulder's bone, its target's point and the
+ * wrist that lays it there.
+ */
+interface IHand {
+  shoulder: number;
+  point: IAutoMovieVector3;
+  wrist: IHumanTrunkPoseWrist;
+}
+
+/*
+ * Prepare a hand's place at the path's apex.
+ */
+function prepareHand(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  target: IAutoMovieMotionHumanArmTarget.ITarget,
+): IHand {
+  return {
+    shoulder:
+      side === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperArm
+        : AutoMovieEngineBoneIndex.rightUpperArm,
+    point: target.point,
+    wrist: {
+      side,
+      point: humanArmTargetGoal(body, side, target).point,
+      rotation: target.rotation,
+    },
+  };
 }
 
 /*

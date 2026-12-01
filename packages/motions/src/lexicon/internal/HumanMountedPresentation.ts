@@ -94,43 +94,43 @@ export namespace HumanMountedPresentation {
    * past the trunk's range and the arms' `TURN` on its side, naming the
    * bearing and the feasible bearings.
    */
-  export function turn(
-    off: number,
-    held: number,
+  export function prepareTurn(
     side: AutoMovieHumanSide,
     axis: string,
-  ): number {
+  ): (off: number, held: number) => number {
     const reach: IRange = range();
     const arms: number = HumanWeaponPresent.TURN;
-    // The presenting arm's own side: the right arm's to the right, negative.
-    const across: boolean = side === "right" ? off > 0 : off < 0;
-    const most: number = off > 0 ? reach.left - held : reach.right - held;
-    const taken: number = across
-      ? off > 0
-        ? Math.max(0, Math.min(off, most))
-        : Math.min(0, Math.max(off, most))
-      : Math.abs(off) <= arms
-        ? 0
-        : off - Math.sign(off) * arms;
-    if (
-      held + taken > reach.left ||
-      held + taken < reach.right ||
-      Math.abs(off - taken) > arms
-    )
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis,
-        value: off,
-        feasible: {
-          kind: "range",
-          minimum: reach.right - held - arms,
-          maximum: reach.left - held + arms,
-          unit: "deg",
-        },
-        reason: `the target lies ${off.toFixed(0)} degrees off the seat's heading, beyond the trunk's turn and the arms' ${arms} degrees`,
-        fix: "turn the horse toward the target or move the target within the rider's reach",
-      });
-    return taken;
+    return (off: number, held: number): number => {
+      // The presenting arm's own side: the right arm's to the right, negative.
+      const across: boolean = side === "right" ? off > 0 : off < 0;
+      const most: number = off > 0 ? reach.left - held : reach.right - held;
+      const taken: number = across
+        ? off > 0
+          ? Math.max(0, Math.min(off, most))
+          : Math.min(0, Math.max(off, most))
+        : Math.abs(off) <= arms
+          ? 0
+          : off - Math.sign(off) * arms;
+      if (
+        held + taken > reach.left ||
+        held + taken < reach.right ||
+        Math.abs(off - taken) > arms
+      )
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis,
+          value: off,
+          feasible: {
+            kind: "range",
+            minimum: reach.right - held - arms,
+            maximum: reach.left - held + arms,
+            unit: "deg",
+          },
+          reason: `the target lies ${off.toFixed(0)} degrees off the seat's heading, beyond the trunk's turn and the arms' ${arms} degrees`,
+          fix: "turn the horse toward the target or move the target within the rider's reach",
+        });
+      return taken;
+    };
   }
 
   /*
@@ -183,7 +183,10 @@ export namespace HumanMountedPresentation {
     reach: number,
     axis: string,
   ): IStation {
-    const trunk: number = turn(bearing(0, root, target), 0, side, axis);
+    const trunk: number = prepareTurn(side, axis)(
+      bearing(0, root, target),
+      0,
+    );
     const shoulder: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       root,
       AutoMovieEngineQuaternion.rotateVector(

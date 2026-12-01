@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanTrace,
   IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
@@ -17,37 +16,39 @@ import { humanTracePathLayout } from "./humanTracePathLayout";
 import { humanTracePathTime } from "./humanTracePathTime";
 import type { IHumanTraceSize } from "./IHumanTraceSize";
 import type { IHumanTraceTimed } from "./IHumanTraceTimed";
-import { humanTraceLimits } from "./humanTraceLimits";
-import { humanTraceDefaulted } from "./humanTraceDefaulted";
-import { humanTraceScaled } from "./humanTraceScaled";
+import { type IHumanTraceLimits, humanTraceLimits } from "./humanTraceLimits";
+import {
+  type IHumanTraceDefaulted,
+  prepareHumanTraceDefaulted,
+} from "./humanTraceDefaulted";
+import { prepareHumanTraceScaled } from "./humanTraceScaled";
 
 /*
  * A path laid out (`humanTracePathLayout`), timed under the hand's rate
- * limits and stretched uniformly over the window from `from` to `to`, its
- * pass's size drawn. Refuses as the layout does, and with `parameter` (axis
- * `axis`) when the
+ * limits and stretched uniformly over the window from `start` to `end`, its
+ * pass's size drawn, with the uses of the defaults read. Refuses as the layout
+ * does, and with `parameter` (axis `axis`) when the
  * window does not move forward or is shorter than the path's time-optimal
  * timing, with `feasible` the shortest window.
  */
-export function humanTraceTimed(
+export function prepareHumanTraceTimed(
   context: IAutoMovieMotionHumanActionContext,
   props: {
     path: IAutoMovieMotionHumanTrace.IPath;
     frame: IAutoMovieMotionFrameTarget;
-    from: number;
-    to: number;
+    start: number;
+    end: number;
     axis: string;
     label: string;
-    uses: IAutoMovieMotionHumanDefault.IUse[];
   },
 ): IHumanTraceTimed {
-  const { from, to } = props;
-  if (!(to > from))
+  const { start, end } = props;
+  if (!(end > start))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: props.axis,
       value: props.label,
-      reason: `the path's window ends at ${to.toFixed(3)} s, not after its start at ${from.toFixed(3)} s`,
+      reason: `the path's window ends at ${end.toFixed(3)} s, not after its start at ${start.toFixed(3)} s`,
       fix: "name a closing instant after the opening one",
     });
   const points: IAutoMovieVector3[] = humanTracePathLayout(
@@ -57,38 +58,47 @@ export function humanTraceTimed(
   );
   const pivot: IAutoMovieVector3 =
     props.path.type === "polyline" ? points[0]! : { x: 0, y: 0, z: 0 };
+  const { limit, uses }: IHumanTraceLimits = humanTraceLimits(context);
+  const touch: IHumanTraceDefaulted =
+    prepareHumanTraceDefaulted(context)("contact.touch");
   const timing: IHumanTracePathTimed = humanTracePathTime(
     points,
-    humanTraceLimits(context, props.uses),
-    humanTraceDefaulted(context, "contact.touch", props.uses),
+    limit,
+    touch.value,
   );
-  if (timing.duration > to - from)
+  const length: number = end - start;
+  if (timing.duration > length)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: props.axis,
-      value: to - from,
+      value: length,
       feasible: {
         kind: "range",
         minimum: timing.duration,
         maximum: null,
         unit: "s",
       },
-      reason: `the path needs at least ${timing.duration.toFixed(3)} s at the hand's rate limits, and its window is ${(to - from).toFixed(3)} s`,
+      reason: `the path needs at least ${timing.duration.toFixed(3)} s at the hand's rate limits, and its window is ${length.toFixed(3)} s`,
       fix: "lengthen the phase the path runs over, or shorten the path",
     });
   // The time-optimal timing stretched uniformly over the window.
-  const stretch: number = timing.duration / (to - from);
-  const size: IHumanTraceSize = sized(context, props.path, (to - from) / timing.duration);
+  const stretch: number = timing.duration / length;
+  const size: IHumanTraceSize = sized(
+    context,
+    props.path,
+    length / timing.duration,
+  );
+  const scaled: (point: IAutoMovieVector3) => IAutoMovieVector3 =
+    prepareHumanTraceScaled(pivot, size.scale);
   return {
     points,
     pivot,
     timed: timing,
     size,
-    local: (seconds: number): IAutoMovieVector3 =>
-      humanTraceScaled(
-        timing.at((Math.min(to, Math.max(from, seconds)) - from) * stretch),
-        pivot,
-        size.scale,
+    uses: [...uses, touch.use],
+    local: (t: number): IAutoMovieVector3 =>
+      scaled(
+        timing.at((Math.min(end, Math.max(start, t)) - start) * stretch),
       ),
   };
 }

@@ -183,20 +183,14 @@ export function stuntFallStairs(
     prepareHumanShapeBlend(resting.joints, side.joints);
   const restOn: ReturnType<typeof stuntFallPose.prepareRest> =
     stuntFallPose.prepareRest(body);
-  function endAt(i: number): number {
-    return times[i + 1]!;
-  }
-  function surfaceAt(t: number): IAutoMovieVector3 {
-    const k: number = AutoMovieEngineKeyframeSearch.firstAfter(
-      times.length - 2,
-      endAt,
-      t,
-    );
-    const span: number = times[k + 1]! - times[k]!;
-    const w: number =
-      span > 0 ? Math.max(0, Math.min(1, (t - times[k]!) / span)) : 1;
-    return AutoMovieEngineVector3.lerp(path[k]!, path[k + 1]!, w);
-  }
+  const surfaceAt: (t: number) => IAutoMovieVector3 = prepareSurface(
+    times,
+    path,
+  );
+  const slides: boolean = p.slide === true;
+  const tumble: number = end - FALL;
+  const landing: number = times.at(-2)!;
+  const run: number = end - landing;
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds: number,
   ): IAutoMovieMotionHumanPosture => {
@@ -205,14 +199,11 @@ export function stuntFallStairs(
     // A tumble turns from the back onto the side and back once over the
     // flight, slowly enough that no limb swings out and back between two
     // frames; the slide stays seated.
-    const turn: number =
-      p.slide === true
-        ? 0
-        : 0.5 -
-          0.5 *
-            Math.cos(
-              2 * Math.PI * Math.max(0, Math.min(1, (t - FALL) / (end - FALL))),
-            );
+    const turn: number = slides
+      ? 0
+      : 0.5 -
+        0.5 *
+          Math.cos(2 * Math.PI * Math.max(0, Math.min(1, (t - FALL) / tumble)));
     const into: number = AutoMovieEngineMotionSampling.minimumJerkShare(
       Math.min(1, t / FALL),
     );
@@ -220,9 +211,9 @@ export function stuntFallStairs(
     // its back that rests on the nosings and not its heels a leg further
     // down; it lies level again over the run to the floor.
     const level: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.max(0, Math.min(1, (t - times.at(-2)!) / (end - times.at(-2)!))),
+      Math.max(0, Math.min(1, (t - landing) / run)),
     );
-    const tilt: number = p.slide === true ? 0 : slope * (1 - level);
+    const tilt: number = slides ? 0 : slope * (1 - level);
     const along: IAutoMovieMotionHumanPosture = {
       ...resting,
       pitch: resting.pitch + tilt,
@@ -237,13 +228,13 @@ export function stuntFallStairs(
     // The blend of the back and the side rests its own furthest collider on
     // that plane, so it never dips into the tread between the two.
     const placed: IAutoMovieMotionHumanPosture = restOn(
-      stuntFallPose.blend(along, side, turn, blend(turn)),
+      stuntFallPose.prepareBlend(along, side)(turn, blend(turn)),
       surface,
       normal,
     );
     return into >= 1
       ? placed
-      : stuntFallPose.blend(context.entry.posture, placed, into);
+      : stuntFallPose.prepareBlend(context.entry.posture, placed)(into);
   };
 
   const part: IAutoMovieMotionHumanContactWindow["part"] =
@@ -316,6 +307,75 @@ const FALL: number = 0.6;
  * Seconds the body settles after its last contact (provisional).
  */
 const SETTLE: number = 0.6;
+
+/*
+ * Prepare the surface point the body rests on, along the path between its
+ * contact arrivals.
+ * Parameter times: The arrival second at each path point, the first the fall's
+ * end.
+ * Parameter path: The surface points: the tread under the hips, each lower
+ * nosing and the floor past the flight.
+ * Returns: The reader of the surface point by a second.
+ */
+function prepareSurface(
+  times: readonly number[],
+  path: readonly IAutoMovieVector3[],
+): (t: number) => IAutoMovieVector3 {
+  const stretches: IStretch[] = path.slice(0, -1).map(
+    (from: IAutoMovieVector3, k: number): IStretch => ({
+      start: times[k]!,
+      end: times[k + 1]!,
+      span: times[k + 1]! - times[k]!,
+      from,
+      to: path[k + 1]!,
+    }),
+  );
+  return (t: number): IAutoMovieVector3 => {
+    const stretch: IStretch =
+      stretches[
+        AutoMovieEngineKeyframeSearch.firstAfter(
+          times.length - 2,
+          (index: number): number => stretches[index]!.end,
+          t,
+        )
+      ]!;
+    const w: number =
+      stretch.span > 0
+        ? Math.max(0, Math.min(1, (t - stretch.start) / stretch.span))
+        : 1;
+    return AutoMovieEngineVector3.lerp(stretch.from, stretch.to, w);
+  };
+}
+
+/*
+ * One stretch of the path and the seconds it takes.
+ */
+interface IStretch {
+  /*
+   * The arrival second at its first point.
+   */
+  start: number;
+
+  /*
+   * The arrival second at its last point.
+   */
+  end: number;
+
+  /*
+   * Its seconds.
+   */
+  span: number;
+
+  /*
+   * Its first point.
+   */
+  from: IAutoMovieVector3;
+
+  /*
+   * Its last point.
+   */
+  to: IAutoMovieVector3;
+}
 
 /*
  * A stair tread in world metres.

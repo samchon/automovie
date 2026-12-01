@@ -1,3 +1,5 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -13,7 +15,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * When the stride time has no length, or the cue track
  * holds fewer than two instants.
  */
-export function humanRidePosting(
+export function prepareHumanRidePosting(
   rising: humanRidePosting.Rising | undefined,
   start: number,
   post: number,
@@ -29,25 +31,43 @@ export function humanRidePosting(
       reason: `the cue track ${rising.cue} holds ${rising.strides.length} instants, and a stride lies between two`,
       fix: "give a cue track with the mount's strides, or the stride time in seconds",
     });
-  function stride(at: number): number | undefined {
+  const windows: readonly IWindow[] =
+    rising?.kind === "strides"
+      ? rising.strides.slice(0, -1).map(
+          (begin: number, i: number): IWindow => ({
+            start: begin,
+            end: rising.strides[i + 1]!,
+            span: rising.strides[i + 1]! - begin,
+          }),
+        )
+      : [];
+  const holding: (t: number) => IWindow | undefined =
+    AutoMovieEngineKeyframeSearch.prepareFirstContaining(windows);
+  function stride(t: number): number | undefined {
     if (rising === undefined) return undefined;
-    if (rising.kind === "period") return (at / rising.seconds) % 1;
-    const film: number = start + at;
-    const strides: readonly number[] = rising.strides;
-    for (let i: number = 0; i + 1 < strides.length; ++i)
-      if (film >= strides[i]! && film < strides[i + 1]!)
-        return (film - strides[i]!) / (strides[i + 1]! - strides[i]!);
-    return undefined;
+    if (rising.kind === "period") return (t / rising.seconds) % 1;
+    const film: number = start + t;
+    const window: IWindow | undefined = holding(film);
+    return window === undefined ? undefined : (film - window.start) / window.span;
   }
   return {
     stride,
-    lift: (at: number): number => {
-      const through: number | undefined = stride(at);
+    lift: (t: number): number => {
+      const through: number | undefined = stride(t);
       return through === undefined
         ? 0
         : post * Math.sin(Math.PI * through) ** 2;
     },
   };
+}
+
+/*
+ * One stride's window of film seconds.
+ */
+interface IWindow {
+  start: number;
+  end: number;
+  span: number;
 }
 
 /*
@@ -65,17 +85,17 @@ export namespace humanRidePosting {
   export interface IPosting {
     /*
      * How far through a stride a second of the ride is.
-     * Parameter at: Ride seconds.
+     * Parameter t: Ride seconds.
      * Returns: 0 to 1; none without a stride there.
      */
-    stride(at: number): number | undefined;
+    stride(t: number): number | undefined;
 
     /*
      * The seat's lift off the saddle at a second.
-     * Parameter at: Ride seconds.
+     * Parameter t: Ride seconds.
      * Returns: Metres.
      */
-    lift(at: number): number;
+    lift(t: number): number;
   }
 
   /** The `kind: "period"` variant of `Rising`. */

@@ -103,7 +103,7 @@ export namespace HumanPropCatchHands {
           hands.some(
             ({ start, end, parts }: IReserved): boolean =>
               start <= t &&
-              t <= end &&
+              t < end &&
               parts[AutoMovieEngineBoneIndex[bone.bone]]!,
           )
             ? undefined

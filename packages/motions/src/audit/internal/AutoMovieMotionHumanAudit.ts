@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanAudit,
   IAutoMovieMotionHumanAuditContinuity,
-  IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditTangle,
   IAutoMovieMotionHumanBody,

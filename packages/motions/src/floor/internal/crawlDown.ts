@@ -415,20 +415,18 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
   const s: IStates = solve(S);
   const carriedArms: ReturnType<typeof crawlFrame.prepareArmed> =
     crawlFrame.prepareArmed(body, holding, s.angles);
+  // The first stretch that has not ended by a time.
+  const stretchAt: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      s.ends.length,
+      (index: number): number => s.ends[index]!,
+    );
   function write(
     base: IAutoMovieMotionHumanPosture,
     t: number,
     weight: number = 0,
   ): IAutoMovieMotionHumanPosture {
-    // The first stretch that has not ended by `t`.
-    const k: number = Math.max(
-      1,
-      AutoMovieEngineKeyframeSearch.firstAfter(
-        s.ends.length,
-        (index: number): number => s.ends[index]!,
-        t,
-      ),
-    );
+    const k: number = Math.max(1, stretchAt(t));
     if (t >= s.ends[s.ends.length - 1]!) return props.kneeling(base, 0, 1);
     const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
       (t - s.ends[k - 1]!) / (s.ends[k]! - s.ends[k - 1]!),

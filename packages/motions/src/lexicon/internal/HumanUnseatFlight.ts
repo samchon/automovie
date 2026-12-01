@@ -169,9 +169,8 @@ function first(a: number, b: number, c: number): number | undefined {
   if (Math.abs(a) < 1e-12) return b < 0 ? -c / b : undefined;
   const d: number = b * b - 4 * a * c;
   if (d < 0) return undefined;
-  const roots: number[] = [
-    (-b + Math.sqrt(d)) / (2 * a),
-    (-b - Math.sqrt(d)) / (2 * a),
-  ].filter((t: number): boolean => t > 0);
-  return roots.length === 0 ? undefined : Math.min(...roots);
+  const near: number = (-b + Math.sqrt(d)) / (2 * a);
+  const far: number = (-b - Math.sqrt(d)) / (2 * a);
+  if (near > 0) return far > 0 ? Math.min(near, far) : near;
+  return far > 0 ? far : undefined;
 }

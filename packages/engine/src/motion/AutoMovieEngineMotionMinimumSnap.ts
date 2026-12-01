@@ -60,7 +60,7 @@ export namespace AutoMovieEngineMotionMinimumSnap {
   }
 
   /** Why a curve is refused. */
-  export type RefusalKind = "keys" | "times";
+  export type RefusalKind = "keys" | "seconds";
 
   /**
    * Prepares the piecewise polynomial through keys whose integrated squared
@@ -74,7 +74,7 @@ export namespace AutoMovieEngineMotionMinimumSnap {
    * @param keys The keys, at least two, at rest where the ends state no
    *   velocity.
    * @returns The curve, or a refusal: `keys` (axis `keys`) too few: give two;
-   *   `times` (axis `keys[i].time`) that do not increase: move the key
+   *   `seconds` (axis `keys[i].time`) that do not increase: move the key
    *   later.
    * @todo Not implemented: the call throws until its body lands.
    */

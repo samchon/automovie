@@ -54,21 +54,34 @@ export namespace defendGeometry {
    * share over the movement from the start, out over the recovery from the
    * hold.
    * Parameter timing: The defence's start, movement, hold and recovery, seconds.
-   * Parameter seconds: The defence's seconds.
-   * Returns: 0 to 1.
+   * Returns: For the defence's seconds, 0 to 1.
    */
-  export function weight(
+  export function prepareWeight(
     timing: Pick<ITiming, "begin" | "movement" | "hold" | "recovery">,
-    seconds: number,
-  ): number {
-    return (
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        (seconds - timing.begin) / timing.movement,
-      ) -
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        (seconds - timing.hold) / timing.recovery,
-      )
+  ): (t: number) => number {
+    const into: (t: number) => number = prepareRamp(
+      timing.begin,
+      timing.movement,
     );
+    const out: (t: number) => number = prepareRamp(
+      timing.hold,
+      timing.recovery,
+    );
+    return (t: number): number => into(t) - out(t);
+  }
+
+  /*
+   * A minimum-jerk share over a length from a start.
+   * Parameter start: Where the share begins, seconds.
+   * Parameter length: How long it lasts, seconds.
+   * Returns: For the seconds, the share.
+   */
+  export function prepareRamp(
+    start: number,
+    length: number,
+  ): (t: number) => number {
+    return (t: number): number =>
+      AutoMovieEngineMotionSampling.minimumJerkShare((t - start) / length);
   }
 
   /*
@@ -203,13 +216,8 @@ export namespace defendGeometry {
         : timing.attack.family === "kick"
           ? ["leftFoot", "rightFoot"]
           : ["leftLowerLeg", "rightLowerLeg"];
-    const requested: readonly AutoMovieHumanoidBone[] = limbs.filter(
-      (
-        value: AutoMovieHumanoidBone,
-        at: number,
-        list: readonly AutoMovieHumanoidBone[],
-      ): boolean => list.indexOf(value) === at,
-    );
+    // Each family names two distinct bones.
+    const requested: readonly AutoMovieHumanoidBone[] = limbs;
     const now: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =
       attacker.bones(timing.read, requested);
     const before: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =
@@ -257,10 +265,31 @@ export namespace defendGeometry {
     };
     const fist: number = StrikingQuality.fist(m.hand);
 
+    // The arms' and the checking leg's goals, for what the defender saw.
+    const goals: ReturnType<typeof defendGoals.prepareAt> =
+      defendGoals.prepareAt({
+        body,
+        kind: p.kind,
+        region: timing.region,
+        aimed,
+        sight,
+        frame,
+      });
     // The movement's share in, and out again after the strike has passed.
-    function w(t: number): number {
-      return defendGeometry.weight(timing, t);
-    }
+    const w: (t: number) => number = defendGeometry.prepareWeight(timing);
+    // The legs' own share, from the inherited release, out again over the
+    // recovery.
+    const releasing: ((t: number) => number) | undefined =
+      footwork !== undefined && footwork.release > timing.begin
+        ? defendGeometry.prepareRamp(
+            footwork.release,
+            timing.begin + timing.movement - footwork.release,
+          )
+        : undefined;
+    const recovering: (t: number) => number = defendGeometry.prepareRamp(
+      timing.hold,
+      timing.recovery,
+    );
 
     // Whole-body evasions: the head's displacement in the trunk's lean and
     // the root's dip and shift.
@@ -347,7 +376,7 @@ export namespace defendGeometry {
         left: checking !== "left",
         right: checking !== "right",
       });
-    function base(k: number, seconds: number): IAutoMovieMotionHumanPosture {
+    function base(k: number, t: number): IAutoMovieMotionHumanPosture {
       return {
         root: AutoMovieEngineVector3.add(
           entry.root,
@@ -357,7 +386,7 @@ export namespace defendGeometry {
         pitch: entry.pitch + pitch * k,
         roll: entry.roll + roll * k,
         joints: { ...joints },
-        limbs: footwork?.legs(seconds) ?? legs(),
+        limbs: footwork?.legs(t) ?? legs(),
       };
     }
     return {
@@ -377,41 +406,21 @@ export namespace defendGeometry {
           StrikingStance.guard(body, posture, { lead }, {}, bones);
 
         // Arms and the checking leg as goals on the defender's own body.
-        const target: Partial<IAutoMovieMotionHumanPosture["limbs"]> =
-          defendGoals.at({
-            body,
-            posture,
-            kind: p.kind,
-            region: timing.region,
-            aimed,
-            sight,
-            bones,
-            frame,
-          });
+        const target: Partial<IAutoMovieMotionHumanPosture["limbs"]> = goals(
+          posture,
+          bones,
+        );
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
           ...posture.limbs,
           ...guard,
         };
-        for (const limb of [
-          "leftArm",
-          "rightArm",
-          "leftLeg",
-          "rightLeg",
-        ] as const) {
+        for (const { limb, leg } of REACHED) {
           const goal: IAutoMovieHumanLimbGoal | undefined = target[limb];
           const from: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
           if (goal === undefined || from === undefined) continue;
           const share: number =
-            limb.endsWith("Leg") &&
-            footwork !== undefined &&
-            footwork.release > timing.begin
-              ? AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (t - footwork.release) /
-                    (timing.begin + timing.movement - footwork.release),
-                ) -
-                AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (t - timing.hold) / timing.recovery,
-                )
+            leg && releasing !== undefined
+              ? releasing(t) - recovering(t)
               : k;
           limbs[limb] = {
             point: AutoMovieEngineVector3.lerp(from.point, goal.point, share),
@@ -511,6 +520,19 @@ export namespace defendGeometry {
     return AutoMovieEngineVector3.dot(direction, left) > 0 ? -1 : 1;
   }
 }
+
+/*
+ * The limbs a defence reaches to goals, each with whether it is a leg.
+ */
+const REACHED: readonly {
+  limb: "leftArm" | "rightArm" | "leftLeg" | "rightLeg";
+  leg: boolean;
+}[] = [
+  { limb: "leftArm", leg: false },
+  { limb: "rightArm", leg: false },
+  { limb: "leftLeg", leg: true },
+  { limb: "rightLeg", leg: true },
+];
 
 /*
  * The alternatives of `WindowsTiming`'s site.

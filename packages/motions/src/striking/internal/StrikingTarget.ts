@@ -169,37 +169,43 @@ export namespace StrikingTarget {
    * raised: the forefoot pivot of a rear-hand punch or a kick's support foot.
    * Parameter body: The body.
    * Parameter side: The foot.
-   * Parameter foot: Its current placement, including any inherited heel tilt.
-   * Parameter turn: The turn about the ball, degrees about +Y.
-   * Parameter raise: The heel raise, degrees (the foot's pitch, toes down).
-   * Returns: The pivoted foot.
+   * Returns: For the foot's current placement, including any inherited heel
+   * tilt, the turn about the ball, degrees about +Y, and the heel raise,
+   * degrees (the foot's pitch, toes down), the pivoted foot.
    */
-  export function pivot(
+  export function preparePivot(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
+  ): (
     foot: IAutoMovieMotionHumanFoot.IPlacement,
     turn: number,
     raise: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
-    if (turn === 0 && raise === 0) return { ...foot };
+  ) => IAutoMovieMotionHumanFoot.IPlacement {
     const local: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
-    const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      foot.ankle,
-      AutoMovieEngineQuaternion.rotateVector(foot.rotation, local),
-    );
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      HumanFootRotation(turn, 0),
-      AutoMovieEngineQuaternion.multiply(
-        foot.rotation,
-        HumanFootRotation(0, -raise),
-      ),
-    );
-    return {
-      ankle: AutoMovieEngineVector3.subtract(
-        ball,
-        AutoMovieEngineQuaternion.rotateVector(rotation, local),
-      ),
-      rotation,
+    return (
+      foot: IAutoMovieMotionHumanFoot.IPlacement,
+      turn: number,
+      raise: number,
+    ): IAutoMovieMotionHumanFoot.IPlacement => {
+      if (turn === 0 && raise === 0) return { ...foot };
+      const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        foot.ankle,
+        AutoMovieEngineQuaternion.rotateVector(foot.rotation, local),
+      );
+      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        HumanFootRotation(turn, 0),
+        AutoMovieEngineQuaternion.multiply(
+          foot.rotation,
+          HumanFootRotation(0, -raise),
+        ),
+      );
+      return {
+        ankle: AutoMovieEngineVector3.subtract(
+          ball,
+          AutoMovieEngineQuaternion.rotateVector(rotation, local),
+        ),
+        rotation,
+      };
     };
   }
 
@@ -212,19 +218,24 @@ export namespace StrikingTarget {
    * radius) and at the technique's range unless the target names one.
    * Parameter context: The action's context.
    * Parameter target: The target.
-   * Parameter seconds: Film seconds.
    * Parameter range: The technique's range from the stance centre, metres, given
    * the line height.
-   * Returns: World point.
+   * Returns: For film seconds, the world point.
    */
-  export function aim(
+  export function prepareAim(
     context: IAutoMovieMotionHumanActionContext,
     target: IAutoMovieMotionTarget,
-    seconds: number,
     range: (height: number) => number,
-  ): IAutoMovieVector3 {
-    if (target.kind !== "none") return context.aim(target, seconds).point;
-    return unaimed(context.body.measure, target, stance(context.entry), range);
+  ): (t: number) => IAutoMovieVector3 {
+    if (target.kind !== "none")
+      return (t: number): IAutoMovieVector3 => context.aim(target, t).point;
+    const virtual: IAutoMovieVector3 = unaimed(
+      context.body.measure,
+      target,
+      stance(context.entry),
+      range,
+    );
+    return (): IAutoMovieVector3 => virtual;
   }
 
   /*

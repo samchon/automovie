@@ -345,7 +345,7 @@ export namespace HumanPerformanceSoftBoundary {
     );
     return (t: number): IGripAnchor | undefined =>
       own
-        .filter((g: IGripAnchor): boolean => t >= g.start && t <= g.end)
+        .filter((g: IGripAnchor): boolean => t >= g.start && t < g.end)
         .reduce<IGripAnchor | undefined>(
           (last: IGripAnchor | undefined, g: IGripAnchor): IGripAnchor =>
             last === undefined || g.start >= last.start ? g : last,

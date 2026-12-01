@@ -30,7 +30,6 @@ import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
 import { travelHumanRoot } from "../../compose/internal/travelHumanRoot";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
-import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import type { IAutoMovieHumanoidSurfaces } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -146,6 +145,14 @@ function plan(
       (socket: IAutoMovieMotionHumanFoot.ISocket): number => socket.point.y,
     ),
   );
+  const fitsLead: ReturnType<typeof prepareFitsFoot> = prepareFitsFoot(
+    entryLead,
+    floor,
+  );
+  const fitsRear: ReturnType<typeof prepareFitsFoot> = prepareFitsFoot(
+    entryRear,
+    floor,
+  );
   const leadSign: number = lead === "left" ? 1 : -1;
 
   if (
@@ -255,12 +262,10 @@ function plan(
   // The return retraces the outward swing. A rearward bow keeps the path
   // farther behind the supporting foot during the lateral crossover.
   const forward: IAutoMovieVector3 = humanFrameForward(frame.yaw);
-  const stepping: ReturnType<typeof prepareMotionClockEnvelope> =
-    prepareMotionClockEnvelope(
-      clock,
-      ["stepOff", "crossed"],
-      ["uncrossOff", "uncrossed"],
-    );
+  const stepping: (t: number) => number = clock.envelope(
+    ["stepOff", "crossed"],
+    ["uncrossOff", "uncrossed"],
+  );
   const stepOff: number = clock.at("stepOff");
   const crossedAt: number = clock.at("crossed");
   const uncrossOff: number = clock.at("uncrossOff");
@@ -300,18 +305,14 @@ function plan(
     };
   }
   // The pelvis' weight shift and dip over the clock.
-  const weighting: ReturnType<typeof prepareMotionClockEnvelope> =
-    prepareMotionClockEnvelope(
-      clock,
-      ["start", "stepOff"],
-      ["uncrossed", "returned"],
-    );
-  const dipping: ReturnType<typeof prepareMotionClockEnvelope> =
-    prepareMotionClockEnvelope(
-      clock,
-      ["crossed", "dip"],
-      ["dip", "uncrossOff"],
-    );
+  const weighting: (t: number) => number = clock.envelope(
+    ["start", "stepOff"],
+    ["uncrossed", "returned"],
+  );
+  const dipping: (t: number) => number = clock.envelope(
+    ["crossed", "dip"],
+    ["dip", "uncrossOff"],
+  );
   const planned: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     clock,
     base: humanBaseStill(duration, entry.posture, [
@@ -380,18 +381,10 @@ function plan(
       }).pose,
     );
     if (
-      fitsFoot(
-        leadPoints(bones),
-        entryLead,
-        { x: 0, y: 0, z: 0 },
-        floor,
-        false,
-      ) &&
-      fitsFoot(
+      fitsLead(leadPoints(bones), { x: 0, y: 0, z: 0 }, false) &&
+      fitsRear(
         rearPoints(bones),
-        entryRear,
         AutoMovieEngineVector3.subtract(rearAt(seconds).ankle, rearEntry.ankle),
-        floor,
         traveling(seconds),
       )
     )
@@ -440,25 +433,31 @@ function prepareSolePoints(
  * Check corresponding footprint points for rotation and translation errors as
  * well as clearance.
  */
-function fitsFoot(
-  points: readonly IAutoMovieVector3[],
+function prepareFitsFoot(
   entry: readonly IAutoMovieVector3[],
-  offset: IAutoMovieVector3,
   floor: number,
+): (
+  points: readonly IAutoMovieVector3[],
+  offset: IAutoMovieVector3,
   swinging: boolean,
-): boolean {
-  return points.every(
-    (point: IAutoMovieVector3, i: number): boolean =>
-      point.y >= floor - CurtsyData.FIT &&
-      (swinging
-        ? point.y > floor
-        : i >= HUMAN_FOOT_SOCKETS.length ||
-          point.y <= floor + CurtsyData.FIT) &&
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
-          point,
-          AutoMovieEngineVector3.add(entry[i]!, offset),
-        ),
-      ) <= CurtsyData.FIT,
-  );
+) => boolean {
+  return (
+    points: readonly IAutoMovieVector3[],
+    offset: IAutoMovieVector3,
+    swinging: boolean,
+  ): boolean =>
+    points.every(
+      (point: IAutoMovieVector3, i: number): boolean =>
+        point.y >= floor - CurtsyData.FIT &&
+        (swinging
+          ? point.y > floor
+          : i >= HUMAN_FOOT_SOCKETS.length ||
+            point.y <= floor + CurtsyData.FIT) &&
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(
+            point,
+            AutoMovieEngineVector3.add(entry[i]!, offset),
+          ),
+        ) <= CurtsyData.FIT,
+    );
 }

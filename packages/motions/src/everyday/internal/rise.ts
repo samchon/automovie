@@ -170,12 +170,14 @@ export namespace rise {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRise.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const body: IAutoMovieMotionHumanBody = context.body;
-    const start: IAutoMovieVector3 = seated.socket(body, context.entry.posture);
-    const under: number = seated.floor(body, context.entry);
+    const socketOf: ReturnType<typeof seated.prepareSocket> =
+      seated.prepareSocket(body);
+    const start: IAutoMovieVector3 = socketOf(context.entry.posture);
+    const under: number = HumanSupportFrame.floor(body, context.entry);
     const r: number = (start.y - under) / seated.popliteal(body);
 
     // A seat above the band with a foot off the floor is got off, not risen from over the feet.
-    if (seated.perched(body, context.entry, start, under)) {
+    if (seated.preparePerched(body)(context.entry, start, under)) {
       HumanPhysics.fixed(
         context.params,
         "perch dismounts require the seat and feet together to support the transfer",
@@ -228,11 +230,13 @@ export namespace rise {
     }
 
     // The hip joints' middle along the heading, under the entry's pitch.
+    const entryTurn: ReturnType<typeof humanPostureHeading> =
+      humanPostureHeading(entryHeading);
     function hipJointAt(socket: IAutoMovieVector3): number {
       const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
         body,
         entryRoot(socket),
-        humanPostureHeading(entryHeading),
+        entryTurn,
       );
       return (along(hips.left) + along(hips.right)) / 2;
     }
@@ -281,24 +285,23 @@ export namespace rise {
         hipBegin +
         body.measure.thigh -
         body.measure.shank * Math.sin((angle * Math.PI) / 180);
-      const out: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-        left: feet.left,
-        right: feet.right,
-      };
-      for (const side of ["left", "right"] as const) {
-        const back: number = along(feet[side]) - behind;
+      // One foot drawn back and across.
+      function drawnFoot(foot: IAutoMovieVector3): IAutoMovieVector3 {
+        let out: IAutoMovieVector3 = foot;
+        const back: number = along(foot) - behind;
         if (back > NUDGE)
-          out[side] = AutoMovieEngineVector3.subtract(
-            out[side],
+          out = AutoMovieEngineVector3.subtract(
+            out,
             AutoMovieEngineVector3.scale(forwardDir, back),
           );
         if (Math.abs(aside) > NUDGE)
-          out[side] = AutoMovieEngineVector3.add(
-            out[side],
+          out = AutoMovieEngineVector3.add(
+            out,
             AutoMovieEngineVector3.scale(leftDir, aside),
           );
+        return out;
       }
-      return out;
+      return { left: drawnFoot(feet.left), right: drawnFoot(feet.right) };
     }
 
     // The seat height sets peak flexion. Release fixes the start of foot-supported hip balance.
@@ -314,16 +317,24 @@ export namespace rise {
     const peak: number = seatedTrajectory.flexion(r);
     const off: number = riseSeatOff(rising);
 
-    const swings: Partial<Record<AutoMovieHumanSide, [number, number]>> = {};
     let clock: number = edging;
+    let leftSwing: [number, number] | undefined;
+    let rightSwing: [number, number] | undefined;
     // The foot on the side the feet move to leads, so they never cross.
     for (const side of aside < 0
       ? (["right", "left"] as const)
       : (["left", "right"] as const)) {
-      if (drawn[side] === feet[side]) continue;
-      swings[side] = [clock, clock + DRAW];
+      if (side === "left" ? drawn.left === feet.left : drawn.right === feet.right)
+        continue;
+      const swing: [number, number] = [clock, clock + DRAW];
+      if (side === "left") leftSwing = swing;
+      else rightSwing = swing;
       clock += DRAW;
     }
+    const swings: Partial<Record<AutoMovieHumanSide, [number, number]>> = {
+      ...(leftSwing === undefined ? {} : { left: leftSwing }),
+      ...(rightSwing === undefined ? {} : { right: rightSwing }),
+    };
     const prepared: number = clock;
     const legsAt: ReturnType<typeof prepareRiseFeet> = prepareRiseFeet({
       feet,
@@ -336,7 +347,7 @@ export namespace rise {
 
     // The standing posture the rise ends in: the stand law's pelvis over the drawn feet.
     const standing: IAutoMovieVector3 = standRoot(body, drawn, yaw);
-    const goal: IAutoMovieVector3 = seated.socket(body, {
+    const goal: IAutoMovieVector3 = socketOf({
       root: standing,
       yaw,
       pitch: 0,
@@ -347,7 +358,7 @@ export namespace rise {
     const away: number = off;
     const seatOff: number = prepared + away;
     const duration: number = prepared + rising;
-    function share(t: number): number {
+    function ratio(t: number): number {
       return t / duration;
     }
 
@@ -400,7 +411,7 @@ export namespace rise {
         part: "seat",
         kind: "seat",
         from: 0,
-        to: share(seatOff),
+        to: ratio(seatOff),
         support:
           seatedSupport?.support ?? HumanSupportFrame.contact(context, "seat"),
         ...(edging !== 0 || seatedSupport?.material === undefined
@@ -413,8 +424,20 @@ export namespace rise {
         ? []
         : [{ ...backSupport, from: 0, to: 0 }]),
     ];
-    for (const side of ["left", "right"] as const) {
-      const swing: [number, number] | undefined = swings[side];
+    for (const { side, swing, rest, settled } of [
+      {
+        side: "left" as const,
+        swing: leftSwing,
+        rest: rests?.left,
+        settled: settles.left,
+      },
+      {
+        side: "right" as const,
+        swing: rightSwing,
+        rest: rests?.right,
+        settled: settles.right,
+      },
+    ]) {
       const windows: [
         IAutoMovieMotionHumanContactWindow["part"],
         number,
@@ -423,18 +446,18 @@ export namespace rise {
         swing === undefined
           ? [[`${side}Foot`, 0, 1]]
           : [
-              [`${side}Foot`, 0, share(swing[0])],
-              [`${side}Foot`, share(swing[1]), 1],
+              [`${side}Foot`, 0, ratio(swing[0])],
+              [`${side}Foot`, ratio(swing[1]), 1],
             ];
 
       // A hand on an armrest pushes on it until the seat leaves the seat,
       // from the start, or from when it has settled there while the feet were
       // drawn (`riseBody.IBody.settles`).
-      if (rests?.[side] !== undefined)
+      if (rest !== undefined)
         windows.push([
           `${side}Hand`,
-          settles[side] === true ? share(prepared) : 0,
-          share(seatOff),
+          settled === true ? ratio(prepared) : 0,
+          ratio(seatOff),
         ]);
       for (const [part, from, to] of windows)
         contacts.push({
@@ -447,8 +470,8 @@ export namespace rise {
     }
 
     const events: IAutoMovieMotionHumanActionPlan["events"] = [
-      { name: "seatOff", share: share(seatOff) },
-      { name: "standing", share: share(prepared + STOOD * rising) },
+      { name: "seatOff", share: ratio(seatOff) },
+      { name: "standing", share: ratio(prepared + STOOD * rising) },
     ];
     const requested: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
       context.params,
@@ -469,7 +492,7 @@ export namespace rise {
     // read from their trajectory (`prepareHumanPostureCorrection`).
     const corrected: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ) => IAutoMovieMotionHumanPosture =
       window === null
         ? (
@@ -486,8 +509,8 @@ export namespace rise {
             ),
             (
               posture: IAutoMovieMotionHumanPosture,
-              seconds: number,
-            ): IAutoMovieMotionHumanPosture => adjust(posture, seconds),
+              t: number,
+            ): IAutoMovieMotionHumanPosture => adjust(posture, t),
             {
               root: HUMAN_BALANCE_TOLERANCE,
               angle: AutoMovieEngineRomTolerance,
@@ -500,8 +523,8 @@ export namespace rise {
       ...HumanPhysics.declared(context.params, window),
       contacts,
       base: { kind: "standing" },
-      posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-        corrected(rose(seconds), seconds),
+      posture: (t: number): IAutoMovieMotionHumanPosture =>
+        corrected(rose(t), t),
     };
   }
 

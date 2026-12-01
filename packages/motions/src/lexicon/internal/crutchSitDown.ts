@@ -65,7 +65,7 @@ import { humanTimingTransport } from "../../compose/internal/humanTimingTranspor
  * Returns: The order's plan before the arms are traced.
  * When no seat is named.
  */
-export function crutchSitDown(
+export function prepareCrutchSitDown(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchSit>,
   kit: crutchSitKit.IKit,
 ): crutchSitKit.IOrder {

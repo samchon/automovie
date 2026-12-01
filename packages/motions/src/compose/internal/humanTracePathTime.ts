@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IHumanKnotTimingLimit } from "../../posture/internal/IHumanKnotTimingLimit";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
@@ -41,17 +42,17 @@ export function humanTracePathTime(
   limit: IHumanKnotTimingLimit,
   touch: number,
 ): IHumanTracePathTimed {
-  function on(p: IAutoMovieVector3): boolean {
-    return Math.abs(p.y) <= touch;
-  }
+  // Whether each point lies on the surface.
+  const on: readonly boolean[] = points.map(
+    (p: IAutoMovieVector3): boolean => Math.abs(p.y) <= touch,
+  );
   const cuts: number[] = [0];
   for (let k: number = 1; k + 1 < points.length; ++k)
-    if (on(points[k]!) && (!on(points[k - 1]!) || !on(points[k + 1]!)))
-      cuts.push(k);
+    if (on[k]! && (!on[k - 1]! || !on[k + 1]!)) cuts.push(k);
   cuts.push(points.length - 1);
   const pieces: IPiece[] = [];
-  let clock: number = 0;
   for (let i: number = 0; i + 1 < cuts.length; ++i) {
+    const start: number = pieces.at(-1)?.end ?? 0;
     const knots: readonly IAutoMovieVector3[] = points.slice(
       cuts[i]!,
       cuts[i + 1]! + 1,
@@ -66,30 +67,34 @@ export function humanTracePathTime(
           overshoot: HUMAN_TRACE_PATH_OVERSHOOT,
         },
       );
-    const duration: number = trajectory.end - trajectory.start;
     pieces.push({
-      from: clock,
-      to: clock + duration,
+      start,
+      end: start + (trajectory.end - trajectory.start),
       trajectory,
-      surface: knots.every(on),
+      surface: on
+        .slice(cuts[i]!, cuts[i + 1]! + 1)
+        .every((lies: boolean): boolean => lies),
     });
-    clock += duration;
   }
+  const begun: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      pieces.length,
+      (k: number): number => pieces[k]!.start,
+    );
   return {
-    duration: clock,
+    duration: pieces.at(-1)?.end ?? 0,
     surfaces: pieces
       .filter((piece: IPiece): boolean => piece.surface)
       .map(
         (piece: IPiece): IHumanTracePathSpan => ({
-          from: piece.from,
-          to: piece.to,
+          from: piece.start,
+          to: piece.end,
         }),
       ),
-    at: (seconds: number): IAutoMovieVector3 => {
-      let piece: IPiece = pieces[0]!;
-      for (const next of pieces) if (next.from <= seconds) piece = next;
+    at: (t: number): IAutoMovieVector3 => {
+      const piece: IPiece = pieces[Math.max(0, begun(t) - 1)]!;
       const p: number[] = piece.trajectory.position(
-        piece.trajectory.start + seconds - piece.from,
+        piece.trajectory.start + t - piece.start,
       );
       return { x: p[0]!, y: p[1]!, z: p[2]! };
     },
@@ -101,8 +106,8 @@ export function humanTracePathTime(
  * curve, and whether its via points all lie on the surface.
  */
 interface IPiece {
-  from: number;
-  to: number;
+  start: number;
+  end: number;
   trajectory: IPrepareHumanKnotTrajectoryTrajectory;
   surface: boolean;
 }

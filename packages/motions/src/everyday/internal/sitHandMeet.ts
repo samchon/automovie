@@ -18,8 +18,8 @@ import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../posture/internal/HUMAN_ARM_TRA
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
- * The first instant of a sit's lowering at which a hanging hand meets its
- * rising thigh: the body lowered as the sit lowers it, the arm held as the
+ * Prepare the first instant of a sit's lowering at which a hanging hand meets
+ * its rising thigh: the body lowered as the sit lowers it, the arm held as the
  * action was entered (the arm a hand hangs by until its reach), and the tangle
  * audit's own reading of the hand-and-digit segments against the thigh's
  * (`AutoMovieMotionHumanAuditTangleMargin.own`, both ways): the hand meets the
@@ -32,74 +32,90 @@ import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlac
  * the plan's frame grid (`HUMAN_ARM_TRAJECTORY_STEP`), the resolution
  * every trajectory of the plan is read at, from the plan's start, and at the last
  * second asked.
- * Parameter props: The body, the lowering, the entry, the side and the last second.
- * Returns: The first such second at which the hand meets the thigh; none where
- * it does not by the last second.
+ * Parameter props: The body, the entry, the side and the last second.
+ * Returns: The reader of the sit's lowering, which gives the first such second
+ * at which the hand meets the thigh; none where it does not by the last second.
  */
-export function sitHandMeet(props: sitHandMeet.IProps): number | undefined;
+export function prepareSitHandMeet(
+  props: sitHandMeet.IProps,
+): (posture: sitHandMeet.Posture) => number | undefined;
 
 /*
- * Read the unbraced hands' first meetings during a sit's lower-body trajectory.
- * The world foot goals place the thighs below the hips. Each entry arm is a
- * separate branch below the chest, so both hands observe the same thighs and
- * each sees its own entry angles when resolved in one pose. Neither an arm
- * nor a digit goal belongs to this lowering.
- * Parameter props: The sit's body, lowering, entry, unbraced sides and last second.
- * Returns: The first meeting second for each hand that meets its thigh.
+ * Prepare the read of the unbraced hands' first meetings during a sit's
+ * lower-body trajectory. The world foot goals place the thighs below the hips.
+ * Each entry arm is a separate branch below the chest, so both hands observe
+ * the same thighs and each sees its own entry angles when resolved in one pose.
+ * Neither an arm nor a digit goal belongs to this lowering.
+ * Parameter props: The sit's body, entry, unbraced sides and last second.
+ * Returns: The reader of the sit's lowering, which gives the first meeting
+ * second for each hand that meets its thigh.
  */
-export function sitHandMeet(
+export function prepareSitHandMeet(
   props: ILowering,
-): Partial<Record<AutoMovieHumanSide, number>>;
-export function sitHandMeet(
+): (posture: sitHandMeet.Posture) => Partial<Record<AutoMovieHumanSide, number>>;
+export function prepareSitHandMeet(
   props: sitHandMeet.IProps | ILowering,
-): number | undefined | Partial<Record<AutoMovieHumanSide, number>> {
+):
+  | ((posture: sitHandMeet.Posture) => number | undefined)
+  | ((
+      posture: sitHandMeet.Posture,
+    ) => Partial<Record<AutoMovieHumanSide, number>>) {
   if (props.side !== undefined) {
     const side: AutoMovieHumanSide = props.side;
-    return firstMeets(
-      {
-        ...props,
-        posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-          const posture: IAutoMovieMotionHumanPosture = props.posture(seconds);
-          const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
-            ...posture.limbs,
-          };
-          delete limbs[`${side}Arm`];
-          return { ...posture, limbs };
-        },
-      },
+    const meets: ReturnType<typeof prepareFirstMeets> = prepareFirstMeets(
+      props,
       [side],
-    )[side];
+    );
+    return (posture: sitHandMeet.Posture): number | undefined =>
+      meets(
+        (t: number): IAutoMovieMotionHumanPosture => {
+          const placed: IAutoMovieMotionHumanPosture = posture(t);
+          const { leftArm, rightArm, ...legs } = placed.limbs;
+          // Both arm goals are read apart, the side's own dropped.
+          const kept: IAutoMovieMotionHumanPosture["limbs"] =
+            side === "left"
+              ? rightArm === undefined
+                ? legs
+                : { ...legs, rightArm }
+              : leftArm === undefined
+                ? legs
+                : { ...legs, leftArm };
+          return { ...placed, limbs: kept };
+        },
+      )[side];
   }
-  return firstMeets(
-    {
-      ...props,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const { root, yaw, pitch, roll, joints, rotation, limbs } =
-          props.posture(seconds);
-        return {
-          root,
-          yaw,
-          pitch,
-          roll,
-          joints,
-          ...(rotation === undefined ? {} : { rotation }),
-          limbs: {
-            ...(limbs.leftLeg === undefined ? {} : { leftLeg: limbs.leftLeg }),
-            ...(limbs.rightLeg === undefined
-              ? {}
-              : { rightLeg: limbs.rightLeg }),
-          },
-        };
-      },
-    },
+  const meets: ReturnType<typeof prepareFirstMeets> = prepareFirstMeets(
+    props,
     props.sides,
   );
+  return (posture: sitHandMeet.Posture) =>
+    meets((t: number): IAutoMovieMotionHumanPosture => {
+      const { root, yaw, pitch, roll, joints, rotation, limbs } = posture(t);
+      return {
+        root,
+        yaw,
+        pitch,
+        roll,
+        joints,
+        ...(rotation === undefined ? {} : { rotation }),
+        limbs: {
+          ...(limbs.leftLeg === undefined ? {} : { leftLeg: limbs.leftLeg }),
+          ...(limbs.rightLeg === undefined ? {} : { rightLeg: limbs.rightLeg }),
+        },
+      };
+    });
 }
 
 /*
  * The companion types of a hand's meeting with its thigh.
  */
 export namespace sitHandMeet {
+  /*
+   * The sit's posture at a second since its start, its legs, root and trunk as
+   * it lowers them; its arm goal on the side read is not read.
+   */
+  export type Posture = (t: number) => IAutoMovieMotionHumanPosture;
+
   /*
    * What a hand's meeting with its thigh is read from.
    */
@@ -108,12 +124,6 @@ export namespace sitHandMeet {
      * The body.
      */
     body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The sit's posture at a second since its start, its legs, root and trunk
-     * as it lowers them; its arm goal on the side read is not read.
-     */
-    posture(seconds: number): IAutoMovieMotionHumanPosture;
 
     /*
      * The displayed pose the sit is entered with, whose arm hangs.
@@ -128,18 +138,20 @@ export namespace sitHandMeet {
     /*
      * The last second read, from the sit's start.
      */
-    until: number;
+    end: number;
   }
 }
 
 /*
- * Read the original grid once, checking each hand until its first meeting.
+ * Prepare the read of the original grid once, checking each hand until its
+ * first meeting: the hand and thigh colliders of each side and the entry
+ * angles that hold its arm are the preparation's.
  */
-function firstMeets(
+function prepareFirstMeets(
   props: Omit<sitHandMeet.IProps, "side">,
   sides: Iterable<AutoMovieHumanSide>,
-): Partial<Record<AutoMovieHumanSide, number>> {
-  const { body, entry, until }: Omit<sitHandMeet.IProps, "side"> = props;
+): (posture: sitHandMeet.Posture) => Partial<Record<AutoMovieHumanSide, number>> {
+  const { body, entry, end }: Omit<sitHandMeet.IProps, "side"> = props;
   const model: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
   const arms: IAutoMovieMotionHumanPosture["joints"] = {};
   const pairs: IHand[] = [];
@@ -167,43 +179,54 @@ function firstMeets(
       )
         arms[joint.bone] = angles(joint);
   }
-  const meets: Partial<Record<AutoMovieHumanSide, number>> = {};
-  let remaining: number = pairs.length;
-  function read(seconds: number): void {
-    const posture: IAutoMovieMotionHumanPosture = props.posture(seconds);
-    const pose: IAutoMoviePose = resolveHumanPosture(body, {
-      ...posture,
-      joints: { ...posture.joints, ...arms },
-    }).pose;
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      pose,
-    );
-    const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliderPlacement(body, bones);
-    for (const { side, hands, thigh } of pairs) {
-      if (meets[side] !== undefined) continue;
-      if (
-        hands.some(
-          (hand: number): boolean =>
-            AutoMovieMotionHumanAuditTangleMargin.own(model, placed, hand, thigh, []).excess >
-              HUMAN_ARM_TRAJECTORY_DEPTH ||
-            AutoMovieMotionHumanAuditTangleMargin.own(model, placed, thigh, hand, []).excess >
-              HUMAN_ARM_TRAJECTORY_DEPTH,
-        )
-      ) {
-        meets[side] = seconds;
-        --remaining;
-      }
-    }
-  }
-
-  // Every grid instant before the last second, then the last second itself.
   const step: number = HUMAN_ARM_TRAJECTORY_STEP;
-  for (let k: number = 0; remaining > 0 && k * step < until; ++k)
-    read(k * step);
-  if (remaining > 0) read(until);
-  return meets;
+  return (
+    posture: sitHandMeet.Posture,
+  ): Partial<Record<AutoMovieHumanSide, number>> => {
+    // The pairs whose hand meets its thigh at a second, and those that do not.
+    function read(
+      pending: readonly IHand[],
+      t: number,
+    ): readonly [IHand[], IHand[]] {
+      const placed: IAutoMovieMotionHumanPosture = posture(t);
+      const pose: IAutoMoviePose = resolveHumanPosture(body, {
+        ...placed,
+        joints: { ...placed.joints, ...arms },
+      }).pose;
+      const bones: IAutoMovieResolvedBones = poseBones(body, pose);
+      const colliders: IAutoMovieMotionHumanColliders.IPlaced[] =
+        HumanColliderPlacement(body, bones);
+      const met: IHand[] = [];
+      const rest: IHand[] = [];
+      for (const pair of pending)
+        if (
+          pair.hands.some(
+            (hand: number): boolean =>
+              AutoMovieMotionHumanAuditTangleMargin.own(model, colliders, hand, pair.thigh, []).excess >
+                HUMAN_ARM_TRAJECTORY_DEPTH ||
+              AutoMovieMotionHumanAuditTangleMargin.own(model, colliders, pair.thigh, hand, []).excess >
+                HUMAN_ARM_TRAJECTORY_DEPTH,
+          )
+        )
+          met.push(pair);
+        else rest.push(pair);
+      return [met, rest];
+    }
+
+    // Every grid instant before the last second, then the last second itself.
+    const meets: Partial<Record<AutoMovieHumanSide, number>> = {};
+    let pending: readonly IHand[] = pairs;
+    for (let k: number = 0; pending.length > 0 && k * step < end; ++k) {
+      const [met, rest]: readonly [IHand[], IHand[]] = read(pending, k * step);
+      for (const { side } of met) meets[side] = k * step;
+      pending = rest;
+    }
+    if (pending.length > 0) {
+      const [met]: readonly [IHand[], IHand[]] = read(pending, end);
+      for (const { side } of met) meets[side] = end;
+    }
+    return meets;
+  };
 }
 
 /*

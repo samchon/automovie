@@ -5,22 +5,40 @@ import type {
 } from "@automovie/interface";
 import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
 import { humanTracePathTime } from "./humanTracePathTime";
-import { humanTraceDefaulted } from "./humanTraceDefaulted";
-import { humanTraceLimits } from "./humanTraceLimits";
+import {
+  type IHumanTraceDefaulted,
+  prepareHumanTraceDefaulted,
+} from "./humanTraceDefaulted";
+import { type IHumanTraceLimits, humanTraceLimits } from "./humanTraceLimits";
 
 /*
  * A closed path timed time-optimally under the hand's rate limits (the
  * defaults keys `trace.velocity`, `trace.acceleration` and `contact.touch`,
- * as `AutoMovieMotionHumanTrace` reads them), their uses reported.
+ * as `AutoMovieMotionHumanTrace` reads them), and their uses.
  */
-export function humanStrokeTraceTimed(
+export function prepareHumanStrokeTraceTimed(
   context: IAutoMovieMotionHumanActionContext,
-  closed: readonly IAutoMovieVector3[],
-  uses: IAutoMovieMotionHumanDefault.IUse[] = [],
-): IHumanTracePathTimed {
-  return humanTracePathTime(
-    closed,
-    humanTraceLimits(context, uses),
-    humanTraceDefaulted(context, "contact.touch", uses),
-  );
+): (closed: readonly IAutoMovieVector3[]) => IHumanStrokeTraceTimed {
+  const { limit, uses }: IHumanTraceLimits = humanTraceLimits(context);
+  const touch: IHumanTraceDefaulted =
+    prepareHumanTraceDefaulted(context)("contact.touch");
+  return (closed: readonly IAutoMovieVector3[]): IHumanStrokeTraceTimed => ({
+    timed: humanTracePathTime(closed, limit, touch.value),
+    uses: [...uses, touch.use],
+  });
+}
+
+/*
+ * A closed path timed for an occurrence.
+ */
+export interface IHumanStrokeTraceTimed {
+  /*
+   * The timed path.
+   */
+  timed: IHumanTracePathTimed;
+
+  /*
+   * The defaults its limits were read from.
+   */
+  uses: readonly IAutoMovieMotionHumanDefault.IUse[];
 }

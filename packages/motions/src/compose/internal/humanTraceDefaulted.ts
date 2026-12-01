@@ -3,15 +3,32 @@ import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault }
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 
 /*
- * A numeric default's value for this occurrence, its use recorded.
+ * A numeric default's value for this occurrence and its use.
  */
-export function humanTraceDefaulted(
+export function prepareHumanTraceDefaulted(
   context: IAutoMovieMotionHumanActionContext,
-  key: IAutoMovieMotionHumanDefault.Key,
-  uses: IAutoMovieMotionHumanDefault.IUse[],
-): number {
-  const valued: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key });
-  uses.push(valued.use);
-  return typeof valued.value === "number" ? valued.value : 0;
+): (key: IAutoMovieMotionHumanDefault.Key) => IHumanTraceDefaulted {
+  return (key: IAutoMovieMotionHumanDefault.Key): IHumanTraceDefaulted => {
+    const valued: IAutoMovieMotionHumanDefault.IValued =
+      AutoMovieMotionHumanDefaults.value(context, { key });
+    return {
+      value: typeof valued.value === "number" ? valued.value : 0,
+      use: valued.use,
+    };
+  };
+}
+
+/*
+ * A numeric default read for an occurrence.
+ */
+export interface IHumanTraceDefaulted {
+  /*
+   * Its value.
+   */
+  value: number;
+
+  /*
+   * Its use.
+   */
+  use: IAutoMovieMotionHumanDefault.IUse;
 }

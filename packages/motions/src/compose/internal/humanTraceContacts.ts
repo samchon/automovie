@@ -4,30 +4,41 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 
+import type { IHumanTraceSurface } from "./humanTraceSurfaces";
+
 /*
  * The tracing part's contact windows on a site frame's entity, one over
  * each stretch the path lies on the surface (action seconds), no load: a
  * path lies on a surface without bearing the body. A stretch of no length
  * opens none.
  */
-export function humanTraceContacts(
+export function prepareHumanTraceContacts(
   frame: IAutoMovieMotionFrameTarget,
   part: `${AutoMovieHumanSide}Hand` | `${AutoMovieHumanSide}Foot`,
-  spans: readonly (readonly [number, number])[],
+): (
+  spans: readonly IHumanTraceSurface[],
   duration: number,
-): IAutoMovieMotionHumanContactWindow[] {
-  if (frame.type !== "site" || frame.entity === undefined) return [];
+) => IAutoMovieMotionHumanContactWindow[] {
+  if (frame.type !== "site" || frame.entity === undefined)
+    return (): IAutoMovieMotionHumanContactWindow[] => [];
   const subject: string = frame.entity;
-  return spans
-    .filter(([from, to]: readonly [number, number]): boolean => to > from)
-    .map(
-      ([from, to]: readonly [number, number]): IAutoMovieMotionHumanContactWindow => ({
-        kind: "bear",
-        part,
-        load: 0,
-        support: { kind: "prop", subject },
-        from: from / duration,
-        to: to / duration,
-      }),
-    );
+  return (
+    spans: readonly IHumanTraceSurface[],
+    duration: number,
+  ): IAutoMovieMotionHumanContactWindow[] =>
+    spans
+      .filter(({ start, end }: IHumanTraceSurface): boolean => end > start)
+      .map(
+        ({
+          start,
+          end,
+        }: IHumanTraceSurface): IAutoMovieMotionHumanContactWindow => ({
+          kind: "bear",
+          part,
+          load: 0,
+          support: { kind: "prop", subject },
+          from: start / duration,
+          to: end / duration,
+        }),
+      );
 }

@@ -88,15 +88,19 @@ function planHumanSittingVolley(
     );
 
   const low: IAutoMovieMotionHumanPosture = entry.posture;
+  // The entry's seat on the ground, read once where the entry's supports enter.
+  let grounded: boolean = false;
+  for (const support of entry.supports)
+    if (
+      support.part === "seat" &&
+      support.kind === "seat" &&
+      support.support.kind === "ground"
+    )
+      grounded = true;
   if (
     entry.base.kind !== "seated" ||
     entry.base.seat !== undefined ||
-    !entry.supports.some(
-      (support): boolean =>
-        support.part === "seat" &&
-        support.kind === "seat" &&
-        support.support.kind === "ground",
-    )
+    !grounded
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
@@ -403,6 +407,8 @@ function planHumanSittingVolley(
   // Measure the distinct wrist failures together so a floor placement
   // refusal cannot hide a second problem with the receive target.
   const misses: IPlanHumanSittingVolleyMissesItem[] = [];
+  // Every miss was the forearm receive's, none the palm's.
+  let onPlatform: boolean = true;
   for (const [phase, when, sides] of [
     ["palm plant", HumanSittingVolleyData.PLANT, [hand]],
     [
@@ -436,15 +442,16 @@ function planHumanSittingVolley(
         handBone.worldPosition,
         goal.point,
       );
-      if (gap > HumanSittingVolleyData.FIT) misses.push({ phase, side, gap });
+      if (gap > HumanSittingVolleyData.FIT) {
+        misses.push({ phase, side, gap });
+        if (phase !== "forearm receive") onPlatform = false;
+      }
     }
   }
   if (misses.length > 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
-      axis: misses.some((miss): boolean => miss.phase !== "forearm receive")
-        ? "lateral"
-        : "target",
+      axis: onPlatform ? "target" : "lateral",
       value: Math.max(...misses.map((miss): number => miss.gap)),
       feasible: {
         kind: "range",

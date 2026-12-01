@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -103,12 +104,12 @@ export interface IWalkTempoClock {
   /*
    * Convert film-local seconds to stepping-plan seconds.
    */
-  toPlan: (seconds: number) => number;
+  toPlan: (t: number) => number;
 
   /*
    * Convert stepping-plan seconds to film-local seconds.
    */
-  toFilm: (seconds: number) => number;
+  toFilm: (t: number) => number;
 }
 
 /*
@@ -138,31 +139,29 @@ function makeClock(
   struck: readonly IWalkTempoStrike[],
   length: (index: number, planned: number, side: AutoMovieHumanSide) => number,
 ): IWalkTempoClock | undefined {
-  const strikes: number[] = struck.map(
-    (s: IMakeClockStrikesS): number => s.seconds,
-  );
-  if (strikes.length < 2) return undefined;
+  if (struck.length < 2) return undefined;
 
   // Each step's planned span, its stretched span on the film's clock and the rate's amplitude that covers one in the other: the rate `1 + k sin^2(pi u)` integrates to `1 + k / 2` over a step, so `k = 2 (planned / lasts - 1)`.
   const steps: IMakeClockStepsItem[] = [];
-  let film: number = strikes[0]!;
-  for (let i: number = 0; i + 1 < strikes.length; ++i) {
-    const planned: number = strikes[i + 1]! - strikes[i]!;
-    const lasts: number = length(i, planned, struck[i]!.side);
+  const first: IWalkTempoStrike = struck[0]!;
+  let film: number = first.seconds;
+  let last: IWalkTempoStrike = first;
+  for (const [index, strike] of struck.slice(1).entries()) {
+    const planned: number = strike.seconds - last.seconds;
+    const lasts: number = length(index, planned, last.side);
     steps.push({
-      plan: strikes[i]!,
+      plan: last.seconds,
       film,
       amplitude: 2 * (planned / lasts - 1),
       lasts,
     });
     film += lasts;
+    last = strike;
   }
-  const end: IMakeClockEnd = {
-    plan: strikes[strikes.length - 1]!,
-    film,
-  };
+  const start: number = first.seconds;
+  const end: IMakeClockEnd = { plan: last.seconds, film };
 
-  // The plan's seconds gone at a share of a step: the integral of the rate.
+  // The plan's seconds gone at a ratio of a step: the integral of the rate.
   function gone(step: IMakeClockGoneStep, u: number): number {
     return (
       step.lasts *
@@ -171,34 +170,34 @@ function makeClock(
   }
 
   // The step a second falls in, on either clock: the last one that has begun.
-  function within(clock: "plan" | "film", seconds: number): number {
-    let index: number = 0;
-    let high: number = steps.length - 1;
-    while (index < high) {
-      const middle: number = (index + high + 1) >>> 1;
-      if (steps[middle]![clock] <= seconds) index = middle;
-      else high = middle - 1;
-    }
-    return index;
-  }
-  function toPlan(seconds: number): number {
-    if (seconds <= steps[0]!.film) return seconds;
-    if (seconds >= end.film) return end.plan + (seconds - end.film);
-    const step: IMakeClockStepsItem = steps[within("film", seconds)]!;
-    return step.plan + gone(step, (seconds - step.film) / step.lasts);
+  const begunOnFilm: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      steps.length,
+      (index: number): number => steps[index]!.film,
+    );
+  const begunOnPlan: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      steps.length,
+      (index: number): number => steps[index]!.plan,
+    );
+  function toPlan(t: number): number {
+    if (t <= start) return t;
+    if (t >= end.film) return end.plan + (t - end.film);
+    const step: IMakeClockStepsItem = steps[begunOnFilm(t) - 1]!;
+    return step.plan + gone(step, (t - step.film) / step.lasts);
   }
 
-  // Plan to film by bisection on the step's share: 40 halvings leave 2^-40 of a step, far under a microsecond.
-  function toFilm(seconds: number): number {
-    if (seconds <= steps[0]!.plan) return seconds;
-    if (seconds >= end.plan) return end.film + (seconds - end.plan);
-    const step: IMakeClockStepsItem = steps[within("plan", seconds)]!;
-    if (seconds === step.plan) return step.film;
+  // Plan to film by bisection on the step's ratio: 40 halvings leave 2^-40 of a step, far under a microsecond.
+  function toFilm(t: number): number {
+    if (t <= start) return t;
+    if (t >= end.plan) return end.film + (t - end.plan);
+    const step: IMakeClockStepsItem = steps[begunOnPlan(t) - 1]!;
+    if (t === step.plan) return step.film;
     let low: number = 0;
     let high: number = 1;
     for (let i: number = 0; i < 40; ++i) {
       const middle: number = (low + high) / 2;
-      if (step.plan + gone(step, middle) < seconds) low = middle;
+      if (step.plan + gone(step, middle) < t) low = middle;
       else high = middle;
     }
     return step.film + ((low + high) / 2) * step.lasts;
@@ -206,7 +205,7 @@ function makeClock(
   return { toPlan, toFilm };
 }
 /*
- * Send the pose, events and contacts through the same clock.
+ * Prepare the pose, events and contacts sent through the same clock.
  */
 export function retimeWalk(
   plan: IWalkStationPlan,
@@ -214,12 +213,13 @@ export function retimeWalk(
 ): IWalkStationPlan {
   const { toPlan, toFilm }: IWalkTempoClock = clock;
   const duration: number = toFilm(plan.duration);
-  function share(was: number): number {
-    return toFilm(was * plan.duration) / duration;
+  const planned: number = plan.duration;
+  function retimed(ratio: number): number {
+    return toFilm(ratio * planned) / duration;
   }
   const source: WalkStationHorizontalRoot | undefined = plan.horizontalRoot;
-  function sourceTime(seconds: number): number {
-    return toPlan(Math.min(duration, Math.max(0, seconds)));
+  function sourceTime(t: number): number {
+    return toPlan(Math.min(duration, Math.max(0, t)));
   }
   return {
     ...plan,
@@ -227,7 +227,7 @@ export function retimeWalk(
     events: plan.events.map(
       (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...e,
-        share: share(e.share),
+        share: retimed(e.share),
       }),
     ),
     contacts: plan.contacts.map(
@@ -235,8 +235,8 @@ export function retimeWalk(
         c: IAutoMovieMotionHumanContactWindow,
       ): IAutoMovieMotionHumanContactWindow => ({
         ...c,
-        from: share(c.from),
-        to: share(c.to),
+        from: retimed(c.from),
+        to: retimed(c.to),
       }),
     ),
     // The contact is one of the events, moved with them.
@@ -244,15 +244,15 @@ export function retimeWalk(
     ...(source === undefined
       ? {}
       : {
-          horizontalRoot: (seconds: number): WalkStationHorizontalPoint =>
-            source(sourceTime(seconds)),
+          horizontalRoot: (t: number): WalkStationHorizontalPoint =>
+            source(sourceTime(t)),
         }),
     posture: (
-      seconds: number,
+      t: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
-      plan.posture(sourceTime(seconds), channels, projection),
+      plan.posture(sourceTime(t), channels, projection),
   };
 }
 
@@ -268,8 +268,6 @@ interface IMakeClockStepsItem {
   amplitude: number;
   lasts: number;
 }
-
-interface IMakeClockStrikesS { seconds: number }
 
 /*
  * The heel strikes a plan names (`leftHeelStrike<n>`, `rightHeelStrike<n>`),

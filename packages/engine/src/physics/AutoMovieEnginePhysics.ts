@@ -183,6 +183,7 @@ import type { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider"
 
 import type { AutoMovieImpactKind } from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { contactReceiptFault } from "./internal/contactReceiptFault";
 import { AutoMovieEngineStepPlanner } from "./AutoMovieEngineStepPlanner";
 
@@ -8196,6 +8197,11 @@ export namespace AutoMovieEnginePhysics {
             samples: undefined,
           }),
         );
+    const after: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        completed.length,
+        (index: number): number => completed[index]!.seconds,
+      );
     return (t: number = Infinity): IAutoMovieContactReceipt[] => {
     /*
      * Admit a contact receipt and return completed measurements no later than the
@@ -8220,10 +8226,7 @@ export namespace AutoMovieEnginePhysics {
         break;
     }
 
-    const after: number = completed.findIndex(
-      (event): boolean => event.seconds > t,
-    );
-    return completed.slice(0, after < 0 ? completed.length : after);
+    return completed.slice(0, after(t));
     };
   }
 

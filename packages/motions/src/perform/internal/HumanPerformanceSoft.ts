@@ -565,7 +565,7 @@ function prepareHolds(
   const owner: ReturnType<typeof HumanPerformanceSoftBoundary.prepareOwner> =
     HumanPerformanceSoftBoundary.prepareOwner(grips, grip.particle);
   return (t: number): boolean =>
-    t >= grip.start && t <= grip.end && owner(t) === grip;
+    t >= grip.start && t < grip.end && owner(t) === grip;
 }
 
 /*

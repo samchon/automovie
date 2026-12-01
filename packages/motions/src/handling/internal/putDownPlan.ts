@@ -317,19 +317,11 @@ export function putDownPlan(
     );
   const part: IAutoMovieMotionHumanContactWindow["part"] =
     side === "left" ? "leftHand" : "rightHand";
-  // The entry's feet, and the first support each foot bears on, read once.
-  const feet: IAutoMovieMotionHumanEntryState.ISupport[] = [];
-  let leftBears: IAutoMovieMotionHumanEntryState.ISupport | undefined;
-  let rightBears: IAutoMovieMotionHumanEntryState.ISupport | undefined;
-  for (const s of context.entry.supports) {
-    if (s.part === "leftFoot") {
-      feet.push(s);
-      leftBears ??= s;
-    } else if (s.part === "rightFoot") {
-      feet.push(s);
-      rightBears ??= s;
-    }
-  }
+  const feet: IAutoMovieMotionHumanEntryState.ISupport[] =
+    context.entry.supports.filter(
+      (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+        s.part === "leftFoot" || s.part === "rightFoot",
+    );
   const plan: IAutoMovieMotionHumanActionPlan = {
     duration,
     events: [
@@ -362,8 +354,8 @@ export function putDownPlan(
             leaving,
             1,
             {
-              leftFoot: leftBears?.support,
-              rightFoot: rightBears?.support,
+              leftFoot: feet.find((s) => s.part === "leftFoot")?.support,
+              rightFoot: feet.find((s) => s.part === "rightFoot")?.support,
             },
           )),
       {
@@ -450,15 +442,15 @@ export function putDownPlan(
             bend,
             reference,
             ...(constraint === undefined ||
-            (displacement === undefined && read > down)
-              ? placementLimits.length === 0 || read < down || read > opened
+            (displacement === undefined && down <= read)
+              ? placementLimits.length === 0 || read < down || opened <= read
                 ? {}
                 : { limits: placementLimits }
               : {
                   contact: constraint.contact,
                   limits: constraint.limits,
                 }),
-            ...(read <= planted ? { planted: true } : {}),
+            ...(read < planted ? { planted: true } : {}),
           },
         },
       };

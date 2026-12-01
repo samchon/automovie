@@ -33,7 +33,7 @@ import { crutchSitPath } from "./crutchSitPath";
  * Returns: The kit.
  * When a crutch declares no grip or no tip.
  */
-export function crutchSitKit(
+export function prepareCrutchSitKit(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchSit>,
 ): crutchSitKit.IKit {
   const p: IAutoMovieMotionHumanCrutchSit = context.params;

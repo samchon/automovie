@@ -126,6 +126,7 @@ export namespace catchObjectSphereHands {
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, socket.normal),
     );
+    const gap = prepareGap(body);
     const reach: number = body.measure.hand;
     // Within, the sphere holds the palm's point; past a hand's length off it,
     // no part of the hand reaches it.
@@ -133,7 +134,6 @@ export namespace catchObjectSphereHands {
       bisected(
         (offset: number): number =>
           gap(
-            body,
             held,
             AutoMovieEngineVector3.add(
               point,
@@ -184,6 +184,7 @@ export namespace catchObjectSphereHands {
       AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
         socket,
       );
+    const gap = prepareGap(body);
     return (
       centre: IAutoMovieVector3,
       radius: number,
@@ -200,16 +201,11 @@ export namespace catchObjectSphereHands {
       if (length === 0) return undefined;
       const facing: number =
         AutoMovieEngineVector3.dot(toward, pad.normal) / length;
-      const palmGap: number = gap(
-        body,
-        listResolvedBones([hand]),
-        centre,
-        radius,
-      );
+      const palmGap: number = gap(listResolvedBones([hand]), centre, radius);
       if (
         facing <= 0 ||
         Math.abs(palmGap) > CONTACT_PRECISION ||
-        gap(body, bones, centre, radius) < -CONTACT_PRECISION
+        gap(bones, centre, radius) < -CONTACT_PRECISION
       )
         return undefined;
       return facing;
@@ -257,13 +253,18 @@ function palm(
   return body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
 }
 
-function gap(
+function prepareGap(
   body: IAutoMovieMotionHumanBody,
+): (
   bones: IAutoMovieResolvedBones,
   centre: IAutoMovieVector3,
   radius: number,
-): number {
-  return humanCollidersDistance(body, bones, centre).distance - radius;
+) => number {
+  return (
+    bones: IAutoMovieResolvedBones,
+    centre: IAutoMovieVector3,
+    radius: number,
+  ): number => humanCollidersDistance(body, bones, centre).distance - radius;
 }
 
 const CONTACT_PRECISION: number = HUMAN_ARM_TRAJECTORY_TOUCH / 1000;

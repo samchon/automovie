@@ -43,7 +43,7 @@ import { humanTimingTransport } from "../../compose/internal/humanTimingTranspor
  * Parameter kit: Its shared reads.
  * Returns: The order's plan before the arms are traced.
  */
-export function crutchSitUp(
+export function prepareCrutchSitUp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchSit>,
   kit: crutchSitKit.IKit,
 ): crutchSitKit.IOrder {

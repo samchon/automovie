@@ -99,12 +99,11 @@ export function HumanSwordCutAt(
       const asked: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(a.target, a.reach),
       );
-      const leans: number = leanReach(
-        AutoMovieEngineQuaternion.rotateVector(chosen.rotation, s.tool.axis),
+      const leans: number = prepareLeanReach(
         along,
         asked,
         HumanSword.CONE,
-      );
+      )(AutoMovieEngineQuaternion.rotateVector(chosen.rotation, s.tool.axis));
       // The chamber: the upper arm along the line of attack and the forearm
       // square to it, raised toward where the cut comes from.
       const chamber: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -120,10 +119,10 @@ export function HumanSwordCutAt(
       // back `SWING` about the cut's own axis at the chamber, and past the
       // target the edge going on the way it came, the second half of the
       // unit mirroring the first.
-      function pathOf(
+      function aboutOf(
         landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
-      ): (ratio: number) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-        const about: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      ): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.cross(
             AutoMovieEngineQuaternion.rotateVector(
               landed.rotation,
@@ -132,6 +131,11 @@ export function HumanSwordCutAt(
             travel,
           ),
         );
+      }
+      function pathOf(
+        landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+        about: IAutoMovieVector3 = aboutOf(landed),
+      ): (ratio: number) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
         const lift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           landed.point,
           chamber,
@@ -161,18 +165,13 @@ export function HumanSwordCutAt(
       function lay(
         landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
       ): IAutoMovieMotionHumanActionPlan {
-        const about: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.cross(
-            AutoMovieEngineQuaternion.rotateVector(
-              landed.rotation,
-              s.tool.axis,
-            ),
-            travel,
-          ),
-        );
+        const about: IAutoMovieVector3 = aboutOf(landed);
         const path: (
           ratio: number,
-        ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame = pathOf(landed);
+        ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame = pathOf(
+          landed,
+          about,
+        );
         const entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
           HumanSword.held(context, s.tool.side);
         // The arm sets from its entry hold to the chamber over its own
@@ -294,29 +293,31 @@ export function HumanSwordCutAt(
  * Parameter cone: The cone's half angle, degrees.
  * Returns: Degrees, in [0, 180].
  */
-function leanReach(
-  axis: IAutoMovieVector3,
+function prepareLeanReach(
   travel: IAutoMovieVector3,
   asked: IAutoMovieVector3,
   cone: number,
-): number {
-  const kd: number = AutoMovieEngineVector3.dot(travel, axis);
+): (axis: IAutoMovieVector3) => number {
   const ak: number = AutoMovieEngineVector3.dot(asked, travel);
-  const p: number = AutoMovieEngineVector3.dot(asked, axis) - kd * ak;
-  const q: number = AutoMovieEngineVector3.dot(
-    asked,
-    AutoMovieEngineVector3.cross(travel, axis),
-  );
-  const c: number = kd * ak;
   const bound: number = Math.cos((cone * Math.PI) / 180);
-  const amplitude: number = Math.hypot(p, q);
-  // A blade along its travel turns into itself: every lean or none.
-  if (amplitude === 0) return c >= bound ? 180 : 0;
-  const ratio: number = (bound - c) / amplitude;
-  if (ratio <= -1) return 180;
-  if (ratio >= 1) return 0;
-  const half: number = Math.acos(ratio);
-  const phase: number = Math.atan2(q, p);
-  const reach: number = (Math.min(phase + half, half - phase) * 180) / Math.PI;
-  return Math.min(180, Math.max(0, reach));
+  return (axis: IAutoMovieVector3): number => {
+    const kd: number = AutoMovieEngineVector3.dot(travel, axis);
+    const p: number = AutoMovieEngineVector3.dot(asked, axis) - kd * ak;
+    const q: number = AutoMovieEngineVector3.dot(
+      asked,
+      AutoMovieEngineVector3.cross(travel, axis),
+    );
+    const c: number = kd * ak;
+    const amplitude: number = Math.hypot(p, q);
+    // A blade along its travel turns into itself: every lean or none.
+    if (amplitude === 0) return c >= bound ? 180 : 0;
+    const ratio: number = (bound - c) / amplitude;
+    if (ratio <= -1) return 180;
+    if (ratio >= 1) return 0;
+    const half: number = Math.acos(ratio);
+    const phase: number = Math.atan2(q, p);
+    const reach: number =
+      (Math.min(phase + half, half - phase) * 180) / Math.PI;
+    return Math.min(180, Math.max(0, reach));
+  };
 }

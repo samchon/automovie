@@ -44,17 +44,14 @@ export function humanStrokeFramed(
     // The site and the prop's own frame where the prop is as the act starts,
     // read through the frame reader that resolves points and affordances
     // alike.
-    const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+    const frame: IAutoMovieRigidTransform =
+      AutoMovieMotionHumanFrame.prepareAt(context, {
+        target: { type: "root", entity: effector.prop },
+      })(0);
+    const site: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
       context,
-      { target: { type: "root", entity: effector.prop }, seconds: 0 },
-    );
-    const site: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-      context,
-      {
-        target: { type: "site", entity: effector.prop, site: name },
-        seconds: 0,
-      },
-    );
+      { target: { type: "site", entity: effector.prop, site: name } },
+    )(0);
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       frame.rotation,
     );

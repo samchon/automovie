@@ -78,11 +78,27 @@ export function solveHumanHoldSeat(
   if (earlier !== undefined)
     return solveHumanHoldSeat({ ...input, grip: earlier });
 
-  const before: IAutoMovieRigidTransform = HumanPerformanceHold.prop(
-    self,
-    subject,
-    w.caught === undefined && !afterSharedCarry ? w.from - 1e-6 : w.from,
-  );
+  // A catch ends its flight, whose last second is read at the catch itself.
+  const flight: IAutoMovieMotionHumanPropFlight.IFlight | undefined =
+    w.caught === undefined
+      ? undefined
+      : HumanPropFlight.prepareFlights(self, subject)(w.from).find(
+          (
+            flown: IAutoMovieMotionHumanPropFlight.IFlight,
+            i: number,
+            all: readonly IAutoMovieMotionHumanPropFlight.IFlight[],
+          ): boolean =>
+            flown.launch <= w.from &&
+            flown.supersededAt === w.from &&
+            !((all[i + 1]?.launch ?? Infinity) <= w.from),
+        );
+  const before: IAutoMovieRigidTransform =
+    flight?.frame(w.from) ??
+    HumanPerformanceHold.prop(
+      self,
+      subject,
+      w.caught === undefined && !afterSharedCarry ? w.from - 1e-6 : w.from,
+    );
   const hand: IAutoMovieRigidTransform = prepareHumanHoldCarrier(self, w)(
     w.from,
     undefined,

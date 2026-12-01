@@ -282,9 +282,32 @@ export namespace HumanMountReach {
     points: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3],
   ) => Omit<ICircle, "side" | "reach"> {
     const rows: [number, number, number][] = angles.map(
-      (t: number): [number, number, number] => [1, Math.cos(t), Math.sin(t)],
+      (turn: number): [number, number, number] => [
+        1,
+        Math.cos(turn),
+        Math.sin(turn),
+      ],
     );
     const whole: number = AutoMovieEngineMatrix3.determinantOfRows(rows);
+    // One coordinate of the three points: each column of the system replaced by it, over the fixed denominator.
+    const solve = (
+      points: readonly [
+        IAutoMovieVector3,
+        IAutoMovieVector3,
+        IAutoMovieVector3,
+      ],
+      axis: keyof IAutoMovieVector3,
+    ): [number, number, number] =>
+      [0, 1, 2].map(
+        (column: number): number =>
+          AutoMovieEngineMatrix3.determinantOfRows(
+            rows.map((row: [number, number, number], i: number): number[] =>
+              row.map((v: number, j: number): number =>
+                j === column ? points[i]![axis] : v,
+              ),
+            ),
+          ) / whole,
+      ) as [number, number, number];
     return (
       points: readonly [
         IAutoMovieVector3,
@@ -292,21 +315,9 @@ export namespace HumanMountReach {
         IAutoMovieVector3,
       ],
     ): Omit<ICircle, "side" | "reach"> => {
-      function solve(axis: keyof IAutoMovieVector3): [number, number, number] {
-        return [0, 1, 2].map(
-          (column: number): number =>
-            AutoMovieEngineMatrix3.determinantOfRows(
-              rows.map((row: [number, number, number], i: number): number[] =>
-                row.map((v: number, j: number): number =>
-                  j === column ? points[i]![axis] : v,
-                ),
-              ),
-            ) / whole,
-        ) as [number, number, number];
-      }
-      const x: [number, number, number] = solve("x");
-      const y: [number, number, number] = solve("y");
-      const z: [number, number, number] = solve("z");
+      const x: [number, number, number] = solve(points, "x");
+      const y: [number, number, number] = solve(points, "y");
+      const z: [number, number, number] = solve(points, "z");
       return {
         a: { x: x[0], y: y[0], z: z[0] },
         b: { x: x[1], y: y[1], z: z[1] },

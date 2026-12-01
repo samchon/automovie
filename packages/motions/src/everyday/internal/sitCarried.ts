@@ -5,7 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -62,8 +62,8 @@ export function sitCarried(
           ? { ...window, support: { kind: "prop", subject } }
           : window,
     ),
-    posture: (seconds, channels, projection) =>
-      carry(plan.posture(seconds, channels, projection), seconds),
+    posture: (t, channels, projection) =>
+      carry(plan.posture(t, channels, projection), t),
   };
 }
 
@@ -76,7 +76,7 @@ export namespace sitCarried {
    */
   export type Pose = (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ) => IAutoMovieMotionHumanPosture;
 
   /*
@@ -146,7 +146,7 @@ export namespace sitCarried {
             const floor: IAutoMovieMotionHumanContactWindow | undefined =
               ground.find((item) => item.from === 0);
             return {
-              limb: `${side}Leg`,
+              side,
               grounded: prepareGroundWindows(ground, duration),
               ...(window === undefined ||
               id === undefined ||
@@ -166,68 +166,69 @@ export namespace sitCarried {
                   }),
             };
           });
-    return (source, seconds) => {
-      const t: number = Math.min(duration, Math.max(0, seconds));
-      const film: number = context.start + t;
+    return (source, t) => {
+      const clamped: number = Math.min(duration, Math.max(0, t));
+      const film: number = context.start + clamped;
       const now: IAutoMovieRigidTransform = read.frame(film);
       const posture: IAutoMovieMotionHumanPosture = carryHumanPosture(
         source,
         origin,
         now,
       );
-      for (const { limb, grounded, part } of feet) {
-        const raw: IAutoMovieHumanLimbGoal | undefined = source.limbs[limb];
-        const rigid: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
+      for (const { side, grounded, part } of feet) {
+        const left: boolean = side === "left";
+        const raw: IAutoMovieHumanLimbGoal | undefined = left
+          ? source.limbs.leftLeg
+          : source.limbs.rightLeg;
+        const rigid: IAutoMovieHumanLimbGoal | undefined = left
+          ? posture.limbs.leftLeg
+          : posture.limbs.rightLeg;
         if (raw === undefined || rigid === undefined) continue;
-        if (grounded(t)) {
-          posture.limbs[limb] = raw;
+        if (grounded(clamped)) {
+          if (left) posture.limbs.leftLeg = raw;
+          else posture.limbs.rightLeg = raw;
           continue;
         }
-        if (part === undefined || t < part.release) continue;
+        if (part === undefined || clamped < part.release) continue;
         const target: IAutoMovieRigidTransform | undefined = named(
           part.id,
           film,
           now.rotation,
         );
         if (target === undefined) continue;
-        const bearing: boolean = t >= part.bearing;
+        const bearing: boolean = clamped >= part.bearing;
         const fromWorld: boolean = part.fromFloor && !bearing;
         const approach: IAutoMovieHumanLimbGoal = fromWorld ? raw : rigid;
-        const share: number = bearing
+        const ratio: number = bearing
           ? 1
           : AutoMovieEngineMotionSampling.minimumJerkShare(
-              (t - part.release) / (part.bearing - part.release),
+              (clamped - part.release) / (part.bearing - part.release),
             );
         const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
           target.rotation,
           part.inverse,
         );
-        // Bound after narrowing: the hoisted `place` below reads both.
         const rest: IAutoMovieVector3 = target.position;
         const foothold: IAutoMovieVector3 = part.position;
-        function place(value: IAutoMovieVector3): IAutoMovieVector3 {
-          return AutoMovieEngineVector3.add(
-            rest,
-            AutoMovieEngineQuaternion.rotateVector(
-              delta,
-              AutoMovieEngineVector3.subtract(value, foothold),
-            ),
-          );
-        }
-        const point: IAutoMovieVector3 = place(raw.point);
+        const point: IAutoMovieVector3 = placed(
+          raw.point,
+          rest,
+          foothold,
+          delta,
+        );
         const rotation: IAutoMovieQuaternion | undefined =
           raw.rotation === undefined
             ? undefined
             : AutoMovieEngineQuaternion.multiply(delta, raw.rotation);
-        posture.limbs[limb] = {
+        const carriedGoal: IAutoMovieHumanLimbGoal = {
           ...rigid,
           point: bearing
             ? point
-            : AutoMovieEngineVector3.lerp(approach.point, point, share),
+            : AutoMovieEngineVector3.lerp(approach.point, point, ratio),
           bend: bearing
-            ? place(raw.bend)
+            ? placed(raw.bend, rest, foothold, delta)
             : fromWorld
-              ? AutoMovieEngineVector3.lerp(raw.bend, rigid.bend, share)
+              ? AutoMovieEngineVector3.lerp(raw.bend, rigid.bend, ratio)
               : rigid.bend,
           ...(rotation === undefined || approach.rotation === undefined
             ? {}
@@ -237,10 +238,12 @@ export namespace sitCarried {
                   : AutoMovieEngineQuaternion.slerp(
                       approach.rotation,
                       rotation,
-                      share,
+                      ratio,
                     ),
               }),
         };
+        if (left) posture.limbs.leftLeg = carriedGoal;
+        else posture.limbs.rightLeg = carriedGoal;
       }
       const moved: IAutoMovieVector3 | undefined =
         began === undefined || seatId === undefined
@@ -263,6 +266,26 @@ export namespace sitCarried {
       };
     };
   }
+}
+
+/*
+ * A point of the seat's initial frame carried to the footrest's frame: the
+ * footrest's place plus the turn of the footrest since the start applied to its
+ * offset from the starting foothold.
+ */
+function placed(
+  value: IAutoMovieVector3,
+  rest: IAutoMovieVector3,
+  foothold: IAutoMovieVector3,
+  delta: IAutoMovieQuaternion,
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.add(
+    rest,
+    AutoMovieEngineQuaternion.rotateVector(
+      delta,
+      AutoMovieEngineVector3.subtract(value, foothold),
+    ),
+  );
 }
 
 /*
@@ -324,14 +347,14 @@ type SitCarriedContext = Pick<
  */
 interface IFootSupport {
   /*
-   * The leg the support holds.
+   * The side of the leg the support holds.
    */
-  limb: AutoMovieHumanLimb;
+  side: AutoMovieHumanSide;
 
   /*
    * Windows in which the leg keeps its original world goal on the floor.
    */
-  grounded: (seconds: number) => boolean;
+  grounded: (t: number) => boolean;
 
   /*
    * The moving footrest, when the seat names one that supplies a frame.

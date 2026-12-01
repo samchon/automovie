@@ -12,14 +12,12 @@ import type {
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingStance,
-  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { StrikingBody } from "./StrikingBody";
-import { StrikingGuard } from "./StrikingGuard";
+import { prepareStrikingGuard } from "./StrikingGuard";
 import { StrikingGuardBones } from "./StrikingGuardBones";
-import { StrikingLegGoals } from "./StrikingLegGoals";
 import { StrikingReach } from "./StrikingReach";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
@@ -329,26 +327,6 @@ export namespace StrikingStance {
 }
 
 /*
- * The alternatives of `PrepareLegsResult`'s site.
- */
-type PrepareLegsResult = "leftLeg" | "rightLeg";
-
-/*
- * The alternatives of `LegsResult`'s site.
- */
-type LegsResult = "leftLeg" | "rightLeg";
-
-/*
- * The alternatives of `PrepareGuardResult2`'s site.
- */
-type PrepareGuardResult2 = "leftArm" | "rightArm";
-
-/*
  * The alternatives of `PrepareGuardResult`'s site.
  */
 type PrepareGuardResult = "leftArm" | "rightArm";
-
-/*
- * The alternatives of `GuardResult`'s site.
- */
-type GuardResult = "leftArm" | "rightArm";

@@ -177,8 +177,8 @@ function act(
   // face at the take-off height.
   const supine: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> =
     AutoMovieMotionHumanPose.lying({ yaw: entry.yaw, turn: 0 });
+  const posed: ReturnType<typeof preparePosed> = preparePosed(entry);
   const lying: IAutoMovieMotionHumanPosture = posed(
-    entry,
     AutoMovieEngineVector3.add(
       entry.root,
       AutoMovieEngineVector3.scale(travel, flown),
@@ -204,7 +204,7 @@ function act(
     to: world(ending, yaw),
     apex: Math.max(height, ending.y - entry.root.y + 1e-3),
   });
-  const sitting: IAutoMovieMotionHumanPosture = posed(entry, ending, SITTING);
+  const sitting: IAutoMovieMotionHumanPosture = posed(ending, SITTING);
   const sat: IAutoMovieVector3 = {
     ...ending,
     y: AutoMovieMotionHumanPose.rest(context, {
@@ -240,7 +240,7 @@ function act(
     });
   const arrive: ThrownInstant = wall === undefined ? "land" : "impact";
   const shape: IShape = SHAPES[rig];
-  const flying: IAutoMovieMotionHumanPosture = posed(entry, entry.root, {
+  const flying: IAutoMovieMotionHumanPosture = posed(entry.root, {
     pitch: shape.pitch * size.value,
     joints: scaled(shape.joints, size.value),
   });
@@ -363,19 +363,20 @@ function struck(
  * A posture of the entry's at a world place with another attitude's pitch
  * and roll and other joints, no limb goals.
  */
-function posed(
+function preparePosed(
   entry: IAutoMovieMotionHumanPosture,
+): (
   at: IAutoMovieVector3,
   shape: { pitch: number; roll?: number; joints: IAutoMovieMotionHumanJoints.Angles },
-): IAutoMovieMotionHumanPosture {
-  return {
+) => IAutoMovieMotionHumanPosture {
+  return (at, shape): IAutoMovieMotionHumanPosture => ({
     ...entry,
     root: at,
     pitch: shape.pitch,
     roll: shape.roll ?? 0,
     joints: shape.joints,
     limbs: {},
-  };
+  });
 }
 
 /*

@@ -285,16 +285,18 @@ function plants(
   side: AutoMovieHumanSide,
   window: Window,
 ): IAutoMovieMotionHumanContactWindow[] {
+  const part: "leftFoot" | "rightFoot" =
+    side === "left" ? "leftFoot" : "rightFoot";
   return [
     {
-      part: `${side}Foot`,
+      part,
       kind: "plant",
       from: 0,
       to: window[0],
       support: { kind: "ground" },
     },
     {
-      part: `${side}Foot`,
+      part,
       kind: "plant",
       from: window[1],
       to: 1,

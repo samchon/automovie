@@ -18,7 +18,6 @@ import {
   prepareRacketStanceTransfer,
   racketStanceTransfer,
 } from "./racketStanceTransfer";
-import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { humanLegArc } from "../../compose/internal/humanLegArc";
 
 /*
@@ -63,8 +62,7 @@ export function racketStance(
   const spread: number = split ? body.measure.shoulderHalfWidth / 2 : 0;
   const clearance: number = CLEARANCE * body.measure.stature;
   const height: number = 0.03 * body.measure.stature * extent;
-  const load: (t: number) => number = prepareMotionClockEnvelope(
-    clock,
+  const load: (t: number) => number = clock.envelope(
     ["start", "ready"],
     ["relax", "end"],
   );

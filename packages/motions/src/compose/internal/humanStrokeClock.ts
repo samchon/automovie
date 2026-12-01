@@ -12,7 +12,7 @@ import type { IHumanStrokeClock } from "./IHumanStrokeClock";
  * out-and-back share each cycle swings by, the cycles' varied amplitudes and
  * periods, the decisive instants, and, for an arm, the limb goal at a second.
  *
- * The window [at, until] is split into `count` cycles whose periods vary by
+ * The window [start, end] is split into `count` cycles whose periods vary by
  * the performer (each read through `AutoMovieMotionHumanVariation.quantity`
  * with the cycle as its own key) and are scaled to fill the window exactly.
  * Each cycle swings out and back by the minimum-jerk share (Flash and Hogan
@@ -33,8 +33,8 @@ export function humanStrokeClock(
   context: IAutoMovieMotionHumanActionContext,
   props: {
     count: number;
-    at: number;
-    until: number;
+    start: number;
+    end: number;
     envelope?: "flat" | "sine2";
   },
 ): IHumanStrokeClock {
@@ -47,14 +47,14 @@ export function humanStrokeClock(
         "a repeated stroke makes a whole number of cycles, at least one",
       fix: "give a positive whole count",
     });
-  if (!(props.until > props.at))
+  if (!(props.end > props.start))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "until",
-      value: props.until,
+      value: props.end,
       feasible: {
         kind: "range",
-        minimum: props.at,
+        minimum: props.start,
         maximum: null,
         unit: "s",
         open: "minimum",
@@ -85,16 +85,16 @@ export function humanStrokeClock(
     amplitudes.push(envelope * scattered);
   }
   const total: number = periods.reduce((a: number, b: number) => a + b, 0);
-  const bounds: number[] = [props.at];
+  const bounds: number[] = [props.start];
   let elapsed: number = 0;
-  for (let n: number = 0; n < props.count; ++n) {
-    elapsed += periods[n]!;
+  periods.forEach((period: number, n: number): void => {
+    elapsed += period;
     bounds.push(
       n === props.count - 1
-        ? props.until
-        : props.at + ((props.until - props.at) * elapsed) / total,
+        ? props.end
+        : props.start + ((props.end - props.start) * elapsed) / total,
     );
-  }
+  });
   return { bounds, amplitudes, variations };
 }
 

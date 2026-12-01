@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalIcpController } from "./AutoMovieEnginePhysicalIcpController";
 import { AutoMovieEnginePhysicalIcpPlanner } from "./AutoMovieEnginePhysicalIcpPlanner";
@@ -247,7 +248,8 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
 
   /** The reader of the form of a reference in force at a time. */
   export function prepareFormAt(reference: IReference): (t: number) => IForm {
-    return (t: number): IForm => reference[formIndex(reference, t)]!;
+    const index: (t: number) => number = prepareFormIndex(reference);
+    return (t: number): IForm => reference[index(t)]!;
   }
 
   /** The reader of a form's capture point and rate at a time. */
@@ -292,8 +294,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     ) => AutoMovieEnginePhysicalIcpPlannerTools.IState)[] = reference.map(
       (form: IForm) => prepareValue(form, omega),
     );
+    const index: (t: number) => number = prepareFormIndex(reference);
     return (t: number): AutoMovieEnginePhysicalIcpPlannerTools.IState =>
-      values[formIndex(reference, t)]!(t);
+      values[index(t)]!(t);
   }
 
   /**
@@ -480,11 +483,13 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
   /*
    * The index of the form of a reference in force at a time.
    */
-  function formIndex(reference: IReference, t: number): number {
-    let index: number = 0;
-    for (let i: number = 0; i < reference.length; ++i)
-      if (reference[i]!.start <= t) index = i;
-    return index;
+  function prepareFormIndex(reference: IReference): (t: number) => number {
+    const after: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        reference.length,
+        (index: number): number => reference[index]!.start,
+      );
+    return (t: number): number => Math.max(0, after(t) - 1);
   }
 
   interface ICenterError {

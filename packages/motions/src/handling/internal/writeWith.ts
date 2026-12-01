@@ -438,8 +438,8 @@ export namespace writeWith {
    * Parameter tool: The held tool's subject.
    * Parameter drive: The articulations and their target travels.
    * Parameter duration: The work's duration, seconds.
-   * Parameter from: Seconds at which the drives start.
-   * Parameter to: Seconds at which they reach their targets.
+   * Parameter start: Seconds at which the drives start.
+   * Parameter end: Seconds at which they reach their targets.
    * Returns: One drive per articulation.
    * When the tool has no such articulation or a target
    * lies outside its travel.
@@ -449,8 +449,8 @@ export namespace writeWith {
     tool: string,
     drive: readonly IAutoMovieMotionHumanHeldWork.IDrive[],
     duration: number,
-    from: number,
-    to: number,
+    start: number,
+    end: number,
   ): IAutoMovieMotionPropDrive[] {
     const reader: IAutoMovieMotionHumanPropReader = context.prop(tool);
     const state: Readonly<Record<string, number>> =
@@ -480,21 +480,19 @@ export namespace writeWith {
             reason: `${d.articulation} travels from 0 to ${travel}`,
             fix: "drive the articulation within its travel",
           });
-        const start: number = state[d.articulation] ?? 0;
+        const rest: number = state[d.articulation] ?? 0;
+        const span: number = Math.max(end - start, 1e-9);
         return {
           prop: tool,
           articulation: d.articulation,
-          from: from / duration,
-          to: to / duration,
-          travel: (seconds: number): number => {
-            const u: number = Math.min(
-              1,
-              Math.max(0, (seconds - from) / Math.max(to - from, 1e-9)),
-            );
+          from: start / duration,
+          to: end / duration,
+          travel: (t: number): number => {
+            const u: number = Math.min(1, Math.max(0, (t - start) / span));
             // A blend of the two ends lands on each exactly, so a drive
             // back to a stop never overshoots it by a rounding.
             const s: number = u * u * (3 - 2 * u);
-            return start * (1 - s) + d.to * s;
+            return rest * (1 - s) + d.to * s;
           },
         };
       },
@@ -508,7 +506,7 @@ export namespace writeWith {
    * Parameter context: The action's context.
    * Parameter mount: The prop and the socket.
    * Parameter onto: The socket's prop.
-   * Parameter share: The share of the work it is set at.
+   * Parameter ratio: The share of the work it is set at.
    * Returns: The mount.
    * When the socket is not on `onto`.
    */
@@ -516,7 +514,7 @@ export namespace writeWith {
     context: IAutoMovieMotionHumanActionContext<object>,
     mount: IAutoMovieMotionHumanHeldWork.IMount,
     onto: string,
-    share: number,
+    ratio: number,
   ): IAutoMovieMotionPropMount {
     const sites: readonly IAutoMovieAffordance[] =
       context.prop(onto).prop.affordances ?? [];
@@ -532,7 +530,7 @@ export namespace writeWith {
         reason: `${onto} has no contact called ${mount.point}`,
         fix: "name a contact the receiving prop declares",
       });
-    return { prop: mount.prop, onto, point: mount.point, from: share };
+    return { prop: mount.prop, onto, point: mount.point, from: ratio };
   }
 
   /*

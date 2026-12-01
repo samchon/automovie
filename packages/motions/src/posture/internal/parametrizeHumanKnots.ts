@@ -115,11 +115,9 @@ export function parametrizeHumanKnots(
   for (let pass: number = 0; ; ++pass) {
     const timed: IHumanPathParameterizationTimed = solve(gridpoints);
     const split: number[] = [];
-    // The interval of each gridpoint, walked with the ascending gridpoints.
-    let j: number = 0;
     for (let i: number = 0; i + 1 < gridpoints.length; ++i) {
-      while (j + 1 < path.length && stations[j + 1]! <= gridpoints[i]!) ++j;
       if ((gridpoints[i + 1]! - gridpoints[i]!) / 2 < least) continue;
+      const j: number = at(gridpoints[i]!);
       const limit: IHumanKnotTimingLimit = segments[j]!;
       const bound: IHumanKnotTimingExcessExcess = humanKnotTimingExcess(
         path[j]!,

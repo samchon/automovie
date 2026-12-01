@@ -17,14 +17,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { stepOver } from "../../everyday/internal/stepOver";
-import { crossingClearance } from "./crossingClearance";
+import { prepareCrossingClearance } from "./crossingClearance";
 import { crossingSurface } from "./crossingSurface";
-import { planNamedVault } from "./planNamedVault";
+import { preparePlanNamedVault } from "./planNamedVault";
 import { planJump } from "../../compose/airborne/jump";
 import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Cross a named obstacle or a gap between two named decks with the existing
@@ -52,7 +52,7 @@ export function planNamedCrossing(
         ...(request.onto === undefined ? {} : { onto: request.onto }),
       },
     });
-    crossingClearance(context, plan, [request.obstacle]);
+    prepareCrossingClearance(context, [request.obstacle])(plan);
     return plan;
   }
 
@@ -61,12 +61,15 @@ export function planNamedCrossing(
     yaw: context.entry.posture.yaw,
   });
   if (request.kind === "vault")
-    return planNamedVault(context, frame, request.over, request.hand ?? "left");
+    return preparePlanNamedVault(context, frame)(
+      request.over,
+      request.hand ?? "left",
+    );
 
   const landing: ILanding =
     request.kind === "gap"
-      ? gapLanding(context, frame, request)
-      : obstacleLanding(context, frame, request.obstacle);
+      ? prepareGapLanding(context, frame)(request)
+      : prepareObstacleLanding(context, frame)(request.obstacle);
   const flown: IAutoMovieMotionHumanActionPlan = planJump({
     ...context,
     params: {
@@ -99,7 +102,7 @@ export function planNamedCrossing(
         };
   const airborne: IAutoMovieMotionHumanActionPlan["airborne"] = flown.airborne;
   if (plan.flight === undefined || airborne === undefined) {
-    crossingClearance(context, plan, landing.subjects);
+    prepareCrossingClearance(context, landing.subjects)(plan);
     return plan;
   }
 
@@ -113,7 +116,8 @@ export function planNamedCrossing(
       >[0],
     ): void => {
       airborne(turn);
-      crossingClearance(context, plan, landing.subjects);
+      // Told once, so the fixtures are read, and refused, only here.
+      prepareCrossingClearance(context, landing.subjects)(plan);
     },
   };
 }
@@ -172,28 +176,21 @@ interface ILanding {
 /*
  * Land on the far deck of a gap after checking the departure stance.
  */
-function gapLanding(
+function prepareGapLanding(
   context: IAutoMovieMotionHumanActionContext,
   frame: IHumanFramePrepared,
-  request: IAutoMovieMotionHumanCrossingGap,
-): ILanding {
+): (request: IAutoMovieMotionHumanCrossingGap) => ILanding {
   const foot: number = context.body.measure.footLength;
-  const from: crossingSurface.IExtent = crossingSurface.read(
-    context,
-    frame,
-    request.from,
-  );
-  const to: crossingSurface.IExtent = crossingSurface.read(
-    context,
-    frame,
-    request.to,
-  );
+  const surface = crossingSurface.prepareRead(context, frame);
+  return (request: IAutoMovieMotionHumanCrossingGap): ILanding => {
+  const from: crossingSurface.IExtent = surface(request.from);
+  const to: crossingSurface.IExtent = surface(request.to);
   const entry: IAutoMovieResolvedBones = context.body.poseResolution.resolveMap(
     context.entry.pose,
   );
   for (const side of ["left", "right"] as const) {
     const contact: IAutoMovieVector3 = frame.local(
-      humanFootSockets(context.body, entry, side)[1]!.point,
+      prepareHumanFootSockets(context.body, side)(entry)[1]!.point,
     );
     if (
       Math.abs(contact.y - from.height) > SOLE ||
@@ -235,16 +232,18 @@ function gapLanding(
     },
     subjects: [request.from.prop, request.to.prop],
   };
+  };
 }
 
 /*
  * Land on the floor beyond an obstacle that spans the path ahead.
  */
-function obstacleLanding(
+function prepareObstacleLanding(
   context: IAutoMovieMotionHumanActionContext,
   frame: IHumanFramePrepared,
-  obstacle: string,
-): ILanding {
+): (obstacle: string) => ILanding {
+  const beyond: number = BEYOND * context.body.measure.footLength;
+  return (obstacle: string): ILanding => {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(obstacle);
   const shapes: readonly IAutoMoviePhysicalShape[] = reader.prop.shapes ?? [];
   if (shapes.length === 0)
@@ -263,7 +262,7 @@ function obstacleLanding(
   };
   const extents: IAutoMoviePhysicalShapeBounds.IResult[] = shapes.map(
     (shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShapeBounds.IResult =>
-      AutoMovieEnginePhysics.physicalShapeBounds(placed, shape),
+      AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(placed),
   );
   const far: number = Math.max(
     ...extents.map(
@@ -296,9 +295,10 @@ function obstacleLanding(
       to: frame.point({
         x: 0,
         y: 0,
-        z: far + BEYOND * context.body.measure.footLength,
+        z: far + beyond,
       }),
     },
     subjects: [obstacle],
+  };
   };
 }

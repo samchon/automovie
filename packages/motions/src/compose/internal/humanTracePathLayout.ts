@@ -178,7 +178,7 @@ function nearest(
   const frame: IAutoMovieRigidTransform =
     target.type === "world"
       ? target.transform
-      : AutoMovieMotionHumanFrame.at(context, { target, seconds: 0 });
+      : AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
   const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(frame.rotation),
     AutoMovieEngineVector3.subtract(context.entry.posture.root, frame.position),

@@ -3,10 +3,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupportCarry,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -16,66 +16,104 @@ import { placeStandFoot } from "./placeStandFoot";
 import { standingLegs } from "./standingLegs";
 
 /*
- * A posture with the stance's feet and toes at a share of their settling,
- * carried by the support they stand on.
+ * Prepare a stance's feet on a body.
+ * Returns: The stage of the feet; its reader gives a posture with the stance's
+ * feet and toes at a ratio of their settling, carried by the support they stand
+ * on.
  */
-export function writeStandFeet(
+export function prepareWriteStandFeet(
   body: IAutoMovieMotionHumanBody,
+): (
   feet: IHumanStandFeet,
+) => (
   posture: IAutoMovieMotionHumanPosture,
-  share: number,
+  ratio: number,
   carry?: IAutoMovieMotionHumanSupportCarry.ICarry,
-): IAutoMovieMotionHumanPosture {
-  const placed: Record<AutoMovieHumanSide, IStandFootPlacement> = {
-    left: placeStandFoot(body, "left", feet.left, share),
-    right: placeStandFoot(body, "right", feet.right, share),
-  };
-  const legs: IAutoMovieMotionHumanPosture["limbs"] = standingLegs(
-    body,
-    posture.root,
-    posture.yaw,
-    {
-      left: carry?.point(placed.left.ankle) ?? placed.left.ankle,
-      right: carry?.point(placed.right.ankle) ?? placed.right.ankle,
-    },
-  );
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-  const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
-  for (const side of ["left", "right"] as const) {
-    const foot: IStandFootPlacement = placed[side];
-    limbs[`${side}Leg`] = {
-      ...legs[`${side}Leg`]!,
-      rotation:
-        carry === undefined
-          ? foot.rotation
-          : AutoMovieEngineQuaternion.multiply(carry.turn, foot.rotation),
-      contact: foot.contact,
+) => IAutoMovieMotionHumanPosture {
+  return (feet: IHumanStandFeet) => {
+    const { left, right } = feet;
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      ratio: number,
+      carry?: IAutoMovieMotionHumanSupportCarry.ICarry,
+    ): IAutoMovieMotionHumanPosture => {
+      const near: IStandFootPlacement = placeStandFoot(
+        body,
+        "left",
+        left,
+        ratio,
+      );
+      const far: IStandFootPlacement = placeStandFoot(
+        body,
+        "right",
+        right,
+        ratio,
+      );
+      const { leftLeg, rightLeg }: IAutoMovieMotionHumanPosture["limbs"] =
+        standingLegs(body, posture.root, posture.yaw, {
+          left: carry?.point(near.ankle) ?? near.ankle,
+          right: carry?.point(far.ankle) ?? far.ankle,
+        });
+      return {
+        ...posture,
+        joints: {
+          ...posture.joints,
+          leftToes: [near.toes, 0, 0],
+          rightToes: [far.toes, 0, 0],
+        },
+        limbs: {
+          ...posture.limbs,
+          leftLeg: {
+            ...leftLeg!,
+            rotation: turned(near.rotation, carry),
+            contact: near.contact,
+          },
+          rightLeg: {
+            ...rightLeg!,
+            rotation: turned(far.rotation, carry),
+            contact: far.contact,
+          },
+        },
+      };
     };
-    joints[`${side}Toes`] = [foot.toes, 0, 0];
-  }
-  return { ...posture, joints, limbs };
+  };
 }
 
 /*
- * The mean displacement of the ankles from where they settle, at a share of
- * their settling, world metres.
+ * A foot's rotation, turned with the support that carries it.
  */
-export function standFeetOffset(
+function turned(
+  rotation: IAutoMovieQuaternion,
+  carry: IAutoMovieMotionHumanSupportCarry.ICarry | undefined,
+): IAutoMovieQuaternion {
+  return carry === undefined
+    ? rotation
+    : AutoMovieEngineQuaternion.multiply(carry.turn, rotation);
+}
+
+/*
+ * Prepare the mean displacement of the ankles from where they settle.
+ * Returns: The stage of the feet; its reader gives the displacement at a ratio
+ * of their settling, world metres.
+ */
+export function prepareStandFeetOffset(
   body: IAutoMovieMotionHumanBody,
-  feet: IHumanStandFeet,
-  share: number,
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.subtract(
-        placeStandFoot(body, "left", feet.left, share).ankle,
-        feet.flat.left,
-      ),
-      AutoMovieEngineVector3.subtract(
-        placeStandFoot(body, "right", feet.right, share).ankle,
-        feet.flat.right,
-      ),
-    ),
-    0.5,
-  );
+): (feet: IHumanStandFeet) => (ratio: number) => IAutoMovieVector3 {
+  return (feet: IHumanStandFeet) => {
+    const { left, right, flat } = feet;
+    return (ratio: number): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.subtract(
+            placeStandFoot(body, "left", left, ratio).ankle,
+            flat.left,
+          ),
+          AutoMovieEngineVector3.subtract(
+            placeStandFoot(body, "right", right, ratio).ankle,
+            flat.right,
+          ),
+        ),
+        0.5,
+      );
+  };
 }

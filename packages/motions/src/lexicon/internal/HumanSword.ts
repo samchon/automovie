@@ -159,6 +159,9 @@ export namespace HumanSword {
           a.kind === "handle" && a.grip === "two-hand",
       );
     const sign: number = side === "left" ? 1 : -1;
+    // The frame's origin and the heading the entry stands with, fixed by the entry.
+    const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const entered: number = context.entry.posture.yaw;
     return {
       tool,
       support:
@@ -182,10 +185,10 @@ export namespace HumanSword {
       }),
       world: (
         parts: IAutoMovieMotionHumanSword.IParts,
-        yaw: number = context.entry.posture.yaw,
+        yaw: number = entered,
       ): IAutoMovieVector3 =>
         humanFramePoint(
-          { origin: { x: 0, y: 0, z: 0 }, yaw },
+          { origin, yaw },
           { x: sign * parts.out, y: parts.up, z: parts.forward },
         ),
       skill: (pair: readonly [number, number]): number =>

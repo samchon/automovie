@@ -25,28 +25,33 @@ import type {
  * Returns: The posture with each carried hand's goal on its crutch's grip; the
  * same posture when no hand moves.
  */
-export function carryCrutchHands(
+export function prepareCarryCrutchHands(): (
   posture: IAutoMovieMotionHumanPosture,
   offset: (side: AutoMovieHumanSide) => IAutoMovieVector3,
-): IAutoMovieMotionHumanPosture {
-  let limbs: IAutoMovieMotionHumanPosture["limbs"] = posture.limbs;
-  for (const side of ["left", "right"] as const) {
-    const goal: IAutoMovieHumanLimbGoal | undefined =
-      side === "left" ? limbs.leftArm : limbs.rightArm;
-    if (goal === undefined) continue;
-    const by: IAutoMovieVector3 = offset(side);
-    if (by.x === 0 && by.y === 0 && by.z === 0) continue;
-    const carried: IAutoMovieHumanLimbGoal = {
-      ...goal,
-      point: AutoMovieEngineVector3.add(goal.point, by),
-      ...(goal.bend === undefined
-        ? {}
-        : { bend: AutoMovieEngineVector3.add(goal.bend, by) }),
-    };
-    limbs = {
-      ...limbs,
-      ...(side === "left" ? { leftArm: carried } : { rightArm: carried }),
-    };
-  }
-  return limbs === posture.limbs ? posture : { ...posture, limbs };
+) => IAutoMovieMotionHumanPosture {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    offset: (side: AutoMovieHumanSide) => IAutoMovieVector3,
+  ): IAutoMovieMotionHumanPosture => {
+    let limbs: IAutoMovieMotionHumanPosture["limbs"] = posture.limbs;
+    for (const side of ["left", "right"] as const) {
+      const goal: IAutoMovieHumanLimbGoal | undefined =
+        side === "left" ? limbs.leftArm : limbs.rightArm;
+      if (goal === undefined) continue;
+      const by: IAutoMovieVector3 = offset(side);
+      if (by.x === 0 && by.y === 0 && by.z === 0) continue;
+      const carried: IAutoMovieHumanLimbGoal = {
+        ...goal,
+        point: AutoMovieEngineVector3.add(goal.point, by),
+        ...(goal.bend === undefined
+          ? {}
+          : { bend: AutoMovieEngineVector3.add(goal.bend, by) }),
+      };
+      limbs = {
+        ...limbs,
+        ...(side === "left" ? { leftArm: carried } : { rightArm: carried }),
+      };
+    }
+    return limbs === posture.limbs ? posture : { ...posture, limbs };
+  };
 }

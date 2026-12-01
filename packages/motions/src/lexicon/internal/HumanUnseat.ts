@@ -98,11 +98,12 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
   // The release: the cue's first instant inside the act, as a hit, or the authored second.
   let release: number = params.release ?? 0;
   if (params.cue !== undefined) {
-    const hit: number | undefined = context
-      .cue(params.cue)
-      .map((c): number => c.seconds - context.start)
-      .filter((t: number): boolean => t >= 0)
-      .sort((a: number, b: number): number => a - b)[0];
+    // The earliest cue instant inside the act, read once where the cue track enters.
+    let hit: number | undefined;
+    for (const c of context.cue(params.cue)) {
+      const time: number = c.seconds - context.start;
+      if (time >= 0 && (hit === undefined || time < hit)) hit = time;
+    }
     if (hit === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",

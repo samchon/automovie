@@ -113,24 +113,24 @@ export function verifyCarExitSill(
   };
   let lowest: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
   let at: number = 0;
-  for (const seconds of [
+  // A second named twice reads the same clearance twice, and a clearance
+  // replaces the lowest only when it is strictly lower, so the repeat changes
+  // neither `lowest` nor `at`: the list is not made unique.
+  for (const t of [
     ...AutoMovieMotionHumanSignature.times(0, duration, 240),
     ...marks,
     duration,
-  ].filter(
-    (value: number, at: number, list: readonly number[]): boolean =>
-      list.indexOf(value) === at,
-  )) {
+  ]) {
     const face: IHumanMaterialContactFace =
-      prepared?.at(context.start + seconds) ?? fallback;
+      prepared?.at(context.start + t) ?? fallback;
     const clearance: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-      read(posture(seconds), face);
+      read(posture(t), face);
     if (
       clearance !== undefined &&
       clearance.clearance < (lowest?.clearance ?? -ALLOWANCE)
     ) {
       lowest = clearance;
-      at = seconds;
+      at = t;
     }
   }
   if (lowest !== undefined)

@@ -208,12 +208,10 @@ export namespace StrikingStroke {
 
     // The stop is the contact the performance resolved jointly with every
     // other weapon (`fixed`); the stroke scans nothing itself.
-    function stop(seconds: number): number | undefined {
-      return input.fixed !== undefined &&
-        input.fixed !== null &&
-        input.fixed <= seconds
-        ? input.fixed
-        : undefined;
+    const fixed: number | undefined =
+      typeof input.fixed === "number" ? input.fixed : undefined;
+    function stop(t: number): number | undefined {
+      return fixed !== undefined && fixed <= t ? fixed : undefined;
     }
     const met: IAutoMovieVector3 | undefined =
       preparedBack !== undefined && typeof input.fixed === "number"

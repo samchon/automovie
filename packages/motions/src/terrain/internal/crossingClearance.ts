@@ -17,7 +17,7 @@ import type {
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentPlant } from "../../perform/internal/HumanSegmentPlant";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { CrossingClearanceData } from "./CrossingClearanceData";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
@@ -29,27 +29,21 @@ import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHuman
  * by `ROOM`, a hand or foot inside a window that bears on that fixture by
  * `CONTACT`.
  * Parameter context: The body and the prop readers, read at the action's start.
- * Parameter plan: The complete crossing, with its airborne rotation already set for
- * a flight.
  * Parameter subjects: The fixtures: the barrier, or the departure and landing
  * decks.
  * Parameter options: A tighter check on selected body segments and time knots.
+ * Returns: The check of the complete crossing, its airborne rotation already set
+ * for a flight.
  * For a fixture without stationary shapes, or with the
  * deepest entry beyond its allowance, naming the bone, fixture, depth and
  * time.
  */
-export function crossingClearance(
+export function prepareCrossingClearance(
   context: Pick<IAutoMovieMotionHumanActionContext, "body" | "prop" | "start">,
-  plan: IAutoMovieMotionHumanActionPlan,
   subjects: readonly string[],
   options: crossingClearance.IOptions = {},
-): void {
-  const fixtures: IFixture[] = [
-    ...subjects.filter(
-      (value: string, at: number, list: readonly string[]): boolean =>
-        list.indexOf(value) === at,
-    ),
-  ].map((subject: string): IFixture => {
+): (plan: IAutoMovieMotionHumanActionPlan) => void {
+  const fixtures: IFixture[] = subjects.filter(first).map((subject: string): IFixture => {
     const fixture: IAutoMovieMotionHumanPropReader = context.prop(subject);
     if (
       fixture.prop.fixed !== true ||
@@ -71,7 +65,9 @@ export function crossingClearance(
       shapes: fixture.prop.shapes.map(
         (shape: IAutoMoviePhysicalShape): IFixtureShape => ({
           shape,
-          bounds: AutoMovieEnginePhysics.physicalShapeBounds(pose, shape),
+          bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(
+            pose,
+          ),
         }),
       ),
     };
@@ -83,76 +79,85 @@ export function crossingClearance(
     body.poseResolution.prepareBones(names);
   const placed: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(body, names);
-  let collision: ICollision | undefined;
-  const times: number[] = [
-    ...AutoMovieMotionHumanSignature.times(0, plan.duration, options.rate),
-    ...(options.marks ?? []),
-    plan.duration,
-  ].filter(
-    (value: number, at: number, list: readonly number[]): boolean =>
-      list.indexOf(value) === at,
-  );
-  for (const seconds of times) {
-    const share: number = seconds / plan.duration;
-    const posture: IAutoMovieMotionHumanPosture = plan.posture(seconds);
-    const result: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
-    const posed: IAutoMoviePose = HumanSegmentPlant.fit(
-      body,
-      body.projection(result),
-      posture.limbs,
-    ).pose;
-    for (const segment of placed(readBones.map(posed))) {
-      for (const shape of segment.shapes) {
-        const bounds: IAutoMoviePhysicalShapeBounds.IResult =
-          AutoMovieEnginePhysics.physicalShapeBounds(segment.pose, shape);
-        for (const fixture of fixtures) {
-          const allowance: number = bearing(
-            plan.contacts,
-            fixture.subject,
-            segment.bone,
-            share,
-          )
-            ? CrossingClearanceData.CONTACT
-            : (options.allowance ?? CrossingClearanceData.ROOM);
-          for (const barrier of fixture.shapes) {
-            if (!overlap(bounds, barrier.bounds)) continue;
-            const gap: number =
-              AutoMovieEnginePhysics.physicalShapePairDistance(
-                segment.pose,
-                shape,
-                fixture.pose,
-                barrier.shape,
-              );
-            const excess: number = -gap - allowance;
-            if (excess > (collision?.excess ?? 0))
-              collision = {
-                bone: segment.bone,
-                subject: fixture.subject,
-                seconds,
-                gap,
-                excess,
-              };
+  const resolve = prepareResolveHumanPosture(body);
+  const room: number = options.allowance ?? CrossingClearanceData.ROOM;
+  return (plan: IAutoMovieMotionHumanActionPlan): void => {
+    const barriers = fixtures.map((fixture: IFixture) => ({
+      fixture,
+      bearing: prepareBearing(plan.contacts, fixture.subject),
+    }));
+    function deepest(
+      t: number,
+      before: ICollision | undefined,
+    ): ICollision | undefined {
+      const ratio: number = t / plan.duration;
+      const posture: IAutoMovieMotionHumanPosture = plan.posture(t);
+      const posed: IAutoMoviePose = HumanSegmentPlant.fit(
+        body,
+        body.projection(resolve(posture).pose),
+        posture.limbs,
+      ).pose;
+      let collision: ICollision | undefined = before;
+      for (const { bone, pose, shapes } of placed(readBones.map(posed))) {
+        for (const shape of shapes) {
+          const bounds: IAutoMoviePhysicalShapeBounds.IResult =
+            AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose);
+          for (const { fixture, bearing } of barriers) {
+            const allowance: number = bearing(bone, ratio)
+              ? CrossingClearanceData.CONTACT
+              : room;
+            for (const barrier of fixture.shapes) {
+              if (!overlap(bounds, barrier.bounds)) continue;
+              const gap: number =
+                AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                  shape,
+                  barrier.shape,
+                )(pose, fixture.pose);
+              const excess: number = -gap - allowance;
+              if (excess > (collision?.excess ?? 0))
+                collision = {
+                  bone,
+                  subject: fixture.subject,
+                  time: t,
+                  gap,
+                  excess,
+                };
+            }
           }
         }
       }
+      return collision;
     }
-  }
-  if (collision !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "obstacle",
-      value: collision.subject,
-      reason:
-        collision.bone +
-        " intersects " +
-        collision.subject +
-        " by " +
-        (-collision.gap).toFixed(3) +
-        " m at " +
-        collision.seconds.toFixed(3) +
-        " s",
-      fix: "change the approach, crossing clearance or staging of the supports",
-    });
+    const collision: ICollision | undefined = [
+      ...AutoMovieMotionHumanSignature.times(0, plan.duration, options.rate),
+      ...(options.marks ?? []),
+      plan.duration,
+    ]
+      .filter(first)
+      .reduce(
+        (
+          before: ICollision | undefined,
+          t: number,
+        ): ICollision | undefined => deepest(t, before),
+        undefined,
+      );
+    if (collision !== undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "obstacle",
+        value: collision.subject,
+        reason:
+          collision.bone +
+          " intersects " +
+          collision.subject +
+          " by " +
+          (-collision.gap).toFixed(3) +
+          " m at " +
+          collision.time.toFixed(3) +
+          " s",
+        fix: "change the approach, crossing clearance or staging of the supports",
+      });
+  };
 }
 
 /*
@@ -212,34 +217,55 @@ function overlap(
 }
 
 /*
- * Whether a hand or foot bone bears on the fixture at this share of the action.
+ * The part of the body a hand or foot bone bears by; none for another bone.
  */
-function bearing(
-  windows: readonly IAutoMovieMotionHumanContactWindow[],
-  subject: string,
+function partOf(
   bone: AutoMovieHumanoidBone,
-  share: number,
-): boolean {
+): IAutoMovieMotionHumanContactWindow["part"] | undefined {
   const foot: boolean = bone.endsWith("Foot") || bone.endsWith("Toes");
   const hand: boolean = /Hand$|Thumb|Index|Middle|Ring|Little/.test(bone);
-  if (!foot && !hand) return false;
-  const part: IAutoMovieMotionHumanContactWindow["part"] = bone.startsWith(
-    "left",
-  )
+  if (!foot && !hand) return undefined;
+  return bone.startsWith("left")
     ? foot
       ? "leftFoot"
       : "leftHand"
     : foot
       ? "rightFoot"
       : "rightHand";
-  return windows.some(
-    (contact) =>
-      contact.part === part &&
-      contact.support.kind === "prop" &&
-      contact.support.subject === subject &&
-      share >= contact.from &&
-      share <= contact.to,
+}
+
+/*
+ * Whether a hand or foot bone bears on the fixture at a ratio of the action. A
+ * window that reaches the action's end holds its last instant.
+ */
+function prepareBearing(
+  windows: readonly IAutoMovieMotionHumanContactWindow[],
+  subject: string,
+): (bone: AutoMovieHumanoidBone, ratio: number) => boolean {
+  const borne: IAutoMovieMotionHumanContactWindow[] = windows.filter(
+    ({ support }): boolean =>
+      support.kind === "prop" && support.subject === subject,
   );
+  return (bone: AutoMovieHumanoidBone, ratio: number): boolean => {
+    const part: IAutoMovieMotionHumanContactWindow["part"] | undefined =
+      partOf(bone);
+    return (
+      part !== undefined &&
+      borne.some(
+        (window): boolean =>
+          window.part === part &&
+          window.from <= ratio &&
+          (ratio < window.to || window.to >= 1),
+      )
+    );
+  };
+}
+
+/*
+ * Whether a value is the list's first of its kind.
+ */
+function first<T>(value: T, at: number, list: readonly T[]): boolean {
+  return list.indexOf(value) === at;
 }
 
 /*
@@ -294,7 +320,7 @@ interface ICollision {
   /*
    * When, seconds since the action's start.
    */
-  seconds: number;
+  time: number;
 
   /*
    * The signed distance, metres; negative inside.

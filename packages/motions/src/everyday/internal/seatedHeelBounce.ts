@@ -129,8 +129,8 @@ export namespace seatedHeelBounce {
     const { side, count: beats, cadence, amplitude } = params;
     const duration: number = beatDuration(beats, cadence);
 
-    const part: PlanPart = `${side}Foot`;
-    const toes: PlanToes = `${side}Toes`;
+    const part: PlanPart = side === "left" ? "leftFoot" : "rightFoot";
+    const toes: PlanToes = side === "left" ? "leftToes" : "rightToes";
     const seat: IAutoMovieMotionHumanEntryState.ISupport | undefined =
       entry.supports.find(
         (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
@@ -223,12 +223,13 @@ export namespace seatedHeelBounce {
      */
     const mtpOf: ReturnType<typeof prepareHumanFootPoint> =
       prepareHumanFootPoint(body, side, "mtp");
-    function at(angle: number): IAutoMovieMotionHumanPosture {
+    const ballSocket = { type: "socket", socket: "ball" } as const;
+    function rock(angle: number): IAutoMovieMotionHumanPosture {
       if (angle === 0) return neutral;
       const placed: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
         body,
         side,
-        { type: "socket", socket: "ball" },
+        ballSocket,
         ball,
         heading,
         pitch - angle,
@@ -292,7 +293,7 @@ export namespace seatedHeelBounce {
      * Whether the solved rig realizes a rotation and retains the forefoot.
      */
     function fits(angle: number): boolean {
-      const posture: IAutoMovieMotionHumanPosture = at(angle);
+      const posture: IAutoMovieMotionHumanPosture = rock(angle);
       const toeAngle: number = posture.joints[toes]![0];
       if (toeAngle > (toeRange?.max ?? 0)) return false;
       const shown: IAutoMovieResolvedBones = readBones(
@@ -388,15 +389,15 @@ export namespace seatedHeelBounce {
       contacts,
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const clamped: number = Math.max(0, Math.min(t, duration));
-        const phase: number = (clamped * cadence) % 1;
+        const ratio: number = (clamped * cadence) % 1;
         const angle: number =
           clamped === duration
             ? 0
             : amplitude *
               AutoMovieEngineMotionSampling.minimumJerkShare(
-                1 - Math.abs(2 * phase - 1),
+                1 - Math.abs(2 * ratio - 1),
               );
-        return at(angle);
+        return rock(angle);
       },
     };
     return prop === undefined

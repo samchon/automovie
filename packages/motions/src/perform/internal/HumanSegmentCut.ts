@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { readHumanShare } from "./readHumanShare";
+import { prepareReadHumanShare } from "./readHumanShare";
 
 /*
  * Whether one placed action may be cut into the next: the interrupt row that
@@ -145,8 +145,8 @@ function find(
     (before.cut === undefined || Math.abs(before.end - start) > 1e-9)
   )
     return undefined;
-  const D: number = previous.motion.duration;
-  const share: number = ((into ? start : previous.end) - previous.start) / D;
+  const share: number =
+    ((into ? start : previous.end) - previous.start) / previous.motion.duration;
   // The source's row for this action, then what the entered action accepts
   // from this source, then either side's rule for every action. A row of
   // an action is read under its own name first and its family's after.
@@ -158,10 +158,12 @@ function find(
     previous.motion.interrupts.any ??
     accepts.any ??
     [];
+  const ratio: ReturnType<typeof prepareReadHumanShare> =
+    prepareReadHumanShare(previous.motion);
   const row: IAutoMovieMotionHumanInterruptRow | undefined = rows.find(
     (r: IAutoMovieMotionHumanInterruptRow): boolean => {
-      const a: number = readHumanShare(r.window.start, previous.motion);
-      const b: number = readHumanShare(r.window.end, previous.motion);
+      const a: number = ratio(r.window.start);
+      const b: number = ratio(r.window.end);
       return share >= a - 1e-9 && share <= b + 1e-9;
     },
   );

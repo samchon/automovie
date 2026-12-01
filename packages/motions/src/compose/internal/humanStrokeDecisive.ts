@@ -10,9 +10,9 @@ export function humanStrokeDecisive(
   clock: IHumanStrokeClock,
 ): number[] {
   const landing: boolean = stroke.type === "pivot";
-  return clock.amplitudes.map((_: number, n: number): number =>
-    landing
-      ? clock.bounds[n + 1]!
-      : (clock.bounds[n]! + clock.bounds[n + 1]!) / 2,
-  );
+  return clock.bounds
+    .slice(1)
+    .map((end: number, n: number): number =>
+      landing ? end : (clock.bounds[n]! + end) / 2,
+    );
 }

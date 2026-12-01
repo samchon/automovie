@@ -18,7 +18,7 @@ export function prepareSelectHumanFlight<
       if (
         flight.launch <= t &&
         flight.launch >= since &&
-        t <= (flight.supersededAt ?? Infinity)
+        t < (flight.supersededAt ?? Infinity)
       )
         return flight;
     }

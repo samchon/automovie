@@ -205,7 +205,7 @@ export namespace AutoMovieEngineMotionDistalTwist {
    */
   export function prepare(
     props: Pick<
-      AutoMovieEngineMotionDistalTwist.IProps,
+      IBody,
       "effectorRest" | "effectorBasis" | "effectorFrame"
     >,
   ): IPrepared {

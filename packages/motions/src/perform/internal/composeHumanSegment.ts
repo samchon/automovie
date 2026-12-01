@@ -410,7 +410,7 @@ function prepareDisplay(
           held.carry === undefined ||
           overlays.some(
             (_: IAutoMovieMotionHumanSegment.IOverlay, i: number): boolean =>
-              driven[i]![held.side] && running[i]!(t),
+              driven[i]![held.side] && running[i]!(t, entering),
           )
         )
           continue;
@@ -599,7 +599,7 @@ function prepareBuild(
     entering: number | undefined,
     anchors: IAutoMovieMotionHumanComposed.IAnchors | undefined,
   ): IBuilt => {
-    if (!runs(t)) return without(t, carried, near, entering, anchors);
+    if (!runs(t, entering)) return without(t, carried, near, entering, anchors);
     const coming: number = AutoMovieEngineMotionSampling.minimumJerkShare(
       Math.min(1, Math.max(0, (t - overlay.entryTime) / HumanSegmentClock.FADE)),
     );
@@ -865,7 +865,7 @@ function prepareEvaluation(
 function live({ spans }: IInput, t: number): boolean {
   return spans.some(
     ([start, end]: readonly [number, number]): boolean =>
-      start <= t && t <= end,
+      start <= t && t < end,
   );
 }
 
@@ -1152,7 +1152,12 @@ function prepareRunning({
   entryTime,
   end,
 }: IAutoMovieMotionHumanSegment.IOverlay): Running {
-  return (t: number): boolean => entryTime - 1e-12 <= t && t <= end + 1e-12;
+  // The next action's entry reads an overlay at the second that ends it, where
+  // it hands its channels on.
+  return (t: number, entering: number | undefined): boolean =>
+    entryTime <= t &&
+    (t < end ||
+      (entering === t && Math.abs(entering - end) <= HANDOFF));
 }
 
 /*
@@ -1206,7 +1211,7 @@ function prepareContacts(
   ): IAutoMovieMotionHumanPosture["limbs"] => {
     const contacts: IAutoMovieMotionHumanPosture["limbs"] = {};
     for (const { limb, chain, start, end } of windows) {
-      if (t < start || end < t) continue;
+      if (t < start || end <= t) continue;
       const goal: IAutoMovieHumanLimbGoal | undefined = over.closed.reduce<
         IAutoMovieHumanLimbGoal | undefined
       >(
@@ -1430,7 +1435,7 @@ type ISided<T> = Readonly<Record<AutoMovieHumanSide, T>>;
 /*
  * Whether an overlay runs at a film second.
  */
-type Running = (t: number) => boolean;
+type Running = (t: number, entering: number | undefined) => boolean;
 
 /*
  * A body from an action second on.

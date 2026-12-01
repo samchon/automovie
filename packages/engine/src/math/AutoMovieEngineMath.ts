@@ -788,24 +788,27 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * Closest horizontal point on the closed start/end segment, with returned Y
-   * zero. Exact coincident endpoints remain a point; every nonzero span remains
-   * a segment. Coordinates share one metre frame. The shared segment query's
-   * finite arithmetic admission and binary64 witness precision apply after
-   * height is discarded.
+   * Prepare the closest horizontal point on the closed start/end segment, with
+   * returned Y zero. Exact coincident endpoints remain a point; every nonzero
+   * span remains a segment. Coordinates share one metre frame. The shared
+   * segment query's finite arithmetic admission and binary64 witness precision
+   * apply after height is discarded.
    */
-  export function closestPointOnSegmentXZ(
-    point: Pick<IAutoMovieVector3, "x" | "z">,
+  export function prepareClosestPointOnSegmentXZ(
     start: Pick<IAutoMovieVector3, "x" | "z">,
     end: Pick<IAutoMovieVector3, "x" | "z">,
-  ): IAutoMovieVector3 {
-    const query: IAutoMovieVector3 = { x: point.x, y: 0, z: point.z };
-    return AutoMovieEngineMath.closestPointsBetweenSegments(
-      query,
-      query,
-      { x: start.x, y: 0, z: start.z },
-      { x: end.x, y: 0, z: end.z },
-    ).pointB;
+  ): (point: Pick<IAutoMovieVector3, "x" | "z">) => IAutoMovieVector3 {
+    const flatStart: IAutoMovieVector3 = { x: start.x, y: 0, z: start.z };
+    const flatEnd: IAutoMovieVector3 = { x: end.x, y: 0, z: end.z };
+    return (point: Pick<IAutoMovieVector3, "x" | "z">): IAutoMovieVector3 => {
+      const query: IAutoMovieVector3 = { x: point.x, y: 0, z: point.z };
+      return AutoMovieEngineMath.closestPointsBetweenSegments(
+        query,
+        query,
+        flatStart,
+        flatEnd,
+      ).pointB;
+    };
   }
 
   /**
@@ -1099,7 +1102,12 @@ export namespace AutoMovieEngineMath {
         const column: number[] = new Array<number>(variables).fill(0);
         let divisor: number = 0;
         if (exactSingleton) {
-          divisor = row.weights[nonzero[0]];
+          // The first corner of the one column a weight is in, its weight zero
+          // or not.
+          let first: number = nonzero[0];
+          for (let corner: number = first - 1; corner >= 0; corner--)
+            if (row.indices[corner] === row.indices[nonzero[0]]) first = corner;
+          divisor = row.weights[first];
           column[row.indices[nonzero[0]]] = 1;
           singleton[row.indices[nonzero[0]]] = result.equivalentFreeRows.length;
           result.equivalentFreeRows.push([at]);
@@ -2042,15 +2050,12 @@ export namespace AutoMovieEngineMath {
     reference: readonly number[],
     vertices: readonly number[],
   ): (target: readonly number[]) => IAutoMovieFitRigidMeshTransform.IResult {
-    const ascending: number[] = [...vertices].sort(
-      (a: number, b: number): number => a - b,
-    );
     if (
       reference.length % 3 !== 0 ||
       vertices.length === 0 ||
-      ascending.some(
+      vertices.some(
         (vertex: number, at: number): boolean =>
-          at > 0 && vertex === ascending[at - 1],
+          Number.isNaN(vertex) || repeats(vertices, vertex, at),
       ) ||
       vertices.some((v: number): boolean => v < 0 || v * 3 >= reference.length)
     )
@@ -2685,19 +2690,29 @@ export namespace AutoMovieEngineMath {
         end: hull[0]!,
         distance: AutoMovieEngineVector3.horizontalDistance(point, hull[0]!),
       });
-    const edgeCount: number = hull.length === 2 ? 1 : hull.length;
+    const edges: readonly IPreparedHullEdge[] = hull
+      .slice(0, hull.length === 2 ? 1 : hull.length)
+      .map((start: IAutoMovieVector3, i: number): IPreparedHullEdge => {
+        const end: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
+        return {
+          start,
+          end,
+          closest: AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(
+            start,
+            end,
+          ),
+        };
+      });
     return (point: IAutoMovieVector3): IAutoMovieHullEdge => {
       let best: IAutoMovieHullEdge = {
         start: hull[0]!,
         end: hull[1]!,
         distance: Infinity,
       };
-      for (let i: number = 0; i < edgeCount; i++) {
-        const start: IAutoMovieVector3 = hull[i]!;
-        const end: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
+      for (const { start, end, closest } of edges) {
         const distance: number = AutoMovieEngineVector3.horizontalDistance(
           point,
-          AutoMovieEngineMath.closestPointOnSegmentXZ(point, start, end),
+          closest(point),
         );
         if (distance < best.distance) best = { start, end, distance };
       }
@@ -3150,7 +3165,9 @@ export namespace AutoMovieEngineMath {
     }
     // The working rows in the order they entered, and each group's own one.
     const working: IWorkingRow[] = [];
-    const entered: (IWorkingRow | undefined)[] = [];
+    const entered: (IWorkingRow | undefined)[] = groups.map(
+      (): undefined => undefined,
+    );
     let objectiveScale: number = 1;
     for (const value of input.diagonal)
       objectiveScale = Math.max(objectiveScale, value);
@@ -3525,15 +3542,11 @@ export namespace AutoMovieEngineMath {
         found.push(angle / theta);
       }
     }
-    const order: number[] = [...found.keys()].sort(
-      (a: number, b: number): number => found[a]! - found[b]! || a - b,
+    const inside: number[] = found.filter(
+      (ratio: number): boolean => ratio > 0 && ratio < 1,
     );
-    const distinct: boolean[] = found.map((): boolean => true);
-    for (let at: number = 1; at < order.length; at++)
-      distinct[order[at]!] = found[order[at]!] !== found[order[at - 1]!];
-    return found.filter(
-      (ratio: number, at: number): boolean =>
-        ratio > 0 && ratio < 1 && distinct[at]!,
+    return inside.filter(
+      (ratio: number, at: number): boolean => !repeats(inside, ratio, at),
     );
   }
 
@@ -5619,19 +5632,35 @@ const hullVerticesXZ: (
  * Retain the first original point at each projected floor coordinate.
  */
 function dedupeXZ(points: readonly IAutoMovieVector3[]): IAutoMovieVector3[] {
-  const order: number[] = [...points.keys()].sort(
-    (a: number, b: number): number =>
-      points[a]!.x - points[b]!.x || points[a]!.z - points[b]!.z || a - b,
-  );
-  const kept: boolean[] = points.map((): boolean => true);
-  for (let at: number = 1; at < order.length; at++) {
-    const p: IAutoMovieVector3 = points[order[at]!]!;
-    const before: IAutoMovieVector3 = points[order[at - 1]!]!;
-    kept[order[at]!] = p.x !== before.x || p.z !== before.z;
-  }
-  return points.filter(
-    (_: IAutoMovieVector3, at: number): boolean => kept[at]!,
-  );
+  return points.filter((p: IAutoMovieVector3, at: number): boolean => {
+    let first: boolean = true;
+    for (let before: number = 0; first && before < at; before++)
+      first = points[before]!.x !== p.x || points[before]!.z !== p.z;
+    return first;
+  });
+}
+
+/*
+ * Whether an earlier value of a list equals the one at a place.
+ */
+function repeats(
+  values: readonly number[],
+  value: number,
+  place: number,
+): boolean {
+  let repeated: boolean = false;
+  for (let before: number = 0; !repeated && before < place; before++)
+    repeated = values[before] === value;
+  return repeated;
+}
+
+/*
+ * One edge of a hull, with its nearest point of a point.
+ */
+interface IPreparedHullEdge {
+  start: IAutoMovieVector3;
+  end: IAutoMovieVector3;
+  closest: (point: Pick<IAutoMovieVector3, "x" | "z">) => IAutoMovieVector3;
 }
 
 interface ICreateQuadraticConicProgramMappingItem {
@@ -5946,17 +5975,17 @@ function normalizedRecord(
 }
 
 /*
- * Order two sparse normals by their length, then by each index and weight.
+ * Whether two sparse normals have the same indices and weights.
  */
-function compareNormals(
+function sameNormal(
   a: readonly (readonly number[])[],
   b: readonly (readonly number[])[],
-): number {
-  let order: number = a.length - b.length;
-  for (let column: number = 0; order === 0 && column < a.length; column++)
-    order =
-      a[column]![0]! - b[column]![0]! || a[column]![1]! - b[column]![1]!;
-  return order;
+): boolean {
+  let same: boolean = a.length === b.length;
+  for (let column: number = 0; same && column < a.length; column++)
+    same =
+      a[column]![0] === b[column]![0] && a[column]![1] === b[column]![1];
+  return same;
 }
 
 /*
@@ -5975,21 +6004,14 @@ function refinementIntervals(
         ])
         .sort((a: number[], b: number[]): number => a[0] - b[0]),
   );
-  // Equal normals side by side, the earlier row first.
-  const order: number[] = [...normals.keys()].sort(
-    (a: number, b: number): number =>
-      compareNormals(normals[a]!, normals[b]!) || a - b,
-  );
   // The group of each row: the one of the earliest row with its normal.
   const owned: IAutoMovieQuadraticRefinementInterval[] = [];
-  for (let place: number = 0; place < order.length; place++) {
-    const at: number = order[place]!;
-    const pairs: number[][] = normals[at]!;
-    const before: number[][] | undefined =
-      place === 0 ? undefined : normals[order[place - 1]!]!;
-    owned[at] =
-      before !== undefined && compareNormals(before, pairs) === 0
-        ? owned[order[place - 1]!]!
+  for (const [at, pairs] of normals.entries()) {
+    let first: number = 0;
+    while (first < at && !sameNormal(normals[first]!, pairs)) first++;
+    owned.push(
+      first < at
+        ? owned[first]!
         : {
             indices: pairs.map((pair: number[]): number => pair[0]),
             weights: pairs.map((pair: number[]): number => pair[1]),
@@ -5998,7 +6020,8 @@ function refinementIntervals(
             lowerOwner: -1,
             upperOwner: -1,
             originals: [],
-          };
+          },
+    );
   }
   for (let at: number = 0; at < input.rows.length; at++) {
     const row: IAutoMovieQuadraticRow = input.rows[at];

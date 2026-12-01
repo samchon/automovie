@@ -121,7 +121,10 @@ export function HumanWeaponPose(
       ) *
         180) /
       Math.PI;
-    return HumanMountedPresentation.turn(bearing, turn, s.tool.side, "target");
+    return HumanMountedPresentation.prepareTurn(s.tool.side, "target")(
+      bearing,
+      turn,
+    );
   })();
   const bladed: IAutoMovieMotionHumanPosture = StrikingBlade.turned(
     entry,

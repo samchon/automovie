@@ -130,13 +130,11 @@ export namespace vehicleChain {
     // The stretches are sorted and disjoint, so the ones a time has entered
     // (`start <= t`) are the first `entered(t)` of them, and one holds `t`
     // while `t < end`.
-    function entered(t: number): number {
-      return AutoMovieEngineKeyframeSearch.firstAfter(
+    const entered: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
         still.length,
         (index: number): number => still[index]!.start,
-        t,
       );
-    }
     function stopped(t: number): boolean {
       const count: number = entered(t);
       return count > 0 && t < still[count - 1]!.end;
@@ -161,13 +159,11 @@ export namespace vehicleChain {
           (cadence / 60) * Math.sqrt(development * developments[i]!),
       );
     // The gear a wheel speed is in: the thresholds it has reached.
-    function gear(velocity: number): number {
-      return AutoMovieEngineKeyframeSearch.firstAfter(
+    const gear: (velocity: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
         thresholds.length,
         (index: number): number => thresholds[index]!,
-        velocity,
       );
-    }
     const shifts: number[] = thresholds.flatMap((level: number): number[] =>
       findVehicleCrossings((t: number): number => speed(t) - level, edges),
     );
@@ -184,16 +180,14 @@ export namespace vehicleChain {
       base += (endRoll - at) / development;
       at = endRoll;
     }
+    const segmentsBy: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        segments.length,
+        (index: number): number => segments[index]!.start,
+      );
     function turns(t: number): number {
       const clamped: number = Math.min(end, Math.max(start, t));
-      const segment: ISegment =
-        segments[
-          AutoMovieEngineKeyframeSearch.firstAfter(
-            segments.length,
-            (index: number): number => segments[index]!.start,
-            clamped,
-          ) - 1
-        ]!;
+      const segment: ISegment = segments[segmentsBy(clamped) - 1]!;
       return (
         segment.base + (pedalled(clamped) - segment.at) / segment.development
       );

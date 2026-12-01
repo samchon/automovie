@@ -125,22 +125,28 @@ export namespace stopDropRoll {
         z: 0,
       },
     );
+    // The squares of the cross-section's half depth and half width.
+    const deepSquare: number = deep * deep;
+    const wideSquare: number = wide * wide;
     function rest(theta: number): number {
       return Math.sqrt(
-        deep * deep * Math.cos(theta) ** 2 + wide * wide * Math.sin(theta) ** 2,
+        deepSquare * Math.cos(theta) ** 2 + wideSquare * Math.sin(theta) ** 2,
       );
     }
+    // The turn about the long axis, by the angle.
+    const turned: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(along);
 
     // Each roll onto a side and back, the sides alternating.
-    function angle(seconds: number): number {
-      const into: number = seconds - STOP - down;
+    function angle(t: number): number {
+      const into: number = t - STOP - down;
       if (into <= 0) return 0;
       const k: number = Math.min(rolls - 1, Math.floor(into / ROLL));
       const u: number = Math.min(1, (into - k * ROLL) / ROLL);
       return (k % 2 === 0 ? 1 : -1) * TURN * Math.sin(Math.PI * u);
     }
-    function rolled(seconds: number): IAutoMovieMotionHumanPosture {
-      const degrees: number = angle(seconds);
+    function rolled(t: number): IAutoMovieMotionHumanPosture {
+      const degrees: number = angle(t);
       const theta: number = (degrees * Math.PI) / 180;
       // The long axis rises to the turned cross-section's rest and travels
       // sideways by the arc the body rolls along the floor.
@@ -164,7 +170,7 @@ export namespace stopDropRoll {
             { x: lying.root.x, y: deep, z: lying.root.z },
             moved,
           ),
-          turn: AutoMovieEngineQuaternion.fromAxisAngle(along, degrees),
+          turn: turned(degrees),
         },
       };
     }

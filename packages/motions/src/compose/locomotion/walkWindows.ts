@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanWalkSteps,
@@ -14,42 +15,72 @@ import { walkReachFootPivot } from "./walkReach";
 export function walkWindows(
   steps: IAutoMovieMotionHumanWalkSteps.IPlan,
 ): IWindows {
-  const duration: number = steps.duration;
+  const left: ReadStance = prepareStance(steps, "left");
+  const right: ReadStance = prepareStance(steps, "right");
   const events: IAutoMovieMotionEvent[] = walkWindowsEvents(steps);
-  const contacts: IAutoMovieMotionHumanContactWindow[] = [];
-  for (const stance of steps.stances) {
-    const part: "leftFoot" | "rightFoot" = stance.side === "left" ? "leftFoot" : "rightFoot";
-    function push(kind: "plant" | "pivot", from: number, to: number): void {
-      contacts.push({
-        part,
-        kind,
-        from: from / duration,
-        to: to / duration,
-        support: { kind: "ground" },
-      });
-    }
-    let start: number = stance.from;
-    function spins(t: number): boolean {
-      return (
-        walkReachFootPivot(steps.yaw(t), steps.foot(stance.side, t)) !== 0
-      );
-    }
-    let spinning: boolean = spins(stance.from);
+  return {
+    events,
+    contacts: steps.stances.flatMap(
+      (stance): IAutoMovieMotionHumanContactWindow[] =>
+        (stance.side === "left" ? left : right)(stance.from, stance.to),
+    ),
+  };
+}
+
+/*
+ * Prepare a foot's stances. Returns the reader of one stance's windows: a
+ * `plant`, but a `pivot` for each span in which the foot spins on its ball.
+ */
+function prepareStance(
+  steps: IAutoMovieMotionHumanWalkSteps.IPlan,
+  side: AutoMovieHumanSide,
+): ReadStance {
+  const duration: number = steps.duration;
+  const part: "leftFoot" | "rightFoot" =
+    side === "left" ? "leftFoot" : "rightFoot";
+  function spins(t: number): boolean {
+    return walkReachFootPivot(steps.yaw(t), steps.foot(side, t)) !== 0;
+  }
+  function window(
+    spinning: boolean,
+    start: number,
+    end: number,
+  ): IAutoMovieMotionHumanContactWindow {
+    return {
+      part,
+      kind: spinning ? "pivot" : "plant",
+      from: start / duration,
+      to: end / duration,
+      support: { kind: "ground" },
+    };
+  }
+  return (
+    first: number,
+    end: number,
+  ): IAutoMovieMotionHumanContactWindow[] => {
+    const windows: IAutoMovieMotionHumanContactWindow[] = [];
+    let start: number = first;
+    let spinning: boolean = spins(first);
     for (
-      let t: number = stance.from + WALK_WINDOWS_STEP;
-      t < stance.to - 1e-9;
+      let t: number = first + WALK_WINDOWS_STEP;
+      t < end - 1e-9;
       t += WALK_WINDOWS_STEP
     ) {
       const now: boolean = spins(t);
       if (now === spinning) continue;
-      push(spinning ? "pivot" : "plant", start, t);
+      windows.push(window(spinning, start, t));
       start = t;
       spinning = now;
     }
-    push(spinning ? "pivot" : "plant", start, stance.to);
-  }
-  return { events, contacts };
+    return [...windows, window(spinning, start, end)];
+  };
 }
+
+/* A stance's windows, from its first and its last second. */
+type ReadStance = (
+  first: number,
+  end: number,
+) => IAutoMovieMotionHumanContactWindow[];
 
 /*
  * What a stepping gait declares of its footstep plan, as shares of its length:

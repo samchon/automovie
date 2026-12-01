@@ -34,19 +34,16 @@ export namespace easeHumanArms {
    * (`blendHumanJoint`) and the digits angle by angle, as a trajectory plays
    * them.
    * Parameter body: The body.
-   * Parameter posture: The posture whose joints are eased.
-   * Parameter weight: 0 for `from`, 1 for `to`.
    * Parameter eases: Whether a joint is eased.
    * Parameter from: A joint's angles at weight 0; the posture's own where
    * none is given.
    * Parameter to: A joint's angles at weight 1; the posture's own where none
    * is given.
-   * Returns: The posture with those joints eased.
+   * Returns: For the posture whose joints are eased and the weight, 0 for
+   * `from` and 1 for `to`, the posture with those joints eased.
    */
-  export function eased(
+  export function prepareEased(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    weight: number,
     eases: (bone: AutoMovieHumanoidBone) => boolean,
     from: (
       bone: AutoMovieHumanoidBone,
@@ -54,25 +51,35 @@ export namespace easeHumanArms {
     to: (
       bone: AutoMovieHumanoidBone,
     ) => readonly [number, number, number] | undefined,
-  ): IAutoMovieMotionHumanPosture {
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {
-      ...posture.joints,
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+    weight: number,
+  ) => IAutoMovieMotionHumanPosture {
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      weight: number,
+    ): IAutoMovieMotionHumanPosture => {
+      const joints: IAutoMovieMotionHumanPosture["joints"] = {
+        ...posture.joints,
+      };
+      for (const bone of Object.keys(
+        posture.joints,
+      ) as AutoMovieHumanoidBone[]) {
+        const own: readonly [number, number, number] | undefined =
+          posture.joints[bone];
+        if (own === undefined || !ARM.test(bone) || !eases(bone)) continue;
+        const a: readonly [number, number, number] = from(bone) ?? own;
+        const b: readonly [number, number, number] = to(bone) ?? own;
+        joints[bone] = LINKED.test(bone)
+          ? blendHumanJointBetween(body, bone, a, b)(weight)
+          : [
+              a[0] + (b[0] - a[0]) * weight,
+              a[1] + (b[1] - a[1]) * weight,
+              a[2] + (b[2] - a[2]) * weight,
+            ];
+      }
+      return { ...posture, joints };
     };
-    for (const bone of Object.keys(posture.joints) as AutoMovieHumanoidBone[]) {
-      const own: readonly [number, number, number] | undefined =
-        posture.joints[bone];
-      if (own === undefined || !ARM.test(bone) || !eases(bone)) continue;
-      const a: readonly [number, number, number] = from(bone) ?? own;
-      const b: readonly [number, number, number] = to(bone) ?? own;
-      joints[bone] = LINKED.test(bone)
-        ? blendHumanJointBetween(body, bone, a, b)(weight)
-        : [
-            a[0] + (b[0] - a[0]) * weight,
-            a[1] + (b[1] - a[1]) * weight,
-            a[2] + (b[2] - a[2]) * weight,
-          ];
-    }
-    return { ...posture, joints };
   }
 
   /*

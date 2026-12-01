@@ -591,10 +591,11 @@ export namespace catchObject {
     ): (values: readonly number[]) => IGrip {
       const at: IHumanPalmOnSpherePlace = preferred(side);
       const support: number = supports[side]!;
-      const place = prepareHumanPalmOnSpherePlace(
-        radius + support,
-        turning(side),
-      );
+      // Only two hands that are not fitted to a sphere have a family of places.
+      const place =
+        sides.length !== 2 || spherical
+          ? undefined
+          : prepareHumanPalmOnSpherePlace(radius + support, turning(side));
       // The palm target a pocketed catch is corrected through.
       const corrected =
         pocket === undefined
@@ -602,7 +603,7 @@ export namespace catchObject {
           : prepareHumanArmTargetTarget(body, side, "palm", "relaxed");
       return (values: readonly number[]): IGrip => {
         const moved: IHumanPalmOnSpherePlace =
-          values.length === 0 ? at : place(at, values[0]!, values[1]!);
+          place === undefined ? at : place(at, values[0]!, values[1]!);
         const outward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.scale(moved.facing, -1),
         );
@@ -815,11 +816,24 @@ export namespace catchObject {
       const handAt = prepareHandAt(side);
       const own = side === "left" ? LEFT_ARM : RIGHT_ARM;
       const key: string = `catchObject:${side}`;
-      const nominal: IAutoMovieMotionHumanPrimitive = handAt(
-        axes.map((axis: IAutoMovieHumanLimbGoalAxisRange): number => axis.from),
+      // One move for each value of the family over every moment: the family
+      // gives its values inside a moment (`IAutoMovieHumanLimbGoal.IFamily`).
+      const moves: IMove[] = [];
+      function moveAt(
+        values: readonly number[],
+      ): IAutoMovieMotionHumanPrimitive {
+        const known: IMove | undefined = moves.find(
+          (one: IMove): boolean => one.values.join(",") === values.join(","),
+        );
+        if (known !== undefined) return known.move;
+        const move: IAutoMovieMotionHumanPrimitive = handAt(values);
+        moves.push({ values, move });
+        return move;
+      }
+      let taken: readonly number[] = axes.map(
+        (axis: IAutoMovieHumanLimbGoalAxisRange): number => axis.from,
       );
-      // The move at the values the planner took, which it tells by `choose`.
-      let taken: IAutoMovieMotionHumanPrimitive = nominal;
+      const nominal: IAutoMovieMotionHumanPrimitive = moveAt(taken);
       return {
         ...nominal,
         write: (
@@ -847,7 +861,7 @@ export namespace catchObject {
               ...(goal.rotation === undefined ? {} : { freedom }),
             };
           }
-          const written: IAutoMovieMotionHumanPosture = taken.write(
+          const written: IAutoMovieMotionHumanPosture = moveAt(taken).write(
             posture,
             t,
             read,
@@ -865,12 +879,12 @@ export namespace catchObject {
                   key,
                   axes,
                   choose: (values: readonly number[]): void => {
-                    taken = handAt(values);
+                    taken = [...values];
                   },
                   at: (values: readonly number[]): IAutoMovieHumanLimbGoal =>
                     dressed(
                       own.read(
-                        handAt(values).write(
+                        moveAt(values).write(
                           posture,
                           t,
                           read,
@@ -1154,6 +1168,14 @@ const RIGHT_ARM: IArm = {
   read: (limbs) => limbs?.rightArm,
   write: (limbs, rightArm) => ({ ...limbs, rightArm }),
 };
+
+/*
+ * A hand's movement at the values its goal's family is read at.
+ */
+interface IMove {
+  values: readonly number[];
+  move: IAutoMovieMotionHumanPrimitive;
+}
 
 /*
  * One hand's grip on the ball at a contact angle: the palm's outward direction

@@ -122,27 +122,28 @@ export namespace RideRestingHands {
   export type Rests = Partial<Record<AutoMovieHumanSide, IRest>>;
 
   /*
-   * A resting hand's arm goal on a posture: its wrist, its turn and its elbow
-   * carried by the posture's root and heading.
+   * Prepare a resting hand's arm goal on a posture: its wrist, its turn and its
+   * elbow carried by the posture's root and heading.
    * Parameter rest: The hand's wrist and elbow in the seated root frame.
-   * Parameter posture: The ride's posture at the second, articulated.
-   * Returns: The arm's goal, world metres.
+   * Returns: The reader of the arm's goal, world metres, from the ride's
+   * posture at the second, articulated.
    */
-  export function place(
+  export function preparePlace(
     rest: IRest,
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieHumanLimbGoal {
-    const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
-    return {
-      point: AutoMovieEngineVector3.add(
-        posture.root,
-        AutoMovieEngineQuaternion.rotateVector(heading, rest.offset),
-      ),
-      rotation: AutoMovieEngineQuaternion.multiply(heading, rest.turn),
-      bend: AutoMovieEngineVector3.add(
-        posture.root,
-        AutoMovieEngineQuaternion.rotateVector(heading, rest.elbow),
-      ),
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieHumanLimbGoal {
+    return (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal => {
+      const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
+      return {
+        point: AutoMovieEngineVector3.add(
+          posture.root,
+          AutoMovieEngineQuaternion.rotateVector(heading, rest.offset),
+        ),
+        rotation: AutoMovieEngineQuaternion.multiply(heading, rest.turn),
+        bend: AutoMovieEngineVector3.add(
+          posture.root,
+          AutoMovieEngineQuaternion.rotateVector(heading, rest.elbow),
+        ),
+      };
     };
   }
 }

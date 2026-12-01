@@ -240,7 +240,6 @@ export namespace HumanMountedStirrups {
       y: 0,
       z: behind.z - middle.z,
     };
-    let top: number = Infinity;
     const r: number = ((shape.knee ?? 0) * Math.PI) / 180;
     const reach: number =
       (shape.knee === undefined
@@ -250,18 +249,24 @@ export namespace HumanMountedStirrups {
               m.shank * m.shank +
               2 * m.thigh * m.shank * Math.cos(r),
           )) - slack;
-    for (const side of ["left", "right"] as const) {
+    // The highest the hips reach with one foot on its stirrup.
+    const heightOver = (
+      ankle: IAutoMovieVector3,
+      hip: IAutoMovieVector3,
+    ): number => {
       const across: number = Math.hypot(
-        anchor.x + rest[side].x - feet[side].ankle.x,
-        anchor.z + rest[side].z - feet[side].ankle.z,
+        anchor.x + hip.x - ankle.x,
+        anchor.z + hip.z - ankle.z,
       );
-      top = Math.min(
-        top,
-        feet[side].ankle.y +
-          Math.sqrt(Math.max(0, reach * reach - across * across)) -
-          rest[side].y,
+      return (
+        ankle.y + Math.sqrt(Math.max(0, reach * reach - across * across)) - hip.y
       );
-    }
+    };
+    const top: number = Math.min(
+      Infinity,
+      heightOver(feet.left.ankle, rest.left),
+      heightOver(feet.right.ankle, rest.right),
+    );
     const root: IAutoMovieVector3 = {
       ...anchor,
       y: lifted === undefined ? top : Math.min(lifted.y, top),
@@ -272,11 +277,13 @@ export namespace HumanMountedStirrups {
       turn,
       entry.joints.hips,
     );
-    for (const side of ["left", "right"] as const) {
-      const length: number = AutoMovieEngineVector3.distance(
-        hips[side],
-        feet[side].ankle,
-      );
+    // Each stirrup stays inside the band its leg holds, the left first.
+    const admit = (
+      side: AutoMovieHumanSide,
+      hip: IAutoMovieVector3,
+      ankle: IAutoMovieVector3,
+    ): void => {
+      const length: number = AutoMovieEngineVector3.distance(hip, ankle);
       if (length < near + slack || length > far - slack + 1e-9)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
@@ -291,7 +298,9 @@ export namespace HumanMountedStirrups {
           reason: `the ${seat} seat puts the ${side} stirrup ${length.toFixed(3)} m from its hip, outside the leg's band: the stirrups are ${length > far - slack ? "too long to stand clear of the saddle" : "too short"}`,
           fix: "set the stirrups within the leg's reach for this seat, or ride seated",
         });
-    }
+    };
+    admit("left", hips.left, feet.left.ankle);
+    admit("right", hips.right, feet.right.ankle);
     const posture: IAutoMovieMotionHumanPosture = {
       ...entry,
       ...attitude,

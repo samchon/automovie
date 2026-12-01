@@ -82,8 +82,8 @@ function planSlipRing(
   const steady: AutoMovieHumanSide = side === "right" ? "left" : "right";
   const hand: AutoMovieHumanSide = params.hand ?? "left";
   const finger: IAutoMovieMotionHumanSlipRing.Finger = params.finger ?? "ring";
-  const Hand: "Left" | "Right" = hand === "left" ? "Left" : "Right";
-  const base: AutoMovieHumanoidBone = `${hand}${SlipRingData.PHALANX_NAME[finger]}Proximal`;
+  const left: boolean = hand === "left";
+  const { base, tip: fingertipSite }: IFinger = fingerOf(left, finger);
   if (
     context.performer(params.partner).body.bones[
       AutoMovieEngineBoneIndex[base]
@@ -107,7 +107,7 @@ function planSlipRing(
   const tip: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: params.partner,
-    site: `${finger}Tip${Hand}`,
+    site: fingertipSite,
   };
   const seated: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
     context,
@@ -143,7 +143,7 @@ function planSlipRing(
   const segment: IAutoMovieMotionFrameTargetSegment = {
     type: "segment",
     entity: params.partner,
-    link: `${hand}LowerArm`,
+    link: left ? "leftLowerArm" : "rightLowerArm",
     share: 0.5,
   };
   const forearm: IAutoMovieMotionFrameTargetSegment = {
@@ -220,10 +220,10 @@ function planSlipRing(
               align: "contact",
               freedom: {
                 type: "slab",
-                normal:
-                  context.body.surfaces.sockets[
-                    steady === "left" ? "palmLeft" : "palmRight"
-                  ].normal,
+                normal: (steady === "left"
+                  ? context.body.surfaces.sockets.palmLeft
+                  : context.body.surfaces.sockets.palmRight
+                ).normal,
               },
             },
             at: "approach",
@@ -322,24 +322,55 @@ function fingerFrame(
  * face id is fixed at entry, so the palm continues to follow the forearm.
  */
 function underside(rotation: IAutoMovieQuaternion): Face {
-  let choice: Face = "front";
-  let lowest: number = Infinity;
-  for (const [face, axis] of FACES) {
-    const down: number = AutoMovieEngineQuaternion.rotateVector(
-      rotation,
-      axis,
-    ).y;
-    if (down < lowest) {
-      choice = face;
-      lowest = down;
-    }
+  function height(axis: IAutoMovieVector3): number {
+    return AutoMovieEngineQuaternion.rotateVector(rotation, axis).y;
   }
-  return choice;
+  const front: number = height({ x: 0, y: 0, z: 1 });
+  const back: number = height({ x: 0, y: 0, z: -1 });
+  const left: number = height({ x: 1, y: 0, z: 0 });
+  const right: number = height({ x: -1, y: 0, z: 0 });
+  // The first of the lowest, in this order.
+  const lowest: number = Math.min(front, back, left, right);
+  return lowest === back && back < front
+    ? "back"
+    : lowest === left && left < front
+      ? "left"
+      : lowest === right && right < front
+        ? "right"
+        : "front";
 }
 
-const FACES: readonly (readonly [Face, IAutoMovieVector3])[] = [
-  ["front", { x: 0, y: 0, z: 1 }],
-  ["back", { x: 0, y: 0, z: -1 }],
-  ["left", { x: 1, y: 0, z: 0 }],
-  ["right", { x: -1, y: 0, z: 0 }],
-];
+/*
+ * A finger's proximal phalanx and its fingertip site.
+ */
+interface IFinger {
+  base: AutoMovieHumanoidBone;
+  tip: string;
+}
+
+/*
+ * The finger a hand is given the ring on.
+ */
+function fingerOf(
+  left: boolean,
+  finger: IAutoMovieMotionHumanSlipRing.Finger,
+): IFinger {
+  switch (finger) {
+    case "index":
+      return left
+        ? { base: "leftIndexProximal", tip: "indexTipLeft" }
+        : { base: "rightIndexProximal", tip: "indexTipRight" };
+    case "middle":
+      return left
+        ? { base: "leftMiddleProximal", tip: "middleTipLeft" }
+        : { base: "rightMiddleProximal", tip: "middleTipRight" };
+    case "ring":
+      return left
+        ? { base: "leftRingProximal", tip: "ringTipLeft" }
+        : { base: "rightRingProximal", tip: "ringTipRight" };
+    case "little":
+      return left
+        ? { base: "leftLittleProximal", tip: "littleTipLeft" }
+        : { base: "rightLittleProximal", tip: "littleTipRight" };
+  }
+}

@@ -40,16 +40,16 @@ export function humanRideWindows(
   for (const foot of input.resting)
     contacts.push(
       foot.pedal === undefined
-        ? bears(`${foot.side}Foot`, "plant")
+        ? bears(foot.side === "left" ? "leftFoot" : "rightFoot", "plant")
         : {
-            ...bears(`${foot.side}Foot`, "plant"),
+            ...bears(foot.side === "left" ? "leftFoot" : "rightFoot", "plant"),
             support: { kind: "prop", subject: on, point: foot.pedal },
             ...(foot.socket === undefined ? {} : { socket: foot.socket }),
           },
     );
   for (const side of input.placed)
     contacts.push({
-      ...bears(`${side}Foot`, "plant"),
+      ...bears(side === "left" ? "leftFoot" : "rightFoot", "plant"),
       from: input.take / seconds,
     });
   if (input.offSeat !== undefined) {

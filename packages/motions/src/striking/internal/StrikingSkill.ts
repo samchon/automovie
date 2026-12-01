@@ -46,19 +46,18 @@ export namespace StrikingSkill {
    * Cybern 44:67), then by the skill's delivery factor (strike). Derived
    * and provisional, so a jab, whose lead hand starts nearer the target, stays
    * faster than the cross.
-   * Parameter path: This punch's guard-to-target path, metres.
-   * Parameter cross: The rear hand's guard-to-target path to the same target,
-   * metres.
    * Parameter skill: The performer's skill.
-   * Returns: Seconds.
+   * Returns: A reader of seconds, at this punch's guard-to-target path, metres,
+   * and the rear hand's guard-to-target path to the same target, metres.
    */
-  export function lone(
-    path: number,
-    cross: number,
+  export function prepareLone(
     skill: IAutoMovieMotionHumanSkill,
-  ): number {
-    const share: number = cross > 1e-9 ? path / cross : 1;
-    return CROSS_DELIVERY * share * strike(skill);
+  ): (path: number, cross: number) => number {
+    const factor: number = strike(skill);
+    return (path: number, cross: number): number => {
+      const share: number = cross > 1e-9 ? path / cross : 1;
+      return CROSS_DELIVERY * share * factor;
+    };
   }
 
   /*
@@ -183,14 +182,15 @@ export namespace StrikingSkill {
    * provisional: Piorkowski et al. 2011 split no skill levels, so the intervals
    * take the delivery's own skill scaling.
    * Parameter skill: The skill.
-   * Parameter same: Whether the punch follows a punch of the same hand.
-   * Returns: Seconds.
+   * Returns: A reader of seconds, at whether the punch follows a punch of the
+   * same hand.
    */
-  export function interval(
+  export function prepareInterval(
     skill: IAutoMovieMotionHumanSkill,
-    same: boolean,
-  ): number {
-    return (same ? SAME_HAND_INTERVAL : ALTERNATING_INTERVAL) * strike(skill);
+  ): (same: boolean) => number {
+    const factor: number = strike(skill);
+    return (same: boolean): number =>
+      (same ? SAME_HAND_INTERVAL : ALTERNATING_INTERVAL) * factor;
   }
 
   /*
@@ -248,24 +248,29 @@ export namespace StrikingSkill {
    * the dropped guard as the novice's error, but no study measuring its rate or
    * size was located.
    * Parameter skill: The skill.
-   * Parameter random: The stream.
-   * Parameter index: The first of the three indices it reads.
-   * Returns: The drop.
+   * Returns: A reader of the drop at the stream and the first of the three
+   * indices it reads.
    */
-  export function guardDrop(
+  export function prepareGuardDrop(
     skill: IAutoMovieMotionHumanSkill,
+  ): (
     random: IAutoMovieRandom,
     index: number,
-  ): IAutoMovieMotionHumanStrikingSkill.IGuardDrop {
+  ) => IAutoMovieMotionHumanStrikingSkill.IGuardDrop {
     const probability: number = HumanSkill.quantity(skill, "guard", 0.6, 0.1);
-    if (random.float(index) >= probability) return { depth: 0, seconds: 0 };
     const low: number = HumanSkill.quantity(skill, "guard", 0.08, 0.01);
     const high: number = HumanSkill.quantity(skill, "guard", 0.15, 0.03);
     const shortest: number = HumanSkill.quantity(skill, "guard", 0.3, 0.08);
     const longest: number = HumanSkill.quantity(skill, "guard", 0.6, 0.15);
-    return {
-      depth: low + (high - low) * random.float(index + 1),
-      seconds: shortest + (longest - shortest) * random.float(index + 2),
+    return (
+      random: IAutoMovieRandom,
+      index: number,
+    ): IAutoMovieMotionHumanStrikingSkill.IGuardDrop => {
+      if (random.float(index) >= probability) return { depth: 0, seconds: 0 };
+      return {
+        depth: low + (high - low) * random.float(index + 1),
+        seconds: shortest + (longest - shortest) * random.float(index + 2),
+      };
     };
   }
 }

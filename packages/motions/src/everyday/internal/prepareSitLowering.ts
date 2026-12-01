@@ -71,6 +71,8 @@ export function prepareSitLowering(
   const settleDuration: number = descent - contact;
   const lower: ReturnType<typeof prepareLowerHumanPosture> =
     prepareLowerHumanPosture(body);
+  const rootOf: ReturnType<typeof seated.prepareRoot> =
+    seated.prepareRoot(body);
   // The posture at a time and a back share, the chest giving `transfer` of
   // flexion back to the spine as the thighs come under the leaning trunk.
   function posed(
@@ -112,12 +114,12 @@ export function prepareSitLowering(
       pitch,
       humanTrunkPosePelvisLimit(
         body,
-        seated.root(body, socket, { yaw, pitch: 0, roll: 0 }),
+        rootOf(socket, { yaw, pitch: 0, roll: 0 }),
         yaw,
         feet,
       ),
     );
-    const root: IAutoMovieVector3 = seated.root(body, socket, {
+    const root: IAutoMovieVector3 = rootOf(socket, {
       yaw,
       pitch: tilt.pitch,
       roll: 0,

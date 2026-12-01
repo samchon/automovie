@@ -128,7 +128,7 @@ export namespace AutoMovieEngineMotionCrowd {
   }
 
   /** Why a flock is refused. */
-  export type FlockRefusal = "agents" | "zones" | "speed" | "time";
+  export type FlockRefusal = "agents" | "zones" | "speed" | "seconds";
 
   /**
    * Plans a flock, a school or a swarm in three dimensions.
@@ -146,7 +146,7 @@ export namespace AutoMovieEngineMotionCrowd {
    * @returns The flock, or a refusal: `agents` (axis `agents`) for none: give
    *   one; `zones` (axis `orientation` or `attraction`) out of order: use one
    *   in `feasible`; `speed` (axis `speed` or `turn`) not positive: give one
-   *   that is; `time` (axis `end`) not after `start`: move it later.
+   *   that is; `seconds` (axis `end`) not after `start`: move it later.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function flock(

@@ -69,7 +69,7 @@ export function planVehicleDive(
       `${p.vehicle}'s trajectory does not reach the pedestrian within the horizon`,
     );
   const frame: IAutoMovieRigidTransform = reader.frame(arrival);
-  const at: IAutoMovieVector3 = vehicleFront.local(frame, hips);
+  const at: IAutoMovieVector3 = vehicleFront.prepareLocal(frame)(hips);
   // Away from the car's centre line, toward the nearer edge of its path.
   const out: number = at.x >= 0 ? 1 : -1;
   const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -193,6 +193,8 @@ function prepareClear(
   out: number,
   half: number,
 ): (seconds: number) => boolean {
+  const local: ReturnType<typeof vehicleFront.prepareLocal> =
+    vehicleFront.prepareLocal(frame);
   return (seconds: number): boolean => {
     const posed: IAutoMovieMotionHumanPosture = leap.posture(seconds);
     const bones: IAutoMovieResolvedBones = poseBones(
@@ -205,7 +207,7 @@ function prepareClear(
           AutoMovieEnginePhysics.physicalShapeBounds(pose, shape);
         for (const x of [box.min.x, box.max.x])
           for (const z of [box.min.z, box.max.z]) {
-            const corner: IAutoMovieVector3 = vehicleFront.local(frame, {
+            const corner: IAutoMovieVector3 = local({
               x,
               y: box.min.y,
               z,

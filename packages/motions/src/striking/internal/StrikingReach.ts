@@ -49,19 +49,37 @@ export namespace StrikingReach {
   }
 
   /*
-   * Place a limb so a point of its distal segment meets a target.
-   * Parameter input: The limb and the target.
-   * Returns: The goals and the reach status.
+   * Prepare a limb to meet a target with a point of its distal segment.
+   * Parameter limb: The limb: its segments, its flexion band and whether the
+   * contact may slide.
+   * Returns: A reader of the goals and the reach status at the root, the point
+   * to meet and the bend direction.
    * When the target coincides with the root, or the bend
    * direction is parallel to the reach.
    */
-  export function chain(
-    input: IAutoMovieMotionHumanStrikingReach.IChain,
-  ): IAutoMovieMotionHumanStrikingReach.ISolution {
-    const { root, upper, lower } = input;
-    let along: number = input.along;
+  export function prepareChain(
+    limb: Omit<IAutoMovieMotionHumanStrikingReach.IChain, ChainLive>,
+  ): (
+    root: IAutoMovieVector3,
+    point: IAutoMovieVector3,
+    bend: IAutoMovieVector3,
+  ) => IAutoMovieMotionHumanStrikingReach.ISolution {
+    const { upper, lower } = limb;
+    const [least, most] = limb.flexion;
+    const longest: number = reach(upper, limb.along, least);
+    const shortest: number = reach(upper, limb.along, most);
+    // The cosine of the band's most flexion, where the contact slides; the
+    // reach at the jam's flexion, where a rigid end jams.
+    const cosMost: number = limb.slide ? Math.cos((most * Math.PI) / 180) : 0;
+    const jam: number = limb.slide ? 0 : reach(upper, limb.along, JAM_FLEXION);
+    return (
+      root: IAutoMovieVector3,
+      target: IAutoMovieVector3,
+      bend: IAutoMovieVector3,
+    ): IAutoMovieMotionHumanStrikingReach.ISolution => {
+    let along: number = limb.along;
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      input.point,
+      target,
       root,
     );
     const distance: number = AutoMovieEngineVector3.length(toward);
@@ -72,18 +90,12 @@ export namespace StrikingReach {
       1 / distance,
     );
     const side: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      input.bend,
-      AutoMovieEngineVector3.scale(
-        e1,
-        AutoMovieEngineVector3.dot(input.bend, e1),
-      ),
+      bend,
+      AutoMovieEngineVector3.scale(e1, AutoMovieEngineVector3.dot(bend, e1)),
     );
     if (AutoMovieEngineVector3.length(side) <= 1e-9)
       throw new Error("A limb's bend direction is parallel to its reach");
     const e2: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(side);
-    const [least, most] = input.flexion;
-    const longest: number = reach(upper, along, least);
-    const shortest: number = reach(upper, along, most);
 
     let status: IAutoMovieMotionHumanStrikingReach.ISolution["status"] =
       "reached";
@@ -96,10 +108,10 @@ export namespace StrikingReach {
       span = longest;
     } else if (distance < shortest) {
       status = "jammed";
-      if (input.slide) {
+      if (limb.slide) {
         // Keep the band's most flexion and slide the contact toward the middle
         // joint: |root-point|^2 = u^2 + a^2 + 2 u a cos(phi), solved for a.
-        const c: number = Math.cos((most * Math.PI) / 180);
+        const c: number = cosMost;
         along = Math.max(
           0,
           -upper * c +
@@ -108,7 +120,7 @@ export namespace StrikingReach {
             ),
         );
         span = Math.max(distance, Math.abs(upper - along));
-      } else span = Math.max(distance, reach(upper, along, JAM_FLEXION));
+      } else span = Math.max(distance, jam);
 
       // Negative when even the most flexion leaves the point beyond the
       // target, the overlap the root must back away by.
@@ -158,6 +170,7 @@ export namespace StrikingReach {
         180) /
       Math.PI;
     return { middle, end, point, flexion, along, status, gap };
+    };
   }
 
   /*
@@ -210,3 +223,9 @@ export namespace StrikingReach {
     return Math.min(limit, Math.max(-limit, distance - comfortable));
   }
 }
+
+/*
+ * The alternatives of `ChainLive`'s site: what a solve is asked at, beside the
+ * limb.
+ */
+type ChainLive = "root" | "point" | "bend";

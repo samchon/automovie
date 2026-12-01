@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -187,19 +188,21 @@ export namespace vehicleFront {
   }
 
   /*
-   * A world point in a car frame.
+   * Prepare a world point in a car frame.
    * Parameter frame: The car's world frame.
-   * Parameter point: World metres.
-   * Returns: Car-frame metres.
+   * Returns: The reader of car-frame metres by a world point, metres.
    */
-  export function local(
+  export function prepareLocal(
     frame: IAutoMovieRigidTransform,
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame.rotation),
-      AutoMovieEngineVector3.subtract(point, frame.position),
+  ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      frame.rotation,
     );
+    return (point: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(point, frame.position),
+      );
   }
 
   /*
@@ -219,22 +222,23 @@ export namespace vehicleFront {
   }
 
   /*
-   * The car's velocity at a film second.
+   * Prepare the car's velocity by a film second.
    * Parameter reader: The car.
-   * Parameter seconds: Film seconds.
-   * Returns: World metres per second.
+   * Returns: The reader of the velocity, world metres per second, by film
+   * seconds.
    */
-  export function velocity(
+  export function prepareVelocity(
     reader: IAutoMovieMotionHumanPropReader,
-    seconds: number,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(
-        reader.frame(seconds + DT).position,
-        reader.frame(seconds - DT).position,
-      ),
-      1 / (2 * DT),
-    );
+  ): (t: number) => IAutoMovieVector3 {
+    const rate: number = 1 / (2 * DT);
+    return (t: number): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(
+          reader.frame(t + DT).position,
+          reader.frame(t - DT).position,
+        ),
+        rate,
+      );
   }
 
   /*
@@ -255,14 +259,7 @@ export namespace vehicleFront {
     from: number,
     to: number,
   ): number | undefined {
-    function met(seconds: number): boolean {
-      const q: IAutoMovieVector3 = local(reader.frame(seconds), legs.hips);
-      return (
-        q.z - legs.depth <= front.front &&
-        q.z + legs.depth >= front.front - front.length &&
-        Math.abs(q.x) <= front.half + legs.spread
-      );
-    }
+    const met: (t: number) => boolean = prepareMet(reader, front, legs);
     if (met(from)) return from;
     let before: number = from;
     for (let t: number = from + STEP; t <= to + 1e-9; t += STEP) {
@@ -280,6 +277,30 @@ export namespace vehicleFront {
       return hi;
     }
     return undefined;
+  }
+
+  /*
+   * Prepare whether the car's leading face meets the legs by a film second.
+   * Parameter reader: The car.
+   * Parameter front: The car's front.
+   * Parameter legs: Where the legs stand.
+   * Returns: The reader of whether the legs are met, by film seconds.
+   */
+  function prepareMet(
+    reader: IAutoMovieMotionHumanPropReader,
+    front: IFront,
+    legs: ILegs,
+  ): (t: number) => boolean {
+    const behind: number = front.front - front.length;
+    const across: number = front.half + legs.spread;
+    return (t: number): boolean => {
+      const q: IAutoMovieVector3 = prepareLocal(reader.frame(t))(legs.hips);
+      return (
+        q.z - legs.depth <= front.front &&
+        q.z + legs.depth >= behind &&
+        Math.abs(q.x) <= across
+      );
+    };
   }
 
   /*

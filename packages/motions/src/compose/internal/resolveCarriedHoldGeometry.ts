@@ -14,14 +14,15 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { resolveHumanTrunk } from "./resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "./resolveHumanTrunk";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanColliderBones } from "../../posture/internal/humanColliderBones";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Where each hand of a bearer holds, in that bearer's anchor frame: the borne
@@ -30,54 +31,84 @@ import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlac
  * Parameter borne: The borne body.
  * Parameter coupling: The coupling.
  * Parameter row: The carry's row.
- * Parameter role: The bearer whose hands and anchor are read.
- * Parameter key: The carry posture builder, called only for a bearer with a hold.
- * Returns: The two holds, each the held region's point and outward normal in
- * that bearer's anchor frame, and the anchor bone.
+ * Returns: At the bearer whose hands and anchor are read and the carry posture
+ * builder, called only for a bearer with a hold, the two holds, each the held
+ * region's point and outward normal in that bearer's anchor frame, and the
+ * anchor bone.
  */
-export function resolveCarriedHoldGeometry(
+export function prepareCarriedHoldGeometry(
   borne: IAutoMovieMotionHumanBody,
   coupling: IAutoMovieMotionCoupling,
   row: IAutoMovieMotionHumanCarried.IRow,
+): (
   role: string,
-  key: (
-    row: IAutoMovieMotionHumanCarried.IRow,
-    legs: readonly [number, number, number],
-  ) => IAutoMovieMotionHumanPosture,
+  key: CarriedKey,
+) => IAutoMovieMotionHumanCarriedCouplingPose.IHoldsResult {
+  const placement: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(borne);
+  return (
+    role: string,
+    key: CarriedKey,
+  ): IAutoMovieMotionHumanCarriedCouplingPose.IHoldsResult =>
+    held(borne, coupling, row, placement, role, key);
+}
+
+/*
+ * The carry posture builder.
+ */
+type CarriedKey = (
+  row: IAutoMovieMotionHumanCarried.IRow,
+  legs: readonly [number, number, number],
+) => IAutoMovieMotionHumanPosture;
+
+/*
+ * One bearer's two holds.
+ */
+function held(
+  borne: IAutoMovieMotionHumanBody,
+  coupling: IAutoMovieMotionCoupling,
+  row: IAutoMovieMotionHumanCarried.IRow,
+  placement: ReturnType<typeof prepareHumanColliderPlacement>,
+  role: string,
+  key: CarriedKey,
 ): IAutoMovieMotionHumanCarriedCouplingPose.IHoldsResult {
   // A further bearer reads the places in its own anchor frame.
   const frame: IAutoMovieMotionCoupling.IBearerFrame | undefined =
     role === coupling.bearer ? undefined : coupling.bearers?.[role];
-  function contactFor(palm: AutoMovieHumanoidRegion): MaybeContact {
-    return coupling.contacts.find(
-      (c: IAutoMovieMotionCoupling.IContact): boolean =>
-        c.kind === "bear" && c.on.role === role && c.on.region === palm,
-    );
-  }
-  const left: MaybeContact = contactFor("palmLeft");
-  const right: MaybeContact = contactFor("palmRight");
+  const borneBy: IAutoMovieMotionCoupling.IContact[] = coupling.contacts.filter(
+    (c: IAutoMovieMotionCoupling.IContact): boolean =>
+      c.kind === "bear" && c.on.role === role,
+  );
+  const left: MaybeContact = borneBy.find(
+    (c: IAutoMovieMotionCoupling.IContact): boolean =>
+      c.on.region === "palmLeft",
+  );
+  const right: MaybeContact = borneBy.find(
+    (c: IAutoMovieMotionCoupling.IContact): boolean =>
+      c.on.region === "palmRight",
+  );
   const anchor: AutoMovieHumanoidBone = frame?.anchor ?? coupling.anchor;
   if (left === undefined && right === undefined)
     return { anchor, places: [null, null] };
 
   const keyed: IAutoMovieMotionHumanPosture = key(row, coupling.key.legs);
-  const wanted: AutoMovieHumanoidBone[] = [...humanColliderBones(borne)];
-  if (
-    left !== undefined &&
-    !wanted.includes(borne.surfaces.regions[left.region].bone)
-  )
-    wanted.push(borne.surfaces.regions[left.region].bone);
-  if (
-    right !== undefined &&
-    !wanted.includes(borne.surfaces.regions[right.region].bone)
-  )
-    wanted.push(borne.surfaces.regions[right.region].bone);
-  const mine: IAutoMovieResolvedBones = resolveHumanTrunk(
-    borne,
-    keyed,
-    undefined,
-    wanted,
-  );
+  const leftSurface: Surface | undefined =
+    left === undefined ? undefined : borne.surfaces.regions[left.region];
+  const rightSurface: Surface | undefined =
+    right === undefined ? undefined : borne.surfaces.regions[right.region];
+  const collided: readonly AutoMovieHumanoidBone[] = humanColliderBones(borne);
+  const extra: AutoMovieHumanoidBone[] = [];
+  for (const surface of [leftSurface, rightSurface])
+    if (
+      surface !== undefined &&
+      !collided.some((bone): boolean => bone === surface.bone) &&
+      !extra.some((bone): boolean => bone === surface.bone)
+    )
+      extra.push(surface.bone);
+  const mine: IAutoMovieResolvedBones = prepareResolveHumanTrunk(borne, [
+    ...collided,
+    ...extra,
+  ])(keyed);
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     humanPostureHeading(keyed),
   );
@@ -107,7 +138,7 @@ export function resolveCarriedHoldGeometry(
           ),
         );
   const shapes: IAutoMovieMotionHumanColliders.IPlaced[] =
-    HumanColliderPlacement(borne, mine).map(
+    placement(mine).map(
       (
         segment: IAutoMovieMotionHumanColliders.IPlaced,
       ): IAutoMovieMotionHumanColliders.IPlaced => ({
@@ -126,15 +157,18 @@ export function resolveCarriedHoldGeometry(
         },
       }),
     );
-  function at(contact: MaybeContact, index: number): MaybeGrip {
-    if (contact === undefined) return null;
-    const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
-      borne.surfaces.regions[contact.region];
+  function at(
+    contact: MaybeContact,
+    surface: Surface | undefined,
+    fingers: IAutoMovieVector3 | undefined,
+  ): MaybeGrip {
+    if (contact === undefined || surface === undefined) return null;
+    const bone: IAutoMovieResolvedBone =
+      mine[AutoMovieEngineBoneIndex[surface.bone]]!;
     const placed: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
         surface,
-        mine[AutoMovieEngineBoneIndex[surface.bone]]!,
-      );
+      )(bone);
     const point: IAutoMovieVector3 =
       contact.at ??
       AutoMovieEngineVector3.add(
@@ -148,7 +182,6 @@ export function resolveCarriedHoldGeometry(
       coupling.key.rotation,
       AutoMovieEngineQuaternion.rotateVector(back, placed.normal),
     );
-    const fingers: IAutoMovieVector3 | undefined = row.holds[index]?.fingers;
     return {
       point:
         frame === undefined || inverse === undefined
@@ -167,7 +200,7 @@ export function resolveCarriedHoldGeometry(
             forward: AutoMovieEngineQuaternion.rotateVector(
               ownTurn,
               AutoMovieEngineQuaternion.rotateVector(
-                mine[AutoMovieEngineBoneIndex[surface.bone]]!.worldRotation,
+                bone.worldRotation,
                 fingers,
               ),
             ),
@@ -186,9 +219,18 @@ export function resolveCarriedHoldGeometry(
   }
   return {
     anchor,
-    places: [at(left, 0), at(right, 1)],
+    places: [
+      at(left, leftSurface, row.holds[0]?.fingers),
+      at(right, rightSurface, row.holds[1]?.fingers),
+    ],
   };
 }
+
+/*
+ * A region's frame on its bone.
+ */
+type Surface =
+  IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion];
 
 /*
  * A bearing contact when that hand is occupied.

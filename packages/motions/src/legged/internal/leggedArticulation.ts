@@ -126,15 +126,15 @@ export namespace leggedArticulation {
         ),
       );
     }
+    const keyBy: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        times.length,
+        (index: number): number => times[index]!,
+      );
     function at(seconds: number): readonly IAutoMovieQuaternion[] {
       if (last === 0 || !(seconds > times[0]!)) return keys[0]!.rotations;
       if (seconds >= times[last]!) return keys[last]!.rotations;
-      const low: number =
-        AutoMovieEngineKeyframeSearch.firstAfter(
-          times.length,
-          (index: number): number => times[index]!,
-          seconds,
-        ) - 1;
+      const low: number = keyBy(seconds) - 1;
       const t: number = seconds - times[low]!;
       return starts.map(
         (

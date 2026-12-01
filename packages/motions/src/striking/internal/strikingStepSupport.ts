@@ -68,11 +68,11 @@ export function strikingStepSupport(
   return {
     bearing,
     landings,
-    rise: (
+    prepareRise: (
       side: AutoMovieHumanSide,
-      seconds: number,
       touchdown: number,
-    ): number => strikingStepSupport.settle(rise[side], seconds, touchdown),
+    ): ((t: number) => number) =>
+      strikingStepSupport.prepareSettle(rise[side], touchdown),
   };
 }
 
@@ -84,22 +84,18 @@ export namespace strikingStepSupport {
    * How far a landing foot still hangs above its landing: the step's rise,
    * lowered on a minimum-jerk share until the touchdown.
    * Parameter rise: The foot's height above its landing at the cut, metres.
-   * Parameter seconds: The seconds since the cut.
    * Parameter touchdown: The touchdown's seconds.
-   * Returns: Metres.
+   * Returns: For the seconds since the cut, metres.
    */
-  export function settle(
+  export function prepareSettle(
     rise: number,
-    seconds: number,
     touchdown: number,
-  ): number {
-    return seconds >= touchdown
-      ? 0
-      : rise *
-          (1 -
-            AutoMovieEngineMotionSampling.minimumJerkShare(
-              seconds / touchdown,
-            ));
+  ): (t: number) => number {
+    return (t: number): number =>
+      touchdown <= t
+        ? 0
+        : rise *
+          (1 - AutoMovieEngineMotionSampling.minimumJerkShare(t / touchdown));
   }
 
   /*
@@ -122,7 +118,13 @@ export namespace strikingStepSupport {
     /*
      * Height above the landing placement, metres, at local seconds before the
      * foot's touchdown second, and zero from touchdown on.
+     * Parameter side: The foot.
+     * Parameter touchdown: The foot's touchdown second.
+     * Returns: The height at local seconds.
      */
-    rise(side: AutoMovieHumanSide, seconds: number, touchdown: number): number;
+    prepareRise(
+      side: AutoMovieHumanSide,
+      touchdown: number,
+    ): (t: number) => number;
   }
 }

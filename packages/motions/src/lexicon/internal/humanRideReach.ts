@@ -27,7 +27,7 @@ import { HumanSkill } from "../../skill/internal/HumanSkill";
  * Parameter sides: The hands that reach for a grip.
  * Returns: Each hand's progress and the lean's.
  */
-export function humanRideReach(
+export function prepareHumanRideReach(
   context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
   take: number,
   sides: readonly AutoMovieHumanSide[],
@@ -48,10 +48,6 @@ export function humanRideReach(
       humanRideReach.REACH[0],
       humanRideReach.REACH[1],
     );
-  const trajectories: Record<AutoMovieHumanSide, ITrajectory> = {
-    left: trajectory("left"),
-    right: trajectory("right"),
-  };
   function trajectory(side: AutoMovieHumanSide): ITrajectory {
     const start: number =
       side === humanRideReach.FIRST || sides.length < 2 ? 0 : lag;
@@ -67,19 +63,23 @@ export function humanRideReach(
       ),
     };
   }
-  function share(side: AutoMovieHumanSide, at: number): number {
-    const { start, seconds }: ITrajectory = trajectories[side];
-    return AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, (at - start) / seconds)),
-    );
+  function prepareShare({ start, seconds }: ITrajectory): (t: number) => number {
+    return (t: number): number =>
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.min(1, Math.max(0, (t - start) / seconds)),
+      );
   }
+  const left: (t: number) => number = prepareShare(trajectory("left"));
+  const right: (t: number) => number = prepareShare(trajectory("right"));
+  const reaching: readonly ((t: number) => number)[] = sides.map(
+    (side: AutoMovieHumanSide): ((t: number) => number) =>
+      side === "left" ? left : right,
+  );
   return {
-    share,
-    lean: (at: number): number =>
-      Math.min(
-        1,
-        ...sides.map((side: AutoMovieHumanSide): number => share(side, at)),
-      ),
+    share: (side: AutoMovieHumanSide): ((t: number) => number) =>
+      side === "left" ? left : right,
+    lean: (t: number): number =>
+      Math.min(1, ...reaching.map((share: (t: number) => number): number => share(t))),
   };
 }
 
@@ -119,18 +119,18 @@ export namespace humanRideReach {
     /*
      * A hand's progress to its grip.
      * Parameter side: The hand.
-     * Parameter at: Seconds into the ride.
-     * Returns: 0 at its free place to 1 holding.
+     * Returns: The reader of 0 at its free place to 1 holding, from seconds
+     * into the ride.
      */
-    share(side: AutoMovieHumanSide, at: number): number;
+    share(side: AutoMovieHumanSide): (t: number) => number;
 
     /*
      * The trunk's progress to the lean that brings the grips in reach: as far
      * as the reaching hand furthest behind has come.
-     * Parameter at: Seconds into the ride.
+     * Parameter t: Seconds into the ride.
      * Returns: 0 seated as entered to 1 fully leant.
      */
-    lean(at: number): number;
+    lean(t: number): number;
   }
 }
 

@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanWireFlight,
   IAutoMovieVector3,
@@ -14,11 +17,11 @@ import type {
  * mandatory waypoint stays authoritative; it bows between them and declares
  * no other bound.
  */
-export function wireFlightRoute(
+export function prepareWireFlightRoute(
   points: readonly IAutoMovieVector3[],
   route: IAutoMovieMotionHumanWireFlight.Route,
 ): wireFlightRoute.IRoute {
-  return route === "curve" ? curve(points) : polyline(points);
+  return route === "curve" ? prepareCurve(points) : preparePolyline(points);
 }
 
 export namespace wireFlightRoute {
@@ -48,7 +51,7 @@ export namespace wireFlightRoute {
   export const SAMPLES: number = 48;
 }
 
-function polyline(
+function preparePolyline(
   points: readonly IAutoMovieVector3[],
 ): wireFlightRoute.IRoute {
   const lengths: number[] = [0];
@@ -57,31 +60,48 @@ function polyline(
       lengths[k - 1]! +
         AutoMovieEngineVector3.distance(points[k - 1]!, points[k]!),
     );
+  const locate: (distance: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareSegment(
+      lengths.length,
+      (index: number): number => lengths[index]!,
+      "previous",
+    );
+  const spans: readonly number[] = lengths
+    .slice(1)
+    .map((length: number, k: number): number => length - lengths[k]!);
   return {
     lengths,
     total: lengths.at(-1)!,
     at(distance: number): IAutoMovieVector3 {
-      let k: number = 1;
-      while (k < lengths.length - 1 && lengths[k]! < distance) ++k;
-      const span: number = lengths[k]! - lengths[k - 1]!;
-      const u: number = span > 0 ? (distance - lengths[k - 1]!) / span : 0;
-      return AutoMovieEngineVector3.lerp(points[k - 1]!, points[k]!, u);
+      const k: number = locate(distance);
+      const span: number = spans[k]!;
+      return AutoMovieEngineVector3.lerp(
+        points[k]!,
+        points[k + 1]!,
+        span > 0 ? (distance - lengths[k]!) / span : 0,
+      );
     },
   };
 }
 
-function curve(points: readonly IAutoMovieVector3[]): wireFlightRoute.IRoute {
-  // A repeated point adds no segment; every authored point is still passed.
+function prepareCurve(
+  points: readonly IAutoMovieVector3[],
+): wireFlightRoute.IRoute {
+  // A repeated point adds no segment; every authored point is still passed, at
+  // its first copy's place.
   const distinct: IAutoMovieVector3[] = [points[0]!];
-  const owner: number[] = [0];
-  for (let k: number = 1; k < points.length; ++k)
-    if (AutoMovieEngineVector3.distance(points[k]!, distinct.at(-1)!) > 0) {
+  const places: number[] = [0];
+  for (let k: number = 1; k < points.length; ++k) {
+    if (AutoMovieEngineVector3.distance(points[k]!, distinct.at(-1)!) > 0)
       distinct.push(points[k]!);
-      owner.push(k);
-    }
+    places.push(distinct.length - 1);
+  }
   if (distinct.length < 3) {
-    const line: wireFlightRoute.IRoute = polyline(distinct);
-    return { ...line, lengths: spread(line.lengths) };
+    const line: wireFlightRoute.IRoute = preparePolyline(distinct);
+    return {
+      ...line,
+      lengths: places.map((place: number): number => line.lengths[place]!),
+    };
   }
   // Reflected end points give the end segments a tangent along their chord.
   const n: number = distinct.length;
@@ -90,83 +110,85 @@ function curve(points: readonly IAutoMovieVector3[]): wireFlightRoute.IRoute {
     ...distinct,
     reflect(distinct[n - 1]!, distinct[n - 2]!),
   ];
-  // The arc-length table: segment, parameter and distance at each sample.
-  const table: ISample[] = [{ segment: 0, u: 0, distance: 0 }];
+  // The pieces between samples and each segment's end by arc length.
+  const pieces: IPiece[] = [];
   const ends: number[] = [0];
+  let distance: number = 0;
   let previous: IAutoMovieVector3 = distinct[0]!;
   for (let segment: number = 0; segment < n - 1; ++segment) {
+    const point: (u: number) => IAutoMovieVector3 = prepareSegment(
+      padded[segment]!,
+      padded[segment + 1]!,
+      padded[segment + 2]!,
+      padded[segment + 3]!,
+    );
     for (let i: number = 1; i <= wireFlightRoute.SAMPLES; ++i) {
+      const from: number = (i - 1) / wireFlightRoute.SAMPLES;
       const u: number = i / wireFlightRoute.SAMPLES;
-      const point: IAutoMovieVector3 = evaluate(padded, segment, u);
-      table.push({
-        segment,
-        u,
-        distance:
-          table.at(-1)!.distance +
-          AutoMovieEngineVector3.distance(previous, point),
+      const next: IAutoMovieVector3 = point(u);
+      const end: number =
+        distance + AutoMovieEngineVector3.distance(previous, next);
+      pieces.push({
+        point,
+        start: distance,
+        span: end - distance,
+        from,
+        rise: u - from,
       });
-      previous = point;
+      distance = end;
+      previous = next;
     }
-    ends.push(table.at(-1)!.distance);
+    ends.push(distance);
   }
+  // The last key is only the last piece's end.
+  const locate: (distance: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareSegment(
+      pieces.length + 1,
+      (index: number): number => pieces[index]!.start,
+      "previous",
+    );
   return {
-    lengths: spread(ends),
-    total: ends.at(-1)!,
+    lengths: places.map((place: number): number => ends[place]!),
+    total: distance,
     at(distance: number): IAutoMovieVector3 {
-      let low: number = 0;
-      let high: number = table.length - 1;
-      while (high - low > 1) {
-        const middle: number = (low + high) >> 1;
-        if (table[middle]!.distance < distance) low = middle;
-        else high = middle;
-      }
-      const a: ISample = table[low]!;
-      const b: ISample = table[high]!;
-      const span: number = b.distance - a.distance;
-      const share: number =
-        span > 0 ? Math.min(1, Math.max(0, (distance - a.distance) / span)) : 0;
-      // Adjacent samples share a segment unless b opens the next one.
-      const from: number = a.segment === b.segment ? a.u : 0;
-      return evaluate(padded, b.segment, from + (b.u - from) * share);
+      const { point, start, span, from, rise }: IPiece =
+        pieces[locate(distance)]!;
+      const ratio: number =
+        span > 0 ? Math.min(1, Math.max(0, (distance - start) / span)) : 0;
+      return point(from + rise * ratio);
     },
   };
-
-  // Each authored point's distance, a repeated point at its first copy's.
-  function spread(distances: readonly number[]): number[] {
-    const out: number[] = [];
-    let k: number = 0;
-    for (let i: number = 0; i < points.length; ++i) {
-      while (k + 1 < owner.length && owner[k + 1]! <= i) ++k;
-      out.push(distances[k]!);
-    }
-    return out;
-  }
 }
 
 /*
- * One centripetal Catmull-Rom segment between padded points segment + 1 and
- * segment + 2, at its own parameter u in [0, 1].
+ * A reader of one centripetal Catmull-Rom segment between p1 and p2, at its own
+ * parameter u in [0, 1].
  */
-function evaluate(
-  padded: readonly IAutoMovieVector3[],
-  segment: number,
-  u: number,
-): IAutoMovieVector3 {
-  const p0: IAutoMovieVector3 = padded[segment]!;
-  const p1: IAutoMovieVector3 = padded[segment + 1]!;
-  const p2: IAutoMovieVector3 = padded[segment + 2]!;
-  const p3: IAutoMovieVector3 = padded[segment + 3]!;
+function prepareSegment(
+  p0: IAutoMovieVector3,
+  p1: IAutoMovieVector3,
+  p2: IAutoMovieVector3,
+  p3: IAutoMovieVector3,
+): (u: number) => IAutoMovieVector3 {
   const t0: number = 0;
   const t1: number = t0 + knot(p0, p1);
   const t2: number = t1 + knot(p1, p2);
   const t3: number = t2 + knot(p2, p3);
-  const t: number = t1 + (t2 - t1) * u;
-  const a1: IAutoMovieVector3 = blend(p0, p1, t0, t1, t);
-  const a2: IAutoMovieVector3 = blend(p1, p2, t1, t2, t);
-  const a3: IAutoMovieVector3 = blend(p2, p3, t2, t3, t);
-  const b1: IAutoMovieVector3 = blend(a1, a2, t0, t2, t);
-  const b2: IAutoMovieVector3 = blend(a2, a3, t1, t3, t);
-  return blend(b1, b2, t1, t2, t);
+  const span: number = t2 - t1;
+  const early: IBlend = prepareBlend(t0, t1);
+  const own: IBlend = prepareBlend(t1, t2);
+  const late: IBlend = prepareBlend(t2, t3);
+  const entering: IBlend = prepareBlend(t0, t2);
+  const leaving: IBlend = prepareBlend(t1, t3);
+  return (u: number): IAutoMovieVector3 => {
+    const t: number = t1 + span * u;
+    const a1: IAutoMovieVector3 = early(p0, p1, t);
+    const a2: IAutoMovieVector3 = own(p1, p2, t);
+    const a3: IAutoMovieVector3 = late(p2, p3, t);
+    const b1: IAutoMovieVector3 = entering(a1, a2, t);
+    const b2: IAutoMovieVector3 = leaving(a2, a3, t);
+    return own(b1, b2, t);
+  };
 }
 
 // The centripetal knot interval: the square root of the chord.
@@ -174,14 +196,20 @@ function knot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   return Math.sqrt(AutoMovieEngineVector3.distance(a, b));
 }
 
-function blend(
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  ta: number,
-  tb: number,
-  t: number,
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.lerp(a, b, (t - ta) / (tb - ta));
+/*
+ * Two points blended between two knots.
+ */
+interface IBlend {
+  (a: IAutoMovieVector3, b: IAutoMovieVector3, t: number): IAutoMovieVector3;
+}
+
+function prepareBlend(ta: number, tb: number): IBlend {
+  const span: number = tb - ta;
+  return (
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+    t: number,
+  ): IAutoMovieVector3 => AutoMovieEngineVector3.lerp(a, b, (t - ta) / span);
 }
 
 function reflect(
@@ -194,8 +222,14 @@ function reflect(
   );
 }
 
-interface ISample {
-  segment: number;
-  u: number;
-  distance: number;
+/*
+ * One piece of the arc-length table: its segment's reader, the distance it
+ * starts at and spans, and the segment's u it starts at and rises by.
+ */
+interface IPiece {
+  point: (u: number) => IAutoMovieVector3;
+  start: number;
+  span: number;
+  from: number;
+  rise: number;
 }

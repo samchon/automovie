@@ -43,13 +43,14 @@ export function crawlTrajectory(
     limb: IAutoMovieMotionHumanCrawl.Limb,
   ): ((t: number) => IAutoMovieVector3) => {
     const trajectory: ITrajectory = trajectories[limb]!;
-    return (t: number): IAutoMovieVector3 => {
-      // The first swing that has not ended by `t`.
-      const lo: number = AutoMovieEngineKeyframeSearch.firstAfter(
+    // The first swing that has not ended by a time.
+    const swingAt: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
         trajectory.intervals.length,
         (index: number): number => trajectory.intervals[index]!.end,
-        t,
       );
+    return (t: number): IAutoMovieVector3 => {
+      const lo: number = swingAt(t);
       if (lo === trajectory.intervals.length)
         return { ...trajectory.points[lo]! };
       const interval: IInterval = trajectory.intervals[lo]!;

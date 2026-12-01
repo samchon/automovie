@@ -396,7 +396,7 @@ export namespace receive {
           // less as it leaves: at the carrying place the arm is another
           // arm, and a full reference there is paid for by the hand's
           // rotation, which tips what it carries.
-          ...(takes && read > leave
+          ...(takes && leave <= read
             ? {
                 reference: {
                   ...shared.receiverReference,
@@ -405,9 +405,9 @@ export namespace receive {
                   weight: ratio,
                 },
               }
-            : takes && read >= shared.gripClosed
+            : takes && shared.gripClosed <= read
               ? { reference: shared.receiverReference }
-              : takes && read > shared.reachStart
+              : takes && shared.reachStart <= read
                 ? {
                     reference: {
                       ...shared.receiverReference,
@@ -415,12 +415,12 @@ export namespace receive {
                     },
                   }
                 : {}),
-          ...(takes && read >= shared.gripClosed && read <= leave
+          ...(takes && shared.gripClosed <= read && read < leave
             ? { planted: true }
             : {}),
         },
         rotation: (yaw: number): IAutoMovieQuaternion =>
-          takes && read > leave
+          takes && leave <= read
             ? AutoMovieEngineQuaternion.multiply(aboutUp(yaw), rotation)
             : rotation,
       };

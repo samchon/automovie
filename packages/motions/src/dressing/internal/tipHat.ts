@@ -69,7 +69,10 @@ function planTipHat(
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const params: IAutoMovieMotionHumanTipHat = context.params;
   const side: AutoMovieHumanSide = params.hand ?? "right";
-  requireHatHand(side, context.entry.holds[side]);
+  requireHatHand(
+    side,
+    side === "left" ? context.entry.holds.left : context.entry.holds.right,
+  );
   const reader: IAutoMovieMotionHumanPropReader = context.prop(params.prop);
   const worn: IAutoMovieMotionHumanProp["worn"] = reader.prop.worn;
   if (worn?.subject !== context.subject || worn.bone !== "head")

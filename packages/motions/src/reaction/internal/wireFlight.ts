@@ -286,9 +286,10 @@ export namespace wireFlight {
       );
     }
     // The root at a second: the route, lifted by any air step.
+    const lift: (t: number) => number = prepareRise(steps);
     function root(t: number): IAutoMovieVector3 {
       const point: IAutoMovieVector3 = route.at(gone(t));
-      return { ...point, y: point.y + rise(steps, t) };
+      return { ...point, y: point.y + lift(t) };
     }
     // The shape's weight: in over the first quarter, out over the last.
     function weight(t: number): number {
@@ -300,23 +301,36 @@ export namespace wireFlight {
           : 1;
     }
     const stepping: readonly AutoMovieHumanoidBone[] = steps.flatMap(
-      (step: IStep): AutoMovieHumanoidBone[] => [
-        `${step.side}UpperLeg`,
-        `${step.side}LowerLeg`,
-      ],
+      (step: IStep): readonly AutoMovieHumanoidBone[] => LEGS[step.side],
     );
     const bones: readonly AutoMovieHumanoidBone[] = [
-      ...[
-        ...(Object.keys(shape.joints) as AutoMovieHumanoidBone[]),
-        ...stepping,
-      ].filter(
-        (
-          value: AutoMovieHumanoidBone,
-          at: number,
-          list: readonly AutoMovieHumanoidBone[],
-        ): boolean => list.indexOf(value) === at,
-      ),
-    ];
+      ...(Object.keys(shape.joints) as AutoMovieHumanoidBone[]),
+      ...stepping,
+    ].filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
+    // Each bone's quiet angle, the shape's goal for it and the straightening
+    // of its stepping leg.
+    const rows: IRow[] = bones.map(
+      (bone: AutoMovieHumanoidBone): IRow => {
+        const from: readonly [number, number, number] = quiet[
+          bone as keyof IAutoMovieMotionHumanPosture["joints"]
+        ] ?? [0, 0, 0];
+        return {
+          bone,
+          from,
+          goal:
+            shape.joints[bone as keyof IAutoMovieMotionHumanJoints.Angles] ??
+            from,
+          extension: prepareExtension(steps, bone),
+        };
+      },
+    );
+    const onset: number = 0.25 * seconds - release;
 
     const clock: IAutoMovieMotionClock = motionClock(
       seconds,
@@ -383,7 +397,7 @@ export namespace wireFlight {
               yaw:
                 turn *
                 AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (t - release) / (0.25 * seconds - release),
+                  (t - release) / onset,
                 ),
             });
           },
@@ -405,15 +419,8 @@ export namespace wireFlight {
             // stepping leg straightened under the body toward its push.
             const w: number = weight(t);
             const out: IAutoMovieMotionHumanJoints.Angles = {};
-            for (const bone of bones) {
-              const from: readonly [number, number, number] = quiet[
-                bone as keyof IAutoMovieMotionHumanPosture["joints"]
-              ] ?? [0, 0, 0];
-              const goal: readonly [number, number, number] =
-                shape.joints[
-                  bone as keyof IAutoMovieMotionHumanJoints.Angles
-                ] ?? from;
-              const e: number = extension(steps, bone, t);
+            for (const { bone, from, goal, extension } of rows) {
+              const e: number = extension(t);
               out[bone as keyof IAutoMovieMotionHumanJoints.Angles] = [
                 (from[0] + (goal[0] - from[0]) * w) * (1 - e) - from[0],
                 (from[1] + (goal[1] - from[1]) * w) * (1 - e) - from[1],
@@ -579,33 +586,32 @@ export namespace wireFlight {
   ): IStep[] {
     const out: IStep[] = [];
     let free: number = from;
-    steps.forEach(
-      (step: IAutoMovieMotionHumanWireFlight.IAirStep, k: number): void => {
-        const begin: number = step.at * seconds;
-        const end: number = begin + AIR_STEP;
-        if (
-          step.at <= 0 ||
-          step.at >= 1 ||
-          step.rise <= 0 ||
-          begin - AIR_STEP / 4 < free ||
-          end > until
-        )
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "parameter",
-            axis: "steps",
-            value: k,
-            reason: `air step ${k + 1} needs a positive rise and its ${AIR_STEP} s inside the flight, after the release and the previous step and before the arrival`,
-            fix: "move the step's share, lower its count or lengthen the flight",
-          });
-        out.push({
-          side: step.foot === "leftFoot" ? "left" : "right",
-          begin,
-          end,
-          rise: step.rise,
+    for (let k: number = 0; k < steps.length; ++k) {
+      const step: IAutoMovieMotionHumanWireFlight.IAirStep = steps[k]!;
+      const begin: number = step.at * seconds;
+      const end: number = begin + AIR_STEP;
+      if (
+        step.at <= 0 ||
+        step.at >= 1 ||
+        step.rise <= 0 ||
+        begin - AIR_STEP / 4 < free ||
+        end > until
+      )
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: "steps",
+          value: k,
+          reason: `air step ${k + 1} needs a positive rise and its ${AIR_STEP} s inside the flight, after the release and the previous step and before the arrival`,
+          fix: "move the step's share, lower its count or lengthen the flight",
         });
-        free = end;
-      },
-    );
+      out.push({
+        side: step.foot === "leftFoot" ? "left" : "right",
+        begin,
+        end,
+        rise: step.rise,
+      });
+      free = end;
+    }
     return out;
   }
 
@@ -614,52 +620,90 @@ export namespace wireFlight {
    * first quarter and eases back over the rest, both on minimum-jerk shares,
    * so the route's velocity is continuous at each step's ends.
    */
-  function rise(steps: readonly IStep[], t: number): number {
-    let lift: number = 0;
-    for (const step of steps) {
-      const u: number = (t - step.begin) / (step.end - step.begin);
-      if (u <= 0 || u >= 1) continue;
-      lift +=
-        u < 0.25
-          ? step.rise * AutoMovieEngineMotionSampling.minimumJerkShare(u / 0.25)
-          : step.rise *
-            (1 -
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                (u - 0.25) / 0.75,
-              ));
-    }
-    return lift;
+  function prepareRise(steps: readonly IStep[]): (t: number) => number {
+    const spans: number[] = steps.map(
+      (step: IStep): number => step.end - step.begin,
+    );
+    return (t: number): number => {
+      let lift: number = 0;
+      for (let k: number = 0; k < steps.length; ++k) {
+        const step: IStep = steps[k]!;
+        const u: number = (t - step.begin) / spans[k]!;
+        if (u <= 0 || u >= 1) continue;
+        lift +=
+          u < 0.25
+            ? step.rise *
+              AutoMovieEngineMotionSampling.minimumJerkShare(u / 0.25)
+            : step.rise *
+              (1 -
+                AutoMovieEngineMotionSampling.minimumJerkShare(
+                  (u - 0.25) / 0.75,
+                ));
+      }
+      return lift;
+    };
   }
 
   /*
-   * How far a stepping leg is straightened at a second: in over the quarter
-   * step before its push, held to the root's peak and folded back over the
-   * next quarter.
+   * Prepare how far a stepping leg is straightened at a second: in over the
+   * quarter step before its push, held to the root's peak and folded back over
+   * the next quarter.
    */
-  function extension(
+  function prepareExtension(
     steps: readonly IStep[],
     bone: AutoMovieHumanoidBone,
-    t: number,
-  ): number {
-    let most: number = 0;
-    for (const step of steps) {
-      if (bone !== `${step.side}UpperLeg` && bone !== `${step.side}LowerLeg`)
-        continue;
-      const u: number = (t - step.begin) / (step.end - step.begin);
-      const share: number =
-        u <= -0.25 || u >= 0.5
-          ? 0
-          : u < 0
-            ? AutoMovieEngineMotionSampling.minimumJerkShare((u + 0.25) / 0.25)
-            : u <= 0.25
-              ? 1
-              : 1 -
-                AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (u - 0.25) / 0.25,
-                );
-      most = Math.max(most, share);
-    }
-    return most;
+  ): (t: number) => number {
+    // The steps of the leg this bone belongs to.
+    const own: IStep[] = steps.filter(
+      (step: IStep): boolean =>
+        bone === LEGS[step.side][0] || bone === LEGS[step.side][1],
+    );
+    const spans: number[] = own.map(
+      (step: IStep): number => step.end - step.begin,
+    );
+    return (t: number): number => {
+      let most: number = 0;
+      for (let k: number = 0; k < own.length; ++k) {
+        const step: IStep = own[k]!;
+        const u: number = (t - step.begin) / spans[k]!;
+        const share: number =
+          u <= -0.25 || u >= 0.5
+            ? 0
+            : u < 0
+              ? AutoMovieEngineMotionSampling.minimumJerkShare(
+                  (u + 0.25) / 0.25,
+                )
+              : u <= 0.25
+                ? 1
+                : 1 -
+                  AutoMovieEngineMotionSampling.minimumJerkShare(
+                    (u - 0.25) / 0.25,
+                  );
+        most = Math.max(most, share);
+      }
+      return most;
+    };
+  }
+
+  /*
+   * The bones of each side's leg, upper then lower.
+   */
+  const LEGS: Readonly<
+    Record<AutoMovieHumanSide, readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone]>
+  > = {
+    left: ["leftUpperLeg", "leftLowerLeg"],
+    right: ["rightUpperLeg", "rightLowerLeg"],
+  };
+
+  /*
+   * One bone's quiet angle, the shape's goal for it and its stepping leg's
+   * straightening by a second.
+   */
+  interface IRow {
+    bone: AutoMovieHumanoidBone;
+    from: readonly [number, number, number];
+    goal: readonly [number, number, number];
+    extension: (t: number) => number;
   }
 
   /*
@@ -672,20 +716,24 @@ export namespace wireFlight {
     yaw: number,
   ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> {
     function foot(
-      side: AutoMovieHumanSide,
+      rest: IAutoMovieVector3,
+      toeOut: number,
     ): IAutoMovieMotionHumanFoot.IPlacement {
       return {
         ankle: humanFramePoint(
           { origin: { x: root.x, y: 0, z: root.z }, yaw },
-          body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!,
+          rest,
         ),
-        rotation: HumanFootRotation(
-          yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT),
-          0,
-        ),
+        rotation: HumanFootRotation(yaw + toeOut, 0),
       };
     }
-    return { left: foot("left"), right: foot("right") };
+    return {
+      left: foot(body.rest[AutoMovieEngineBoneIndex.leftFoot]!, STAND_TOE_OUT),
+      right: foot(
+        body.rest[AutoMovieEngineBoneIndex.rightFoot]!,
+        -STAND_TOE_OUT,
+      ),
+    };
   }
 
   /*

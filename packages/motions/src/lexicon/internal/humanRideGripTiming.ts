@@ -6,19 +6,19 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
  * transition, hold it, and release it over a last transition, the fingers'
  * closure a minimum-jerk share of the nearer transition's progress.
  * Parameter transition: The acquire and release seconds.
- * Parameter seconds: The overlay's seconds.
+ * Parameter duration: The overlay's seconds.
  * Returns: The grip's start and end shares and its closure at a second.
  */
-export function humanRideGripTiming(
+export function prepareHumanRideGripTiming(
   transition: number,
-  seconds: number,
+  duration: number,
 ): humanRideGripTiming.ITiming {
   return {
-    on: transition / seconds,
-    off: 1 - transition / seconds,
-    closure: (time: number): number =>
+    on: transition / duration,
+    off: 1 - transition / duration,
+    closure: (t: number): number =>
       AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, time / transition, (seconds - time) / transition),
+        Math.min(1, t / transition, (duration - t) / transition),
       ),
   };
 }
@@ -43,9 +43,9 @@ export namespace humanRideGripTiming {
 
     /*
      * The fingers' closure at a second.
-     * Parameter time: Seconds into the overlay, clamped by the caller.
+     * Parameter t: Seconds into the overlay, clamped by the caller.
      * Returns: The closure's share, 0 open to 1 closed.
      */
-    closure(time: number): number;
+    closure(t: number): number;
   }
 }

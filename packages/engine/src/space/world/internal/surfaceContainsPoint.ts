@@ -21,36 +21,49 @@ import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 export function prepareSurfaceContainsPoint(
   polygon: readonly IAutoMovieGroundQueryPoint[],
 ): (point: IAutoMovieGroundQueryPoint) => boolean {
-  return (point: IAutoMovieGroundQueryPoint): boolean => {
-    for (let index: number = 0; index < polygon.length; ++index) {
-      const nearest: IAutoMovieVector3 =
-        AutoMovieEngineMath.closestPointOnSegmentXZ(
-          point,
-          polygon[index]!,
+  const edges: readonly IEdge[] = polygon.map(
+    (current: IAutoMovieGroundQueryPoint, index: number): IEdge => {
+      const prior: IAutoMovieGroundQueryPoint =
+        polygon[index === 0 ? polygon.length - 1 : index - 1]!;
+      return {
+        closest: AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(
+          current,
           polygon[(index + 1) % polygon.length]!,
-        );
+        ),
+        current,
+        prior,
+        deltaX: prior.x - current.x,
+        deltaZ: prior.z - current.z,
+      };
+    },
+  );
+  return (point: IAutoMovieGroundQueryPoint): boolean => {
+    for (const { closest } of edges) {
+      const nearest: IAutoMovieVector3 = closest(point);
       if (Math.hypot(point.x - nearest.x, point.z - nearest.z) <= EDGE_TOLERANCE)
         return true;
     }
     let inside: boolean = false;
-    for (
-      let index: number = 0, previous: number = polygon.length - 1;
-      index < polygon.length;
-      previous = index++
-    ) {
-      const current: IAutoMovieGroundQueryPoint = polygon[index]!;
-      const prior: IAutoMovieGroundQueryPoint = polygon[previous]!;
+    for (const { current, prior, deltaX, deltaZ } of edges)
       if (
         current.z > point.z !== prior.z > point.z &&
-        point.x <
-          ((prior.x - current.x) * (point.z - current.z)) /
-            (prior.z - current.z) +
-            current.x
+        point.x < (deltaX * (point.z - current.z)) / deltaZ + current.x
       )
         inside = !inside;
-    }
     return inside;
   };
+}
+
+/*
+ * One edge of the ring: its nearest point to a position, and the corner before
+ * it with the span from its own corner.
+ */
+interface IEdge {
+  closest: (point: IAutoMovieGroundQueryPoint) => IAutoMovieVector3;
+  current: IAutoMovieGroundQueryPoint;
+  prior: IAutoMovieGroundQueryPoint;
+  deltaX: number;
+  deltaZ: number;
 }
 
 /*

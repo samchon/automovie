@@ -316,7 +316,7 @@ function plan(
             rotation: turn,
             contact: surface.point,
             bend: AutoMovieEngineVector3.add(grip, bendOffset),
-            planted: time <= p.ramp || time >= catchAt,
+            planted: time < p.ramp || time >= catchAt,
           },
         },
       };

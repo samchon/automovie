@@ -132,7 +132,7 @@ export function prepareMotionTrajectoryPath(
     progress: 0,
   };
   for (const [index, leg] of trajectory.legs.entries()) {
-      const measure: IMeasure = measures[index]!;
+    const measure: IMeasure = measures[index]!;
     const legFrom: number = cursor.length;
     const eased: boolean = transition !== undefined;
     const inward: number = eased && steps[index] ? half : 0;

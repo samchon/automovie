@@ -17,15 +17,15 @@ import type {
 
 import { humanArmChainContinued } from "../../compose/internal/AutoMovieMotionHumanArmChain";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { poseBones } from "../../posture/internal/poseBones";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { easeHumanArms } from "./easeHumanArms";
 import type { prepareRiseFeet } from "./prepareRiseFeet";
 import { prepareRisePalmRoll } from "./prepareRisePalmRoll";
 import { prepareSeatedPalms } from "./prepareSeatedPalms";
 import type { prepareSeatedRoot } from "./prepareSeatedRoot";
-import { riseRested } from "./riseRested";
+import { prepareRiseRested } from "./riseRested";
 import { seated } from "./seated";
 import { seatedHands } from "./seatedHands";
 import type { seatedHandsThighs } from "./seatedHandsThighs";
@@ -320,9 +320,10 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
   const palmRoll: ReturnType<typeof prepareRisePalmRoll> = prepareRisePalmRoll(
     body,
     risingPosture(seatOff),
-    (["left", "right"] as const).filter(
-      (side: AutoMovieHumanSide): boolean => rests?.[side] === undefined,
-    ),
+    [
+      ...(rests?.left === undefined ? (["left"] as const) : []),
+      ...(rests?.right === undefined ? (["right"] as const) : []),
+    ],
   );
   function supported(t: number): IAutoMovieMotionHumanPosture {
     return palmRoll(
@@ -343,7 +344,7 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
   // the hands' rest on the moving thighs is solved at the trajectory's instants,
   // never per read.
   const bearing: (
-    seconds: number,
+    t: number,
     now?: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture = humanArmChainContinued(
     body,
@@ -354,9 +355,9 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
   );
   // The rising body at a second with no hands resting: the base the trajectory's
   // arms are written on.
-  function bare(seconds: number): IAutoMovieMotionHumanPosture {
-    const t: number = Math.min(duration, Math.max(0, seconds));
-    return riseRested(body, legs(bodyAt(t), t), rests, yaw, 0);
+  function bare(t: number): IAutoMovieMotionHumanPosture {
+    const clamped: number = Math.min(duration, Math.max(0, t));
+    return lower(legs(bodyAt(clamped), clamped));
   }
   // The release's last stretch hands each arm over from its fitted trajectory to
   // the hanging arm the rise stands with from `released` on (`risingPosture`):
@@ -380,27 +381,24 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
       ? easeHumanArms.settling(body, bearing(0, bare(0)), context.entry.pose)
       : { sides: {}, joints: {} };
   const settles: Partial<Record<AutoMovieHumanSide, true>> = settling.sides;
-  function rose(seconds: number): IAutoMovieMotionHumanPosture {
-    if (seconds >= released) return risingPosture(seconds);
-    const fitted: IAutoMovieMotionHumanPosture = bearing(
-      seconds,
-      bare(seconds),
-    );
-    if (seconds < prepared && (settles.left || settles.right))
+  function rose(t: number): IAutoMovieMotionHumanPosture {
+    if (t >= released) return risingPosture(t);
+    const fitted: IAutoMovieMotionHumanPosture = bearing(t, bare(t));
+    if (t < prepared && (settles.left || settles.right))
       return easeHumanArms.eased(
         body,
         fitted,
-        AutoMovieEngineMotionSampling.minimumJerkShare(seconds / prepared),
+        AutoMovieEngineMotionSampling.minimumJerkShare(t / prepared),
         easeHumanArms.on(settling),
         (bone: AutoMovieHumanoidBone) => settling.joints[bone],
         (): undefined => undefined,
       );
-    if (seconds <= handover) return fitted;
+    if (t <= handover) return fitted;
     return easeHumanArms.eased(
       body,
       fitted,
       AutoMovieEngineMotionSampling.minimumJerkShare(
-        (seconds - handover) / (released - handover),
+        (t - handover) / (released - handover),
       ),
       (): boolean => true,
       (): undefined => undefined,
@@ -422,7 +420,7 @@ export namespace riseBody {
     /*
      * The risen posture at a second since the rise's start.
      */
-    posture: (seconds: number) => IAutoMovieMotionHumanPosture;
+    posture: (t: number) => IAutoMovieMotionHumanPosture;
 
     /*
      * The hands entered off their rests, which settle onto them while the

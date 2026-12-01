@@ -61,6 +61,8 @@ export function sprintStartSet(
     "leftUpperLeg",
     "rightUpperLeg",
   ];
+  const read: ReturnType<typeof sprintStartSetFit.prepareRead> =
+    sprintStartSetFit.prepareRead(body);
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const frame: IAutoMovieMotionHumanFrame = sprintStartSetHands.frame(
     body,
@@ -366,7 +368,7 @@ export function sprintStartSet(
           }
         : undefined,
   });
-  return sprintStartSetFit.read(body, solved.posture);
+  return read(solved.posture);
 }
 
 /*

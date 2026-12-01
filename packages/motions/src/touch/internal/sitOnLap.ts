@@ -77,12 +77,12 @@ function planSitOnLap(
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     p.partner,
   );
-  function at(seconds: number): ILap {
-    return lap(
-      partner,
-      p.partner,
-      partner.bones(context.start + seconds, SitOnLapData.LEGS),
-    );
+  const lap: (bones: IAutoMovieResolvedBones) => ILap = prepareLap(
+    partner,
+    p.partner,
+  );
+  function at(t: number): ILap {
+    return lap(partner.bones(context.start + t, SitOnLapData.LEGS));
   }
   const start: ILap = at(0);
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

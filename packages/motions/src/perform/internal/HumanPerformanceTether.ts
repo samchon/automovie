@@ -256,7 +256,7 @@ function prepareCarried(
   return (t: number): boolean =>
     grips().some(
       (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-        g.mount === undefined && g.from <= t && t <= g.to,
+        g.mount === undefined && g.from <= t && t < g.to,
     );
 }
 

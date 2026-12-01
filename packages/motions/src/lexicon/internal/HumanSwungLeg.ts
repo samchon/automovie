@@ -25,7 +25,7 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HUMAN_ARM_PLANNED_STEP } from "../../compose/internal/HUMAN_ARM_PLANNED_STEP";
-import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
+import { HumanMountedPaths } from "./HumanMountedPaths";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { writtenHumanSeeds } from "../../posture/internal/writtenHumanSeeds";
@@ -96,14 +96,14 @@ export namespace HumanSwungLeg {
       swings.push({
         keys: left,
         joints: prepareAt(body, left),
-        omit: prepareOmitHumanLimbs(["leftLeg"]),
+        omit: HumanMountedPaths.prepareWithout(["leftLeg"]),
       });
     const right: IKeys | null = keys("right");
     if (right !== null)
       swings.push({
         keys: right,
         joints: prepareAt(body, right),
-        omit: prepareOmitHumanLimbs(["rightLeg"]),
+        omit: HumanMountedPaths.prepareWithout(["rightLeg"]),
       });
     return {
       ...plan,
@@ -291,17 +291,6 @@ export namespace HumanSwungLeg {
     for (let t: number = swing[0]; t < swing[1]; t += HUMAN_ARM_PLANNED_STEP)
       times.push(t);
     times.push(swing[1]);
-    // The frames fit in order, each continuing the fit before it.
-    let seeds: Fitted = undefined;
-    const fits: Joints[] = [];
-    // The lowest of each fitted frame's sole sockets, world metres.
-    const lows: number[] = [];
-    for (const t of times) {
-      const fit = fitted(t, seeds);
-      seeds = fit.seeds;
-      fits.push(fit.joints);
-      lows.push(fit.low);
-    }
     // The hips and the knee, each axis's bounds, fixed by the leg.
     const pins: { leg: ILegBone; limits: readonly (readonly [number, number])[] }[] =
       LEGS[side]
@@ -313,32 +302,51 @@ export namespace HumanSwungLeg {
               bounds(body, leg.bone, axis),
           ),
         }));
-    const pinned: boolean[] = fits.map((joints: Joints): boolean =>
-      pins.some(({ leg, limits }): boolean =>
-        limits.some((limit: readonly [number, number], axis: number): boolean => {
-          const value: number | undefined = joints[leg.bone]?.[axis];
-          if (value === undefined) return false;
-          const [low, high]: readonly [number, number] = limit;
-          // An immobile axis holds no range to leave, and a straight knee
-          // is the leg at its reach, not past its range.
-          if (high <= low) return false;
-          return (
-            (value <= low + EDGE && !leg.knee) || value >= high - EDGE
-          );
-        }),
-      ),
-    );
+    const atBound = (
+      value: number | undefined,
+      [low, high]: readonly [number, number],
+      knee: boolean,
+    ): boolean => {
+      if (value === undefined) return false;
+      // An immobile axis holds no range to leave, and a straight knee
+      // is the leg at its reach, not past its range.
+      if (high <= low) return false;
+      return (value <= low + EDGE && !knee) || value >= high - EDGE;
+    };
+    const isPinned = (joints: Joints): boolean =>
+      pins.some(({ leg, limits }): boolean => {
+        const angles: readonly [number, number, number] | undefined =
+          joints[leg.bone];
+        return (
+          atBound(angles?.[0], limits[0]!, leg.knee) ||
+          atBound(angles?.[1], limits[1]!, leg.knee) ||
+          atBound(angles?.[2], limits[2]!, leg.knee)
+        );
+      });
+    // The frames fit in order, each continuing the fit before it, and the
+    // first frame pinned at a bound and the first lifted off the floor are
+    // noted as they are fitted.
+    let seeds: Fitted = undefined;
+    const fits: Joints[] = [];
+    // The lowest sole socket of the first fitted frame, world metres.
+    let floor: number = 0;
+    let pinnedAt: number = -1;
+    let lifted: number = -1;
+    for (const [i, t] of times.entries()) {
+      const fit = fitted(t, seeds);
+      seeds = fit.seeds;
+      fits.push(fit.joints);
+      if (i === 0) floor = fit.low;
+      if (pinnedAt < 0 && isPinned(fit.joints)) pinnedAt = i;
+      if (lifted < 0 && fit.low - floor > HUMAN_FOOT_BEARING) lifted = i;
+    }
     // A trajectory that leaves the range anywhere is keyed from the frame its
     // foot has lifted off the floor it left, every sole socket higher than
     // the audit reads on it (`HUMAN_FOOT_BEARING`), to the landing: a joint
     // curve from the leave itself would slide the sole still on the floor,
     // and a window opened later, where the trajectory first reaches the range,
     // would take its first key from a trajectory already bent the wrong way.
-    const pinnedAt: number = pinned.indexOf(true);
     if (pinnedAt < 0) return null;
-    const lifted: number = lows.findIndex(
-      (low: number): boolean => low - lows[0]! > HUMAN_FOOT_BEARING,
-    );
     const open: number = Math.min(
       lifted < 0 ? pinnedAt : lifted,
       Math.max(0, pinnedAt - 1),

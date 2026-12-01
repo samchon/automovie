@@ -416,7 +416,7 @@ export function prepareSkateboardPhrase(
     const planted = (part: "leftFoot" | "rightFoot"): boolean =>
       contacts.some(
         (window: IAutoMovieMotionHumanContactWindow): boolean =>
-          window.part === part && ratio >= window.from && ratio <= window.to,
+          window.part === part && window.from <= ratio && ratio < window.to,
       );
     limbs.leftLeg = {
       ...limbs.leftLeg!,

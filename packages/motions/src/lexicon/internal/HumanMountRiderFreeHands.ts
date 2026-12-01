@@ -8,7 +8,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
+import { HumanMountedPaths } from "./HumanMountedPaths";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanMountRider } from "./HumanMountRider";
@@ -43,9 +43,9 @@ export function prepareHumanMountRiderFreeHands(
     };
   });
   // The arms a posture already places are taken out of the posture the others are read from.
-  const withoutLeft = prepareOmitHumanLimbs(["leftArm"]);
-  const withoutRight = prepareOmitHumanLimbs(["rightArm"]);
-  const withoutBoth = prepareOmitHumanLimbs(["leftArm", "rightArm"]);
+  const withoutLeft = HumanMountedPaths.prepareWithout(["leftArm"]);
+  const withoutRight = HumanMountedPaths.prepareWithout(["rightArm"]);
+  const withoutBoth = HumanMountedPaths.prepareWithout(["leftArm", "rightArm"]);
   const read = preparePoseBones(body, [
     ...wrists.map((wrist: IWrist): AutoMovieHumanoidBone => wrist.bone),
     ...wrists.map((wrist: IWrist): AutoMovieHumanoidBone => wrist.elbow),

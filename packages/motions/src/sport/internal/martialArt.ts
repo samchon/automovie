@@ -33,7 +33,6 @@ import { HUMAN_TARGET_GRID_LATERALS } from "../../compose/internal/HUMAN_TARGET_
 import { humanTargetGridHeight } from "../../compose/internal/humanTargetGridHeight";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
-import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { HumanPerformanceTempo } from "../../perform/internal/HumanPerformanceTempo";
 import { MartialArtStancePhrase } from "./MartialArtStancePhrase";
 import { prepareChokuZukiPath } from "./prepareChokuZukiPath";
@@ -174,8 +173,7 @@ export namespace martialArt {
       }),
       modifiers,
     );
-    const into: (t: number) => number = prepareMotionClockEnvelope(
-      clock,
+    const into: (t: number) => number = clock.envelope(
       ["start", "ready"],
       ["relax", "end"],
     );
@@ -417,8 +415,7 @@ export namespace martialArt {
         (1 - HUMAN_TARGET_GRID_LATERALS.inside) *
         m.shoulderHalfWidth;
       const below: number = m.chestHeight - m.shoulderHeight;
-      const shift: (t: number) => number = prepareMotionClockEnvelope(
-        clock,
+      const shift: (t: number) => number = clock.envelope(
         ["strokeStart", "stroke"],
         ["stroke", "strokeEnd"],
       );

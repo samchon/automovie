@@ -99,8 +99,8 @@ export namespace grapple {
               stance.event === "entry",
           )?.prefer?.pitch ?? 0;
       return Math.max(
-        grappleFront.head(body, lean),
-        grappleFront.chest(body, lean),
+        grappleFront.prepareHead(body)(lean),
+        grappleFront.prepareChest(body)(lean),
       );
     }
     return front("initiator", initiator) + front("receiver", receiver);

@@ -32,14 +32,16 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
    * and `C` in the world, and its velocity the desired child's angular velocity
    * less the desired parent's, in `P`.
    *
-   * @param input The role, the joint's anchor frames, the actual and goal
+   * @param frames The joint's anchor frames.
+   * @returns The reader of the relative rotation and the relative angular
+   *   velocity, in the parent's anchor frame, from the role, the actual and goal
    *   rotations and spins, and the role's own reference.
-   * @returns The relative rotation and the relative angular velocity, in the
-   *   parent's anchor frame.
    */
-  export function compute(
-    input: AutoMovieEnginePhysicalStanceJointTarget.IInput,
-  ): AutoMovieEnginePhysicalStanceJointTarget.IResult {
+  export function prepareCompute(
+    frames: IFrames,
+  ): (input: IInput) => IResult {
+    const { parentFrame, childFrame }: IFrames = frames;
+    return (input: IInput): IResult => {
     // During the hip strategy the stance hips release the trunk along its axis:
     // the intended attitude keeps the actual one's turn
     // about that axis, its error's twist about it removed, and the intended
@@ -91,7 +93,7 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
           : input.goal.child;
     const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       parent,
-      input.parentFrame,
+      parentFrame,
     );
     const spin: IAutoMovieVector3 =
       input.role === "hip"
@@ -100,15 +102,15 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
             input.goal.childSpin,
             input.goal.parentSpin,
           );
+    const inverse: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.inverse(frame);
     return {
       target: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(frame),
-        AutoMovieEngineQuaternion.multiply(child, input.childFrame),
+        inverse,
+        AutoMovieEngineQuaternion.multiply(child, childFrame),
       ),
-      velocity: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(frame),
-        spin,
-      ),
+      velocity: AutoMovieEngineQuaternion.rotateVector(inverse, spin),
+    };
     };
   }
   /**
@@ -207,8 +209,8 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
     velocity: IAutoMovieVector3;
   }
 
-  /** What every role reads. */
-  export interface IBase {
+  /** A joint's anchor frames. */
+  export interface IFrames {
     /**
      * The joint's anchor frame rotation on the parent, in the parent's body
      * frame.
@@ -220,7 +222,10 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
      * frame.
      */
     childFrame: IAutoMovieQuaternion;
+  }
 
+  /** What every role reads. */
+  export interface IBase {
     /** The bodies as they are. */
     actual: IPair;
 

@@ -25,14 +25,17 @@ import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhy
 import {
   physicalBalanceAssessment,
 } from "./internal/physicalBalanceAssessment";
-import { physicalAuthoredCapture } from "./internal/physicalAuthoredCapture";
+import {
+  physicalAuthoredCapture,
+  preparePhysicalAuthoredCapture,
+} from "./internal/physicalAuthoredCapture";
 import { AutoMovieEnginePhysicalSupportCollector } from "./AutoMovieEnginePhysicalSupportCollector";
 import { AutoMovieEnginePhysicalSupportSole } from "./AutoMovieEnginePhysicalSupportSole";
-import { physicalBalanceStanceImplementation } from "./internal/physicalBalanceStance";
-import { physicalBalancePlanImplementation } from "./internal/physicalBalancePlan";
-import { physicalBalanceSwingImplementation } from "./internal/physicalBalanceSwing";
+import { preparePhysicalBalanceStanceImplementation } from "./internal/physicalBalanceStance";
+import { preparePhysicalBalancePlanImplementation } from "./internal/physicalBalancePlan";
+import { preparePhysicalBalanceSwingImplementation } from "./internal/physicalBalanceSwing";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
-import { physicalBalanceSettleImplementation } from "./internal/physicalBalanceSettle";
+import { preparePhysicalBalanceSettleImplementation } from "./internal/physicalBalanceSettle";
 
 import type { IAutoMovieStepPlanner } from "@automovie/interface";
 
@@ -49,13 +52,13 @@ import { AutoMovieEnginePhysicalTargetInterval } from "./AutoMovieEnginePhysical
 import type { IAutoMovieSamplePhysicalTarget } from "@automovie/interface";
 import type { IAutoMoviePhysicalSegment } from "@automovie/interface";
 
-import { samplePhysicalTarget } from "./internal/samplePhysicalTarget";
+import { preparePhysicalTargetSampler } from "./internal/preparePhysicalTargetSampler";
 
 import type { IAutoMovieFootfallPattern } from "@automovie/interface";
 import type { IAutoMoviePlanPhysicalFloorSupportTargets } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { physicalSupportFootprint } from "./internal/physicalSupportFootprint";
+import { preparePhysicalSupportFootprint } from "./internal/physicalSupportFootprint";
 
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
@@ -75,7 +78,7 @@ import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
  * polygon (Pratt et al., 2006). It predicts horizontal recovery only; solved
  * contacts and the subsequent simulation decide whether a step actually lands.
  * Every body's plan assesses with it on the hull of its planted contacts
- * (`AutoMovieEnginePhysicalBalance.plan`), whatever their number.
+ * (`AutoMovieEnginePhysicalBalance.preparePlan`), whatever their number.
  */
 export namespace AutoMovieEnginePhysicalBalance {
   /**
@@ -98,7 +101,7 @@ export namespace AutoMovieEnginePhysicalBalance {
 
   /**
    * The balance controller's plan phase
-   * (`AutoMovieEnginePhysicalBalance.advance`), one for every body whatever its
+   * (`AutoMovieEnginePhysicalBalance.prepareAdvance`), one for every body whatever its
    * contacts: the pendulum's rate, the plan's capture point and the assessment
    * the settle phase reads. A step out of a fall is the prepared disturbance
    * response's (`preparePhysicalDisturbanceSpan`), never this phase's.
@@ -161,7 +164,7 @@ export namespace AutoMovieEnginePhysicalBalance {
 
   /**
    * The balance controller's settle phase
-   * (`AutoMovieEnginePhysicalBalance.advance`): the endpoint goals of the limbs
+   * (`AutoMovieEnginePhysicalBalance.prepareAdvance`): the endpoint goals of the limbs
    * no step holds, and the root's tracking strength.
    *
    * A landed foot is held by the floor and its leg's joints alone: no endpoint
@@ -188,13 +191,13 @@ export namespace AutoMovieEnginePhysicalBalance {
 
   /**
    * The stance the balance controller decides and swings from this substep
-   * (`AutoMovieEnginePhysicalBalance.advance`), read once the steps that lift
+   * (`AutoMovieEnginePhysicalBalance.prepareAdvance`), read once the steps that lift
    * have lifted and shared by the plan and swing phases: the supports planted,
    * the pendulum's floor and rate, the capture point's shift for the body's
    * rotation, a landed foot's ramping share, the trunk's tilt and whether it
    * asks for a step, the stance feet's heading, the step's timing, and the
    * assessment the step choices ask of
-   * `AutoMovieEnginePhysicalBalance.assess`.
+   * `AutoMovieEnginePhysicalBalance.prepareAssess`.
    *
    * Support is what the controller has planted, not what touches this step:
    * every planted limb, a limb asked to step among them until it lifts, bounds
@@ -218,7 +221,7 @@ export namespace AutoMovieEnginePhysicalBalance {
 
   /**
    * The balance controller's swing phase
-   * (`AutoMovieEnginePhysicalBalance.advance`): each lifted limb's path sampled
+   * (`AutoMovieEnginePhysicalBalance.prepareAdvance`): each lifted limb's path sampled
    * and its drive's feed-forward asked for. The landing is placed by the
    * prepared span (`preparePhysicalDisturbanceSpan`).
    *
@@ -266,12 +269,12 @@ export namespace AutoMovieEnginePhysicalBalance {
    * The controller is a machine of phases, each a function from the state and
    * the body's readings (`physicalBalanceSense`) to the next state and its
    * commands, none writing its input, run in this order: authored handoff
-   * (`AutoMovieEnginePhysicalBalance.handoff`), the stance feet's seating
-   * (`AutoMovieEnginePhysicalBalance.ramp`), the stance
-   * (`AutoMovieEnginePhysicalBalance.stance`), the plan
-   * (`AutoMovieEnginePhysicalBalance.plan`), the swing
-   * (`AutoMovieEnginePhysicalBalance.swingPhase`) and settling
-   * (`AutoMovieEnginePhysicalBalance.settle`). The swing's drives are applied
+   * (`AutoMovieEnginePhysicalBalance.prepareHandoff`), the stance feet's seating
+   * (`AutoMovieEnginePhysicalBalance.prepareRamp`), the stance
+   * (`AutoMovieEnginePhysicalBalance.prepareStance`), the plan
+   * (`AutoMovieEnginePhysicalBalance.preparePlan`), the swing
+   * (`AutoMovieEnginePhysicalBalance.prepareSwingPhase`) and settling
+   * (`AutoMovieEnginePhysicalBalance.prepareSettle`). The swing's drives are applied
    * here, and the caller keeps the last phase's state.
    *
    * One machine serves every body whatever its contacts: the plan balances on
@@ -485,7 +488,7 @@ export namespace AutoMovieEnginePhysicalBalance {
 
   /**
    * The balance controller's handoff phase
-   * (`AutoMovieEnginePhysicalBalance.advance`): authored motion taking
+   * (`AutoMovieEnginePhysicalBalance.prepareAdvance`): authored motion taking
    * endpoints back. A step under way on an endpoint the authored motion now
    * owns cancels every step under way, counted neither as a landing nor as a
    * fall; an endpoint's retained landing offset is handed back to the authored
@@ -571,7 +574,7 @@ export namespace AutoMovieEnginePhysicalBalance {
 
   /**
    * The balance controller's landing-ramp phase
-   * (`AutoMovieEnginePhysicalBalance.advance`): each stance foot's seating
+   * (`AutoMovieEnginePhysicalBalance.prepareAdvance`): each stance foot's seating
    * advanced by one substep (`AutoMovieEnginePhysicalStanceSeat`), its sole's
    * seating, its low-passed measured load, which decides lift-off and
    * touchdown, and its bearing, flatness and entry shares by geometry, each
@@ -774,8 +777,8 @@ export namespace AutoMovieEnginePhysicalBalance {
   ): (distance: number) => number {
     const { timing } = scope;
     if (!timing) {
-      const seconds: number = scope.input.swingSeconds ?? 0;
-      return (): number => seconds;
+      const declared: number = scope.input.swingSeconds ?? 0;
+      return (): number => declared;
     }
     const { height, acceleration } = timing;
     return (distance: number): number =>
@@ -812,7 +815,7 @@ export namespace AutoMovieEnginePhysicalBalance {
    * it can land, clamped to the reach. Young adults recover a lateral push
    * mostly by a single side step of the limb the push loaded (Mille et al.
    * 2005, Clinical Biomechanics), which the controller unloads over a short
-   * ramp before lifting (`AutoMovieEnginePhysicalBalance.advance`). A
+   * ramp before lifting (`AutoMovieEnginePhysicalBalance.prepareAdvance`). A
    * four-support body none of whose capturing steps can be unloaded at once
    * steps the chosen limb with its diagonal, when that pair captures (Chen et
    * al. 2022, Section 2.1, Example 1).
@@ -1465,7 +1468,7 @@ export namespace AutoMovieEnginePhysicalBalance {
 
   /**
    * What the balance controller reads of one body this substep, shared by its
-   * phases (`AutoMovieEnginePhysicalBalance.advance`): the segments' actual
+   * phases (`AutoMovieEnginePhysicalBalance.prepareAdvance`): the segments' actual
    * state, the supports' measured loads, the authored placements and the
    * policy's limbs. Every reading is a function of the input alone; nothing
    * here writes a body or the recovery's state, and a reading that depends on
@@ -2560,7 +2563,7 @@ export namespace AutoMovieEnginePhysicalBalance {
     sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
   }
 
-  /** The inputs of the stance phase, {@link stance}. */
+  /** The inputs of the stance phase, {@link prepareStance}. */
   export interface IStanceInput {
     /** The recovery's state after the lift phase. */
     state: Readonly<IAutoMoviePhysicalRecoveryState>;
@@ -3032,48 +3035,80 @@ function diagonal(
 }
 
 /*
- * A 2 x 2 block added into the 4 x 4 matrix at a row and column.
+ * The program's quadratic and linear terms.
  */
-function addBlock(
-  target: number[][],
+interface IProgramTerms {
+  quadratic: number[][];
+  linear: number[];
+}
+
+/*
+ * The program with a 2 x 2 block added into the 4 x 4 matrix at a row and column.
+ */
+function withBlock(
+  terms: IProgramTerms,
   row: number,
   column: number,
   block: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix,
-): void {
-  for (let i: number = 0; i < 2; i++)
-    for (let j: number = 0; j < 2; j++)
-      target[row + i]![column + j]! += block[i]![j]!;
+): IProgramTerms {
+  return {
+    quadratic: terms.quadratic.map((line: number[], i: number): number[] =>
+      i < row || i >= row + 2
+        ? line
+        : line.map((value: number, j: number): number =>
+            j < column || j >= column + 2
+              ? value
+              : value + block[i - row]![j - column]!,
+          ),
+    ),
+    linear: terms.linear,
+  };
 }
 
 /*
- * (x - o)^T w (x - o) on the variable pair at an index (`computeQuadraticTask`
- * l.182-192): w on the block's diagonal, w o into the linear term.
+ * Prepare (x - o)^T w (x - o) on the variable pair at an index
+ * (`computeQuadraticTask` l.182-192): w on the block's diagonal, w o into the
+ * linear term.
+ * Returns: The program with the task's terms added, from its objective.
  */
-function quadraticTask(
-  h: number[][],
-  g: number[],
+function prepareQuadraticTask(
   index: number,
   weight: number,
+): (
+  terms: IProgramTerms,
   objective: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-): void {
-  addBlock(h, index, index, diagonal(weight));
-  g[index]! += weight * objective.x;
-  g[index + 1]! += weight * objective.y;
+) => IProgramTerms {
+  const block: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix =
+    diagonal(weight);
+  return (
+    terms: IProgramTerms,
+    objective: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+  ): IProgramTerms => ({
+    quadratic: withBlock(terms, index, index, block).quadratic,
+    linear: terms.linear.map((value: number, i: number): number =>
+      i === index
+        ? value + weight * objective.x
+        : i === index + 1
+          ? value + weight * objective.y
+          : value,
+    ),
+  });
 }
 
 /*
- * A task input's terms added to the program (`submitDynamicsTask` l.271-280).
+ * The program with a task input's terms added (`submitDynamicsTask` l.271-280).
  */
-function submit(
-  h: number[][],
-  g: number[],
-  taskH: readonly (readonly number[])[],
-  taskG: readonly number[],
-): void {
-  for (let i: number = 0; i < 4; i++) {
-    g[i]! += taskG[i]!;
-    for (let j: number = 0; j < 4; j++) h[i]![j]! += taskH[i]![j]!;
-  }
+function submitted(terms: IProgramTerms, task: IProgramTerms): IProgramTerms {
+  return {
+    quadratic: terms.quadratic.map((line: number[], i: number): number[] =>
+      line.map(
+        (value: number, j: number): number => value + task.quadratic[i]![j]!,
+      ),
+    ),
+    linear: terms.linear.map(
+      (value: number, i: number): number => value + task.linear[i]!,
+    ),
+  };
 }
 
 /*

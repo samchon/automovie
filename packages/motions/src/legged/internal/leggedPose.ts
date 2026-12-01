@@ -495,15 +495,13 @@ export namespace leggedPose {
 
     // The index of the stride in progress at a time: the last that has
     // started, the first before any has.
-    function during(t: number): number {
-      return Math.max(
-        0,
-        AutoMovieEngineKeyframeSearch.firstAfter(
-          footfalls.strides.length,
-          (index: number): number => footfalls.strides[index]!.start,
-          t,
-        ) - 1,
+    const strideBy: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        footfalls.strides.length,
+        (index: number): number => footfalls.strides[index]!.start,
       );
+    function during(t: number): number {
+      return Math.max(0, strideBy(t) - 1);
     }
     // The share of a gait's motion the speed calls for: 1 at its slowest.
     function going(minimum: number, speed: number): number {
@@ -868,6 +866,11 @@ export namespace leggedPose {
           if (fold !== null) {
             const folded: ReturnType<typeof leggedSwingFold.prepareFolded> =
               leggedSwingFold.prepareFolded(fold, limb.chain);
+            const keyAt: (t: number) => number =
+              AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+                keys.length,
+                (index: number): number => keys[index]!.seconds,
+              );
             swings.forEach(
               (swing: readonly ISwingKey[], index: number): void => {
                 if (swing.length === 0) return;
@@ -877,12 +880,7 @@ export namespace leggedPose {
                   gait.fold[limb.pair];
                 if (peak === 0) return;
                 for (const key of swing) {
-                  const at: number =
-                    AutoMovieEngineKeyframeSearch.firstAtOrAfter(
-                      keys.length,
-                      (index: number): number => keys[index]!.seconds,
-                      key.seconds,
-                    );
+                  const at: number = keyAt(key.seconds);
                   if (keys[at]!.rate !== "both") continue;
                   const context: ICarried<Link> = carried(key.seconds);
                   const goal: IGoal = context.goals[k]!;

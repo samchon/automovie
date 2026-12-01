@@ -21,14 +21,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { holdInfantBasis } from "./holdInfantBasis";
-import { holdInfantCrook } from "./holdInfantCrook";
+import { holdInfantCrook, prepareHoldInfantCrook } from "./holdInfantCrook";
 import { holdInfantEvents } from "./holdInfantEvents";
 import { prepareHoldInfantSway } from "./holdInfantSway";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
@@ -118,7 +118,7 @@ export namespace holdInfant {
     }
     const bones: IAutoMovieResolvedBones = poseBones(body, entry.pose, [
       "chest",
-      `${side}UpperArm`,
+      side === "left" ? "leftUpperArm" : "rightUpperArm",
     ]);
     const chest: IAutoMovieVector3 =
       bones[AutoMovieEngineBoneIndex.chest]!.worldPosition;
@@ -143,7 +143,11 @@ export namespace holdInfant {
     const crook: holdInfantCrook.ICrook | undefined =
       params.kind === "shoulder"
         ? undefined
-        : holdInfantCrook(body, side, params.kind, shoulder, forward, toward);
+        : prepareHoldInfantCrook(body, side, params.kind)(
+            shoulder,
+            forward,
+            toward,
+          );
     const face: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.add(
         UP,
@@ -237,9 +241,6 @@ export namespace holdInfant {
     // The sites the other hand reaches, turned with the infant, and that hand's
     // goal prepared for the infant's place: the bottle's teat at the mouth, a
     // palm patting the back, or a palm over the front.
-    const limb: "leftArm" | "rightArm" = side === "left" ? "leftArm" : "rightArm";
-    const otherLimb: "leftArm" | "rightArm" =
-      side === "left" ? "rightArm" : "leftArm";
     const reachOther: (position: IAutoMovieVector3, t: number) => IAutoMovieHumanLimbGoal =
       bottle !== undefined
         ? ((): ((position: IAutoMovieVector3) => IAutoMovieHumanLimbGoal) => {
@@ -309,14 +310,11 @@ export namespace holdInfant {
     // The posture at a time inside the hold.
     function posture(t: number): IAutoMovieMotionHumanPosture {
       const frame: IAutoMovieRigidTransform = placed(t);
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
-        ...entry.posture.limbs,
-      };
       const socket: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         frame.position,
         seatOffset,
       );
-      limbs[limb] = {
+      const holding: IAutoMovieHumanLimbGoal = {
         point: AutoMovieEngineVector3.subtract(socket, gripOffset),
         rotation: hand,
         contact: grip.point,
@@ -333,8 +331,22 @@ export namespace holdInfant {
             }
           : { bend: AutoMovieEngineVector3.add(crook.elbow, sway(t)) }),
       };
-      limbs[otherLimb] = reachOther(frame.position, t);
-      return { ...entry.posture, limbs };
+      const reaching: IAutoMovieHumanLimbGoal = reachOther(frame.position, t);
+      return {
+        ...entry.posture,
+        limbs:
+          side === "left"
+            ? {
+                ...entry.posture.limbs,
+                leftArm: holding,
+                rightArm: reaching,
+              }
+            : {
+                ...entry.posture.limbs,
+                rightArm: holding,
+                leftArm: reaching,
+              },
+      };
     }
     const plan: IAutoMovieMotionHumanActionPlan = {
       duration,
@@ -348,12 +360,12 @@ export namespace holdInfant {
       context,
       plan,
       side,
-      rest: humanArmAnglesAngles(entry.pose, side),
+      rest: prepareHumanArmAnglesAngles(side)(entry.pose),
       ...(bottle === undefined ? { grasp: ["hand"] as const } : {}),
       with: [
         {
           side: other,
-          rest: humanArmAnglesAngles(entry.pose, other),
+          rest: prepareHumanArmAnglesAngles(other)(entry.pose),
           ...(bottle === undefined ? { grasp: ["hand"] as const } : {}),
         },
       ],

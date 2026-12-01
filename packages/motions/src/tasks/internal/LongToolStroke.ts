@@ -1,10 +1,12 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanLongTool,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -207,7 +209,7 @@ export namespace LongToolStroke {
      * The tool at a share of the stroke, from 0 to 1; 0 and 1 are the same
      * pose.
      */
-    pose(share: number): IPose;
+    pose(ratio: number): IPose;
   }
 }
 
@@ -308,8 +310,11 @@ function swing(
   );
   const slides: readonly [number, number] =
     props.stroke === "swing" ? [0.55, 0.12] : side ? [0.4, 0.15] : [0.6, 0.1];
-  function pose(share: number): LongToolStroke.IPose {
-    const s: number = ((share % 1) + 1) % 1;
+  // The turn about the fixed axis of the stroke, by the angle.
+  const turned: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(normal);
+  function pose(ratio: number): LongToolStroke.IPose {
+    const s: number = ((ratio % 1) + 1) % 1;
     // Down from the top to the contact, then back up.
     const down: number =
       s < DOWN
@@ -319,10 +324,7 @@ function swing(
             (s - DOWN) / (1 - DOWN),
           );
     const line: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.fromAxisAngle(
-        normal,
-        (turn * down * 180) / Math.PI,
-      ),
+      turned((turn * down * 180) / Math.PI),
       raised,
     );
     return {
@@ -496,15 +498,30 @@ function keyed(
   keys: readonly IKey[],
   length: number,
   ref: IAutoMovieVector3,
-): (share: number) => LongToolStroke.IPose {
-  return (share: number): LongToolStroke.IPose => {
-    const s: number = ((share % 1) + 1) % 1;
-    const k: number = Math.max(
-      0,
-      keys.findIndex((key: IKey): boolean => key.share > s) - 1,
-    );
-    const a: IKey = keys[k]!;
+): (ratio: number) => LongToolStroke.IPose {
+  // Each key and the key after it, with the lines between their lines and
+  // their faces.
+  const segments: ISegment[] = keys.map((a: IKey, k: number): ISegment => {
     const b: IKey = keys[Math.min(keys.length - 1, k + 1)]!;
+    return {
+      a,
+      b,
+      line: AutoMovieEngineVector3.prepareLerp(a.line, b.line),
+      face: AutoMovieEngineVector3.prepareLerp(a.face, b.face),
+    };
+  });
+  return (ratio: number): LongToolStroke.IPose => {
+    const s: number = ((ratio % 1) + 1) % 1;
+    // The segment of the last key that does not pass the ratio, the first
+    // when every key does.
+    const after: number = AutoMovieEngineKeyframeSearch.firstAfter(
+      keys.length,
+      (index: number): number => keys[index]!.share,
+      s,
+    );
+    const segment: ISegment =
+      segments[after === keys.length ? 0 : Math.max(0, after - 1)]!;
+    const { a, b }: ISegment = segment;
     const u: number =
       b.share > a.share
         ? AutoMovieEngineMotionSampling.minimumJerkShare(
@@ -512,13 +529,9 @@ function keyed(
           )
         : 0;
     const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.lerp(a.line, b.line, u),
+      segment.line(u),
     );
-    const face: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      a.face,
-      b.face,
-      u,
-    );
+    const face: IAutoMovieVector3 = segment.face(u);
     const facing: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
         ref,
@@ -539,6 +552,17 @@ function keyed(
       reach: a.reach + (b.reach - a.reach) * u,
     };
   };
+}
+
+/*
+ * A key and the key after it, with the lines between their lines and between
+ * their faces by the ratio of the segment.
+ */
+interface ISegment {
+  a: IKey;
+  b: IKey;
+  line: (ratio: number) => IAutoMovieVector3;
+  face: (ratio: number) => IAutoMovieVector3;
 }
 
 /*

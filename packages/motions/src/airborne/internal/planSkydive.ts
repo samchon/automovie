@@ -338,7 +338,7 @@ export function planSkydive(
   ): IAutoMovieMotionHumanPosture =>
     inside(Math.max(0, Math.min(duration, t)));
 
-  const ratio =(t: number): number => t / duration;
+  const ratio = (t: number): number => t / duration;
   const contacts: IAutoMovieMotionHumanContactWindow[] =
     landing === "standUp"
       ? [

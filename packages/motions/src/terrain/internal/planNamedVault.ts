@@ -6,7 +6,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -24,14 +23,14 @@ import type {
 } from "@automovie/interface";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { PlanNamedVaultData } from "./PlanNamedVaultData";
-import { crossingClearance } from "./crossingClearance";
+import { prepareCrossingClearance } from "./crossingClearance";
 import { crossingSurface } from "./crossingSurface";
 import { prepareVaultArmFrames } from "./prepareVaultArmFrames";
 import { stepVaultSupport } from "./stepVaultSupport";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { standPosture } from "../../compose/locomotion/stand";
+import { prepareStandPosture } from "../../compose/locomotion/stand";
 import { planSupport } from "../../compose/locomotion/support";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
@@ -48,25 +47,27 @@ import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrep
  * shapes is checked (`crossingClearance`).
  * Parameter context: The action's context.
  * Parameter frame: The crossing frame at the entry.
- * Parameter ref: The top surface.
- * Parameter hand: The bearing hand.
- * Returns: The vault, exiting standing beyond the far edge.
+ * Returns: The planner of the vault, exiting standing beyond the far edge, from
+ * the top surface and the bearing hand.
  * If the top is out of the hand-and-foot range, a key
  * misses its contact or the body enters the prop.
  */
-export function planNamedVault(
+export function preparePlanNamedVault(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossing.IParams>,
   frame: IHumanFramePrepared,
+): (
   ref: IAutoMovieMotionHumanCrossing.ISurface,
   hand: AutoMovieHumanSide,
-): IAutoMovieMotionHumanActionPlan {
-  const deck: crossingSurface.IExtent = crossingSurface.read(
-    context,
-    frame,
-    ref,
-  );
+) => IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const measure: IAutoMovieMotionHumanBody["measure"] = body.measure;
+  const surface = crossingSurface.prepareRead(context, frame);
+  const stand = prepareStandPosture(body);
+  return (
+    ref: IAutoMovieMotionHumanCrossing.ISurface,
+    hand: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanActionPlan => {
+  const deck: crossingSurface.IExtent = surface(ref);
 
   // The top must start ahead, within a leg length, and stay below the hip by
   // half its height, the range a step vault's stepping foot reaches.
@@ -75,19 +76,14 @@ export function planNamedVault(
   const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
     context.entry.pose,
   );
-  const exit: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const exit: IAutoMovieMotionHumanPosture = stand(
     frame.point({ x: 0, y: 0, z: deck.far + 1.2 * measure.footLength }),
     yaw,
   );
   function exitToe(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const leg: IAutoMovieHumanLimbGoal =
-      exit.limbs[side === "left" ? "leftLeg" : "rightLeg"]!;
-    return prepareHumanFootPoint(
-      body,
-      side,
-      "mtp",
-    )({
+      (side === "left" ? exit.limbs.leftLeg : exit.limbs.rightLeg)!;
+    return prepareHumanFootPoint(body, side, "mtp")()({
       ankle: leg.point,
       rotation: leg.rotation!,
     });
@@ -143,6 +139,12 @@ export function planNamedVault(
           ? step
           : undefined;
   }
+  const lift: number =
+    deck.height + PlanNamedVaultData.SWING_RISE * measure.footLength;
+  const buffer: number = PlanNamedVaultData.SWING_BUFFER * measure.footLength;
+  const nearest: number = deck.near - buffer;
+  const farthest: number = deck.far + buffer;
+  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const trajectory: ISupportTrajectoryTrajectory = {
     // A stepping foot rises over the near edge and comes down beyond the
     // far edge, its toe joint above the top by SWING_RISE.
@@ -156,17 +158,9 @@ export function planNamedVault(
       if (p0 === undefined || p1 === undefined) return undefined;
       const from: IAutoMovieVector3 = frame.local(p0);
       const to: IAutoMovieVector3 = frame.local(p1);
-      const lift: number =
-        deck.height + PlanNamedVaultData.SWING_RISE * measure.footLength;
-      const buffer: number =
-        PlanNamedVaultData.SWING_BUFFER * measure.footLength;
       return [
-        frame.point({
-          x: from.x,
-          y: lift,
-          z: Math.max(from.z, deck.near - buffer),
-        }),
-        frame.point({ x: to.x, y: lift, z: Math.min(to.z, deck.far + buffer) }),
+        frame.point({ x: from.x, y: lift, z: Math.max(from.z, nearest) }),
+        frame.point({ x: to.x, y: lift, z: Math.min(to.z, farthest) }),
       ];
     },
     level: onTop,
@@ -186,13 +180,10 @@ export function planNamedVault(
         step: { kind: "prop", subject: ref.prop, point: footId },
         exit: { left: fixed(exitToe("left")), right: fixed(exitToe("right")) },
       }),
-      aim: (target: IAutoMovieMotionTarget, seconds: number) =>
+      aim: (target: IAutoMovieMotionTarget, t: number) =>
         target.kind === "prop" && target.subject === ref.prop
-          ? {
-              point: target.point === palmId ? palm : step,
-              normal: { x: 0, y: 1, z: 0 },
-            }
-          : context.aim(target, seconds),
+          ? { point: target.point === palmId ? palm : step, normal: up }
+          : context.aim(target, t),
     },
     trajectory,
   );
@@ -200,28 +191,17 @@ export function planNamedVault(
   // window and still touches it while it peels off after, so its published
   // contact spans both.
   const peel: number = PlanNamedVaultData.PALM_PEEL / supported.duration;
-  function layer(): IAutoMovieMotionHumanActionPlan["posture"] {
-    return prepareVaultLayer(
-      body,
-      frame,
-      yaw,
-      deck,
-      supported,
-      hand,
-      palm,
-      ref.prop,
-    );
-  }
-  let posed: IAutoMovieMotionHumanActionPlan["posture"] = layer();
+  const bears = prepareBears(hand, ref.prop);
+  const layer = prepareVaultLayer(body, frame, yaw, deck, hand, palm, bears);
+  // The layer reads the support plan as placed, which its `prepare` places.
+  let posed: IAutoMovieMotionHumanActionPlan["posture"] = layer(supported);
   const plan: IAutoMovieMotionHumanActionPlan = {
     ...supported,
     contacts: supported.contacts.map(
       (
         window: IAutoMovieMotionHumanContactWindow,
       ): IAutoMovieMotionHumanContactWindow =>
-        window.part === `${hand}Hand` &&
-        window.support.kind === "prop" &&
-        window.support.subject === ref.prop
+        bears(window)
           ? {
               ...window,
               from: Math.max(0, window.from - peel),
@@ -231,15 +211,30 @@ export function planNamedVault(
     ),
     prepare: (): void => {
       supported.prepare?.();
-      posed = layer();
+      posed = layer(supported);
     },
     posture: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
     ): IAutoMovieMotionHumanPosture => posed(...args),
     base: { kind: "standing" },
   };
-  crossingClearance(context, plan, [ref.prop]);
+  prepareCrossingClearance(context, [ref.prop])(plan);
   return HumanPreparedPlayback.rebindPosture(plan, supported, body);
+  };
+}
+
+/*
+ * Whether a window is the bearing palm's on the named prop.
+ */
+function prepareBears(
+  hand: AutoMovieHumanSide,
+  subject: string,
+): (window: IAutoMovieMotionHumanContactWindow) => boolean {
+  const part: IAutoMovieMotionHumanContactWindow["part"] = `${hand}Hand`;
+  return (window: IAutoMovieMotionHumanContactWindow): boolean =>
+    window.part === part &&
+    window.support.kind === "prop" &&
+    window.support.subject === subject;
 }
 
 /*
@@ -281,224 +276,246 @@ function prepareVaultLayer(
   frame: IHumanFramePrepared,
   yaw: number,
   deck: crossingSurface.IExtent,
-  supported: IAutoMovieMotionHumanActionPlan,
   hand: AutoMovieHumanSide,
   palm: IAutoMovieVector3,
-  subject: string,
-): IAutoMovieMotionHumanActionPlan["posture"] {
-  const measure: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const palmPoint: IAutoMovieVector3 = HumanHand.offset(
+  bears: (window: IAutoMovieMotionHumanContactWindow) => boolean,
+): (
+  supported: IAutoMovieMotionHumanActionPlan,
+) => IAutoMovieMotionHumanActionPlan["posture"] {
+  const forearm: number = body.measure.forearm;
+  const palmPoint: IAutoMovieVector3 = HumanHand.prepareOffset(
     body,
     hand,
     "palm",
     "flat",
-  ).point;
-  const flat: ReturnType<typeof HumanHandShape> = HumanHandShape(hand, "flat");
+  )().point;
+  const blend = prepareBlendJoints(HumanHandShape(hand, "flat"));
+  const resolve = prepareResolveHumanPosture(body);
+  const shoulder: number = AutoMovieEngineBoneIndex[`${hand}UpperArm`];
+  const reach = HumanHand.prepareReach(body, hand, "palm", "flat");
+  const jerk = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+  const left: boolean = hand === "left";
+  const handChannel: "leftHand" | "rightHand" = left ? "leftHand" : "rightHand";
+  // The heights a palm arcs over and a free hand is lifted to, and how far
+  // from the top a hand is lifted.
+  const arcTop: number = deck.height + PlanNamedVaultData.ARC * forearm;
+  const clear: number = deck.height + 0.65 * forearm;
+  const around: number = 0.7 * forearm;
+  const lifted: number = 0.16 * forearm;
+  return (supported: IAutoMovieMotionHumanActionPlan) => {
   const duration: number = supported.duration;
   const palmWindows: IAutoMovieMotionHumanContactWindow[] =
-    supported.contacts.filter(
-      (window: IAutoMovieMotionHumanContactWindow): boolean =>
-        window.part === `${hand}Hand` &&
-        window.support.kind === "prop" &&
-        window.support.subject === subject,
-    );
+    supported.contacts.filter(bears);
   const landing: number =
     palmWindows.length === 0 ? 0 : palmWindows[0]!.from * duration;
   const landed: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
-    resolveHumanPosture(body, supported.posture(landing)).pose,
+    resolve(supported.posture(landing)).pose,
   );
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     palm,
-    landed[AutoMovieEngineBoneIndex[`${hand}UpperArm`]]!.worldPosition,
+    landed[shoulder]!.worldPosition,
   );
   const level: IAutoMovieVector3 = { x: toward.x, y: 0, z: toward.z };
   const fingers: IAutoMovieVector3 =
     AutoMovieEngineVector3.length(level) < 0.012
       ? humanFrameForward(yaw)
       : AutoMovieEngineVector3.normalize(level);
-  const spans: Array<IPrepareVaultLayerSpan> = palmWindows
+  const merged: readonly IPrepareVaultLayerSpan[] = palmWindows
     .map(
-      (
-        window: IAutoMovieMotionHumanContactWindow,
-      ): { from: number; to: number } => ({
-        from: window.from * duration,
-        to: window.to * duration,
+      ({ from, to }): IPrepareVaultLayerSpan => ({
+        start: from * duration,
+        end: to * duration,
       }),
     )
-    .sort((a, b): number => a.from - b.from);
-  const merged: typeof spans = [];
-  for (const span of spans) {
-    const previous: (typeof spans)[number] | undefined = merged.at(-1);
-    if (previous === undefined || previous.to < span.from) merged.push(span);
-    else previous.to = Math.max(previous.to, span.to);
-  }
-  function palmEnd(index: number): number {
-    return merged[index]!.to;
-  }
-  const leave: number = merged.at(-1)?.to ?? duration;
+    .sort((a, b): number => a.start - b.start)
+    .reduce(
+      (
+        spans: readonly IPrepareVaultLayerSpan[],
+        span: IPrepareVaultLayerSpan,
+      ): readonly IPrepareVaultLayerSpan[] => {
+        const previous: IPrepareVaultLayerSpan | undefined = spans.at(-1);
+        return previous === undefined || previous.end < span.start
+          ? [...spans, span]
+          : [
+              ...spans.slice(0, -1),
+              { ...previous, end: Math.max(previous.end, span.end) },
+            ];
+      },
+      [],
+    );
+  const unended = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    merged.length,
+    (index: number): number => merged[index]!.end,
+  );
+  const leave: number = merged.at(-1)?.end ?? duration;
+  // A window that reaches the vault's end holds its last instant.
+  const held: boolean = merged.length !== 0 && leave >= duration;
+  const leaving: number = Math.max(1e-9, duration - leave);
   const arms: ReturnType<typeof prepareVaultArmFrames> = prepareVaultArmFrames(
     body,
     supported,
   );
-  const goal: IAutoMovieMotionHumanHand.IWrist = HumanHand.reach(
-    body,
-    hand,
-    "palm",
-    { point: palm, normal: { x: 0, y: -1, z: 0 }, forward: fingers },
-    "flat",
-  );
-  return (seconds, channels, projection, evaluation) => {
+  const goal: IAutoMovieMotionHumanHand.IWrist = reach({
+    point: palm,
+    normal: { x: 0, y: -1, z: 0 },
+    forward: fingers,
+  });
+  // The palm approaches its point from the vault's start and leaves it
+  // until the vault's end: its share of the way is 1 through its window.
+  function approachAt(t: number): number {
+    return palmWindows.length === 0
+      ? 0
+      : Math.min(
+          1,
+          Math.max(0, t < landing ? t / landing : (duration - t) / leaving),
+        );
+  }
+  return (t, channels, projection, evaluation) => {
     const posture: IAutoMovieMotionHumanPosture = supported.posture(
-      seconds,
+      t,
       channels,
       projection,
       evaluation,
     );
-    const ease: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+    const ease: number = jerk(
       Math.max(
         0,
         Math.min(
           1,
-          seconds / PlanNamedVaultData.EASE,
-          (duration - seconds) / PlanNamedVaultData.EASE,
+          t / PlanNamedVaultData.EASE,
+          (duration - t) / PlanNamedVaultData.EASE,
         ),
       ),
     );
-    if (
-      ease === 0 ||
-      (channels !== undefined &&
-        !channels.includes("leftArm") &&
-        !channels.includes("rightArm") &&
-        !channels.includes(`${hand}Hand`))
-    )
-      return posture;
+    // Which of the layer's channels are asked.
+    const leftArm: boolean =
+      channels === undefined || channels.includes("leftArm");
+    const rightArm: boolean =
+      channels === undefined || channels.includes("rightArm");
+    const fingersAsked: boolean =
+      channels === undefined || channels.includes(handChannel);
+    if (ease === 0 || (!leftArm && !rightArm && !fingersAsked)) return posture;
     const current: ReturnType<ReturnType<typeof prepareVaultArmFrames>> =
-      arms(seconds);
-    const index: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
-      merged.length,
-      palmEnd,
-      seconds,
-    );
+      arms(t);
+    const index: number = unended(t);
+    const span: IPrepareVaultLayerSpan | undefined = merged[index];
     const handGap: number = Math.min(
-      Math.max(0, (merged[index]?.from ?? Infinity) - seconds),
-      seconds - (merged[index - 1]?.to ?? -Infinity),
+      Math.max(0, (span?.start ?? Infinity) - t),
+      t - (merged[index - 1]?.end ?? -Infinity),
     );
-    // The palm approaches its point from the vault's start and leaves it
-    // until the vault's end: its share of the way is 1 through its window.
-    const approach: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      palmWindows.length === 0
-        ? 0
-        : Math.min(
-            1,
-            Math.max(
-              0,
-              seconds < landing
-                ? seconds / landing
-                : (duration - seconds) / Math.max(1e-9, duration - leave),
-            ),
-          ),
-    );
+    const planted: boolean = span === undefined ? held : span.start <= t;
+    const approach: number = jerk(approachAt(t));
     const palmWeight: number = ease * approach;
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    for (const side of ["left", "right"] as const) {
-      const arm: AutoMovieHumanLimb = `${side}Arm`;
-      if (channels !== undefined && !channels.includes(arm)) continue;
-      const { elbow, wrist, rotation }: prepareVaultArmFrames.IFrame =
-        current(side);
-      if (side === hand && palmWeight > 0) {
-        // The fingers keep one direction for the whole vault, the shoulder's
-        // reach to the palm as the palm lands: a direction taken from the
-        // moving forearm reverses as the shoulder passes over the palm and
-        // would turn the hand half round.
-        const point: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-          wrist,
-          goal.point,
-          palmWeight,
-        );
-        const lift: number =
-          0.16 *
-          measure.forearm *
-          palmWeight *
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            Math.min(1, handGap / PlanNamedVaultData.PALM_PEEL),
-          );
-        // On its way to and from the top the palm arcs over the edge: the arc
-        // is zero at the displayed wrist and at contact, so it joins both.
-        const arc: number =
-          ease *
-          Math.sin(Math.PI * approach) *
-          Math.max(
-            0,
-            deck.height + PlanNamedVaultData.ARC * measure.forearm - point.y,
-          );
-        limbs[arm] = {
-          point: { ...point, y: point.y + lift + arc },
-          rotation: AutoMovieEngineQuaternion.slerp(
-            rotation,
-            goal.rotation,
-            palmWeight,
-          ),
-          bend: elbow,
-          ...(handGap === 0 ? { contact: palmPoint, planted: true } : {}),
-        };
-        continue;
-      }
-
-      // A free hand over the top is lifted clear of it.
+    function bearing({
+      elbow,
+      wrist,
+      rotation,
+    }: prepareVaultArmFrames.IFrame): IAutoMovieHumanLimbGoal {
+      // The fingers keep one direction for the whole vault, the shoulder's
+      // reach to the palm as the palm lands: a direction taken from the
+      // moving forearm reverses as the shoulder passes over the palm and
+      // would turn the hand half round.
+      const point: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+        wrist,
+        goal.point,
+      )(palmWeight);
+      const lift: number =
+        lifted *
+        palmWeight *
+        jerk(Math.min(1, handGap / PlanNamedVaultData.PALM_PEEL));
+      // On its way to and from the top the palm arcs over the edge: the arc
+      // is zero at the displayed wrist and at contact, so it joins both.
+      const arc: number =
+        ease * Math.sin(Math.PI * approach) * Math.max(0, arcTop - point.y);
+      return {
+        point: { ...point, y: point.y + lift + arc },
+        rotation: AutoMovieEngineQuaternion.prepareSlerp(
+          rotation,
+          goal.rotation,
+        )(palmWeight),
+        bend: elbow,
+        ...(planted ? { contact: palmPoint, planted: true } : {}),
+      };
+    }
+    // A free hand over the top is lifted clear of it.
+    function free({
+      elbow,
+      wrist,
+      rotation,
+    }: prepareVaultArmFrames.IFrame): IAutoMovieHumanLimbGoal | undefined {
       const at: IAutoMovieVector3 = frame.local(wrist);
       const gap: number = Math.max(deck.near - at.z, at.z - deck.far, 0);
-      const weight: number =
-        ease *
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.max(0, 1 - gap / (0.7 * measure.forearm)),
-        );
-      const raise: number =
-        Math.max(0, deck.height + 0.65 * measure.forearm - at.y) * weight;
-      if (raise > 0)
-        limbs[arm] = {
-          point: { ...wrist, y: wrist.y + raise },
-          bend: elbow,
-          rotation,
-        };
+      const weight: number = ease * jerk(Math.max(0, 1 - gap / around));
+      const raise: number = Math.max(0, clear - at.y) * weight;
+      return raise > 0
+        ? { point: { ...wrist, y: wrist.y + raise }, bend: elbow, rotation }
+        : undefined;
     }
+    const leftGoal: IAutoMovieHumanLimbGoal | undefined = !leftArm
+      ? undefined
+      : left && palmWeight > 0
+        ? bearing(current("left"))
+        : free(current("left"));
+    const rightGoal: IAutoMovieHumanLimbGoal | undefined = !rightArm
+      ? undefined
+      : !left && palmWeight > 0
+        ? bearing(current("right"))
+        : free(current("right"));
     return {
       ...posture,
-      limbs,
+      limbs: {
+        ...posture.limbs,
+        ...(leftGoal === undefined ? {} : { leftArm: leftGoal }),
+        ...(rightGoal === undefined ? {} : { rightArm: rightGoal }),
+      },
       joints:
-        palmWeight === 0 ||
-        (channels !== undefined && !channels.includes(`${hand}Hand`))
+        palmWeight === 0 || !fingersAsked
           ? posture.joints
-          : { ...posture.joints, ...blendJoints(posture, flat, palmWeight) },
+          : { ...posture.joints, ...blend(posture, palmWeight) },
     };
+  };
   };
 }
 
 /*
  * Blend the hand's joints toward a shape by a weight.
  */
-function blendJoints(
-  posture: IAutoMovieMotionHumanPosture,
+function prepareBlendJoints(
   shape: ReturnType<typeof HumanHandShape>,
+): (
+  posture: IAutoMovieMotionHumanPosture,
   weight: number,
-): IAutoMovieMotionHumanPosture["joints"] {
-  const joints: Record<string, readonly [number, number, number]> = {};
-  const target: Readonly<
-    Record<string, IAutoMovieMotionHumanPosture["joints"]["hips"]>
-  > = shape;
-  const entered: typeof target = posture.joints;
-  for (const [bone, angles] of Object.entries(target)) {
-    if (angles === undefined) continue;
-    const from: readonly [number, number, number] = entered[bone] ?? [0, 0, 0];
-    joints[bone] = [
-      from[0] + (angles[0] - from[0]) * weight,
-      from[1] + (angles[1] - from[1]) * weight,
-      from[2] + (angles[2] - from[2]) * weight,
-    ];
-  }
-  return joints;
+) => IAutoMovieMotionHumanPosture["joints"] {
+  const targets = (
+    Object.keys(shape) as (keyof IAutoMovieMotionHumanPosture["joints"])[]
+  ).flatMap((bone) => {
+    const angles = shape[bone];
+    return angles === undefined ? [] : [{ bone, angles }];
+  });
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    weight: number,
+  ): IAutoMovieMotionHumanPosture["joints"] => {
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const { bone, angles } of targets) {
+      const from: readonly [number, number, number] =
+        posture.joints[bone] ?? ZERO;
+      joints[bone] = [
+        from[0] + (angles[0] - from[0]) * weight,
+        from[1] + (angles[1] - from[1]) * weight,
+        from[2] + (angles[2] - from[2]) * weight,
+      ];
+    }
+    return joints;
+  };
 }
 
+/*
+ * The angles of a joint a posture leaves out.
+ */
+const ZERO: readonly [number, number, number] = [0, 0, 0];
+
 interface IPrepareVaultLayerSpan {
-  from: number;
-  to: number;
+  start: number;
+  end: number;
 }

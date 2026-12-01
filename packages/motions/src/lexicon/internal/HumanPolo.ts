@@ -349,6 +349,10 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
     w,
   );
   const grips: IAutoMovieMotionHumanContactWindow[] = StrikingHeld.grips(tool);
+  // The second the lean begins, and the window the head is held to the ball.
+  const leanStart: number = takeAway - HumanPoloForm.PHASES.lean;
+  const hitStart: number = contact - HumanPoloForm.HIT;
+  const hitEnd: number = contact + HumanPoloForm.HIT;
   const goals: IAutoMovieMotionHumanActionPlan = {
     duration,
     events: timetable.events,
@@ -380,11 +384,11 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
         ),
       },
     ],
-    posture: (time: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.max(0, Math.min(duration, time));
+    posture: (requested: number): IAutoMovieMotionHumanPosture => {
+      const t: number = Math.max(0, Math.min(duration, requested));
       const now: IAutoMovieRigidTransform = carrier(context.start + t);
       // Before the lean begins the arm is the entry's; from it on the plan writes the swing's goal to the end, so the trajectory reads it everywhere it lays the arm.
-      if (t < takeAway - HumanPoloForm.PHASES.lean)
+      if (t < leanStart)
         return HumanMountedFrame.move(local, HumanMountedFrame.LOCAL, now);
       const shown: IAutoMovieMotionHumanPosture = mixHumanPosture(
         local,
@@ -399,7 +403,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
         "right",
       );
       const goal: IAutoMovieHumanLimbGoal =
-        Math.abs(t - contact) <= HumanPoloForm.HIT
+        hitStart <= t && t < hitEnd
           ? held(
               {
                 point: AutoMovieEngineVector3.add(

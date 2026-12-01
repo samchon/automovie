@@ -49,7 +49,7 @@ export function prepareSitWorkingFeet(
   const angles = { yaw: seat.yaw, pitch, roll: 0 };
   const hips: Feet = hipJoints(
     body,
-    seated.root(body, goal, angles),
+    seated.prepareRoot(body)(goal, angles),
     humanPostureHeading(angles),
   );
   const radians: number = (seat.yaw * Math.PI) / 180;

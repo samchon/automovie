@@ -48,68 +48,67 @@ export namespace defendGoals {
    * strike and across away from its side; the ankle a shank below and a little
    * behind; the foot's toes raised along the shin, its instep facing the
    * strike.
-   * Parameter hip: The checking hip, world metres.
    * Parameter incoming: The strike's incoming direction.
    * Parameter sideways: The struck side, outward.
    * Parameter thigh: The thigh, metres.
    * Parameter shank: The shank, metres.
-   * Returns: The leg's goal.
+   * Returns: For the checking hip, world metres, the leg's goal.
    */
-  export function check(
-    hip: IAutoMovieVector3,
+  export function prepareCheck(
     incoming: IAutoMovieVector3,
     sideways: IAutoMovieVector3,
     thigh: number,
     shank: number,
-  ): IAutoMovieHumanLimbGoal {
+  ): (hip: IAutoMovieVector3) => IAutoMovieHumanLimbGoal {
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
       x: -incoming.x,
       y: 0,
       z: -incoming.z,
     });
-    const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      hip,
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.normalize(
+    // The thigh and shank's steps from the hip and from the knee, and the
+    // elbow hint's, which the hip does not change.
+    const lift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.scale(forward, -0.55),
-              AutoMovieEngineVector3.scale(up, 0.7),
-            ),
-            AutoMovieEngineVector3.scale(sideways, -0.35),
+            AutoMovieEngineVector3.scale(forward, -0.55),
+            AutoMovieEngineVector3.scale(up, 0.7),
           ),
+          AutoMovieEngineVector3.scale(sideways, -0.35),
         ),
-        thigh,
       ),
+      thigh,
     );
-    const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      knee,
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(up, -0.9),
-            AutoMovieEngineVector3.scale(forward, -0.2),
-          ),
+    const hang: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(up, -0.9),
+          AutoMovieEngineVector3.scale(forward, -0.2),
         ),
-        shank,
       ),
+      shank,
     );
-    return {
-      point: ankle,
-      bend: AutoMovieEngineVector3.add(
-        knee,
-        AutoMovieEngineVector3.scale(forward, -0.2),
-      ),
-      rotation: StrikingBody.foot(
-        AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(forward, -0.6),
-            AutoMovieEngineVector3.scale(up, 0.8),
-          ),
+    const behind: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      forward,
+      -0.2,
+    );
+    const rotation: ReturnType<typeof StrikingBody.foot> = StrikingBody.foot(
+      AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(forward, -0.6),
+          AutoMovieEngineVector3.scale(up, 0.8),
         ),
-        forward,
       ),
+      forward,
+    );
+    return (hip: IAutoMovieVector3): IAutoMovieHumanLimbGoal => {
+      const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(hip, lift);
+      return {
+        point: AutoMovieEngineVector3.add(knee, hang),
+        bend: AutoMovieEngineVector3.add(knee, behind),
+        rotation,
+      };
     };
   }
 
@@ -139,18 +138,13 @@ export namespace defendGoals {
   }
 
   /*
-   * The inputs of one instant's goals.
+   * What a defence's goals are read from, fixed over its instants.
    */
   export interface IProps {
     /*
      * The defender's body.
      */
     body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The defender's posture at the instant, before its limb goals.
-     */
-    posture: IAutoMovieMotionHumanPosture;
 
     /*
      * The defence.
@@ -173,12 +167,6 @@ export namespace defendGoals {
     sight: ISight;
 
     /*
-     * This exact body's posture's trunk bones, borrowed within the current
-     * synchronous evaluation when already resolved.
-     */
-    bones?: IAutoMovieResolvedBones;
-
-    /*
      * This exact body's fixed region/tangent frame, when already prepared by
      * the defence's geometry.
      */
@@ -187,29 +175,60 @@ export namespace defendGoals {
 
   /*
    * The limb goals of a defence at full movement.
-   * Parameter props: The instant's inputs.
-   * Returns: The goals of the limbs the defence moves; the others keep theirs.
+   * Parameter props: What the defence's goals are read from.
+   * Returns: For the defender's posture at the instant, before its limb goals,
+   * and this exact body's posture's trunk bones, borrowed within the current
+   * synchronous evaluation when already resolved, the goals of the limbs the
+   * defence moves; the others keep theirs.
    */
-  export function at(
+  export function prepareAt(
     props: IProps,
-  ): Partial<IAutoMovieMotionHumanPosture["limbs"]> {
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+    placed?: IAutoMovieResolvedBones,
+  ) => Partial<IAutoMovieMotionHumanPosture["limbs"]> {
     if (props.kind === "slip" || props.kind === "roll" || props.kind === "sway")
-      return {};
+      return (): Partial<IAutoMovieMotionHumanPosture["limbs"]> => ({});
     const { body, sight } = props;
     const { incoming, across, outside, attackedSide } = sight;
     const m = body.measure;
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const fist: number = StrikingQuality.fist(m.hand);
+    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+      x: -incoming.x,
+      y: 0,
+      z: -incoming.z,
+    });
+    const shoulderAt: Record<AutoMovieHumanSide, number> = {
+      left: AutoMovieEngineBoneIndex.leftUpperArm,
+      right: AutoMovieEngineBoneIndex.rightUpperArm,
+    };
+    // The checking leg's goal for a hip.
+    const checkGoal: ReturnType<typeof prepareCheck> = prepareCheck(
+      incoming,
+      AutoMovieEngineVector3.scale(across, outside),
+      m.thigh,
+      m.shank,
+    );
+    // The frame a glove goal reads the struck region on, where a goal reads it.
+    const frame: IAutoMovieHumanoidSurfaces.IFrame | undefined =
+      props.kind === "cover" ||
+      props.kind === "parry" ||
+      props.kind === "elbowBlock"
+        ? (props.frame ?? StrikingBody.frame(body, props.region, props.aimed))
+        : undefined;
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      placed?: IAutoMovieResolvedBones,
+    ): Partial<IAutoMovieMotionHumanPosture["limbs"]> => {
     const bones: IAutoMovieResolvedBones =
-      props.bones ?? StrikingBody.trunk(body, props.posture);
+      placed ?? StrikingBody.trunk(body, posture);
     // The attacked region's centre and its placed frame on the posed bones,
     // each a closed form of the bones read where a goal needs it.
     function regionPoint(): IAutoMovieVector3 {
-      const frame: IAutoMovieHumanoidSurfaces.IFrame =
-        props.frame ?? StrikingBody.frame(body, props.region, props.aimed);
       return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-        frame,
-        bones[AutoMovieEngineBoneIndex[frame.bone]]!,
+        frame!,
+        bones[AutoMovieEngineBoneIndex[frame!.bone]]!,
       );
     }
     function region(): ReturnType<typeof StrikingBody.region> {
@@ -228,15 +247,8 @@ export namespace defendGoals {
       return StrikingStance.glove(body, side, at, elbow);
     }
     function shoulder(side: AutoMovieHumanSide): IAutoMovieVector3 {
-      return bones[
-        AutoMovieEngineBoneIndex[`${side}UpperArm` as AutoMovieHumanoidBone]
-      ]!.worldPosition;
+      return bones[shoulderAt[side]]!.worldPosition;
     }
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
-      x: -incoming.x,
-      y: 0,
-      z: -incoming.z,
-    });
     function low(side: AutoMovieHumanSide): IAutoMovieVector3 {
       return AutoMovieEngineVector3.add(
         shoulder(side),
@@ -332,18 +344,12 @@ export namespace defendGoals {
               `${attackedSide}UpperLeg` as AutoMovieHumanoidBone
             ]
           ]!.worldPosition;
-        out[attackedSide === "left" ? "leftLeg" : "rightLeg"] =
-          defendGoals.check(
-            hip,
-            incoming,
-            AutoMovieEngineVector3.scale(across, outside),
-            m.thigh,
-            m.shank,
-          );
+        out[attackedSide === "left" ? "leftLeg" : "rightLeg"] = checkGoal(hip);
         break;
       }
     }
     return out;
+    };
   }
 }
 

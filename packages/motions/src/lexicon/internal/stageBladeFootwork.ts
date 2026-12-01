@@ -66,21 +66,36 @@ function plan(
     "followLift",
     "followSettle",
   );
+  const lift: number = profile.lift * stature;
+  const leftFoot: (
+    progress: number,
+  ) => IAutoMovieMotionHumanFoot.IPlacement = preparePlacement(
+    feet.left,
+    travel,
+    lift,
+  );
+  const rightFoot: (
+    progress: number,
+  ) => IAutoMovieMotionHumanFoot.IPlacement = preparePlacement(
+    feet.right,
+    travel,
+    lift,
+  );
   return {
     duration,
     events: clock.events(),
     contacts: schedule.contacts,
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const initial: number = firstPath.progress(seconds);
-      const next: number = followingPath.progress(seconds);
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const initial: number = firstPath.progress(t);
+      const next: number = followingPath.progress(t);
       const left: number = first === "left" ? initial : next;
       const right: number = first === "right" ? initial : next;
       const placed: Record<
         AutoMovieHumanSide,
         IAutoMovieMotionHumanFoot.IPlacement
       > = {
-        left: placement(feet.left, travel, left, profile.lift * stature),
-        right: placement(feet.right, travel, right, profile.lift * stature),
+        left: leftFoot(left),
+        right: rightFoot(right),
       };
       const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         entry.root,
@@ -122,19 +137,20 @@ function plan(
 /*
  * The lifted swing or low glide from a displayed entry footprint.
  */
-function placement(
+function preparePlacement(
   foot: IAutoMovieMotionHumanFoot.IPlacement,
   travel: IAutoMovieVector3,
-  progress: number,
   lift: number,
-): IAutoMovieMotionHumanFoot.IPlacement {
-  const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    foot.ankle,
-    AutoMovieEngineVector3.scale(travel, progress),
-  );
-  return {
-    ankle: { ...ankle, y: ankle.y + lift * pulse(progress) },
-    rotation: foot.rotation,
+): (progress: number) => IAutoMovieMotionHumanFoot.IPlacement {
+  return (progress: number): IAutoMovieMotionHumanFoot.IPlacement => {
+    const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      foot.ankle,
+      AutoMovieEngineVector3.scale(travel, progress),
+    );
+    return {
+      ankle: { ...ankle, y: ankle.y + lift * pulse(progress) },
+      rotation: foot.rotation,
+    };
   };
 }
 

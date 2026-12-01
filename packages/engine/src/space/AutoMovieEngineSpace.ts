@@ -127,15 +127,22 @@ export namespace AutoMovieEngineSpace {
     ring: IAutoMovieFootprintRing,
   ): (x: number, z: number) => AutoMovieRingPlacement {
     if (ring.points.length < 3) return (): AutoMovieRingPlacement => "outside";
+    const nearest: readonly ((
+      probe: IFootprintRingPlacementProbe,
+    ) => IAutoMovieVector3)[] = ring.points.map(
+      (
+        point: IAutoMovieVector3,
+        index: number,
+      ): ((probe: IFootprintRingPlacementProbe) => IAutoMovieVector3) =>
+        AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(
+          point,
+          ring.points[(index + 1) % ring.points.length]!,
+        ),
+    );
     return (x: number, z: number): AutoMovieRingPlacement => {
       const probe: IFootprintRingPlacementProbe = { x, y: 0, z };
-      for (let index: number = 0; index < ring.points.length; ++index) {
-        const near: IAutoMovieVector3 =
-          AutoMovieEngineMath.closestPointOnSegmentXZ(
-            probe,
-            ring.points[index]!,
-            ring.points[(index + 1) % ring.points.length]!,
-          );
+      for (const closest of nearest) {
+        const near: IAutoMovieVector3 = closest(probe);
         if (Math.hypot(x - near.x, z - near.z) <= AutoMovieEngineFootprintEpsilon)
           return "boundary";
       }

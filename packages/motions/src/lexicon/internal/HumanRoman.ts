@@ -78,6 +78,8 @@ function planHumanRoman(context: Context): IAutoMovieMotionHumanActionPlan {
       });
   }
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  // A stance that takes no time is the stance from the start.
+  const immediate: boolean = step === 0;
   const stand = (t: number): IAutoMovieMotionHumanPosture =>
     humanRomanStance(m, entry, left(t), right(t));
   return {
@@ -100,10 +102,10 @@ function planHumanRoman(context: Context): IAutoMovieMotionHumanActionPlan {
       },
     ],
     base: { kind: "standing" },
-    posture: (time: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.max(0, Math.min(duration, time));
+    posture: (requested: number): IAutoMovieMotionHumanPosture => {
+      const t: number = Math.max(0, Math.min(duration, requested));
       const film: number = context.start + t;
-      return t >= step || step === 0
+      return immediate || t >= step
         ? stand(film)
         : mixHumanPosture(
             entry,

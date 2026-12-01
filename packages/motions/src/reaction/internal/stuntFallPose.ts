@@ -6,8 +6,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShape,
@@ -36,44 +36,46 @@ import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlac
  */
 export namespace stuntFallPose {
   /*
-   * The displayed hips' offset from the root.
+   * Prepare the displayed hips' offset from the root.
    * Parameter body: The canonical motion body.
-   * Parameter posture: The posture, its root anywhere.
-   * Returns: Hips minus root, world metres.
+   * Returns: The reader of hips minus root, world metres, by the posture, its
+   * root anywhere.
    */
-  export function offset(
+  export function prepareOffset(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieVector3 {
-    const placed: IAutoMovieMotionHumanPosture = {
-      ...posture,
-      root: { x: 0, y: 0, z: 0 },
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+    return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
+      const placed: IAutoMovieMotionHumanPosture = {
+        ...posture,
+        root: { x: 0, y: 0, z: 0 },
+      };
+      return poseBones(body, resolveHumanPosture(body, placed).pose)[
+        AutoMovieEngineBoneIndex.hips
+      ]!.worldPosition;
     };
-    return poseBones(body, resolveHumanPosture(body, placed).pose)[
-      AutoMovieEngineBoneIndex.hips
-    ]!.worldPosition;
   }
 
   /*
-   * How far a posture's lowest bone lies above its root, so the posture can
-   * rest that bone on a surface.
+   * Prepare how far a posture's lowest bone lies above its root, so the posture
+   * can rest that bone on a surface.
    * Parameter body: The canonical motion body.
-   * Parameter posture: The posture, its root anywhere.
-   * Returns: The lowest point of the body's colliders above the root, metres
-   * (negative below it): the body's surface, as the floor audit reads it.
+   * Returns: The reader of the lowest point of the body's colliders above the
+   * root, metres (negative below it): the body's surface, as the floor audit
+   * reads it, by the posture, its root anywhere.
    */
-  export function lowest(
+  export function prepareLowest(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-  ): number {
-    const placed: IAutoMovieMotionHumanPosture = {
-      ...posture,
-      root: { x: 0, y: 0, z: 0 },
+  ): (posture: IAutoMovieMotionHumanPosture) => number {
+    return (posture: IAutoMovieMotionHumanPosture): number => {
+      const placed: IAutoMovieMotionHumanPosture = {
+        ...posture,
+        root: { x: 0, y: 0, z: 0 },
+      };
+      return surfaceLow(
+        body,
+        poseBones(body, resolveHumanPosture(body, placed).pose),
+      );
     };
-    return surfaceLow(
-      body,
-      poseBones(body, resolveHumanPosture(body, placed).pose),
-    );
   }
 
   /*
@@ -102,33 +104,22 @@ export namespace stuntFallPose {
   }
 
   /*
-   * Rest a posture, a blend of keys among them, on a surface point: its hips
-   * over the point and its own lowest collider surface on it, read from one
-   * resolve of the posture itself, so a blend of two resting keys does not dip
-   * into the surface between them.
+   * Prepare to rest a posture, a blend of keys among them, on a surface point:
+   * its hips over the point and its own lowest collider surface on it, read from
+   * one resolve of the posture itself, so a blend of two resting keys does not
+   * dip into the surface between them.
    *
    * On a sloped surface, named by its normal, the body rests on the plane
    * through the point: its collider surface reaching furthest against the
    * normal touches the plane, so a body lying along a flight of stairs rests
    * its back on the nosings and not its heels a leg further down.
-   * Parameter body: The canonical motion body.
-   * Parameter posture: The posture, its root anywhere.
-   * Parameter surface: The surface point under the hips, world metres.
-   * Parameter normal: The surface's upward unit normal; level, `+Y`, when absent.
-   * Returns: The posture moved.
-   */
-  export function rest(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    surface: IAutoMovieVector3,
-    normal?: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanPosture {
-    return prepareRest(body)(posture, surface, normal);
-  }
-
-  /*
+   *
    * Bind the body and collider-bone request for changing floor poses. Read each
    * sample's own articulation and its exact minimum on the given plane.
+   * Parameter body: The canonical motion body.
+   * Returns: The reader of the posture moved, by the posture (its root
+   * anywhere), the surface point under the hips (world metres) and the
+   * surface's upward unit normal (level, `+Y`, when absent).
    */
   export function prepareRest(
     body: IAutoMovieMotionHumanBody,
@@ -197,53 +188,37 @@ export namespace stuntFallPose {
   }
 
   /*
-   * The feet of a placed posture, where it stands: each ankle and foot
+   * Prepare the feet of a placed posture, where it stands: each ankle and foot
    * rotation, world.
    * Parameter body: The canonical motion body.
-   * Parameter posture: The posture, placed.
-   * Returns: Both feet.
+   * Returns: The reader of both feet by the posture, placed.
    */
-  export function feet(
+  export function prepareFeet(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-  ): IFeet {
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(body, posture).pose,
-    );
-    function foot(side: AutoMovieHumanSide): IFoot {
-      const bone: IAutoMovieResolvedBone =
-        bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+  ): (posture: IAutoMovieMotionHumanPosture) => IFeet {
+    return (posture: IAutoMovieMotionHumanPosture): IFeet => {
+      const bones: IAutoMovieResolvedBones = poseBones(
+        body,
+        resolveHumanPosture(body, posture).pose,
+      );
       return {
-        ankle: { ...bone.worldPosition },
-        rotation: { ...bone.worldRotation },
+        left: footAt(bones[AutoMovieEngineBoneIndex.leftFoot]!),
+        right: footAt(bones[AutoMovieEngineBoneIndex.rightFoot]!),
       };
-    }
-    return { left: foot("left"), right: foot("right") };
+    };
   }
 
   /*
-   * Stand a posture on planted feet: its root moved so its own feet, on
-   * average, come over the planted ones and its lowest collider surface rests
-   * on the ground, and each leg held to its planted ankle and foot rotation, so
-   * a body rising or sinking on its feet does not slide them.
+   * Prepare to stand a posture on planted feet: its root moved so its own feet,
+   * on average, come over the planted ones and its lowest collider surface
+   * rests on the ground, and each leg held to its planted ankle and foot
+   * rotation, so a body rising or sinking on its feet does not slide them.
+   * Bind a landing's planted feet and the bone demand for the moving knees.
    * Parameter body: The canonical motion body.
-   * Parameter posture: The posture, its root anywhere, its legs free.
    * Parameter planted: Where the feet stand.
    * Parameter ground: The ground's height, world metres.
-   * Returns: The posture moved, its legs planted.
-   */
-  export function plant(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    planted: IFeet,
-    ground: number,
-  ): IAutoMovieMotionHumanPosture {
-    return preparePlant(body, planted, ground)(posture);
-  }
-
-  /*
-   * Bind a landing's planted feet and the bone demand for the moving knees.
+   * Returns: The reader of the posture moved, its legs planted, by the posture,
+   * its root anywhere, its legs free.
    */
   export function preparePlant(
     body: IAutoMovieMotionHumanBody,
@@ -281,34 +256,23 @@ export namespace stuntFallPose {
         y: ground - lowestY(bones)[0]!,
         z: wanted.z - own.z,
       };
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-      for (const side of ["left", "right"] as const) {
-        const foot: IFoot = planted[side];
-        const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
-          root,
-        );
-        // Forward along the foot, as far as the shin is long.
-        const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          foot.rotation,
-          {
-            x: 0,
-            y: 0,
-            z: AutoMovieEngineVector3.distance(knee, foot.ankle),
-          },
-        );
-        limbs[`${side}Leg`] = {
-          point: foot.ankle,
-          rotation: foot.rotation,
-          bend: AutoMovieEngineVector3.add(knee, {
-            x: ahead.x,
-            y: 0,
-            z: ahead.z,
-          }),
-          planted: true,
-        };
-      }
-      return { ...posture, root, limbs };
+      return {
+        ...posture,
+        root,
+        limbs: {
+          ...posture.limbs,
+          leftLeg: legAt(
+            planted.left,
+            bones[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition,
+            root,
+          ),
+          rightLeg: legAt(
+            planted.right,
+            bones[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition,
+            root,
+          ),
+        },
+      };
     };
   }
 
@@ -328,40 +292,47 @@ export namespace stuntFallPose {
   }
 
   /*
-   * Blend one posture toward another: joints, root, yaw by the shortest arc,
-   * pitch and roll; the limbs are the target's, an explicit rotation is left to
-   * the blended attitude and the fingers switch halfway.
+   * Prepare to blend one posture toward another: joints, root, yaw by the
+   * shortest arc, pitch and roll; the limbs are the target's, an explicit
+   * rotation is left to the blended attitude and the fingers switch halfway.
    * Parameter from: The posture at weight 0.
    * Parameter to: The posture at weight 1.
-   * Parameter w: The weight.
-   * Parameter joints: The same interpolation from a prepared joint blend, if the
-   * caller's input joint maps are fixed.
-   * Returns: The blend.
+   * Returns: The reader of the blend by the weight, and the same interpolation
+   * of the joints from a prepared joint blend if the caller's input joint maps
+   * are fixed.
    */
-  export function blend(
+  export function prepareBlend(
     from: IAutoMovieMotionHumanPosture,
     to: IAutoMovieMotionHumanPosture,
+  ): (
     w: number,
-    joints: IAutoMovieMotionHumanPosture["joints"] = prepareHumanShapeBlend(
-      from.joints,
-      to.joints,
-    )(w),
-  ): IAutoMovieMotionHumanPosture {
+    joints?: IAutoMovieMotionHumanPosture["joints"],
+  ) => IAutoMovieMotionHumanPosture {
     // An explicit rotation is the attitude the blended yaw, pitch and roll
     // carry, so it is left out rather than taken whole from either end.
     const shape: IAutoMovieMotionHumanPosture = { ...to };
     delete shape.rotation;
     delete shape.digits;
-    const fingers: IAutoMovieMotionHumanPosture["digits"] =
-      w < 0.5 ? from.digits : to.digits;
-    return {
-      ...shape,
-      ...(fingers === undefined ? {} : { digits: fingers }),
-      root: AutoMovieEngineVector3.lerp(from.root, to.root, w),
-      yaw: from.yaw + AutoMovieEngineMath.wrapDegrees(to.yaw - from.yaw) * w,
-      pitch: from.pitch + (to.pitch - from.pitch) * w,
-      roll: from.roll + (to.roll - from.roll) * w,
-      joints,
+    const jointsAt: ReturnType<typeof prepareHumanShapeBlend> =
+      prepareHumanShapeBlend(from.joints, to.joints);
+    const turn: number = AutoMovieEngineMath.wrapDegrees(to.yaw - from.yaw);
+    const pitch: number = to.pitch - from.pitch;
+    const roll: number = to.roll - from.roll;
+    return (
+      w: number,
+      joints: IAutoMovieMotionHumanPosture["joints"] = jointsAt(w),
+    ): IAutoMovieMotionHumanPosture => {
+      const fingers: IAutoMovieMotionHumanPosture["digits"] =
+        w < 0.5 ? from.digits : to.digits;
+      return {
+        ...shape,
+        ...(fingers === undefined ? {} : { digits: fingers }),
+        root: AutoMovieEngineVector3.lerp(from.root, to.root, w),
+        yaw: from.yaw + turn * w,
+        pitch: from.pitch + pitch * w,
+        roll: from.roll + roll * w,
+        joints,
+      };
     };
   }
 
@@ -394,6 +365,50 @@ export namespace stuntFallPose {
      */
     right: IFoot;
   }
+}
+
+/*
+ * A resolved foot bone as the foot it stands on: its ankle and foot rotation.
+ */
+function footAt(bone: IAutoMovieResolvedBone): stuntFallPose.IFoot {
+  return {
+    ankle: { ...bone.worldPosition },
+    rotation: { ...bone.worldRotation },
+  };
+}
+
+/*
+ * One planted leg: the ankle and foot rotation held, the knee bent forward along
+ * the foot as far as the shin is long.
+ * Parameter foot: Where the foot stands.
+ * Parameter shin: The posture's lower leg, world metres, before the root moves.
+ * Parameter root: The root the posture stands at.
+ */
+function legAt(
+  foot: stuntFallPose.IFoot,
+  shin: IAutoMovieVector3,
+  root: IAutoMovieVector3,
+): IAutoMovieHumanLimbGoal {
+  const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(shin, root);
+  // Forward along the foot, as far as the shin is long.
+  const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    foot.rotation,
+    {
+      x: 0,
+      y: 0,
+      z: AutoMovieEngineVector3.distance(knee, foot.ankle),
+    },
+  );
+  return {
+    point: foot.ankle,
+    rotation: foot.rotation,
+    bend: AutoMovieEngineVector3.add(knee, {
+      x: ahead.x,
+      y: 0,
+      z: ahead.z,
+    }),
+    planted: true,
+  };
 }
 
 /*

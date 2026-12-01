@@ -10,7 +10,6 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
-import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 import { HumanMountedPaths } from "./HumanMountedPaths";
 
 /*
@@ -70,7 +69,7 @@ export function prepareHumanMountedTransfer(
     if (fitted === undefined) continue;
     const goalFirst: boolean = prepareLimb(limb).read(from.limbs) !== undefined;
     handoffs.push({
-      omit: prepareOmitHumanLimbs([limb]),
+      omit: HumanMountedPaths.prepareWithout([limb]),
       bones: (
         Object.entries(fitted) as [
           AutoMovieHumanoidBone,

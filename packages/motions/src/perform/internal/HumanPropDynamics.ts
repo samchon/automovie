@@ -458,7 +458,7 @@ export namespace HumanPropDynamics {
       knots: times.length,
       times,
       at: (t: number): IAutoMovieIntegrateMotionTrajectory.IState =>
-        (pieces.find((p: IPiece): boolean => t <= p.end)?.path ?? last).at(
+        (pieces.find((p: IPiece): boolean => t < p.end)?.path ?? last).at(
           t,
         ),
     };

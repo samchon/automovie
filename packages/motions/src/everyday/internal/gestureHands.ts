@@ -105,26 +105,23 @@ export namespace gestureHands {
         }),
       );
     }
-    // The stroke's own shape and surface, fixed by its kind, prepared here;
-    // any other goal is read as it comes.
+    // The stroke's own shape and surface, fixed by its kind, so every goal of
+    // the stroke is read with the finger table and the request reader prepared
+    // here, once.
     const strokeFingers: readonly IFinger[] = table(stroke.shape);
-    const target: IPrepareTarget = {
-      surface: stroke.surface,
-      shape: stroke.shape,
-      emit: prepareHumanArmTargetSidedTarget(
+    const emit: ReturnType<typeof prepareHumanArmTargetSidedTarget> =
+      prepareHumanArmTargetSidedTarget(
         body,
         side,
         stroke.surface,
         stroke.shape,
-      ),
-    };
+      );
     const fingers: IPrepared["fingers"] = (
       goal: Pick<IAutoMovieMotionHumanGestureStroke.IHand, PrepareFingersGoal>,
       envelope: number,
       output?: IAutoMovieMotionHumanPosture["joints"],
     ): IAutoMovieMotionHumanPosture["joints"] => {
-      const entries: readonly IFinger[] =
-        goal.shape === stroke.shape ? strokeFingers : table(goal.shape);
+      const entries: readonly IFinger[] = strokeFingers;
       const joints: IAutoMovieMotionHumanPosture["joints"] = output ?? {};
       const askedCurl: number = emblem === undefined ? (goal.curl ?? 0) : 0;
 
@@ -160,8 +157,6 @@ export namespace gestureHands {
           turn === undefined
             ? goal.rotation
             : AutoMovieEngineQuaternion.multiply(goal.rotation, turn);
-        const surface: IAutoMovieMotionHumanHand.Surface = goal.surface;
-        const shape: IAutoMovieMotionHumanHand.Shape = goal.shape;
         const point: IAutoMovieVector3 = goal.point;
         const rotation: IAutoMovieQuaternion =
           digit === undefined || p.aim === undefined
@@ -182,10 +177,6 @@ export namespace gestureHands {
                 goal.elbow,
                 goal.out + elbow,
               );
-        const emit: IPrepareTarget["emit"] =
-          target.surface === surface && target.shape === shape
-            ? target.emit
-            : prepareHumanArmTargetSidedTarget(body, side, surface, shape);
         return {
           request: emit({ point, rotation, bend }),
           fingers: fingers(goal, envelope, output),
@@ -428,15 +419,6 @@ type FingersGoal = "shape" | "curl";
  * The alternatives of `PrepareFingersGoal`'s site.
  */
 type PrepareFingersGoal = "shape" | "curl";
-
-/*
- * The record of `IPrepareTarget`'s site.
- */
-type IPrepareTarget = {
-  surface: IAutoMovieMotionHumanHand.Surface;
-  shape: IAutoMovieMotionHumanHand.Shape;
-  emit: ReturnType<typeof prepareHumanArmTargetSidedTarget>;
-};
 
 /*
  * The stroke fields a gesture hand is prepared on.

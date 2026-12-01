@@ -16,12 +16,13 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanVehicleHit,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { createHumanPostureRotation } from "../../posture/internal/createHumanPostureRotation";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { stuntFallPose } from "./stuntFallPose";
@@ -64,9 +65,11 @@ export function planVehicleHit(
   );
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const ground: number = entry.root.y;
-  const hips0: IAutoMovieVector3 = poseBones(body, context.entry.pose)[
-    AutoMovieEngineBoneIndex.hips
-  ]!.worldPosition;
+  const resting: IAutoMovieResolvedBones = preparePoseBones(body)(
+    context.entry.pose,
+  );
+  const hips0: IAutoMovieVector3 =
+    resting[AutoMovieEngineBoneIndex.hips]!.worldPosition;
   const contact: number | undefined = vehicleFront.contact(
     reader,
     front,
@@ -87,15 +90,18 @@ export function planVehicleHit(
   const tc: number = contact;
   const impact: number = tc - context.start;
   const struck: IAutoMovieRigidTransform = reader.frame(tc);
-  const at: IAutoMovieVector3 = vehicleFront.local(struck, hips0);
-  const v0: IAutoMovieVector3 = vehicleFront.velocity(reader, tc);
+  const local: (point: IAutoMovieVector3) => IAutoMovieVector3 =
+    vehicleFront.prepareLocal(struck);
+  const velocity: (t: number) => IAutoMovieVector3 =
+    vehicleFront.prepareVelocity(reader);
+  const at: IAutoMovieVector3 = local(hips0);
+  const v0: IAutoMovieVector3 = velocity(tc);
   const speed: number = AutoMovieEngineVector3.length(v0);
   // The class reads the body's centre of mass against the leading edge.
-  const centre: IAutoMovieVector3 = vehicleFront.local(
-    struck,
+  const centre: IAutoMovieVector3 = local(
     AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
       body.massModel,
-      poseBones(body, context.entry.pose),
+      resting,
     ),
   );
   const trajectory: IAutoMovieMotionHumanVehicleHit.Trajectory =
@@ -140,10 +146,11 @@ export function planVehicleHit(
       limbs: {},
     };
   }
-  const stoodOffset: IAutoMovieVector3 = stuntFallPose.offset(
-    body,
-    bare(joints),
-  );
+  const offsetOf: ReturnType<typeof stuntFallPose.prepareOffset> =
+    stuntFallPose.prepareOffset(body);
+  const lowest: ReturnType<typeof stuntFallPose.prepareLowest> =
+    stuntFallPose.prepareLowest(body);
+  const stoodOffset: IAutoMovieVector3 = offsetOf(bare(joints));
 
   // How far a shape turned so lies below its hips.
   function lowAt(
@@ -152,7 +159,7 @@ export function planVehicleHit(
     offset: IAutoMovieVector3,
   ): number {
     return (
-      stuntFallPose.lowest(body, {
+      lowest({
         ...bare(shape),
         rotation: createHumanPostureRotation(offset, turn),
       }) - offset.y
@@ -209,13 +216,13 @@ export function planVehicleHit(
         turned,
       )
     : { x: 0, y: 0, z: 0 };
-  function wrapped(film: number): IAutoMovieMotionHumanPosture {
-    const frame: IAutoMovieRigidTransform = reader.frame(film);
+  function wrapped(t: number): IAutoMovieMotionHumanPosture {
+    const frame: IAutoMovieRigidTransform = reader.frame(t);
     // The bumper sweeps the legs at once, so the turn starts at its full rate
     // and the feet leave the road at the contact (degrees, as the engine's
     // axis-angle reads them).
     const theta: number =
-      90 * Math.min(1, Math.max(0, (film - tc) / wrapSeconds));
+      90 * Math.min(1, Math.max(0, (t - tc) / wrapSeconds));
     const turn: IAutoMovieQuaternion = turnAboutEdge(-theta);
     // The body slides back over the edge as it turns, so the hips come to
     // rest over the leading edge with the body's underside on the bonnet.
@@ -241,15 +248,10 @@ export function planVehicleHit(
   }
 
   // Separation: a wrap rides until the car brakes off the bonnet's hold.
-  function braked(film: number): boolean {
-    const before: IAutoMovieVector3 = vehicleFront.velocity(
-      reader,
-      film - vehicleFront.DT,
-    );
-    const after: IAutoMovieVector3 = vehicleFront.velocity(
-      reader,
-      film + vehicleFront.DT,
-    );
+  const hold: number = BONNET * g;
+  function braked(t: number): boolean {
+    const before: IAutoMovieVector3 = velocity(t - vehicleFront.DT);
+    const after: IAutoMovieVector3 = velocity(t + vehicleFront.DT);
     const along: number = AutoMovieEngineVector3.length(before);
     if (along <= 0) return false;
     const slowing: number =
@@ -258,7 +260,7 @@ export function planVehicleHit(
         before,
       ) /
       (along * 2 * vehicleFront.DT);
-    return slowing > BONNET * g;
+    return slowing > hold;
   }
   const ridden: number = tc + wrapSeconds;
   let separate: number = ridden;
@@ -287,7 +289,7 @@ export function planVehicleHit(
     stoodOffset,
   );
   const qS: IAutoMovieQuaternion = launched.rotation!.turn;
-  const carS: IAutoMovieVector3 = vehicleFront.velocity(reader, separate);
+  const carS: IAutoMovieVector3 = velocity(separate);
   const vS: IAutoMovieVector3 =
     trajectory === "wrap"
       ? carS
@@ -317,10 +319,7 @@ export function planVehicleHit(
     pitch: supine.pitch,
     roll: supine.roll,
   });
-  const lieOffset: IAutoMovieVector3 = stuntFallPose.offset(
-    body,
-    bare(supine.joints),
-  );
+  const lieOffset: IAutoMovieVector3 = offsetOf(bare(supine.joints));
   const lieHips: number = ground - lowAt(qLie, supine.joints, lieOffset);
   const flight: number =
     (vS.y + Math.sqrt(Math.max(0, vS.y * vS.y + 2 * g * (hipsS.y - lieHips)))) /
@@ -350,17 +349,17 @@ export function planVehicleHit(
   );
 
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    seconds: number,
+    t: number,
   ): IAutoMovieMotionHumanPosture => {
-    const t: number = Math.max(0, Math.min(duration, seconds));
-    if (t < impact) return entry;
-    if (t < leave) return wrapped(context.start + t);
-    if (t >= rest)
+    const held: number = Math.max(0, Math.min(duration, t));
+    if (held < impact) return entry;
+    if (held < leave) return wrapped(context.start + held);
+    if (held >= rest)
       return shaped({ ...stopped, y: lieHips }, qLie, supine.joints, lieOffset);
     // In the air the body turns onto its back by the landing; on the road it
     // slides to rest on it.
-    if (t < land) {
-      const tau: number = t - leave;
+    if (held < land) {
+      const tau: number = held - leave;
       const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(
         flight > 0 ? tau / flight : 1,
       );
@@ -370,7 +369,7 @@ export function planVehicleHit(
         qLie,
         w,
       );
-      const offset: IAutoMovieVector3 = stuntFallPose.offset(body, bare(shape));
+      const offset: IAutoMovieVector3 = offsetOf(bare(shape));
       const ballistic: IAutoMovieVector3 = {
         x: hipsS.x + vS.x * tau,
         y: hipsS.y + vS.y * tau - 0.5 * g * tau * tau,
@@ -385,7 +384,7 @@ export function planVehicleHit(
         offset,
       );
     }
-    const sigma: number = t - land;
+    const sigma: number = held - land;
     const slid: number = slideSpeed * sigma - 0.5 * SLIDE * g * sigma * sigma;
     return shaped(
       {

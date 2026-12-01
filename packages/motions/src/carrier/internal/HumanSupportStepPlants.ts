@@ -356,205 +356,217 @@ export namespace HumanSupportStepPlants {
       land: number,
       leave: number,
     ): IAssigned => {
-    const leftSurfaces: ISurface[] =
-      fromSurfaces === undefined ? [] : fromSurfaces(0);
-    const rightSurfaces: ISurface[] =
-      ontoSurfaces === undefined ? [] : ontoSurfaces(land);
-    // A point carried by a support from a second of the step to another; the
-    // support is read only where it moves the point.
-    const prepareSpan = (
-      prop: string | undefined,
-      begin: number,
-      end: number,
-    ): ((point: IAutoMovieVector3) => IAutoMovieVector3) => {
-      if (prop === undefined || begin === end)
-        return (point: IAutoMovieVector3): IAutoMovieVector3 => point;
-      const moved: ReturnType<PrepareMoved> = prepareMoved(prop, begin);
-      return (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        moved(end, point);
-    };
-    const duration: number = walked.duration;
-    const leftPlants: IPlant[] = [];
-    const rightPlants: IPlant[] = [];
-    // A ground plant bears at the height it stands at: a landing need not be
-    // the scene's floor.
-    const supportOf = (
-      plant: IPlant,
-    ): IAutoMovieMotionHumanContactWindow.ISupport => {
-      const prop: string | undefined = plant.arrived ? onto : from;
-      return prop === undefined
-        ? { kind: "ground", height: plant.floor }
-        : {
-            kind: "prop",
-            subject: prop,
-            ...(plant.site === undefined ? {} : { point: plant.site }),
-          };
-    };
-    const contacts: IAutoMovieMotionHumanContactWindow[] = walked.contacts.map(
-      (
-        window: IAutoMovieMotionHumanContactWindow,
-      ): IAutoMovieMotionHumanContactWindow => {
-      if (
-        window.kind !== "plant" ||
-        (window.part !== "leftFoot" && window.part !== "rightFoot")
-      )
-        return window;
-      const left: boolean = window.part === "leftFoot";
-      const side: AutoMovieHumanSide = left ? "left" : "right";
-      const down: number = window.from * duration;
-      const middle: IAutoMovieMotionHumanPosture = walked.posture(
-        ((window.from + window.to) / 2) * duration,
-      );
-      const goal: IAutoMovieHumanLimbGoal | undefined = left
-        ? middle.limbs.leftLeg
-        : middle.limbs.rightLeg;
-      const plant: IPlant = {
-        window,
-        arrived: false,
-        down,
-        shift: { x: 0, y: 0, z: 0 },
-        floor: 0,
+      const leftSurfaces: ISurface[] =
+        fromSurfaces === undefined ? [] : fromSurfaces(0);
+      const rightSurfaces: ISurface[] =
+        ontoSurfaces === undefined ? [] : ontoSurfaces(land);
+      // A point carried by a support from a second of the step to another; the
+      // support is read only where it moves the point.
+      const prepareSpan = (
+        prop: string | undefined,
+        begin: number,
+        end: number,
+      ): ((point: IAutoMovieVector3) => IAutoMovieVector3) => {
+        if (prop === undefined || begin === end)
+          return (point: IAutoMovieVector3): IAutoMovieVector3 => point;
+        const moved: ReturnType<PrepareMoved> = prepareMoved(prop, begin);
+        return (point: IAutoMovieVector3): IAutoMovieVector3 =>
+          moved(end, point);
       };
-      if (goal !== undefined) {
-        const sole: IAutoMovieVector3[] = (left ? soles.left : soles.right)({
-          ankle: goal.point,
-          rotation:
-            goal.rotation ??
-            turnUp(middle.yaw),
-        });
-        const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-          sole[0]!,
-          sole[2]!,
-          0.5,
-        );
-        if (window.from > 0) {
-          if (onto === undefined)
-            plant.arrived =
-              from !== undefined &&
-              !leftSurfaces.some((s: ISurface): boolean => holds(s, centre));
-          else if (rightSurfaces.length > 0) {
-            const leaving: IAutoMovieVector3 = prepareSpan(
-              from,
-              0,
-              leave,
-            )(centre);
-            plant.arrived = rightSurfaces.some((s: ISurface): boolean =>
-              holds(s, leaving),
+      const duration: number = walked.duration;
+      const leftPlants: IPlant[] = [];
+      const rightPlants: IPlant[] = [];
+      // A ground plant bears at the height it stands at: a landing need not be
+      // the scene's floor.
+      const supportOf = (
+        plant: IPlant,
+      ): IAutoMovieMotionHumanContactWindow.ISupport => {
+        const prop: string | undefined = plant.arrived ? onto : from;
+        return prop === undefined
+          ? { kind: "ground", height: plant.floor }
+          : {
+              kind: "prop",
+              subject: prop,
+              ...(plant.site === undefined ? {} : { point: plant.site }),
+            };
+      };
+      const contacts: IAutoMovieMotionHumanContactWindow[] =
+        walked.contacts.map(
+          (
+            window: IAutoMovieMotionHumanContactWindow,
+          ): IAutoMovieMotionHumanContactWindow => {
+            if (
+              window.kind !== "plant" ||
+              (window.part !== "leftFoot" && window.part !== "rightFoot")
+            )
+              return window;
+            const left: boolean = window.part === "leftFoot";
+            const side: AutoMovieHumanSide = left ? "left" : "right";
+            const down: number = window.from * duration;
+            const middle: IAutoMovieMotionHumanPosture = walked.posture(
+              ((window.from + window.to) / 2) * duration,
             );
-          }
-        }
-        // Where the plant lands in the world at its touchdown: on the support
-        // arrived on, from where the support left stood as the first foot left
-        // it; else on the support left.
-        let placed: (point: IAutoMovieVector3) => IAutoMovieVector3;
-        if (plant.arrived) {
-          const leaving: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-            prepareSpan(from, 0, leave);
-          const landing: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-            prepareSpan(onto, land, down);
-          placed = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-            landing(leaving(point));
-        } else placed = prepareSpan(from, 0, down);
-        const bearing: string | undefined = plant.arrived ? onto : from;
-        const surfacesOf: ((t: number) => ISurface[]) | undefined =
-          plant.arrived ? ontoSurfaces : fromSurfaces;
-        const beside: ((t: number) => ISurface[]) | undefined = plant.arrived
-          ? fromSurfaces
-          : ontoSurfaces;
-        const mid: IAutoMovieVector3 = placed(centre);
-        const owned: ISurface[] =
-          surfacesOf === undefined
-            ? []
-            : down === 0
-              ? leftSurfaces
-              : surfacesOf(down);
-        const candidates: ISurface[] = owned.filter(
-          (surface: ISurface): boolean => holds(surface, mid),
-        );
-        const own: ISurface | undefined =
-          candidates.find(
-            (surface: ISurface): boolean =>
-              surface.width < Infinity && surface.depth < Infinity,
-          ) ?? candidates[0];
-        if (own?.id !== undefined) plant.site = own.id;
-        if (window.from > 0) {
-          const footprint: IAutoMovieVector3[] = sole.map(placed);
-          let shift: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-          if (own !== undefined) {
-            const correction: IAutoMovieVector3 | null = fit(own, footprint);
-            if (correction === null)
-              throw new AutoMovieMotionHumanRefusal({
-                kind: "reach",
-                axis: "support",
-                value: bearing,
-                reason: `the ${side} sole is larger than the support it lands on`,
-                fix: "choose a wider or deeper landing surface",
+            const goal: IAutoMovieHumanLimbGoal | undefined = left
+              ? middle.limbs.leftLeg
+              : middle.limbs.rightLeg;
+            const plant: IPlant = {
+              window,
+              arrived: false,
+              down,
+              shift: { x: 0, y: 0, z: 0 },
+              floor: 0,
+            };
+            if (goal !== undefined) {
+              const sole: IAutoMovieVector3[] = (left
+                ? soles.left
+                : soles.right)({
+                ankle: goal.point,
+                rotation: goal.rotation ?? turnUp(middle.yaw),
               });
-            shift = plant.arrived
-              ? { ...correction, y: correction.y - local(own, mid).y }
-              : correction;
-          } else if (bearing === undefined && beside !== undefined) {
-            for (const s of beside(down)) {
-              const edge: IAutoMovieVector3 =
-                AutoMovieEngineQuaternion.rotateVector(s.rotation, {
-                  x: 0,
-                  y: 0,
-                  z: 1,
-                });
-              const ahead: boolean =
-                AutoMovieEngineVector3.dot(edge, toward) > 0;
-              const shifted: IAutoMovieVector3[] = footprint.map(
-                (p: IAutoMovieVector3): IAutoMovieVector3 =>
-                  AutoMovieEngineVector3.add(p, shift),
+              const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+                sole[0]!,
+                sole[2]!,
+                0.5,
               );
-              const along: number = outside(
-                s,
-                shifted,
-                ahead === plant.arrived,
+              if (window.from > 0) {
+                if (onto === undefined)
+                  plant.arrived =
+                    from !== undefined &&
+                    !leftSurfaces.some((s: ISurface): boolean =>
+                      holds(s, centre),
+                    );
+                else if (rightSurfaces.length > 0) {
+                  const leaving: IAutoMovieVector3 = prepareSpan(
+                    from,
+                    0,
+                    leave,
+                  )(centre);
+                  plant.arrived = rightSurfaces.some((s: ISurface): boolean =>
+                    holds(s, leaving),
+                  );
+                }
+              }
+              // Where the plant lands in the world at its touchdown: on the
+              // support arrived on, from where the support left stood as the
+              // first foot left it; else on the support left.
+              let placed: (point: IAutoMovieVector3) => IAutoMovieVector3;
+              if (plant.arrived) {
+                const leaving: (point: IAutoMovieVector3) => IAutoMovieVector3 =
+                  prepareSpan(from, 0, leave);
+                const landing: (point: IAutoMovieVector3) => IAutoMovieVector3 =
+                  prepareSpan(onto, land, down);
+                placed = (point: IAutoMovieVector3): IAutoMovieVector3 =>
+                  landing(leaving(point));
+              } else placed = prepareSpan(from, 0, down);
+              const bearing: string | undefined = plant.arrived ? onto : from;
+              const surfacesOf: ((t: number) => ISurface[]) | undefined =
+                plant.arrived ? ontoSurfaces : fromSurfaces;
+              const beside: ((t: number) => ISurface[]) | undefined =
+                plant.arrived ? fromSurfaces : ontoSurfaces;
+              const mid: IAutoMovieVector3 = placed(centre);
+              const owned: ISurface[] =
+                surfacesOf === undefined
+                  ? []
+                  : down === 0
+                    ? leftSurfaces
+                    : surfacesOf(down);
+              const candidates: ISurface[] = owned.filter(
+                (surface: ISurface): boolean => holds(surface, mid),
               );
-              const length: IAutoMovieVector3 =
-                AutoMovieEngineVector3.normalize(
-                  AutoMovieEngineVector3.subtract(footprint[2]!, footprint[0]!),
+              const own: ISurface | undefined =
+                candidates.find(
+                  (surface: ISurface): boolean =>
+                    surface.width < Infinity && surface.depth < Infinity,
+                ) ?? candidates[0];
+              if (own?.id !== undefined) plant.site = own.id;
+              if (window.from > 0) {
+                const footprint: IAutoMovieVector3[] = sole.map(placed);
+                let shift: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+                if (own !== undefined) {
+                  const correction: IAutoMovieVector3 | null = fit(
+                    own,
+                    footprint,
+                  );
+                  if (correction === null)
+                    throw new AutoMovieMotionHumanRefusal({
+                      kind: "reach",
+                      axis: "support",
+                      value: bearing,
+                      reason: `the ${side} sole is larger than the support it lands on`,
+                      fix: "choose a wider or deeper landing surface",
+                    });
+                  shift = plant.arrived
+                    ? { ...correction, y: correction.y - local(own, mid).y }
+                    : correction;
+                } else if (bearing === undefined && beside !== undefined) {
+                  for (const s of beside(down)) {
+                    const edge: IAutoMovieVector3 =
+                      AutoMovieEngineQuaternion.rotateVector(s.rotation, {
+                        x: 0,
+                        y: 0,
+                        z: 1,
+                      });
+                    const ahead: boolean =
+                      AutoMovieEngineVector3.dot(edge, toward) > 0;
+                    const shifted: IAutoMovieVector3[] = footprint.map(
+                      (p: IAutoMovieVector3): IAutoMovieVector3 =>
+                        AutoMovieEngineVector3.add(p, shift),
+                    );
+                    const along: number = outside(
+                      s,
+                      shifted,
+                      ahead === plant.arrived,
+                    );
+                    const length: IAutoMovieVector3 =
+                      AutoMovieEngineVector3.normalize(
+                        AutoMovieEngineVector3.subtract(
+                          footprint[2]!,
+                          footprint[0]!,
+                        ),
+                      );
+                    const facing: number = AutoMovieEngineVector3.dot(
+                      length,
+                      edge,
+                    );
+                    shift = AutoMovieEngineVector3.add(
+                      shift,
+                      Math.abs(facing) > HEAD_ON
+                        ? AutoMovieEngineVector3.scale(length, along / facing)
+                        : AutoMovieEngineVector3.scale(edge, along),
+                    );
+                  }
+                }
+                // The travel reader applies a plant's shift before carrying it.
+                // Convert the displacement seen at touchdown back to that frame.
+                let unplace: (point: IAutoMovieVector3) => IAutoMovieVector3;
+                if (plant.arrived) {
+                  const leaving: (point: IAutoMovieVector3) => IAutoMovieVector3 =
+                    prepareSpan(onto, down, land);
+                  const departing: (
+                    point: IAutoMovieVector3,
+                  ) => IAutoMovieVector3 = prepareSpan(from, leave, 0);
+                  unplace = (point: IAutoMovieVector3): IAutoMovieVector3 =>
+                    departing(leaving(point));
+                } else unplace = prepareSpan(from, down, 0);
+                plant.shift = AutoMovieEngineVector3.subtract(
+                  unplace(AutoMovieEngineVector3.add(mid, shift)),
+                  unplace(mid),
                 );
-              const facing: number = AutoMovieEngineVector3.dot(length, edge);
-              shift = AutoMovieEngineVector3.add(
-                shift,
-                Math.abs(facing) > HEAD_ON
-                  ? AutoMovieEngineVector3.scale(length, along / facing)
-                  : AutoMovieEngineVector3.scale(edge, along),
-              );
+              }
+              // A fixed landing's height: the entry's floor for the feet that
+              // start there, the arrival point's for those that arrive on it.
+              plant.floor = plant.arrived ? to.y + settled : level;
             }
-          }
-          // The travel reader applies a plant's shift before carrying it.
-          // Convert the displacement seen at touchdown back to that frame.
-          let unplace: (point: IAutoMovieVector3) => IAutoMovieVector3;
-          if (plant.arrived) {
-            const leaving: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-              prepareSpan(onto, down, land);
-            const departing: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-              prepareSpan(from, leave, 0);
-            unplace = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-              departing(leaving(point));
-          } else unplace = prepareSpan(from, down, 0);
-          plant.shift = AutoMovieEngineVector3.subtract(
-            unplace(AutoMovieEngineVector3.add(mid, shift)),
-            unplace(mid),
-          );
-        }
-        // A fixed landing's height: the entry's floor for the feet that
-        // start there, the arrival point's for those that arrive on it.
-        plant.floor = plant.arrived ? to.y + settled : level;
-      }
-      (left ? leftPlants : rightPlants).push(plant);
-      return { ...window, support: supportOf(plant) };
-      },
-    );
-    const byDown = (a: IPlant, b: IPlant): number => a.down - b.down;
-    return {
-      left: leftPlants.sort(byDown),
-      right: rightPlants.sort(byDown),
-      contacts,
-    };
+            (left ? leftPlants : rightPlants).push(plant);
+            return { ...window, support: supportOf(plant) };
+          },
+        );
+      const byDown = (a: IPlant, b: IPlant): number => a.down - b.down;
+      return {
+        left: leftPlants.sort(byDown),
+        right: rightPlants.sort(byDown),
+        contacts,
+      };
     };
   }
 

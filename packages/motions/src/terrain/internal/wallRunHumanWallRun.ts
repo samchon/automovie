@@ -73,26 +73,26 @@ function act(
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const p: IAutoMovieMotionHumanWallRun.IParams = context.params;
   const measure: IAutoMovieMotionHumanBody["measure"] = context.body.measure;
-  const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-  function read(key: IAutoMovieMotionHumanDefault.Key): number {
-    const numbered: IAutoMovieMotionHumanDefault.INumbered =
-      AutoMovieMotionHumanDefaults.number(context, { key });
-    uses.push(numbered.use);
-    return numbered.value;
+  function read(
+    key: IAutoMovieMotionHumanDefault.Key,
+  ): IAutoMovieMotionHumanDefault.INumbered {
+    return AutoMovieMotionHumanDefaults.number(context, { key });
   }
-  const beat: number = read("wallRun.beat");
-  const set: number = read("wallRun.set");
+  const beatRead = read("wallRun.beat");
+  const setRead = read("wallRun.set");
+  const beat: number = beatRead.value;
+  const set: number = setRead.value;
   // Each support change's own time, drawn around the default's.
   function timed(
     name: string,
-    seconds: number,
+    duration: number,
   ): IAutoMovieMotionHumanPhasesRanged {
     return {
       type: "range",
       range: {
         key: `wallRun.${name}`,
-        novice: seconds,
-        elite: seconds,
+        novice: duration,
+        elite: duration,
         unit: "s",
         source: {
           type: "provisional",
@@ -105,19 +105,28 @@ function act(
       },
     };
   }
-  const sole: number = read("wallRun.sole");
-  const friction: number = read("wallRun.friction");
-  const first: number = read("wallRun.first") * measure.hipHeight;
-  const stepIn: number = read("wallRun.stepIn") * measure.hipHeight;
+  const soleRead = read("wallRun.sole");
+  const frictionRead = read("wallRun.friction");
+  const firstRead = read("wallRun.first");
+  const stepInRead = read("wallRun.stepIn");
+  const sole: number = soleRead.value;
+  const friction: number = frictionRead.value;
+  const first: number = firstRead.value * measure.hipHeight;
+  const stepIn: number = stepInRead.value * measure.hipHeight;
 
   const wall: IWall = face(context, p.wall, p.face);
   const lead: AutoMovieHumanSide = p.foot ?? "right";
   const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+  const leftToe: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(
+    context,
+    { target: { type: "link", link: "leftToes" } },
+  )(0).position;
+  const rightToe: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(
+    context,
+    { target: { type: "link", link: "rightToes" } },
+  )(0).position;
   function toe(side: AutoMovieHumanSide): IAutoMovieVector3 {
-    return AutoMovieMotionHumanFrame.at(context, {
-      target: { type: "link", link: `${side}Toes` },
-      seconds: 0,
-    }).position;
+    return side === "left" ? leftToe : rightToe;
   }
   // The point of the face in front of a foot at a height, a sole off it.
   function before(side: AutoMovieHumanSide, height: number): IAutoMovieVector3 {
@@ -196,6 +205,7 @@ function act(
     },
   ];
   const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [];
+  const hung: IAutoMovieMotionHumanDefault.INumbered[] = [];
   if (p.kind === "run") {
     const top: IAutoMovieVector3 = edge(context, p.wall, p.top);
     admitWallTop(top.y, wall.floor, measure, first / measure.hipHeight, p.top);
@@ -204,7 +214,7 @@ function act(
     // to the other side crosses the forearms.
     const leftward: number =
       AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(toe("left"), toe("right")),
+        AutoMovieEngineVector3.subtract(leftToe, rightToe),
         wall.axis,
       ) >= 0
         ? 1
@@ -224,9 +234,12 @@ function act(
     }
     // The feet walk onto the face as far below the top as the body hangs from
     // its hands.
+    const secondRead = read("wallRun.second");
+    const hangRead = read("wallRun.hang");
+    hung.push(secondRead, hangRead);
     const hang: number = Math.max(
-      wall.floor + read("wallRun.second") * measure.hipHeight,
-      top.y - read("wallRun.hang") * measure.stature,
+      wall.floor + secondRead.value * measure.hipHeight,
+      top.y - hangRead.value * measure.stature,
     );
     stances.push(
       // The push off lets both feet go before the hands catch the top: the
@@ -262,7 +275,20 @@ function act(
       ...AutoMovieMotionHumanBase.hang(context, { phases, stances }),
       ends: { kind: "standing" },
     },
-    parts: [...parts, AutoMovieMotionHumanAuthoring.part({ defaults: uses })],
+    parts: [
+      ...parts,
+      AutoMovieMotionHumanAuthoring.part({
+        defaults: [
+          beatRead,
+          setRead,
+          soleRead,
+          frictionRead,
+          firstRead,
+          stepInRead,
+          ...hung,
+        ].map(({ use }): IAutoMovieMotionHumanDefault.IUse => use),
+      }),
+    ],
   };
 }
 
@@ -323,19 +349,19 @@ function face(
       reason: `${subject} has no fixed face ${id} with a width`,
       fix: "stage the performer against a fixed wall within reach",
     });
-  const world: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "root", entity: subject },
-    seconds: 0,
-  });
+  const world: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
+    context,
+    { target: { type: "root", entity: subject } },
+  )(0);
   const site: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: subject,
     site: id,
   };
-  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target: site,
-    seconds: 0,
-  });
+  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
+    context,
+    { target: site },
+  )(0);
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     frame.rotation,
   );
@@ -383,10 +409,9 @@ function edge(
       reason: `${subject} has no top ${id}`,
       fix: "stage the performer against a fixed wall within reach",
     });
-  return AutoMovieMotionHumanFrame.at(context, {
+  return AutoMovieMotionHumanFrame.prepareAt(context, {
     target: { type: "site", entity: subject, site: id },
-    seconds: 0,
-  }).position;
+  })(0).position;
 }
 
 /*
@@ -398,9 +423,8 @@ function upTo(normal: IAutoMovieVector3): IAutoMovieQuaternion {
   if (length === 0)
     return normal.y >= 0
       ? AutoMovieEngineQuaternion.identity()
-      : AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 180);
-  return AutoMovieEngineQuaternion.fromAxisAngle(
-    axis,
+      : AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180);
+  return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
     (Math.acos(Math.max(-1, Math.min(1, normal.y))) * 180) / Math.PI,
   );
 }

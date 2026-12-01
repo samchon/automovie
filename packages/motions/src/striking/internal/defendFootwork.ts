@@ -44,37 +44,49 @@ export function defendFootwork(
       checking,
       recovery.bearing,
     );
+  // Each foot's height above its landing and whether it bears, by seconds.
+  const rising: Record<AutoMovieHumanSide, (t: number) => number> = {
+    left: recovery.prepareRise("left", touchdown.left),
+    right: recovery.prepareRise("right", touchdown.right),
+  };
+  const bearing: Record<AutoMovieHumanSide, (t: number) => boolean> = {
+    left: defendFootwork.prepareDown(
+      "left",
+      { touchdown, release },
+      checking,
+      timing.duration,
+    ),
+    right: defendFootwork.prepareDown(
+      "right",
+      { touchdown, release },
+      checking,
+      timing.duration,
+    ),
+  };
+  // A foot lifted by the height it still hangs above its landing.
+  function lifted(
+    placement: IAutoMovieMotionHumanFoot.IPlacement,
+    rise: number,
+  ): IAutoMovieMotionHumanFoot.IPlacement {
+    return rise === 0
+      ? placement
+      : {
+          ...placement,
+          ankle: { ...placement.ankle, y: placement.ankle.y + rise },
+        };
+  }
   return {
     touchdown,
     release,
-    legs: (seconds: number): ReturnType<typeof StrikingStance.legs> => {
-      function foot(
-        side: AutoMovieHumanSide,
-      ): IAutoMovieMotionHumanFoot.IPlacement {
-        const placement: IAutoMovieMotionHumanFoot.IPlacement = feet[side];
-        const rise: number = recovery.rise(side, seconds, touchdown[side]);
-        return rise === 0
-          ? placement
-          : {
-              ...placement,
-              ankle: { ...placement.ankle, y: placement.ankle.y + rise },
-            };
-      }
-      function down(side: AutoMovieHumanSide): boolean {
-        return defendFootwork.down(
-          side,
-          seconds,
-          { touchdown, release },
-          checking,
-          timing.duration,
-        );
-      }
-      return StrikingStance.legs(
+    legs: (t: number): ReturnType<typeof StrikingStance.legs> =>
+      StrikingStance.legs(
         context.body,
-        { left: foot("left"), right: foot("right") },
-        { left: down("left"), right: down("right") },
-      );
-    },
+        {
+          left: lifted(feet.left, rising.left(t)),
+          right: lifted(feet.right, rising.right(t)),
+        },
+        { left: bearing.left(t), right: bearing.right(t) },
+      ),
   };
 }
 
@@ -129,23 +141,21 @@ export namespace defendFootwork {
    * Whether a foot bears at a second: once it has touched down, and for the
    * checking leg, not between its release and the defence's end.
    * Parameter side: The foot.
-   * Parameter seconds: The defence's seconds.
    * Parameter schedule: The touchdowns and the release.
    * Parameter checking: The checking leg, if any.
    * Parameter duration: The defence's seconds in all.
-   * Returns: Whether it bears.
+   * Returns: For the defence's seconds, whether it bears.
    */
-  export function down(
+  export function prepareDown(
     side: AutoMovieHumanSide,
-    seconds: number,
     schedule: ISchedule,
     checking: AutoMovieHumanSide | undefined,
     duration: number,
-  ): boolean {
-    return (
-      seconds >= schedule.touchdown[side] &&
-      (side !== checking || seconds <= schedule.release || seconds >= duration)
-    );
+  ): (t: number) => boolean {
+    const landed: number = schedule.touchdown[side];
+    const waits: boolean = side === checking;
+    return (t: number): boolean =>
+      landed <= t && (!waits || t <= schedule.release || duration <= t);
   }
 
   /*
@@ -168,6 +178,6 @@ export namespace defendFootwork {
     /*
      * The displayed leg goals at a second of the defence.
      */
-    legs(seconds: number): ReturnType<typeof StrikingStance.legs>;
+    legs(t: number): ReturnType<typeof StrikingStance.legs>;
   }
 }

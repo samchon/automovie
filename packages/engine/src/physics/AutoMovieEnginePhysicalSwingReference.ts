@@ -532,7 +532,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
     time: number;
   }
 
-  /** The `input` argument of `pose`. */
+  /** The inputs of `preparePose` and its reader. */
   export interface IPoseInput {
     /** The body's physical profile. */
     profile: IAutoMoviePhysicalProfile;
@@ -568,7 +568,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
     tolerance: number;
   }
 
-  /** The result of `pose`. */
+  /** The result of `preparePose`'s reader. */
   export interface IPoseResult {
     /** The fitted poses of the chain and of the carriers below it, world. */
     targets: Record<string, IAutoMovieRigidTransform>;
@@ -577,7 +577,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
     residual: number;
   }
 
-  /** The `input` argument of `hang`. */
+  /** The inputs of `prepareHang` and its reader. */
   export interface IHangInput {
     /** The body's segments and joints. */
     profile: Pick<IAutoMoviePhysicalProfile, "segments" | "joints">;

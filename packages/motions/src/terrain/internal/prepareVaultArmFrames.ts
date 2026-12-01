@@ -10,7 +10,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -20,7 +19,7 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
  * Prepare the preceding support's arm frames across a fixed named vault. Keep
@@ -30,42 +29,13 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 export function prepareVaultArmFrames(
   body: IAutoMovieMotionHumanBody,
   supported: IAutoMovieMotionHumanActionPlan,
-): (
-  seconds: number,
-) => (side: AutoMovieHumanSide) => prepareVaultArmFrames.IFrame {
-  const select: IAutoMovieSkeletonPoseResolution.IBoneDemand =
-    body.poseResolution.prepareBones(ARMS);
+): (t: number) => (side: AutoMovieHumanSide) => prepareVaultArmFrames.IFrame {
   const duration: number = supported.duration;
-  const read: (seconds: number) => number[] = prepareHumanSampledTrajectory({
-    from: 0,
-    to: duration,
+  const read: (t: number) => number[] = prepareHumanSampledTrajectory({
+    start: 0,
+    end: duration,
     marks: supported.events.map((event): number => event.share * duration),
-    sample: (seconds: number): number[] => {
-      const raw: IAutoMovieMotionHumanPosture = supported.posture(
-        seconds,
-        undefined,
-      );
-      const bones: IAutoMovieResolvedBones = select.map(
-        resolveHumanPosture(body, raw, { requested: ARMS }).pose,
-      );
-      function frame(side: AutoMovieHumanSide): number[] {
-        const wrist: IAutoMovieResolvedBone =
-          bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-        return [
-          ...components(wrist.worldPosition),
-          ...components(
-            bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
-          ),
-          ...components(
-            AutoMovieEngineQuaternion.rotateVector(wrist.worldRotation, X),
-          ),
-          ...components(
-            AutoMovieEngineQuaternion.rotateVector(wrist.worldRotation, Y),
-          ),
-        ];
-      }
-      return [...frame("left"), ...frame("right")];
-    },
+    sample: prepareSample(body, supported),
     step: HUMAN_ARM_TRAJECTORY_STEP,
     // The film's position resolution bounds the trajectory's fit to its frames.
     tolerance: {
@@ -73,24 +43,82 @@ export function prepareVaultArmFrames(
       absolute: AutoMovieEngineFilmTolerance.REFINEMENT,
     },
   });
+  const left = prepareArm(0);
+  const right = prepareArm(12);
   return (
-    seconds: number,
+    t: number,
   ): ((side: AutoMovieHumanSide) => prepareVaultArmFrames.IFrame) => {
-    const sample: number[] = read(seconds);
-    return (side: AutoMovieHumanSide): prepareVaultArmFrames.IFrame => {
-      const index: number = side === "left" ? 0 : 12;
-      const x: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        at(sample, index + 6),
-      );
-      const z: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.cross(x, at(sample, index + 9)),
-      );
-      const y: IAutoMovieVector3 = AutoMovieEngineVector3.cross(z, x);
-      return {
-        wrist: at(sample, index),
-        elbow: at(sample, index + 3),
-        rotation: AutoMovieEngineMath.quaternionFromBasis(x, y, z),
-      };
+    const sample: number[] = read(t);
+    return (side: AutoMovieHumanSide): prepareVaultArmFrames.IFrame =>
+      side === "left" ? left(sample) : right(sample);
+  };
+}
+
+/*
+ * Both arms' sample of the preceding support at a second.
+ */
+function prepareSample(
+  body: IAutoMovieMotionHumanBody,
+  supported: IAutoMovieMotionHumanActionPlan,
+): (t: number) => number[] {
+  const select: IAutoMovieSkeletonPoseResolution.IBoneDemand =
+    body.poseResolution.prepareBones(ARMS);
+  const resolve = prepareResolveHumanPosture(body, ARMS);
+  const left = prepareArmSample("left");
+  const right = prepareArmSample("right");
+  return (t: number): number[] => {
+    const bones: IAutoMovieResolvedBones = select.map(
+      resolve(supported.posture(t, undefined)).pose,
+    );
+    return [...left(bones), ...right(bones)];
+  };
+}
+
+/*
+ * One arm's contiguous sample: the wrist, the elbow and the wrist's two axes.
+ */
+function prepareArmSample(
+  side: AutoMovieHumanSide,
+): (bones: IAutoMovieResolvedBones) => number[] {
+  const hand: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+  const forearm: number = AutoMovieEngineBoneIndex[`${side}LowerArm`];
+  return (bones: IAutoMovieResolvedBones): number[] => {
+    const wrist: IAutoMovieResolvedBone = bones[hand]!;
+    return [
+      ...components(wrist.worldPosition),
+      ...components(bones[forearm]!.worldPosition),
+      ...components(
+        AutoMovieEngineQuaternion.rotateVector(wrist.worldRotation, X),
+      ),
+      ...components(
+        AutoMovieEngineQuaternion.rotateVector(wrist.worldRotation, Y),
+      ),
+    ];
+  };
+}
+
+/*
+ * One arm's frame from a prepared curve's sample.
+ */
+function prepareArm(
+  index: number,
+): (sample: readonly number[]) => prepareVaultArmFrames.IFrame {
+  const wrist = prepareAt(index);
+  const elbow = prepareAt(index + 3);
+  const first = prepareAt(index + 6);
+  const second = prepareAt(index + 9);
+  return (sample: readonly number[]): prepareVaultArmFrames.IFrame => {
+    const x: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      first(sample),
+    );
+    const z: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.cross(x, second(sample)),
+    );
+    const y: IAutoMovieVector3 = AutoMovieEngineVector3.cross(z, x);
+    return {
+      wrist: wrist(sample),
+      elbow: elbow(sample),
+      rotation: AutoMovieEngineMath.quaternionFromBasis(x, y, z),
     };
   };
 }
@@ -148,6 +176,12 @@ function components(v: IAutoMovieVector3): [number, number, number] {
 /*
  * Read one vector from a prepared curve's sample.
  */
-function at(sample: readonly number[], i: number): IAutoMovieVector3 {
-  return { x: sample[i]!, y: sample[i + 1]!, z: sample[i + 2]! };
+function prepareAt(i: number): (sample: readonly number[]) => IAutoMovieVector3 {
+  const j: number = i + 1;
+  const k: number = i + 2;
+  return (sample: readonly number[]): IAutoMovieVector3 => ({
+    x: sample[i]!,
+    y: sample[j]!,
+    z: sample[k]!,
+  });
 }

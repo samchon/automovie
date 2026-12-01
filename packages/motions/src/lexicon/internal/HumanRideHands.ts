@@ -269,13 +269,18 @@ export function HumanRideHands(
     return points;
   }
 
-  function lean(
+  const lean: (
     grips: Grips,
     frame: IAutoMovieRigidTransform,
     heldAt?: number,
-  ): number {
-    return holding.length === 0 ? 0 : reach(wristPoints(grips, frame, heldAt));
-  }
+  ) => number =
+    holding.length === 0
+      ? (): number => 0
+      : (
+          grips: Grips,
+          frame: IAutoMovieRigidTransform,
+          heldAt?: number,
+        ): number => reach(wristPoints(grips, frame, heldAt));
 
   // Each grip keeps the side the fingers closed over when taken. A
   // world-forward sign test at every stroke could flip the hand on an oar.
@@ -439,32 +444,46 @@ export function HumanRideHands(
       );
     }
   }
-  function posture(
+  const worked: NonNullable<typeof working> | undefined = working;
+  const posture: (
     grips: Grips,
     frame: IAutoMovieRigidTransform,
     taken: number,
     heldAt?: number,
-  ): IAutoMovieMotionHumanPosture {
-    if (working === undefined) return bow(lean(grips, frame, heldAt) * taken);
-    const points: WristPoints = wristPoints(grips, frame, heldAt);
-    if (points.left === undefined || points.right === undefined)
-      return bow(reach(points) * taken);
-    const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      working.shift,
-      taken,
-    );
-    const degrees: number =
-      reach({
-        left: AutoMovieEngineVector3.subtract(points.left, shift),
-        right: AutoMovieEngineVector3.subtract(points.right, shift),
-      }) * taken;
-    const at: IAutoMovieMotionHumanPosture = bow(degrees);
-    return {
-      ...at,
-      root: AutoMovieEngineVector3.add(at.root, shift),
-      joints: { ...at.joints, ...working.joints(degrees, taken, points) },
-    };
-  }
+  ) => IAutoMovieMotionHumanPosture =
+    worked === undefined
+      ? (
+          grips: Grips,
+          frame: IAutoMovieRigidTransform,
+          taken: number,
+          heldAt?: number,
+        ): IAutoMovieMotionHumanPosture =>
+          bow(lean(grips, frame, heldAt) * taken)
+      : (
+          grips: Grips,
+          frame: IAutoMovieRigidTransform,
+          taken: number,
+          heldAt?: number,
+        ): IAutoMovieMotionHumanPosture => {
+          const points: WristPoints = wristPoints(grips, frame, heldAt);
+          if (points.left === undefined || points.right === undefined)
+            return bow(reach(points) * taken);
+          const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+            worked.shift,
+            taken,
+          );
+          const degrees: number =
+            reach({
+              left: AutoMovieEngineVector3.subtract(points.left, shift),
+              right: AutoMovieEngineVector3.subtract(points.right, shift),
+            }) * taken;
+          const at: IAutoMovieMotionHumanPosture = bow(degrees);
+          return {
+            ...at,
+            root: AutoMovieEngineVector3.add(at.root, shift),
+            joints: { ...at.joints, ...worked.joints(degrees, taken, points) },
+          };
+        };
   const ids: Partial<Record<AutoMovieHumanSide, string>> = {};
   const declared: Partial<Record<AutoMovieHumanSide, IAutoMovieAffordance>> =
     {};

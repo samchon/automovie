@@ -87,7 +87,7 @@ function planPresentHand(
     track: "frozen",
   };
   const reach: number = AutoMovieMotionHumanReach.measure(context, {
-    limb: `${side}Arm`,
+    limb: side === "left" ? "leftArm" : "rightArm",
     side,
     target: presented.target,
     seconds: 0,

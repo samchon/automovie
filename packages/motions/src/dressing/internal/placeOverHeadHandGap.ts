@@ -29,7 +29,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { HumanWornItem } from "./HumanWornItem";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Clearance of both grip shapes against the recipient's upper body.
@@ -326,7 +326,7 @@ function probes(
   const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
     bones[hand]!,
   );
-  return HumanColliderPlacement(body, bones).flatMap(
+  return prepareHumanColliderPlacement(body)(bones).flatMap(
     (
       part: IAutoMovieMotionHumanColliders.IPlaced,
       i: number,

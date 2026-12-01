@@ -54,8 +54,8 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     velocities?: Readonly<Record<string, IAutoMovieVector3>>;
     /** The endpoints authored motion owns this substep. */
     unavailable?: readonly string[];
-    /** The present local seconds. */
-    seconds: number;
+    /** The present local time, seconds. */
+    time: number;
     /** The substep, seconds. */
     dt: number;
     /** Gravity's magnitude, metres per second squared, positive. */
@@ -95,40 +95,38 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     weight: number;
     /** The root segment, which no joint has as its child, and its body. */
     root: ISenseRoot;
-    /** The limb of an endpoint bone. */
-    limb(bone: string): ILimb;
     /**
      * A limb's measured floor load this substep: its normal impulse over the
-     * substep.
+     * substep. Every limb is read by its place in `limbs`.
      */
-    load(bone: string): number;
+    load(limb: number): number;
     /** Whether a floor constraint touches a limb this substep. */
-    touching(bone: string): boolean;
+    touching(limb: number): boolean;
     /** Whether a limb's sole stands within the floor's contact skin. */
-    grounded(limb: ILimb): boolean;
+    grounded(limb: number): boolean;
     /**
      * The spread of a foot carrier's sole vertices' actual heights: the
      * vertices lowest at its planted pose, the toes (a jointed segment of their
      * own) left out.
      */
-    spread(bone: string): number;
+    spread(limb: number): number;
     /** A limb's authored support endpoint. */
-    authored(bone: string): IAutoMovieVector3;
+    authored(limb: number): IAutoMovieVector3;
     /**
      * A limb's actual support endpoint, read without moving a body's
      * bone-origin frame.
      */
-    actual(bone: string): IAutoMovieVector3;
+    actual(limb: number): IAutoMovieVector3;
     /**
      * A stance foot's references as it actually stands when its stance begins:
      * its support point and its world rotation, which its planted-foot hold
      * keeps through the stance (`AutoMovieEnginePhysicalStanceJointTarget`).
      */
     latch(
-      limb: ILimb,
+      limb: number,
     ): NonNullable<AutoMovieEnginePhysicalStanceSeat.ISeat["anchor"]>;
     /** A limb's swinging mass: its chain and contact carriers, kilograms. */
-    legMass(limb: ILimb): number;
+    legMass(limb: number): number;
     /**
      * How much further a limb's lowest contact point hangs below its endpoint
      * at its planned swing attitude than at its planted pose: its carriers at
@@ -136,7 +134,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
      * endpoint to where it stands
      * (`AutoMovieEnginePhysicalSwingReference.prepareHang`).
      */
-    hang(limb: ILimb): number;
+    hang(limb: number): number;
     /**
      * A limb's support patch: its contact shapes' outline on the floor
      * (`physicalSupportFootprint`), where it bears or would bear again, seated
@@ -146,7 +144,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
      */
     footprint(
       /** The limb whose planted or lifted support patch is read. */
-      limb: ILimb,
+      limb: number,
       /** The recovery state carrying seating and landed offsets. */
       state: Readonly<
         Pick<IAutoMoviePhysicalRecoveryState, "seating" | "offsets">
@@ -162,8 +160,8 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
      * rolling as it unloads does not move where it is aimed.
      */
     inset(
-      /** The endpoint bone whose planted-foot inset is read. */
-      bone: string,
+      /** The limb whose planted-foot inset is read. */
+      limb: number,
       /** The recovered offsets applied to the planted pose. */
       offsets: IAutoMoviePhysicalRecoveryState["offsets"],
     ): IAutoMovieVector3;
@@ -224,6 +222,30 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     readonly [number, number],
   ];
 
+  /** What every solve of the program shares. */
+  export interface IIcpControllerQpFixed {
+    /** The CMP feedback weight, the angular-momentum minimization weight. */
+    cmpWeight: number;
+
+    /** The dynamics task's weight. */
+    dynamicsWeight: number;
+
+    /** The feedback direction task's weight; zero drops the task. */
+    directionWeight: number;
+
+    /** The total feedback's rate weight, over the control period squared. */
+    rateWeight: number;
+
+    /** The CoP and CMP feedbacks' own rate weight, over the period squared. */
+    copCmpRateWeight: number;
+
+    /** How far inside the support the centre of pressure stays, metres. */
+    safeDistance: number;
+
+    /** The control period, seconds. */
+    dt: number;
+  }
+
   /** The terms `ICPController` hands the solver each update. */
   export interface IIcpControllerQpInput {
     /** The capture point's error from its plan, dead-banded, metres. */
@@ -241,23 +263,8 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     /** The CoP feedback weight in the caller's frame. */
     copWeight: IIcpControllerQpMatrix;
 
-    /** The CMP feedback weight, the angular-momentum minimization weight. */
-    cmpWeight: number;
-
-    /** The dynamics task's weight. */
-    dynamicsWeight: number;
-
     /** The desired feedback, K times the error, of any length. */
     direction: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
-
-    /** The feedback direction task's weight; zero drops the task. */
-    directionWeight: number;
-
-    /** The total feedback's rate weight, over the control period squared. */
-    rateWeight: number;
-
-    /** The CoP and CMP feedbacks' own rate weight, over the period squared. */
-    copCmpRateWeight: number;
 
     /** The last solution, the rate tasks' objective, metres. */
     previous: IIcpControllerQpSolution;
@@ -268,9 +275,6 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
      */
     support: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
 
-    /** How far inside the support the centre of pressure stays, metres. */
-    safeDistance: number;
-
     /**
      * The total feedback's bound, |T (dCoP + dCMP)| per axis, with T the
      * transform into the plan's motion frame; infinite bounds add no row.
@@ -278,18 +282,10 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     maximum: IIcpControllerQpInputMaximum;
 
     /**
-     * The total feedback's rate bound, metres per second, and the control
-     * period, seconds; an infinite rate adds no row.
+     * The total feedback's rate bound, metres per second; an infinite rate adds
+     * no row.
      */
-    rate: IIcpControllerQpInputRate;
-  }
-
-  /** The rate object of {@link IIcpControllerQpInput}. */
-  export interface IIcpControllerQpInputRate {
-    /** The total feedback rate bound, metres per second. */
-    limit: number;
-    /** The control period, seconds. */
-    dt: number;
+    rateLimit: number;
   }
 
   /** The maximum object of {@link IIcpControllerQpInput}. */

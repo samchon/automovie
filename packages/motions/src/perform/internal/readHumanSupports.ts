@@ -31,8 +31,9 @@ export function prepareReadHumanSupports(
         to,
         ...contact
       }: IAutoMovieMotionHumanPreparedContact): IWindow => ({
-        start: from - 1e-9,
-        end: to + 1e-9,
+        start: from,
+        // A contact open at the motion's end stays open past it.
+        end: to >= 1 ? Infinity : to,
         contact,
       }),
     );
@@ -41,7 +42,7 @@ export function prepareReadHumanSupports(
     return windows
       .filter(
         (window: IWindow): boolean =>
-          window.start <= ratio && ratio <= window.end,
+          window.start <= ratio && ratio < window.end,
       )
       .map(
         ({

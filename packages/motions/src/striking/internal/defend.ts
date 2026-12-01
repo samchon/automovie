@@ -230,30 +230,25 @@ export namespace defend {
     }
     const contacts: IAutoMovieMotionHumanContactWindow[] =
       defendGeometry.windows(checking, timing, support);
-    const waiting: IAutoMovieMotionHumanActionPlan["posture"] = idle(
+    const waiting: IAutoMovieMotionHumanActionPlan["posture"] = prepareIdle(
       context,
       lead,
       support,
     );
-    function local(seconds: number): number {
-      return Math.min(duration, Math.max(0, seconds));
-    }
-    function waits(seconds: number): boolean {
-      return seconds <= begin + 1e-9;
-    }
     const out: IAutoMovieMotionHumanActionPlan = {
       duration,
       events,
       contacts,
       posture: (
-        seconds: number,
+        t: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
-        const t: number = local(seconds);
-        return waits(t)
-          ? waiting(t, channels, projection)
-          : geometry().posture(t, channels, projection);
+        // The last instant of the defence is read by clamping.
+        const clamped: number = Math.min(duration, Math.max(0, t));
+        return clamped < begin
+          ? waiting(clamped, channels, projection)
+          : geometry().posture(clamped, channels, projection);
       },
       prepare: (): void => void shape.prepare(),
     };
@@ -264,7 +259,7 @@ export namespace defend {
    * Fixed entry-foot and guard demands while waiting; each query still resolves
    * its complete current authored posture.
    */
-  function idle(
+  function prepareIdle(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDefend.IParams>,
     lead: AutoMovieHumanSide,
     support: defendFootwork.ISupport | undefined,
@@ -277,7 +272,7 @@ export namespace defend {
     const guard: ReturnType<typeof StrikingStance.prepareGuard> =
       StrikingStance.prepareGuard(context.body, { lead });
     return (
-      seconds: number,
+      t: number,
       _channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
@@ -285,7 +280,7 @@ export namespace defend {
       const posture: IAutoMovieMotionHumanPosture = {
         ...entry,
         joints: { ...entry.joints, ...StrikingStance.joints(entry.joints) },
-        limbs: support?.legs(seconds) ?? legs(),
+        limbs: support?.legs(t) ?? legs(),
       };
       return {
         ...posture,

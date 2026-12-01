@@ -53,93 +53,96 @@ export function prepareKneelTrailingFoot(
     foot: kneelKeys.IFoot,
     forward: IAutoMovieVector3,
   ): kneelKeys.IFoot => {
-  function raised(rise: number): kneelKeys.IFoot {
-    return {
-      ...foot,
-      at: {
-        ...foot.at,
-        y:
-          foot.at.y +
-          toe * Math.sin((Math.max(0, rise - extension) * Math.PI) / 180),
-      },
-      pitch: -rise,
-      toes: Math.min(extension, rise),
-    };
-  }
-  // The ankle's dorsiflexion at a heel rise: the shank, from the ankle to
-  // the knee, leaning forward over the foot's up axis.
-  function flexion(rise: number): number {
-    const placed: kneelKeys.IFoot = raised(rise);
-    const pose: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
-      body,
-      side,
-      { type: "socket", socket: "mtp" },
-      placed.at,
-      placed.heading,
-      placed.pitch,
-    );
-    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      pose.ankle,
-      hip,
-    );
-    const d: number = Math.max(1e-9, AutoMovieEngineVector3.length(reach));
-    const u: IAutoMovieVector3 = AutoMovieEngineVector3.scale(reach, 1 / d);
-    const pole: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      forward,
-      AutoMovieEngineVector3.scale(u, AutoMovieEngineVector3.dot(forward, u)),
-    );
-    const a: number = Math.min(
-      m.thigh,
-      (m.thigh * m.thigh - m.shank * m.shank + d * d) / (2 * d),
-    );
-    const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      hip,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(u, a),
+    function raised(rise: number): kneelKeys.IFoot {
+      return {
+        ...foot,
+        at: {
+          ...foot.at,
+          y:
+            foot.at.y +
+            toe * Math.sin((Math.max(0, rise - extension) * Math.PI) / 180),
+        },
+        pitch: -rise,
+        toes: Math.min(extension, rise),
+      };
+    }
+    // The ankle's dorsiflexion at a heel rise: the shank, from the ankle to
+    // the knee, leaning forward over the foot's up axis.
+    function flexion(rise: number): number {
+      const placed: kneelKeys.IFoot = raised(rise);
+      const pose: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
+        body,
+        side,
+        { type: "socket", socket: "mtp" },
+        placed.at,
+        placed.heading,
+        placed.pitch,
+      );
+      const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        pose.ankle,
+        hip,
+      );
+      const d: number = Math.max(1e-9, AutoMovieEngineVector3.length(reach));
+      const u: IAutoMovieVector3 = AutoMovieEngineVector3.scale(reach, 1 / d);
+      const pole: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        forward,
         AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.normalize(pole),
-          Math.sqrt(Math.max(0, m.thigh * m.thigh - a * a)),
+          u,
+          AutoMovieEngineVector3.dot(forward, u),
         ),
-      ),
-    );
-    const shank: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      knee,
-      pose.ankle,
-    );
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      pose.rotation,
-      {
-        x: 0,
-        y: 1,
-        z: 0,
-      },
-    );
-    const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      pose.rotation,
-      {
-        x: 0,
-        y: 0,
-        z: 1,
-      },
-    );
-    return (
-      (Math.atan2(
-        AutoMovieEngineVector3.dot(shank, ahead),
-        AutoMovieEngineVector3.dot(shank, up),
-      ) *
-        180) /
-      Math.PI
-    );
-  }
-  if (flexion(-foot.pitch) <= range) return foot;
-  let lo: number = -foot.pitch;
-  let hi: number = 90;
-  for (let i: number = 0; i < HALVINGS; i++) {
-    const mid: number = (lo + hi) / 2;
-    if (flexion(mid) > range) lo = mid;
-    else hi = mid;
-  }
-  return raised(hi);
+      );
+      const a: number = Math.min(
+        m.thigh,
+        (m.thigh * m.thigh - m.shank * m.shank + d * d) / (2 * d),
+      );
+      const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        hip,
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(u, a),
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.normalize(pole),
+            Math.sqrt(Math.max(0, m.thigh * m.thigh - a * a)),
+          ),
+        ),
+      );
+      const shank: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        knee,
+        pose.ankle,
+      );
+      const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        pose.rotation,
+        {
+          x: 0,
+          y: 1,
+          z: 0,
+        },
+      );
+      const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        pose.rotation,
+        {
+          x: 0,
+          y: 0,
+          z: 1,
+        },
+      );
+      return (
+        (Math.atan2(
+          AutoMovieEngineVector3.dot(shank, ahead),
+          AutoMovieEngineVector3.dot(shank, up),
+        ) *
+          180) /
+        Math.PI
+      );
+    }
+    if (flexion(-foot.pitch) <= range) return foot;
+    let lo: number = -foot.pitch;
+    let hi: number = 90;
+    for (let i: number = 0; i < HALVINGS; i++) {
+      const mid: number = (lo + hi) / 2;
+      if (flexion(mid) > range) lo = mid;
+      else hi = mid;
+    }
+    return raised(hi);
   };
 }
 

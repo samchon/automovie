@@ -147,16 +147,14 @@ export namespace vehicleRoll {
       prefixes.push({ start: piece.start, before });
       before = before + integrate(piece.start, piece.end, piece.nodes);
     }
+    const prefixesBy: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        prefixes.length,
+        (index: number): number => prefixes[index]!.start,
+      );
     function at(t: number): number {
       const clamped: number = Math.min(end, Math.max(start, t));
-      const prefix: IPrefix =
-        prefixes[
-          AutoMovieEngineKeyframeSearch.firstAfter(
-            prefixes.length,
-            (index: number): number => prefixes[index]!.start,
-            clamped,
-          ) - 1
-        ]!;
+      const prefix: IPrefix = prefixes[prefixesBy(clamped) - 1]!;
       const state: IAutoMovieMotionTrajectory.IState = trajectory.at(clamped);
       return (
         (signed ? state.progress : state.distance) +

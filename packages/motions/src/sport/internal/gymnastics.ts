@@ -32,7 +32,6 @@ import { humanPlacedRoot } from "../../compose/internal/humanPlacedRoot";
 import { humanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
-import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { motionManner } from "../../compose/internal/motionManner";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -221,13 +220,11 @@ export namespace gymnastics {
     // first half and the swing over its second, then the swing undone over
     // the exit's first half and the fold over its second, so at every
     // instant the hands or the feet bear.
-    const fold: (t: number) => number = prepareMotionClockEnvelope(
-      clock,
+    const fold: (t: number) => number = clock.envelope(
       ["start", "handsDown"],
       ["release", "end"],
     );
-    const swing: (t: number) => number = prepareMotionClockEnvelope(
-      clock,
+    const swing: (t: number) => number = clock.envelope(
       ["handsDown", "inverted"],
       ["relax", "release"],
     );

@@ -14,10 +14,11 @@ import { walkLongestStep } from "./walkLongestStep";
  * shoulder with the elbow bent `ELBOW` and swinging `ELBOW_SWING` about it.
  */
 export function walkWalking(froude: number): IAutoMovieMotionHumanWalkGait {
+  const longest: number = walkLongestStep();
   return {
     froude,
     step: (fr: number): number =>
-      Math.min(walkLongestStep(), 1.2 * Math.sqrt(Math.sqrt(fr))),
+      Math.min(longest, 1.2 * Math.sqrt(Math.sqrt(fr))),
     swing: 0.8,
     lift: WALK_LIFT,
     arms: { shoulder: WALK_SHOULDER, elbow: WALK_ELBOW, swing: WALK_ELBOW_SWING },

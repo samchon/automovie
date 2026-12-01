@@ -18,7 +18,8 @@ import type {
 
 import { standStance } from "../../compose/locomotion/standStance";
 import { HumanColliderCorners } from "../../posture/internal/HumanColliderCorners";
-import { poseBones } from "../../posture/internal/poseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
@@ -71,10 +72,11 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
           bone.bone,
         ];
     }
+    const bones: IHumanPoseBones = preparePoseBones(body);
     const rest: IAutoMovieMotionHumanColliders.IPlaced[] =
       HumanColliderPlacement(
         body,
-        poseBones(body, { skeleton: body.skeleton.id, root: null, joints: [] }),
+        bones({ skeleton: body.skeleton.id, root: null, joints: [] }),
       );
     const parts: IAutoMovieMotionHumanAuditTangleModel.IPart[] = rest.map(
       (
@@ -232,8 +234,7 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
     const stance: IAutoMovieMotionHumanColliders.IPlaced[] =
       HumanColliderPlacement(
         body,
-        poseBones(
-          body,
+        bones(
           resolveHumanPosture(
             body,
             // `stand.posture`'s quiet stance, read from its lower owners: the

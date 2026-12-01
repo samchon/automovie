@@ -79,15 +79,11 @@ export function embraceTrunkClear(
     const deepest: number[] = new Array<number>(mine.parts.length * count).fill(
       0,
     );
-    function record(
-      a: AutoMovieHumanoidBone,
-      b: AutoMovieHumanoidBone,
-      depth: number,
-    ): void {
-      const k: number =
+    function row(a: AutoMovieHumanoidBone, b: AutoMovieHumanoidBone): number {
+      return (
         own[AutoMovieEngineBoneIndex[a]]! * count +
-        other[AutoMovieEngineBoneIndex[b]]!;
-      deepest[k] = Math.max(deepest[k]!, depth);
+        other[AutoMovieEngineBoneIndex[b]]!
+      );
     }
 
     // Gate the embrace's excluded segments before shape queries, as Godot's
@@ -121,7 +117,10 @@ export function embraceTrunkClear(
         frame,
         outgoing,
       ))
-        record(pair.a, pair.b, pair.depth);
+      {
+        const k: number = row(pair.a, pair.b);
+        deepest[k] = Math.max(deepest[k]!, pair.depth);
+      }
       for (const pair of AutoMovieMotionHumanAuditTangleMargin.entering(
         theirs,
         frame,
@@ -129,7 +128,10 @@ export function embraceTrunkClear(
         segments,
         incoming,
       ))
-        record(pair.b, pair.a, pair.depth);
+      {
+        const k: number = row(pair.b, pair.a);
+        deepest[k] = Math.max(deepest[k]!, pair.depth);
+      }
     }
     return deepest;
   };

@@ -144,6 +144,11 @@ export namespace armWrestle {
       [`${side}UpperArm`];
     const elbowBones: readonly AutoMovieHumanoidBone[] =
       [`${side}LowerArm`];
+    // The arm's joints' places in the bones, and its limb's key, read once.
+    const upperIndex: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+    const lowerIndex: number = AutoMovieEngineBoneIndex[`${side}LowerArm`];
+    const handIndex: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+    const arm: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
 
     // The arm's two lengths are this body's own, between its rest joints: the
     // elbow falls on its place only on the circle those lengths allow.
@@ -204,13 +209,14 @@ export namespace armWrestle {
           };
 
     // The wrist with the forearm turned by an angle about the elbows' line.
+    const hanging: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      nominal,
+      AutoMovieEngineVector3.scale(own, -reach),
+    );
     function wrist(degrees: number): IAutoMovieVector3 {
       const angle: number = (degrees * Math.PI) / 180;
       return AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
-          nominal,
-          AutoMovieEngineVector3.scale(own, -reach),
-        ),
+        hanging,
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.scale(up, height * Math.cos(angle)),
           AutoMovieEngineVector3.scale(left, height * Math.sin(angle)),
@@ -240,14 +246,14 @@ export namespace armWrestle {
         ...posture,
         limbs: {
           ...posture.limbs,
-          [`${side}Arm`]: { point: wrist(degrees), bend: elbow },
+          [arm]: { point: wrist(degrees), bend: elbow },
         },
       };
     }
     function short(pitch: number): number {
       return (
         AutoMovieEngineVector3.distance(
-          resolveHumanTrunk(body, leaned(pitch, entry), undefined, shoulderBones)[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!
+          resolveHumanTrunk(body, leaned(pitch, entry), undefined, shoulderBones)[upperIndex]!
             .worldPosition,
           elbow,
         ) - upperArm
@@ -304,7 +310,7 @@ export namespace armWrestle {
       return AutoMovieEngineVector3.distance(
         elbows(
           resolveHumanPosture(body, set(entry, degrees, 1)).pose,
-        )[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+        )[lowerIndex]!.worldPosition,
         elbow,
       );
     }
@@ -321,7 +327,7 @@ export namespace armWrestle {
           body,
           pose,
           shoulderBones,
-        )[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+        )[upperIndex]!.worldPosition;
         const joint = pose.joints.find(
           (j): boolean => j.bone === `${side}UpperArm`,
         );
@@ -350,7 +356,7 @@ export namespace armWrestle {
       body,
       context.entry.pose,
       requested,
-    )[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition;
+    )[handIndex]!.worldPosition;
     // Both roles set together: the longer of the two hands' transports, the
     // partner's hand read where it is as this role starts.
     const theirs: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -367,7 +373,7 @@ export namespace armWrestle {
       humanTimingTransport(
         AutoMovieEngineVector3.distance(
           theirs,
-          other.bones(context.start, requested)[AutoMovieEngineBoneIndex[`${side}Hand`]]!
+          other.bones(context.start, requested)[handIndex]!
             .worldPosition,
         ),
       ),
@@ -406,7 +412,7 @@ export namespace armWrestle {
                 set(entry, asked, 1),
                 resisted * share,
                 side,
-              ), undefined, shoulderBones)[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
+              ), undefined, shoulderBones)[upperIndex]!.worldPosition,
             elbow,
           ) - upperArm,
         ) > HELD
@@ -426,6 +432,107 @@ export namespace armWrestle {
     // performance is prepared.
     const carrier: IHumanArmJointTrajectoryCarrier =
       humanArmJointTrajectoryCarrier(body);
+    // The struggle's sway at its end, where the pin takes over.
+    const swayed: number = SWAY * Math.sin((2 * Math.PI * struggle) / 1.5);
+    const pinning: number = pin - turn;
+    const posture = (
+      t: number,
+      _channels?: readonly AutoMovieMotionHumanChannel[],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
+    ): IAutoMovieMotionHumanPosture => {
+      const read: number = Math.min(duration, Math.max(0, t));
+      const envelope: number =
+        read < arrive
+          ? AutoMovieEngineMotionSampling.minimumJerkShare(read / arrive)
+          : read < relax
+            ? 1
+            : 1 -
+              AutoMovieEngineMotionSampling.minimumJerkShare(
+                (read - relax) / arrive,
+              );
+      const degrees: number =
+        read < go
+          ? 0
+          : read < turn
+            ? SWAY * Math.sin((2 * Math.PI * (read - go)) / 1.5)
+            : read < pin
+              ? swayed +
+                (asked - swayed) *
+                  AutoMovieEngineMotionSampling.minimumJerkShare(
+                    (read - turn) / pinning,
+                  )
+              : asked;
+      const pinned: number =
+        read < turn
+          ? 0
+          : read < pin
+            ? AutoMovieEngineMotionSampling.minimumJerkShare(
+                (read - turn) / pinning,
+              )
+            : 1;
+      const posed: IAutoMovieMotionHumanPosture = set(
+        base.posture(read, undefined, projection),
+        degrees,
+        envelope,
+      );
+      return carrier.carry(read, {
+        posture:
+          bend > 0
+            ? humanTrunkPoseTurned(body, posed, bend * pinned * envelope, side)
+            : posed,
+        sides: ["right"],
+        held: { right: begin },
+        share: envelope,
+      });
+    };
+    // The elbow's bearing on the pad, checked on the prepared branches of the
+    // posture, and its contact window.
+    const bears: IAutoMovieMotionHumanContactWindow | undefined =
+      pad === undefined
+        ? undefined
+        : ((): IAutoMovieMotionHumanContactWindow => {
+            const measure: ReturnType<typeof humanMaterialContactPreparePosture> =
+              humanMaterialContactPreparePosture(body, elbowBones);
+            const site: IHumanMaterialContactSite = pad;
+            function bearing(
+              t: number,
+            ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
+              return measure(posture(t), site.at(context.start + t));
+            }
+            const material:
+              | IAutoMovieMotionHumanContactWindow.IMaterial
+              | undefined = bearing(arrive);
+            if (material === undefined || Math.abs(material.clearance) > HELD)
+              throw padRefusal(p.pad?.point);
+            const check: number[] = [go, turn, pin, relax];
+            // The struggle's sine reversals and zeroes are its prepared
+            // branches.
+            for (let time: number = go + 1.5 / 4; time < turn; time += 1.5 / 4)
+              check.push(time);
+            for (const time of check) {
+              const candidate:
+                | IAutoMovieMotionHumanContactWindow.IMaterial
+                | undefined = bearing(time);
+              if (
+                candidate === undefined ||
+                Math.abs(candidate.clearance) > HELD ||
+                AutoMovieEngineVector3.distance(
+                  material.point,
+                  candidate.point,
+                ) > HELD
+              )
+                throw padRefusal(p.pad?.point);
+            }
+            return {
+              part: "rightLowerArm",
+              kind: "bear",
+              region: "elbowRight",
+              from: arrive / duration,
+              to: relax / duration,
+              support: site.support,
+              material,
+            };
+          })();
     const plan: IAutoMovieMotionHumanActionPlan = {
       duration,
       events: [
@@ -434,117 +541,20 @@ export namespace armWrestle {
         { name: "pin", share: pin / duration },
         { name: "relax", share: relax / duration },
       ],
-      contacts: base.contacts,
+      contacts: bears === undefined ? base.contacts : [...base.contacts, bears],
       hands: [side],
-      posture: (
-        seconds: number,
-        _channels?: readonly AutoMovieMotionHumanChannel[],
-        projection?: IAutoMovieMotionHumanPosture.Projection,
-      ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
-        const envelope: number =
-          t < arrive
-            ? AutoMovieEngineMotionSampling.minimumJerkShare(t / arrive)
-            : t <= relax
-              ? 1
-              : 1 -
-                AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (t - relax) / arrive,
-                );
-        const degrees: number =
-          t <= go
-            ? 0
-            : t <= turn
-              ? SWAY * Math.sin((2 * Math.PI * (t - go)) / 1.5)
-              : t <= pin
-                ? SWAY * Math.sin((2 * Math.PI * struggle) / 1.5) +
-                  (asked - SWAY * Math.sin((2 * Math.PI * struggle) / 1.5)) *
-                    AutoMovieEngineMotionSampling.minimumJerkShare(
-                      (t - turn) / (pin - turn),
-                    )
-                : asked;
-        const pinned: number =
-          t <= turn
-            ? 0
-            : t <= pin
-              ? AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (t - turn) / (pin - turn),
-                )
-              : 1;
-        const posed: IAutoMovieMotionHumanPosture = set(
-          base.posture(t, undefined, projection),
-          degrees,
-          envelope,
+      posture,
+      prepare: (): void => {
+        base.prepare?.();
+        // The envelope's two ramps, the stretches the arm is carried on.
+        carrier.prepare(
+          [
+            [0, arrive],
+            [relax, Math.min(duration, relax + arrive)],
+          ],
+          posture,
         );
-        return carrier.carry(t, {
-          posture:
-            bend > 0
-              ? humanTrunkPoseTurned(
-                  body,
-                  posed,
-                  bend * pinned * envelope,
-                  side,
-                )
-              : posed,
-          sides: ["right"],
-          held: { right: begin },
-          share: envelope,
-        });
       },
-    };
-    if (pad !== undefined) {
-      const measure: ReturnType<typeof humanMaterialContactPreparePosture> =
-        humanMaterialContactPreparePosture(body, elbowBones);
-      // Bound after narrowing: the hoisted `bearing` below reads it.
-      const site: IHumanMaterialContactSite = pad;
-      function bearing(
-        time: number,
-      ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
-        return measure(plan.posture(time), site.at(context.start + time));
-      }
-      const material: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-        bearing(arrive);
-      if (material === undefined || Math.abs(material.clearance) > HELD)
-        throw padRefusal(p.pad?.point);
-      const check: number[] = [go, turn, pin, relax];
-      // The struggle's sine reversals and zeroes are its prepared branches.
-      for (let time: number = go + 1.5 / 4; time < turn; time += 1.5 / 4)
-        check.push(time);
-      for (const time of check) {
-        const candidate:
-          | IAutoMovieMotionHumanContactWindow.IMaterial
-          | undefined = bearing(time);
-        if (
-          candidate === undefined ||
-          Math.abs(candidate.clearance) > HELD ||
-          AutoMovieEngineVector3.distance(material.point, candidate.point) >
-            HELD
-        )
-          throw padRefusal(p.pad?.point);
-      }
-      plan.contacts = [
-        ...plan.contacts,
-        {
-          part: "rightLowerArm",
-          kind: "bear",
-          region: "elbowRight",
-          from: arrive / duration,
-          to: relax / duration,
-          support: pad.support,
-          material,
-        },
-      ];
-    }
-    plan.prepare = (): void => {
-      base.prepare?.();
-      // The envelope's two ramps, the stretches the arm is carried on.
-      carrier.prepare(
-        [
-          [0, arrive],
-          [relax, Math.min(duration, relax + arrive)],
-        ],
-        plan.posture,
-      );
     };
     return plan;
   }

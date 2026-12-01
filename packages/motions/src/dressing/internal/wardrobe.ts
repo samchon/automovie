@@ -16,7 +16,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -93,7 +93,12 @@ function planWardrobe(
       return jacket(context, side);
     case "sleeveIn":
     case "sleeveOut":
-      return thread(context, side, params.kind === "sleeveOut");
+      return thread(
+        context,
+        side,
+        params.kind === "sleeveOut",
+        params.held === true,
+      );
     case "closeZip":
     case "openZip":
       return wardrobeZip(context, side, params.kind === "openZip");
@@ -120,7 +125,7 @@ function jacket(
     params.prop,
   );
   const side: AutoMovieHumanSide = opposite(hand);
-  if (entry.holds[side] !== undefined)
+  if (heldIn(entry, side) !== undefined)
     throw wardrobeHands.refusal(
       "side",
       side,
@@ -131,51 +136,46 @@ function jacket(
     "wear",
     "socket",
   );
-  const target: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.parent(
-    wardrobeCollar(context),
-    wardrobeHands.frame(wear),
-  );
+  const target: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareParent(wardrobeHands.frame(wear))(
+      wardrobeCollar(context),
+    );
   const reach: wardrobeSleeve.ISleeve = wardrobeSleeve(
     context,
     reader,
     target,
     side,
   );
-  const kept: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.parent(
-    target,
-    held.frame,
-  );
-  const carrying: IAutoMovieRigidTransform = wardrobeHands.grip(
+  const kept: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareParent(held.frame)(target);
+  const carrying: IAutoMovieRigidTransform = wardrobeHands.prepareGrip(
     body,
-    entry.posture,
     hand,
-  );
-  const free: IAutoMovieRigidTransform = wardrobeHands.grip(
+  )(entry.posture);
+  const free: IAutoMovieRigidTransform = wardrobeHands.prepareGrip(
     body,
-    entry.posture,
     side,
-  );
+  )(entry.posture);
   const arrival: number = wardrobeHands.duration(carrying, kept);
   const across: number = wardrobeHands.duration(reach.before, reach.after);
   const over: number = arrival + across;
   const finish: number = over + 0.28;
-  const durationSeconds: number =
-    finish + wardrobeHands.duration(kept, carrying);
+  const end: number = finish + wardrobeHands.duration(kept, carrying);
 
-  const bring = wardrobeHands.preparePath(carrying, kept);
-  const returnCarry = wardrobeHands.preparePath(kept, carrying);
-  function holding(t: number): IAutoMovieRigidTransform {
-    return t < finish
-      ? bring(t / arrival)
-      : returnCarry((t - finish) / (durationSeconds - finish));
-  }
+  const holding: Path = prepareHolding(
+    wardrobeHands.preparePath(carrying, kept),
+    arrival,
+    wardrobeHands.preparePath(kept, carrying),
+    { start: finish, end },
+  );
 
   // The free hand waits above the opening before the axial sleeve crossing.
-  const approach = wardrobeHands.preparePath(free, reach.before);
-  const pass = wardrobeHands.preparePath(reach.before, reach.after);
-  function inSleeve(t: number): IAutoMovieRigidTransform {
-    return t <= arrival ? approach(t / arrival) : pass((t - arrival) / across);
-  }
+  const inSleeve: Path = prepareCrossing(
+    wardrobeHands.preparePath(free, reach.before),
+    arrival,
+    wardrobeHands.preparePath(reach.before, reach.after),
+    across,
+  );
   function baseAt(): IAutoMovieMotionHumanPosture {
     return entry.posture;
   }
@@ -191,7 +191,7 @@ function jacket(
       baseAt,
       hand,
       holding,
-      durationSeconds,
+      end,
       knots,
     );
   const sleeve: ReturnType<typeof wardrobeHands.prepareArm> =
@@ -200,60 +200,101 @@ function jacket(
       baseAt,
       side,
       inSleeve,
-      durationSeconds,
+      end,
       knots,
     );
   function posture(t: number): IAutoMovieMotionHumanPosture {
     return sleeve(carry(entry.posture, t), t);
   }
-  for (const [t, acting, goal] of [
-    [arrival, hand, kept],
-    [arrival, side, reach.before],
-    [over, side, reach.after],
-    [finish, hand, kept],
-  ] as const)
-    wardrobeHands.verify(context, posture(t), acting, goal, wardrobeHands.MISS);
-  const time: number = finish / durationSeconds;
-  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
-    context,
-    durationSeconds,
-  );
+  const carries: ReturnType<typeof wardrobeHands.prepareVerify> =
+    wardrobeHands.prepareVerify(context, hand, wardrobeHands.MISS);
+  const threads: ReturnType<typeof wardrobeHands.prepareVerify> =
+    wardrobeHands.prepareVerify(context, side, wardrobeHands.MISS);
+  carries(posture(arrival), kept);
+  threads(posture(arrival), reach.before);
+  threads(posture(over), reach.after);
+  carries(posture(finish), kept);
+  const roll: ReturnType<typeof wardrobeHands.prepareRoll> =
+    wardrobeHands.prepareRoll(body, hand);
+  const ratio: number = finish / end;
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(context, end);
   return {
     ...base,
     events: [
-      { name: "sleeveReady", share: arrival / durationSeconds },
+      { name: "sleeveReady", share: arrival / end },
       {
         name: "sleeveOpening",
-        share: (arrival + across * reach.passage) / durationSeconds,
+        share: (arrival + across * reach.passage) / end,
       },
-      { name: "sleeveClear", share: over / durationSeconds },
-      { name: "jacketWorn", share: time },
+      { name: "sleeveClear", share: over / end },
+      { name: "jacketWorn", share: ratio },
       { name: "relax", share: 1 },
     ],
     hands: [hand, side],
     contacts: [
       ...base.contacts,
       {
-        ...wardrobeHands.contact(params.prop, hand, 0, time),
+        ...wardrobeHands.contact(params.prop, hand, 0, ratio),
         inHand: (
-          share: number,
+          held: number,
           grip?: IAutoMovieRigidTransform,
         ): IAutoMovieRigidTransform => {
-          const at: number = share * finish;
-          return wardrobeHands.roll(
-            body,
-            grip === undefined ? posture(at) : entry.posture,
-            hand,
-            holding(at),
-            at / arrival,
+          const t: number = held * finish;
+          return roll(
+            grip === undefined ? posture(t) : entry.posture,
+            holding(t),
+            t / arrival,
             grip,
           );
         },
       },
     ],
-    wears: [{ prop: params.prop, bone: "chest", from: time }],
+    wears: [{ prop: params.prop, bone: "chest", from: ratio }],
     posture,
   };
+}
+
+/*
+ * The grip that brings the jacket in, stays until the jacket is worn and
+ * returns over the interval after it.
+ */
+function prepareHolding(
+  bring: Path,
+  arrival: number,
+  back: Path,
+  { start, end }: { start: number; end: number },
+): Path {
+  const returning: number = end - start;
+  return (t: number): IAutoMovieRigidTransform =>
+    t < start ? bring(t / arrival) : back((t - start) / returning);
+}
+
+/*
+ * The grip that reaches the sleeve's near end and then passes through it.
+ */
+function prepareCrossing(
+  approach: Path,
+  arrival: number,
+  pass: Path,
+  across: number,
+): Path {
+  return (t: number): IAutoMovieRigidTransform =>
+    t < arrival ? approach(t / arrival) : pass((t - arrival) / across);
+}
+
+/*
+ * The grip at a second, or at a ratio of a path.
+ */
+type Path = (t: number) => IAutoMovieRigidTransform;
+
+/*
+ * The prop a hand holds at the entry.
+ */
+function heldIn(
+  { holds }: Pick<IAutoMovieMotionHumanActionContext["entry"], "holds">,
+  side: AutoMovieHumanSide,
+): string | undefined {
+  return side === "left" ? holds.left : holds.right;
 }
 
 /*
@@ -263,9 +304,10 @@ function thread(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWardrobe>,
   side: AutoMovieHumanSide,
   reverse: boolean,
+  held: boolean,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params }: typeof context = context;
-  if (entry.holds[side] !== undefined)
+  if (heldIn(entry, side) !== undefined)
     throw wardrobeHands.refusal(
       "side",
       side,
@@ -280,14 +322,14 @@ function thread(
   // A jacket another performer holds open at this performer's collar is
   // where that hold puts it, its wear socket on the collar, so the wearer
   // threads without reading the holder, who reads the wearer (`coatPartner`).
-  const held: boolean = "held" in params && params.held === true;
+  const socket: IAutoMovieRigidTransform = wardrobeHands.frame(wear);
   const model: IAutoMovieRigidTransform = held
-    ? AutoMovieEngineRigidTransform.parent(wardrobeCollar(context), wardrobeHands.frame(wear))
+    ? AutoMovieEngineRigidTransform.prepareParent(socket)(
+        wardrobeCollar(context),
+      )
     : reader.frame(context.start - 1e-6);
-  const mounted: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
-    model,
-    wardrobeHands.frame(wear),
-  );
+  const mounted: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareCompose(model)(socket);
   if (!held)
     wardrobeHands.sleeveMount(
       params.prop,
@@ -304,11 +346,10 @@ function thread(
   );
   const first: IAutoMovieRigidTransform = reverse ? after : before;
   const last: IAutoMovieRigidTransform = reverse ? before : after;
-  const home: IAutoMovieRigidTransform = wardrobeHands.grip(
+  const home: IAutoMovieRigidTransform = wardrobeHands.prepareGrip(
     body,
-    entry.posture,
     side,
-  );
+  )(entry.posture);
   const prepare: number = wardrobeHands.duration(home, first);
   const across: number = wardrobeHands.duration(first, last);
   const finish: number = prepare + across;
@@ -324,40 +365,27 @@ function thread(
   const back: number = held ? wardrobeHands.duration(last, home) : 0;
   const end: number = total + back;
   // A demand that leaves the arm out (`trajectoryArmGoal`, the arm on its
-  // trajectory) takes no goal of it (`wardrobeHands.arm`). After the hold the
-  // plan's goal is the entry grip, the trajectory's return's end.
-  const approach = wardrobeHands.preparePath(home, first);
-  const pass = wardrobeHands.preparePath(first, last);
+  // trajectory) takes no goal of it (`wardrobeHands.prepareArmGrip`). The
+  // hold's last second is the hold's own; after it the plan's goal is the
+  // entry grip, the trajectory's return's end.
+  const crossing: Path = prepareCrossing(
+    wardrobeHands.preparePath(home, first),
+    prepare,
+    wardrobeHands.preparePath(first, last),
+    across,
+  );
+  const place: ReturnType<typeof wardrobeHands.prepareArmGrip> =
+    wardrobeHands.prepareArmGrip(body, side);
   function posture(
     t: number,
     channels?: readonly AutoMovieMotionHumanChannel[],
   ): IAutoMovieMotionHumanPosture {
-    return wardrobeHands.arm(
-      body,
-      entry.posture,
-      side,
-      t > total
-        ? home
-        : t <= prepare
-          ? approach(t / prepare)
-          : pass((t - prepare) / across),
-      channels,
-    );
+    return place(entry.posture, t > total ? home : crossing(t), channels);
   }
-  wardrobeHands.verify(
-    context,
-    posture(prepare),
-    side,
-    first,
-    wardrobeHands.MISS,
-  );
-  wardrobeHands.verify(
-    context,
-    posture(finish),
-    side,
-    last,
-    wardrobeHands.MISS,
-  );
+  const verify: ReturnType<typeof wardrobeHands.prepareVerify> =
+    wardrobeHands.prepareVerify(context, side, wardrobeHands.MISS);
+  verify(posture(prepare), first);
+  verify(posture(finish), last);
   // The threading arm is laid as one trajectory over the hand's goal
   // (`trajectoryArmGoal`): the planner's reach to the sleeve's near end, then
   // the passage read at every second with branch and swivel continuity, in
@@ -366,10 +394,10 @@ function thread(
   return trajectoryArmGoal({
     context,
     side,
-    rest: humanArmAnglesAngles(entry.pose, side),
+    rest: prepareHumanArmAnglesAngles(side)(entry.pose),
     span: { start: 0, ready: prepare, relax: total, end },
     plan: {
-      ...AutoMovieMotionHumanBase.under(context, end),
+      ...humanBaseUnder(context, end),
       events: [
         { name: "sleeveReady", share: prepare / end },
         {

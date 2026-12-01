@@ -21,7 +21,6 @@ import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStrok
 import { humanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
 import { humanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { humanTargetHand } from "../../compose/internal/humanTargetHand";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanGripFingers } from "../../compose/internal/humanGripFingers";
@@ -212,8 +211,10 @@ function planSwipeTouchscreen(
     });
 
   const elbow: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition;
-  const weight: ReturnType<typeof prepareMotionClockEnvelope> =
-    prepareMotionClockEnvelope(clock, ["start", "ready"], ["relax", "end"]);
+  const weight: (t: number) => number = clock.envelope(
+    ["start", "ready"],
+    ["relax", "end"],
+  );
   const arm: IAutoMovieMotionHumanPrimitive = humanArmPhraseStroke({
     body,
     clock,

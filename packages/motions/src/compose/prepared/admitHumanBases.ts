@@ -8,19 +8,18 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Refuse two parts that end the motion on different bases.
  */
 export function admitHumanBases(parts: readonly IAutoMovieMotionHumanPreparedPart[]): void {
-  const first: IAutoMovieMotionHumanPreparedPart | undefined = parts.find(
-    (part: IAutoMovieMotionHumanPreparedPart): boolean =>
-      part.ends !== undefined,
-  );
-  const base: string | undefined = JSON.stringify(first?.ends);
-  parts.forEach((part: IAutoMovieMotionHumanPreparedPart, i: number): void => {
-    if (part.ends !== undefined && JSON.stringify(part.ends) !== base)
+  let base: string | undefined;
+  for (const [i, part] of parts.entries()) {
+    if (part.ends === undefined) continue;
+    const ended: string = JSON.stringify(part.ends);
+    if (base !== undefined && ended !== base)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: `parts[${i}].ends`,
         value: part.ends,
-        reason: `two parts end the motion on different bases, ${base} and ${JSON.stringify(part.ends)}`,
+        reason: `two parts end the motion on different bases, ${base} and ${ended}`,
         fix: "end the motion on one base, or set the body down in a motion of its own",
       });
-  });
+    base = ended;
+  }
 }

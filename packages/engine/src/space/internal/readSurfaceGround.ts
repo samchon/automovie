@@ -55,11 +55,16 @@ function prepareGroundRule(rule: IAutoMovieHeightRule): IGroundRule {
     function height(x: number, z: number): number {
       return rule.originHeight + rule.slopeX * x + rule.slopeZ * z;
     }
+    const normal: IAutoMovieVector3 | null = upwardNormal(
+      -rule.slopeX,
+      1,
+      -rule.slopeZ,
+    );
     return {
       height,
       sample: (x: number, z: number): IAutoMovieWorldGroundSample => ({
         height: height(x, z),
-        normal: upwardNormal(-rule.slopeX, 1, -rule.slopeZ),
+        normal: normal === null ? null : { ...normal },
       }),
     };
   }

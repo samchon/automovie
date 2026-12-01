@@ -159,11 +159,13 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
   // The charge: after the warned reaction, while galloping.
   let from: number | undefined;
   if (params.cue !== undefined) {
-    const charge: number | undefined = context
-      .cue(params.cue)
-      .map((c) => c.seconds - context.start)
-      .filter((t: number): boolean => t >= 0 && t <= params.duration)
-      .sort((a: number, b: number): number => a - b)[0];
+    // The earliest cue instant inside the act, read once where the cue track enters.
+    let charge: number | undefined;
+    for (const c of context.cue(params.cue)) {
+      const time: number = c.seconds - context.start;
+      if (time >= 0 && time <= params.duration && (charge === undefined || time < charge))
+        charge = time;
+    }
     if (charge === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -175,12 +177,11 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
       });
     const film: number = context.start + charge;
     // The horse's gait at the charge: the latest change on the ride's own gait track at or before it.
-    const changes = (
-      params.gaits === undefined ? [] : context.cue(params.gaits)
-    )
-      .filter((c) => c.seconds <= film)
-      .sort((x, y) => x.seconds - y.seconds);
-    const gait: string | undefined = changes.at(-1)?.name.split("-").at(-1);
+    let latest: { seconds: number; name: string } | undefined;
+    for (const c of params.gaits === undefined ? [] : context.cue(params.gaits))
+      if (c.seconds <= film && (latest === undefined || c.seconds >= latest.seconds))
+        latest = c;
+    const gait: string | undefined = latest?.name.split("-").at(-1);
     if (gait !== "gallop")
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",

@@ -351,8 +351,9 @@ export namespace kneel {
     const upStart: number = off === undefined ? Infinity : display.at(off.name);
     // The balance option bends them toward the balance trajectory by its
     // weight, and reads the landing's height on that trajectory too.
-    let write: kneelWrite.Write = stepWrite;
-    if (window !== null && (window.from < downEnd || window.to > upStart)) {
+    function balancing(
+      window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
+    ): kneelWrite.Write {
       const landedBalance: number | undefined =
         window.to > landing
           ? stepWrite(
@@ -390,7 +391,7 @@ export namespace kneel {
           const weight: number = weightAt(t);
           return weight === 0 ? key : key + weight * (balanced(t) - key);
         };
-      write = writeFor(landed, [
+      return writeFor(landed, [
         window.from < downEnd
           ? blend(
               keyed,
@@ -417,6 +418,10 @@ export namespace kneel {
             : keyed,
       ]);
     }
+    const write: kneelWrite.Write =
+      window !== null && (window.from < downEnd || window.to > upStart)
+        ? balancing(window)
+        : stepWrite;
     const kneelBody: IAutoMovieMotionHumanPrimitive = {
       channels: ["root", "trunk", "leftLeg", "rightLeg"],
       reads: ["root", "trunk", "leftLeg", "rightLeg"],

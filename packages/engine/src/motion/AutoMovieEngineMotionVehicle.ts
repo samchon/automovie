@@ -136,7 +136,7 @@ export namespace AutoMovieEngineMotionVehicle {
       );
     if (tyre === undefined)
       return (turn: Omit<IAutoMovieMotionVehicle.ILean, "tyre">): number =>
-        ideal(turn) / DEGREE;
+        (ideal(turn) + 0) / DEGREE;
     const { crown }: IAutoMovieMotionVehicle.ITyre = tyre;
     const arm: number = tyre.height - crown;
     return (turn: Omit<IAutoMovieMotionVehicle.ILean, "tyre">): number => {

@@ -44,7 +44,7 @@ export function prepareSweepHumanWeapon(
       ? prepareCarried(body, weapon.bone, prepareReadHumanFrame(person))
       : preparePropped(self, weapon.prop);
   function axis(t: number): IAutoMovieResolveContactEvents.IWeaponFrame {
-    if (t < start || end < t) return { position: FAR, tail: FAR };
+    if (t < start || end <= t) return { position: FAR, tail: FAR };
     const frame: IAutoMovieRigidTransform = carrier(t);
     return {
       position: AutoMovieEngineRigidTransform.point(frame, weapon.tip),

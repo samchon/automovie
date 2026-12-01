@@ -429,17 +429,13 @@ function clock<Gait extends string, Effector extends string>(
 ): IAutoMovieMotionCycle.IPlanned {
   // The stride in progress at a time: the last that has started, the first
   // before any has.
+  const strideBy: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      strides.length,
+      (index: number): number => strides[index]!.start,
+    );
   function during(t: number): leggedStrides.IStride<Gait> {
-    return strides[
-      Math.max(
-        0,
-        AutoMovieEngineKeyframeSearch.firstAfter(
-          strides.length,
-          (index: number): number => strides[index]!.start,
-          t,
-        ) - 1,
-      )
-    ]!;
+    return strides[Math.max(0, strideBy(t) - 1)]!;
   }
   const footfallsOf: (
     stride: leggedStrides.IStride<Gait>,

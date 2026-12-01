@@ -303,15 +303,13 @@ function prepareField(
 ): (distance: number) => string {
   if (trajectory.profile === null)
     return (): string => "trajectory.samples";
-  return (distance: number): string => {
-    const index: number = Math.max(
-      0,
-      AutoMovieEngineKeyframeSearch.firstAfter(
-        trajectory.legSpans.length,
-        (at: number): number => trajectory.legSpans[at]!.from,
-        distance,
-      ) - 1,
+  const spansBy: (distance: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      trajectory.legSpans.length,
+      (at: number): number => trajectory.legSpans[at]!.from,
     );
+  return (distance: number): string => {
+    const index: number = Math.max(0, spansBy(distance) - 1);
     return `trajectory.legs[${index}].reverse`;
   };
 }

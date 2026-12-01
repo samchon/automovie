@@ -20,24 +20,19 @@ export function wardrobeCollar(
   context: IAutoMovieMotionHumanActionContext,
   entity: string = context.subject,
 ): IAutoMovieRigidTransform {
-  const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "root", entity },
-    seconds: 0,
-  }).rotation;
-  const shoulder = (
-    link: "leftUpperArm" | "rightUpperArm",
-  ): IAutoMovieVector3 =>
-    AutoMovieMotionHumanFrame.at(context, {
-      target: { type: "link", entity, link },
-      seconds: 0,
-    }).position;
+  const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanFrame.prepareAt(
+    context,
+    { target: { type: "root", entity } },
+  )(0).rotation;
+  const left: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
+    target: { type: "link", entity, link: "leftUpperArm" },
+  })(0).position;
+  const right: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
+    target: { type: "link", entity, link: "rightUpperArm" },
+  })(0).position;
   return {
     position: AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.lerp(
-        shoulder("leftUpperArm"),
-        shoulder("rightUpperArm"),
-        0.5,
-      ),
+      AutoMovieEngineVector3.prepareLerp(left, right)(0.5),
       AutoMovieEngineQuaternion.rotateVector(rotation, CoatPartnerData.COLLAR),
     ),
     rotation,

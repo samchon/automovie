@@ -128,27 +128,27 @@ function prepareClosed(
   posture: IAutoMovieMotionHumanPreparedPosture,
   limb: AutoMovieHumanLimb,
 ): (t: number) => boolean {
-  const windows: readonly IAutoMovieMotionHumanPreparedTrack[] =
-    motion.tracks.filter(
+  // A window that runs to the motion's end holds there.
+  const windows: readonly IWindow[] = [
+    ...motion.tracks.filter(
       (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
         track.type === "limb" &&
         track.limb === limb &&
         track.weight === undefined &&
         track.mask === undefined,
-    );
-  const follows: readonly IAutoMovieMotionHumanFollow[] = (
-    posture.follows ?? []
-  ).filter(
-    ({ channel }: IAutoMovieMotionHumanFollow): boolean => channel === limb,
+    ),
+    ...(posture.follows ?? []).filter(
+      ({ channel }: IAutoMovieMotionHumanFollow): boolean => channel === limb,
+    ),
+  ].map(
+    ({ from, to }: Pick<IAutoMovieMotionHumanFollow, "from" | "to">): IWindow => ({
+      start: from,
+      end: to >= motion.duration ? Infinity : to,
+    }),
   );
   return (t: number): boolean =>
     windows.some(
-      ({ from, to }: IAutoMovieMotionHumanPreparedTrack): boolean =>
-        from <= t && t <= to,
-    ) ||
-    follows.some(
-      ({ from, to }: IAutoMovieMotionHumanFollow): boolean =>
-        from - 1e-9 <= t && t <= to + 1e-9,
+      ({ start, end }: IWindow): boolean => start <= t && t < end,
     );
 }
 
@@ -170,6 +170,17 @@ function moved(
       channel === "leftLeg" ||
       channel === "rightLeg",
   );
+}
+
+/*
+ * The action seconds a limb is closed over.
+ */
+interface IWindow {
+  /* The first. */
+  start: number;
+
+  /* The one it is open again at. */
+  end: number;
 }
 
 /*

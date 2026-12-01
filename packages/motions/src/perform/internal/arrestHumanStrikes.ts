@@ -387,7 +387,7 @@ function prepareMeasured(
             (strike: IStriking): boolean =>
               strike.limb === limb &&
               strike.swept.from <= t &&
-              t <= strike.swept.to,
+              t < strike.swept.to,
           )
           .reduce<INearest | undefined>(
             (
@@ -444,7 +444,7 @@ function prepareStill(
   const layered: boolean = person.layers.length !== 0;
   return (from: number, to: number): boolean =>
     moving.every(
-      ({ start, end }: IMoving): boolean => start > to || end < from,
+      ({ start, end }: IMoving): boolean => start > to || end <= from,
     ) && !layered;
 }
 
