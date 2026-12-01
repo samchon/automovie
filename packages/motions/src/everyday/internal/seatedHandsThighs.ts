@@ -1,3 +1,4 @@
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineDefaultHumanoidRom,
@@ -54,7 +55,8 @@ export namespace seatedHandsThighs {
     rotation: IAutoMovieQuaternion,
   ): IAutoMovieVector3 {
     const bone: AutoMovieHumanoidBone = `${side}UpperLeg`;
-    const thigh: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[bone]]!;
+    const thigh: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex[bone]]!;
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
         bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
@@ -72,8 +74,7 @@ export namespace seatedHandsThighs {
     );
     if (AutoMovieEngineVector3.length(radial) === 0) return point;
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(radial);
-    const only: IAutoMovieResolvedBones =
-      new Map([[bone, thigh]]);
+    const only: IAutoMovieResolvedBones = listResolvedBones([thigh]);
     let surface: number = -Infinity;
     for (const placed of HumanColliderPlacement(body, only))
       for (const shape of placed.shapes)
@@ -157,7 +158,8 @@ export namespace seatedHandsThighs {
       body.surfaces.regions[
         `thighFront${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidRegion
       ];
-    const thigh: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[frame.bone]]!;
+    const thigh: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex[frame.bone]]!;
     const region: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       thigh.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(thigh.worldRotation, frame.point),
@@ -193,7 +195,8 @@ export namespace seatedHandsThighs {
       body.surfaces.regions[
         `thighFront${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidRegion
       ];
-    const thigh: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[frame.bone]]!;
+    const thigh: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex[frame.bone]]!;
     const region: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       thigh.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(thigh.worldRotation, frame.point),
@@ -281,7 +284,7 @@ export namespace seatedHandsThighs {
     // The prepared skin hit is the region point's; a slid palm casts its own.
     const skin: IAutoMovieVector3 =
       prepared === undefined || slid
-        ? prepareThighSkin.cast(body, new Map([[bone, thigh]]), point, normal)
+        ? prepareThighSkin.cast(body, listResolvedBones([thigh]), point, normal)
         : prepared.skin(thigh);
     const depth: number =
       prepared === undefined

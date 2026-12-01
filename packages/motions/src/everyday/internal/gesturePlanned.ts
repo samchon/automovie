@@ -142,9 +142,7 @@ export function gesturePlanned(
   }
   // The arms planned over the whole gesture as one trajectory, when the
   // gesture is planned, so no posture read plans them.
-  const arms:
-    | Map<AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory.Played>
-    | undefined =
+  const arms: readonly IAutoMovieMotionHumanArmTrajectory.Played[] | undefined =
     sides.length === 0
       ? undefined
       : gestureHands.planned(
@@ -217,7 +215,7 @@ export function gesturePlanned(
     const { posture }: gestureHands.IPrior = prior(t, false, projection);
     return arms === undefined
       ? posture
-      : gestureHands.written(posture, arms, t);
+      : gestureHands.written(posture, sides, arms, t);
   }
 
   const exact: IAutoMovieMotionHumanActionPlan["posture"] = planned.posture;

@@ -185,12 +185,7 @@ export namespace gestureHands {
         const emit: IPrepareTarget["emit"] =
           target.surface === surface && target.shape === shape
             ? target.emit
-            : prepareHumanArmTargetSidedTarget(
-                body,
-                side,
-                surface,
-                shape,
-              );
+            : prepareHumanArmTargetSidedTarget(body, side, surface, shape);
         return {
           request: emit({ point, rotation, bend }),
           fingers: fingers(goal, envelope, output),
@@ -276,11 +271,7 @@ export namespace gestureHands {
       posture,
       side,
       from,
-      humanArmTargetGoal(
-        body,
-        side,
-        hand.hand(posture, goal, 1).request,
-      ),
+      humanArmTargetGoal(body, side, hand.hand(posture, goal, 1).request),
       maximumSpeed,
     );
   }
@@ -319,7 +310,7 @@ export namespace gestureHands {
     ) => IPrior,
     envelope: (seconds: number) => number,
     plan?: Parameters<typeof humanArmPlannedPlanned>[4],
-  ): Map<AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory.Played> {
+  ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
     return humanArmPlannedPlanned(
       body,
       span,
@@ -364,18 +355,16 @@ export namespace gestureHands {
    */
   export function written(
     posture: IAutoMovieMotionHumanPosture,
-    arms: ReadonlyMap<
-      AutoMovieHumanSide,
-      IAutoMovieMotionHumanArmTrajectory.Played
-    >,
+    sides: readonly AutoMovieHumanSide[],
+    arms: readonly IAutoMovieMotionHumanArmTrajectory.Played[],
     seconds: number,
   ): IAutoMovieMotionHumanPosture {
     // Each planned arm, its hand's fingers as the plan plays them
     // (`humanArmPlayedWritten`).
     let out: IAutoMovieMotionHumanPosture = posture;
-    for (const [side, trajectory] of arms) {
+    for (const [index, side] of sides.entries()) {
       const arm: IAutoMovieMotionHumanArmTrajectory.IPlayed =
-        trajectory(seconds);
+        arms[index]!(seconds);
       out = humanArmPlayedWritten(out, side, arm, arm.digits);
     }
     return out;

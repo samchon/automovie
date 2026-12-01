@@ -148,29 +148,27 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
       Math.min(1, Math.max(0, at) / SET),
     );
   }
-  const arms: Map<
-    AutoMovieHumanSide,
-    IAutoMovieMotionHumanArmTrajectory.Played
-  > = gestureHands.planned(
-    body,
-    { start: 0, ready: SET, relax: duration, end: duration },
-    ["left", "right"],
-    entryArms,
-    entryArms,
-    (
-      at: number,
-      _channels?: readonly AutoMovieMotionHumanChannel[],
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): gestureHands.IPrior => {
-      const posture: IAutoMovieMotionHumanPosture = bodyAt(at);
-      return {
-        posture,
-        requests: requests(posture, projection),
-        envelope: envelope(at),
-      };
-    },
-    envelope,
-  );
+  const arms: readonly IAutoMovieMotionHumanArmTrajectory.Played[] =
+    gestureHands.planned(
+      body,
+      { start: 0, ready: SET, relax: duration, end: duration },
+      ["left", "right"],
+      entryArms,
+      entryArms,
+      (
+        at: number,
+        _channels?: readonly AutoMovieMotionHumanChannel[],
+        projection?: IAutoMovieMotionHumanPosture.Projection,
+      ): gestureHands.IPrior => {
+        const posture: IAutoMovieMotionHumanPosture = bodyAt(at);
+        return {
+          posture,
+          requests: requests(posture, projection),
+          envelope: envelope(at),
+        };
+      },
+      envelope,
+    );
 
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
     {
@@ -213,7 +211,7 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
       seconds: number,
       _channels?: readonly AutoMovieMotionHumanChannel[],
     ): IAutoMovieMotionHumanPosture =>
-      gestureHands.written(bodyAt(seconds), arms, seconds),
+      gestureHands.written(bodyAt(seconds), ["left", "right"], arms, seconds),
   };
 
   return { arms, planned };
@@ -318,9 +316,9 @@ export namespace braceArms {
    */
   export interface IArms {
     /*
-     * Each arm's planned trajectory.
+     * Each arm's planned trajectory, the left one first.
      */
-    arms: Map<AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory.Played>;
+    arms: readonly IAutoMovieMotionHumanArmTrajectory.Played[];
 
     /*
      * The plan.

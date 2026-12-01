@@ -391,6 +391,7 @@ export namespace brace {
             sample: (seconds) => ({
               posture: gestureHands.written(
                 structuredClone(held),
+                ["left", "right"],
                 arms,
                 seconds,
               ),

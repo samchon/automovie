@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -31,18 +35,14 @@ export function prepareThighSkin(
     z: 0,
     w: 1,
   };
-  const neutral: IAutoMovieResolvedBones =
-    new Map([
-      [
-        frame.bone,
-        {
-          bone: frame.bone,
-          localRotation: identity,
-          worldPosition: { x: 0, y: 0, z: 0 },
-          worldRotation: identity,
-        },
-      ],
-    ]);
+  const neutral: IAutoMovieResolvedBones = listResolvedBones([
+    {
+      bone: frame.bone,
+      localRotation: identity,
+      worldPosition: { x: 0, y: 0, z: 0 },
+      worldRotation: identity,
+    },
+  ]);
   const skin: IAutoMovieVector3 = prepareThighSkin.cast(
     body,
     neutral,

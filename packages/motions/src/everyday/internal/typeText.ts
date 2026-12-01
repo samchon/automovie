@@ -254,8 +254,11 @@ export namespace typeText {
 
     // Fit: the home row near elbow height and within the arms' reach of the
     // shoulders, both read on the entry pose's own shoulder joints.
-    const joints: IAutoMovieResolvedBones =
-      poseBones(body, context.entry.pose, HUMAN_BONES_SHOULDERS);
+    const joints: IAutoMovieResolvedBones = poseBones(
+      body,
+      context.entry.pose,
+      HUMAN_BONES_SHOULDERS,
+    );
     const shoulders: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
       left: joints[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
       right: joints[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
@@ -352,12 +355,7 @@ export namespace typeText {
       AutoMovieHumanSide,
       ReturnType<typeof prepareHumanArmTargetSurfaceGoal>
     > = {
-      left: prepareHumanArmTargetSurfaceGoal(
-        body,
-        "left",
-        "indexTip",
-        "point",
-      ),
+      left: prepareHumanArmTargetSurfaceGoal(body, "left", "indexTip", "point"),
       right: prepareHumanArmTargetSurfaceGoal(
         body,
         "right",
@@ -491,12 +489,14 @@ function requireKeyboardClearance(
 ): void {
   // A moving cover can obstruct a stroke. The fixed deck is the intended
   // bearing surface and the modeled key travel goes below its face.
-  const driven: readonly string[] = (read.prop.affordances ?? []).flatMap(
-      (affordance: IAutoMovieAffordance): string[] =>
-        affordance.kind === "hinge" ? (affordance.parts ?? []) : [],
-    ).filter(
-(value: string, at: number, list: readonly string[]): boolean => list.indexOf(value) === at,
-);
+  const driven: readonly string[] = (read.prop.affordances ?? [])
+    .flatMap((affordance: IAutoMovieAffordance): string[] =>
+      affordance.kind === "hinge" ? (affordance.parts ?? []) : [],
+    )
+    .filter(
+      (value: string, at: number, list: readonly string[]): boolean =>
+        list.indexOf(value) === at,
+    );
   if (driven.length === 0) return;
 
   const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined =
@@ -515,20 +515,16 @@ function requireKeyboardClearance(
 
   const propFrame: IAutoMovieRigidTransform =
     snapshot?.frame ?? read.frame(seconds);
-  const strokes: Map<string, IKeyboardStroke> = new Map();
-  for (const key of keys) {
-    const id: string = `${key.at.x},${key.at.z}`;
-    if (strokes.has(id)) continue;
-    strokes.set(id, {
+  const planned: IKeyboardStroke[] = keys.map(
+    (key: (typeof keys)[number]): IKeyboardStroke => ({
       from: humanFramePoint(keyboard, { ...key.at, y: typeText.HOVER }),
       to: humanFramePoint(keyboard, { ...key.at, y: -typeText.TRAVEL }),
-    });
-  }
+    }),
+  );
   const resting: IAutoMovieVector3[] = Object.values(home).map(
     (position: IAutoMovieVector3): IAutoMovieVector3 =>
       humanFramePoint(keyboard, { ...position, y: typeText.HOVER }),
   );
-  const planned: IKeyboardStroke[] = [...strokes.values()];
   const roundoff: number = 1e-9;
   for (const shape of covers) {
     const distance: ReturnType<
