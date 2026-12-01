@@ -23,6 +23,6 @@ Review the diff for simple documentation and skill edits. While the current head
 
 ## Merging
 
-Squash-merge when the user requests it or a delivery mandate authorizes it. When CI monitoring applies, verify that the required checks passed on the exact head. Issue campaigns also require a completed [overall self-review](../review/SKILL.md#overall-self-review) on that head. Honor branch protection and report any block.
+Squash-merge when the user requests it or a delivery mandate authorizes it. Run `pnpm format` before merging. When CI monitoring applies, verify that the required checks passed on the exact head. Issue campaigns also require a completed [overall self-review](../review/SKILL.md#overall-self-review) on that head. Honor branch protection and report any block.
 
 After a merge, check out `master` and run `git pull --ff-only`.
