@@ -190,10 +190,9 @@ export namespace AutoMovieEngineCompositionContact {
     if (input.to <= input.from)
       throw new Error("A contact span ends after it begins");
     if (input.step <= 0) throw new Error("A contact scan step is positive");
-    const ids: Set<string> = new Set();
-    for (const w of input.weapons) {
-      if (ids.has(w.id)) throw new Error(`Repeated contact weapon ${w.id}`);
-      ids.add(w.id);
+    for (const [index, w] of input.weapons.entries()) {
+      if (input.weapons.slice(0, index).some((other) => other.id === w.id))
+        throw new Error(`Repeated contact weapon ${w.id}`);
       if (w.from !== undefined && w.to !== undefined && w.to < w.from)
         throw new Error(
           `Contact weapon ${w.id} has a live span that ends before it begins`,
@@ -206,12 +205,13 @@ export namespace AutoMovieEngineCompositionContact {
           `Contact weapon ${w.id} has a tail radius without a tail, or a negative one`,
         );
     }
-    const stopped: Map<string, number> = new Map();
-
     // Groups whose part has stopped: their remaining weapons meet nothing more,
     // and they are not added to the stops, which name only weapons that met.
-    const halted: Set<string> = new Set();
+    const halted: string[] = [];
     const events: IAutoMovieResolveContactEvents.IEvent[] = [];
+    function stopped(id: string): boolean {
+      return events.some((event): boolean => event.weapon === id);
+    }
     // In the order the weapons become live, so the earliest impact is found
     // early and bounds the scans after it; ties in time go to the lesser id.
     const weapons: IAutoMovieResolveContactEvents.IWeapon[] = [
@@ -238,8 +238,8 @@ export namespace AutoMovieEngineCompositionContact {
       const scans: IScanned[] = [];
       for (const weapon of weapons) {
         if (
-          stopped.has(weapon.id) ||
-          (weapon.group !== undefined && halted.has(weapon.group))
+          stopped(weapon.id) ||
+          (weapon.group !== undefined && halted.includes(weapon.group))
         )
           continue;
         if (best !== undefined && (weapon.from ?? -Infinity) > best.seconds)
@@ -247,7 +247,7 @@ export namespace AutoMovieEngineCompositionContact {
         const scan: firstContactImpact.IScan = firstContactImpact.scan(
           weapon,
           input,
-          stopped,
+          events,
           Math.max(input.from, after),
         );
         scans.push({ weapon, scan });
@@ -275,10 +275,10 @@ export namespace AutoMovieEngineCompositionContact {
       const frame: IAutoMovieResolveContactEvents.IWeaponFrame | undefined =
         striker.sample === undefined
           ? undefined
-          : sampleContactWeapon(striker, best.seconds, stopped);
+          : sampleContactWeapon(striker, best.seconds, events);
       const p: IAutoMovieVector3 =
         frame === undefined
-          ? striker.position(best.seconds, stopped)
+          ? striker.position(best.seconds, events)
           : frame.position;
       const own: string | undefined = input.bodies
         .find(
@@ -288,15 +288,14 @@ export namespace AutoMovieEngineCompositionContact {
         ?.carried?.(
           p,
           frame === undefined
-            ? (striker.tail?.(best.seconds, stopped) ?? p)
+            ? (striker.tail?.(best.seconds, events) ?? p)
             : (frame.tail ?? p),
           best.seconds,
-          stopped,
+          events,
           striker.owner,
         );
-      stopped.set(best.weapon, best.seconds);
       events.push(best);
-      if (striker.group !== undefined) halted.add(striker.group);
+      if (striker.group !== undefined) halted.push(striker.group);
       if (own === undefined) continue;
       const carried: IAutoMovieResolveContactEvents.IWeapon | undefined =
         weapons.find(
@@ -306,13 +305,12 @@ export namespace AutoMovieEngineCompositionContact {
       if (carried === undefined)
         throw new Error(`Body ${best.against} carries no contact weapon ${own}`);
       if (
-        stopped.has(own) ||
-        (carried.group !== undefined && halted.has(carried.group))
+        stopped(own) ||
+        (carried.group !== undefined && halted.includes(carried.group))
       )
         continue;
-      stopped.set(own, best.seconds);
       events.push({ weapon: own, against: striker.owner, seconds: best.seconds });
-      if (carried.group !== undefined) halted.add(carried.group);
+      if (carried.group !== undefined) halted.push(carried.group);
     }
   }
 
@@ -383,7 +381,7 @@ export namespace AutoMovieEngineCompositionContact {
       maximum === undefined
         ? ""
         : `contact force clamped at ${maximum} m (at least ${Number((maximum / props.metresPerNewton).toPrecision(3))} N)`;
-    let segments: Map<string, IAutoMoviePhysicalOwnershipEvent[]> | undefined;
+
     const marks: IAutoMovieMark[] = [];
     for (const receipt of props.receipts) {
       if (receipt.source !== "solver") continue;
@@ -441,14 +439,14 @@ export namespace AutoMovieEngineCompositionContact {
      * dynamic; no history means static.
      */
     function dynamic(body: string, bone: string, seconds: number): boolean {
-      if (props.ownership === undefined) return false;
-      segments ??= group(props.ownership);
-      const events: IAutoMoviePhysicalOwnershipEvent[] =
-        segments.get(`${body}\u0000${bone}`) ?? [];
-      for (let i: number = events.length - 1; i >= 0; i--)
-        if (events[i]!.seconds <= seconds + 1e-9)
-          return events[i]!.kind === "dynamic";
-      return false;
+      return (
+        props.ownership?.findLast(
+          (event: IAutoMoviePhysicalOwnershipEvent): boolean =>
+            event.body === body &&
+            event.bone === bone &&
+            event.seconds <= seconds + 1e-9,
+        )?.kind === "dynamic"
+      );
     }
   }
 
@@ -501,12 +499,18 @@ export namespace AutoMovieEngineCompositionContact {
       );
 
     // Records are ordered by time, so the last one at or before the second is each body's latest.
-    const latest: Map<string, IAutoMoviePhysicalSupportWrench> = new Map();
-    for (const wrench of props.wrenches)
-      if (wrench.seconds <= props.seconds + 1e-9) latest.set(wrench.body, wrench);
+    const past: IAutoMoviePhysicalSupportWrench[] = props.wrenches.filter(
+      (wrench): boolean => wrench.seconds <= props.seconds + 1e-9,
+    );
+    const bodies: string[] = past
+      .map((wrench): string => wrench.body)
+      .filter((body, at, list): boolean => list.indexOf(body) === at);
 
     const marks: IAutoMovieMark[] = [];
-    for (const wrench of latest.values()) {
+    for (const body of bodies) {
+      const wrench: IAutoMoviePhysicalSupportWrench = past.findLast(
+        (candidate): boolean => candidate.body === body,
+      )!;
       if (props.seconds - wrench.seconds >= props.interval) continue;
       const allocated: IAutoMovieVector3 = wrench.allocated.force;
       const tip: IAutoMovieVector3 = {
@@ -564,22 +568,6 @@ export namespace AutoMovieEngineCompositionContact {
   interface IEarlierHit {
     against: string;
     seconds: number;
-  }
-
-  /*
-   * Ownership events grouped by segment, each group in producer order.
-   */
-  function group(
-    events: readonly IAutoMoviePhysicalOwnershipEvent[],
-  ): Map<string, IAutoMoviePhysicalOwnershipEvent[]> {
-    const grouped: Map<string, IAutoMoviePhysicalOwnershipEvent[]> = new Map();
-    for (const event of events) {
-      const key: string = `${event.body}\u0000${event.bone}`;
-      const list: IAutoMoviePhysicalOwnershipEvent[] = grouped.get(key) ?? [];
-      list.push(event);
-      grouped.set(key, list);
-    }
-    return grouped;
   }
 
   /*

@@ -126,9 +126,9 @@ export namespace firstContactImpact {
       );
     const live: number = weapon.from ?? -Infinity;
     const until: number = Math.min(input.to, weapon.to ?? Infinity);
-    let departures:
-      | Map<IAutoMovieResolveContactEvents.IBody, number | null>
-      | undefined;
+    // The second each body's initial contact has ended by, in the bodies'
+    // order: null where it meets nothing more.
+    const departures: (number | null | undefined)[] = [];
 
     // How long after the last grid gap read, seconds, no body can be met at
     // a grid second: the least over the bodies of the clear gap over the
@@ -144,17 +144,14 @@ export namespace firstContactImpact {
       step: input.step,
     };
     let moving: IAutoMovieResolveContactEvents.Speed | undefined;
-    const bounds: Map<
-      IAutoMovieResolveContactEvents.IBody,
-      IAutoMovieResolveContactEvents.Speed
-    > = new Map();
+    const bounds: (IAutoMovieResolveContactEvents.Speed | undefined)[] = [];
 
     // Each body's own advancement: the second before which the two bounds
     // together leave its gap clear at every grid second, from the grid second
     // it was last read. A body whose bound has not run out is not read on a
     // grid step, so where one body cannot be bound the others still are read
     // only as their gaps could close.
-    const ahead: Map<IAutoMovieResolveContactEvents.IBody, number> = new Map();
+    const ahead: (number | undefined)[] = [];
     function certified(
       value: number | undefined,
       owner: string,
@@ -167,6 +164,7 @@ export namespace firstContactImpact {
     }
     function clear(
       body: IAutoMovieResolveContactEvents.IBody,
+      index: number,
       t: number,
       d: number,
       k: number,
@@ -174,10 +172,10 @@ export namespace firstContactImpact {
       if (weapon.speed === undefined || body.speed === undefined || d <= 0)
         return 0;
       let reader: IAutoMovieResolveContactEvents.Speed | undefined =
-        bounds.get(body);
+        bounds[index];
       if (reader === undefined) {
         reader = body.speed(grid, stops);
-        bounds.set(body, reader);
+        bounds[index] = reader;
       }
 
       // Both bounds are asked over a window from this grid second `k` to a
@@ -201,7 +199,7 @@ export namespace firstContactImpact {
           `body ${body.id}`,
         );
         if (other === undefined) return kept;
-        moving ??= weapon.speed(grid, stops);
+        if (moving === undefined) moving = weapon.speed(grid, stops);
         const own: number | undefined = certified(
           moving(t, end),
           `weapon ${weapon.id}`,
@@ -249,16 +247,16 @@ export namespace firstContactImpact {
         distance: Infinity,
         against: "",
       };
-      for (const body of input.bodies) {
+      for (const [index, body] of input.bodies.entries()) {
         if (body.id === weapon.owner) continue;
-        const release: number | null | undefined = departures?.get(body);
+        const release: number | null | undefined = departures[index];
         if (release === null) continue;
         if (release !== undefined && t < release) {
           free = Math.min(free, release - t);
           continue;
         }
         const advanced: number | undefined =
-          certify === undefined ? undefined : ahead.get(body);
+          certify === undefined ? undefined : ahead[index];
         if (advanced !== undefined && t < advanced) {
           free = Math.min(free, advanced - t);
           continue;
@@ -267,9 +265,9 @@ export namespace firstContactImpact {
 
         // On the grid the gap closes no faster than the two bounds together.
         const certified: number =
-          certify !== undefined ? clear(body, t, d, certify) : 0;
+          certify !== undefined ? clear(body, index, t, d, certify) : 0;
         free = Math.min(free, certified);
-        if (certified > 0) ahead.set(body, t + certified);
+        if (certified > 0) ahead[index] = t + certified;
         if (initial && d <= 0 && body.departure !== undefined) {
           const proof: IAutoMovieResolveContactEvents.IDeparture | undefined =
             body.departure({
@@ -287,8 +285,7 @@ export namespace firstContactImpact {
             });
           if (proof !== undefined) {
             if (proof.kind === "no-entry") {
-              departures ??= new Map();
-              departures.set(body, null);
+              departures[index] = null;
               continue;
             }
             if (proof.seconds <= from || proof.seconds > until)
@@ -304,8 +301,7 @@ export namespace firstContactImpact {
               throw new RangeError(
                 "Contact departure has no positive clearance",
               );
-            departures ??= new Map();
-            departures.set(body, proof.seconds);
+            departures[index] = proof.seconds;
             continue;
           }
         }

@@ -28,10 +28,8 @@ export namespace AutoMovieEngineScheduleWalk {
     return {
       laws,
       entries: [],
-      anchors: new Map(),
-      interrupted: new Map(),
-      anchored: new Map(),
-      tracks: new Map(Object.entries(laws.cues ?? {})),
+      interrupted: [],
+      anchored: [],
     };
   }
 
@@ -50,12 +48,17 @@ export namespace AutoMovieEngineScheduleWalk {
     walk: IAutoMovieScheduleWalk.IWalk,
     of: string,
   ): readonly IAutoMovieScheduleCue[] | undefined {
-    const entry: IAutoMovieScheduleEntry | undefined = walk.anchored.get(of);
+    const entry: IAutoMovieScheduleEntry | undefined = anchored(
+      walk,
+      of,
+    );
 
     // A name that is no anchor and no fixed track may be a track the laws
     // compute from what is placed so far (a struck person's hits).
     if (entry === undefined)
-      return walk.tracks.get(of) ?? walk.laws.instants?.(of, walk.entries);
+      return (
+        track(walk, of) ?? walk.laws.instants?.(of, walk.entries)
+      );
     const events: readonly IAutoMovieScheduleCue[] = (
       entry.events ?? []
     ).filter(
@@ -81,7 +84,44 @@ export namespace AutoMovieEngineScheduleWalk {
    * @returns The anchors and the tracks.
    */
   export function placed(walk: IAutoMovieScheduleWalk.IWalk): string[] {
-    return [...walk.anchored.keys(), ...walk.tracks.keys()];
+    return [
+      ...walk.anchored.map(
+        (entry: IAutoMovieScheduleEntry): string => entry.intent.anchor!,
+      ),
+      ...Object.keys(walk.laws.cues ?? {}),
+    ];
+  }
+
+  /**
+   * The placed entry whose intent declares an anchor.
+   *
+   * @param walk The walk.
+   * @param anchor The anchor.
+   * @returns The entry, or undefined while none is placed.
+   */
+  export function anchored(
+    walk: IAutoMovieScheduleWalk.IWalk,
+    anchor: string,
+  ): IAutoMovieScheduleEntry | undefined {
+    return walk.anchored.find(
+      (entry: IAutoMovieScheduleEntry): boolean =>
+        entry.intent.anchor === anchor,
+    );
+  }
+
+  /**
+   * The cues of a track the laws declare.
+   *
+   * @param walk The walk.
+   * @param of The track.
+   * @returns Its cues, or undefined when the laws declare no such track.
+   */
+  export function track(
+    walk: IAutoMovieScheduleWalk.IWalk,
+    of: string,
+  ): readonly IAutoMovieScheduleCue[] | undefined {
+    const { cues } = walk.laws;
+    return cues !== undefined && Object.hasOwn(cues, of) ? cues[of] : undefined;
   }
 
   /**
@@ -106,9 +146,9 @@ export namespace AutoMovieEngineScheduleWalk {
     const same: IAutoMovieScheduleCue[] = events.filter(
       (e: IAutoMovieScheduleCue): boolean => e.name === name,
     );
-    const names: string[] = [
-      ...new Set(events.map((e: IAutoMovieScheduleCue): string => e.name)),
-    ];
+    const names: string[] = events
+      .map((e: IAutoMovieScheduleCue): string => e.name)
+      .filter((event, at, list): boolean => list.indexOf(event) === at);
     if (same.length === 0)
       throw new AutoMovieEngineScheduleError(
         `${of} has no event ${name}; its events are ${names.join(", ") || "none"}`,

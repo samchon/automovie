@@ -4,8 +4,8 @@ import type { IAutoMovieVector3 } from "./IAutoMovieVector3";
 
 /** Data and callback contracts shared by the ResolveContactEvents operations. */
 export namespace IAutoMovieResolveContactEvents {
-  /** The stops so far: each stopped weapon's id with its contact second. */
-  export type IStops = ReadonlyMap<string, number>;
+  /** The stops so far: each stopped weapon's contact, in the order they fell. */
+  export type IStops = readonly IAutoMovieResolveContactEvents.IEvent[];
 
   /** Actual initial pair state, with an ungated reader of its signed gap. */
   export interface IWeaponFrame {

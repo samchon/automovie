@@ -116,7 +116,11 @@ export namespace AutoMovieEngineSchedulePlace {
     });
     walk.last = draft.index;
     if (intent.anchor !== undefined) {
-      if (walk.anchors.has(intent.anchor) || walk.tracks.has(intent.anchor))
+      if (
+        AutoMovieEngineScheduleWalk.anchored(walk, intent.anchor) !==
+          undefined ||
+        AutoMovieEngineScheduleWalk.track(walk, intent.anchor) !== undefined
+      )
         throw new AutoMovieEngineScheduleError(
           `Duplicate composition anchor ${intent.anchor}`,
           {
@@ -127,8 +131,7 @@ export namespace AutoMovieEngineSchedulePlace {
             alternatives: AutoMovieEngineScheduleWalk.placed(walk),
           },
         );
-      walk.anchors.set(intent.anchor, draft.contact ?? start);
-      walk.anchored.set(intent.anchor, draft);
+      walk.anchored.push(draft);
     }
     return draft.end;
   }
@@ -175,13 +178,15 @@ export namespace AutoMovieEngineSchedulePlace {
     // (`IAutoMovieScheduleContext.demandAnchor`), as a law's read of it is.
     if (
       node.event === undefined &&
-      !walk.anchors.has(node.anchor) &&
+      AutoMovieEngineScheduleWalk.anchored(walk, node.anchor) === undefined &&
       walk.demandAnchor !== undefined
     )
       walk.demandAnchor(node.anchor);
+    const own: IAutoMovieScheduleEntry | undefined =
+      AutoMovieEngineScheduleWalk.anchored(walk, node.anchor);
     const anchor: number | undefined =
       node.event === undefined
-        ? walk.anchors.get(node.anchor)
+        ? (own?.contact ?? own?.start)
         : events === undefined
           ? undefined
           : AutoMovieEngineScheduleWalk.instant(
@@ -211,11 +216,9 @@ export namespace AutoMovieEngineSchedulePlace {
               capability: first?.capability,
               of: node.anchor,
               value: "",
-              alternatives: [
-                ...new Set(
-                  events.map((e: IAutoMovieScheduleCue): string => e.name),
-                ),
-              ],
+              alternatives: events
+                .map((e: IAutoMovieScheduleCue): string => e.name)
+                .filter((event, at, list): boolean => list.indexOf(event) === at),
             },
       );
     const target: number = anchor + node.offset;

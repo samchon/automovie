@@ -35,12 +35,12 @@ export namespace AutoMovieEngineScheduleCut {
       optional: readonly string[] = [],
       allowAdditional: boolean = false,
     ): boolean {
-      const allowed: ReadonlySet<string> = new Set([...required, ...optional]);
+
       return (
         required.every((key: string): boolean => Object.hasOwn(props, key)) &&
         Reflect.ownKeys(props).every(
           (key: string | symbol): boolean =>
-            typeof key === "string" && (allowAdditional || allowed.has(key)),
+            typeof key === "string" && (allowAdditional || required.includes(key) || optional.includes(key)),
         )
       );
     }
