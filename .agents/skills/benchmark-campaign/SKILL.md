@@ -42,7 +42,7 @@ To add a production, follow the workspace README.
 - Use a runtime that can dispatch the required workers.
 - Write no log or result file; read each run's events from the console.
 
-By default run Codex, with `$model` and `$effort` from the commission or [Codex settings](codex-run.json). Read the session ID from the `thread.started` event.
+By default run Codex, with `$model` and `$effort` from the commission. Read the session ID from the `thread.started` event.
 
 ```powershell
 $brief | codex exec --sandbox workspace-write --enable multi_agent -m $model -c "model_reasoning_effort=$effort" --json -
