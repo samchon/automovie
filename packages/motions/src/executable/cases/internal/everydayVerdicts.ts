@@ -38,8 +38,8 @@ export namespace everydayVerdicts {
     performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
-  ): ISlipResult {
-    let worst: ISlipWorst = { value: 0, where: "none" };
+  ): IGroundedWorst {
+    let worst: IGroundedWorst = { value: 0, where: "none" };
     for (const plant of plants(performance, subject)) {
       const anchors: Map<string, IAutoMovieVector3> = new Map();
       for (let t: number = plant.from; t <= plant.to + 1e-9; t += 1 / 24) {
@@ -75,7 +75,7 @@ export namespace everydayVerdicts {
     performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
-  ): IGroundedResult {
+  ): IGroundedWorst {
     let worst: IGroundedWorst = { value: 0, where: "none" };
     for (const plant of plants(performance, subject)) {
       if (plant.ground === false) continue;
@@ -268,20 +268,8 @@ type WithinUnit = "mm" | "deg";
  */
 type IGroundedWorst = { value: number; where: string };
 
-/*
- * The record of `IGroundedResult`'s site.
- */
-type IGroundedResult = { value: number; where: string };
 
-/*
- * The record of `ISlipWorst`'s site.
- */
-type ISlipWorst = { value: number; where: string };
 
-/*
- * The record of `ISlipResult`'s site.
- */
-type ISlipResult = { value: number; where: string };
 /*
  * The alternatives of `PlantPart`'s site.
  */

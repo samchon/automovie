@@ -272,7 +272,7 @@ export namespace FamilyCaseKit {
     body: IAutoMovieMotionHumanBody,
     from: number,
     to: number,
-  ): IStabilityResult {
+  ): IStabilityWorst {
     let worst: IStabilityWorst = { value: Infinity, at: from };
     for (let t: number = from; t <= to + 1e-9; t += 1 / 24) {
       const at: number = Math.min(
@@ -395,10 +395,6 @@ type BandUnit = "mm" | "deg" | "s";
  */
 type IStabilityWorst = { value: number; at: number };
 
-/*
- * The record of `IStabilityResult`'s site.
- */
-type IStabilityResult = { value: number; at: number };
 
 /*
  * The alternatives of `AngleAxis`'s site.

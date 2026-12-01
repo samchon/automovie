@@ -83,11 +83,11 @@ export function stairsCases(
         { length: flight.count },
         (_, i: number): number => flight.first + i * flight.tread,
       );
-      let nosing: IStairsCasesNosing = {
+      let nosing: IStairsCasesStance = {
         value: Infinity,
         where: "none",
       };
-      let under: IStairsCasesUnder = {
+      let under: IStairsCasesStance = {
         value: Infinity,
         where: "none",
       };
@@ -178,13 +178,3 @@ export function stairsCases(
  * The record of `IStairsCasesStance`'s site.
  */
 type IStairsCasesStance = { value: number; where: string };
-
-/*
- * The record of `IStairsCasesUnder`'s site.
- */
-type IStairsCasesUnder = { value: number; where: string };
-
-/*
- * The record of `IStairsCasesNosing`'s site.
- */
-type IStairsCasesNosing = { value: number; where: string };

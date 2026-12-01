@@ -87,9 +87,9 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     body.profile,
   );
   let illegal: string[] = [];
-  let slip: IJumpCasesSlip = { value: 0, where: "none" };
-  let jumpRatio: IJumpCasesJumpRatio = { value: 0, where: "none" };
-  let pop: IJumpCasesPop = { value: 0, where: "none" };
+  let slip: IJumpCasesSink = { value: 0, where: "none" };
+  let jumpRatio: IJumpCasesSink = { value: 0, where: "none" };
+  let pop: IJumpCasesSink = { value: 0, where: "none" };
   // A displayed pose's channels: the root translation and every clinical angle.
   function channels(pose: IAutoMoviePose): Map<string, number> {
     const out: Map<string, number> = new Map();
@@ -104,7 +104,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     }
     return out;
   }
-  let flight: IJumpCasesFlight = { value: 0, where: "none" };
+  let flight: IJumpCasesSink = { value: 0, where: "none" };
   let sink: IJumpCasesSink = { value: 0, where: "none" };
   const tuck: string[] = [];
   let tuckOk: boolean = true;
@@ -283,7 +283,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     }
 
     // Flight: least-squares parabola with gravity fixed.
-    const samples: IJumpCasesSamplesItem[] = [];
+    const samples: IFitValueS[] = [];
     for (
       let t: number = takeoff + 1 / 240;
       t < touchdown - 1 / 240;
@@ -423,10 +423,6 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
  */
 type IFitValueS = { t: number; p: IAutoMovieVector3 };
 
-/*
- * The record of `IJumpCasesSamplesItem`'s site.
- */
-type IJumpCasesSamplesItem = { t: number; p: IAutoMovieVector3 };
 
 /*
  * The record of `IJumpCasesChannelBest`'s site.
@@ -437,23 +433,3 @@ type IJumpCasesChannelBest = { key: string; score: number };
  * The record of `IJumpCasesSink`'s site.
  */
 type IJumpCasesSink = { value: number; where: string };
-
-/*
- * The record of `IJumpCasesFlight`'s site.
- */
-type IJumpCasesFlight = { value: number; where: string };
-
-/*
- * The record of `IJumpCasesPop`'s site.
- */
-type IJumpCasesPop = { value: number; where: string };
-
-/*
- * The record of `IJumpCasesJumpRatio`'s site.
- */
-type IJumpCasesJumpRatio = { value: number; where: string };
-
-/*
- * The record of `IJumpCasesSlip`'s site.
- */
-type IJumpCasesSlip = { value: number; where: string };

@@ -226,7 +226,7 @@ export namespace StrikingVerdicts {
           ? params.accuracy
           : undefined;
     if (declared !== undefined) {
-      let closest: StrikingLimb.IGap & IContactClosest = {
+      let closest: StrikingLimb.IGap & IPenetrationDeepest = {
         ...StrikingVerdictsGap(strike, g.entryTime),
         at: g.entryTime,
       };
@@ -521,10 +521,6 @@ export namespace StrikingVerdicts {
  */
 type IPenetrationDeepest = { at: number };
 
-/*
- * The record of `IContactClosest`'s site.
- */
-type IContactClosest = { at: number };
 
 /*
  * The alternatives of `ContactDeclared`'s site.

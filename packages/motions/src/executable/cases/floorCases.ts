@@ -105,7 +105,7 @@ export function floorCases(
         ).point;
       }
       let slip: IFloorCasesSlip = { value: 0, where: "none" };
-      const height: IFloorCasesHeight = {
+      const height: IFloorCasesKnee = {
         low: Infinity,
         high: -Infinity,
       };
@@ -226,10 +226,6 @@ type FloorCasesRisesLimb = "leftHand" | "rightHand" | "leftKnee" | "rightKnee";
  */
 type IFloorCasesKnee = { low: number; high: number };
 
-/*
- * The record of `IFloorCasesHeight`'s site.
- */
-type IFloorCasesHeight = { low: number; high: number };
 
 /*
  * The record of `IFloorCasesSlip`'s site.

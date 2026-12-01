@@ -90,7 +90,7 @@ export namespace StanceVerdicts {
     side: AutoMovieHumanSide,
     from: number,
     to: number,
-  ): IWorstOutsideResult {
+  ): IWorstOutsideWorst {
     let worst: IWorstOutsideWorst = { value: -Infinity, at: from };
     for (let t: number = from; t <= to + 1e-9; t += 1 / 24) {
       const v: number = outside(performance, subject, body, side, t);
@@ -156,8 +156,3 @@ export namespace StanceVerdicts {
  * The record of `IWorstOutsideWorst`'s site.
  */
 type IWorstOutsideWorst = { value: number; at: number };
-
-/*
- * The record of `IWorstOutsideResult`'s site.
- */
-type IWorstOutsideResult = { value: number; at: number };

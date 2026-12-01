@@ -213,7 +213,7 @@ export namespace TouchVerdicts {
     other: IEntryOther,
     from: number,
     to: number,
-  ): IEntryResult {
+  ): IEntryBest {
     function own(bone: AutoMovieHumanoidBone): boolean {
       return (
         other.subject === subject &&
@@ -404,10 +404,6 @@ interface IEventPerformance {
  */
 type IEntryBest = { gap: number; at: number };
 
-/*
- * The record of `IEntryResult`'s site.
- */
-type IEntryResult = { gap: number; at: number };
 
 /*
  * The record of `IEntryOther`'s site.

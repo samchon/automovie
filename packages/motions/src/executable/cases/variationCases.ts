@@ -130,10 +130,6 @@ const PLACES: Readonly<
  */
 type IBuildStartsRun = { repeats: IRepeat[] };
 
-/*
- * The record of `IBuildHandsRun`'s site.
- */
-type IBuildHandsRun = { repeats: IRepeat[] };
 
 /*
  * The record of `IBuildTargetsItem`'s site.
@@ -184,7 +180,7 @@ function build(name: string, who: string): IMotionCaptureCase {
         detail: `${run.repeats.length - missed.length} of ${run.repeats.length}${missed.length === 0 ? "" : `; first other: ${missed[0]!.placed.detail}`}`,
       });
     }
-    function hands(run: IBuildHandsRun): IAutoMovieVector3[] {
+    function hands(run: IBuildStartsRun): IAutoMovieVector3[] {
       return run.repeats.map((r: IRepeat): IAutoMovieVector3 => r.hand);
     }
     const wide: number = VariationSeries.dispersion(hands(novice));

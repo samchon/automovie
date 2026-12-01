@@ -68,19 +68,19 @@ export function locomotionCase(
   const end: number = performance.duration;
   const trails: ILocomotionCaseTrailsItem[] = [];
   const drift: ILocomotionCaseDriftItem[] = [];
-  let slip: ILocomotionCaseSlip = {
+  let slip: ILocomotionCasePop = {
     value: 0,
     where: "none",
   };
-  let sink: ILocomotionCaseSink = {
+  let sink: ILocomotionCasePop = {
     value: 0,
     where: "none",
   };
-  let reach: ILocomotionCaseReach = {
+  let reach: ILocomotionCasePop = {
     value: 0,
     where: "none",
   };
-  const turn: Record<LocomotionCaseTurnEntry, ILocomotionCaseTurnEntry> = {
+  const turn: Record<LocomotionCaseTurnEntry, ILocomotionCasePop> = {
     stance: { value: 0, where: "none" },
     swing: { value: 0, where: "none" },
   };
@@ -511,30 +511,14 @@ type LocomotionCasePhase = "stance" | "swing";
  */
 type ILocomotionCasePop = { value: number; where: string };
 
-/*
- * The record of `ILocomotionCaseTurnEntry`'s site.
- */
-type ILocomotionCaseTurnEntry = { value: number; where: string };
 
 /*
  * The alternatives of `LocomotionCaseTurnEntry`'s site.
  */
 type LocomotionCaseTurnEntry = "stance" | "swing";
 
-/*
- * The record of `ILocomotionCaseReach`'s site.
- */
-type ILocomotionCaseReach = { value: number; where: string };
 
-/*
- * The record of `ILocomotionCaseSink`'s site.
- */
-type ILocomotionCaseSink = { value: number; where: string };
 
-/*
- * The record of `ILocomotionCaseSlip`'s site.
- */
-type ILocomotionCaseSlip = { value: number; where: string };
 
 /*
  * The record of `ILocomotionCaseDriftItem`'s site.
