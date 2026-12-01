@@ -13,14 +13,13 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { restCrossedArms } from "./restCrossedArms";
 import { restGoal } from "./restGoal";
 
 /*
@@ -138,13 +137,13 @@ function act(
   };
   admit(places);
   const hold: number = context.params.hold ?? 2;
-  HumanBound.above("hold", hold, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s");
   const goals: Partial<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanEffectorGoal>
   > = {};
   for (const side of ["left", "right"] as const) {
     const goal: IAutoMovieMotionHumanEffectorGoal | undefined = restGoal(
-      context.body,
+      context,
       side,
       places,
     );
@@ -169,9 +168,11 @@ function act(
   );
   // Crossed arms are set together, before either moves.
   const crossed:
-    | Readonly<Record<AutoMovieHumanSide, restCrossedArms.IArm>>
+    | Readonly<Record<AutoMovieHumanSide, AutoMovieMotionHumanBend.ICrossedArm>>
     | undefined =
-    places.left === "crossed" ? restCrossedArms(context.body) : undefined;
+    places.left === "crossed"
+      ? AutoMovieMotionHumanBend.crossed(context)
+      : undefined;
   // Crossed hands land on the arms at `placed` and wrap them as the hold
   // begins: their digits close only once the palm lies on the arm, as a grasp
   // closes after the hand's approach (Miller and Allen 2004), never on the way
@@ -239,13 +240,14 @@ function act(
           (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart =>
             AutoMovieMotionHumanReach.arm(context, arms[side]!),
         );
-  // A crossed hand lies round the other upper arm: from the shape it arrives
-  // in, its digits close on the body until each touches
-  // (`AutoMovieMotionHumanHand.close`, the auto-grasp stopping rule of Miller
-  // and Allen 2004), as a hand resting on a round limb wraps it. A relaxed
-  // hand laid on the arm kept its thumb 12 mm inside it. Both close over the
-  // same window, so the act publishes one `gripClosed`, as
-  // `AutoMovieMotionHumanGrip.together` does for two hands on one handle.
+  // A crossed hand lies round the other upper arm: it opens on the way
+  // (`open`, a reaching hand's aperture, Jeannerod 1984) and its digits then
+  // close on the body until each touches (`AutoMovieMotionHumanHand.close`,
+  // the auto-grasp stopping rule of Miller and Allen 2004), as a hand resting
+  // on a round limb wraps it. A hand that arrived unopened kept its thumb
+  // 12 mm inside the arm. Both close over the same window, so the act
+  // publishes one `gripClosed`, as `AutoMovieMotionHumanGrip.together` does
+  // for two hands on one handle.
   const wrapping: IAutoMovieMotionHumanAuthoring.IPart[] =
     crossed === undefined
       ? []
@@ -262,6 +264,7 @@ function act(
                   type: "site",
                   site: side === "left" ? "upperArmRight" : "upperArmLeft",
                 },
+                open: { from: "start" },
                 at: "wrapped",
               });
             return index === 0 ? part : { ...part, events: [] };

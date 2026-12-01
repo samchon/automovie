@@ -1,13 +1,13 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanRest,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { restCrossedArms } from "./restCrossedArms";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 
 /*
  * One hand's rest goal on the performer's own body: the hand surface laid on
@@ -26,7 +26,7 @@ import { restCrossedArms } from "./restCrossedArms";
  *   mirrored), elbow out (akimbo).
  * - `crossed`: each palm on the front of the other upper arm, fingers round
  *   its outside, the right forearm over and in front of the left, at the
- *   place `restCrossedArms` sets with both upper arms, stated on the chest so
+ *   place `AutoMovieMotionHumanBend.crossed` sets with both upper arms, stated on the chest so
  *   neither hand waits on the other arm.
  * - `claspedFront`: the named `clasp` place, the right palm on the back of the
  *   left hand.
@@ -39,14 +39,14 @@ import { restCrossedArms } from "./restCrossedArms";
  *   named `chinOnFists` place, the fists stacked.
  * - `elbowSupport`: the palm under the point of the other elbow, while that
  *   hand is at `chinRest`.
- * Parameter body: The body, whose measure places the akimbo hand and whose
- * quiet stance sets the crossed arms.
+ * Parameter context: The action's context, whose body's measure places the
+ * akimbo hand and whose quiet stance sets the crossed arms.
  * Parameter side: The hand.
  * Parameter places: Both hands' places.
  * Returns: The goal, or nothing for a hand left at its side.
  */
 export function restGoal(
-  body: IAutoMovieMotionHumanBody,
+  context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   places: Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanRest.Place>>,
 ): IAutoMovieMotionHumanEffectorGoal | undefined {
@@ -74,7 +74,10 @@ export function restGoal(
           transform: {
             position: {
               x: 0,
-              y: (body.measure.waistHeight - body.measure.hipHeight) / 2,
+              y:
+                (context.body.measure.waistHeight -
+                  context.body.measure.hipHeight) /
+                2,
               z: 0,
             },
             rotation: IDENTITY,
@@ -93,7 +96,7 @@ export function restGoal(
     case "crossed":
       return {
         effector: palm,
-        target: restCrossedArms(body)[side].palm,
+        target: AutoMovieMotionHumanBend.crossed(context)[side].palm,
         align: "contact",
       };
     case "claspedFront":

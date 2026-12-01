@@ -62,7 +62,7 @@ export function assertHumanRestContacts(
       nclose(plan.duration - placed, 1, 1e-6),
     );
     const goals = (["left", "right"] as const).map(
-      (side) => [side, restGoal(body, side, { left, right })] as const,
+      (side) => [side, restGoal(context, side, { left, right })] as const,
     );
     for (const seconds of [placed + 0.5, placed]) {
       const posture = plan.posture(seconds);
