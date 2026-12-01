@@ -1,3 +1,4 @@
+import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import {
   AutoMovieEngineGravity,
   AutoMovieEngineMotionFrame,
@@ -56,10 +57,7 @@ import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTra
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanMinimumJerkSpline } from "../posture/internal/HumanMinimumJerkSpline";
-import { HumanQuinticSegment } from "../posture/internal/HumanQuinticSegment";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { mixHumanPosture } from "../posture/internal/mixHumanPosture";
 import { poseBones } from "../posture/internal/poseBones";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
@@ -1052,23 +1050,23 @@ export namespace AutoMovieMotionHumanBase {
    *   so a site on a moving entity carries the body with it;
    * - `via`: points the root passes through on the way, in order (absent: a
    *   direct trajectory);
-   * - `before`: the body before the settle, read live at every second up to `to`
-   *   (a body riding its bearer until it is set down); the entry posture held
-   *   still when absent;
-   * - `from`: the instant the body leaves that posture;
+   * - `from`: the instant the body leaves its entry;
    * - `to`: the instant it holds the target posture, later than `from`.
    *
-   * Result: the whole posture at every second. Before `from`, the posture
-   * before the settle. Between `from` and `to` every joint blends from it to
-   * the target by minimum-jerk progress, and the root follows a minimum-jerk
-   * spline through its root at `from`, the via points and the target root at
-   * `to`, at rest at both ends, the via points evenly spaced in time and each
-   * read at its own second. Both ends are read live: the leaving posture's
-   * movement since `from` fades out and the frame's movement since `to` fades
-   * in by the same progress, so the body leaves a moving bearer without a jump
-   * and meets the moving target exactly at `to`. From `to` the body rides the
-   * frame. No contact windows: the commands that bear the body (a seat, a hold,
-   * a bearing) declare theirs. No event, no defaults.
+   * Result: the base, as data. Before `from` the entry held, as `entered`
+   * holds it (nothing under an overlay). From `from` the root rides `frame`,
+   * read live as the input `settle`: its keys are the entry's root at `from`,
+   * each via point at its own second and the target root at `to`, each read
+   * in the frame at its second, the via points evenly spaced in time, at rest
+   * at `from` and `to` and passed through between (minimum-jerk between two
+   * rests, Flash and Hogan 1985; the modified Akima tangent through a via
+   * point). The heading turns from the entry's to the target's on the same
+   * window. Every joint the target sets is written over what lies beneath by
+   * a weight rising from 0 at `from` to 1 at `to` on the minimum-jerk
+   * profile, so the body leaves its entry without a jump. From `to` the body
+   * rides the frame in the target posture. No contact windows: the commands
+   * that bear the body (a seat, a hold, a bearing) declare theirs. No event,
+   * no defaults.
    *
    * Refusals: `parameter` (axis `to`) when `to` does not fall after `from`;
    * name a closing instant later than the opening one. A frame or via point
@@ -1079,20 +1077,19 @@ export namespace AutoMovieMotionHumanBase {
    * as places do, and the window's length comes from the phases.
    *
    * Source: minimum-jerk motion and via-point splines (Flash and Hogan 1985); a
-   * displacement map onto a moving target (Witkin and Popović 1995).
+   * weighted layer over the motion beneath (ozz-animation `744eb9d`, MIT,
+   * `runtime/blending_job.h`).
    *
    * @param context The occurrence's context.
    * @param props The phases, the target posture and its frame, the via points
    *   and the window.
-   * @returns The base plan, lasting the phases' duration.
+   * @returns The base, as data, lasting the phases' duration.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function settle(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISettle<string>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
     if (!(to > from))
@@ -1110,98 +1107,89 @@ export namespace AutoMovieMotionHumanBase {
         reason: `the window closes at ${to.toFixed(3)} s, not after it opens at ${from.toFixed(3)} s`,
         fix: "name a closing instant later than the opening one",
       });
+    const duration: number = props.phases.duration;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    // The posture left from, live: the law's own `before`, or the entry held.
-    function leaving(seconds: number): IAutoMovieMotionHumanPosture {
-      return props.before === undefined ? entry : props.before(seconds);
-    }
-    const start: IAutoMovieMotionHumanPosture = leaving(from);
-    function target(seconds: number): IAutoMovieMotionHumanPosture {
-      return expressed(
-        props.posture,
-        AutoMovieMotionHumanFrame.at(context, { target: props.frame, seconds }),
-      );
-    }
-    // The path is planned once, on the via points at their knot seconds and
-    // the target where the frame holds it at `to`; later frame movement is a
-    // displacement added on top, so preparation reads no sample.
+    // The entry's root in the frame as the frame stands at `from`, and each
+    // via point in the frame as it stands at the via point's own second.
+    const start: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.relative(
+      AutoMovieMotionHumanFrame.at(context, {
+        target: props.frame,
+        seconds: from,
+      }),
+      { position: entry.root, rotation: humanPostureHeading(entry) },
+    );
     const via: readonly IAutoMovieMotionFrameTarget[] = props.via ?? [];
-    const times: number[] = [from];
-    const points: IAutoMovieVector3[] = [start.root];
-    via.forEach((point: IAutoMovieMotionFrameTarget, i: number): void => {
-      const seconds: number = from + ((i + 1) * (to - from)) / (via.length + 1);
-      times.push(seconds);
-      points.push(
-        AutoMovieMotionHumanFrame.at(context, { target: point, seconds })
-          .position,
-      );
-    });
-    const landed: IAutoMovieMotionHumanPosture = target(to);
-    times.push(to);
-    points.push(landed.root);
-    const coordinates: number[][] = points.map(
-      (p: IAutoMovieVector3): number[] => [p.x, p.y, p.z],
-    );
-    const slopes: HumanMinimumJerkSpline.IDerivatives =
-      HumanMinimumJerkSpline.derivatives(times, coordinates);
-    const segments: HumanQuinticSegment.ISegment[] = times.slice(1).map(
-      (end: number, i: number): HumanQuinticSegment.ISegment =>
-        HumanQuinticSegment.prepare(
-          {
-            position: coordinates[i]!,
-            velocity: slopes.velocities[i]!,
-            acceleration: slopes.accelerations[i]!,
-          },
-          {
-            position: coordinates[i + 1]!,
-            velocity: slopes.velocities[i + 1]!,
-            acceleration: slopes.accelerations[i + 1]!,
-          },
-          end - times[i]!,
-        ),
-    );
-    function path(seconds: number): IAutoMovieVector3 {
-      let i: number = 0;
-      while (i < segments.length - 1 && seconds > times[i + 1]!) i += 1;
-      const p: number[] = HumanQuinticSegment.position(
-        segments[i]!,
-        seconds - times[i]!,
-      );
-      return { x: p[0]!, y: p[1]!, z: p[2]! };
-    }
-    return {
-      duration: props.phases.duration,
-      events: [],
-      contacts: [],
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        if (seconds <= from) return leaving(seconds);
-        const now: IAutoMovieMotionHumanPosture = target(seconds);
-        if (seconds >= to) return now;
-        const share: number = props.phases.share(props.from, props.to, seconds);
-        const along: IAutoMovieVector3 = path(seconds);
-        // Both ends are read live: the leaving posture's movement since `from`
-        // fades out as the target's movement since `to` fades in.
-        const left: IAutoMovieMotionHumanPosture = leaving(seconds);
-        const fade: number = 1 - share;
+    const passes: AutoMovieEngineMotionKeyCurve.IVectorKey[] = via.map(
+      (
+        point: IAutoMovieMotionFrameTarget,
+        i: number,
+      ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+        const seconds: number =
+          from + ((i + 1) * (to - from)) / (via.length + 1);
         return {
-          ...mixHumanPosture(left, now, share),
-          root: {
-            x:
-              along.x +
-              fade * (left.root.x - start.root.x) +
-              share * (now.root.x - landed.root.x),
-            y:
-              along.y +
-              fade * (left.root.y - start.root.y) +
-              share * (now.root.y - landed.root.y),
-            z:
-              along.z +
-              fade * (left.root.z - start.root.z) +
-              share * (now.root.z - landed.root.z),
-          },
+          type: "pass",
+          time: seconds,
+          value: AutoMovieEngineRigidTransform.relative(
+            AutoMovieMotionHumanFrame.at(context, { target: props.frame, seconds }),
+            AutoMovieMotionHumanFrame.at(context, { target: point, seconds }),
+          ).position,
         };
       },
-    };
+    );
+    const weight: AutoMovieEngineMotionKeyCurve.IKey[] = [
+      { type: "stop", time: from, value: 0 },
+      { type: "stop", time: to, value: 1 },
+    ];
+    const joints: IAutoMovieMotionHumanPreparedJoint[] = (
+      Object.entries(props.posture.joints) as [
+        AutoMovieHumanoidBone,
+        readonly [number, number, number],
+      ][]
+    ).map(
+      ([bone, angles]: [
+        AutoMovieHumanoidBone,
+        readonly [number, number, number],
+      ]): IAutoMovieMotionHumanPreparedJoint =>
+        prepareHumanJointTrack({
+          from,
+          to: duration,
+          weight,
+          bone,
+          angles: [
+            {
+              type: "stop",
+              time: to,
+              value: { x: angles[0], y: angles[1], z: angles[2] },
+            },
+          ],
+          blend: "replace",
+        }),
+    );
+    return prepareHumanPart({
+      tracks: [
+        ...entered(context, props).tracks,
+        prepareHumanRootTrack({
+          from,
+          to: duration,
+          input: "settle",
+          position: [
+            { type: "stop", time: from, value: start.position },
+            ...passes,
+            { type: "stop", time: to, value: props.posture.root },
+          ],
+          rotation: [
+            { type: "stop", time: from, value: start.rotation },
+            {
+              type: "stop",
+              time: to,
+              value: humanPostureHeading(props.posture),
+            },
+          ],
+        }),
+        ...joints,
+      ],
+      inputs: [{ name: "settle", target: props.frame }],
+    });
   }
 
   /**
