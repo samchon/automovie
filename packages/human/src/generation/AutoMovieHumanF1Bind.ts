@@ -69,9 +69,12 @@ export namespace AutoMovieHumanF1Bind {
   /**
    * The thumb's carpometacarpal: the thumb against the palm, each finger and
    * the forearm, over the limb's own skin (the hand, its digits, their
-   * blends and the wrist, never the thigh beside it). Its largest turn is
-   * an ESTIMATE: the 60 degree abduction channel (`AutoMovieHumanPoseChannels`)
-   * past the 10 degree neutral turn. MakeHuman's CC0 weights give the thumb
+   * blends and the wrist, never the thigh beside it), stepped along the
+   * metacarpal past the joint. Its largest turn is an ESTIMATE: at 70 degrees,
+   * the 60 degree abduction channel (`AutoMovieHumanPoseChannels`) past the 10
+   * degree neutral turn, the adduction to neutral turned the first web inside
+   * out over 14 edges; 100 degrees is the least that leaves no edge folding by
+   * 50 degrees, and 110 keeps a margin. MakeHuman's CC0 weights give the thumb
    * metacarpal about half of the thenar's root, as this contest does.
    */
   export const THUMB: IJoint = {
@@ -89,8 +92,8 @@ export namespace AutoMovieHumanF1Bind {
     ],
     owners:
       /^(hand|finger\.\w+|root\.finger\.\w+|wrist\.arm)(\.mirror)?$/,
-    largest: (70 * Math.PI) / 180,
-    along: false,
+    largest: (110 * Math.PI) / 180,
+    along: true,
   };
 
   /**

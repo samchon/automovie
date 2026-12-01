@@ -26,6 +26,6 @@ A parent fitted as a hull over its children has to be narrowed before they leave
 - The wrist has no axial turn. Its 19 degrees at the neutral are spread along the forearm, which pronates, and the hand holds one angle (`AutoMovieHumanConicPose.twist`). Spread along the hand, they wrung the palm by 5 mm against the thumb's bone.
 - The shoulder's bind is sized at the joint's whole range, as the hip's is. Sized at the bind's own 36.5 degrees it turned the rear axillary fold inside out.
 
-## Cost
+## State
 
-f1's neutral figure realizes with no diagnostics. A hand or a foot alone takes 15 to 30 seconds. The whole figure took 780 seconds with splits, seam profiles, a port and mesh fairing at these joints, and 250 to 380 seconds with root merges.
+f1's neutral figure realizes with no diagnostics, and no edge of a hand or a foot folds by 60 degrees or more. Read the folds on the bound skin as well as on the built one: the thumb's bind turned the first web inside out on a hand that was built without a fold.

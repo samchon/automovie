@@ -21,7 +21,7 @@ export const AutoMovieHumanF1DigitRoots: Readonly<
     {
       digit: "finger.thumb",
       root: { station: -2, reach: [0.9, 0.88, 0.95, 0.95], bury: 10 },
-      chords: [3, 1.2, 1.2, 1.2, 2, 2.5, 3, 3.5],
+      chords: [4, 3, 2, 1.2, 2, 2.5, 3.5, 4],
     },
     {
       digit: "finger.index",
