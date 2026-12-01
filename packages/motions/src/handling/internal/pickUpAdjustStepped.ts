@@ -18,8 +18,7 @@ import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { pickUpAdjust } from "./pickUpAdjust";
-import { pickUpAdjustShoulder } from "./pickUpAdjustShoulder";
-import { pickUpAdjustTimed } from "./pickUpAdjustTimed";
+import { preparePickUpAdjustShoulder } from "./pickUpAdjustShoulder";
 import type { pickUpPosture } from "./pickUpPosture";
 import { pickUpStepReach } from "./pickUpStepReach";
 import { prepareWalkReachShort } from "../../compose/locomotion/walkReachShort";
@@ -61,15 +60,12 @@ export function pickUpAdjustStepped(
   reach?: number,
   accept?: Accept,
 ): pickUpPosture.IStance | null {
-  const readShoulder: ReturnType<typeof prepareHumanTrunkResolve> =
-    prepareHumanTrunkResolve(context.body, [`${side}UpperArm`]);
   const readHips: ReturnType<typeof prepareHumanTrunkResolve> =
     prepareHumanTrunkResolve(context.body, ["leftUpperLeg", "rightUpperLeg"]);
-  const from: IAutoMovieVector3 = pickUpAdjustShoulder(
+  const from: IAutoMovieVector3 = preparePickUpAdjustShoulder(
     side,
-    stance.posture,
-    readShoulder,
-  );
+    prepareHumanTrunkResolve(context.body, [`${side}UpperArm`]),
+  )(stance.posture);
   const flat: IAutoMovieVector3 = {
     x: wrist.x - from.x,
     y: 0,
@@ -129,14 +125,16 @@ export function pickUpAdjustStepped(
     if (stance.posture.limbs[leg] === undefined) return null;
     const fixed: AutoMovieHumanSide = foot === "left" ? "right" : "left";
     const fixedLeg: Leg = `${fixed}Leg`;
+    const fixedUpperLeg: number =
+      AutoMovieEngineBoneIndex[`${fixed}UpperLeg`];
 
     // The body with its foot moved `length` along the floor, a share of it.
     function step(
       posture: IAutoMovieMotionHumanPosture,
       length: number,
-      share: number,
+      ratio: number,
     ): IAutoMovieMotionHumanPosture {
-      if (length <= 0 || share <= 0) return posture;
+      if (length <= 0 || ratio <= 0) return posture;
       const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[leg];
       if (goal === undefined) return posture;
 
@@ -146,7 +144,8 @@ export function pickUpAdjustStepped(
         1,
         Math.max(
           0,
-          (pickUpAdjustTimed(share) - pickUpAdjust.STEPPING[0]) /
+          (AutoMovieEngineMotionSampling.minimumJerkTime(ratio) -
+            pickUpAdjust.STEPPING[0]) /
             (pickUpAdjust.STEPPING[1] - pickUpAdjust.STEPPING[0]),
         ),
       );
@@ -154,7 +153,7 @@ export function pickUpAdjustStepped(
         length * AutoMovieEngineMotionSampling.minimumJerkShare(u);
       const shifted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         posture.root,
-        AutoMovieEngineVector3.scale(toward, (length * share) / 2),
+        AutoMovieEngineVector3.scale(toward, (length * ratio) / 2),
       );
 
       // The pelvis comes down as far as either planted leg asks to reach
@@ -166,33 +165,32 @@ export function pickUpAdjustStepped(
           : Math.max(
               0,
               short(
-                readHips({ ...posture, root: shifted })[
-                  AutoMovieEngineBoneIndex[`${fixed}UpperLeg`]
-                ]!.worldPosition,
+                readHips({ ...posture, root: shifted })[fixedUpperLeg]!
+                  .worldPosition,
                 ankle.point,
               ),
             );
+      const stepped: IAutoMovieHumanLimbGoal = {
+        ...goal,
+        point: {
+          x: goal.point.x + toward.x * moved,
+          y: goal.point.y + clearance * Math.sin(Math.PI * u),
+          z: goal.point.z + toward.z * moved,
+        },
+      };
       return {
         ...posture,
         root: { ...shifted, y: shifted.y - drop },
-        limbs: {
-          ...posture.limbs,
-          [leg]: {
-            ...goal,
-            point: {
-              x: goal.point.x + toward.x * moved,
-              y: goal.point.y + clearance * Math.sin(Math.PI * u),
-              z: goal.point.z + toward.z * moved,
-            },
-          },
-        },
+        limbs:
+          foot === "left"
+            ? { ...posture.limbs, leftLeg: stepped }
+            : { ...posture.limbs, rightLeg: stepped },
       };
     }
 
     // How far past its reach the furthest place lies, metres.
     const ankle: Ankle = stance.posture.limbs[fixedLeg];
-    const hip: IAutoMovieVector3 =
-      hips[AutoMovieEngineBoneIndex[`${fixed}UpperLeg`]]!.worldPosition;
+    const hip: IAutoMovieVector3 = hips[fixedUpperLeg]!.worldPosition;
     function dropAt(length: number): number {
       return ankle === undefined || length <= 0
         ? 0
@@ -271,16 +269,16 @@ export function pickUpAdjustStepped(
       stance: {
         posture: step(stance.posture, travel, 1),
         at: (
-          s: number,
+          ratio: number,
           projection?: IAutoMovieMotionHumanPosture.Projection,
         ): IAutoMovieMotionHumanPosture =>
-          step(stance.at(s, projection), travel, s),
+          step(stance.at(ratio, projection), travel, ratio),
         lower: (
           posture: IAutoMovieMotionHumanPosture,
-          s: number,
+          ratio: number,
           projection?: IAutoMovieMotionHumanPosture.Projection,
         ): IAutoMovieMotionHumanPosture =>
-          step(stance.lower(posture, s, projection), travel, s),
+          step(stance.lower(posture, ratio, projection), travel, ratio),
         step: {
           side: foot,
           off: pickUpAdjust.STEPPING[0],

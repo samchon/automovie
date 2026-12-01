@@ -65,6 +65,12 @@ export namespace AquaticPaddle {
     const rail: ReturnType<typeof scullRail> | undefined = scull
       ? scullRail(context, hull)
       : undefined;
+    const direct: ReturnType<typeof AquaticCrew.prepareDirection> =
+      AquaticCrew.prepareDirection(context, hull);
+    const switching: ReturnType<typeof AquaticCrew.prepareSpan> =
+      AquaticCrew.prepareSpan(0.76, 1);
+    const apply: ReturnType<typeof AquaticCrew.prepareApply> =
+      AquaticCrew.prepareApply(context, hull);
     const seatsOrKnee: IAutoMovieMotionHumanContactWindow[] = canoe
       ? [
           AquaticCrew.bear(
@@ -108,8 +114,8 @@ export namespace AquaticPaddle {
       duration,
       events,
       contacts,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.max(0, Math.min(duration, seconds));
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        t = Math.max(0, Math.min(duration, t));
         const total: number = Math.max(0, t - lead) / period + offset;
         const cycle: number = Math.floor(total);
         const u: number = total - cycle;
@@ -194,7 +200,7 @@ export namespace AquaticPaddle {
         }
         const current: IAutoMovieMotionHumanPosture = makeShape(active);
         const switched: number =
-          kind === "kayakStroke" ? AquaticCrew.span(u, 0.76, 1) : 0;
+          kind === "kayakStroke" ? switching(u) : 0;
         const next: IAutoMovieMotionHumanPosture =
           switched > 0
             ? makeShape(active === "left" ? "right" : "left")
@@ -213,7 +219,7 @@ export namespace AquaticPaddle {
         if (actual !== undefined) return actual.posture(shape, t);
         const slide: IAutoMovieVector3 =
           rail === undefined
-            ? AquaticCrew.direction(context, hull, {
+            ? direct({
                 x: canoe ? side * 0.027 * drive : 0,
                 y: 0,
                 z: size * 0.025 * drive,
@@ -223,9 +229,7 @@ export namespace AquaticPaddle {
           rail?.root ?? hull.root,
           slide,
         );
-        return AquaticCrew.apply(
-          context,
-          hull,
+        return apply(
           t,
           shape,
           root,
@@ -296,7 +300,10 @@ export namespace AquaticPaddle {
       hull.root,
       AutoMovieEngineQuaternion.rotateVector(hull.inverse, offset),
     );
-    const aft: IAutoMovieVector3 = AquaticCrew.direction(context, hull, {
+    const aft: IAutoMovieVector3 = AquaticCrew.prepareDirection(
+      context,
+      hull,
+    )({
       x: 0,
       y: 0,
       z: -1,

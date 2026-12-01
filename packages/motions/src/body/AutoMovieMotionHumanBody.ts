@@ -1,4 +1,4 @@
-import { AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineKinematics, AutoMovieEngineMotionPlanting, AutoMovieEnginePhysics, AutoMovieEngineSkeletonPose, AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineKinematics, AutoMovieEngineMotionPlanting, AutoMovieEnginePhysics, AutoMovieEngineSkeletonPose, AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
@@ -46,19 +46,24 @@ export namespace AutoMovieMotionHumanBody {
     profile: IAutoMoviePhysicalProfile,
     anthropometry?: IAutoMovieHumanBodyAnthropometry,
   ): IAutoMovieMotionHumanBody {
+    // Each bone's record and rest joint, at the bone's own index, which is
+    // read off its name once.
+    const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const rest: (IAutoMovieVector3 | undefined)[] = [];
-    for (const bone of skeleton.bones)
-      rest[AutoMovieEngineBoneIndex[bone.bone]] = {
-        x:
-          (bone.parent === null ? 0 : rest[AutoMovieEngineBoneIndex[bone.parent]]!.x) +
-          bone.rest.translation.x,
-        y:
-          (bone.parent === null ? 0 : rest[AutoMovieEngineBoneIndex[bone.parent]]!.y) +
-          bone.rest.translation.y,
-        z:
-          (bone.parent === null ? 0 : rest[AutoMovieEngineBoneIndex[bone.parent]]!.z) +
-          bone.rest.translation.z,
+    const bones: (IAutoMovieBone | undefined)[] = [];
+    for (const bone of skeleton.bones) {
+      const index: number = AutoMovieEngineBoneIndex[bone.bone];
+      const above: IAutoMovieVector3 =
+        bone.parent === null
+          ? origin
+          : rest[AutoMovieEngineBoneIndex[bone.parent]]!;
+      rest[index] = {
+        x: above.x + bone.rest.translation.x,
+        y: above.y + bone.rest.translation.y,
+        z: above.z + bone.rest.translation.z,
       };
+      bones[index] = bone;
+    }
     const {
       measure,
       surfaces,
@@ -94,9 +99,6 @@ export namespace AutoMovieMotionHumanBody {
       placeNeutralHumanColliders({ skeleton, profile: hulled, rest });
     const colliderBones: IAutoMovieMotionHumanBody["colliderBones"] =
       poseResolution.prepareBones(colliders.bones);
-    const bones: (IAutoMovieBone | undefined)[] = [];
-    for (const record of skeleton.bones)
-      bones[AutoMovieEngineBoneIndex[record.bone]] = record;
     const projection: IAutoMovieMotionHumanBody["projection"] =
       AutoMovieEngineKinematics.prepareClampPose(skeleton);
     const settled: IAutoMovieMotionHumanBody["settled"] =
@@ -230,27 +232,33 @@ export namespace AutoMovieMotionHumanBody {
       Partial<Record<AutoMovieHumanoidBone, IAutoMovieMotionHumanLimits.IJoint>>
     >,
   ): IAutoMovieMotionHumanBody {
-    const named: AutoMovieHumanoidBone[] = (
-      Object.keys(joints) as AutoMovieHumanoidBone[]
-    ).sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0));
+    // The named ranges as authored, each resolved to its bone's record by one
+    // scan where the records are written.
+    const ranges: [string, IAutoMovieMotionHumanLimits.IJoint | undefined][] =
+      Object.entries(joints);
     const source: IAutoMovieMotionHumanBody = body.source ?? body;
-    if (named.length === 0) return source;
+    if (ranges.length === 0) return source;
 
-    const skeleton: IAutoMovieSkeleton = {
-      ...source.skeleton,
-      bones: source.skeleton.bones.map((bone: IAutoMovieBone): IAutoMovieBone => {
+    const records: IAutoMovieBone[] = source.skeleton.bones.map(
+      (bone: IAutoMovieBone): IAutoMovieBone => {
         const joint: IAutoMovieMotionHumanLimits.IJoint | undefined =
-          joints[bone.bone];
+          ranges.find(([name]): boolean => name === bone.bone)?.[1];
         const own: IAutoMovieJointConstraint | null =
-          bone.constraint ?? AutoMovieEngineDefaultHumanoidRom[bone.bone] ?? null;
+          AutoMovieEngineKinematics.getConstraint(
+            bone.bone,
+            bone.constraint ?? null,
+          );
         return joint === undefined || own === null
           ? bone
           : { ...bone, constraint: narrowed(own, joint) };
-      }),
-    };
+      },
+    );
+    const skeleton: IAutoMovieSkeleton = { ...source.skeleton, bones: records };
+    // Narrowing keeps every bone, so a record stands at its source's index.
     const bones: (IAutoMovieBone | undefined)[] = [];
-    for (const record of skeleton.bones)
+    records.forEach((record: IAutoMovieBone): void => {
       bones[AutoMovieEngineBoneIndex[record.bone]] = record;
+    });
     const chains: IAutoMovieMotionHumanBody["chains"] = chainsOf(
       skeleton,
       source.poseResolution,
@@ -277,31 +285,32 @@ function chainsOf(
   skeleton: IAutoMovieSkeleton,
   poseResolution: IAutoMovieMotionHumanBody["poseResolution"],
 ): IAutoMovieMotionHumanBody["chains"] {
-  const chains: Partial<
-    Record<
-      keyof IAutoMovieMotionHumanBody["chains"],
-      AutoMovieEngineMotionPlanting.IChainConstants
-    >
-  > = {};
-  for (const side of ["left", "right"] as const)
-    for (const [limb, upper, lower, effector] of [
-      ["Arm", "UpperArm", "LowerArm", "Hand"],
-      ["Leg", "UpperLeg", "LowerLeg", "Foot"],
-    ] as const) {
-      const constants: AutoMovieEngineMotionPlanting.IChainConstants | null =
-        AutoMovieEngineMotionPlanting.prepareChainConstants({
-          skeleton,
-          chain: {
-            upper: `${side}${upper}`,
-            lower: `${side}${lower}`,
-            effector: `${side}${effector}`,
-          },
-          jointAxes: poseResolution.jointAxes,
-          restFrames: AutoMovieEngineHumanoidRestFrame,
-        });
-      if (constants !== null) chains[`${side}${limb}`] = constants;
-    }
-  return chains;
+  function constants(
+    upper: AutoMovieHumanoidBone,
+    lower: AutoMovieHumanoidBone,
+    effector: AutoMovieHumanoidBone,
+  ): AutoMovieEngineMotionPlanting.IChainConstants | null {
+    return AutoMovieEngineMotionPlanting.prepareChainConstants({
+      skeleton,
+      chain: { upper, lower, effector },
+      jointAxes: poseResolution.jointAxes,
+      restFrames: AutoMovieEngineHumanoidRestFrame,
+    });
+  }
+  const leftArm: AutoMovieEngineMotionPlanting.IChainConstants | null =
+    constants("leftUpperArm", "leftLowerArm", "leftHand");
+  const leftLeg: AutoMovieEngineMotionPlanting.IChainConstants | null =
+    constants("leftUpperLeg", "leftLowerLeg", "leftFoot");
+  const rightArm: AutoMovieEngineMotionPlanting.IChainConstants | null =
+    constants("rightUpperArm", "rightLowerArm", "rightHand");
+  const rightLeg: AutoMovieEngineMotionPlanting.IChainConstants | null =
+    constants("rightUpperLeg", "rightLowerLeg", "rightFoot");
+  return {
+    ...(leftArm === null ? {} : { leftArm }),
+    ...(leftLeg === null ? {} : { leftLeg }),
+    ...(rightArm === null ? {} : { rightArm }),
+    ...(rightLeg === null ? {} : { rightLeg }),
+  };
 }
 
 /*
@@ -369,6 +378,7 @@ const UNTURNED: IAutoMovieMotionHumanBody["flatThumb"] = {
   left: 0,
   right: 0,
 };
+
 
 /*
  * A posture at the origin the flat thumbs are solved in: the thumb's clearance

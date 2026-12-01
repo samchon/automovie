@@ -122,19 +122,20 @@ export function treeClimbDrop(
   const fall: number = Math.sqrt((2 * drop.scheduled) / g);
   const touchdown: number = release + fall;
   const duration: number = touchdown + ABSORB;
-  function scale(share: number): number {
-    return (share * release) / duration;
+  function scale(ratio: number): number {
+    return (ratio * release) / duration;
   }
+  const dipDepth: number = DIP * body.measure.hipHeight;
 
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    seconds,
+    t,
     ...args
   ): IAutoMovieMotionHumanPosture => {
-    const t: number = Math.max(0, Math.min(duration, seconds));
-    if (t <= release) return plan.posture(t, ...args);
+    const clamped: number = Math.max(0, Math.min(duration, t));
+    if (clamped <= release) return plan.posture(clamped, ...args);
     const { hang, landed, end }: IDrop = drop;
-    if (t < touchdown) {
-      const s: number = t - release;
+    if (clamped < touchdown) {
+      const s: number = clamped - release;
       // Keep the placed clock while landing on the refreshed predecessor
       // geometry. When the geometry is unchanged the launch rate is zero.
       const rate: number = (0.5 * g * fall * fall - drop.height) / fall;
@@ -144,9 +145,9 @@ export function treeClimbDrop(
       };
     }
     const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      (t - touchdown) / ABSORB,
+      (clamped - touchdown) / ABSORB,
     );
-    const dip: number = DIP * body.measure.hipHeight * Math.sin(Math.PI * w);
+    const dip: number = dipDepth * Math.sin(Math.PI * w);
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...end.joints };
     for (const bone of drop.joints) {
       const a: readonly [number, number, number] = landed.joints[bone] ?? [
@@ -169,7 +170,7 @@ export function treeClimbDrop(
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
     for (const side of SIDES) {
       const foot: IFoot = drop.feet[side];
-      const elapsed: number = t - touchdown;
+      const elapsed: number = clamped - touchdown;
       const planted: boolean = elapsed + 1e-9 >= foot.after;
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
         foot.rotation,

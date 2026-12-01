@@ -72,22 +72,30 @@ export namespace AutoMovieMotionHumanMeasure {
    * `Object3D.localToWorld` composes it.
    *
    * @param body The performer's body.
-   * @param posture The posture's root and attitude.
    * @param bone The joint's bone; the hips when absent.
-   * @returns The joint, world metres.
+   * @returns The reader of the joint, world metres, at a posture's root and
+   *   attitude.
    */
-  export function joint(
+  export function prepareJoint(
     body: Pick<IAutoMovieMotionHumanBody, "rest">,
+    bone: AutoMovieHumanoidBone = "hips",
+  ): (
     posture: Pick<
       IAutoMovieMotionHumanPosture,
       "root" | "yaw" | "pitch" | "roll"
     >,
-    bone: AutoMovieHumanoidBone = "hips",
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineRigidTransform.point(
-      { position: posture.root, rotation: humanPostureHeading(posture) },
-      body.rest[AutoMovieEngineBoneIndex[bone]]!,
-    );
+  ) => IAutoMovieVector3 {
+    const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[bone]]!;
+    return (
+      posture: Pick<
+        IAutoMovieMotionHumanPosture,
+        "root" | "yaw" | "pitch" | "roll"
+      >,
+    ): IAutoMovieVector3 =>
+      AutoMovieEngineRigidTransform.point(
+        { position: posture.root, rotation: humanPostureHeading(posture) },
+        rest,
+      );
   }
 
   /**
@@ -95,15 +103,14 @@ export namespace AutoMovieMotionHumanMeasure {
    * ankle.
    *
    * @param body The performer's body.
-   * @param feet The entry's feet (`entry.feet`).
-   * @returns World metres.
+   * @returns The reader of the height, world metres, at the entry's feet
+   *   (`entry.feet`).
    */
-  export function floor(
+  export function prepareFloor(
     body: Pick<IAutoMovieMotionHumanBody, "measure">,
-    feet: IAutoMovieMotionHumanEntryState["feet"],
-  ): number {
-    return (
-      Math.min(feet.left.ankle.y, feet.right.ankle.y) - body.measure.ankleHeight
-    );
+  ): (feet: IAutoMovieMotionHumanEntryState["feet"]) => number {
+    const ankleHeight: number = body.measure.ankleHeight;
+    return (feet: IAutoMovieMotionHumanEntryState["feet"]): number =>
+      Math.min(feet.left.ankle.y, feet.right.ankle.y) - ankleHeight;
   }
 }

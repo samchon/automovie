@@ -70,11 +70,6 @@ export namespace climbLadder {
   ];
 
   /*
-   * A rung's centre at a lateral place (`HumanLadder.rung`).
-   */
-  export const rung: typeof HumanLadder.rung = HumanLadder.rung;
-
-  /*
    * A rung's radius when the ladder declares none (`HumanLadder.RUNG`).
    */
   export const RUNG: number = HumanLadder.RUNG;
@@ -148,10 +143,15 @@ export namespace climbLadder {
           ),
       ),
     );
-    const names: Record<string, string> = { end: arrivals.at(-1)! };
-    moves.forEach((move: IMove, j: number): void => {
-      names[arrivals[j]!] = `${move.limb}Release${move.n}`;
-    });
+    const names: Record<string, string> = {
+      end: arrivals.at(-1)!,
+      ...Object.fromEntries(
+        moves.map((move: IMove, j: number): [string, string] => [
+          arrivals[j]!,
+          `${move.limb}Release${move.n}`,
+        ]),
+      ),
+    };
     const phases: IAutoMovieMotionHumanPhases<string> =
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [
@@ -173,14 +173,29 @@ export namespace climbLadder {
 
     // Each stance holds every limb where its moves have brought it: a hand on
     // its rung, a foot on the floor until its first move and on its rung after.
-    const level: Record<IAutoMovieMotionHumanClimbLadder.Limb, number> = {
-      rightHand: admitted.hands,
-      leftHand: admitted.hands,
-      rightFoot: 0,
-      leftFoot: 0,
-    };
+    type Level = Record<IAutoMovieMotionHumanClimbLadder.Limb, number>;
+    const levels: Level[] = moves.reduce(
+      (all: Level[], move: IMove): Level[] => [
+        ...all,
+        {
+          ...all.at(-1)!,
+          [move.limb]: move.limb.endsWith("Hand")
+            ? admitted.hands + move.n
+            : move.n,
+        },
+      ],
+      [
+        {
+          rightHand: admitted.hands,
+          leftHand: admitted.hands,
+          rightFoot: 0,
+          leftFoot: 0,
+        },
+      ],
+    );
     function stance(
       arrival: string,
+      level: Level,
     ): IAutoMovieMotionHumanBase.IHangStance<string> {
       return {
         at: arrival === arrivals.at(-1) ? "end" : arrival,
@@ -225,15 +240,13 @@ export namespace climbLadder {
         },
       };
     }
-    const stances: IAutoMovieMotionHumanBase.IHangStance<string>[] = [
-      stance("handsOn"),
-    ];
-    moves.forEach((move: IMove, j: number): void => {
-      level[move.limb] = move.limb.endsWith("Hand")
-        ? admitted.hands + move.n
-        : move.n;
-      stances.push(stance(arrivals[j + 1]!));
-    });
+    const stances: IAutoMovieMotionHumanBase.IHangStance<string>[] = levels.map(
+      (
+        level: Level,
+        j: number,
+      ): IAutoMovieMotionHumanBase.IHangStance<string> =>
+        stance(arrivals[j]!, level),
+    );
 
     return {
       ...AutoMovieMotionHumanAuthoring.act(context, {

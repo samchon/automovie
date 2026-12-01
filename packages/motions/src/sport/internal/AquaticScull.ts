@@ -68,25 +68,58 @@ export namespace AquaticScull {
     const subject: string = prop.prop.subject;
     const seatName: string = `${station}Seat`;
     const slideName: string = `${station}Slide`;
-    const carrier: AquaticProp.IContacts = AquaticProp.at(prop, start, {
-      [slideName]: 0,
-    });
-    const seat: AquaticProp.IContact = carrier.require(seatName, "seat");
-    const slide: AquaticProp.IContact = carrier.require(slideName, "slider");
-    const travel: number = admitRail(context, station, carrier, seat, slide);
-    const oars = SIDES.flatMap(([, title]) => {
+    const entered: Readonly<Record<string, number>> = { [slideName]: 0 };
+    const seatAt: ReturnType<typeof AquaticProp.prepareContact> =
+      AquaticProp.prepareContact(prop, seatName, "seat");
+    const slideAt: ReturnType<typeof AquaticProp.prepareContact> =
+      AquaticProp.prepareContact(prop, slideName, "slider");
+    const plateAt: Readonly<
+      Record<AutoMovieHumanSide, ReturnType<typeof AquaticProp.prepareContact>>
+    > = {
+      left: AquaticProp.prepareContact(prop, `${station}LeftFoot`, "surface"),
+      right: AquaticProp.prepareContact(prop, `${station}RightFoot`, "surface"),
+    };
+    const handleAt: Readonly<
+      Record<AutoMovieHumanSide, ReturnType<typeof AquaticProp.prepareContact>>
+    > = {
+      left: AquaticProp.prepareContact(prop, `${station}LeftHandle`, "handle"),
+      right: AquaticProp.prepareContact(
+        prop,
+        `${station}RightHandle`,
+        "handle",
+      ),
+    };
+    const stretchers: Readonly<
+      Record<AutoMovieHumanSide, ReturnType<typeof prepareStretcher>>
+    > = {
+      left: prepareStretcher(context, "left"),
+      right: prepareStretcher(context, "right"),
+    };
+    const seat: AquaticProp.IContact = seatAt(start, entered);
+    const slide: AquaticProp.IContact = slideAt(start, entered);
+    const travel: number = admitRail(
+      context,
+      station,
+      seat,
+      slide,
+      (side: AutoMovieHumanSide): IStretcherGoal =>
+        stretchers[side](plateAt[side](start, entered).world),
+    );
+    const oars = SIDES.flatMap(([side, title]) => {
       const sweep: string = `${station}${title}Sweep`;
       const dip: string = `${station}${title}Dip`;
-      const lock: IAutoMovieAffordance = carrier.require(
+      const lock: IAutoMovieAffordance = AquaticProp.prepareContact(
+        prop,
         sweep,
         "wheel",
-      ).affordance;
-      const tip: IAutoMovieAffordance = carrier.require(
+      )(start, entered).affordance;
+      const tip: IAutoMovieAffordance = AquaticProp.prepareContact(
+        prop,
         `${station}${title}BladeTip`,
         "surface",
-      ).affordance;
-      carrier.require(dip, "hinge");
-      carrier.require(`${station}${title}Handle`, "handle");
+      )(start, entered).affordance;
+      AquaticProp.prepareContact(prop, dip, "hinge")(start, entered);
+      handleAt[side](start, entered);
       // Start at the hull's reference waterline. Derive each angle from its
       // own lock elevation so the two visible blades can work at equal depth.
       const arm: number = AutoMovieEngineVector3.distance(
@@ -154,7 +187,7 @@ export namespace AquaticScull {
         articulation,
         from: 0,
         to: 1,
-        travel: (seconds: number): number => value(phaseAt(seconds)),
+        travel: (t: number): number => value(phaseAt(t)),
       }),
     );
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
@@ -187,18 +220,11 @@ export namespace AquaticScull {
           events.push({ name: `${name}${cycle + 1}`, share });
       }
     events.push({ name: "relax", share: 1 });
-    function contactsAt(
-      seconds: number,
-      phase: IStroke,
-    ): AquaticProp.IContacts {
-      return AquaticProp.at(
-        prop,
-        start + seconds,
-        Object.fromEntries(parts.map(([id, value]) => [id, value(phase)])),
-      );
-    }
-    function handleAt(live: AquaticProp.IContacts, title: "Left" | "Right") {
-      return live.require(`${station}${title}Handle`, "handle").world;
+    // The articulations the stroke's phase drives, by their ids.
+    function driven(phase: IStroke): Record<string, number> {
+      const articulation: Record<string, number> = {};
+      for (const [id, value] of parts) articulation[id] = value(phase);
+      return articulation;
     }
     const handGrips: Record<AutoMovieHumanSide, AquaticProp.IGrip> = {
       left: AquaticProp.prepareGrip(body, "left"),
@@ -225,8 +251,8 @@ export namespace AquaticScull {
       channels?: readonly AutoMovieMotionHumanChannel[],
     ): IAutoMovieMotionHumanPosture {
       const { legs, trunk, arms, lift }: IStroke = phase;
-      const live: AquaticProp.IContacts = contactsAt(t, phase);
-      const seat: AquaticProp.IContact = live.require(seatName, "seat");
+      const articulation: Record<string, number> = driven(phase);
+      const seat: AquaticProp.IContact = seatAt(start + t, articulation);
       // The trunk swings from its catch lean forward through vertical to its
       // layback at the finish, where a sculler sits back past the drawn-in
       // hands (`LAYBACK`; Kleshnev, The Biomechanics of Rowing, 2016).
@@ -267,12 +293,10 @@ export namespace AquaticScull {
         channels.includes("rightArm")
           ? prepareHumanBendTrunk(body, trunkOnly)
           : undefined;
-      for (const [side, title] of SIDES) {
+      for (const [side] of SIDES) {
         if (channels === undefined || channels.includes(`${side}Leg`)) {
-          const foot = stretcher(
-            context,
-            side,
-            live.require(`${station}${title}Foot`, "surface").world,
+          const foot = stretchers[side](
+            plateAt[side](start + t, articulation).world,
           );
           posture.limbs[`${side}Leg`] = {
             ...AutoMovieMotionHumanLeg.goal(body, posture, side, foot, false),
@@ -280,7 +304,10 @@ export namespace AquaticScull {
           };
         }
         if (channels === undefined || channels.includes(`${side}Arm`)) {
-          const grip: AquaticProp.IContact["world"] = handleAt(live, title);
+          const grip: AquaticProp.IContact["world"] = handleAt[side](
+            start + t,
+            articulation,
+          ).world;
           const held = handGrips[side].wrist({
             translation: grip.translation,
             rotation: AutoMovieEngineQuaternion.multiply(
@@ -312,10 +339,12 @@ export namespace AquaticScull {
       return { drive, legs, trunk, arms: 0, lift: 0 };
     }
     function grips(drive: number): IAutoMovieVector3 {
-      const live: AquaticProp.IContacts = contactsAt(0, still(drive, 0, 0));
+      const articulation: Record<string, number> = driven(
+        still(drive, 0, 0),
+      );
       return AutoMovieEngineVector3.lerp(
-        handleAt(live, "Left").translation,
-        handleAt(live, "Right").translation,
+        handleAt.left(start, articulation).world.translation,
+        handleAt.right(start, articulation).world.translation,
         0.5,
       );
     }
@@ -372,8 +401,9 @@ export namespace AquaticScull {
         carried(origin, grips(i / ARC)),
       ),
     );
+    const strokeAt: ReturnType<typeof prepareStroke> = prepareStroke(shares);
     function phaseAt(t: number): IStroke {
-      const phase: IStroke = stroke(t / PERIOD + offset, shares);
+      const phase: IStroke = strokeAt(t / PERIOD + offset);
       return { ...phase, drive: sweepOf(phase.drive) };
     }
 
@@ -383,10 +413,10 @@ export namespace AquaticScull {
       drives,
       events,
       posture(
-        seconds: number,
+        t: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
       ): IAutoMovieMotionHumanPosture {
-        const t: number = Math.max(0, Math.min(duration, seconds));
+        t = Math.max(0, Math.min(duration, t));
         return shaped(t, phaseAt(t), channels);
       },
     };
@@ -394,11 +424,13 @@ export namespace AquaticScull {
     // The strokes' own pace, the handles' fastest speed
     // (precisionStrokePeak), which the arms' one admitted trajectory over the
     // handles (`plan`) is held to.
-    const fastest: number = precisionStrokePeak.paired(duration, (seconds) => {
-      const live: AquaticProp.IContacts = contactsAt(seconds, phaseAt(seconds));
+    const fastest: number = precisionStrokePeak.paired(duration, (t) => {
+      const articulation: Record<string, number> = driven(phaseAt(t));
       return [
-        handGrips.left.wrist(handleAt(live, "Left")).point,
-        handGrips.right.wrist(handleAt(live, "Right")).point,
+        handGrips.left.wrist(handleAt.left(start + t, articulation).world)
+          .point,
+        handGrips.right.wrist(handleAt.right(start + t, articulation).world)
+          .point,
       ];
     });
     return { plan: written, pace: fastest };
@@ -443,10 +475,6 @@ export namespace AquaticScull {
         },
       ),
     };
-    const prepared: IAutoMovieMotionHumanActionPlan = {
-      ...once,
-      posture: (seconds, channels) => laid.posture(seconds, channels),
-    };
     function pace(): number {
       return fastest;
     }
@@ -456,11 +484,11 @@ export namespace AquaticScull {
     // at that instant passes through the seated thighs.
     const first: IAutoMoviePose = resolveHumanPosture(
       context.body,
-      prepared.posture(0),
+      once.posture(0),
     ).pose;
     const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
       context,
-      plan: prepared,
+      plan: once,
       side: "left",
       rest: humanArmAnglesAngles(first, "left"),
       span: { start: 0, ready: 0, relax: PERIOD, end: PERIOD },
@@ -487,12 +515,12 @@ export namespace AquaticScull {
         traced.prepare?.();
       },
       posture(
-        seconds: number,
+        t: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
         evaluation?: IAutoMovieMotionHumanEvaluation,
       ): IAutoMovieMotionHumanPosture {
-        const t: number = Math.max(0, Math.min(laid.duration, seconds));
+        t = Math.max(0, Math.min(laid.duration, t));
         const shown: IAutoMovieMotionHumanPosture = laid.posture(
           t,
           channels === undefined
@@ -516,11 +544,11 @@ export namespace AquaticScull {
         };
         for (const [bone, angles] of Object.entries(played.joints))
           if (ARM_BONE.test(bone)) joints[bone as keyof typeof joints] = angles;
-        const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
-          ...shown.limbs,
-        };
-        delete limbs.leftArm;
-        delete limbs.rightArm;
+        const {
+          leftArm: _leftArm,
+          rightArm: _rightArm,
+          ...limbs
+        }: IAutoMovieMotionHumanPosture["limbs"] = shown.limbs;
         return { ...shown, joints, limbs };
       },
     };
@@ -564,14 +592,12 @@ const ARM_BONE: RegExp =
  */
 function prepareSweep(along: readonly number[]): (share: number) => number {
   const segments: number = along.length - 1;
-  const maxima: number[] = [];
   const indices: number[] = [];
   let highest: number = 0;
   for (let i: number = 1; i <= segments; ++i) {
     const value: number = along[i]!;
     if (value > highest) {
       highest = value;
-      maxima.push(value);
       indices.push(i);
     }
   }
@@ -579,10 +605,10 @@ function prepareSweep(along: readonly number[]): (share: number) => number {
     if (share <= 0) return 0;
     if (!(share <= highest)) return 1;
     let first: number = 0;
-    let last: number = maxima.length - 1;
+    let last: number = indices.length - 1;
     while (first < last) {
       const middle: number = (first + last) >>> 1;
-      if (maxima[middle]! >= share) last = middle;
+      if (along[indices[middle]!]! >= share) last = middle;
       else first = middle + 1;
     }
     const i: number = indices[first]!;
@@ -635,60 +661,69 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * are provisional. The handle travels each segment's share of its way, the
  * share the segment carries the shoulders along it on the actual shell.
  */
-function stroke(
-  total: number,
+function prepareStroke(
   shares: Readonly<Record<Segment, number>>,
-): IStroke {
-  const at: number = total - Math.floor(total);
-  if (at <= EXTRACTION) {
-    const share: number = at / EXTRACTION;
+): (total: number) => IStroke {
+  const blend: ReturnType<typeof prepareBlend> = prepareBlend(shares);
+  const driving: Readonly<Record<Segment, (share: number) => number>> = {
+    legs: prepareProgress(DRIVE.legs),
+    trunk: prepareProgress(DRIVE.trunk),
+    arms: prepareProgress(DRIVE.arms),
+  };
+  const recovering: Readonly<Record<Segment, (share: number) => number>> = {
+    legs: prepareProgress(RECOVERY.legs),
+    trunk: prepareProgress(RECOVERY.trunk),
+    arms: prepareProgress(RECOVERY.arms),
+  };
+  return (total: number): IStroke => {
+    const at: number = total - Math.floor(total);
+    if (at <= EXTRACTION) {
+      const share: number = at / EXTRACTION;
+      return blend(
+        driving.legs(share),
+        driving.trunk(share),
+        driving.arms(share),
+        0,
+      );
+    }
+    const recovery: number = (at - EXTRACTION) / (1 - EXTRACTION);
+    // The blade is lifted clear as the hands go away and comes down to the
+    // water with the slide, so the hands rise again over the rising knees.
     return blend(
-      shares,
-      progress(share, DRIVE.legs),
-      progress(share, DRIVE.trunk),
-      progress(share, DRIVE.arms),
-      0,
+      1 - recovering.legs(recovery),
+      1 - recovering.trunk(recovery),
+      1 - recovering.arms(recovery),
+      recovering.arms(recovery) * (1 - recovering.legs(recovery)),
     );
-  }
-  const recovery: number = (at - EXTRACTION) / (1 - EXTRACTION);
-  // The blade is lifted clear as the hands go away and comes down to the
-  // water with the slide, so the hands rise again over the rising knees.
-  return blend(
-    shares,
-    1 - progress(recovery, RECOVERY.legs),
-    1 - progress(recovery, RECOVERY.trunk),
-    1 - progress(recovery, RECOVERY.arms),
-    progress(recovery, RECOVERY.arms) * (1 - progress(recovery, RECOVERY.legs)),
-  );
+  };
 }
 
 /*
  * A segment's minimum-jerk progress over its window of a phase.
  */
-function progress(share: number, window: readonly [number, number]): number {
-  const [from, to] = window;
-  return AutoMovieEngineMotionSampling.minimumJerkShare(
-    Math.min(1, Math.max(0, (share - from) / (to - from))),
-  );
+function prepareProgress(
+  window: readonly [number, number],
+): (share: number) => number {
+  const [start, end] = window;
+  return (share: number): number =>
+    AutoMovieEngineMotionSampling.minimumJerkShare(
+      Math.min(1, Math.max(0, (share - start) / (end - start))),
+    );
 }
 
 /*
  * The stroke from its segments: the handle travels the segments' shares of it.
  */
-function blend(
+function prepareBlend(
   shares: Readonly<Record<Segment, number>>,
-  legs: number,
-  trunk: number,
-  arms: number,
-  lift: number,
-): IStroke {
-  return {
+): (legs: number, trunk: number, arms: number, lift: number) => IStroke {
+  return (legs: number, trunk: number, arms: number, lift: number): IStroke => ({
     drive: shares.legs * legs + shares.trunk * trunk + shares.arms * arms,
     legs,
     trunk,
     arms,
     lift,
-  };
+  });
 }
 
 /*
@@ -735,24 +770,27 @@ function seatPoint(seat: AquaticProp.IContact): IAutoMovieVector3 {
  * Turn the foot along the stretcher's toe-facing X axis and put its sole ball
  * on the plate.
  */
-function stretcher(
+function prepareStretcher(
   { body }: AquaticPosture.Context,
   side: AutoMovieHumanSide,
-  plate: AquaticProp.IContact["world"],
-): IStretcherGoal {
-  const rotation: IAutoMovieTransform["rotation"] =
-    AutoMovieEngineQuaternion.multiply(
-      plate.rotation,
-      AutoMovieEngineQuaternion.fromAxisAngle(UP, 90),
-    );
-  const contact: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
-  return {
-    rotation,
-    contact,
-    ankle: AutoMovieEngineVector3.subtract(
-      plate.translation,
-      AutoMovieEngineQuaternion.rotateVector(rotation, contact),
-    ),
+): (plate: AquaticProp.IContact["world"]) => IStretcherGoal {
+  const quarter: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    UP,
+    90,
+  );
+  const ball: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
+  return (plate: AquaticProp.IContact["world"]): IStretcherGoal => {
+    const rotation: IAutoMovieTransform["rotation"] =
+      AutoMovieEngineQuaternion.multiply(plate.rotation, quarter);
+    const contact: IAutoMovieVector3 = { ...ball };
+    return {
+      rotation,
+      contact,
+      ankle: AutoMovieEngineVector3.subtract(
+        plate.translation,
+        AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+      ),
+    };
   };
 }
 
@@ -763,9 +801,9 @@ function stretcher(
 function admitRail(
   context: AquaticPosture.Context,
   station: IAutoMovieMotionHumanAquatic.Station,
-  carrier: AquaticProp.IContacts,
   seat: AquaticProp.IContact,
   slide: AquaticProp.IContact,
+  stretcher: (side: AutoMovieHumanSide) => IStretcherGoal,
 ): number {
   const { body } = context;
   const heading = humanPostureHeadingAngles(seat.world.rotation);
@@ -779,12 +817,8 @@ function admitRail(
     },
   );
   let travel: number = slide.affordance.travel ?? 0;
-  for (const [side, title] of SIDES) {
-    const plate: AquaticProp.IContact["world"] = carrier.require(
-      `${station}${title}Foot`,
-      "surface",
-    ).world;
-    const foot = stretcher(context, side, plate);
+  for (const [side] of SIDES) {
+    const foot = stretcher(side);
     const hip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       root,
       AutoMovieEngineQuaternion.rotateVector(

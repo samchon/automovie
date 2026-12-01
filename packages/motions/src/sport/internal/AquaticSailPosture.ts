@@ -57,7 +57,8 @@ export function AquaticSailPosture(
     hull,
     lead,
     trail,
-    swing,
+    leadPulse,
+    trailPulse,
     cross,
     clearance,
     hips,
@@ -72,7 +73,42 @@ export function AquaticSailPosture(
   const grips = controls.map((control) => ({
     ...control,
     grip: AquaticProp.prepareGrip(body, control.side),
+    placed: AquaticProp.prepareContact(carrier, control.handle, "handle"),
   }));
+  const apply: ReturnType<typeof AquaticCrew.prepareApply> =
+    AquaticCrew.prepareApply(context, hull);
+  const gathering: ReturnType<typeof AquaticCrew.prepareSpan> =
+    AquaticCrew.prepareSpan(0, AquaticSailBounds.HELM_IN);
+  const leading: ReturnType<typeof AquaticCrew.prepareSpan> =
+    AquaticCrew.prepareSpan(leadStart, leadEnd);
+  const trailing: ReturnType<typeof AquaticCrew.prepareSpan> =
+    AquaticCrew.prepareSpan(trailStart, trailEnd);
+  const standing: ReturnType<typeof AquaticCrew.prepareSpan> =
+    AquaticCrew.prepareSpan(trailEnd, 0.98);
+  const balls: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {
+    left: humanFootOffset(body, "left", "ball"),
+    right: humanFootOffset(body, "right", "ball"),
+  };
+  const mtps: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {
+    left: humanFootOffset(body, "left", "mtp"),
+    right: humanFootOffset(body, "right", "mtp"),
+  };
+  const bearing: Readonly<
+    Record<AutoMovieHumanSide, readonly IAutoMovieMotionHumanContactWindow[]>
+  > = {
+    left: plants.filter(
+      (contact: IAutoMovieMotionHumanContactWindow): boolean =>
+        contact.part === "leftFoot",
+    ),
+    right: plants.filter(
+      (contact: IAutoMovieMotionHumanContactWindow): boolean =>
+        contact.part === "rightFoot",
+    ),
+  };
+  // How near a foot is to a lift or a landing, over `AquaticSailBounds.EASE`.
+  function near(t: number): number {
+    return 1 - Math.min(1, Math.max(0, t) / AquaticSailBounds.EASE);
+  }
   return {
     duration,
     contacts,
@@ -86,19 +122,17 @@ export function AquaticSailPosture(
       { name: "relax", share: 1 },
     ],
     posture: (
-      seconds: number,
+      t: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
     ): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.max(0, Math.min(duration, seconds));
+      t = Math.max(0, Math.min(duration, t));
       const u: number = t / duration;
-      const first: number = AquaticCrew.span(u, leadStart, leadEnd);
-      const second: number = AquaticCrew.span(u, trailStart, trailEnd);
+      const first: number = leading(u);
+      const second: number = trailing(u);
       const stride: number = aborted ? first - second : (first + second) / 2;
       // Sailors on a dinghy's own cockpit floor stay crouched below the
       // boom after the maneuver; on a generic hull they stand back up.
-      const lower: number =
-        AquaticCrew.span(u, 0, AquaticSailBounds.HELM_IN) *
-        (deck ? 1 : 1 - AquaticCrew.span(u, trailEnd, 0.98));
+      const lower: number = gathering(u) * (deck ? 1 : 1 - standing(u));
       // A sailor holding a control ducks by the knees and keeps the trunk
       // over the hips. Its hand holds the control beside the hip
       // (`AquaticSailBounds.HAND_FORE`), as on a tiller extension hinged
@@ -129,10 +163,8 @@ export function AquaticSailPosture(
       const trailX: number = aborted ? 0 : second;
       const leadBase: IAutoMovieVector3 = hull.feet[lead];
       const trailBase: IAutoMovieVector3 = hull.feet[trail];
-      const leadSwing: number =
-        swing(u, leadStart, leadEnd) +
-        (aborted ? swing(u, trailStart, trailEnd) : 0);
-      const trailSwing: number = aborted ? 0 : swing(u, trailStart, trailEnd);
+      const leadSwing: number = leadPulse(u) + (aborted ? trailPulse(u) : 0);
+      const trailSwing: number = aborted ? 0 : trailPulse(u);
       // Both feet cross the cockpit by the same `cross`, the leading foot
       // first toward the side the pelvis travels, so neither swing passes
       // the standing foot (`AquaticSail.plan`).
@@ -161,9 +193,7 @@ export function AquaticSailPosture(
         carriedHips,
         AutoMovieEngineQuaternion.rotateVector(hull.inverse, offset),
       );
-      let posture: IAutoMovieMotionHumanPosture = AquaticCrew.apply(
-        context,
-        hull,
+      let posture: IAutoMovieMotionHumanPosture = apply(
         t,
         trunk,
         root,
@@ -176,11 +206,9 @@ export function AquaticSailPosture(
         for (const side of ["left", "right"] as const) {
           const leg: AquaticCrew.Leg = `${side}Leg`;
           const window: IAutoMovieMotionHumanContactWindow | undefined =
-            plants.find(
+            bearing[side].find(
               (contact: IAutoMovieMotionHumanContactWindow): boolean =>
-                contact.part === `${side}Foot` &&
-                contact.from <= u &&
-                u <= contact.to,
+                contact.from <= u && u <= contact.to,
             );
           // The foot bears on its ball through its swing, so it leaves and
           // meets the deck without a jump. Unloaded, it
@@ -189,11 +217,6 @@ export function AquaticSailPosture(
           // over the last `EASE` of a plant before a lift and lowers out
           // of it over the first `EASE` after a landing, as weight leaves
           // and returns to the foot.
-          function near(seconds: number): number {
-            return (
-              1 - Math.min(1, Math.max(0, seconds) / AquaticSailBounds.EASE)
-            );
-          }
           const weight: number =
             window === undefined
               ? 1

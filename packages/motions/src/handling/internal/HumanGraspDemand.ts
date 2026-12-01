@@ -5,7 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanBody,
@@ -46,38 +46,46 @@ export namespace HumanGraspDemand {
    * Parameter context: The grasping action's context.
    * Parameter prop: The prop.
    * Parameter side: The hand.
-   * Parameter shown: The hand the arm shows for the candidate grasp.
    * Parameter posture: The posture the grasping action leaves the body in with that
    * grasp.
    * Parameter closure: The prop's world frame at closure, or the entry frame when
    * omitted.
-   * Returns: The grip.
+   * Returns: For the hand the arm shows for a candidate grasp, the grip.
    */
-  export function grip(
+  export function prepareGrip(
     context: Pick<IAutoMovieMotionHumanActionContext, GripContext>,
     prop: string,
     side: AutoMovieHumanSide,
-    shown: IAutoMovieMotionHumanHand.IWrist,
     posture: IAutoMovieMotionHumanPosture,
     closure?: IAutoMovieRigidTransform,
-  ): IAutoMovieMotionHumanActionLaw.IGrip {
+  ): (
+    shown: IAutoMovieMotionHumanHand.IWrist,
+  ) => IAutoMovieMotionHumanActionLaw.IGrip {
     const held: IAutoMovieMotionHumanPropReader = context.prop(prop);
-    const grasped: IAutoMovieMotionHumanHeld.IHeld = humanHeldGrasped(
-      context.body,
-      side,
-      prop,
-      closure ?? held.frame(context.start),
-      held.prop.affordances ?? [],
-      shown,
-    );
-    return {
-      prop,
-      side,
-      tool: (
-        points: IAutoMovieMotionHumanStrikingHeld.IPoints,
-      ): IAutoMovieMotionHumanStrikingHeld.ITool =>
-        StrikingHeld.read(grasped, points),
-      posture,
+    const world: IAutoMovieRigidTransform =
+      closure ?? held.frame(context.start);
+    const affordances: readonly IAutoMovieAffordance[] =
+      held.prop.affordances ?? [];
+    return (
+      shown: IAutoMovieMotionHumanHand.IWrist,
+    ): IAutoMovieMotionHumanActionLaw.IGrip => {
+      const grasped: IAutoMovieMotionHumanHeld.IHeld = humanHeldGrasped(
+        context.body,
+        side,
+        prop,
+        world,
+        affordances,
+        shown,
+      );
+      return {
+        prop,
+        side,
+        tool: (
+          points: IAutoMovieMotionHumanStrikingHeld.IPoints,
+        ): IAutoMovieMotionHumanStrikingHeld.ITool =>
+          StrikingHeld.read(grasped, points),
+        posture,
+      };
     };
   }
 
@@ -92,15 +100,16 @@ export namespace HumanGraspDemand {
    * below a stray the demand proved before any search, within the action's own
    * bound.
    * Parameter body: The body.
-   * Parameter demand: The demanded pose.
-   * Returns: The key.
+   * Parameter side: The hand of every demand's tool.
+   * Returns: For a demanded pose, the key.
    */
-  export function key(
+  export function prepareKey(
     body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+  ): (
     demand: IAutoMovieMotionHumanActionLaw.IDemand,
-  ): IAutoMovieMotionHumanGrasp.IKey {
-    const side: AutoMovieHumanSide = demand.tool.side;
-    const hand: AutoMovieHumanoidBone = `${side}Hand`;
+  ) => IAutoMovieMotionHumanGrasp.IKey {
+    const hand: number = AutoMovieEngineBoneIndex[`${side}Hand`];
     const socket: IAutoMovieVector3 = HumanHand.offset(
       body,
       side,
@@ -108,47 +117,54 @@ export namespace HumanGraspDemand {
     ).point;
     const point: ReturnType<typeof HumanHand.preparePoint> =
       HumanHand.preparePoint(body, side, "grip");
-    const wrist: IAutoMovieMotionHumanHand.IWrist = {
-      point: AutoMovieEngineVector3.subtract(
-        demand.frame.point,
-        AutoMovieEngineQuaternion.rotateVector(demand.frame.rotation, socket),
-      ),
-      rotation: demand.frame.rotation,
-    };
-
-    // The hanging arm's elbow, only the fallback of a fit that finds no
-    // legal swivel: the goal leaves the elbow to the body.
-    const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-      body,
-      demand.posture,
-      side,
-    );
-    return {
-      posture: demand.posture,
-      wrist,
-      bend,
-      goal: StrikingHeld.goal(
-        { body },
-        demand.tool,
-        demand.frame,
-        demand.back,
-        bend,
-      ),
-      reference: false,
-      judge: (bones: IAutoMovieResolvedBones): number =>
-        Math.max(
-          demand.least ?? 0,
-          StrikingHeld.strayed(
-            demand.tool,
-            {
-              point: point(bones),
-              rotation: bones[AutoMovieEngineBoneIndex[hand]]!.worldRotation,
-            },
-            demand.frame,
-            demand.back,
+    return (
+      demand: IAutoMovieMotionHumanActionLaw.IDemand,
+    ): IAutoMovieMotionHumanGrasp.IKey => {
+      const wrist: IAutoMovieMotionHumanHand.IWrist = {
+        point: AutoMovieEngineVector3.subtract(
+          demand.frame.point,
+          AutoMovieEngineQuaternion.rotateVector(
+            demand.frame.rotation,
+            socket,
           ),
         ),
-      bound: demand.bound,
+        rotation: demand.frame.rotation,
+      };
+
+      // The hanging arm's elbow, only the fallback of a fit that finds no
+      // legal swivel: the goal leaves the elbow to the body.
+      const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+        body,
+        demand.posture,
+        side,
+      );
+      return {
+        posture: demand.posture,
+        wrist,
+        bend,
+        goal: StrikingHeld.goal(
+          { body },
+          demand.tool,
+          demand.frame,
+          demand.back,
+          bend,
+        ),
+        reference: false,
+        judge: (bones: IAutoMovieResolvedBones): number =>
+          Math.max(
+            demand.least ?? 0,
+            StrikingHeld.strayed(
+              demand.tool,
+              {
+                point: point(bones),
+                rotation: bones[hand]!.worldRotation,
+              },
+              demand.frame,
+              demand.back,
+            ),
+          ),
+        bound: demand.bound,
+      };
     };
   }
 }

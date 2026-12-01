@@ -11,8 +11,9 @@ import type {
 import { attemptHumanTouchStance } from "../../compose/internal/attemptHumanTouchStance";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { pickUpAdjust } from "./pickUpAdjust";
+import { pickUpAdjustStepped } from "./pickUpAdjustStepped";
 import { pickUpPosture } from "./pickUpPosture";
-import { pickUpPostureShoulder } from "./pickUpPostureShoulder";
+import { preparePickUpPostureShoulder } from "./pickUpPostureShoulder";
 
 /*
  * The body a hand works from when its wrist must reach a set of stops, chosen
@@ -41,19 +42,20 @@ export function humanReachStance(
   rotation: IAutoMovieQuaternion,
   stops: readonly IAutoMovieVector3[],
 ): pickUpPosture.IStance | null {
+  const reachesFrom: ReturnType<typeof pickUpPosture.prepareReaches> =
+    pickUpPosture.prepareReaches(context, side);
   function reachesAll(posture: IAutoMovieMotionHumanPosture): boolean {
     const reaches: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean =
-      pickUpPosture.reaches(context, side, posture);
+      reachesFrom(posture);
     return stops.every((point: IAutoMovieVector3): boolean =>
       reaches({ point, rotation }),
     );
   }
   if (reachesAll(context.entry.posture)) return null;
-  const shoulder: IAutoMovieVector3 = pickUpPostureShoulder(
+  const shoulder: IAutoMovieVector3 = preparePickUpPostureShoulder(
     context,
     side,
-    context.entry.posture,
-  );
+  )(context.entry.posture);
   let farthest: IAutoMovieVector3 = stops[0]!;
   for (const stop of stops)
     if (
@@ -68,7 +70,7 @@ export function humanReachStance(
     context.body.measure.upperArm + context.body.measure.forearm;
   return humanReachStance.choose(context, side, {
     lower: farthest,
-    nearer: NEARER.map((share: number): number => share * arm),
+    nearer: NEARER.map((ratio: number): number => ratio * arm),
     toward: (): IAutoMovieVector3 => farthest,
     reaches: (stance: pickUpPosture.IStance): boolean =>
       reachesAll(stance.posture),
@@ -179,7 +181,7 @@ export namespace humanReachStance {
       return { stance: turned, before: turned };
     return {
       stance:
-        pickUpAdjust.stepped(context, side, choice.toward(turned), turned) ??
+        pickUpAdjustStepped(context, side, choice.toward(turned), turned) ??
         turned,
       before: turned,
     };

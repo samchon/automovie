@@ -25,16 +25,13 @@ export function treeClimbRouteExpand(
   stances: readonly treeClimbRoute.IStance[],
 ): treeClimbRoute.IRoute {
   const weight: number = body.massModel.mass * AutoMovieEngineGravity.STANDARD;
-  const staged: treeClimbRoute.IHold[] = [];
-  const out: IAutoMovieMotionHumanSupport.IStance[] = [];
   function emit(
     holds: readonly treeClimbRoute.IHold[],
     event: string,
     prefer?: IAutoMovieMotionHumanLieDown.IPose,
-  ): void {
+  ): IAutoMovieMotionHumanSupport.IStance {
     const share: number = weight / Math.max(1, holds.length);
     for (const hold of holds) {
-      staged.push(hold);
       if (hold.branch === undefined) continue;
       const branch: treeLimbs.IBranch = tree.branches[hold.branch.index]!;
       const bound: number = treeLimbs.limit(branch, hold.branch.out);
@@ -45,7 +42,7 @@ export function treeClimbRouteExpand(
           `branch ${hold.branch.index} bears ${bound.toFixed(0)} N ${hold.branch.out.toFixed(2)} m out, but the ${hold.part} loads it with ${share.toFixed(0)} N`,
         );
     }
-    out.push({
+    return {
       contacts: holds.map(
         (
           hold: treeClimbRoute.IHold,
@@ -58,12 +55,15 @@ export function treeClimbRouteExpand(
       seconds: treeClimbRouteForms.BEAT,
       event,
       ...(prefer === undefined ? {} : { prefer }),
-    });
+    };
   }
+  const staged: treeClimbRoute.IHold[] = [];
+  const out: IAutoMovieMotionHumanSupport.IStance[] = [];
   let current: treeClimbRoute.IHold[] = [];
   for (const stance of stances) {
     if (out.length === 0) {
-      emit(stance.holds, stance.event, stance.prefer);
+      out.push(emit(stance.holds, stance.event, stance.prefer));
+      staged.push(...stance.holds);
       current = [...stance.holds];
       continue;
     }
@@ -111,7 +111,7 @@ export function treeClimbRouteExpand(
             list.indexOf(value) === at,
         ),
     ];
-    ranks.forEach((r: number, i: number): void => {
+    for (const [i, r] of ranks.entries()) {
       for (const part of changes.filter(
         (p: string): boolean => rank(p) === r,
       )) {
@@ -122,12 +122,17 @@ export function treeClimbRouteExpand(
         if (next !== undefined) current.push(next);
       }
       const last: boolean = i === ranks.length - 1;
-      emit(
-        current,
-        last ? stance.event : `${stance.event}${treeClimbRouteForms.GROUPS[r]}`,
-        last ? stance.prefer : undefined,
+      out.push(
+        emit(
+          current,
+          last
+            ? stance.event
+            : `${stance.event}${treeClimbRouteForms.GROUPS[r]}`,
+          last ? stance.prefer : undefined,
+        ),
       );
-    });
+      staged.push(...current);
+    }
   }
   return { stances: out, staged };
 }

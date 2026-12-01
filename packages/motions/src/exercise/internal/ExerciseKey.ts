@@ -15,7 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { prepareExerciseKeyBlend } from "./prepareExerciseKeyBlend";
 
 /*
  * A keyed whole-body posture of an exercise: the body's tilt, its turn and its
@@ -138,13 +137,6 @@ export namespace ExerciseKey {
   }
 
   /*
-   * A random-access blend reader for two fixed keys, sharing their ordered
-   * joint union (`prepareExerciseKeyBlend`).
-   */
-  export const prepareBlend: typeof prepareExerciseKeyBlend =
-    prepareExerciseKeyBlend;
-
-  /*
    * The same key on the other side.
    * Parameter key: The key.
    * Returns: Its mirror image.
@@ -166,59 +158,74 @@ export namespace ExerciseKey {
   }
 
   /*
-   * The mean place of bones' origins, or of grip sockets, on a posture.
+   * Prepare the mean place of bones' origins, or of grip sockets, on a posture.
    * Parameter body: The body.
-   * Parameter posture: The posture.
    * Parameter bones: The bones or grip sockets.
-   * Parameter resolved: An exact map for this same body and posture from the
-   * caller's synchronous evaluation; when absent the full raw trunk read is
-   * retained.
-   * Returns: World metres.
+   * Returns: The mean in world metres of a posture, from an exact map for this
+   * same body and posture from the caller's synchronous evaluation; when the
+   * map is absent the full raw trunk read is retained.
    */
-  export function mean(
+  export function prepareMean(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
     bones: readonly IAutoMovieMotionHumanExerciseKey.Pin[],
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
     resolved?: IAutoMovieResolvedBones,
-  ): IAutoMovieVector3 {
-    const placed: IAutoMovieResolvedBones =
-      resolved ?? StrikingBody.trunk(body, posture);
-    let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const bone of bones)
-      sum = AutoMovieEngineVector3.add(sum, at(body, placed, bone));
-    return AutoMovieEngineVector3.scale(sum, 1 / bones.length);
+  ) => IAutoMovieVector3 {
+    const reads: ((resolved: IAutoMovieResolvedBones) => IAutoMovieVector3)[] =
+      bones.map(
+        (
+          bone: IAutoMovieMotionHumanExerciseKey.Pin,
+        ): ((resolved: IAutoMovieResolvedBones) => IAutoMovieVector3) =>
+          prepareAt(body, bone),
+      );
+    const share: number = 1 / bones.length;
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      resolved?: IAutoMovieResolvedBones,
+    ): IAutoMovieVector3 => {
+      const placed: IAutoMovieResolvedBones =
+        resolved ?? StrikingBody.trunk(body, posture);
+      let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      for (const read of reads)
+        sum = AutoMovieEngineVector3.add(sum, read(placed));
+      return AutoMovieEngineVector3.scale(sum, share);
+    };
   }
 
   /*
-   * A pin's place on resolved bones: a bone's origin, or a grip socket's point
-   * on its hand.
+   * Prepare a pin's place on resolved bones: a bone's origin, or a grip
+   * socket's point on its hand.
    * Parameter body: The body.
-   * Parameter resolved: The resolved bones.
    * Parameter pin: The bone or grip socket.
-   * Returns: World metres.
-   * When the rig has no such bone.
+   * Returns: The place on the resolved bones, world metres; it throws when the
+   * rig has no such bone.
    */
-  export function at(
+  export function prepareAt(
     body: IAutoMovieMotionHumanBody,
-    resolved: IAutoMovieResolvedBones,
     pin: IAutoMovieMotionHumanExerciseKey.Pin,
-  ): IAutoMovieVector3 {
+  ): (resolved: IAutoMovieResolvedBones) => IAutoMovieVector3 {
     if (pin === "gripLeft" || pin === "gripRight") {
       const socket: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["gripLeft"] =
         body.surfaces.sockets[pin];
-      const bone: IAutoMovieResolvedBone | undefined =
-        resolved[AutoMovieEngineBoneIndex[socket.bone]];
-      if (bone === undefined)
-        throw new Error(`The rig has no bone ${socket.bone}`);
-      return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-        socket,
-        bone,
-      );
+      const index: number = AutoMovieEngineBoneIndex[socket.bone];
+      return (resolved: IAutoMovieResolvedBones): IAutoMovieVector3 => {
+        const bone: IAutoMovieResolvedBone | undefined = resolved[index];
+        if (bone === undefined)
+          throw new Error(`The rig has no bone ${socket.bone}`);
+        return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+          socket,
+          bone,
+        );
+      };
     }
-    const found: IAutoMovieVector3 | undefined =
-      resolved[AutoMovieEngineBoneIndex[pin]]?.worldPosition;
-    if (found === undefined) throw new Error(`The rig has no bone ${pin}`);
-    return found;
+    const index: number = AutoMovieEngineBoneIndex[pin];
+    return (resolved: IAutoMovieResolvedBones): IAutoMovieVector3 => {
+      const found: IAutoMovieVector3 | undefined =
+        resolved[index]?.worldPosition;
+      if (found === undefined) throw new Error(`The rig has no bone ${pin}`);
+      return found;
+    };
   }
 
   /*
@@ -242,44 +249,48 @@ export namespace ExerciseKey {
   }
 
   /*
-   * A key placed by what bears it: the posture whose named bones' mean is at a
-   * point, lifted by the key's lift.
+   * Prepare a key placed by what bears it: the posture whose named bones' mean
+   * is at a point, lifted by the key's lift.
    * Parameter body: The body.
-   * Parameter key: The key.
    * Parameter yaw: The heading the exercise is entered on, degrees.
    * Parameter pin: The bones, or the grip sockets, that bear.
-   * Parameter place: Where their mean stays, world metres.
    * Parameter requested: Optional output demand containing every pin bone, or its
    * socket's bone; omitted, the full raw trunk read is retained.
-   * Parameter projection: Optional genuine same-body ROM projector; every actual
+   * Returns: The posture of a key, where their mean stays at a place in world
+   * metres, with an optional genuine same-body ROM projector; every actual
    * direct joint still passes canonical admission.
-   * Returns: The posture.
    */
-  export function pinned(
+  export function preparePinned(
     body: IAutoMovieMotionHumanBody,
-    key: IAutoMovieMotionHumanExerciseKey.IKey,
     yaw: number,
     pin: readonly IAutoMovieMotionHumanExerciseKey.Pin[],
-    place: IAutoMovieVector3,
     requested?: readonly AutoMovieHumanoidBone[],
+  ): (
+    key: IAutoMovieMotionHumanExerciseKey.IKey,
+    place: IAutoMovieVector3,
     projection?: IAutoMovieMotionHumanPosture.Projection,
-  ): IAutoMovieMotionHumanPosture {
-    const free: IAutoMovieMotionHumanPosture = posed(key, yaw);
-    const offset: IAutoMovieVector3 = mean(
-      body,
-      free,
-      pin,
-      requested === undefined && projection === undefined
-        ? undefined
-        : StrikingBody.trunk(body, free, requested),
-    );
-    return {
-      ...free,
-      root: {
-        x: place.x - offset.x,
-        y: place.y - offset.y + key.lift * body.measure.stature,
-        z: place.z - offset.z,
-      },
+  ) => IAutoMovieMotionHumanPosture {
+    const mean: ReturnType<typeof prepareMean> = prepareMean(body, pin);
+    return (
+      key: IAutoMovieMotionHumanExerciseKey.IKey,
+      place: IAutoMovieVector3,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
+    ): IAutoMovieMotionHumanPosture => {
+      const free: IAutoMovieMotionHumanPosture = posed(key, yaw);
+      const offset: IAutoMovieVector3 = mean(
+        free,
+        requested === undefined && projection === undefined
+          ? undefined
+          : StrikingBody.trunk(body, free, requested),
+      );
+      return {
+        ...free,
+        root: {
+          x: place.x - offset.x,
+          y: place.y - offset.y + key.lift * body.measure.stature,
+          z: place.z - offset.z,
+        },
+      };
     };
   }
 }

@@ -49,7 +49,10 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainCore {
     );
     if (
       cast.some(
-        (subject: string, i: number): boolean => cast.indexOf(subject) !== i,
+        (subject: string, i: number): boolean =>
+          cast
+            .slice(0, i)
+            .some((before: string): boolean => before === subject),
       )
     )
       throw new Error(

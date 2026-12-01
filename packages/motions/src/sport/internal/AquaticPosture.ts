@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanAquatic,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -86,31 +87,21 @@ export namespace AquaticPosture {
       taken[AutoMovieEngineBoneIndex[bone]] = true;
       bones.push(bone);
     }
-    const reads: readonly [
-      AutoMovieHumanoidBone,
-      (weight: number) => readonly [number, number, number],
-    ][] = bones.map(
-      (
-        bone: AutoMovieHumanoidBone,
-      ): [
-        AutoMovieHumanoidBone,
-        (weight: number) => readonly [number, number, number],
-      ] => [
+    const reads: ((weight: number) => readonly [number, number, number])[] = [];
+    for (const bone of bones)
+      reads[AutoMovieEngineBoneIndex[bone]] = blendHumanJointBetween(
+        body,
         bone,
-        blendHumanJointBetween(
-          body,
-          bone,
-          from.joints[bone] ?? REST,
-          to.joints[bone] ?? REST,
-        ),
-      ],
-    );
+        from.joints[bone] ?? REST,
+        to.joints[bone] ?? REST,
+      );
     return (weight: number): IAutoMovieMotionHumanPosture => {
       const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
         Math.min(1, Math.max(0, weight)),
       );
       const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-      for (const [bone, read] of reads) joints[bone] = [...read(u)];
+      for (const bone of bones)
+        joints[bone] = [...reads[AutoMovieEngineBoneIndex[bone]]!(u)];
       return {
         ...to,
         root: AutoMovieEngineVector3.lerp(from.root, to.root, u),
@@ -266,15 +257,16 @@ export namespace AquaticPosture {
    * Heading-relative offset from the entry, with an independently chosen world
    * height.
    */
-  export function along(
+  export function prepareAlong(
     entry: IAutoMovieMotionHumanPosture,
-    distance: number,
     height: number,
-  ): IAutoMovieVector3 {
-    return humanFramePoint(
-      { origin: { ...entry.root, y: height }, yaw: entry.yaw },
-      { x: 0, y: 0, z: distance },
-    );
+  ): (distance: number) => IAutoMovieVector3 {
+    const frame: IAutoMovieMotionHumanFrame = {
+      origin: { ...entry.root, y: height },
+      yaw: entry.yaw,
+    };
+    return (distance: number): IAutoMovieVector3 =>
+      humanFramePoint(frame, { x: 0, y: 0, z: distance });
   }
 }
 

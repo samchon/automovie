@@ -116,7 +116,7 @@ export function planTreeClimb(
   );
   const aim: IAutoMovieMotionHumanActionContext["aim"] = (
     reference: IAutoMovieMotionTarget,
-    seconds: number,
+    t: number,
   ) => {
     const hold: treeClimbRoute.IHold | undefined =
       reference.kind === "prop" && reference.subject === tree.subject
@@ -126,7 +126,7 @@ export function planTreeClimb(
           )
         : undefined;
     return hold === undefined
-      ? context.aim(reference, seconds)
+      ? context.aim(reference, t)
       : { point: hold.point, normal: hold.normal };
   };
   const plan: IAutoMovieMotionHumanActionPlan = planSupport({

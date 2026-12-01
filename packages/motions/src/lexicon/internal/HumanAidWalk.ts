@@ -56,11 +56,14 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
   track: (
     start: IAutoMovieRigidTransform,
     params: IAutoMovieMotionHumanAidWalk,
-    startsAt: number = 0,
-  ): ((filmSecond: number) => IAutoMovieRigidTransform) => {
+    offset: number = 0,
+  ): ((t: number) => IAutoMovieRigidTransform) => {
     const { moves }: ITrajectory = trajectory(start, params);
-    return (filmSecond: number): IAutoMovieRigidTransform =>
-      frameAt(moves, start, filmSecond - startsAt);
+    const frameAt: (t: number) => IAutoMovieRigidTransform = prepareFrameAt(
+      moves,
+      start,
+    );
+    return (t: number): IAutoMovieRigidTransform => frameAt(t - offset);
   },
   plan: (
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAidWalk>,
@@ -97,6 +100,10 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       ? ["left", "right"]
       : [side];
     const { ready, moves }: ITrajectory = trajectory(start, params);
+    const frameAt: (t: number) => IAutoMovieRigidTransform = prepareFrameAt(
+      moves,
+      start,
+    );
     const initial: readonly IAutoMovieVector3[] = supportContactOnFloors(
       body,
       entry,
@@ -224,28 +231,26 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     for (const [index, move] of moves.entries()) {
       events.push({
         name: `aidPlant${index + 1}`,
-        share: move.to / plan.duration,
+        share: move.end / plan.duration,
       });
-      for (const share of [0, 0.25, 0.5, 0.75, 1])
-        if (!samples.includes(move.from + share * (move.to - move.from)))
-          samples.push(move.from + share * (move.to - move.from));
+      for (const u of [0, 0.25, 0.5, 0.75, 1])
+        if (!samples.includes(move.start + u * (move.end - move.start)))
+          samples.push(move.start + u * (move.end - move.start));
       if (move.pause !== undefined) {
-        const [from, to]: readonly [number, number] = move.pause;
+        const [halted, resumed]: readonly [number, number] = move.pause;
         events.push(
-          { name: `aidPause${index + 1}`, share: from / plan.duration },
-          { name: `aidResume${index + 1}`, share: to / plan.duration },
+          { name: `aidPause${index + 1}`, share: halted / plan.duration },
+          { name: `aidResume${index + 1}`, share: resumed / plan.duration },
         );
-        for (const share of [0, 0.25, 0.5, 0.75, 1])
-          if (!samples.includes(from + share * (to - from)))
-            samples.push(from + share * (to - from));
+        for (const u of [0, 0.25, 0.5, 0.75, 1])
+          if (!samples.includes(halted + u * (resumed - halted)))
+            samples.push(halted + u * (resumed - halted));
       }
     }
     const stations: humanAidWalkGrip.IStation[] = [];
-    for (const seconds of samples) {
-      const intended: IAutoMovieRigidTransform = frameAt(moves, start, seconds);
-      const actual: IAutoMovieRigidTransform = prop.frame(
-        context.start + seconds,
-      );
+    for (const t of samples) {
+      const intended: IAutoMovieRigidTransform = frameAt(t);
+      const actual: IAutoMovieRigidTransform = prop.frame(context.start + t);
       if (
         AutoMovieEngineVector3.distance(actual.position, intended.position) >
           FLOOR ||
@@ -256,10 +261,10 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
           params.prop,
           "the staged track disagrees with the aid's authored floor stations",
         );
-      if (seconds >= ready)
+      if (t >= ready)
         stations.push({
           frame: intended,
-          body: plan.posture(seconds),
+          body: plan.posture(t),
         });
     }
 
@@ -277,20 +282,20 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     );
 
     const stage: IAutoMovieMotionHumanActionPlan["posture"] = (
-      seconds,
+      t,
       channels,
       projection,
     ): IAutoMovieMotionHumanPosture => {
       const base: IAutoMovieMotionHumanPosture = plan.posture(
-        seconds,
+        t,
         channels,
         projection,
       );
-      const frame: IAutoMovieRigidTransform = frameAt(moves, start, seconds);
+      const frame: IAutoMovieRigidTransform = frameAt(t);
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...base.limbs };
       const joints: IAutoMovieMotionHumanPosture["joints"] = { ...base.joints };
       const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, Math.max(0, seconds / ready)),
+        Math.min(1, Math.max(0, t / ready)),
       );
       for (const hand of hands) {
         const held: IAutoMovieMotionHumanMountRider.IHoldResult =
@@ -308,7 +313,8 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
             share,
             hand.digits,
           );
-        limbs[`${hand.side}Arm`] = held.arm;
+        if (hand.side === "left") limbs.leftArm = held.arm;
+        else limbs.rightArm = held.arm;
         Object.assign(joints, held.fingers);
       }
       return { ...base, joints, limbs };
@@ -395,59 +401,56 @@ function trajectory(
     return refuse("stations", 0, "an aided route needs at least one station");
   const ready: number = first.seconds / 4;
   const walker: boolean = props.kind === "walker";
-  let clock: number = ready;
+  let t: number = ready;
   let old: IAutoMovieRigidTransform = start;
-  const moves: IAdvance[] = props.stations.map(
-    (
-      station: IAutoMovieMotionHumanAidWalk.IStation,
-      index: number,
-    ): IAdvance => {
-      const heading: number = station.turn ?? 0;
-      if (station.seconds <= 0)
-        return refuse("stations", index, "the station time must be positive");
-      const phase: number = station.seconds / (walker ? 3 : 2);
-      // The aid moves rigidly with the walker: displaced by the station and
-      // turned about the entry station (`origin`), or about its own staged
-      // frame when none is given: p' = p + d + (R - I)(p - origin).
-      const turn: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(UP, heading);
-      const pivot: IAutoMovieVector3 = props.origin ?? start.position;
-      const pose: IAutoMovieRigidTransform = {
-        position: AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(pivot, {
-            x: station.x,
-            y: 0,
-            z: station.z,
-          }),
-          AutoMovieEngineQuaternion.rotateVector(
-            turn,
-            AutoMovieEngineVector3.subtract(start.position, pivot),
-          ),
+  const moves: IAdvance[] = [];
+  for (const [index, station] of props.stations.entries()) {
+    const heading: number = station.turn ?? 0;
+    if (station.seconds <= 0)
+      return refuse("stations", index, "the station time must be positive");
+    const duration: number = station.seconds / (walker ? 3 : 2);
+    // The aid moves rigidly with the walker: displaced by the station and
+    // turned about the entry station (`origin`), or about its own staged
+    // frame when none is given: p' = p + d + (R - I)(p - origin).
+    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+      UP,
+      heading,
+    );
+    const pivot: IAutoMovieVector3 = props.origin ?? start.position;
+    const pose: IAutoMovieRigidTransform = {
+      position: AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(pivot, {
+          x: station.x,
+          y: 0,
+          z: station.z,
+        }),
+        AutoMovieEngineQuaternion.rotateVector(
+          turn,
+          AutoMovieEngineVector3.subtract(start.position, pivot),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(turn, start.rotation),
-      };
-      const parked: number = clock + station.seconds;
-      const pause: number = AutoMovieMotionHumanRefusal.Bound.within(
-        "pause",
-        station.pause ?? 0,
-        0,
-        Number.MAX_VALUE,
-        "s",
-      );
-      const next: number = parked + pause;
-      if (pause > 0 && next <= parked)
-        return refuse("pause", pause, "the hold must advance the route clock");
-      const move: IAdvance = {
-        from: clock,
-        to: clock + phase * (walker ? 1 : 2 / 3),
-        floor: [old, pose],
-        pause: pause === 0 ? undefined : [parked, next],
-      };
-      old = pose;
-      clock = next;
-      return move;
-    },
-  );
+      ),
+      rotation: AutoMovieEngineQuaternion.multiply(turn, start.rotation),
+    };
+    const parked: number = t + station.seconds;
+    const pause: number = AutoMovieMotionHumanRefusal.Bound.within(
+      "pause",
+      station.pause ?? 0,
+      0,
+      Number.MAX_VALUE,
+      "s",
+    );
+    const next: number = parked + pause;
+    if (pause > 0 && next <= parked)
+      return refuse("pause", pause, "the hold must advance the route clock");
+    moves.push({
+      start: t,
+      end: t + duration * (walker ? 1 : 2 / 3),
+      floor: [old, pose],
+      pause: pause === 0 ? undefined : [parked, next],
+    });
+    old = pose;
+    t = next;
+  }
   return { ready, moves };
 }
 
@@ -455,38 +458,38 @@ function trajectory(
  * Read the supported prop pose or its single minimum-jerk swing between
  * placements.
  */
-function frameAt(
+function prepareFrameAt(
   moves: readonly IAdvance[],
   start: IAutoMovieRigidTransform,
-  seconds: number,
-): IAutoMovieRigidTransform {
-  let stable: IAutoMovieRigidTransform = start;
-  for (const move of moves) {
-    if (seconds <= move.from) return stable;
-    if (seconds < move.to) {
-      const share: number = (seconds - move.from) / (move.to - move.from);
-      const blend: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare(share);
-      const position: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-        move.floor[0].position,
-        move.floor[1].position,
-        blend,
-      );
-      const height: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        2 * Math.min(share, 1 - share),
-      );
-      return {
-        position: { ...position, y: position.y + LIFT * height },
-        rotation: AutoMovieEngineQuaternion.slerp(
-          move.floor[0].rotation,
-          move.floor[1].rotation,
+): (t: number) => IAutoMovieRigidTransform {
+  return (t: number): IAutoMovieRigidTransform => {
+    let stable: IAutoMovieRigidTransform = start;
+    for (const move of moves) {
+      if (t <= move.start) return stable;
+      if (t < move.end) {
+        const u: number = (t - move.start) / (move.end - move.start);
+        const blend: number = AutoMovieEngineMotionSampling.minimumJerkShare(u);
+        const position: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+          move.floor[0].position,
+          move.floor[1].position,
           blend,
-        ),
-      };
+        );
+        const height: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          2 * Math.min(u, 1 - u),
+        );
+        return {
+          position: { ...position, y: position.y + LIFT * height },
+          rotation: AutoMovieEngineQuaternion.slerp(
+            move.floor[0].rotation,
+            move.floor[1].rotation,
+            blend,
+          ),
+        };
+      }
+      stable = move.floor[1];
     }
-    stable = move.floor[1];
-  }
-  return stable;
+    return stable;
+  };
 }
 
 /*
@@ -497,12 +500,12 @@ interface IAdvance {
   /*
    * Lift begins.
    */
-  from: number;
+  start: number;
 
   /*
    * The next tip becomes planted.
    */
-  to: number;
+  end: number;
 
   /*
    * Start and finish floor poses.
@@ -512,7 +515,7 @@ interface IAdvance {
   /*
    * The optional hold after both feet reach this station.
    */
-  pause: readonly [from: number, to: number] | undefined;
+  pause: readonly [start: number, end: number] | undefined;
 }
 
 /*

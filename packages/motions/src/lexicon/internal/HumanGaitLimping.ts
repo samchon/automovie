@@ -9,7 +9,7 @@ import { walkWalking } from "../../compose/locomotion/walkWalking";
  * The limp's slow walk on shortened steps, the spared leg stood on briefly
  * (`HumanGait.LIMP`); the right leg spared when the parameters name none.
  */
-export function HumanGaitLimping(
+export function prepareHumanGaitLimping(
   params: IAutoMovieMotionHumanGait.ILimp,
 ): IAutoMovieMotionHumanWalkGait {
   const walking: IAutoMovieMotionHumanWalkGait = walkWalking(

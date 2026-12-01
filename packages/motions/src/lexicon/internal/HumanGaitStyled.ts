@@ -15,7 +15,7 @@ import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
  * A walk in a gait of its own, under a name: the walk's cuts and yields,
  * planned by its stepping plan.
  */
-export function HumanGaitStyled<P extends IAutoMovieMotionHumanGait.IParams>(
+export function prepareHumanGaitStyled<P extends IAutoMovieMotionHumanGait.IParams>(
   name: string,
   gait: (
     context: IAutoMovieMotionHumanActionContext<P>,

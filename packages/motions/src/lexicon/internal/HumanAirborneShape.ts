@@ -15,6 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { omitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
@@ -107,10 +108,10 @@ export namespace HumanAirborneShape {
    * Returns: The layer, named after the shape; it claims the legs or the arms
    * it shapes and reads the person's body from its context.
    */
-  export function layer(
+  export function prepareLayer(
     shape: IAutoMovieMotionHumanAirborneShape.Shape,
   ): IAutoMovieMotionHumanLayer {
-    const definition: IDefinition = build(shape);
+    const definition: IDefinition = prepareShape(shape);
     return {
       name: shape,
       channels: definition.channels,
@@ -118,10 +119,10 @@ export namespace HumanAirborneShape {
       lend: definition.blend,
       apply: (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
+        t: number,
         context: IAutoMovieMotionHumanLayer.IContext,
       ): IAutoMovieMotionHumanPosture =>
-        definition.blend(posture, seconds, context, 1),
+        definition.blend(posture, t, context, 1),
     };
   }
 
@@ -133,7 +134,7 @@ export namespace HumanAirborneShape {
    */
   export type ShapeBlend = (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
     context: IAutoMovieMotionHumanLayer.IContext,
     weight: number,
     assembly?: IAutoMovieMotionHumanPosture.ReceiveAssembly,
@@ -150,13 +151,17 @@ export namespace HumanAirborneShape {
   /*
    * Construct the clinical keys, demanded limb chains and their native blend.
    */
-  function build(shape: IAutoMovieMotionHumanAirborneShape.Shape): IDefinition {
+  function prepareShape(
+    shape: IAutoMovieMotionHumanAirborneShape.Shape,
+  ): IDefinition {
     const joints: Partial<
       Record<AutoMovieHumanoidBone, readonly [number, number, number]>
     > = ANGLES[shape];
-    const legs: boolean = Object.keys(joints).some((b: string): boolean =>
-      b.endsWith("Leg"),
-    );
+    const legs: boolean =
+      joints.leftUpperLeg !== undefined ||
+      joints.rightUpperLeg !== undefined ||
+      joints.leftLowerLeg !== undefined ||
+      joints.rightLowerLeg !== undefined;
     const claimed: readonly AutoMovieHumanLimb[] = legs
       ? ["leftLeg", "rightLeg"]
       : ["leftArm", "rightArm"];
@@ -164,32 +169,28 @@ export namespace HumanAirborneShape {
     const demands: Partial<
       Record<AutoMovieHumanLimb, readonly AutoMovieHumanoidBone[]>
     > = {};
+    // A limb's chain holds three distinct bones, and the two claimed limbs
+    // share none.
     for (const limb of claimed) {
-      const chain: AutoMovieHumanoidBone[] = CHAIN[limb].filter(
-        (
-          value: AutoMovieHumanoidBone,
-          at: number,
-          list: readonly AutoMovieHumanoidBone[],
-        ): boolean => list.indexOf(value) === at,
-      );
+      const chain: AutoMovieHumanoidBone[] = [...CHAIN[limb]];
       demands[limb] = chain;
-      for (const bone of chain)
-        if (!requested.includes(bone)) requested.push(bone);
+      requested.push(...chain);
     }
     const blend: ShapeBlend = (
       posture: IAutoMovieMotionHumanPosture,
-      _seconds: number,
+      _t: number,
       context: IAutoMovieMotionHumanLayer.IContext,
       weight: number,
       assembly?: IAutoMovieMotionHumanPosture.ReceiveAssembly,
     ): IAutoMovieMotionHumanPosture => {
       if (weight <= 0) return posture;
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = omitHumanLimbs(
+        posture.limbs,
+        claimed,
+      );
       const held: AutoMovieHumanLimb[] = [];
-      for (const limb of claimed) {
+      for (const limb of claimed)
         if (posture.limbs[limb] !== undefined) held.push(limb);
-        delete limbs[limb];
-      }
       const local: IAutoMovieMotionHumanPosture["joints"] = {
         ...posture.joints,
         ...joints,
@@ -237,16 +238,19 @@ export namespace HumanAirborneShape {
       // A held goal goes where the shape's joints put the end joint, posed
       // before the whole-body turn the goals are stated under, so a
       // fading layer moves the goal there and never drops it mid-air.
+      const { rotation: turned, ...unturned } = shaped;
       const still: IAutoMovieMotionHumanPosture =
-        shaped.rotation === undefined ? shaped : { ...shaped };
-      if (still !== shaped) delete still.rotation;
+        turned === undefined ? shaped : unturned;
       // No limb or digit changes the direct pose here. Its root and joints
       // are also those of the final authored goals added to limbs below.
       const direct: IAutoMovieMotionHumanPosture.IAssembled | undefined =
         assembly !== undefined &&
         still === shaped &&
         still.digits === undefined &&
-        Object.keys(limbs).length === 0
+        limbs.leftArm === undefined &&
+        limbs.rightArm === undefined &&
+        limbs.leftLeg === undefined &&
+        limbs.rightLeg === undefined
           ? assembleHumanPosture(context.body, still)
           : undefined;
       const pose: IAutoMoviePose =

@@ -3,20 +3,24 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { findPreparedSegment } from "./findPreparedSegment";
-import { readPreparedComponent } from "./readPreparedComponent";
+import { prepareFindPreparedSegment } from "./findPreparedSegment";
+import { prepareReadPreparedComponent } from "./readPreparedComponent";
 
 /*
  * A width-3 curve's value at a second, its end values held outside its keys.
  */
-export function readPreparedVector(
+export function prepareReadPreparedVector(
   curve: IAutoMovieMotionHumanPreparedCurve,
-  seconds: number,
-): IAutoMovieVector3 {
-  const segment: number = findPreparedSegment(curve, seconds);
-  return {
-    x: readPreparedComponent(curve, segment, 0, seconds),
-    y: readPreparedComponent(curve, segment, 1, seconds),
-    z: readPreparedComponent(curve, segment, 2, seconds),
+): (t: number) => IAutoMovieVector3 {
+  const find: (t: number) => number = prepareFindPreparedSegment(curve);
+  const x: (segment: number, t: number) => number =
+    prepareReadPreparedComponent(curve, 0);
+  const y: (segment: number, t: number) => number =
+    prepareReadPreparedComponent(curve, 1);
+  const z: (segment: number, t: number) => number =
+    prepareReadPreparedComponent(curve, 2);
+  return (t: number): IAutoMovieVector3 => {
+    const segment: number = find(t);
+    return { x: x(segment, t), y: y(segment, t), z: z(segment, t) };
   };
 }

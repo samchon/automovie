@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSupportCarry,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -46,7 +47,7 @@ export namespace AquaticPaddleCraft {
      */
     posture(
       shape: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionHumanPosture;
   }
 
@@ -69,10 +70,17 @@ export namespace AquaticPaddleCraft {
         ? { left: "shaftGrip", right: "topGrip" }
         : { left: "topGrip", right: "shaftGrip" }
       : { left: "leftGrip", right: "rightGrip" };
-    const rest: AquaticProp.IContacts = AquaticProp.at(tool, start);
-    for (const hand of SIDES) rest.require(names[hand], "handle");
-    if (canoe) rest.require("bladeTip", "surface");
-    else for (const hand of SIDES) rest.require(`${hand}Tip`, "surface");
+    const handles: Readonly<
+      Record<AutoMovieHumanSide, ReturnType<typeof AquaticProp.prepareContact>>
+    > = {
+      left: AquaticProp.prepareContact(tool, names.left, "handle"),
+      right: AquaticProp.prepareContact(tool, names.right, "handle"),
+    };
+    for (const hand of SIDES) handles[hand](start);
+    if (canoe) AquaticProp.prepareContact(tool, "bladeTip", "surface")(start);
+    else
+      for (const hand of SIDES)
+        AquaticProp.prepareContact(tool, `${hand}Tip`, "surface")(start);
     const grips: Record<AutoMovieHumanSide, AquaticProp.IGrip> = {
       left: AquaticProp.prepareGrip(body, "left"),
       right: AquaticProp.prepareGrip(body, "right"),
@@ -89,16 +97,12 @@ export namespace AquaticPaddleCraft {
           support: { kind: "prop", subject: paddle, carries: false },
         }),
       ),
-      posture(shape, seconds) {
-        const posture: IAutoMovieMotionHumanPosture = pose(shape, seconds);
-        const current: AquaticProp.IContacts = AquaticProp.at(
-          tool,
-          start + seconds,
-        );
+      posture(shape, t) {
+        const posture: IAutoMovieMotionHumanPosture = pose(shape, t);
         for (const hand of SIDES)
           posture.limbs[`${hand}Arm`] = grips[hand].hold(
             posture,
-            current.require(names[hand], "handle").world,
+            handles[hand](start + t).world,
           );
         return posture;
       },
@@ -119,10 +123,11 @@ function kneel(
   hull: IAutoMovieMotionHumanPropReader,
   side: AutoMovieHumanSide,
 ): IStrokePose {
-  const floor: AquaticProp.IContact = AquaticProp.at(hull, start).require(
+  const floor: AquaticProp.IContact = AquaticProp.prepareContact(
+    hull,
     "floor",
     "surface",
-  );
+  )(start);
   const region =
     body.surfaces.regions[side === "left" ? "kneeLeft" : "kneeRight"];
   const front = side === "left" ? "right" : "left";
@@ -159,9 +164,10 @@ function kneel(
         "the selected knee and opposite foot must enter on the canoe floor",
       fix: "compose a half-kneel on the floor before the stroke",
     });
-  return (shape, seconds): IAutoMovieMotionHumanPosture => {
+  const heading: IAutoMovieQuaternion = humanPostureHeading(entry.posture);
+  return (shape, t): IAutoMovieMotionHumanPosture => {
     const carry: IAutoMovieMotionHumanSupportCarry.ICarry =
-      HumanSupportCarry.of(hull.frame, start, start + seconds);
+      HumanSupportCarry.of(hull.frame, start, start + t);
     const current: IAutoMovieMotionHumanPosture = HumanSupportCarry.posture(
       carry,
       entry.posture,
@@ -169,10 +175,7 @@ function kneel(
     return {
       ...current,
       ...humanPostureHeadingAngles(
-        AutoMovieEngineQuaternion.multiply(
-          carry.turn,
-          humanPostureHeading(entry.posture),
-        ),
+        AutoMovieEngineQuaternion.multiply(carry.turn, heading),
       ),
       joints: {
         ...current.joints,
@@ -195,16 +198,22 @@ function sit(
   { body, start }: AquaticPosture.Context,
   hull: IAutoMovieMotionHumanPropReader,
 ): IStrokePose {
-  const entry = AquaticProp.at(hull, start);
-  entry.require("seat", "seat");
-  for (const foot of SIDES) entry.require(`${foot}Foot`, "surface");
+  const seatAt = AquaticProp.prepareContact(hull, "seat", "seat");
+  const plateAt: Readonly<
+    Record<AutoMovieHumanSide, ReturnType<typeof AquaticProp.prepareContact>>
+  > = {
+    left: AquaticProp.prepareContact(hull, "leftFoot", "surface"),
+    right: AquaticProp.prepareContact(hull, "rightFoot", "surface"),
+  };
+  seatAt(start);
+  for (const foot of SIDES) plateAt[foot](start);
   const quarter = AutoMovieEngineQuaternion.fromAxisAngle(UP, 90);
-  return (shape, seconds): IAutoMovieMotionHumanPosture => {
-    const current: AquaticProp.IContacts = AquaticProp.at(
-      hull,
-      start + seconds,
-    );
-    const seat: AquaticProp.IContact = current.require("seat", "seat");
+  const balls: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {
+    left: humanFootOffset(body, "left", "ball"),
+    right: humanFootOffset(body, "right", "ball"),
+  };
+  return (shape, t): IAutoMovieMotionHumanPosture => {
+    const seat: AquaticProp.IContact = seatAt(start + t);
     const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       seat.world.translation,
       AutoMovieEngineQuaternion.rotateVector(seat.world.rotation, {
@@ -220,12 +229,12 @@ function sit(
     };
     posture.root = seated.root(body, center, posture);
     for (const side of SIDES) {
-      const plate = current.require(`${side}Foot`, "surface").world;
+      const plate = plateAt[side](start + t).world;
       const rotation = AutoMovieEngineQuaternion.multiply(
         plate.rotation,
         quarter,
       );
-      const contact: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
+      const contact: IAutoMovieVector3 = { ...balls[side] };
       const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         plate.translation,
         AutoMovieEngineQuaternion.rotateVector(rotation, contact),
@@ -247,5 +256,5 @@ function sit(
 
 type IStrokePose = (
   shape: IAutoMovieMotionHumanPosture,
-  seconds: number,
+  t: number,
 ) => IAutoMovieMotionHumanPosture;

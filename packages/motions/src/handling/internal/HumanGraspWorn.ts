@@ -7,6 +7,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
@@ -42,145 +43,150 @@ export namespace HumanGraspWorn {
   export const ROUND: number = 45;
 
   /*
-   * The key pose of a grasp taken to wear a thing.
+   * Prepare the key pose of a grasp taken to wear a thing.
    * Parameter props: The action's context, the held thing and its world frame at
    * closure and `wear` contact, the region and its point on the entry's body,
-   * the hand, the candidate grasp's hand, whether the thing is round about
-   * the region, and how far the closed hand at a wrist keeps out of the
-   * body's other parts (none when absent).
-   * Returns: The key, with its judge: the fitted hand's wear socket off the
-   * region, metres.
+   * the hand, whether the thing is round about the region, and how far the
+   * closed hand at a wrist keeps out of the body's other parts (none when
+   * absent).
+   * Returns: For a candidate grasp's hand, the key, with its judge: the fitted
+   * hand's wear socket off the region, metres.
    */
-  export function key(props: IKeyProps): IAutoMovieMotionHumanGrasp.IKey {
+  export function prepareKey(
+    props: IKeyProps,
+  ): (wrist: IAutoMovieMotionHumanHand.IWrist) => IAutoMovieMotionHumanGrasp.IKey {
     const { context, held, world, tip, at, site }: typeof props = props;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      props.wrist.rotation,
-    );
-    const position: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(world.position, props.wrist.point),
-    );
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      AutoMovieEngineQuaternion.multiply(inverse, world.rotation),
-    );
-    // The wear socket in the hand's frame, from the wrist joint.
-    const socket: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(
-          world.position,
-          AutoMovieEngineQuaternion.rotateVector(
-            world.rotation,
-            tip.frame.translation,
-          ),
-        ),
-        props.wrist.point,
-      ),
-    );
-    function keyed(degrees: number): IAutoMovieMotionHumanHand.IWrist {
-      const worn: IAutoMovieRigidTransform = HumanWorn.frame(
-        context.body,
-        context.entry.posture,
-        held.prop,
-        at,
-        degrees,
-      );
-      const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(worn.rotation, turn),
-        );
-      return {
-        point: AutoMovieEngineVector3.subtract(
-          worn.position,
-          AutoMovieEngineQuaternion.rotateVector(rotation, position),
-        ),
-        rotation,
-      };
-    }
+    const hand: number = AutoMovieEngineBoneIndex[`${props.side}Hand`];
+    const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
     // A turn's elbow is left to the body (`HumanPosture.IGoal.elbow`): the
     // fit takes the least hand error, then the least strain, in its own
     // sweep; the hanging arm's place is only where no place is legal.
     const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
       context.body,
-      context.entry.posture,
+      posture,
       props.side,
     );
-
-    // How far the arm, fitted to the key within its ranges, leaves the
-    // wear socket off the region, metres, and how far the closed hand
-    // would lie inside the body there, added as a cost.
-    function missed(degrees: number): number {
-      const wrist: IAutoMovieMotionHumanHand.IWrist = keyed(degrees);
-      const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-      limbs[`${props.side}Arm`] = {
-        point: wrist.point,
-        rotation: wrist.rotation,
-        bend: hang,
-        elbow: "strain",
-      };
-      const hand: IAutoMovieResolvedBone = poseBones(
-        context.body,
-        resolveHumanPosture(context.body, { ...posture, limbs }).pose,
-        [`${props.side}Hand`],
-      )[AutoMovieEngineBoneIndex[`${props.side}Hand`]]!;
-      const kept: number =
-        props.clear === undefined ? 0 : Math.min(0, props.clear(wrist));
-      const miss: number =
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.add(
-              hand.worldPosition,
-              AutoMovieEngineQuaternion.rotateVector(
-                hand.worldRotation,
-                socket,
-              ),
-            ),
-            site,
-          ),
-        ) - kept;
-      return miss;
-    }
     // A round thing's turn about the region is a wrapped freedom of the
     // shared chooser, tried every `ROUND` degrees round, nearest facing
     // the body's way first; any other is worn facing it.
     const seeds: number[] =
       props.round === true ? humanFreedomChoiceTurns(ROUND, props.side) : [0];
-    const turned: number = humanFreedomChoiceChosen({
-      tried: seeds.map((degrees: number): number[] => [degrees]),
-      freedoms: [
-        {
-          kind: "wrapped",
-          step:
-            props.round === true ? (props.side === "left" ? -ROUND : ROUND) : 0,
-          period: 360,
-        },
-      ],
-      judge: (values: readonly number[]): number[] => [missed(values[0]!)],
-    }).values[0]!;
-    const chosen: IAutoMovieMotionHumanHand.IWrist = keyed(turned);
-    return {
-      posture: context.entry.posture,
-      wrist: chosen,
-      bend: hang,
-      // Judged as dress judges it: the fitted hand's wear socket off the
-      // region it is worn on.
-      judge: (bones: IAutoMovieResolvedBones): number => {
-        const hand: IAutoMovieResolvedBone =
-          bones[AutoMovieEngineBoneIndex[`${props.side}Hand`]]!;
-        return AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.add(
-              hand.worldPosition,
-              AutoMovieEngineQuaternion.rotateVector(
-                hand.worldRotation,
-                socket,
-              ),
-            ),
-            site,
-          ),
+    const step: number =
+      props.round === true ? (props.side === "left" ? -ROUND : ROUND) : 0;
+    return (
+      wrist: IAutoMovieMotionHumanHand.IWrist,
+    ): IAutoMovieMotionHumanGrasp.IKey => {
+      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        wrist.rotation,
+      );
+      const position: IAutoMovieVector3 =
+        AutoMovieEngineQuaternion.rotateVector(
+          inverse,
+          AutoMovieEngineVector3.subtract(world.position, wrist.point),
         );
-      },
+      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        AutoMovieEngineQuaternion.multiply(inverse, world.rotation),
+      );
+      // The wear socket in the hand's frame, from the wrist joint.
+      const socket: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.add(
+            world.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              world.rotation,
+              tip.frame.translation,
+            ),
+          ),
+          wrist.point,
+        ),
+      );
+      function keyed(degrees: number): IAutoMovieMotionHumanHand.IWrist {
+        const worn: IAutoMovieRigidTransform = HumanWorn.frame(
+          context.body,
+          posture,
+          held.prop,
+          at,
+          degrees,
+        );
+        const rotation: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(worn.rotation, turn),
+          );
+        return {
+          point: AutoMovieEngineVector3.subtract(
+            worn.position,
+            AutoMovieEngineQuaternion.rotateVector(rotation, position),
+          ),
+          rotation,
+        };
+      }
+
+      // How far the arm, fitted to the key within its ranges, leaves the
+      // wear socket off the region, metres, and how far the closed hand
+      // would lie inside the body there, added as a cost.
+      function missed(degrees: number): number {
+        const keyedWrist: IAutoMovieMotionHumanHand.IWrist = keyed(degrees);
+        const goal: IAutoMovieHumanLimbGoal = {
+          point: keyedWrist.point,
+          rotation: keyedWrist.rotation,
+          bend: hang,
+          elbow: "strain",
+        };
+        const limbs: IAutoMovieMotionHumanPosture["limbs"] =
+          props.side === "left"
+            ? { ...posture.limbs, leftArm: goal }
+            : { ...posture.limbs, rightArm: goal };
+        const fitted: IAutoMovieResolvedBone = poseBones(
+          context.body,
+          resolveHumanPosture(context.body, { ...posture, limbs }).pose,
+          [`${props.side}Hand`],
+        )[hand]!;
+        const kept: number =
+          props.clear === undefined ? 0 : Math.min(0, props.clear(keyedWrist));
+        const miss: number =
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(
+              AutoMovieEngineVector3.add(
+                fitted.worldPosition,
+                AutoMovieEngineQuaternion.rotateVector(
+                  fitted.worldRotation,
+                  socket,
+                ),
+              ),
+              site,
+            ),
+          ) - kept;
+        return miss;
+      }
+      const turned: number = humanFreedomChoiceChosen({
+        tried: seeds.map((degrees: number): number[] => [degrees]),
+        freedoms: [{ kind: "wrapped", step, period: 360 }],
+        judge: (values: readonly number[]): number[] => [missed(values[0]!)],
+      }).values[0]!;
+      const chosen: IAutoMovieMotionHumanHand.IWrist = keyed(turned);
+      return {
+        posture,
+        wrist: chosen,
+        bend: hang,
+        // Judged as dress judges it: the fitted hand's wear socket off the
+        // region it is worn on.
+        judge: (bones: IAutoMovieResolvedBones): number => {
+          const fitted: IAutoMovieResolvedBone = bones[hand]!;
+          return AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(
+              AutoMovieEngineVector3.add(
+                fitted.worldPosition,
+                AutoMovieEngineQuaternion.rotateVector(
+                  fitted.worldRotation,
+                  socket,
+                ),
+              ),
+              site,
+            ),
+          );
+        },
+      };
     };
   }
 }
@@ -197,7 +203,6 @@ type IKeyProps = {
   site: IAutoMovieVector3;
 
   side: AutoMovieHumanSide;
-  wrist: IAutoMovieMotionHumanHand.IWrist;
   round?: boolean;
   clear?: (wrist: IAutoMovieMotionHumanHand.IWrist) => number;
 };

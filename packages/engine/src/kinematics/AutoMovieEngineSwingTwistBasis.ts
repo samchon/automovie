@@ -66,63 +66,60 @@ export namespace AutoMovieEngineSwingTwistBasis {
   }
 
   /**
-   * The great circle a direction lies on.
+   * Prepare the reading of the great circle a direction lies on.
    *
    * @param basis The frame.
-   * @param direction A unit direction in the rest frame.
-   * @returns Degrees about the rest direction from `e1`.
+   * @returns The reader of a unit direction in the rest frame: degrees about
+   *   the rest direction from `e1`.
    */
-  export function azimuth(
+  export function prepareAzimuth(
     basis: IAutoMovieSwingTwistBasis.IBasis,
-    direction: IAutoMovieVector3,
-  ): number {
-    return (
+  ): (direction: IAutoMovieVector3) => number {
+    return (direction: IAutoMovieVector3): number =>
       Math.atan2(
         AutoMovieEngineVector3.dot(direction, basis.e2),
         AutoMovieEngineVector3.dot(direction, basis.e1),
-      ) * DEG
-    );
+      ) * DEG;
   }
 
   /**
-   * The direction a swing of some degrees along a great circle reaches.
+   * Prepare the direction a swing of some degrees along a great circle reaches.
    *
    * @param basis The frame.
-   * @param swing Degrees from the rest direction.
-   * @param azimuthDegrees The circle, degrees about the rest direction from
-   *   `e1`.
-   * @returns The unit direction.
+   * @returns The reader of a swing, degrees from the rest direction, and a
+   *   circle, degrees about the rest direction from `e1`: the unit direction.
    */
-  export function direction(
+  export function prepareDirection(
     basis: IAutoMovieSwingTwistBasis.IBasis,
-    swing: number,
-    azimuthDegrees: number,
-  ): IAutoMovieVector3 {
-    const s: number = swing / DEG;
-    const t: number = azimuthDegrees / DEG;
-    return directionOnRay(basis, s, Math.cos(t), Math.sin(t));
+  ): (swing: number, azimuthDegrees: number) => IAutoMovieVector3 {
+    const onRay: IOnRay = prepareDirectionOnRay(basis);
+    return (swing: number, azimuthDegrees: number): IAutoMovieVector3 => {
+      const turn: number = azimuthDegrees / DEG;
+      return onRay(swing / DEG, Math.cos(turn), Math.sin(turn));
+    };
   }
 
   /**
-   * Prepare one great circle's azimuth for its repeated swing readings. The
-   * region's scan and bisection release this reader after that ray.
+   * Prepare a frame's great circles for their repeated swing readings.
    *
-   * @param basis The admitted frame, whose current vectors each reading
-   *   borrows.
-   * @param azimuthDegrees The fixed great circle, degrees from e1 about the
-   *   rest axis.
-   * @returns A reader producing a fresh direction for each supplied swing in
+   * @param basis The admitted frame.
+   * @returns The reader of one circle, degrees from e1 about the rest axis,
+   *   which gives the reader of a fresh direction for each supplied swing in
    *   degrees.
    */
   export function prepareRay(
     basis: IAutoMovieSwingTwistBasis.IBasis,
-    azimuthDegrees: number,
-  ): (swing: number) => IAutoMovieVector3 {
-    const angle: number = azimuthDegrees / DEG;
-    const cosine: number = Math.cos(angle);
-    const sine: number = Math.sin(angle);
-    return (swing: number): IAutoMovieVector3 =>
-      directionOnRay(basis, swing / DEG, cosine, sine);
+  ): (azimuthDegrees: number) => (swing: number) => IAutoMovieVector3 {
+    const onRay: IOnRay = prepareDirectionOnRay(basis);
+    return (
+      azimuthDegrees: number,
+    ): ((swing: number) => IAutoMovieVector3) => {
+      const angle: number = azimuthDegrees / DEG;
+      const cosine: number = Math.cos(angle);
+      const sine: number = Math.sin(angle);
+      return (swing: number): IAutoMovieVector3 =>
+        onRay(swing / DEG, cosine, sine);
+    };
   }
 
   /**
@@ -141,19 +138,32 @@ export namespace AutoMovieEngineSwingTwistBasis {
 /*
  * The shared swing weights and original per-component direction grouping.
  */
-function directionOnRay(
+function prepareDirectionOnRay(
   basis: IAutoMovieSwingTwistBasis.IBasis,
+): IOnRay {
+  return (
+    swingRadians: number,
+    azimuthCosine: number,
+    azimuthSine: number,
+  ): IAutoMovieVector3 => {
+    const c: number = Math.cos(swingRadians);
+    const sine: number = Math.sin(swingRadians);
+    const f: number = sine * azimuthCosine;
+    const a: number = sine * azimuthSine;
+    return {
+      x: basis.u.x * c + (basis.e1.x * f + basis.e2.x * a),
+      y: basis.u.y * c + (basis.e1.y * f + basis.e2.y * a),
+      z: basis.u.z * c + (basis.e1.z * f + basis.e2.z * a),
+    };
+  };
+}
+
+/*
+ * The direction at a swing, radians, on the circle of an azimuth's cosine and
+ * sine.
+ */
+type IOnRay = (
   swingRadians: number,
   azimuthCosine: number,
   azimuthSine: number,
-): IAutoMovieVector3 {
-  const c: number = Math.cos(swingRadians);
-  const sine: number = Math.sin(swingRadians);
-  const f: number = sine * azimuthCosine;
-  const a: number = sine * azimuthSine;
-  return {
-    x: basis.u.x * c + (basis.e1.x * f + basis.e2.x * a),
-    y: basis.u.y * c + (basis.e1.y * f + basis.e2.y * a),
-    z: basis.u.z * c + (basis.e1.z * f + basis.e2.z * a),
-  };
-}
+) => IAutoMovieVector3;

@@ -24,13 +24,14 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function wallClimbSupport(
   route: IAutoMovieMotionHumanWallClimb,
 ): IAutoMovieMotionHumanSupport.IParams {
-  const holds: Partial<
+  type Holds = Partial<
     Record<
       IAutoMovieMotionHumanClimbLadder.Limb,
       IAutoMovieMotionHumanWallClimb.IHold
     >
-  > = { ...route.start };
+  >;
   function stance(
+    holds: Holds,
     move?: IAutoMovieMotionHumanWallClimb.IMove,
   ): IAutoMovieMotionHumanSupport.IStance {
     const contacts: IAutoMovieMotionHumanSupport.IContact[] = [];
@@ -66,7 +67,8 @@ export function wallClimbSupport(
       ...(move?.turn === undefined ? {} : { turn: move.turn }),
     };
   }
-  const stances: IAutoMovieMotionHumanSupport.IStance[] = [stance()];
+  let holds: Holds = { ...route.start };
+  const stances: IAutoMovieMotionHumanSupport.IStance[] = [stance(holds)];
   for (const move of route.moves) {
     if (move.to === null) {
       if (
@@ -83,9 +85,9 @@ export function wallClimbSupport(
           reason: "a wall-climb release must leave three contacts",
           fix: "acquire a hold with the free limb before releasing another",
         });
-      delete holds[move.limb];
-    } else holds[move.limb] = move.to;
-    stances.push(stance(move));
+      holds = { ...holds, [move.limb]: undefined };
+    } else holds = { ...holds, [move.limb]: move.to };
+    stances.push(stance(holds, move));
   }
   return { stances };
 }

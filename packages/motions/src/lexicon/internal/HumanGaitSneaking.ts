@@ -6,7 +6,7 @@ import { walkWalking } from "../../compose/locomotion/walkWalking";
  * The sneak's slow short steps with the arms held close (`HumanGait.SNEAK`),
  * with what the variant adds: its pelvis drop or its raised heels.
  */
-export function HumanGaitSneaking(
+export function prepareHumanGaitSneaking(
   variant: Partial<IAutoMovieMotionHumanWalkGait>,
 ): IAutoMovieMotionHumanWalkGait {
   const walking: IAutoMovieMotionHumanWalkGait = walkWalking(

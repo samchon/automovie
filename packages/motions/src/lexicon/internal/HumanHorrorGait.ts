@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
-import { HumanGaitStyled } from "./HumanGaitStyled";
+import { prepareHumanGaitStyled } from "./HumanGaitStyled";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 
 /*
@@ -97,7 +97,7 @@ export namespace HumanHorrorGait {
    * arms hanging.
    */
   export const shamble: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.ILimp> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "shamble",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.ILimp>,
@@ -108,7 +108,7 @@ export namespace HumanHorrorGait {
         const pace: number =
           1 + SCATTER * (2 * context.random("shamble").float(0) - 1);
         return {
-          ...gait({ ...SHAMBLE, froude: SHAMBLE.froude * pace * pace }),
+          ...prepareGait({ ...SHAMBLE, froude: SHAMBLE.froude * pace * pace }),
           stiff: side,
           limp: { side, share: 0.2 },
           unevenness: 2,
@@ -120,12 +120,12 @@ export namespace HumanHorrorGait {
    * A lurch: one knee held stiff at a slow cadence, the arms held still.
    */
   export const lurch: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.ILimp> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "lurch",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.ILimp>,
       ): IAutoMovieMotionHumanWalkGait => ({
-        ...gait(LURCH),
+        ...prepareGait(LURCH),
         stiff: context.params.side ?? "right",
       }),
     );
@@ -134,13 +134,16 @@ export namespace HumanHorrorGait {
    * A stalk: a hunched creep on deeply bent knees.
    */
   export const stalk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    HumanGaitStyled("stalk", (): IAutoMovieMotionHumanWalkGait => gait(STALK));
+    prepareHumanGaitStyled(
+      "stalk",
+      (): IAutoMovieMotionHumanWalkGait => prepareGait(STALK),
+    );
 
   /*
    * The walking gait at a factor record's Froude number with its step, lean,
    * drop and arms.
    */
-  function gait(factors: IFactors): IAutoMovieMotionHumanWalkGait {
+  function prepareGait(factors: IFactors): IAutoMovieMotionHumanWalkGait {
     const walking: IAutoMovieMotionHumanWalkGait = walkWalking(factors.froude);
     return {
       ...walking,

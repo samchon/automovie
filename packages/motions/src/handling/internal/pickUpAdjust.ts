@@ -13,9 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
-import { pickUpAdjustShoulder } from "./pickUpAdjustShoulder";
-import { pickUpAdjustStepped } from "./pickUpAdjustStepped";
-import { pickUpAdjustTimed } from "./pickUpAdjustTimed";
+import { preparePickUpAdjustShoulder } from "./pickUpAdjustShoulder";
 import type { pickUpPosture } from "./pickUpPosture";
 import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
 
@@ -89,53 +87,49 @@ export namespace pickUpAdjust {
         throw new Error(`The range-of-motion table gives the ${bone} no twist`);
       return twist;
     }
-    const share: Readonly<Record<ShareEntryItem, number>> = {
-      chest: HUMAN_TRUNK_POSE_CHEST,
-      spine: 1 - HUMAN_TRUNK_POSE_CHEST,
-    };
-    function held(bone: TurnedHeldBone): number {
-      return stance.posture.joints[bone]?.[2] ?? 0;
-    }
+    const chestShare: number = HUMAN_TRUNK_POSE_CHEST;
+    const spineShare: number = 1 - HUMAN_TRUNK_POSE_CHEST;
+    const chestRange: IAutoMovieAngleRange = range("chest");
+    const spineRange: IAutoMovieAngleRange = range("spine");
+    const chestHeld: number = stance.posture.joints.chest?.[2] ?? 0;
+    const spineHeld: number = stance.posture.joints.spine?.[2] ?? 0;
     // The turn either way the two joints allow with what they hold.
     const most: number = Math.min(
-      ...(["chest", "spine"] as const).map(
-        (bone: TurnedMostBone): number =>
-          (range(bone).max - held(bone)) / share[bone],
-      ),
+      (chestRange.max - chestHeld) / chestShare,
+      (spineRange.max - spineHeld) / spineShare,
     );
     const least: number = Math.max(
-      ...(["chest", "spine"] as const).map(
-        (bone: TurnedLeastBone): number =>
-          (range(bone).min - held(bone)) / share[bone],
-      ),
+      (chestRange.min - chestHeld) / chestShare,
+      (spineRange.min - spineHeld) / spineShare,
     );
     function twist(
       posture: IAutoMovieMotionHumanPosture,
       degrees: number,
     ): IAutoMovieMotionHumanPosture {
       if (degrees === 0) return posture;
-      function add(bone: TwistAddBone): [number, number, number] {
-        const at: readonly [number, number, number] = posture.joints[bone] ?? [
-          0, 0, 0,
-        ];
-        return [at[0], at[1], at[2] + share[bone] * degrees];
-      }
+      const chest: readonly [number, number, number] = posture.joints
+        .chest ?? [0, 0, 0];
+      const spine: readonly [number, number, number] = posture.joints
+        .spine ?? [0, 0, 0];
       return {
         ...posture,
-        joints: { ...posture.joints, chest: add("chest"), spine: add("spine") },
+        joints: {
+          ...posture.joints,
+          chest: [chest[0], chest[1], chest[2] + chestShare * degrees],
+          spine: [spine[0], spine[1], spine[2] + spineShare * degrees],
+        },
       };
     }
-    const readShoulder: ReturnType<typeof prepareHumanTrunkResolve> =
-      prepareHumanTrunkResolve(context.body, [`${side}UpperArm`]);
+    const shoulder: ReturnType<typeof preparePickUpAdjustShoulder> =
+      preparePickUpAdjustShoulder(
+        side,
+        prepareHumanTrunkResolve(context.body, [`${side}UpperArm`]),
+      );
     function far(degrees: number): number {
       return AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
           grip,
-          pickUpAdjustShoulder(
-            side,
-            twist(stance.posture, degrees),
-            readShoulder,
-          ),
+          shoulder(twist(stance.posture, degrees)),
         ),
       );
     }
@@ -164,23 +158,18 @@ export namespace pickUpAdjust {
     return {
       posture: twist(stance.posture, turn),
       at: (
-        s: number,
+        ratio: number,
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture =>
-        twist(stance.at(s, projection), turn * s),
+        twist(stance.at(ratio, projection), turn * ratio),
       lower: (
         posture: IAutoMovieMotionHumanPosture,
-        s: number,
+        ratio: number,
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture =>
-        twist(stance.lower(posture, s, projection), turn * s),
+        twist(stance.lower(posture, ratio, projection), turn * ratio),
     };
   }
-
-  /*
-   * pickUpAdjustStepped, read through this namespace.
-   */
-  export const stepped: typeof pickUpAdjustStepped = pickUpAdjustStepped;
 
   /*
    * Both feet's plant windows over a pick up: each planted throughout, but a
@@ -188,96 +177,107 @@ export namespace pickUpAdjust {
    * the way back, the stance's share mapped to the pick up's seconds through
    * its minimum-jerk descent over the reach and return after the lift.
    * Parameter stance: The stance the pick up took, if any.
-   * Parameter reach: The reach's length, seconds.
-   * Parameter end: When the lift ends, seconds.
-   * Parameter up: The return's length, seconds.
-   * Parameter share: The share of the way down the stance holds at the lift's end,
-   * from which the return goes up (`pickUpLift.IRaise.share`): 1 where the
-   * lift does not straighten it.
    * Parameter planted: The feet the entry bears on and the frame each bears on,
    * when the caller reads its entry: a foot the entry holds off any support
    * (a seated body's hanging foot) keeps no plant window unless it steps, and
    * a planted foot keeps its own support frame. Both feet on the ground when
    * absent.
-   * Returns: The windows, shares of the pick up's length.
+   * Returns: From the reach's length (seconds), when the lift ends (seconds),
+   * the return's length (seconds) and the share of the way down the stance
+   * holds at the lift's end, from which the return goes up
+   * (`pickUpLift.IRaise.share`; 1 where the lift does not straighten it), the
+   * windows, shares of the pick up's length.
    */
-  export function plants(
+  export function preparePlants(
     stance: pickUpPosture.IStance | null,
+    planted?: IPlanted,
+  ): (
     reach: number,
     end: number,
     up: number,
-    share: number,
-    planted?: IPlanted,
-  ): IAutoMovieMotionHumanContactWindow[] {
-    const duration: number = end + up;
-    // A time share of the reach, and the second of the return at which the
-    // way back, from `share` down to none, passes the share of the way it
-    // had then.
-    function down(time: number): number {
-      return (reach * time) / duration;
-    }
-    function back(time: number): number {
-      return (
-        (end +
-          up *
-            pickUpAdjustTimed(
-              1 - AutoMovieEngineMotionSampling.minimumJerkShare(time) / share,
-            )) /
-        duration
+    ratio: number,
+  ) => IAutoMovieMotionHumanContactWindow[] {
+    const step: pickUpPosture.IStance["step"] = stance?.step;
+    return (
+      reach: number,
+      end: number,
+      up: number,
+      ratio: number,
+    ): IAutoMovieMotionHumanContactWindow[] => {
+      const duration: number = end + up;
+      // A share of the reach, and the second of the return at which the way
+      // back, from `ratio` down to none, passes the share of the way it had
+      // then.
+      function down(along: number): number {
+        return (reach * along) / duration;
+      }
+      function back(along: number): number {
+        return (
+          (end +
+            up *
+              AutoMovieEngineMotionSampling.minimumJerkTime(
+                1 -
+                  AutoMovieEngineMotionSampling.minimumJerkShare(along) /
+                    ratio,
+              )) /
+          duration
+        );
+      }
+      return (["left", "right"] as const).flatMap(
+        (foot: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] => {
+          const part: PlantsPart = foot === "left" ? "leftFoot" : "rightFoot";
+          const ground: IAutoMovieMotionHumanContactWindow["support"] = {
+            kind: "ground",
+          };
+          if (step === undefined || step.side !== foot) {
+            // The foot keeps the entry's contact: its own support frame, or
+            // none for a foot the entry holds off any support.
+            if (planted === undefined)
+              return [
+                { part, kind: "plant", from: 0, to: 1, support: ground },
+              ];
+            const kept:
+              | IAutoMovieMotionHumanContactWindow["support"]
+              | undefined =
+              foot === "left" ? planted.leftFoot : planted.rightFoot;
+            return kept === undefined
+              ? []
+              : [{ part, kind: "plant", from: 0, to: 1, support: kept }];
+          }
+          return [
+            ...(step.off > 0
+              ? [
+                  {
+                    part,
+                    kind: "plant" as const,
+                    from: 0,
+                    to: down(step.off),
+                    support: ground,
+                  },
+                ]
+              : []),
+            {
+              part,
+              kind: "plant",
+              from: down(step.on),
+              to: back(step.on),
+              support: ground,
+            },
+            ...(step.off > 0
+              ? [
+                  {
+                    part,
+                    kind: "plant" as const,
+                    from: back(step.off),
+                    to: 1,
+                    support: ground,
+                  },
+                ]
+              : []),
+          ];
+        },
       );
-    }
-    return (["left", "right"] as const).flatMap(
-      (foot: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] => {
-        const part: PlantsPart = foot === "left" ? "leftFoot" : "rightFoot";
-        const ground: IAutoMovieMotionHumanContactWindow["support"] = {
-          kind: "ground",
-        };
-        const step: pickUpPosture.IStance["step"] = stance?.step;
-        if (step === undefined || step.side !== foot) {
-          // The foot keeps the entry's contact: its own support frame, or
-          // none for a foot the entry holds off any support.
-          if (planted === undefined)
-            return [{ part, kind: "plant", from: 0, to: 1, support: ground }];
-          const kept:
-            | IAutoMovieMotionHumanContactWindow["support"]
-            | undefined = planted[part];
-          return kept === undefined
-            ? []
-            : [{ part, kind: "plant", from: 0, to: 1, support: kept }];
-        }
-        return [
-          ...(step.off > 0
-            ? [
-                {
-                  part,
-                  kind: "plant" as const,
-                  from: 0,
-                  to: down(step.off),
-                  support: ground,
-                },
-              ]
-            : []),
-          {
-            part,
-            kind: "plant",
-            from: down(step.on),
-            to: back(step.on),
-            support: ground,
-          },
-          ...(step.off > 0
-            ? [
-                {
-                  part,
-                  kind: "plant" as const,
-                  from: back(step.off),
-                  to: 1,
-                  support: ground,
-                },
-              ]
-            : []),
-        ];
-      },
-    );
+    };
   }
 
   /*
@@ -297,31 +297,6 @@ export namespace pickUpAdjust {
  * The alternatives of `PlantsPart`'s site.
  */
 type PlantsPart = "leftFoot" | "rightFoot";
-
-/*
- * The alternatives of `TwistAddBone`'s site.
- */
-type TwistAddBone = "chest" | "spine";
-
-/*
- * The alternatives of `TurnedLeastBone`'s site.
- */
-type TurnedLeastBone = "chest" | "spine";
-
-/*
- * The alternatives of `TurnedMostBone`'s site.
- */
-type TurnedMostBone = "chest" | "spine";
-
-/*
- * The alternatives of `TurnedHeldBone`'s site.
- */
-type TurnedHeldBone = "chest" | "spine";
-
-/*
- * The alternatives of `ShareEntryItem`'s site.
- */
-type ShareEntryItem = "chest" | "spine";
 
 /*
  * The alternatives of `TurnedRangeBone`'s site.

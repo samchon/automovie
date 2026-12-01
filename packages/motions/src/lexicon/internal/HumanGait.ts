@@ -20,12 +20,13 @@ import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HumanGaitCounted } from "./HumanGaitCounted";
 import { HumanGaitDistance } from "./HumanGaitDistance";
-import { HumanGaitLimping } from "./HumanGaitLimping";
+import { prepareHumanGaitLimping } from "./HumanGaitLimping";
 import { HumanGaitMiddle } from "./HumanGaitMiddle";
-import { HumanGaitMood } from "./HumanGaitMood";
+import { prepareHumanGaitMood } from "./HumanGaitMood";
+import { MOTION_MANNER_PRESETS } from "../../compose/internal/MOTION_MANNER_PRESETS";
 import { HumanGaitRegulated } from "./HumanGaitRegulated";
-import { HumanGaitSneaking } from "./HumanGaitSneaking";
-import { HumanGaitStyled } from "./HumanGaitStyled";
+import { prepareHumanGaitSneaking } from "./HumanGaitSneaking";
+import { prepareHumanGaitStyled } from "./HumanGaitStyled";
 import { walkCadenceBeats } from "../../compose/locomotion/walkCadence";
 import { walkCadencePeriod } from "../../compose/locomotion/walkCadence";
 import { walkStationResolve } from "../../compose/locomotion/walkStation";
@@ -147,7 +148,7 @@ export namespace HumanGait {
    * A march: the drill step at the drill cadence, the arms swung straight.
    */
   export const march: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IMarch> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "march",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.IMarch>,
@@ -210,7 +211,7 @@ export namespace HumanGait {
    * count.
    */
   export const doubleTime: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "doubleTime",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.IParams>,
@@ -239,10 +240,10 @@ export namespace HumanGait {
    * A sneak: slow short steps on bent knees, the arms held still and close.
    */
   export const sneak: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "sneak",
       (): IAutoMovieMotionHumanWalkGait =>
-        HumanGaitSneaking({ bob: { mean: -SNEAK.drop, amplitude: 0 } }),
+        prepareHumanGaitSneaking({ bob: { mean: -SNEAK.drop, amplitude: 0 } }),
     );
 
   /*
@@ -255,10 +256,10 @@ export namespace HumanGait {
    * A prowl: the sneak on deeply bent knees.
    */
   export const prowl: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "prowl",
       (): IAutoMovieMotionHumanWalkGait =>
-        HumanGaitSneaking({ bob: { mean: -PROWL, amplitude: 0 } }),
+        prepareHumanGaitSneaking({ bob: { mean: -PROWL, amplitude: 0 } }),
     );
 
   /*
@@ -278,22 +279,28 @@ export namespace HumanGait {
    * A sad walk: slow, the arms barely swinging, the trunk slumped.
    */
   export const sad: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "sad",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.IParams>,
-      ): IAutoMovieMotionHumanWalkGait => HumanGaitMood("sad", context),
+      ): IAutoMovieMotionHumanWalkGait =>
+        prepareHumanGaitMood(MOTION_MANNER_PRESETS.sad, MOODS.sad, context),
     );
 
   /*
    * A proud walk: upright, the arms swung freely.
    */
   export const proud: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "proud",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.IParams>,
-      ): IAutoMovieMotionHumanWalkGait => HumanGaitMood("proud", context),
+      ): IAutoMovieMotionHumanWalkGait =>
+        prepareHumanGaitMood(
+          MOTION_MANNER_PRESETS.proud,
+          MOODS.proud,
+          context,
+        ),
     );
 
   /*
@@ -314,12 +321,12 @@ export namespace HumanGait {
    * floor.
    */
   export const stiffLimp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.ILimp> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "stiffLimp",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.ILimp>,
       ): IAutoMovieMotionHumanWalkGait => ({
-        ...HumanGaitLimping(context.params),
+        ...prepareHumanGaitLimping(context.params),
         stiff: context.params.side ?? "right",
       }),
     );
@@ -335,20 +342,20 @@ export namespace HumanGait {
    * never set down.
    */
   export const tiptoe: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "tiptoe",
-      (): IAutoMovieMotionHumanWalkGait => HumanGaitSneaking({ heels: TIPTOE }),
+      (): IAutoMovieMotionHumanWalkGait => prepareHumanGaitSneaking({ heels: TIPTOE }),
     );
 
   /*
    * A limp: an antalgic gait, the spared leg stood on briefly.
    */
   export const limp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.ILimp> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "limp",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.ILimp>,
-      ): IAutoMovieMotionHumanWalkGait => HumanGaitLimping(context.params),
+      ): IAutoMovieMotionHumanWalkGait => prepareHumanGaitLimping(context.params),
     );
 
   /*
