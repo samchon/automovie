@@ -19,6 +19,7 @@ import { AutoMovieCliDelivery } from "../../delivery/AutoMovieCliDelivery";
 import type { IAutoMovieDeliveryProfileFinding } from "../../delivery/internal/IAutoMovieDeliveryProfileFinding";
 import { auditDeliveryProfile } from "../../delivery/internal/auditDeliveryProfile";
 import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
+import { readErrorCode } from "../../file/internal/readErrorCode";
 import { readRevisionImplementation } from "../../production/internal/readRevisionImplementation";
 import type { AutoMovieCliRender } from "../AutoMovieCliRender";
 import { AutoMovieRenderOutputReservation } from "./AutoMovieRenderOutputReservation";
@@ -40,8 +41,11 @@ import { publishRenderAttempt } from "./publishRenderAttempt";
  * (`auditDeliveryProfile`); a mismatch blocks like a blocking audit
  * finding and the report's `profile` records each field with its expected and
  * observed values. A blocked attempt replaces the report and preserves the
- * former film. A failed encode still reports the frames and scene inspection
- * already drawn. If the approved film or its report cannot be installed, the
+ * former film; its own encoded file is kept beside them as `film.blocked.mp4`
+ * (`film.blocked.mov` for a layer), named by the report's `candidate`, so the
+ * refused cut can be watched, and a later published or failed attempt removes
+ * it. A failed encode still reports the frames and scene inspection already
+ * drawn. If the approved film or its report cannot be installed, the
  * former film is put back, so the film and report on disk always come from the
  * same attempt.
  *
@@ -154,6 +158,9 @@ export async function renderVideoImplementation(
   // report of the film in `videos/`.
   const transparent: boolean = props.background === "transparent";
   const file: "film.mp4" | "film.mov" = transparent ? "film.mov" : "film.mp4";
+  const refused: "film.blocked.mp4" | "film.blocked.mov" = transparent
+    ? "film.blocked.mov"
+    : "film.blocked.mp4";
   let folder: string;
   if (props.out !== undefined) folder = props.out;
   else if (name !== null)
@@ -167,6 +174,7 @@ export async function renderVideoImplementation(
   else throw mountFailure;
   const out: string = path.resolve(props.root, folder);
   const video: string = path.join(out, file);
+  const blockedVideo: string = path.join(out, refused);
   const report: string = path.join(out, "render-report.json");
   const reservation: string = path.join(out, ".render-publish");
   let reservationTicket: string | undefined;
@@ -190,6 +198,7 @@ export async function renderVideoImplementation(
       progress,
       ...(checkpoint === undefined ? {} : { checkpoint: checkpoint.receipt }),
       video: null,
+      candidate: null,
       args: [],
       frames: [],
       diagnostics: null,
@@ -421,6 +430,8 @@ export async function renderVideoImplementation(
               },
             }),
       });
+      // The new report no longer names an earlier refused cut.
+      await fs.rm(blockedVideo, { force: true });
       return {
         video,
         report,
@@ -434,10 +445,22 @@ export async function renderVideoImplementation(
       if (attempt.status !== "blocked") attempt.status = "failed";
       const message = cause instanceof Error ? cause.message : String(cause);
       attempt.failure = { phase, message };
+      // A blocked attempt keeps its encoded file for review in place of an
+      // earlier refused cut, and any other outcome leaves none, since its
+      // report names none. The earlier refused cut waits in staging, so a
+      // report that cannot be installed puts it back with the earlier report.
+      const formerRefused: string = path.join(staging, "previous-" + refused);
+      const keptFormer: boolean = await move(blockedVideo, formerRefused);
+      let installedRefused: boolean = false;
       try {
+        if (attempt.status === "blocked" && attempt.source !== null)
+          installedRefused = await move(candidate, blockedVideo);
+        if (installedRefused) attempt.candidate = refused;
         await writeReport();
         await fs.rename(pendingReport, report);
       } catch (reportFailure) {
+        if (installedRefused) await fs.rm(blockedVideo, { force: true });
+        if (keptFormer) await fs.rename(formerRefused, blockedVideo);
         throw new AggregateError(
           [cause, reportFailure],
           "Render failed and could not publish " + report + ": " + message,
@@ -462,6 +485,19 @@ export async function renderVideoImplementation(
             ),
           ]),
     ]);
+  }
+}
+
+/*
+ * Move a file when it exists: true when moved, false when there was none.
+ */
+async function move(from: string, to: string): Promise<boolean> {
+  try {
+    await fs.rename(from, to);
+    return true;
+  } catch (error) {
+    if (readErrorCode(error) !== "ENOENT") throw error;
+    return false;
   }
 }
 
@@ -503,6 +539,13 @@ interface IDeliveryReport {
    * The file this attempt published beside the report; null unless published.
    */
   video: "film.mp4" | "film.mov" | null;
+
+  /*
+   * The refused cut an audit blocked, kept beside the report for review and
+   * never delivered: its bytes are `source.sha256`. Null unless `status` is
+   * `blocked` after the encode.
+   */
+  candidate: "film.blocked.mp4" | "film.blocked.mov" | null;
 
   /*
    * Present for a transparent render: its `film.mov` is a layer with straight

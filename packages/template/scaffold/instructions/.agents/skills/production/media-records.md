@@ -46,7 +46,7 @@ The film's acceptance record holds its current verdict.
 
 ### Render reports
 
-Each attempt writes `render-report.json`. A blocked or failed attempt leaves the previous video in place. Before using the files, verify `status: published` and match `source.sha256` to the video's SHA-256. Match `filmSha256` in `controls/record.json` to the same digest. Render again if a check fails.
+Each attempt writes `render-report.json`. A blocked or failed attempt leaves the previous video in place. A blocked attempt also leaves its refused cut as `film.blocked.mp4`, named by the report's `candidate`, for review only; never deliver it. Before using the files, verify `status: published` and match `source.sha256` to the video's SHA-256. Match `filmSha256` in `controls/record.json` to the same digest. Render again if a check fails.
 
 The trusted report's `cut` lists each entry's output `liveFrames` as `[first, endExclusive)`. An entry starts at its transition's first frame, while the picture still shows mostly the previous shot in a dissolve or only the shot fading out in a fade's first half.
 

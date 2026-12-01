@@ -41,7 +41,7 @@ automovie candidate <open|present|request|complete|rate> [options]
 
 ## render
 
-`render` runs in a production. It draws every frame of one subject, `--subject` or the module's only one, through the same draw page and function as `capture`, and encodes them once with FFmpeg into `film.mp4` with `render-report.json` beside it. The output goes into `--out`, or `media/automovie/<subject>/videos` by default. Of the request keys it takes only `--subject`.
+`render` runs in a production. It draws every frame of one subject, `--subject` or the module's only one, through the same draw page and function as `capture`, and encodes them once with FFmpeg into `film.mp4` with `render-report.json` beside it. An attempt an audit blocks keeps the previous `film.mp4` and leaves its own encoded file beside the report as `film.blocked.mp4`, named by the report's `candidate`, to watch the refused cut; it is never delivered, and the next published or failed attempt removes it. The output goes into `--out`, or `media/automovie/<subject>/videos` by default. Of the request keys it takes only `--subject`.
 
 ## review
 
