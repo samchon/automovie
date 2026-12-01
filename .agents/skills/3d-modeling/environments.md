@@ -29,8 +29,8 @@ Type a coordinate only when no relation states the intent. A relation keeps its 
 ## One occurrence, then many
 
 1. Build one occurrence of the room, stand or group.
-2. Resolve each piece's `support` finding under the support rules below.
-3. Resolve each `clearance` finding under the clearance rules below.
+2. Settle each piece's `support` finding under [support](#support).
+3. Settle each `clearance` finding under [clearance](#clearance).
 4. Capture its look under [visual debugging](../visual-debugging/SKILL.md).
    - First capture each interior from its stations, then the shot camera.
 5. Repeat it through a kit count, woods outline or instance set.
@@ -39,7 +39,7 @@ To capture stations, spread `AutoMovieRenderInspectionCamera.stationViews(enviro
 
 ## Support
 
-The `support` findings refuse nothing, because a piece can be meant to fly. Each piece is measured against the walkable surfaces and the faces its neighbours' triangles offer, such as a seat, a shelf or a ceiling's underside, so a `floating` or `sunk` finding is a real gap. Settle each state by its outcome, and the check ends when every piece has one:
+The `support` findings refuse nothing, because a piece can be meant to fly. Each piece is measured against the walkable surfaces and its neighbours' faces, such as a seat, a shelf or a ceiling's underside. A `floating` or `sunk` finding is therefore a real gap. Settle each state by its outcome; the check ends when every piece has one:
 
 | State | Outcome |
 | --- | --- |
@@ -51,7 +51,7 @@ The `support` findings refuse nothing, because a piece can be meant to fly. Each
 
 ## Clearance
 
-The `clearance` findings refuse nothing, because a beat may never open a door that far. Each one names a door, gate or lift leaf and a piece it meets. An `exact` finding gives `blockedAt`, the travel from closed at which they first meet, in radians for a swinging leaf and metres for a sliding one. A `bounds` finding gives none, so read it as meeting at rest unless step 4's capture shows otherwise. Compare `blockedAt` with the travel the beats play the leaf through:
+The `clearance` findings refuse nothing, because a beat may never open a door that far. Each one names a door, gate or lift leaf and a piece it meets. An `exact` finding gives `blockedAt`, the travel from closed at which they first meet. It is in radians for a swinging leaf and metres for a sliding one. A `bounds` finding gives none, so read it as meeting at rest unless step 4's capture shows otherwise. Compare `blockedAt` with the travel the beats play the leaf through:
 
 | Beats play the leaf | Outcome |
 | --- | --- |

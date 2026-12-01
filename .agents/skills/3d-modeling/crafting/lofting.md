@@ -10,11 +10,11 @@ Declare each section's plane and frame. A bone-relative family can take sections
 
 Declare the common plane and each contributing curve's plane and frame map. Verify the maps and use each published measurement's prescribed plane.
 
-Define a conic loft by front and side outlines, an axis and fullness. Fullness controls the bulge between outline points. Join those points with conic or rational arcs at each station. Check the loft against measured section dimensions.
+Define a conic loft by front and side outlines, an axis and fullness, which controls the bulge between outline points. Join those points with conic or rational arcs at each station, and check the loft against measured section dimensions.
 
-Use longitudinal inflection lines to preserve grooves, creases and valleys. Fit each section to the actual surface and preserve its concavities.
+Preserve grooves, creases and valleys with longitudinal inflection lines. Fit each section to the actual surface and preserve its concavities.
 
-Each section must be star-shaped about the course point: every ray from it meets the section once. Join any feature that folds back as a separate family under Connections. Check the section types and literature before assuming a limitation.
+Each section must be star-shaped about the course point: every ray from it meets the section once. Join a feature that folds back as a separate family under [connections](#connections). Check the section types and literature before assuming a limitation.
 
 Fit and reflect one half of a symmetric section, with both endpoints constrained to the symmetry plane.
 
@@ -22,7 +22,7 @@ Choose a curve representation that preserves continuity and fullness. Reconcile 
 
 ## Closed ends
 
-Close an exposed end with rings from the last section to the pole. Match the wall's slope and curvature. Keep a hidden closure inside the covering surface.
+Close an exposed end with rings from the last section to the pole, matching the wall's slope and curvature. Keep a hidden closure inside the covering surface.
 
 ## Composition before lofting
 
@@ -32,7 +32,7 @@ Choose sections, sweeps, curve networks or volume operations by the geometry and
 
 ### Reliefs
 
-Offset the skin by one height per point along the cast. Build the height and all blended target fields from C2 functions. Include the entire nonzero height field in the window.
+Offset the skin by one height per point along the cast. Build the height and all blended target fields from C2 functions, and include the entire nonzero height field in the window.
 
 Exclude grazing cast rays from observations. Use an inflection line or a separate family for a form the cast cannot observe.
 
@@ -48,7 +48,7 @@ A smooth join consumes one boundary and compatible transverse derivatives, accou
 
 Check each port band's topology, regularity and continuity. Apply C2 or G2 only where promised and report unavailable support.
 
-Seed a traced intersection from shared landmarks. Near a closed end, carry the trace in the root parameter, the square root of the distance from that end, because the station chart is polar there and a linear or quadratic predictor fails in it.
+Seed a traced intersection from shared landmarks. Near a closed end, carry the trace in the root parameter, the square root of the distance from that end. The station chart is polar there, and a linear or quadratic predictor fails in it.
 
 ## Sampling
 
@@ -62,14 +62,19 @@ Sample edge rolls at intervals of at most one quarter of the roll width across n
 
 Fit named coefficients after registration under matched measurement conditions. Preserve independent dimensions. Hold out shapes, sections or views. Check for local regressions.
 
-Where geometry gives a value in closed form, such as an inflection's tangent from its neighboring anchors, construct it and leave the optimizer only the remaining freedoms.
+Construct each value geometry gives in closed form, such as an inflection's tangent from its neighboring anchors. Leave the optimizer only the remaining freedoms.
 
 Fair measured sections at the intended feature scale before fitting conic arcs. Use the remaining arcs to locate outlines and inflection lines. Compare clay renders of the loft and source with matched cameras.
 
 Check every section against the operator's admission criteria, at and between fitted stations. Use stored precision and keep a margin from admission limits.
 
-When a fit misses, find what binds it before refitting: a layout that cannot express the section, too few knots along the course, a constraint that holds the fit off the data, or a weighting that favors another region.
+When a fit misses, find what binds it before refitting:
 
-When one part of a fitted family changes, such as a relief, refit that part alone on the stored wall beneath it, because refitting the whole family or starting from an earlier stored state drops every later correction without a diagnostic.
+- a layout that cannot express the section;
+- too few knots along the course;
+- a constraint that holds the fit off the data;
+- a weighting that favors another region.
 
-Trace the same observations through sampling, fitting and refinement to the displayed surface, isolate any downstream loss instead of compensating with shape coefficients, and accept the result through [form inspection](../inspection.md).
+When one part of a fitted family changes, such as a relief, refit that part alone on the stored wall beneath it. Refitting the whole family, or starting from an earlier stored state, drops every later correction without a diagnostic.
+
+Trace the same observations through sampling, fitting and refinement to the displayed surface. Isolate any downstream loss instead of compensating with shape coefficients. Accept the result through [form inspection](../inspection.md).

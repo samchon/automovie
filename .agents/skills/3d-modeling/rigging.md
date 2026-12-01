@@ -1,8 +1,8 @@
 # Rigging
 
-Define the rig's rest state, joints, weights, attachments and limits. Verify them in the poses the asset uses. Motion owns time-dependent behavior.
+Define the rig's rest state, joints, weights, attachments and limits, and verify them in the poses the asset uses. Motion owns time-dependent behavior.
 
-Read the required use, retained source and package contracts for import, model, skinning and viewing. Accept a generated rig after its consumer deforms it correctly.
+Read the required use, retained source and package contracts for import, model, skinning and viewing. Accept a generated rig only after its consumer deforms it correctly.
 
 ## Rig choice
 
@@ -26,17 +26,17 @@ Inspect the required bones and every used influence, rigid accessories included.
 
 ### Binding
 
-Map each deforming vertex to the joint palette and bind interpretation in use, and validate influence indices, finite weights, admitted sums and influence counts, parent relationships and coordinate conversion through the supported APIs.
+Map each deforming vertex to the joint palette and bind interpretation in use. Validate influence indices, finite weights, admitted sums and influence counts, parent relationships and coordinate conversion through the supported APIs.
 
-Give a rigid prop a transform or attachment, not a skin. Fit worn and ridden equipment to its wearer's own measured body, such as a sheath standing off the pelvis, a shoe along the foot's axis or a saddle on the barrel's section, never at one offset copied across bodies.
+Give a rigid prop a transform or attachment, not a skin. Fit worn and ridden equipment to its wearer's own measured body, never at one offset copied across bodies. Examples are a sheath standing off the pelvis, a shoe along the foot's axis or a saddle on the barrel's section.
 
-Keep unknown joints and extra influences; a deliberate reduction is a new derivative whose error is measured and rendered at the required poses.
+Keep unknown joints and extra influences. A deliberate reduction is a new derivative whose error is measured and rendered at the required poses.
 
 ## Weight sources
 
 Bind the reduced mesh in rest pose with limbs apart. Join loose deforming pieces or make them rigid attachments. Use the first applicable weight source below. For crafted forms, evaluate weights on the [generating definition](crafting/construction.md#generating-definition).
 
-Prove one representative export, import and deformation path before rigging many assets the same way.
+Prove one representative export, import and deformation path before rigging more assets the same way.
 
 ### Rig carried by the source
 
@@ -44,11 +44,11 @@ Reuse a source rig when its joints map to the target. Request the nearest standa
 
 ### Transfer from a rigged body
 
-Transfer weights from a rigged body of the same kind and pose where the nearest surface matches in position and normal. Fill remaining weights by smoothing from the transferred vertices.
+Transfer weights from a rigged body of the same kind and pose where the nearest surface matches in position and normal. Fill the remaining weights by smoothing from the transferred vertices.
 
 ### Automatic weights
 
-Compute the weights automatically from the skeleton and the surface when the surface is one closed piece. Watch for weights crossing between touching surfaces, and for failure on open or disconnected geometry.
+Compute the weights from the skeleton and the surface when the surface is one closed piece. Watch for weights crossing between touching surfaces, and for failure on open or disconnected geometry.
 
 ### Learned rigging model
 
@@ -58,11 +58,11 @@ Use learned rigging when no existing skeleton fits. Map its joints and retarget 
 
 ### Poses to inspect
 
-Check the rest result first, then each required control alone, then combined poses and the shot sequence, in the rounds the [correction rounds](../visual-debugging/correction-rounds.md) page sets.
+Check the rest result first, then each required control alone, then combined poses and the shot sequence, in the rounds [correction rounds](../visual-debugging/correction-rounds.md) set.
 
-Choose coverage, such as shoulder and hip bends, twisting, hands and face, attachments and returns to rest, from the asset's anatomy, promised use, silhouettes, junctions and screen scale.
+Choose coverage from the asset's anatomy, promised use, silhouettes, junctions and screen scale. Coverage includes shoulder and hip bends, twisting, hands and face, attachments and returns to rest.
 
-| Seen | Usual cause |
+| Seen | Common cause |
 | --- | --- |
 | Rest mesh displaced or scattered | Wrong bind or doubled unit or axis map |
 | One limb drags another or the torso follows its arm | Crossed bind weights |
@@ -75,17 +75,17 @@ Look also for clothing or accessories passing through the body, and for normals 
 
 ### Skinning method and variants
 
-Check the API's linear and dual-quaternion skinning support and scale limits. Compare them in the actual consumer where the asset needs a choice.
+Check the API's linear and dual-quaternion skinning support and scale limits. Where the asset needs a choice, compare them in the actual consumer.
 
-Keep proportions and control identities stable across detail variants, and recheck weights, rig assumptions and attachments when topology or proportions change.
+Keep proportions and control identities stable across detail variants. Recheck weights, rig assumptions and attachments when topology or proportions change.
 
 ### What survives export
 
 Record which DCC operations produce the required deformation and which channels the exporter, ingest profile and runtime preserve. Check the ingest profile's subset of the interchange format.
 
-Keep cubic-spline channels as splines where the ingest profile accepts them. Where needed, bake evaluated results into kept channels or a supported fixed representation, preserving the original and the conversion's identity. Reduce baked keys only within a stated error bound, and record the bound with the conversion. Report required behavior the path cannot carry instead of exporting only the rest mesh.
+Keep cubic-spline channels as splines where the ingest profile accepts them. Otherwise bake evaluated results into kept channels or a supported fixed representation, preserving the original and the conversion's identity. Reduce baked keys only within a stated error bound, and record the bound with the conversion. Report required behavior the path cannot carry instead of exporting only the rest mesh.
 
-Compare evaluated source and imported deformation at matched times and views. Cover required corrective or facial states, attachments and nonuniform scale where used. Judge visible error at the promised scale and verify the retained channels.
+Compare evaluated source and imported deformation at matched times and views. Cover required corrective or facial states, attachments and nonuniform scale where the asset uses them. Judge visible error at the promised scale and verify the retained channels.
 
 ## Handoff
 
@@ -93,7 +93,7 @@ Hand accepted skeleton interpretation, controls, inputs and unresolved limits to
 
 ## References
 
-These primary sources are options, not installed features, and a learned model's code, weights and data carry separate licenses to check at adoption.
+These primary sources are options, not installed features. A learned model's code, weights and data carry separate licenses to check at adoption.
 
 The [glTF skinning tutorial](https://github.com/KhronosGroup/glTF-Tutorials/blob/main/gltfTutorial/gltfTutorial_020_Skins.md) and [specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html) show how scene hierarchy, joint palette, inverse binds and current transforms differ. The [Blender armature modifier](https://docs.blender.org/manual/en/latest/modeling/modifiers/deform/armature.html) documents that tool's deformation choices and preserve-volume behavior.
 

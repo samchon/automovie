@@ -4,15 +4,15 @@ Use the same part and group structure for every source.
 
 ## Parts and groups
 
-Name parts by how the object is assembled and moves. Let each part own its shape and let groups reference their members.
+Name parts by how the object is assembled and moves. Let each part own its shape and each group reference its members.
 
-Use a group's frame as its subtree's physical pivot and its rotation limit as the subtree's range of motion. Link branches with a driver. Transform rigid members and [rig](rigging.md) deforming members.
+A group's frame is its subtree's physical pivot, and its rotation limit the subtree's range of motion. Link branches with a driver. Transform rigid members and [rig](rigging.md) deforming members.
 
 ## Frames and connections
 
-Place members in their parent's frame. Keep one unit and frame inside each declaration. Convert at a named boundary.
+Place members in their parent's frame. Keep one unit and frame inside each declaration, and convert at a named boundary.
 
-Define each shared connection with its continuity, contact or clearance once. Have both parts consume it.
+Define each shared connection with its continuity, contact or clearance once, and have both parts consume it.
 
 ## Source modules
 
@@ -20,6 +20,6 @@ Give each part or group one generating definition, including its dimensions, fra
 
 Map logical parts to source controls, generating subdomains and charts without duplicating geometry. Use one binding and material coordinate field across sewn boundaries. Touching parts may keep separate sheets.
 
-Propagate edits through dependencies and reuse equivalent work. Invalidate affected bindings on shape or chart edits and inverse binds on joint or rest-frame edits. Keep unaffected bone identities on repartition.
+Propagate edits through dependencies and reuse equivalent work. Invalidate affected bindings on shape or chart edits, and inverse binds on joint or rest-frame edits. Keep unaffected bone identities on repartition.
 
-Explain non-obvious calculation premises in comments under the project's development and [writing](../documentation/SKILL.md) rules.
+Explain non-obvious calculation premises in comments under the project's development and [writing](../prompting/documentation.md) rules.
