@@ -18,7 +18,6 @@ import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
 import { bendLowerSolve } from "./bendLowerSolve";
 import { planBendStrategy } from "./planBendStrategy";
-import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 
 /*
  * Bending down to bring a hand to a low point (the floor, a low shelf, a note
@@ -151,7 +150,7 @@ export namespace bend {
       );
     const side: AutoMovieHumanSide = context.params.hand ?? "right";
     const elbow: number =
-      ((standRelaxed(context.body)[`${side}LowerArm`]?.[0] ?? 0) * Math.PI) /
+      ((context.body.relaxed[`${side}LowerArm`]?.[0] ?? 0) * Math.PI) /
       180;
     const upper: number = context.body.measure.upperArm;
     const lower: number = context.body.measure.forearm;

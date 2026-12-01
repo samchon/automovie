@@ -27,7 +27,6 @@ import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHum
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { humanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
 import { readUpright } from "../../compose/locomotion/standUpright";
-import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 import { WALK_FOOT_STANCE_RISE } from "../../compose/locomotion/walkFootStance";
 import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
@@ -238,7 +237,7 @@ export namespace stepOver {
       readUpright(body).joints,
       WALK_LEAN,
     );
-    const relaxed: IAutoMovieMotionHumanPosture["joints"] = standRelaxed(body);
+    const relaxed: IAutoMovieMotionHumanPosture["joints"] = body.relaxed;
     // The lowering a swinging leg needs to reach its landing with the knee
     // flexed no less than a planted leg's least flexion.
     const lower: ReturnType<typeof prepareLowerHumanPosture> =

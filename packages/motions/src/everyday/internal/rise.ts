@@ -41,7 +41,6 @@ import { riseSeatOff } from "./riseSeatOff";
 import { seated } from "./seated";
 import { seatedTrajectory } from "./seatedTrajectory";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import { standRoot } from "../../compose/locomotion/standRoot";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
@@ -212,7 +211,7 @@ export namespace rise {
       yaw,
     ).flat;
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
-      ...standRelaxed(body),
+      ...body.relaxed,
       ...readUpright(body).joints,
     };
 

@@ -34,7 +34,6 @@ import { wireFlightTouches } from "./wireFlightTouches";
 import { wrapReactionDegrees } from "./wrapReactionDegrees";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanTrunkPoseTilt } from "../../compose/internal/humanTrunkPoseTilt";
-import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import { standRoot } from "../../compose/locomotion/standRoot";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
@@ -242,7 +241,7 @@ export namespace wireFlight {
     // (`stand.relaxed`). The shape's authored angles are blended toward from
     // it, so a bone the shape does not name keeps its hanging angle.
     const quiet: IAutoMovieMotionHumanPosture["joints"] = {
-      ...standRelaxed(context.body),
+      ...context.body.relaxed,
       ...readUpright(context.body).joints,
     };
 

@@ -50,7 +50,6 @@ import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBe
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { standRoot } from "../../compose/locomotion/standRoot";
-import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
 import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
@@ -225,7 +224,7 @@ export namespace HumanMountOff {
     const standing: number = 0.9 * duration;
     const hop: number = sideways ? HumanMount.HOP * m.thigh : 0;
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
-      ...standRelaxed(body),
+      ...body.relaxed,
       ...readUpright(body).joints,
     };
     const crossing: readonly [number, number] = sideways

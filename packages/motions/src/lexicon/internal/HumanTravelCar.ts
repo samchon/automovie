@@ -38,7 +38,6 @@ import { HumanMountRider } from "./HumanMountRider";
 import { supportContactOnFloors } from "../../compose/locomotion/supportContact";
 import { planSupport } from "../../compose/locomotion/support";
 import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
-import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import { SUPPORT_SECONDS } from "../../compose/locomotion/support";
 import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
@@ -339,7 +338,7 @@ export namespace HumanTravelCar {
           pitch: sitPlace.BACKS.upright.pitch,
           roll: 0,
           joints: {
-            ...standRelaxed(body),
+            ...body.relaxed,
             ...readUpright(body).joints,
             leftUpperLeg: [SEATED, 0, 0],
             rightUpperLeg: [SEATED, 0, 0],

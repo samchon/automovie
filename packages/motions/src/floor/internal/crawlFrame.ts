@@ -16,7 +16,6 @@ import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShape
 import { prepareCrawlPalms } from "./prepareCrawlPalms";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 import { prepareBlendHumanJoint } from "../../posture/internal/prepareBlendHumanJoint";
-import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
@@ -259,7 +258,7 @@ export namespace crawlFrame {
       pitch: degrees * share,
       roll: 0,
       joints: {
-        ...standRelaxed(body),
+        ...body.relaxed,
         neck: [neck * share, 0, 0],
         hips: [0, 0, hike],
         spine: [0, 0, -(1 - CHEST) * hike],

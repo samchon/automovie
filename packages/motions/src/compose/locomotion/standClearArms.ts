@@ -20,7 +20,6 @@ import { readHumanDigitDepth } from "../../posture/internal/readHumanDigitDepth"
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { standRelaxed } from "./standRelaxed";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
@@ -46,7 +45,7 @@ export function standClearArms(
 ): Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>> {
   const quiet: Partial<
     Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-  > = standRelaxed(body);
+  > = body.relaxed;
   const prepared: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =

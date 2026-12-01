@@ -15,7 +15,6 @@ import type {
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { standPosture } from "../../compose/locomotion/stand";
-import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
@@ -45,7 +44,7 @@ export function prepareInitialHoldingArm(
   elbow: number,
 ): readonly [number, number, number] {
   const upper: AutoMovieHumanoidBone = `${side}UpperArm`;
-  const relaxed: readonly [number, number, number] = standRelaxed(body)[
+  const relaxed: readonly [number, number, number] = body.relaxed[
     upper
   ] ?? [0, 0, 0];
   const standing: IAutoMovieMotionHumanPosture = standPosture(

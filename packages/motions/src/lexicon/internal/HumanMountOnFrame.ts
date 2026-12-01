@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 import { seated } from "../../everyday/internal/seated";
 import { HumanMount } from "./HumanMount";
-import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 
@@ -30,7 +29,7 @@ export function HumanMountOnFrame(
     final,
   }: HumanMountOnFrame.IClimb = c;
   const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
-    ...standRelaxed(body),
+    ...body.relaxed,
     ...readUpright(body).joints,
   };
   const finish: [AutoMovieHumanoidBone, readonly [number, number, number]][] =

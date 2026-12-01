@@ -46,7 +46,6 @@ import { sitCarried } from "./sitCarried";
 import { sitHandSpans } from "./sitHandSpans";
 import { sitHands } from "./sitHands";
 import { sitPlace } from "./sitPlace";
-import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import { standingLegs } from "../../compose/locomotion/standingLegs";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
@@ -193,7 +192,7 @@ export namespace sit {
     let goal: IAutoMovieVector3 = seated.point(body, seat);
     let final: (typeof sitPlace.BACKS)[typeof back] = sitPlace.BACKS[back];
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
-      ...standRelaxed(body),
+      ...body.relaxed,
       ...readUpright(body).joints,
     };
     const adjusted: ReturnType<typeof prepareSitWorkingFeet> =

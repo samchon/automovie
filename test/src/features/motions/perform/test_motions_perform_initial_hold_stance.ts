@@ -22,7 +22,6 @@ import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/sr
 import { panToss } from "../../../../../packages/motions/src/tasks/internal/panToss";
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { standRelaxed } from "../../../../../packages/motions/src/compose/locomotion/standRelaxed";
 import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 
 /**
@@ -47,7 +46,7 @@ import { HumanColliderPlacement } from "../../../../../packages/motions/src/post
  */
 export async function test_motions_perform_initial_hold_stance(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const relaxed: ReturnType<typeof standRelaxed> = standRelaxed(body);
+  const relaxed: IAutoMovieMotionHumanBody["relaxed"] = body.relaxed;
   const carry = AutoMovieMotionHumanDefaults.ENTRIES["carry.elbow"].value;
   const elbow: number = typeof carry === "number" ? carry : NaN;
 
