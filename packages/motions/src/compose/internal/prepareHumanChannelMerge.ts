@@ -2,7 +2,7 @@ import type {
   AutoMovieHumanDigit,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannelClaim,
-  AutoMovieMotionHumanChannel as AutoMovieMotionHumanChannelContract,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanDigitGoal,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanPostureRotation,
@@ -50,7 +50,7 @@ export function prepareHumanChannelMerge(
     const own: AutoMovieHumanDigit | undefined = humanChannelDigit(bone);
     return own !== undefined && digits.includes(own);
   }
-  function owns(channel: AutoMovieMotionHumanChannelContract): boolean {
+  function owns(channel: AutoMovieMotionHumanChannel): boolean {
     return owned.includes(channel);
   }
   function ownsDigit(digit: AutoMovieHumanDigit): boolean {
@@ -70,7 +70,7 @@ export function prepareHumanChannelMerge(
 function merged(
   base: IAutoMovieMotionHumanPosture,
   written: IAutoMovieMotionHumanPosture,
-  owns: (channel: AutoMovieMotionHumanChannelContract) => boolean,
+  owns: (channel: AutoMovieMotionHumanChannel) => boolean,
   coversBone: (bone: AutoMovieHumanoidBone) => boolean,
   ownsDigit: (digit: AutoMovieHumanDigit) => boolean,
 ): IAutoMovieMotionHumanPosture {

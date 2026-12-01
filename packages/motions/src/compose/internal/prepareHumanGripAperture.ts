@@ -8,7 +8,6 @@ import type {
   IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieSkeletonPoseResolution,
-  IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

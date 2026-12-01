@@ -3,7 +3,9 @@ import type {
   IAutoMovieMotionHumanWallRun,
 } from "@automovie/interface";
 
-import { wallRun as wallRunLaw } from "../../terrain/internal/wallRun";
+import {
+  wallRunHumanWallRun,
+} from "../../terrain/internal/wallRunHumanWallRun";
 
 /*
  * Using a wall's face as a brief foot support: a wall step, or a run up the
@@ -18,5 +20,5 @@ export namespace HumanWallRun {
    * leaves no channel to overlays.
    */
   export const wallRun: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWallRun.IParams> =
-    wallRunLaw;
+    wallRunHumanWallRun;
 }

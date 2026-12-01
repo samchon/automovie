@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
-  AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
   IAutoMovieMotionCoupling,
   IAutoMovieMotionHumanBody,

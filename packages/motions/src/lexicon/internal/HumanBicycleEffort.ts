@@ -226,7 +226,7 @@ function planHumanBicycleEffort(
    */
   function posture(at: number): IAutoMovieMotionHumanPosture {
     if (at <= seatOff || at >= seatOn) return ride.posture(at);
-    const { posture: seated, frame }: WorkingSeatRidePlan.IWritten =
+    const { posture: riding, frame }: WorkingSeatRidePlan.IWritten =
       postureWithFrame(at);
 
     const share: number =
@@ -239,14 +239,14 @@ function planHumanBicycleEffort(
         ));
     const height: number = share * lift;
     const incline: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
-      seated.joints,
+      riding.joints,
       HumanBicycleEffortData.INCLINE * share,
       0,
     );
     const out: IAutoMovieMotionHumanPosture = {
-      ...seated,
+      ...riding,
       root: AutoMovieEngineVector3.add(
-        seated.root,
+        riding.root,
         AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
           x: 0,
           y: height,
@@ -254,7 +254,7 @@ function planHumanBicycleEffort(
         }),
       ),
       joints: incline.joints,
-      limbs: { ...seated.limbs },
+      limbs: { ...riding.limbs },
     };
     const heading: IAutoMovieQuaternion = humanPostureHeading(out);
     const hips: ReturnType<typeof hipJoints> = hipJoints(
@@ -272,7 +272,7 @@ function planHumanBicycleEffort(
       },
     );
     for (const side of HumanBicycleEffortData.SIDES) {
-      const goal: IAutoMovieHumanLimbGoal = seated.limbs[`${side}Leg`]!;
+      const goal: IAutoMovieHumanLimbGoal = riding.limbs[`${side}Leg`]!;
       out.limbs[`${side}Leg`] = HumanMountRider.ankled(
         body,
         side,

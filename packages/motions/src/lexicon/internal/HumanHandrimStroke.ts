@@ -304,7 +304,7 @@ function planHumanHandrimStroke(
   function posture(seconds: number): IAutoMovieMotionHumanPosture {
     const at: number = Math.max(0, Math.min(duration, seconds));
     if (at === 0 || at === duration) return base.posture(at);
-    const { posture: seated, frame: chairFrame }: WorkingSeatRidePlan.IWritten =
+    const { posture: riding, frame: chairFrame }: WorkingSeatRidePlan.IWritten =
       postureWithFrame(at);
     const recovering: number = Math.max(0, (at - release) / recovery);
     const share: number =
@@ -312,10 +312,10 @@ function planHumanHandrimStroke(
         ? motionIntervalProgress(0, approach, at)
         : 1 - AutoMovieEngineMotionSampling.minimumJerkShare(recovering);
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
-      ...seated.limbs,
+      ...riding.limbs,
     };
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
-      ...seated.joints,
+      ...riding.joints,
     };
     for (const hand of hands) {
       const grip: HumanHandrimStrokeData.Grip =
@@ -360,7 +360,7 @@ function planHumanHandrimStroke(
         HumanMountRider.hold(
           context.body,
           hand.side,
-          seated,
+          riding,
           grip,
           share,
           hand.closed,
@@ -371,7 +371,7 @@ function planHumanHandrimStroke(
       };
       Object.assign(joints, held.fingers);
     }
-    return { ...seated, limbs, joints };
+    return { ...riding, limbs, joints };
   }
 
   // The existing fit can clamp a goal. Verify the resulting wrists before

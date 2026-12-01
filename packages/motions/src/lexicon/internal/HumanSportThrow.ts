@@ -7,7 +7,9 @@ import { jump } from "../../compose/airborne/jump";
 import { kickBall } from "../../ballStrike/internal/kickBall";
 import { run } from "../../compose/locomotion/run";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { bowlingSlide as bowlingSlideLaw } from "../../sport/internal/bowlingSlide";
+import {
+  bowlingSlideHumanSportThrow,
+} from "../../sport/internal/bowlingSlideHumanSportThrow";
 import { cartwheel } from "../../sport/internal/cartwheel";
 import { salto } from "../../sport/internal/salto";
 import { catchObject } from "../../throwing/internal/catchObject";
@@ -97,7 +99,7 @@ export namespace HumanSportThrow {
    */
   export const bowlingSlide: IAutoMovieMotionHumanActionLaw<
     IAutoMovieMotionHumanLexiconParams["sportThrow"]["bowlingSlide"]
-  > = bowlingSlideLaw;
+  > = bowlingSlideHumanSportThrow;
 
   /*
    * The low delivery of a one-handed ten-pin bowling approach. Release 1 degree

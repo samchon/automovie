@@ -52,7 +52,7 @@ import { admitWallTop } from "./admitWallTop";
  * performer's skill and seed. Events: `set`, `approach`,
  * `wallStep`, and for a run `catch` and `catHang`.
  */
-export const wallRun: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWallRun.IParams> =
+export const wallRunHumanWallRun: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWallRun.IParams> =
   AutoMovieMotionHumanAuthoring.law({
     name: "wallRun",
     // It cancels no other action and leaves no channel to overlays.

@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPutDown,
-  IAutoMovieMotionHumanPutDown,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 

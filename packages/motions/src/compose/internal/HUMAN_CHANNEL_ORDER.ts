@@ -1,4 +1,4 @@
-import type { AutoMovieMotionHumanChannel as AutoMovieMotionHumanChannelContract } from "@automovie/interface";
+import type { AutoMovieMotionHumanChannel } from "@automovie/interface";
 
 /*
  * Channel ordering, bone ownership and posture merging for the canonical
@@ -26,4 +26,4 @@ export const HUMAN_CHANNEL_ORDER = [
   "rightHand",
   "leftArm",
   "rightArm",
-] as const satisfies readonly NonNullable<AutoMovieMotionHumanChannelContract>[];
+] as const satisfies readonly NonNullable<AutoMovieMotionHumanChannel>[];

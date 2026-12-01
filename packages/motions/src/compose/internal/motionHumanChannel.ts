@@ -1,7 +1,7 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  AutoMovieMotionHumanChannel as AutoMovieMotionHumanChannelContract,
+  AutoMovieMotionHumanChannel,
 } from "@automovie/interface";
 
 /*
@@ -11,7 +11,7 @@ import type {
  */
 export function motionHumanChannel(
   bone: AutoMovieHumanoidBone,
-): AutoMovieMotionHumanChannelContract {
+): AutoMovieMotionHumanChannel {
   const side: AutoMovieHumanSide | undefined = bone.startsWith("left")
     ? "left"
     : bone.startsWith("right")

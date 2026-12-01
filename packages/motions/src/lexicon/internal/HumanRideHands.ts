@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { seated as seatSocket } from "../../everyday/internal/seated";
+import { seated } from "../../everyday/internal/seated";
 import { HumanMountReach } from "./HumanMountReach";
 import { HumanMountRider } from "./HumanMountRider";
 import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
@@ -40,7 +40,7 @@ import { sideRideGrips } from "./sideRideGrips";
  * asked.
  * Parameter on: The support's subject id.
  * Parameter support: The support.
- * Parameter seated: The seated posture the ride is entered with.
+ * Parameter riding: The seated posture the ride is entered with.
  * Parameter origin: The support's frame when the ride begins.
  * Parameter take: Seconds a hand takes to reach what it holds.
  * Parameter shown: For a law entered with hands already holding: the pose displayed
@@ -56,7 +56,7 @@ export function HumanRideHands(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>,
   on: string,
   support: IAutoMovieMotionHumanPropReader,
-  seated: IAutoMovieMotionHumanPosture,
+  riding: IAutoMovieMotionHumanPosture,
   origin: IAutoMovieRigidTransform,
   take: number,
   shown?: HumanRideHands.IShown,
@@ -69,19 +69,19 @@ export function HumanRideHands(
     base.kind === "seated" && base.seat?.workingSeat === true;
   // In fixed-seat rowing most thorax inclination comes from the pelvic
   // swing (Agius et al. 2023, §4.1), about the seat that stays planted.
-  const bearing: IAutoMovieVector3 = seatSocket.socket(context.body, seated);
+  const bearing: IAutoMovieVector3 = seated.socket(context.body, riding);
   function bow(degrees: number): IAutoMovieMotionHumanPosture {
-    if (degrees === 0) return seated;
-    if (!fixedSeat) return HumanMountRider.leant(seated, degrees);
+    if (degrees === 0) return riding;
+    if (!fixedSeat) return HumanMountRider.leant(riding, degrees);
     const angles: Pick<IAutoMovieMotionHumanPosture, OfBowAngles> = {
-      yaw: seated.yaw,
-      pitch: seated.pitch + degrees,
-      roll: seated.roll,
+      yaw: riding.yaw,
+      pitch: riding.pitch + degrees,
+      roll: riding.roll,
     };
     return {
-      ...seated,
+      ...riding,
       ...angles,
-      root: seatSocket.root(context.body, bearing, angles),
+      root: seated.root(context.body, bearing, angles),
     };
   }
   const holding: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
@@ -95,7 +95,7 @@ export function HumanRideHands(
     points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
   ) => number = HumanMountReach.reach(
     context.body,
-    seated,
+    riding,
     holding,
     bow,
     fixedSeat ? ROWING : undefined,
@@ -110,7 +110,7 @@ export function HumanRideHands(
   const check: ReturnType<typeof fixedSeatGripReach> =
     seat === undefined
       ? undefined
-      : fixedSeatGripReach(context.body, seated, seat, origin);
+      : fixedSeatGripReach(context.body, riding, seat, origin);
 
   // What a hand holds, where the support has it at a film second: the point and its normal, and the axis a handle is wrapped about, its frame's +X, carried with the support.
   function gripAt(
@@ -202,7 +202,7 @@ export function HumanRideHands(
       );
       points[side] =
         fixedSeat || grip.reinPalm !== undefined
-          ? HumanMountRider.wrist(context.body, seated, {
+          ? HumanMountRider.wrist(context.body, riding, {
               ...grip,
               point,
               normal: AutoMovieEngineQuaternion.rotateVector(back, grip.normal),
@@ -294,7 +294,7 @@ export function HumanRideHands(
   // Each holding hand's fingers are closed once on the support's own colliders where it stands when the ride begins (`closeRideHandGrips`).
 
   const begun: Grips = gripsAt(context.start, origin);
-  Object.assign(across, sideRideGrips(begun, seated));
+  Object.assign(across, sideRideGrips(begun, riding));
   for (const side of holding)
     if (across[side] !== undefined)
       begun[side] = { ...begun[side]!, across: across[side] };
@@ -354,7 +354,7 @@ export function HumanRideHands(
     };
     working = fixedSeatGripPosture(
       context.body,
-      seated,
+      riding,
       bearing,
       seatFrame,
       reach(points),

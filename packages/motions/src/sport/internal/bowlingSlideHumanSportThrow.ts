@@ -40,7 +40,7 @@ import { humanFootPitch } from "../../posture/internal/humanFootPitch";
  * comes down flat over its landing place. The lowering, short trailing step and
  * clip-length reach bound are provisional animation parameters.
  */
-export const bowlingSlide: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBowlingSlide.IParams> =
+export const bowlingSlideHumanSportThrow: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBowlingSlide.IParams> =
   {
     name: "bowlingSlide",
     interrupts: {
