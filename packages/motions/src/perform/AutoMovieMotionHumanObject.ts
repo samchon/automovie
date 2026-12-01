@@ -1,14 +1,20 @@
 import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEnginePlanarGeometry,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidCarrierSample,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieAffordanceKind,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanObjectChecked,
@@ -16,9 +22,11 @@ import type {
   IAutoMovieMotionHumanObjectPlacementSelection,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionObstacleAperture,
   IAutoMoviePhysicalShape,
+  IAutoMoviePlanarPoint,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
@@ -26,7 +34,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { pendingAuthoringMember } from "../authoring/internal/pendingAuthoringMember";
+import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { HumanObjectCord } from "./internal/HumanObjectCord";
@@ -477,18 +485,32 @@ export namespace AutoMovieMotionHumanObject {
    * travels and the hand that holds it.
    *
    * Use it before composing, in place of comparing a prop's data with a number of
-   * one's own. A joint passes within the film's tolerance. Omitted inputs are not
-   * checked. Nothing moves, and skill and seed change nothing.
+   * one's own. Omitted inputs are not checked, and the first that fails is
+   * reported. Nothing moves, and skill and seed change nothing.
+   *
+   * - `kind`: `fixture` is a prop declared `fixed`; `portable` is any other;
+   *   `ball` is a portable prop of exactly one sphere shape.
+   * - `sites`: each must name one of the prop's points or affordances.
+   * - `joints`: each articulation's travel at the second must lie within the
+   *   film's site tolerance of the one given: 5 degrees for a `hinge`, `knob`,
+   *   `wheel` or `crank`, 5 mm for a `slider`, `button`, `pedal` or `trigger`.
+   *   An articulation the performance has not moved stands at 0.
+   * - `held`: the performer's hand that holds the prop at the second, or
+   *   `none` when no hand of anyone holds it.
    *
    * Modeled on MoveIt `RobotState::getAttachedBody`
    * (`moveit_core/robot_state/include/moveit/robot_state/robot_state.hpp` at
-   * 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b).
+   * 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b): what is attached is read from
+   * the state, never inferred from distances.
    *
    * @param context The occurrence's context.
-   * @param props The prop and what it must be.
-   * @returns Success, or an `affordance` failure on the input the prop fails:
-   *   `prop`, `kind`, `sites[i]`, `joints[i]` or `held`.
-   * @todo Not implemented: the call throws until its body lands.
+   * @param props The prop, what it must be, and the second, seconds since the
+   *   action's start (0 when absent).
+   * @returns Success, or an `affordance` failure on the first input the prop
+   *   fails, with the prop's own value and what passes: `prop` for a subject
+   *   the performance lacks, `kind`, `sites[i]`, `joints[i].articulation` for
+   *   an articulation it lacks, `joints[i].travel` for a travel outside the
+   *   tolerance, or `held`.
    */
   export function check(
     context: IAutoMovieMotionHumanActionContext,
@@ -496,10 +518,116 @@ export namespace AutoMovieMotionHumanObject {
   ):
     | IAutoMovieMotionHumanObjectChecked
     | IAutoMovieMotionHumanMeasureFailure {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanObject.check",
-      [context, props],
-    );
+    const seconds: number = context.start + (props.seconds ?? 0);
+    let reader: IAutoMovieMotionHumanPropReader;
+    try {
+      reader = context.prop(props.prop);
+    } catch {
+      // The context throws for a subject it lacks; the check reports it as
+      // the measure's own failure instead.
+      return failure({
+        axis: "prop",
+        value: props.prop,
+        feasible: null,
+        reason: `the performance has no prop "${props.prop}"`,
+        fix: "name a prop the performance places",
+      });
+    }
+    const prop: IAutoMovieMotionHumanProp = reader.prop;
+    if (props.kind !== undefined) {
+      const kind: "ball" | "portable" | "fixture" = kindOf(prop);
+      if (props.kind !== kind && !(props.kind === "portable" && kind === "ball"))
+        return failure({
+          axis: "kind",
+          value: kind,
+          feasible: { kind: "alternatives", values: [props.kind] },
+          reason: `"${props.prop}" is a ${kind}, not a ${props.kind}`,
+          fix: `give the act a ${props.kind}, or declare "${props.prop}" as one`,
+        });
+    }
+    const affordances: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
+    const sites: string[] = [
+      ...Object.keys(prop.points),
+      ...affordances.map(
+        (affordance: IAutoMovieAffordance): string => affordance.id,
+      ),
+    ];
+    for (const [i, site] of (props.sites ?? []).entries())
+      if (!sites.includes(site))
+        return failure({
+          axis: `sites[${i}]`,
+          value: site,
+          feasible: { kind: "alternatives", values: sites },
+          reason: `"${props.prop}" declares no site "${site}"`,
+          fix: "name one of the prop's sites, or declare the site on it",
+        });
+    const travels: Readonly<Record<string, number>> =
+      reader.state?.(seconds) ?? {};
+    for (const [i, joint] of (props.joints ?? []).entries()) {
+      const articulation: IAutoMovieAffordance | undefined = affordances.find(
+        (affordance: IAutoMovieAffordance): boolean =>
+          affordance.id === joint.articulation &&
+          TRAVEL[affordance.kind] !== undefined,
+      );
+      if (articulation === undefined)
+        return failure({
+          axis: `joints[${i}].articulation`,
+          value: joint.articulation,
+          feasible: {
+            kind: "alternatives",
+            values: affordances
+              .filter(
+                (affordance: IAutoMovieAffordance): boolean =>
+                  TRAVEL[affordance.kind] !== undefined,
+              )
+              .map((affordance: IAutoMovieAffordance): string => affordance.id),
+          },
+          reason: `"${props.prop}" has no articulation "${joint.articulation}"`,
+          fix: "name one of the prop's articulations",
+        });
+      const tolerance: ITravelTolerance = TRAVEL[articulation.kind]!;
+      const travel: number = travels[joint.articulation] ?? 0;
+      if (Math.abs(travel - joint.travel) > tolerance.within)
+        return failure({
+          axis: `joints[${i}].travel`,
+          value: travel,
+          feasible: {
+            kind: "range",
+            minimum: joint.travel - tolerance.within,
+            maximum: joint.travel + tolerance.within,
+            unit: tolerance.unit,
+          },
+          reason: `"${props.prop}"'s ${joint.articulation} stands at ${travel} ${tolerance.unit}, beyond ${tolerance.within} ${tolerance.unit} of ${joint.travel} ${tolerance.unit}`,
+          fix: "move the articulation to the travel first, or check the travel it stands at",
+        });
+    }
+    if (props.held !== undefined) {
+      const holder: IAutoMovieMotionHumanPropReader.IHolder | undefined =
+        reader.holderAt?.(seconds);
+      const held: AutoMovieHumanSide | "none" | undefined =
+        holder === undefined
+          ? "none"
+          : holder.subject === context.subject
+            ? holder.side
+            : undefined;
+      if (held !== props.held)
+        return failure({
+          axis: "held",
+          value: held ?? holder!.subject,
+          feasible:
+            held === undefined
+              ? null
+              : { kind: "alternatives", values: [held] },
+          reason:
+            held === undefined
+              ? `"${props.prop}" is held by ${holder!.subject}`
+              : held === "none"
+                ? `no hand holds "${props.prop}"`
+                : `the ${held} hand holds "${props.prop}"`,
+          fix: "take the prop in the hand the act needs first, or check the hand that holds it",
+        });
+    }
+    return { success: true };
   }
 
   /**
@@ -510,24 +638,84 @@ export namespace AutoMovieMotionHumanObject {
    * `AutoMovieMotionHumanFrame.face` for the outline itself. Nothing moves, and
    * skill and seed change nothing.
    *
+   * The point is the target's origin at the second, carried into the surface's
+   * frame (`AutoMovieMotionHumanFrame.face`): its height runs along the
+   * surface's +Y, and its place is tested against the outline in the frame's
+   * XZ plane, the boundary counting as inside. `inside` is its distance to the
+   * outline's nearest edge.
+   *
    * Modeled on Godot `Geometry2D::is_point_in_polygon`
-   * (`core/math/geometry_2d.h` at 7c97c297793ce4711679491d34693a5719a79ebe).
+   * (`core/math/geometry_2d.h` at 7c97c297793ce4711679491d34693a5719a79ebe), as
+   * `AutoMovieEnginePlanarGeometry.pointInPolygon` holds it.
    *
    * @param context The occurrence's context.
-   * @param props The surface, the frame whose origin is read, and the second.
+   * @param props The surface, the frame whose origin is read, and the second,
+   *   seconds since the action's start.
    * @returns The place, or `affordance` (axis `site`) for a surface the prop
-   *   lacks, or `reach` (axis `target`) for a point outside it, with the metres
-   *   to its edge.
-   * @todo Not implemented: the call throws until its body lands.
+   *   lacks or one that states no extent: name a surface with an outline; or
+   *   `reach` (axis `target`) for a point outside it, its value the metres to
+   *   the outline's nearest edge: move the point onto the surface.
+   * @throws {Error} When the performance has no prop of that subject, as
+   *   `AutoMovieMotionHumanFrame.face` throws.
    */
   export function over(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanObject.IOver,
   ): IAutoMovieMotionHumanObjectOver | IAutoMovieMotionHumanMeasureFailure {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanObject.over",
-      [context, props],
+    const face: IAutoMovieMotionHumanFrame.IFace | null =
+      AutoMovieMotionHumanFrame.face(context, {
+        prop: props.prop,
+        site: props.site,
+        seconds: props.seconds,
+      });
+    if (face === null)
+      return failure({
+        axis: "site",
+        value: props.site,
+        feasible: null,
+        reason: `"${props.prop}" has no surface "${props.site}" with an extent`,
+        fix: "name a surface affordance of the prop that states its outline or extent",
+      });
+    const local: IAutoMovieVector3 = AutoMovieEngineRigidTransform.localPoint(
+      face.frame,
+      AutoMovieMotionHumanFrame.at(context, {
+        target: props.target,
+        seconds: props.seconds,
+      }).position,
     );
+    const flat: IAutoMovieVector3 = { x: local.x, y: 0, z: local.z };
+    const edge: number = Math.min(
+      ...face.outline.map((corner: IAutoMovieVector3, i: number): number => {
+        const next: IAutoMovieVector3 =
+          face.outline[(i + 1) % face.outline.length]!;
+        return AutoMovieEngineMath.pointSegmentDistance(
+          flat,
+          { x: corner.x, y: 0, z: corner.z },
+          { x: next.x, y: 0, z: next.z },
+        );
+      }),
+    );
+    if (
+      !AutoMovieEnginePlanarGeometry.pointInPolygon(
+        { x: local.x, y: local.z },
+        face.outline.map(
+          (corner: IAutoMovieVector3): IAutoMoviePlanarPoint => ({
+            x: corner.x,
+            y: corner.z,
+          }),
+        ),
+      )
+    )
+      return {
+        success: false,
+        kind: "reach",
+        axis: "target",
+        value: edge,
+        feasible: null,
+        reason: `the point lies ${edge} m outside the outline of "${props.prop}"'s ${props.site}`,
+        fix: "move the point onto the surface, or read another surface",
+      };
+    return { success: true, height: local.y, inside: edge };
   }
 
   /** The hand that holds a prop, and the bone a worn span rides. */
@@ -674,6 +862,56 @@ function tilted(
     ? {}
     : { pitch: angles.pitch, roll: angles.roll };
 }
+
+/*
+ * An `affordance` failure of a measure (`check`, `over`).
+ */
+function failure(
+  props: Omit<IAutoMovieMotionHumanMeasureFailure, "success" | "kind">,
+): IAutoMovieMotionHumanMeasureFailure {
+  return { success: false, kind: "affordance", ...props };
+}
+
+/*
+ * What a prop is to a hand: a fixture when declared fixed, a ball when it is
+ * one sphere, and portable otherwise.
+ */
+function kindOf(
+  prop: IAutoMovieMotionHumanProp,
+): "ball" | "portable" | "fixture" {
+  if (prop.fixed === true) return "fixture";
+  return prop.shapes?.length === 1 && prop.shapes[0]!.kind === "sphere"
+    ? "ball"
+    : "portable";
+}
+
+/*
+ * How far an articulation's travel may stand from the one checked, in its own
+ * unit (`IAutoMovieAffordance.travel`): the film's site attitude for a turn,
+ * its site distance for a run.
+ */
+interface ITravelTolerance {
+  /* The tolerance. */
+  within: number;
+
+  /* Its unit. */
+  unit: "deg" | "m";
+}
+
+/*
+ * The tolerance of each articulation kind; none for a kind that does not
+ * articulate.
+ */
+const TRAVEL: Readonly<Partial<Record<AutoMovieAffordanceKind, ITravelTolerance>>> = {
+  hinge: { within: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
+  knob: { within: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
+  wheel: { within: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
+  crank: { within: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
+  slider: { within: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
+  button: { within: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
+  pedal: { within: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
+  trigger: { within: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
+};
 
 /*
  * Read the posed affordances, colliders and span endpoints in model space.
