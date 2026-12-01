@@ -50,7 +50,8 @@ import { solveDenseSystem } from "./internal/solveDenseSystem";
 import { AutoMovieEngineMathPinnedElastica } from "./internal/AutoMovieEngineMathPinnedElastica";
 import { prepareShortestArcFrom } from "./internal/prepareShortestArcFrom";
 import { shortestArcBetween } from "./internal/shortestArcBetween";
-import { AutoMovieEngineMathSwingTwist } from "./internal/AutoMovieEngineMathSwingTwist";
+import { splitSwingTwist } from "./internal/splitSwingTwist";
+import { swingTwistProjection } from "./internal/swingTwistProjection";
 import { addPositiveModulo as addPositiveModuloImplementation } from "./internal/addPositiveModulo";
 import { addQuadraticProduct as addQuadraticProductImplementation } from "./internal/addQuadraticProduct";
 import { adjacentFloat64 as adjacentFloat64Implementation } from "./internal/adjacentFloat64";
@@ -1852,7 +1853,7 @@ export namespace AutoMovieEngineMath {
     rotation: IAutoMovieQuaternion,
     axis: IAutoMovieVector3,
   ): IAutoMovieSwingTwistResult {
-    return AutoMovieEngineMathSwingTwist.swingTwist(rotation, axis);
+    return splitSwingTwist(rotation, axis);
   }
 
   /** Return only the twist component, or null when its projection vanishes. */
@@ -1860,7 +1861,7 @@ export namespace AutoMovieEngineMath {
     rotation: IAutoMovieQuaternion,
     axis: IAutoMovieVector3,
   ): IAutoMovieQuaternion | null {
-    return AutoMovieEngineMathSwingTwist.swingTwistComponent(rotation, axis);
+    return swingTwistProjection(rotation, axis);
   }
   /**
    * Factor an unchanged square matrix for repeated right-hand sides using
