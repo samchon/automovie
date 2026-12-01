@@ -96,8 +96,11 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
     /** New model with the posed links, attachments and source contacts. */
     animal: AutoMovieArchetype<Id, Dimension>;
 
-    /** Current local degree rotations indexed by quadruped bone. */
-    joints: ReadonlyMap<AutoMovieArchetypeQuadrupedBody.Bone, Rotation>;
+    /**
+     * Current local degree rotations, each at its bone's place in
+     * `AutoMovieArchetypeQuadrupedSkeleton.BONES`.
+     */
+    joints: readonly (Rotation | undefined)[];
 
     /** Rigid model-space pose of the whole rig, in metres and unit scale. */
     root: IAutoMovieTransform;

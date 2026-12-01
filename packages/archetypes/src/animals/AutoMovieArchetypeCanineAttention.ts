@@ -105,19 +105,17 @@ export namespace AutoMovieArchetypeCanineAttention {
     });
     if (sorted.length === 0) return ride;
 
-    const rest: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    > = AutoMovieEngineKinematics.prepareArticulatedRig(
-      AutoMovieArchetypeQuadrupedSkeleton.of(dog),
-    ).read();
+    const rest: readonly (IAutoMovieTransform | undefined)[] =
+      AutoMovieEngineKinematics.prepareArticulatedRig(
+        AutoMovieArchetypeQuadrupedSkeleton.of(dog),
+      ).read();
     const nodding: ReadonlySet<string> = new Set(species.nodding);
     const neckContacts: ReadonlySet<string> = new Set(
       species.noddingContacts ?? [],
     );
     const prepared: EquineExpressionPose.IPrepared = {
-      trunk: rest.get("trunk")!.rotation,
-      head: rest.get("head")!.rotation,
+      trunk: rest[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!.rotation,
+      head: rest[AutoMovieArchetypeQuadrupedSkeleton.INDEX.head]!.rotation,
       parts: Object.fromEntries(
         dog.parts.map(
           (
@@ -146,12 +144,10 @@ export namespace AutoMovieArchetypeCanineAttention {
         (each: IAttend): boolean => seconds > each.from && seconds < each.to,
       );
       if (cue === undefined) return base;
-      const current: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieTransform
-      > = AutoMovieEngineKinematics.prepareArticulatedRig(
-        AutoMovieArchetypeQuadrupedSkeleton.of(base.archetype),
-      ).read();
+      const current: readonly (IAutoMovieTransform | undefined)[] =
+        AutoMovieEngineKinematics.prepareArticulatedRig(
+          AutoMovieArchetypeQuadrupedSkeleton.of(base.archetype),
+        ).read();
       const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
         Math.min(
           1,
@@ -186,13 +182,10 @@ export namespace AutoMovieArchetypeCanineAttention {
     // The neck and head bars of the current sample; the dog's muzzle length
     // does not enter a facing turn.
     function bars(
-      current: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieTransform
-      >,
+      current: readonly (IAutoMovieTransform | undefined)[],
     ): EquineHeadReach.IBars {
-      const neck: IAutoMovieTransform = current.get("neck")!;
-      const poll: IAutoMovieTransform = current.get("head")!;
+      const neck: IAutoMovieTransform = current[AutoMovieArchetypeQuadrupedSkeleton.INDEX.neck]!;
+      const poll: IAutoMovieTransform = current[AutoMovieArchetypeQuadrupedSkeleton.INDEX.head]!;
       return {
         root: neck.translation,
         neck: neck.rotation,
@@ -200,7 +193,7 @@ export namespace AutoMovieArchetypeCanineAttention {
         head: poll.rotation,
         muzzle: 0,
         body: AutoMovieEngineQuaternion.multiply(
-          current.get("trunk")!.rotation,
+          current[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!.rotation,
           AutoMovieEngineQuaternion.inverse(prepared.trunk),
         ),
       };

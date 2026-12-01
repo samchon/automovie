@@ -45,12 +45,16 @@ export function archetypeCaptureAnimals(): Readonly<
   function turn(
     bone: AutoMovieArchetypeQuadrupedBody.Bone,
   ): ReturnType<typeof AutoMovieArchetypeHorse.create> {
+    const joints: Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">[] =
+      [];
+    joints[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = {
+      flexion: 20,
+      abduction: 0,
+      twist: 0,
+    };
     return AutoMovieArchetypeQuadrupedSkeleton.pose(
       horse,
-      new Map<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">
-      >([[bone, { flexion: 20, abduction: 0, twist: 0 }]]),
+      joints,
       parts,
       contacts,
     );

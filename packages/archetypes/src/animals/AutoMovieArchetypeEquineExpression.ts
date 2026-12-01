@@ -101,19 +101,17 @@ export namespace AutoMovieArchetypeEquineExpression {
       animal.archetype,
       cues,
     );
-    const rest: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    > = AutoMovieEngineKinematics.prepareArticulatedRig(
-      AutoMovieArchetypeQuadrupedSkeleton.of(animal),
-    ).read();
+    const rest: readonly (IAutoMovieTransform | undefined)[] =
+      AutoMovieEngineKinematics.prepareArticulatedRig(
+        AutoMovieArchetypeQuadrupedSkeleton.of(animal),
+      ).read();
     const nodding: ReadonlySet<string> = new Set(species.nodding);
     const neckContacts: ReadonlySet<string> = new Set(
       species.noddingContacts ?? [],
     );
     const prepared: EquineExpressionPose.IPrepared = {
-      trunk: rest.get("trunk")!.rotation,
-      head: rest.get("head")!.rotation,
+      trunk: rest[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!.rotation,
+      head: rest[AutoMovieArchetypeQuadrupedSkeleton.INDEX.head]!.rotation,
       parts: Object.fromEntries(
         animal.parts.map(
           (
@@ -255,12 +253,10 @@ export namespace AutoMovieArchetypeEquineExpression {
         Object.keys(channels.ears).length === 0
       )
         return base;
-      const current: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieTransform
-      > = AutoMovieEngineKinematics.prepareArticulatedRig(
-        AutoMovieArchetypeQuadrupedSkeleton.of(base.archetype),
-      ).read();
+      const current: readonly (IAutoMovieTransform | undefined)[] =
+        AutoMovieEngineKinematics.prepareArticulatedRig(
+          AutoMovieArchetypeQuadrupedSkeleton.of(base.archetype),
+        ).read();
       if (turning !== undefined)
         channels.head = {
           turn: trajectory(base, current, index, seconds),
@@ -289,10 +285,7 @@ export namespace AutoMovieArchetypeEquineExpression {
      */
     function trajectory(
       base: AutoMovieArchetypeRide.ISample<Id, D>,
-      current: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieTransform
-      >,
+      current: readonly (IAutoMovieTransform | undefined)[],
       index: number,
       seconds: number,
     ): EquineHeadReach.ITurn {
@@ -330,13 +323,10 @@ export namespace AutoMovieArchetypeEquineExpression {
      * The current neck and head bars.
      */
     function barsOf(
-      current: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieTransform
-      >,
+      current: readonly (IAutoMovieTransform | undefined)[],
     ): EquineHeadReach.IBars {
-      const neck: IAutoMovieTransform = current.get("neck")!;
-      const poll: IAutoMovieTransform = current.get("head")!;
+      const neck: IAutoMovieTransform = current[AutoMovieArchetypeQuadrupedSkeleton.INDEX.neck]!;
+      const poll: IAutoMovieTransform = current[AutoMovieArchetypeQuadrupedSkeleton.INDEX.head]!;
       return {
         root: neck.translation,
         neck: neck.rotation,
@@ -344,7 +334,7 @@ export namespace AutoMovieArchetypeEquineExpression {
         head: poll.rotation,
         muzzle,
         body: AutoMovieEngineQuaternion.multiply(
-          current.get("trunk")!.rotation,
+          current[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!.rotation,
           AutoMovieEngineQuaternion.inverse(prepared.trunk),
         ),
       };
@@ -438,10 +428,7 @@ export namespace AutoMovieArchetypeEquineExpression {
      */
     function turn(
       base: AutoMovieArchetypeRide.ISample<Id, D>,
-      current: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieTransform
-      >,
+      current: readonly (IAutoMovieTransform | undefined)[],
       cue: Heading,
       seconds: number,
     ): EquineHeadReach.ITurn {

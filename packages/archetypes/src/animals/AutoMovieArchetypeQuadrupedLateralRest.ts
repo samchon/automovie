@@ -80,12 +80,10 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
       throw new RangeError(
         "Lateral rest requires an admitted sternal support at entry",
       );
-    const neutral: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    > = AutoMovieEngineKinematics.prepareArticulatedRig(
-      AutoMovieArchetypeQuadrupedSkeleton.of(held.animal),
-    ).read();
+    const neutral: readonly (IAutoMovieTransform | undefined)[] =
+      AutoMovieEngineKinematics.prepareArticulatedRig(
+        AutoMovieArchetypeQuadrupedSkeleton.of(held.animal),
+      ).read();
     const partCarriers: AutoMovieArchetypeQuadrupedRestPlan.IParams["parts"] = {
       ...restParams.parts,
     };
@@ -125,13 +123,10 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
      * its endpoint.
      */
     function tuck(amount: number): AutoMovieArchetype<Id, D> {
-      const joints: Map<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieTransform
-      > = new Map(neutral);
+      const joints: (IAutoMovieTransform | undefined)[] = [...neutral];
       for (const [bone, next, ...distal] of lowSide) {
-        const root: IAutoMovieTransform = neutral.get(bone!)!;
-        const joint: IAutoMovieTransform = neutral.get(next!)!;
+        const root: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone!]]!;
+        const joint: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[next!]]!;
         const link: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           joint.translation,
           root.translation,
@@ -145,16 +140,16 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
           AutoMovieEngineQuaternion.rotateVector(inward, link),
           link,
         );
-        joints.set(bone!, {
+        joints[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone!]] = {
           ...root,
           rotation: AutoMovieEngineQuaternion.multiply(inward, root.rotation),
-        });
+        };
         for (const child of [next!, ...distal]) {
-          const frame: IAutoMovieTransform = neutral.get(child)!;
-          joints.set(child, {
+          const frame: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[child]]!;
+          joints[AutoMovieArchetypeQuadrupedSkeleton.INDEX[child]] = {
             ...frame,
             translation: AutoMovieEngineVector3.add(frame.translation, shift),
-          });
+          };
         }
       }
       return AutoMovieArchetypeQuadrupedSkeleton.apply(

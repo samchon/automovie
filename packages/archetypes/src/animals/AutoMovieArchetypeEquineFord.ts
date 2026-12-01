@@ -18,6 +18,7 @@ import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedDatumRide } from "./AutoMovieArchetypeQuadrupedDatumRide";
 import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
+import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
 import { EquineFordBarReads } from "./equine/EquineFordBarReads";
 import { EquineFordConstants } from "./equine/EquineFordConstants";
 import { EquineSwimPose } from "./equine/EquineSwimPose";
@@ -245,8 +246,11 @@ function equineFord<Id extends string, D extends string>(
     Math.max(
       ...AutoMovieArchetypeQuadrupedBody.LIMBS.map(
         (limb: AutoMovieArchetypeQuadrupedBody.Limb): number =>
-          world.neutral.get(AutoMovieArchetypeQuadrupedBody.BONES[limb][0])!
-            .translation.y -
+          world.neutral[
+            AutoMovieArchetypeQuadrupedSkeleton.INDEX[
+              AutoMovieArchetypeQuadrupedBody.BONES[limb][0]
+            ]
+          ]!.translation.y -
           AutoMovieArchetypeQuadrupedBody.BONES[limb].reduce(
             (sum: number, bone: AutoMovieArchetypeQuadrupedBody.Bone): number =>
               sum +

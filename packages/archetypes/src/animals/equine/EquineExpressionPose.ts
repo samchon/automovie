@@ -16,6 +16,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../AutoMovieArchetypeEquineExpressionCue";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import { ApplyQuadrupedCarrierPose } from "../quadruped/ApplyQuadrupedCarrierPose";
 import { QuadrupedRigDelta } from "../quadruped/QuadrupedRigDelta";
 import { QuadrupedScapula } from "../quadruped/QuadrupedScapula";
@@ -151,7 +152,8 @@ export namespace EquineExpressionPose {
    * Re-pose one sample.
    * Parameter sample: The base ride's sample.
    * Parameter current: The sample's own bone frames, as the shared FK reader reads
-   * them from its model.
+   * them from its model, each at its bone's place in
+   * AutoMovieArchetypeQuadrupedSkeleton.BONES.
    * Parameter prepared: The source's rest frames and carriers.
    * Parameter channels: The channels' values.
    * Returns: The re-posed sample, at the base sample's placement.
@@ -160,19 +162,13 @@ export namespace EquineExpressionPose {
    */
   export function pose<Id extends string, D extends string>(
     sample: AutoMovieArchetypeRide.IPose<Id, D>,
-    current: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    >,
+    current: readonly (IAutoMovieTransform | undefined)[],
     prepared: IPrepared,
     channels: IChannels,
   ): AutoMovieArchetypeRide.IPose<Id, D> {
     const animal: AutoMovieArchetype<Id, D> = sample.archetype;
-    const posed: Map<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    > = new Map(current);
-    const trunk: IAutoMovieTransform = current.get("trunk")!;
+    const posed: (IAutoMovieTransform | undefined)[] = [...current];
+    const trunk: IAutoMovieTransform = current[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!;
     const body: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       trunk.rotation,
       AutoMovieEngineQuaternion.inverse(prepared.trunk),
@@ -183,8 +179,8 @@ export namespace EquineExpressionPose {
       (channels.head !== undefined && channels.head.share > 0) ||
       channels.roll !== 0
     ) {
-      const neck: IAutoMovieTransform = current.get("neck")!;
-      const head: IAutoMovieTransform = current.get("head")!;
+      const neck: IAutoMovieTransform = current[AutoMovieArchetypeQuadrupedSkeleton.INDEX.neck]!;
+      const head: IAutoMovieTransform = current[AutoMovieArchetypeQuadrupedSkeleton.INDEX.head]!;
       const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
         IDENTITY,
         channels.head?.turn.neck ?? IDENTITY,
@@ -216,13 +212,13 @@ export namespace EquineExpressionPose {
           channels.head?.share ?? 0,
         ),
       );
-      posed.set("neck", {
+      posed[AutoMovieArchetypeQuadrupedSkeleton.INDEX.neck] = {
         ...neck,
         rotation: AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(turnNeck, neck.rotation),
         ),
-      });
-      posed.set("head", {
+      };
+      posed[AutoMovieArchetypeQuadrupedSkeleton.INDEX.head] = {
         ...head,
         translation: AutoMovieEngineVector3.add(
           neck.translation,
@@ -234,12 +230,12 @@ export namespace EquineExpressionPose {
         rotation: AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(turnHead, head.rotation),
         ),
-      });
+      };
     }
 
     // The tail turns about its dock in the trunk's frame.
     if (channels.tail.raise !== 0 || channels.tail.swing !== 0) {
-      const tail: IAutoMovieTransform = current.get("tail")!;
+      const tail: IAutoMovieTransform = current[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail]!;
       const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.fromAxisAngle(
           { x: 0, y: 0, z: 1 },
@@ -250,7 +246,7 @@ export namespace EquineExpressionPose {
           channels.tail.raise,
         ),
       );
-      posed.set("tail", {
+      posed[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail] = {
         ...tail,
         rotation: AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(
@@ -261,15 +257,13 @@ export namespace EquineExpressionPose {
             tail.rotation,
           ),
         ),
-      });
+      };
     }
 
-    const deltas: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      AutoMovieArchetypeFrame.IMotion
-    > = QuadrupedRigDelta.between(current, posed);
+    const deltas: readonly (AutoMovieArchetypeFrame.IMotion | undefined)[] =
+      QuadrupedRigDelta.between(current, posed);
     const head: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      posed.get("head")!.rotation,
+      posed[AutoMovieArchetypeQuadrupedSkeleton.INDEX.head]!.rotation,
       AutoMovieEngineQuaternion.inverse(prepared.head),
     );
     const parts: IAutoMovieModelPart[] = animal.parts.map(
@@ -283,7 +277,9 @@ export namespace EquineExpressionPose {
           part.transform ??
           AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 });
         let frame: IAutoMovieTransform =
-          carrier !== undefined && posed.get(carrier) !== current.get(carrier)
+          carrier !== undefined &&
+          posed[AutoMovieArchetypeQuadrupedSkeleton.INDEX[carrier]] !==
+            current[AutoMovieArchetypeQuadrupedSkeleton.INDEX[carrier]]
             ? QuadrupedRigDelta.move(source, carrier, deltas, part.id)
             : AutoMovieArchetypeFrame.copy(source);
         if (part.id === "leftEar" || part.id === "rightEar")
@@ -333,7 +329,9 @@ export namespace EquineExpressionPose {
             prepared.contacts[contact.id];
           return [
             contact.id,
-            carrier !== undefined && posed.get(carrier) !== current.get(carrier)
+            carrier !== undefined &&
+            posed[AutoMovieArchetypeQuadrupedSkeleton.INDEX[carrier]] !==
+              current[AutoMovieArchetypeQuadrupedSkeleton.INDEX[carrier]]
               ? QuadrupedRigDelta.move(
                   contact.frame,
                   carrier,

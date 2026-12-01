@@ -14,8 +14,8 @@ import type {
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
-import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
+import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedCarriage } from "./QuadrupedCarriage";
 import { QuadrupedWorldPose } from "./QuadrupedWorldPose";
 
@@ -164,28 +164,22 @@ export namespace QuadrupedTail {
     const pose: QuadrupedWorldPose.IPose = prepared.read(model, placement);
     const parent: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       pose.root.rotation,
-      pose.local.get("hindquarters")!,
+      pose.local[AutoMovieArchetypeQuadrupedSkeleton.INDEX.hindquarters]!,
     );
     const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
       axis,
       (bounded * 180) / Math.PI,
     );
-    const local: Map<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieQuaternion
-    > = new Map(pose.local);
-    local.set(
-      "tail",
+    const local: (IAutoMovieQuaternion | undefined)[] = [...pose.local];
+    local[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail] = AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.inverse(parent),
-            delta,
-          ),
-          parent,
+          AutoMovieEngineQuaternion.inverse(parent),
+          delta,
         ),
-        pose.local.get("tail")!,
+        parent,
       ),
+      pose.local[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail]!,
     );
     return prepared.emit({ root: pose.root, local }, placement);
   }
@@ -327,25 +321,19 @@ export namespace QuadrupedTail {
       const current: QuadrupedWorldPose.IPose = pose.read(model, at);
       const parent: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         current.root.rotation,
-        current.local.get("hindquarters")!,
+        current.local[AutoMovieArchetypeQuadrupedSkeleton.INDEX.hindquarters]!,
       );
-      const local: Map<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieQuaternion
-      > = new Map(current.local);
+      const local: (IAutoMovieQuaternion | undefined)[] = [...current.local];
       // The world swing, taken into the hindquarters' frame, turns the tail about its own joint at the dock.
-      local.set(
-        "tail",
+      local[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail] = AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.multiply(
           AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.inverse(parent),
-              swing,
-            ),
-            parent,
+            AutoMovieEngineQuaternion.inverse(parent),
+            swing,
           ),
-          current.local.get("tail")!,
+          parent,
         ),
+        current.local[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail]!,
       );
       return pose.emit({ root: current.root, local }, at);
     };

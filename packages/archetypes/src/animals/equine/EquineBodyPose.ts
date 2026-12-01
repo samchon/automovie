@@ -174,12 +174,10 @@ export namespace EquineBodyPose {
   export function prepare<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
   ): IPrepared<Id, D> {
-    const rest: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    > = AutoMovieEngineKinematics.prepareArticulatedRig(
-      AutoMovieArchetypeQuadrupedSkeleton.of(animal),
-    ).read();
+    const rest: readonly (IAutoMovieTransform | undefined)[] =
+      AutoMovieEngineKinematics.prepareArticulatedRig(
+        AutoMovieArchetypeQuadrupedSkeleton.of(animal),
+      ).read();
     const lengths: Map<string, number> = new Map(
       animal.parts.flatMap((part: IAutoMovieModelPart): [string, number][] =>
         part.geometry.type === "primitive" &&
@@ -194,7 +192,7 @@ export namespace EquineBodyPose {
     ): readonly IAutoMovieVector3[] {
       const bones: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
         AutoMovieArchetypeQuadrupedBody.BONES[limb];
-      const last: IAutoMovieTransform = rest.get(bones[3]!)!;
+      const last: IAutoMovieTransform = rest[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bones[3]!]]!;
       const length: number | undefined = lengths.get(bones[3]!);
       if (length === undefined)
         throw new Error(
@@ -203,7 +201,7 @@ export namespace EquineBodyPose {
       return [
         ...bones.map(
           (bone: AutoMovieArchetypeQuadrupedBody.Bone): IAutoMovieVector3 =>
-            rest.get(bone)!.translation,
+            rest[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!.translation,
         ),
         AutoMovieEngineVector3.add(
           last.translation,
@@ -281,7 +279,7 @@ export namespace EquineBodyPose {
     return {
       chains,
       centre: animal.properties.centerOfMass,
-      trunk: rest.get("trunk")!,
+      trunk: rest[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!,
       chain,
       sole: (
         limb: AutoMovieArchetypeQuadrupedBody.Limb,
@@ -304,16 +302,14 @@ export namespace EquineBodyPose {
         goal: IGoal,
         placement: IAutoMovieTransform,
       ): AutoMovieArchetype<Id, D> => {
-        const posed: Map<
-          AutoMovieArchetypeQuadrupedBody.Bone,
-          IAutoMovieTransform
-        > = new Map();
-        for (const [bone, frame] of rest)
-          posed.set(bone, AutoMovieArchetypeFrame.move(goal.trunk, frame));
+        const posed: IAutoMovieTransform[] = rest.map(
+          (frame: IAutoMovieTransform | undefined): IAutoMovieTransform =>
+            AutoMovieArchetypeFrame.move(goal.trunk, frame!),
+        );
 
         // The tail turns about its dock on the trunk's lateral axis.
         if (goal.tail !== undefined && goal.tail !== 0) {
-          const tail: IAutoMovieTransform = posed.get("tail")!;
+          const tail: IAutoMovieTransform = posed[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail]!;
           const turn: IAutoMovieQuaternion =
             AutoMovieEngineQuaternion.fromAxisAngle(
               AutoMovieEngineQuaternion.rotateVector(goal.trunk.rotation, {
@@ -323,21 +319,15 @@ export namespace EquineBodyPose {
               }),
               goal.tail,
             );
-          posed.set(
-            "tail",
-            AutoMovieArchetypeFrame.move(
-              {
-                rotation: turn,
-                translation: AutoMovieEngineVector3.subtract(
-                  tail.translation,
-                  AutoMovieEngineQuaternion.rotateVector(
-                    turn,
-                    tail.translation,
-                  ),
-                ),
-              },
-              tail,
-            ),
+          posed[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail] = AutoMovieArchetypeFrame.move(
+            {
+              rotation: turn,
+              translation: AutoMovieEngineVector3.subtract(
+                tail.translation,
+                AutoMovieEngineQuaternion.rotateVector(turn, tail.translation),
+              ),
+            },
+            tail,
           );
         }
         for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
@@ -349,21 +339,21 @@ export namespace EquineBodyPose {
           );
           AutoMovieArchetypeQuadrupedBody.BONES[limb].forEach(
             (bone: AutoMovieArchetypeQuadrupedBody.Bone, k: number): void => {
-              const frame: IAutoMovieTransform = rest.get(bone)!;
+              const frame: IAutoMovieTransform = rest[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!;
               const turn: IAutoMovieQuaternion =
                 AutoMovieEngineMath.rotationBetween(
                   AutoMovieEngineVector3.subtract(source[k + 1]!, source[k]!),
                   AutoMovieEngineVector3.subtract(solved[k + 1]!, solved[k]!),
                 );
-              posed.set(
-                bone,
-                AutoMovieArchetypeFrame.move(goal.trunk, {
+              posed[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = AutoMovieArchetypeFrame.move(
+                goal.trunk,
+                {
                   ...frame,
                   translation: { ...solved[k]! },
                   rotation: AutoMovieEngineQuaternion.normalize(
                     AutoMovieEngineQuaternion.multiply(turn, frame.rotation),
                   ),
-                }),
+                },
               );
             },
           );

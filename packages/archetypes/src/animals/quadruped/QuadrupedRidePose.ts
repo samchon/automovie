@@ -14,6 +14,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import { PrepareQuadrupedPose } from "./PrepareQuadrupedPose";
 import { QuadrupedCarriage } from "./QuadrupedCarriage";
@@ -103,22 +104,19 @@ export namespace QuadrupedRidePose {
           ]),
       ),
     );
-    const limbBones: Set<string> = new Set(
+    const limbBones: readonly string[] =
       AutoMovieArchetypeQuadrupedBody.LIMBS.flatMap(
         (
           limb: AutoMovieArchetypeQuadrupedBody.Limb,
         ): AutoMovieArchetypeQuadrupedBody.Bone[] => [
           ...AutoMovieArchetypeQuadrupedBody.BONES[limb],
         ],
-      ),
-    );
+      );
 
     // The contacts a body bone carries, which the root, the pelvis and the
     // axial goals place alone: not one a limb or a shoulder blade carries,
     // whose chain only the full sample solves, nor the grip a held line turns.
-    const blades: ReadonlySet<string> = new Set(
-      Object.values(QuadrupedScapula.BONES),
-    );
+    const blades: readonly string[] = Object.values(QuadrupedScapula.BONES);
     const held: ReadonlySet<string> = new Set(
       animal.spans.flatMap((span: AutoMovieArchetypeSpan.ISpan): string[] =>
         [span.from, span.to].flatMap(
@@ -135,8 +133,8 @@ export namespace QuadrupedRidePose {
           const bone: AutoMovieArchetypeQuadrupedBody.Bone | undefined =
             bindings.contacts[contact.id];
           return bone === undefined ||
-            limbBones.has(bone) ||
-            blades.has(bone) ||
+            limbBones.includes(bone) ||
+            blades.includes(bone) ||
             held.has(contact.id)
             ? []
             : [[contact.id, { bone, frame: contact.frame }]];
@@ -166,7 +164,7 @@ export namespace QuadrupedRidePose {
                   { x: 1, y: 0, z: 0 },
                   nod,
                 ),
-                neutral.frames.get("neck")!.rotation,
+                neutral.frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX.neck]!.rotation,
               ),
             },
           ],
@@ -231,7 +229,7 @@ export namespace QuadrupedRidePose {
         angle: number,
       ): QuadrupedPosePlan.Goal {
         const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          preview.frames.get(bone)!.rotation,
+          preview.frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!.rotation,
           { x: 0, y: 1, z: 0 },
         );
         return {
@@ -278,9 +276,12 @@ export namespace QuadrupedRidePose {
           throw new RangeError(
             `The ${limb} footprint goal must have nonnegative lift`,
           );
-        const attachment: IAutoMovieVector3 = preview.frames.get(
-          AutoMovieArchetypeQuadrupedBody.BONES[limb][0]!,
-        )!.translation;
+        const attachment: IAutoMovieVector3 =
+          preview.frames[
+            AutoMovieArchetypeQuadrupedSkeleton.INDEX[
+              AutoMovieArchetypeQuadrupedBody.BONES[limb][0]!
+            ]
+          ]!.translation;
         const surface: AutoMovieArchetypeQuadrupedFooting.ISurface | undefined =
           goal.surface;
         const normal: IAutoMovieVector3 | undefined = surface?.normal;
@@ -317,13 +318,21 @@ export namespace QuadrupedRidePose {
           ...(blade === undefined
             ? {
                 pelvis: {
-                  pivot: preview.frames.get(QuadrupedPelvis.BONE)!.translation,
+                  pivot:
+                    preview.frames[
+                      AutoMovieArchetypeQuadrupedSkeleton.INDEX[
+                        QuadrupedPelvis.BONE
+                      ]
+                    ]!.translation,
                   glenoid: attachment,
                 },
               }
             : {
                 scapula: {
-                  pivot: preview.frames.get(blade)!.translation,
+                  pivot:
+                    preview.frames[
+                      AutoMovieArchetypeQuadrupedSkeleton.INDEX[blade]
+                    ]!.translation,
                   glenoid: attachment,
                 },
               }),
@@ -445,7 +454,7 @@ export namespace QuadrupedRidePose {
       // below the same floor. Verify those solids after exact FK.
       const roundoff: number = 256 * Number.EPSILON * coordinateScale;
       for (const part of result.parts)
-        if (goals.leftFore.surface === undefined && limbBones.has(part.id)) {
+        if (goals.leftFore.surface === undefined && limbBones.includes(part.id)) {
           const lowest: number = QuadrupedRestFloor(part);
           if (lowest < -roundoff)
             throw new RangeError(
@@ -519,7 +528,7 @@ export namespace QuadrupedRidePose {
       return QuadrupedRigDelta.between(
         neutral.frames,
         body(goals, nod, preferredRoot),
-      ).get(QuadrupedPelvis.BONE)!;
+      )[AutoMovieArchetypeQuadrupedSkeleton.INDEX[QuadrupedPelvis.BONE]]!;
     }
 
     /*

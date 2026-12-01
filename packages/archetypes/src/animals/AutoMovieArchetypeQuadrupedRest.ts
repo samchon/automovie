@@ -14,6 +14,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
+import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedJoints } from "./quadruped/QuadrupedJoints";
 import { QuadrupedPose } from "./quadruped/QuadrupedPose";
 import type { QuadrupedPosePlan } from "./quadruped/QuadrupedPosePlan";
@@ -87,16 +88,17 @@ export namespace AutoMovieArchetypeQuadrupedRest {
       partCarriers,
       contactCarriers,
     );
-    const neutral: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    > = prepared.read().frames;
+    const neutral: readonly (IAutoMovieTransform | undefined)[] =
+      prepared.read().frames;
     const neutralTail: IAutoMovieVector3 =
-      AutoMovieEngineQuaternion.rotateVector(neutral.get("tail")!.rotation, {
-        x: 0,
-        y: 1,
-        z: 0,
-      });
+      AutoMovieEngineQuaternion.rotateVector(
+        neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail]!.rotation,
+        {
+          x: 0,
+          y: 1,
+          z: 0,
+        },
+      );
     const tailTurn: IAutoMovieTransform["rotation"] =
       AutoMovieEngineMath.rotationBetween(neutralTail, {
         x: 0,
@@ -151,8 +153,8 @@ export namespace AutoMovieArchetypeQuadrupedRest {
     const scale: number = Math.max(
       1,
       Math.abs(floorY),
-      ...[...neutral.values()].map((frame: IAutoMovieTransform): number =>
-        AutoMovieEngineVector3.length(frame.translation),
+      ...neutral.map((frame: IAutoMovieTransform | undefined): number =>
+        AutoMovieEngineVector3.length(frame!.translation),
       ),
     );
 
@@ -215,10 +217,8 @@ export namespace AutoMovieArchetypeQuadrupedRest {
         ),
         scale: { x: 1, y: 1, z: 1 },
       };
-      const placed: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieTransform
-      > = prepared.read(root).frames;
+      const placed: readonly (IAutoMovieTransform | undefined)[] =
+        prepared.read(root).frames;
       const feet: Map<AutoMovieArchetypeQuadrupedBody.Limb, IAutoMovieVector3> =
         new Map();
       const limbs: Map<
@@ -267,7 +267,7 @@ export namespace AutoMovieArchetypeQuadrupedRest {
           limb,
           QuadrupedRestLimb(
             points,
-            placed.get(chain[0]!)!.translation,
+            placed[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[0]!]]!.translation,
             foot,
             distal,
             end === "fore" ? -1 : 1,
@@ -290,19 +290,17 @@ export namespace AutoMovieArchetypeQuadrupedRest {
       ]);
       const samplePose: QuadrupedPosePlan.ISample<Id, Dimension> =
         prepared.sample(limbs, root, axial);
-      const joints: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        AutoMovieArchetypeQuadrupedRestPlan.Rotation
-      > = samplePose.joints;
+      const joints: readonly (
+        | AutoMovieArchetypeQuadrupedRestPlan.Rotation
+        | undefined
+      )[] = samplePose.joints;
       const posed: AutoMovieArchetype<Id, Dimension> = samplePose.animal;
-      const currentFrames: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieTransform
-      > = samplePose.frames;
+      const currentFrames: readonly (IAutoMovieTransform | undefined)[] =
+        samplePose.frames;
       for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
         const chain: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
           AutoMovieArchetypeQuadrupedBody.BONES[limb];
-        const frame: IAutoMovieTransform = currentFrames.get(chain[3]!)!;
+        const frame: IAutoMovieTransform = currentFrames[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[3]!]]!;
         const neutralEnd: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           source.limbs[limb][4]!,
           source.limbs[limb][3]!,
