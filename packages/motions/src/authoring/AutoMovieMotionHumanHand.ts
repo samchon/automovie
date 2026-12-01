@@ -53,7 +53,6 @@ import { HumanDigitFit } from "../posture/internal/HumanDigitFit";
 import { HumanFingering } from "../posture/internal/HumanFingering";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { HumanPinch } from "../posture/internal/HumanPinch";
-import { HumanTyping } from "../posture/internal/HumanTyping";
 import { typeTextTiming } from "../compose/internal/typeTextTiming";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
@@ -69,6 +68,8 @@ import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanCo
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
 import { alignHumanHandSurface } from "../posture/internal/alignHumanHandSurface";
 import { HumanHandDirection } from "../posture/internal/HumanHandDirection";
+import type { IHumanTypingFinger } from "../posture/internal/IHumanTypingFinger";
+import { humanTypingFinger } from "../posture/internal/HumanTyping";
 
 type DigitAngles = NonNullable<IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone]>;
 
@@ -147,66 +148,6 @@ function digitTravel(from: DigitAngles, to: DigitAngles): number {
  */
 export namespace AutoMovieMotionHumanHand {
   /**
-   * Read where one of a hand's surfaces lies on the hand: its point, outward
-   * normal and forward, relative to the wrist joint in the hand's rest frame.
-   *
-   * Use it where a law needs a hand surface's own geometry rather than a place
-   * in the world: a palm's normal to lay a slab against, a fingertip's reach
-   * past the wrist. For where that surface is at a second of an action, read a
-   * `hand` frame target through `AutoMovieMotionHumanFrame.at`.
-   *
-   * Inputs: the body; `side`, the hand; `surface`, a surface of
-   * `IAutoMovieMotionHumanHand.Surface` (`palm`, `wrist`, a digit's tip or
-   * pad); `shape`, the hand's shape, `relaxed` when absent, which matters only
-   * for a digit's tip or pad; `curl`, degrees of extra finger flexion over the
-   * shape, 0 when absent, likewise only for a digit's tip or pad.
-   *
-   * Result: the surface's frame, its point in metres from the wrist joint and
-   * its normal and forward unit vectors, all in the hand's rest frame. No
-   * refusal; skill and seed change nothing.
-   *
-   * Modeled on Unity `Animator.GetBoneTransform` read in the hand's rest frame.
-   *
-   * @param body The body.
-   * @param props The hand, the surface, the shape and the curl.
-   * @returns The surface's frame in the hand's rest frame.
-   */
-  export function surface(
-    body: IAutoMovieMotionHumanBody,
-    props: IAutoMovieMotionHumanHand.ISurface,
-  ): IAutoMovieMotionHumanHand.IFrame {
-    return HumanHand.offset(
-      body,
-      props.side,
-      props.surface,
-      props.shape ?? "relaxed",
-      props.curl ?? 0,
-    );
-  }
-
-  /**
-   * Read a named hand shape's finger and thumb joint angles.
-   *
-   * Use them as a law's own key postures for the digits, such as a posture
-   * that holds a fist or blends from a flat hand to a point; to hold a shape
-   * over a window, compose `shape` instead. Result: clinical degrees by bone,
-   * every finger and thumb segment of that hand, a fresh record. No refusal;
-   * skill and seed change nothing here.
-   *
-   * Modeled on Unity `HumanPoseHandler` finger muscle values, as clinical degrees.
-   *
-   * @param side The hand.
-   * @param shape The shape: `relaxed`, `flat`, `point`, `fist` or `bridge`.
-   * @returns The digits' joint angles, clinical degrees by bone.
-   */
-  export function angles(
-    side: AutoMovieHumanSide,
-    shape: IAutoMovieMotionHumanHand.Shape,
-  ): Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>> {
-    return HumanHandShape(side, shape);
-  }
-
-  /**
    * Blend two sets of joint angles linearly, axis by axis.
    *
    * Use it to key a hand between two shapes or two digit postures, such as a
@@ -243,64 +184,6 @@ export namespace AutoMovieMotionHumanHand {
       ];
     }
     return out;
-  }
-
-  /**
-   * The hand rotation that lays a surface of the hand on a world frame: the
-   * surface's normal turned exactly onto the world normal, and its forward as
-   * near the world forward as that leaves it.
-   *
-   * Use it to orient a hand a law places itself, such as a palm laid flat on a
-   * rung with the fingers along it; read the surface's rest frame with
-   * `surface`. For a whole hand goal at once, read `wrist`. Each pair is
-   * completed to a right-handed orthonormal frame (the normal, the forward's
-   * part across it, their cross product), and the rotation is the world frame
-   * times the inverse of the rest one.
-   *
-   * Modeled on Unity `Quaternion.LookRotation` with a normal and a forward.
-   *
-   * @param rest The surface's normal and forward in the hand's rest frame.
-   * @param world The normal and forward asked in the world.
-   * @returns The hand's world rotation from rest.
-   * @throws {Error} When a forward is parallel to its normal, which leaves the
-   *   turn about the normal undefined; give a forward across the normal.
-   */
-  export function align(
-    rest: IAutoMovieMotionHumanHand.IAlignment,
-    world: IAutoMovieMotionHumanHand.IAlignment,
-  ): IAutoMovieQuaternion {
-    return alignHumanHandSurface(rest, world);
-  }
-
-  /**
-   * The wrist goal that lays a hand surface on a world frame: where the wrist
-   * joint goes and how the hand turns so the surface's point lands on the
-   * frame's point and its normal and forward on the frame's.
-   *
-   * Use it to derive a hand goal from a contact a law places itself, such as a
-   * palm on a rung or a fingertip on a button, and pass it as the arm's goal.
-   * Inputs: `side`, the hand; `surface`, the surface laid; `target`, the
-   * world frame, its point in metres and its normal and forward unit vectors;
-   * `shape`, the hand's shape, `relaxed` when absent, which matters only for a
-   * digit's tip or pad. No refusal; skill and seed change nothing here.
-   *
-   * Modeled on Unity `Animator.SetIKPosition` and `SetIKRotation` for the hand goal.
-   *
-   * @param body The body.
-   * @param props The hand, the surface, the frame and the shape.
-   * @returns The wrist joint, world metres, and the hand's rotation from rest.
-   */
-  export function wrist(
-    body: IAutoMovieMotionHumanBody,
-    props: IAutoMovieMotionHumanHand.IWristProps,
-  ): IAutoMovieMotionHumanHand.IWrist {
-    return HumanHand.reach(
-      body,
-      props.side,
-      props.surface,
-      props.target,
-      props.shape ?? "relaxed",
-    );
   }
 
   /**
@@ -628,136 +511,6 @@ export namespace AutoMovieMotionHumanHand {
         },
       ),
     });
-  }
-
-  /**
-   * Closes the hand's digits on a solid at a planned grasp: the finger angles
-   * at contact, solved, never authored.
-   *
-   * Use it where a law or an owner already has the hand's grasp (the wrist's
-   * place and rotation) and needs the digits wrapped on the object there: a
-   * handle, a rail, a bottle, a phone. It is pure: it plans no motion and
-   * claims no channel; `close` wraps it into a part over a window, and a grip
-   * owner calls it for each candidate grasp. For a thumb-and-index pinch on a
-   * small item, use `pinch`; for a posture that touches nothing, `shape`.
-   *
-   * Inputs: `grip`, the grip kind (`power`, `lateral` and `two-hand` close the
-   * four fingers then the thumb; `hook` the four fingers only; `precision` the
-   * thumb, the index and the middle finger, the ring and little fingers
-   * tucked); `hand`, the wrist joint's world point and the hand's world
-   * rotation from rest at the grasp; `colliders`, the object's solids in the
-   * world at that grasp; `from`, the finger angles the closure starts from, the
-   * rest hand when absent (pass an open shape for a hand that opens before it
-   * closes).
-   *
-   * Each closing digit curls proximal to distal until each phalanx, a capsule
-   * of the body's own radius, first touches the object (Miller and Allen 2004,
-   * IEEE Robot. Autom. Mag. 11(4):110), the fingers before the thumb so the
-   * thumb closes over them (Napier 1956). On a bar the palm lies on, each
-   * finger's knuckle abducts within its range so the finger closes square to
-   * the bar's line, however obliquely the grasp lays it, and a thumb that would
-   * start inside the bar starts from its base opened. On a slab thinner than a
-   * phalanx (a phone), every phalanx stays behind the face away from the palm.
-   *
-   * Result: `joints`, the whole hand's angles, clinical degrees; `gaps`, each
-   * closing digit's end distance to the object, metres, negative where the
-   * digit ends inside it (a grasp the hand cannot take: reject it). The result
-   * depends only on where the object sits in the hand; skill and seed change
-   * nothing.
-   *
-   * Refusals: none. A grasp whose digit would end inside the object is
-   * reported, not refused, because the caller is choosing among grasps: that
-   * digit's `gaps` entry is negative. Reject that grasp and try another, as the
-   * grip owner's candidate search does, or move the hand out from the object;
-   * never write its `joints`.
-   *
-   * Source: Miller and Allen's auto-grasp stopping rule (2004), the fingers
-   * before the thumb after Napier (1956).
-   *
-   * @param body The body.
-   * @param props The hand, the grip kind, the hand's goal, the object's
-   *   colliders and the start.
-   * @returns The closed digit angles and each closing digit's gap, metres.
-   * @throws {Error} When the body's profile declares no capsule on a closing
-   *   digit's bone, so the digits have no colliders to close with.
-   */
-  export function closed(
-    body: IAutoMovieMotionHumanBody,
-    props: IAutoMovieMotionHumanHand.IClosed,
-  ): IAutoMovieMotionHumanGrip.ICloseResult {
-    return closeHumanGrip(
-      body,
-      props.side,
-      props.grip,
-      props.hand,
-      props.colliders,
-      props.from,
-      props.others,
-    );
-  }
-
-  /**
-   * Pinches a small box between the thumb pad and the index pad: where the box
-   * sits in the hand, and the hand's joint angles.
-   *
-   * Use it to take a small item by two opposite faces with the fingertips (a
-   * die, a coin on edge, a zipper's tab, a card's edge), then carry the
-   * returned `item` frame as the box's rigid offset from the wrist and write
-   * `joints` as the hand's shape. It is pure: it plans no motion and claims no
-   * channel. For an item held in the palm, a handle or a rail, use `close`; for
-   * a hand shape that touches nothing, use `shape`.
-   *
-   * Inputs: `item`, what is pinched, about 1 to 30 mm across for an adult hand:
-   *
-   * - `{ type: "width", width }`: two parallel faces `width` metres apart (a tab,
-   *   a zip pull, a card's edge); the result places no box.
-   * - `{ type: "box", box, support? }`: a box by its two x faces, `2 *
-   *   box.halfExtents.x` apart; turn the item's shape so the faces to pinch are
-   *   its x faces. `support` is the face the box rests on, in the box's own
-   *   frame (its centre the origin), its normal square to x and pointing out of
-   *   the box; absent for a box pinched in the air. To start from a world
-   *   support plane, express it in the box's frame first.
-   *
-   * The thumb (its base's flexion, abduction and the twist that turns it to
-   * face the fingers, then its two hinges) and the index (its knuckle's flexion
-   * and abduction, then its two hinges) are solved together, by a damped
-   * task-priority descent on the body's own kinematics, so the two pad normals
-   * oppose, each points along the line between the pads, and the pads lie the
-   * width apart, each within 1 mm of its face; the index's end joint follows
-   * its middle joint at two thirds. The middle, ring and little fingers curl
-   * into a fist, out of the way. About the pads' axis, the box is turned so its
-   * support face (its +Y in the air) looks away from the side the hand fills
-   * most. On a support, the box is set within the pinch by the least that keeps
-   * every part of the hand 1 mm above the face it rests on, so the fingers
-   * never reach into the table under the item.
-   *
-   * Result, relative to the wrist joint in the hand's rest frame: `joints`, the
-   * whole hand's angles, clinical degrees; `contact`, the pads' midpoint,
-   * metres; `axis`, the unit opposition axis from the index pad toward the
-   * thumb pad (turn it onto the faces' normal to place the hand); and, for a
-   * box, `item`, the box's frame, its x along `axis`. The result is the same
-   * for the same body, side and item; skill and seed change nothing.
-   *
-   * Sources: pad-to-pad opposition, Napier 1956 (J. Bone Joint Surg. 38-B:902)
-   * and Cutkosky 1989 (IEEE Trans. Robot. Autom. 5:269); the interphalangeal
-   * coupling, Rijpkema and Girard 1991 (SIGGRAPH 25(4):339).
-   *
-   * @param body The body.
-   * @param props The hand, the box and the face it rests on.
-   * @returns The box's frame relative to the wrist and the hand's angles.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `item` where the pads
-   *   cannot face each other across the width within the joints' ranges: pinch
-   *   a narrower pair of faces, or take the item with `close`. `parameter` on
-   *   `support` for a support face not square to the x faces: rest the box on a
-   *   face square to them. `affordance` on `support` where clearing the support
-   *   would take the pads off the faces, `feasible` the offset the faces allow:
-   *   pinch a taller item, or lift it by another grip first.
-   */
-  export function pinch(
-    body: IAutoMovieMotionHumanBody,
-    props: IAutoMovieMotionHumanHand.IPinch,
-  ): IAutoMovieMotionHumanHand.IPinched {
-    return HumanPinch.pinch(body, props);
   }
 
   /**
@@ -1564,7 +1317,7 @@ export namespace AutoMovieMotionHumanHand {
           stroke: IAutoMovieMotionHumanHand.IKeystroke<Instant>,
           note: number,
         ): IAutoMovieMotionHumanHand.IAssignment => {
-          const finger: HumanTyping.IFinger | undefined = HumanTyping.finger(
+          const finger: IHumanTypingFinger | undefined = humanTypingFinger(
             stroke.key,
           );
           if (finger === undefined)
@@ -2279,7 +2032,7 @@ function digitAngles(
   shape: IAutoMovieMotionHumanHand.Shape,
 ): IAutoMovieMotionHumanPosture["joints"] {
   return Object.fromEntries(
-    Object.entries(HumanHand.shape(side, shape)).filter(
+    Object.entries(HumanHandShape(side, shape)).filter(
       ([bone]: [string, readonly [number, number, number]]): boolean =>
         bone.startsWith(goal),
     ),

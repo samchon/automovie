@@ -1,16 +1,4 @@
-import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanBody,
-  IAutoMoviePose,
-  IAutoMoviePoseResolution,
-  IAutoMovieSeededChainFit,
-  IAutoMovieSwivelNear,
-  IAutoMovieSwivelSeed,
-  IAutoMovieVector3,
-  IAutoMoviePoseResolution,
-} from "@automovie/interface";
+import type { AutoMovieHumanLimb, AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMoviePose, IAutoMoviePoseResolution, IAutoMovieSeededChainFit, IAutoMovieSwivelNear, IAutoMovieSwivelSeed, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { admitHumanLimbGoal } from "./admitHumanLimbGoal";
