@@ -10,7 +10,6 @@ import type {
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
-import type { leggedLead } from "./leggedLead";
 import { leggedTable } from "./leggedTable";
 
 /*
@@ -71,7 +70,7 @@ export namespace leggedStrides {
     cues: readonly IAutoMovieMotionLegged.ICue<Gait>[];
     direct: number;
     dissociating: number;
-    lead: leggedLead.Reader;
+    lead: (distance: number) => IAutoMovieMotionLegged.Lead;
     /* Whether the trajectory departs from a stand, all four feet down. */
     standing: boolean;
   }

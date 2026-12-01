@@ -9,12 +9,12 @@ import type {
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
-import { leggedLead } from "./internal/leggedLead";
 import { leggedPose } from "./internal/leggedPose";
 import { leggedStances } from "./internal/leggedStances";
 import { leggedStrides } from "./internal/leggedStrides";
 import { pendingAuthoringMember } from "../authoring/internal/pendingAuthoringMember";
 import { leggedTable } from "./internal/leggedTable";
+import { prepareLeggedLead } from "./internal/prepareLeggedLead";
 
 /**
  * Legged locomotion along a trajectory: which gait and lead each stride takes, and
@@ -248,7 +248,7 @@ function planFootfalls<Gait extends string, Effector extends string>(
       cues: props.cues ?? [],
       direct: props.transition?.direct ?? 1,
       dissociating: props.transition?.dissociating ?? 2.5,
-      lead: leggedLead.prepare(props.trajectory),
+      lead: prepareLeggedLead(props.trajectory),
       standing,
     });
   if (!Array.isArray(strides)) return strides;

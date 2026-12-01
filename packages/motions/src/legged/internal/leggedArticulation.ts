@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionChain,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -52,13 +53,10 @@ export namespace leggedArticulation {
     rate: "before" | "after" | "both";
   }
 
-  /* The guides between keys, prepared once. */
-  export interface IPrepared {
-    /* Each link's guided articulation at a second, clamped to the keys. */
-    at(seconds: number): IAutoMovieQuaternion[];
-  }
+  /* Each link's guided articulation at a second, clamped to the keys. */
+  export type Guide = (seconds: number) => readonly IAutoMovieQuaternion[];
 
-  export function prepare(keys: readonly IKey[]): IPrepared {
+  export function prepare(keys: readonly IKey[]): Guide {
     const times: readonly number[] = keys.map(
       (key: IKey): number => key.seconds,
     );
@@ -128,16 +126,15 @@ export namespace leggedArticulation {
         ),
       );
     }
-    function at(seconds: number): IAutoMovieQuaternion[] {
-      if (last === 0 || !(seconds > times[0]!)) return [...keys[0]!.rotations];
-      if (seconds >= times[last]!) return [...keys[last]!.rotations];
-      let low: number = 0;
-      let high: number = last - 1;
-      while (low < high) {
-        const middle: number = (low + high + 1) >> 1;
-        if (times[middle]! <= seconds) low = middle;
-        else high = middle - 1;
-      }
+    function at(seconds: number): readonly IAutoMovieQuaternion[] {
+      if (last === 0 || !(seconds > times[0]!)) return keys[0]!.rotations;
+      if (seconds >= times[last]!) return keys[last]!.rotations;
+      const low: number =
+        AutoMovieEngineKeyframeSearch.firstAfter(
+          times.length,
+          (index: number): number => times[index]!,
+          seconds,
+        ) - 1;
       const t: number = seconds - times[low]!;
       return starts.map(
         (
@@ -156,7 +153,7 @@ export namespace leggedArticulation {
         },
       );
     }
-    return { at };
+    return at;
   }
 
   /*

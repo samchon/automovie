@@ -789,7 +789,7 @@ export namespace leggedPose {
     // on supplied ground each key time fits the body there, as a sample at
     // that second does. A chain that is not free, or shorter than three links,
     // keeps the reach at every sample.
-    function prepareArticulations(): (leggedArticulation.IPrepared | null)[] {
+    function prepareArticulations(): (leggedArticulation.Guide | null)[] {
       const anchors: Map<number, ICarried<Link>> = new Map();
       function clamp(seconds: number): number {
         return Math.min(last, Math.max(from, seconds));
@@ -802,7 +802,7 @@ export namespace leggedPose {
         return context;
       }
       return limbs.map(
-        (limb: ILimb<Link>, k: number): leggedArticulation.IPrepared | null => {
+        (limb: ILimb<Link>, k: number): leggedArticulation.Guide | null => {
           const side: IAutoMovieVector3 | null = limb.side;
           if (side === null) return null;
           const stances: readonly IAutoMovieMotionStride.IStance[] =
@@ -897,7 +897,7 @@ export namespace leggedPose {
         },
       );
     }
-    const articulations: (leggedArticulation.IPrepared | null)[] =
+    const articulations: (leggedArticulation.Guide | null)[] =
       prepareArticulations();
 
     // Prepare the tail's whole response before a caller samples the plan.
@@ -939,7 +939,7 @@ export namespace leggedPose {
       const context: ICarried<Link> = carried(seconds);
       const { root, links, body, goals }: ICarried<Link> = context;
       limbs.forEach((limb: ILimb<Link>, k: number): void => {
-        const articulated: leggedArticulation.IPrepared | null =
+        const articulated: leggedArticulation.Guide | null =
           articulations[k]!;
         const goal: IGoal = goals[k]!;
         const rotations: readonly IAutoMovieQuaternion[] =
@@ -948,7 +948,7 @@ export namespace leggedPose {
             : leggedArticulation.close(
                 limb.chain,
                 body.links[limb.parent]!,
-                articulated.at(seconds),
+                articulated(seconds),
                 goal.tip,
                 goal.rotation,
                 limb.side!,
