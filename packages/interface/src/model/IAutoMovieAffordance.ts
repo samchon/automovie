@@ -13,8 +13,8 @@ import type { IAutoMovieAffordanceCoupling } from "./IAutoMovieAffordanceCouplin
  * support transforms a stack-top footprint through the affordance and staged
  * matrices.
  *
- * Human action laws read a few dimensions and seat flags from an environment
- * contact: the optional `grip`, `aperture`, `depth`, `back`, `astride`,
+ * Human action laws read a few optional dimensions and seat flags from an
+ * environment contact. They are `grip`, `aperture`, `depth`, `back`, `astride`,
  * `mount`, `length`, `width`, `height`, `radius`, `load`, `travel` and
  * `reverse`. Each names the kinds that read it, and the rest ignore it.
  * `direction` states what a held object's working point's `+Y` is, for the
@@ -115,8 +115,8 @@ export interface IAutoMovieAffordance<Id extends string = string> {
 
   /**
    * The affordance each foot of a `seat`'s sitter rests on, by the sitter's
-   * side. Each is an id of the same object's affordance of any kind, as a car's
-   * accelerator and the cabin floor beside it, a bicycle's pedals or a saddle's
+   * side. Each is an id of the same object's affordance of any kind. Examples
+   * are a car's accelerator and floor, a bicycle's pedals and a saddle's
    * stirrups. A seat states its own rests. A side it names nothing for rests on
    * nothing of the object, and an id the object lacks is refused. Other kinds
    * ignore it.
@@ -140,19 +140,19 @@ export interface IAutoMovieAffordance<Id extends string = string> {
   length?: number;
 
   /**
-   * The positive extent in metres along `+X`, centred on the frame, of a
-   * `seat`, a `surface`, a `pedal`'s plate, a `stirrup`'s tread or an
+   * The positive extent in metres along `+X`, centred on the frame. It applies
+   * to a `seat`, a `surface`, a `pedal`'s plate, a `stirrup`'s tread and an
    * `aperture`'s opening. Other kinds ignore it.
    */
   width?: number;
 
   /**
    * The drawable outline of a graphic-bearing `surface` in its frame's XZ
-   * plane, metres, y ignored. It is a simple polygon of at least three points
-   * inside the `width` × `depth` rectangle centred on the frame, such as a STOP
-   * sign's octagon. Surface graphics are clipped to it in every pass, so
-   * nothing paints where the face has no surface. Absent, the outline is that
-   * whole rectangle. Other kinds must leave it absent.
+   * plane, metres, y ignored. It is a simple polygon of at least three points,
+   * such as a STOP sign's octagon. It lies inside the `width` × `depth`
+   * rectangle centred on the frame. Surface graphics are clipped to it in every
+   * pass, so nothing paints where the face has no surface. Absent, the outline
+   * is that whole rectangle. Other kinds must leave it absent.
    */
   outline?: IAutoMovieVector3[];
 
@@ -201,12 +201,12 @@ export interface IAutoMovieAffordance<Id extends string = string> {
   reverse?: number;
 
   /**
-   * Ids of the model's parts that move rigidly with this articulation's travel,
-   * as a door's leaf on its hinge or a drawer's box on its slider. It applies
-   * to the `hinge`, `slider`, `knob`, `button`, `trigger`, `crank`, `wheel` and
-   * `pedal` kinds. Each id names a part of the owning model and belongs to at
-   * most one affordance. Absent or empty, the articulation moves no geometry.
-   * Other kinds bind no part: absent or empty.
+   * Ids of the model's parts that move rigidly with this articulation's travel.
+   * Examples are a door's leaf on its hinge and a drawer's box on its slider.
+   * It applies to the `hinge`, `slider`, `knob`, `button`, `trigger`, `crank`,
+   * `wheel` and `pedal` kinds. Each id names a part of the owning model and
+   * belongs to at most one affordance. Absent or empty, the articulation moves
+   * no geometry. Other kinds bind no part: absent or empty.
    */
   parts?: string[];
 

@@ -14,7 +14,7 @@ import type { IAutoMovieHumanTrunkConnection } from "./IAutoMovieHumanTrunkConne
  * are the person's published measures where they exist and sourced laws
  * elsewhere. The measures are `chestBreadth` at the chest, `waistBreadth` and
  * `waistDepth` at the natural waist, and `hipBreadth` and `buttockDepth` at the
- * hip, at the heights of ANSUR II and ISO 8559-1. The caller chooses which
+ * hip. Their heights follow ANSUR II and ISO 8559-1. The caller chooses which
  * applies, and this type holds only the result.
  *
  * The trunk is drawn without its protrusions, so no measure is counted twice.
@@ -89,9 +89,9 @@ export namespace IAutoMovieHumanTrunkViews {
     sectionBox?: IAutoMovieViewSection.IBox;
 
     /**
-     * What owns the section's fullness here: a taut-tape girth (mm) solved on
-     * the site's box, or a sourced conic shoulder in `(0, 1)` where no tape is
-     * taken. `AutoMovieEngineViewSection.ELLIPSE` is the ellipse's shoulder.
+     * What owns the section's fullness here. It is a taut-tape girth (mm)
+     * solved on the site's box, or a sourced conic shoulder in `(0, 1)` without
+     * a tape. `AutoMovieEngineViewSection.ELLIPSE` is the ellipse's shoulder.
      */
     fullness: IFullness;
   }

@@ -6,10 +6,10 @@ import type { IAutoMovieDesignScaleCandidate } from "./IAutoMovieDesignScaleCand
  * One page, sheet, or image of a design reference and how its own coordinates
  * are read as world coordinates.
  *
- * The frame owns the mapping, not the observation: a primitive is always
- * recorded in the source's own units, so a corrected scale or a corrected north
- * never rewrites what was seen. A frame whose {@link scale} is null has an
- * unsettled scale, and nothing read through it can become metric geometry.
+ * The frame owns the mapping, not the observation. A primitive is always
+ * recorded in the source's own units, so a corrected scale or north never
+ * rewrites what was seen. A frame whose {@link scale} is null has an unsettled
+ * scale, and nothing read through it can become metric geometry.
  *
  * A source point `(x, y)` maps to `origin + unit(axisX) * (x - anchor.x) * s`
  * plus `unit(axisY) * (y - anchor.y) * s` for the settled metres per unit `s`,
@@ -38,9 +38,9 @@ export interface IAutoMovieDesignSourceFrame {
   /**
    * Source-space extent: pixels for raster, user units for vector.
    *
-   * The host must compare these dimensions with the actual sheet where
-   * measurement is available; this record and the Engine frame check do not
-   * inspect its bytes.
+   * The host must compare these dimensions with the actual sheet where it can
+   * measure it. This record and the engine's frame check do not inspect its
+   * bytes.
    */
   bounds: IAutoMovieDesignSourceFrame.IBounds;
 
@@ -75,8 +75,8 @@ export interface IAutoMovieDesignSourceFrame {
   north: IAutoMovieVector3 | null;
 
   /**
-   * Extra world placement applied after the axis mapping, or null: the mapped
-   * point is scaled per axis, rotated by the normalized rotation, and then
+   * Extra world placement applied after the axis mapping, or null. The mapped
+   * point is scaled per axis, rotated by the normalized rotation, then
    * translated, all about the world origin.
    */
   transform: IAutoMovieTransform | null;

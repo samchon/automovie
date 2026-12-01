@@ -6,20 +6,20 @@ import type { IAutoMovieSurfacePatternZone } from "./IAutoMovieSurfacePatternZon
  * The author's own module program, run once per lattice cell.
  *
  * This is the whole of what the engine does not decide. Square, running bond,
- * herringbone, chevron, radial, and anything a production invents are all this
- * one function written differently: the engine hands over a cell and takes back
- * whatever modules the author puts in it. Nothing here is a preset, because a
- * catalogue of bonds is content, and content is the customer's.
+ * herringbone, chevron, radial and invented patterns are all this one function
+ * written differently. The engine hands over a cell and takes back the modules
+ * the author puts in it. Nothing here is a preset, because a catalogue of bonds
+ * is content, and content is the customer's.
  *
  * The function must be pure: the same cell must always produce the same
- * modules, or the determinism the rest of the pipeline is built on stops at
- * this boundary.
+ * modules. Otherwise the pipeline loses its determinism at this boundary.
  *
  * `generateSurfacePattern` calls it rows outermost and columns innermost over
  * the zone's region bounds widened by the zone's `reach`, at most
- * `AutoMovieEngineMaxPatternCells` cells per zone. Each returned candidate is
- * checked (non-blank id unique in its zone, positive size, every corner within
- * `reach` of the cell origin) and the run throws on the first one that fails.
+ * `AutoMovieEngineMaxPatternCells` cells per zone. The run throws on the first
+ * returned candidate that fails a check. Each needs a non-blank id unique in
+ * its zone, a positive size, and every corner within `reach` of the cell
+ * origin.
  */
 export type AutoMovieSurfacePatternGenerator = (
   cell: AutoMovieSurfacePatternGenerator.ICell,

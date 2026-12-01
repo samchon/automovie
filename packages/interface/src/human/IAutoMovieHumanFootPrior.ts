@@ -79,9 +79,10 @@ export namespace IAutoMovieHumanFootPrior {
     first: number;
 
     /**
-     * Maestro's cascade, in mm of a foot of {@link CASCADE_FOOT} mm: the second
-     * head's lead over the first, then each head's lag behind the one before
-     * from the third to the fifth (0, 3.3, 6.5, 12).
+     * Maestro's cascade, in mm of a foot of {@link CASCADE_FOOT} mm (0, 3.3,
+     * 6.5, 12). The first value is the second head's lead over the first. The
+     * rest are each head's lag behind the one before, from the third to the
+     * fifth.
      */
     cascade: readonly number[];
 

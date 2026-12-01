@@ -12,13 +12,13 @@ import type { IAutoMovieBuiltSurface } from "./IAutoMovieBuiltSurface";
  * A complete code-authored building work containing one or more building units.
  *
  * The record separates the visible element hierarchy from the logical space
- * hierarchy, so a continuous hall may contain named rooms, floors, an attic,
- * and a double-height void without inventing walls, while a stair, lift, ramp,
+ * hierarchy. A continuous hall may therefore contain named rooms, floors, an
+ * attic and a double-height void without inventing walls. A stair, lift, ramp
  * or skybridge explicitly connects those spaces.
  *
- * This record owns building geometry: facade ladders, rails, external stairs,
- * balconies, roofs and helipads belong here; surrounding terrain, parks, sky
- * and natural water belong to the production world. Sun, season, orientation,
+ * This record owns building geometry, such as facade ladders, rails, external
+ * stairs, balconies, roofs and helipads. Surrounding terrain, parks, sky and
+ * natural water belong to the production world. Sun, season, orientation,
  * reference ground and neighbouring occluders are separate analysis context.
  * Open model/element data does not enforce that semantic ownership by
  * inspecting depicted content. An indoor water feature composes a separate
@@ -27,8 +27,8 @@ import type { IAutoMovieBuiltSurface } from "./IAutoMovieBuiltSurface";
  *
  * Ordinary TypeScript produces the record; a building class may use loops,
  * parameters, and reusable parts. Lowering turns it into scene models, set
- * pieces, and locomotion spaces, naming the scene space of logical space `s` as
- * `${id}/${s}` and the set piece of element `e` as `${id}/${e}`.
+ * pieces and locomotion spaces. The scene space of logical space `s` is named
+ * `${id}/${s}`, and the set piece of element `e` is `${id}/${e}`.
  */
 export interface IAutoMovieBuiltEnvironment {
   /** Schema version. */
@@ -47,7 +47,7 @@ export interface IAutoMovieBuiltEnvironment {
    * Ownership is total: every element and every logical space descends from
    * exactly one unit's roots, so nothing in the work is unattributed. A
    * skybridge is a work-owned relation between two units rather than a third
-   * unit, so its connector may cross units even though its roots may not.
+   * unit. Its connector may cross units, but its roots may not.
    */
   buildings: IAutoMovieBuildingUnit[];
 
@@ -56,8 +56,8 @@ export interface IAutoMovieBuiltEnvironment {
 
   /**
    * Compiler-owned runtime model ids cited by elements, including imported
-   * external assets whose bytes cannot be created inside source code; each is
-   * non-blank, listed once, and distinct from every owned model id.
+   * external assets whose bytes source code cannot create. Each is non-blank,
+   * listed once and distinct from every owned model id.
    */
   modelReferences: string[];
 
@@ -68,10 +68,10 @@ export interface IAutoMovieBuiltEnvironment {
    * Compact repeated populations this work stages, each in one logical space.
    *
    * A repeated part such as thousands of roof slates is a population rather
-   * than thousands of elements. Declaring it here is what lets a space answer
-   * for it: a population placed only in the production world is invisible to
-   * this record, so a room asked what it holds would answer with a plausibly
-   * small box that leaves out its dominant geometry.
+   * than thousands of elements. Declaring it here lets a space answer for it. A
+   * population placed only in the production world is invisible to this record.
+   * A room asked what it holds would then answer with a small box that leaves
+   * out its dominant geometry.
    *
    * Omitted is equivalent to an empty list.
    */

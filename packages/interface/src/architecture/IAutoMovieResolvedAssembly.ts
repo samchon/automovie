@@ -4,11 +4,11 @@ import type { IAutoMovieResolvedLayer } from "./IAutoMovieResolvedLayer";
  * A build-up placed on a signed measuring line, ready to be dimensioned.
  *
  * Produced by `resolveMaterialAssembly` only after validation passes.
- * Coordinates are metres along `axis` in the host's frame: `start` is the
- * assembly's `offset`, each layer advances by its thickness in the declared
- * sense, and `extent` orders `start` and `end`. `end` is computed from the
- * summed `total`, while the last layer's own `end` is accumulated layer by
- * layer, so the two can differ by floating-point rounding.
+ * Coordinates are metres along `axis` in the host's frame. `start` is the
+ * assembly's `offset`, and each layer advances by its thickness in the declared
+ * sense. `extent` orders `start` and `end`. `end` is computed from the summed
+ * `total`, while the last layer's own `end` accumulates layer by layer. The two
+ * can differ by floating-point rounding.
  */
 export interface IAutoMovieResolvedAssembly {
   /** The contributing {@link IAutoMovieMaterialAssembly.id}. */
