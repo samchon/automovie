@@ -28,7 +28,24 @@ jobs:
           path: node_modules/.cache/ttsc
           key: ttsc-test-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: pnpm --filter @automovie/test start
+      # `pnpm test`, keeping ttsx's exit status: 2 means ttsx stopped before
+      # the program ran, as on a type error.
+      - id: tests
+        name: Type-check and run the tests
+        working-directory: test
+        run: |
+          status=0
+          node_modules/.bin/ttsx src/index.ts || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit "$status"
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+      # A type error left a push with no test result. Run the tests then from
+      # an esbuild bundle, as `pnpm test:esbuild` does locally; the job fails
+      # either way.
+      - name: Run the tests from an esbuild bundle after a type error
+        if: ${{ failure() && steps.tests.outputs.status == '2' }}
+        run: pnpm --filter @automovie/test esbuild
         env:
           NODE_OPTIONS: --max-old-space-size=8192
       # ttsc builds its plugins before it checks a type or runs a test, so a
