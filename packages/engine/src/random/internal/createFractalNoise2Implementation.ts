@@ -51,10 +51,9 @@ export function createFractalNoise2Implementation(
     amplitude *= roughness;
   }
   const finest: number = 2 ** (octaves - 1);
-  const bound: number = AutoMovieEngineRandomBounds.GRADIENT_NOISE_2;
   return (x: number, y: number): number => {
-    admitNoiseCoordinate("x", x, finest, bound);
-    admitNoiseCoordinate("y", y, finest, bound);
+    admitNoiseCoordinate("x", x, finest, AutoMovieEngineRandomBounds.GRADIENT_NOISE_2);
+    admitNoiseCoordinate("y", y, finest, AutoMovieEngineRandomBounds.GRADIENT_NOISE_2);
     let sum: number = 0;
     let frequency: number = 1;
     let amplitude: number = 1;

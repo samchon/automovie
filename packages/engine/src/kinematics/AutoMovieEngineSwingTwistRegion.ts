@@ -461,20 +461,19 @@ function widen(
  * rays would give.
  */
 function raise(table: Float64Array): Float64Array {
-  const rays: number = AutoMovieEngineSwingTwistBasis.RAYS;
-  const raised: Float64Array = new Float64Array(rays);
-  const width: number = 360 / rays;
+  const raised: Float64Array = new Float64Array(AutoMovieEngineSwingTwistBasis.RAYS);
+  const width: number = 360 / AutoMovieEngineSwingTwistBasis.RAYS;
   let top: number = 0;
-  for (let ray: number = 0; ray < rays; ++ray) top = Math.max(top, table[ray]!);
-  for (let ray: number = 0; ray < rays; ++ray) {
+  for (let ray: number = 0; ray < AutoMovieEngineSwingTwistBasis.RAYS; ++ray) top = Math.max(top, table[ray]!);
+  for (let ray: number = 0; ray < AutoMovieEngineSwingTwistBasis.RAYS; ++ray) {
     let most: number = 0;
-    for (let apart: number = 0; 2 * apart <= rays; ++apart) {
+    for (let apart: number = 0; 2 * apart <= AutoMovieEngineSwingTwistBasis.RAYS; ++apart) {
       const drop: number = SLOPE * apart * width;
       if (drop >= top) break;
       most = Math.max(
         most,
-        table[(ray + apart) % rays]! - drop,
-        table[(ray + rays - apart) % rays]! - drop,
+        table[(ray + apart) % AutoMovieEngineSwingTwistBasis.RAYS]! - drop,
+        table[(ray + AutoMovieEngineSwingTwistBasis.RAYS - apart) % AutoMovieEngineSwingTwistBasis.RAYS]! - drop,
       );
     }
     raised[ray] = Math.min(180, most);

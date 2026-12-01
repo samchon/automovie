@@ -54,20 +54,19 @@ export function observationEye(
     };
   }
   const end: IAutoMovieVector3 = at(reach);
-  const margin: number = ObservationGeometry.BoundaryClearanceMeters;
   const boundary: builtSpaceSliceBoundary.ISegment[] = builtSpaceSliceBoundary(
     props.space,
     height,
     {
       min: {
-        x: Math.min(from.x, end.x) - margin,
+        x: Math.min(from.x, end.x) - ObservationGeometry.BoundaryClearanceMeters,
         y: height,
-        z: Math.min(from.z, end.z) - margin,
+        z: Math.min(from.z, end.z) - ObservationGeometry.BoundaryClearanceMeters,
       },
       max: {
-        x: Math.max(from.x, end.x) + margin,
+        x: Math.max(from.x, end.x) + ObservationGeometry.BoundaryClearanceMeters,
         y: height,
-        z: Math.max(from.z, end.z) + margin,
+        z: Math.max(from.z, end.z) + ObservationGeometry.BoundaryClearanceMeters,
       },
     },
   );
@@ -99,7 +98,7 @@ export function observationEye(
   const blocked: IInterval[] = [
     ...boundary.map(
       (segment: builtSpaceSliceBoundary.ISegment): IInterval | null =>
-        capsule(from, direction, segment.from, segment.to, margin),
+        capsule(from, direction, segment.from, segment.to, ObservationGeometry.BoundaryClearanceMeters),
     ),
     ...(props.obstacles ?? [])
       .filter(

@@ -33,10 +33,10 @@ export namespace AutoMovieEngineConstructionSplitCompose {
   ): IAutoMovieConstructionSplitCompose.IBasis | null {
     const u: Vec3 = [frame.u[0]!, frame.u[1]!, frame.u[2]!];
     const v: Vec3 = [frame.v[0]!, frame.v[1]!, frame.v[2]!];
-    const x: Vec3 | null = unit(u);
-    const y: Vec3 | null = unit(v);
-    const z: Vec3 | null = unit(
-      scale(AutoMovieEngineSolidVector.cross(v, u), sign),
+    const x: Vec3 | null = AutoMovieEngineSolidVector.unit(u);
+    const y: Vec3 | null = AutoMovieEngineSolidVector.unit(v);
+    const z: Vec3 | null = AutoMovieEngineSolidVector.unit(
+      AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(v, u), sign),
     );
     if (x === null || y === null || z === null) return null;
     return {
@@ -55,22 +55,21 @@ export namespace AutoMovieEngineConstructionSplitCompose {
     declared: IAutoMovieConstructionSplit.IPlane,
     frame: IAutoMovieConstructionSplitCompose.IBasis | null,
   ): IAutoMovieConstructionSkinCut.IPlane | null {
-    const S: number = AutoMovieEngineConstructionViews.SCALE;
     function carry(a: readonly number[], length: number): Vec3 {
       return frame === null
         ? [a[0]! * length, a[1]! * length, a[2]! * length]
-        : add(
-            add(scale(frame.x, a[0]! * length), scale(frame.y, a[1]! * length)),
-            scale(frame.z, a[2]! * length),
+        : AutoMovieEngineSolidVector.add(
+            AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(frame.x, a[0]! * length), AutoMovieEngineSolidVector.scale(frame.y, a[1]! * length)),
+            AutoMovieEngineSolidVector.scale(frame.z, a[2]! * length),
           );
     }
-    const normal: Vec3 | null = unit(carry(declared.normal, 1));
+    const normal: Vec3 | null = AutoMovieEngineSolidVector.unit(carry(declared.normal, 1));
     if (normal === null) return null;
     return {
       point:
         frame === null
-          ? carry(declared.point, S)
-          : add(frame.origin, carry(declared.point, S)),
+          ? carry(declared.point, AutoMovieEngineConstructionViews.SCALE)
+          : AutoMovieEngineSolidVector.add(frame.origin, carry(declared.point, AutoMovieEngineConstructionViews.SCALE)),
       normal,
     };
   }
@@ -146,7 +145,6 @@ export namespace AutoMovieEngineConstructionSplitCompose {
     input: IAutoMovieConstructionSplitCompose.IDeriveInput,
   ): IAutoMovieResult<IAutoMovieConstructionSplitCompose.IDerived> {
     const { compose, host, children, count }: typeof input = input;
-    const S: number = AutoMovieEngineConstructionViews.SCALE;
     const turn: number = 2 * Math.PI;
     const declared: IAutoMovieConstructionSkinCut.IPlane | null = plane(
       compose.plane,
@@ -205,7 +203,7 @@ export namespace AutoMovieEngineConstructionSplitCompose {
     const seams: [number, number][] = [];
     for (const [j, seam] of composition.seams.entries()) {
       function side(phi: number): number {
-        return dot(seam.normal, sub(ring(phi), seam.forks[0].point));
+        return AutoMovieEngineSolidVector.dot(seam.normal, AutoMovieEngineSolidVector.sub(ring(phi), seam.forks[0].point));
       }
       const values: number[] = Array.from(
         { length: m },
@@ -280,17 +278,17 @@ export namespace AutoMovieEngineConstructionSplitCompose {
       shift: Vec3,
     ): IAutoMovieConstructionSkinCut.IPlane[] {
       const planes: IAutoMovieConstructionSkinCut.IPlane[] = [
-        { point: add(end.point, shift), normal: end.normal },
+        { point: AutoMovieEngineSolidVector.add(end.point, shift), normal: end.normal },
       ];
       if (i > 0)
         planes.push({
-          point: add(composition.seams[i - 1]!.forks[0].point, shift),
+          point: AutoMovieEngineSolidVector.add(composition.seams[i - 1]!.forks[0].point, shift),
           normal: composition.seams[i - 1]!.normal,
         });
       if (i < composition.seams.length)
         planes.push({
-          point: add(composition.seams[i]!.forks[0].point, shift),
-          normal: scale(composition.seams[i]!.normal, -1),
+          point: AutoMovieEngineSolidVector.add(composition.seams[i]!.forks[0].point, shift),
+          normal: AutoMovieEngineSolidVector.scale(composition.seams[i]!.normal, -1),
         });
       return planes;
     }
@@ -317,7 +315,7 @@ export namespace AutoMovieEngineConstructionSplitCompose {
     const valleys: [number, number][][] = [];
     for (const [j, seam] of composition.seams.entries()) {
       const A: Vec3 = ring(seams[j]![0]);
-      const span: Vec3 | null = unit(sub(ring(seams[j]![1]), A));
+      const span: Vec3 | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(ring(seams[j]![1]), A));
       if (span === null)
         return {
           success: false,
@@ -326,18 +324,18 @@ export namespace AutoMovieEngineConstructionSplitCompose {
       // Bound after the refusal, so the hoisted readers below see a present
       // axis.
       const e1: Vec3 = span;
-      const across: Vec3 | null = unit(
-        sub(seam.heading, scale(e1, dot(seam.heading, e1))),
+      const across: Vec3 | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.sub(seam.heading, AutoMovieEngineSolidVector.scale(e1, AutoMovieEngineSolidVector.dot(seam.heading, e1))),
       );
       if (across === null)
         return {
           success: false,
           reason: `seam ${j}'s bisector runs along its chord on the host's end ring`,
         };
-      const e2: Vec3 = dot(across, end.normal) < 0 ? scale(across, -1) : across;
+      const e2: Vec3 = AutoMovieEngineSolidVector.dot(across, end.normal) < 0 ? AutoMovieEngineSolidVector.scale(across, -1) : across;
       function place(p: readonly number[]): [number, number] {
-        const d: Vec3 = sub([p[0]!, p[1]!, p[2]!], A);
-        return [dot(d, e1), dot(d, e2)];
+        const d: Vec3 = AutoMovieEngineSolidVector.sub([p[0]!, p[1]!, p[2]!], A);
+        return [AutoMovieEngineSolidVector.dot(d, e1), AutoMovieEngineSolidVector.dot(d, e2)];
       }
       const ends: [number, number] = [
         place(seam.forks[0].point)[0],
@@ -420,12 +418,12 @@ export namespace AutoMovieEngineConstructionSplitCompose {
     // child's boundary in the composition moved along its stations.
     const cuts: IAutoMovieConstructionSkinCut.ICut[] = [];
     for (const [i, child] of children.entries()) {
-      const shift: Vec3 = scale(sections[i]!.axis, child.rail);
+      const shift: Vec3 = AutoMovieEngineSolidVector.scale(sections[i]!.axis, child.rail);
       const planes: IAutoMovieConstructionSkinCut.IPlane[] = wedge(i, shift);
       const made: ReturnType<typeof SkinCut.create> = SkinCut.create({
         surface: child.surface,
         planes,
-        ...(compose.round === undefined ? {} : { round: compose.round * S }),
+        ...(compose.round === undefined ? {} : { round: compose.round * AutoMovieEngineConstructionViews.SCALE }),
         into: child.into,
         stations: child.stations,
         samples: count,
@@ -452,7 +450,6 @@ export namespace AutoMovieEngineConstructionSplitCompose {
 
 }
 
-const { add, dot, scale, sub, unit } = AutoMovieEngineSolidVector;
 
 /*
  * World point or direction, mm.

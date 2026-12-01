@@ -225,7 +225,7 @@ export namespace AutoMovieEngineViewSection {
         },
         reach.shoulder[0],
         reach.shoulder[1],
-        GIRTH_TOLERANCE,
+        AutoMovieEngineViewSectionRange.TOLERANCE,
         ITERATIONS,
       );
       const localRefusal: boolean =
@@ -245,7 +245,7 @@ export namespace AutoMovieEngineViewSection {
         localRefusal ||
         failure !== null ||
         residual === null ||
-        Math.abs(residual) > GIRTH_TOLERANCE;
+        Math.abs(residual) > AutoMovieEngineViewSectionRange.TOLERANCE;
       if (local && refused) {
         local = false;
         reach = range(box, departures);
@@ -259,7 +259,7 @@ export namespace AutoMovieEngineViewSection {
               producer,
               level: 2,
               contract: "girth solve",
-              detail: `girth ${girth} has no admitted residual within ${GIRTH_TOLERANCE}; residual ${residual}; ${failure ?? "iteration bound exhausted"}`,
+              detail: `girth ${girth} has no admitted residual within ${GIRTH_TOLERANCE: AutoMovieEngineViewSectionRange.TOLERANCE}; residual ${residual}; ${failure ?? "iteration bound exhausted"}`,
             },
           ],
         };
@@ -327,7 +327,6 @@ type Measured = Pick<
  * Accepted measured girth residual, in source length units (kernel
  * millimetres).
  */
-const GIRTH_TOLERANCE: number = AutoMovieEngineViewSectionRange.TOLERANCE;
 
 /*
  * Bounded Illinois residual evaluations.

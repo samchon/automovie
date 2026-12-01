@@ -41,21 +41,20 @@ export function createGradientNoise2Implementation(
   seed: string,
 ): (x: number, y: number) => number {
   const random: IAutoMovieRandom = createRandomImplementation(seed);
-  const bound: number = AutoMovieEngineRandomBounds.GRADIENT_NOISE_2;
-  const radix: number = 2 * bound + 2;
+  const radix: number = 2 * AutoMovieEngineRandomBounds.GRADIENT_NOISE_2 + 2;
 
   // The dot product of corner (i, j)'s unit gradient with the offset (u, v)
   // from that corner; the gradient's angle is the corner's first 32-bit word.
   function corner(i: number, j: number, u: number, v: number): number {
     const angle: number =
-      (random.uint32((i + bound) * radix + (j + bound)) / 4294967296) *
+      (random.uint32((i + AutoMovieEngineRandomBounds.GRADIENT_NOISE_2) * radix + (j + AutoMovieEngineRandomBounds.GRADIENT_NOISE_2)) / 4294967296) *
       2 *
       Math.PI;
     return Math.cos(angle) * u + Math.sin(angle) * v;
   }
   return (x: number, y: number): number => {
-    admitNoiseCoordinate("x", x, 1, bound);
-    admitNoiseCoordinate("y", y, 1, bound);
+    admitNoiseCoordinate("x", x, 1, AutoMovieEngineRandomBounds.GRADIENT_NOISE_2);
+    admitNoiseCoordinate("y", y, 1, AutoMovieEngineRandomBounds.GRADIENT_NOISE_2);
     const i: number = Math.floor(x);
     const j: number = Math.floor(y);
     const u: number = x - i;

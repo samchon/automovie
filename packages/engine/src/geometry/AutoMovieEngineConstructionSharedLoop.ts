@@ -49,7 +49,6 @@ export namespace AutoMovieEngineConstructionSharedLoop {
   ):
     | IAutoMovieConstructionSharedLoop.IPrepared
     | IAutoMovieConstructionSharedLoop.IRefusal {
-    const S: number = AutoMovieEngineConstructionViews.SCALE;
     const seed = readConstructionSeed(node.seed);
     const loop: IAutoMovieConstructionJoin["loop"] = node.loop;
     if (loop === undefined)
@@ -87,7 +86,7 @@ export namespace AutoMovieEngineConstructionSharedLoop {
     // The contact: the loop through the host, its foot on the part from the seed's part point when the seed states one.
     const start: [number, number] | undefined =
       seed.type === "point"
-        ? [seed.part.station * S, seed.part.phase]
+        ? [seed.part.station * AutoMovieEngineConstructionViews.SCALE, seed.part.phase]
         : undefined;
     const made: IAutoMovieSolidSharedCurve.IResult =
       AutoMovieEngineSolidSharedCurve.create({
@@ -96,7 +95,7 @@ export namespace AutoMovieEngineConstructionSharedLoop {
         face,
         loop: curve.value.at,
         count: node.count,
-        tolerance: node.tolerance * S,
+        tolerance: node.tolerance * AutoMovieEngineConstructionViews.SCALE,
         grazing: node.grazing,
         keep: node.kind === "merge" ? "outside" : "inside",
         ...(start === undefined ? {} : { start }),
@@ -134,7 +133,7 @@ export namespace AutoMovieEngineConstructionSharedLoop {
         },
         parameter: { kind: "arc" },
         count: node.count,
-        tolerance: node.tolerance * S,
+        tolerance: node.tolerance * AutoMovieEngineConstructionViews.SCALE,
         grazing: node.grazing,
         curve: shared.curve,
         toward: shared.toward,

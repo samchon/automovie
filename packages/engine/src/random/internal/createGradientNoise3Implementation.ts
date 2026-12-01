@@ -38,8 +38,7 @@ export function createGradientNoise3Implementation(
   seed: string,
 ): (x: number, y: number, z: number) => number {
   const random: IAutoMovieRandom = createRandomImplementation(seed);
-  const bound: number = AutoMovieEngineRandomBounds.GRADIENT_NOISE_3;
-  const radix: number = 2 * bound + 2;
+  const radix: number = 2 * AutoMovieEngineRandomBounds.GRADIENT_NOISE_3 + 2;
   const scale: number = 2 / Math.sqrt(3);
 
   // The dot product of corner (i, j, k)'s unit gradient with the offset
@@ -54,7 +53,7 @@ export function createGradientNoise3Implementation(
     w: number,
   ): number {
     const block: [number, number, number, number] = random.block(
-      ((i + bound) * radix + (j + bound)) * radix + (k + bound),
+      ((i + AutoMovieEngineRandomBounds.GRADIENT_NOISE_3) * radix + (j + AutoMovieEngineRandomBounds.GRADIENT_NOISE_3)) * radix + (k + AutoMovieEngineRandomBounds.GRADIENT_NOISE_3),
     );
     const height: number = 1 - (2 * block[0]) / 4294967296;
     const azimuth: number = (block[1] / 4294967296) * 2 * Math.PI;
@@ -64,9 +63,9 @@ export function createGradientNoise3Implementation(
     );
   }
   return (x: number, y: number, z: number): number => {
-    admitNoiseCoordinate("x", x, 1, bound);
-    admitNoiseCoordinate("y", y, 1, bound);
-    admitNoiseCoordinate("z", z, 1, bound);
+    admitNoiseCoordinate("x", x, 1, AutoMovieEngineRandomBounds.GRADIENT_NOISE_3);
+    admitNoiseCoordinate("y", y, 1, AutoMovieEngineRandomBounds.GRADIENT_NOISE_3);
+    admitNoiseCoordinate("z", z, 1, AutoMovieEngineRandomBounds.GRADIENT_NOISE_3);
     const i: number = Math.floor(x);
     const j: number = Math.floor(y);
     const k: number = Math.floor(z);

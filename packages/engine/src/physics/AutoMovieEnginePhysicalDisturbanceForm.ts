@@ -341,17 +341,13 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     omega: number,
   ): IDecomposeResultItem[] {
     const length: number = Math.hypot(motion.x, motion.z);
-    const across: number =
-      AutoMovieEnginePhysicalIcpController.ZULU.kpOrthogonal;
     if (length <= Tools.EPSILON)
-      return [{ b: error, rate: omega * across, gain: across }];
+      return [{ b: error, rate: omega * AutoMovieEnginePhysicalIcpController.ZULU.kpOrthogonal, gain: AutoMovieEnginePhysicalIcpController.ZULU.kpOrthogonal }];
     const u: Tools.IFloor = scaled(motion, 1 / length);
     const along: Tools.IFloor = scaled(u, error.x * u.x + error.z * u.z);
-    const parallel: number =
-      AutoMovieEnginePhysicalIcpController.ZULU.kpParallel;
     return [
-      { b: along, rate: omega * parallel, gain: parallel },
-      { b: add(error, along, -1), rate: omega * across, gain: across },
+      { b: along, rate: omega * AutoMovieEnginePhysicalIcpController.ZULU.kpParallel, gain: AutoMovieEnginePhysicalIcpController.ZULU.kpParallel },
+      { b: add(error, along, -1), rate: omega * AutoMovieEnginePhysicalIcpController.ZULU.kpOrthogonal, gain: AutoMovieEnginePhysicalIcpController.ZULU.kpOrthogonal },
     ];
   }
 

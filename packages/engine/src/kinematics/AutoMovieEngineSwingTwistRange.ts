@@ -177,7 +177,7 @@ export namespace AutoMovieEngineSwingTwistRange {
         twisted.x * basis.u.x + twisted.y * basis.u.y + twisted.z * basis.u.z,
         twisted.w,
       ) *
-      DEG;
+      AutoMovieEngineSwingTwistBasis.DEG;
     return {
       direction,
       swing:
@@ -187,7 +187,7 @@ export namespace AutoMovieEngineSwingTwistRange {
             -1,
             1,
           ),
-        ) * DEG,
+        ) * AutoMovieEngineSwingTwistBasis.DEG,
       azimuth: AutoMovieEngineSwingTwistBasis.azimuth(basis, direction),
       twist: wrapDegrees(
         AutoMovieEngineClinicalAngle.toClinicalAngle(
@@ -296,7 +296,7 @@ export namespace AutoMovieEngineSwingTwistRange {
   ): IAutoMovieSwingTwistChartPosition {
     const reading: IAutoMovieSwingTwistRange.IReading = read(q, joint);
     const k: number = reading.swing / radius(joint, reading.azimuth);
-    const turn: number = reading.azimuth / DEG;
+    const turn: number = reading.azimuth / AutoMovieEngineSwingTwistBasis.DEG;
     return {
       x: k * Math.cos(turn),
       y: k * Math.sin(turn),
@@ -385,10 +385,9 @@ export namespace AutoMovieEngineSwingTwistRange {
    */
   export function radius(joint: IPrepared, azimuth: number): number {
     const table: Float64Array = joint.region.table;
-    const rays: number = AutoMovieEngineSwingTwistBasis.RAYS;
-    const at: number = positiveModulo(azimuth, 360) / (360 / rays);
-    const before: number = Math.floor(at) % rays;
-    const after: number = (before + 1) % rays;
+    const at: number = positiveModulo(azimuth, 360) / (360 / AutoMovieEngineSwingTwistBasis.RAYS);
+    const before: number = Math.floor(at) % AutoMovieEngineSwingTwistBasis.RAYS;
+    const after: number = (before + 1) % AutoMovieEngineSwingTwistBasis.RAYS;
     const share: number = at - Math.floor(at);
     return table[before]! + (table[after]! - table[before]!) * share;
   }
@@ -418,7 +417,6 @@ export namespace AutoMovieEngineSwingTwistRange {
   }
 }
 
-const DEG: number = AutoMovieEngineSwingTwistBasis.DEG;
 
 /*
  * The twist `swingTwist` gives where the projection vanishes: the identity.

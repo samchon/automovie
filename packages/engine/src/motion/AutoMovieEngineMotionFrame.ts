@@ -318,11 +318,10 @@ function difference(
   target: IAutoMovieMotionFrameTarget.IEntity,
   seconds: number,
 ): IAutoMovieMotionFrameSample {
-  const h: number = AutoMovieEngineMotionFrame.STEP;
   const before: IAutoMovieRigidTransform = AutoMovieEngineMotionFrame.transform(
     scope,
     target,
-    seconds - h,
+    seconds - AutoMovieEngineMotionFrame.STEP,
   );
   const now: IAutoMovieRigidTransform = AutoMovieEngineMotionFrame.transform(
     scope,
@@ -332,23 +331,23 @@ function difference(
   const after: IAutoMovieRigidTransform = AutoMovieEngineMotionFrame.transform(
     scope,
     target,
-    seconds + h,
+    seconds + AutoMovieEngineMotionFrame.STEP,
   );
   const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.subtract(after.position, before.position),
-    1 / (2 * h),
+    1 / (2 * AutoMovieEngineMotionFrame.STEP),
   );
   const acceleration: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.subtract(after.position, now.position),
       AutoMovieEngineVector3.subtract(before.position, now.position),
     ),
-    1 / (h * h),
+    1 / (AutoMovieEngineMotionFrame.STEP * AutoMovieEngineMotionFrame.STEP),
   );
   return {
     transform: now,
     velocity,
-    angularVelocity: turnRate(before.rotation, after.rotation, 2 * h),
+    angularVelocity: turnRate(before.rotation, after.rotation, 2 * AutoMovieEngineMotionFrame.STEP),
     acceleration,
   };
 }

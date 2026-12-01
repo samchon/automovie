@@ -317,7 +317,6 @@ function controls(
         "a chain section needs four extents, shoulders and touch offsets and four quarters of four-role split points",
     };
   type R = IAutoMovieConicFieldJet.IJet;
-  const J = AutoMovieEngineConicFieldJet.fromStation;
   function constant(c: number): R {
     return [c, 0, 0, 0, 0, 0];
   }
@@ -325,13 +324,13 @@ function controls(
     return [-j[0], -j[1], -j[2], -j[3], -j[4], -j[5]];
   }
   function across(q: number): R {
-    return touch === undefined ? constant(0) : J(touch[q]!);
+    return touch === undefined ? constant(0) : AutoMovieEngineConicFieldJet.fromStation(touch[q]!);
   }
   const guides: [R, R][] = [
-    [J(extents[0]!), across(0)],
-    [across(1), J(extents[1]!)],
-    [negate(J(extents[2]!)), across(2)],
-    [across(3), negate(J(extents[3]!))],
+    [AutoMovieEngineConicFieldJet.fromStation(extents[0]!), across(0)],
+    [across(1), AutoMovieEngineConicFieldJet.fromStation(extents[1]!)],
+    [negate(AutoMovieEngineConicFieldJet.fromStation(extents[2]!)), across(2)],
+    [across(3), negate(AutoMovieEngineConicFieldJet.fromStation(extents[3]!))],
   ];
   const lines: [number, number][] = [
     [0, 1],
@@ -345,7 +344,7 @@ function controls(
   for (let q: number = 0; q < 4; ++q) {
     points.push(guides[q]!);
     tangents.push([constant(lines[q]![0]), constant(lines[q]![1])]);
-    pieces.push(J(shoulders[q]!));
+    pieces.push(AutoMovieEngineConicFieldJet.fromStation(shoulders[q]!));
     for (const split of quarters?.[q] ?? []) {
       const [u, v, angle, shoulder] = split as readonly [
         Station,
@@ -358,12 +357,12 @@ function controls(
       const [a, a1, a2] = angle;
       const c: number = Math.cos(a);
       const s: number = Math.sin(a);
-      points.push([J(u), J(v)]);
+      points.push([AutoMovieEngineConicFieldJet.fromStation(u), AutoMovieEngineConicFieldJet.fromStation(v)]);
       tangents.push([
-        J([c, -s * a1, -c * a1 * a1 - s * a2]),
-        J([s, c * a1, -s * a1 * a1 + c * a2]),
+        AutoMovieEngineConicFieldJet.fromStation([c, -s * a1, -c * a1 * a1 - s * a2]),
+        AutoMovieEngineConicFieldJet.fromStation([s, c * a1, -s * a1 * a1 + c * a2]),
       ]);
-      pieces.push(J(shoulder));
+      pieces.push(AutoMovieEngineConicFieldJet.fromStation(shoulder));
     }
   }
   return { success: true, value: { points, tangents, shoulders: pieces } };
@@ -529,16 +528,14 @@ function pointFrom(
 function prepare(
   inputs: IAutoMovieLoftViewRead.IValues,
 ): IAutoMovieViewConic.ICurve {
-  const ops: IAutoMovieConicFieldJet.IAlgebra<number> =
-    AutoMovieEngineConicFieldJet.NUMBER;
   const extents: IAutoMovieLoftViewRead.IValues["extents"] = inputs.extents;
   const shoulders: IAutoMovieLoftViewRead.IValues["shoulders"] =
     inputs.shoulders;
   const curvatures: [number, number, number, number] =
-    AutoMovieEngineViewConic.curvatures(ops, inputs.extents, inputs.shoulders);
+    AutoMovieEngineViewConic.curvatures(AutoMovieEngineConicFieldJet.NUMBER, inputs.extents, inputs.shoulders);
   const geometry: IAutoMovieViewConic.ICurve =
     AutoMovieEngineViewConic.prepareGeometry(
-      ops,
+      AutoMovieEngineConicFieldJet.NUMBER,
       extents,
       shoulders,
       curvatures,

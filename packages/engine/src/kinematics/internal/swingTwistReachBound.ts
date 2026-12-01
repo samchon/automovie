@@ -297,7 +297,6 @@ function admitted(
  * swing interval and its mirror about a quarter turn.
  */
 function swingsOfLatitude(f: IInterval, k: number): IInterval[] {
-  const margin: number = swingTwistReachBound.MARGIN;
   const low: number = Math.sin(f.low / DEG) - 1e-9;
   const high: number = Math.sin(f.high / DEG) + 1e-9;
   if (Math.abs(k) < 1e-12)
@@ -308,10 +307,10 @@ function swingsOfLatitude(f: IInterval, k: number): IInterval[] {
   const first: number = Math.asin(least) * DEG;
   const last: number = Math.asin(most) * DEG;
   return [
-    { low: Math.max(0, first - margin), high: Math.min(180, last + margin) },
+    { low: Math.max(0, first - swingTwistReachBound.MARGIN), high: Math.min(180, last + swingTwistReachBound.MARGIN) },
     {
-      low: Math.max(0, 180 - last - margin),
-      high: Math.min(180, 180 - first + margin),
+      low: Math.max(0, 180 - last - swingTwistReachBound.MARGIN),
+      high: Math.min(180, 180 - first + swingTwistReachBound.MARGIN),
     },
   ];
 }
@@ -328,7 +327,6 @@ function swingsOfLongitude(
   c: number,
   far: boolean,
 ): IInterval | null {
-  const margin: number = swingTwistReachBound.MARGIN;
   const side: number = c > 0 ? 1 : -1;
   const first: number = a.low * side + (far ? 180 : 0);
   const second: number = a.high * side + (far ? 180 : 0);
@@ -339,7 +337,7 @@ function swingsOfLongitude(
     return Math.atan2(Math.sin(t / DEG), Math.abs(c) * Math.cos(t / DEG)) * DEG;
   }
   return {
-    low: Math.max(0, at(least) - margin),
-    high: Math.min(180, at(most) + margin),
+    low: Math.max(0, at(least) - swingTwistReachBound.MARGIN),
+    high: Math.min(180, at(most) + swingTwistReachBound.MARGIN),
   };
 }

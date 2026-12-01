@@ -53,7 +53,7 @@ export function compileLaunch(
     throw new RangeError(
       "A launch's onHit requires a targetNode identifying the struck actor; point and group aims identify no actor to recoil.",
     );
-  const gravity: IAutoMovieVector3 = props.gravity ?? DEFAULT_GRAVITY;
+  const gravity: IAutoMovieVector3 = props.gravity ?? AutoMovieEngineGravity.DOWN;
   const arc: "direct" | "high" = props.arc ?? "direct";
   const targetAt: ((t: number) => IAutoMovieVector3) | undefined =
     props.targetAt;
@@ -182,7 +182,6 @@ export function compileLaunch(
 /*
  * The default fall the launch solves against: standard gravity, world −Y.
  */
-const DEFAULT_GRAVITY: IAutoMovieVector3 = AutoMovieEngineGravity.DOWN;
 
 /*
  * Below this landing speed in m/s the incoming direction is undefined.

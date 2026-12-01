@@ -124,7 +124,6 @@ export namespace AutoMovieEngineDistalTwistSwivelRange {
    */
   export function of(props: IProps): IRange {
     const u: IAutoMovieVector3 = props.axis;
-    const D: number = AutoMovieEngineQuaternion.DEG2RAD;
 
     // x(s) = a + b cos s + c sin s, component by component.
     const carried: IProps["carried"] = props.carried;
@@ -241,8 +240,8 @@ export namespace AutoMovieEngineDistalTwistSwivelRange {
         ): ((low: number, high: number) => number) =>
         (low: number, high: number): number => {
           const swivel: number = (low + high) / 2;
-          const cos: number = Math.cos(swivel * D);
-          const sin: number = Math.sin(swivel * D);
+          const cos: number = Math.cos(swivel * AutoMovieEngineQuaternion.DEG2RAD);
+          const sin: number = Math.sin(swivel * AutoMovieEngineQuaternion.DEG2RAD);
           function value(f: IAutoMovieSwivelArcs.ISinusoid): number {
             return f.a + f.b * cos + f.c * sin;
           }
@@ -267,8 +266,8 @@ export namespace AutoMovieEngineDistalTwistSwivelRange {
           );
         },
       admits: (swivel: number): boolean => {
-        const cos: number = Math.cos(swivel * D);
-        const sin: number = Math.sin(swivel * D);
+        const cos: number = Math.cos(swivel * AutoMovieEngineQuaternion.DEG2RAD);
+        const sin: number = Math.sin(swivel * AutoMovieEngineQuaternion.DEG2RAD);
         function value(f: IAutoMovieSwivelArcs.ISinusoid): number {
           return f.a + f.b * cos + f.c * sin;
         }
@@ -287,7 +286,7 @@ export namespace AutoMovieEngineDistalTwistSwivelRange {
           if (A1 + B1 * Math.cos(r) + C1 * Math.sin(r) <= 0) continue;
 
           // The alias of the twist nearest the range's middle.
-          const degrees: number = r / D;
+          const degrees: number = r / AutoMovieEngineQuaternion.DEG2RAD;
           const twist: number =
             degrees - 360 * Math.round((degrees - middle) / 360);
           if (twist >= props.range[0] && twist <= props.range[1]) return true;

@@ -145,35 +145,35 @@ export namespace hingedSwivelBounded {
       props.incumbent === undefined ? undefined : key(props.incumbent);
     let best: number = incumbent ?? Infinity;
     let count: number = 0;
-    while (count * STEP < 360) ++count;
+    while (count * AutoMovieEngineHingedArmSwivel.STEP < 360) ++count;
     for (const branch of props.branches) {
       // The steps the refusal spares, as the sweep spares them.
       const out: boolean[] = [];
       for (let step: number = 0; step < count; ++step) {
-        const angle: number = step * STEP;
+        const angle: number = step * AutoMovieEngineHingedArmSwivel.STEP;
         out[step] =
           branch.refused !== null &&
-          branch.refused(angle - 2 * STEP, angle + 2 * STEP);
+          branch.refused(angle - 2 * AutoMovieEngineHingedArmSwivel.STEP, angle + 2 * AutoMovieEngineHingedArmSwivel.STEP);
         if (out[step]) skipped = true;
       }
       // A step's own bound is read only for the neighbours of a visited
       // step, so it is read on demand. Only admitted brackets enter the visit.
       const own: (number | undefined)[] = [];
       function at(step: number): number {
-        return (own[step] ??= branch.bound(step * STEP, step * STEP));
+        return (own[step] ??= branch.bound(step * AutoMovieEngineHingedArmSwivel.STEP, step * AutoMovieEngineHingedArmSwivel.STEP));
       }
       const bracket: number[] = [];
       const order: number[] = [];
       for (let step: number = 0; step < count; ++step) {
         if (out[step]) continue;
-        bracket[step] = branch.bound(step * STEP - STEP, step * STEP + STEP);
+        bracket[step] = branch.bound(step * AutoMovieEngineHingedArmSwivel.STEP - AutoMovieEngineHingedArmSwivel.STEP, step * AutoMovieEngineHingedArmSwivel.STEP + AutoMovieEngineHingedArmSwivel.STEP);
         order.push(step);
       }
       order.sort(
         (a: number, b: number): number => bracket[a]! - bracket[b]! || a - b,
       );
       function value(step: number): T {
-        return (branch.steps[step] ??= branch.probe(step * STEP));
+        return (branch.steps[step] ??= branch.probe(step * AutoMovieEngineHingedArmSwivel.STEP));
       }
       function note(candidate: T): void {
         if (hingedSwivelAhead.legal(candidate))
@@ -198,7 +198,7 @@ export namespace hingedSwivelBounded {
         if (out[before] || out[after]) continue;
         if (
           branch.refused !== null &&
-          branch.refused(step * STEP - STEP, step * STEP + STEP)
+          branch.refused(step * AutoMovieEngineHingedArmSwivel.STEP - AutoMovieEngineHingedArmSwivel.STEP, step * AutoMovieEngineHingedArmSwivel.STEP + AutoMovieEngineHingedArmSwivel.STEP)
         )
           continue;
         function ahead(k: number): boolean {
@@ -211,7 +211,7 @@ export namespace hingedSwivelBounded {
         if (!behind(before) && !behind(after)) continue;
         let refined: T | undefined = branch.refined.get(step);
         if (refined === undefined) {
-          refined = props.refine(branch.probe, step * STEP);
+          refined = props.refine(branch.probe, step * AutoMovieEngineHingedArmSwivel.STEP);
           branch.refined.set(step, refined);
         }
         note(refined);
@@ -271,4 +271,3 @@ export namespace hingedSwivelBounded {
 /*
  * The articulation's swivel step, degrees (`AutoMovieEngineHingedArmSwivel.STEP`).
  */
-const STEP: number = AutoMovieEngineHingedArmSwivel.STEP;

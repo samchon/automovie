@@ -55,13 +55,12 @@ export function distalEndSwivelMiss(
     Math.hypot(onFlexion.b, onAbduction.b, onTwist.b),
     Math.hypot(onFlexion.c, onAbduction.c, onTwist.c),
   );
-  const D: number = AutoMovieEngineQuaternion.DEG2RAD;
 
   // The direction's distance from the box at one swivel, degrees
   // (`sphericalBoxMiss`).
   function at(swivel: number): number {
-    const cos: number = Math.cos(swivel * D);
-    const sin: number = Math.sin(swivel * D);
+    const cos: number = Math.cos(swivel * AutoMovieEngineQuaternion.DEG2RAD);
+    const sin: number = Math.sin(swivel * AutoMovieEngineQuaternion.DEG2RAD);
     function value(f: IAutoMovieSwivelArcs.ISinusoid): number {
       return f.a + f.b * cos + f.c * sin;
     }

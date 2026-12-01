@@ -303,8 +303,6 @@ export namespace AutoMovieEngineViewChain {
   export function jets(
     input: IAutoMovieViewChain.IFieldInput,
   ): IAutoMovieResult<Reader> {
-    const ops: IAutoMovieConicFieldJet.IAlgebra<IAutoMovieConicFieldJet.IJet> =
-      AutoMovieEngineConicFieldJet.AD;
     const section: IAutoMovieViewChain.ISection = of(primal(input));
     if (section.fault !== null)
       return { success: false, reason: section.fault };
@@ -315,7 +313,7 @@ export namespace AutoMovieEngineViewChain {
       a: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet],
       b: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet],
     ): IAutoMovieConicFieldJet.IJet {
-      return ops.subtract(ops.multiply(a[0], b[1]), ops.multiply(a[1], b[0]));
+      return AutoMovieEngineConicFieldJet.AD.subtract(AutoMovieEngineConicFieldJet.AD.multiply(a[0], b[1]), AutoMovieEngineConicFieldJet.AD.multiply(a[1], b[0]));
     }
     const pieces: IJetsPiece[] = section.arcs.map(
       (
@@ -335,19 +333,19 @@ export namespace AutoMovieEngineViewChain {
           input.tangents[k]!,
         ];
         const d: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] =
-          [ops.subtract(P2[0], P0[0]), ops.subtract(P2[1], P0[1])];
-        const a: IAutoMovieConicFieldJet.IJet = ops.divide(
+          [AutoMovieEngineConicFieldJet.AD.subtract(P2[0], P0[0]), AutoMovieEngineConicFieldJet.AD.subtract(P2[1], P0[1])];
+        const a: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.divide(
           crossJ(d, T2),
           crossJ(T0, T2),
         );
         const A: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] =
           [
-            ops.add(P0[0], ops.multiply(a, T0[0])),
-            ops.add(P0[1], ops.multiply(a, T0[1])),
+            AutoMovieEngineConicFieldJet.AD.add(P0[0], AutoMovieEngineConicFieldJet.AD.multiply(a, T0[0])),
+            AutoMovieEngineConicFieldJet.AD.add(P0[1], AutoMovieEngineConicFieldJet.AD.multiply(a, T0[1])),
           ];
-        const w: IAutoMovieConicFieldJet.IJet = ops.divide(
+        const w: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.divide(
           input.shoulders[j]!,
-          ops.subtract(ops.constant(1), input.shoulders[j]!),
+          AutoMovieEngineConicFieldJet.AD.subtract(AutoMovieEngineConicFieldJet.AD.constant(1), input.shoulders[j]!),
         );
         return { P0, A, P2, w };
       },
@@ -361,30 +359,30 @@ export namespace AutoMovieEngineViewChain {
 
       // B(s, t) with t the second coordinate.
       const t: IAutoMovieConicFieldJet.IJet = [at.t, 0, 1, 0, 0, 0];
-      const u: IAutoMovieConicFieldJet.IJet = ops.subtract(ops.constant(1), t);
-      const b0: IAutoMovieConicFieldJet.IJet = ops.multiply(u, u);
-      const b1: IAutoMovieConicFieldJet.IJet = ops.multiply(
-        ops.constant(2),
-        ops.multiply(w, ops.multiply(u, t)),
+      const u: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.subtract(AutoMovieEngineConicFieldJet.AD.constant(1), t);
+      const b0: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.multiply(u, u);
+      const b1: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.multiply(
+        AutoMovieEngineConicFieldJet.AD.constant(2),
+        AutoMovieEngineConicFieldJet.AD.multiply(w, AutoMovieEngineConicFieldJet.AD.multiply(u, t)),
       );
-      const b2: IAutoMovieConicFieldJet.IJet = ops.multiply(t, t);
-      const den: IAutoMovieConicFieldJet.IJet = ops.add(ops.add(b0, b1), b2);
+      const b2: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.multiply(t, t);
+      const den: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.add(AutoMovieEngineConicFieldJet.AD.add(b0, b1), b2);
       const B: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] = [
         0, 1,
       ].map(
         (c: number): IAutoMovieConicFieldJet.IJet =>
-          ops.divide(
-            ops.add(
-              ops.add(ops.multiply(b0, P0[c]!), ops.multiply(b1, A[c]!)),
-              ops.multiply(b2, P2[c]!),
+          AutoMovieEngineConicFieldJet.AD.divide(
+            AutoMovieEngineConicFieldJet.AD.add(
+              AutoMovieEngineConicFieldJet.AD.add(AutoMovieEngineConicFieldJet.AD.multiply(b0, P0[c]!), AutoMovieEngineConicFieldJet.AD.multiply(b1, A[c]!)),
+              AutoMovieEngineConicFieldJet.AD.multiply(b2, P2[c]!),
             ),
             den,
           ),
       ) as [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet];
 
       // R = |B| and Phi = atan2(B), as (s, t) jets.
-      const R: IAutoMovieConicFieldJet.IJet = ops.sqrt(
-        ops.add(ops.multiply(B[0], B[0]), ops.multiply(B[1], B[1])),
+      const R: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.sqrt(
+        AutoMovieEngineConicFieldJet.AD.add(AutoMovieEngineConicFieldJet.AD.multiply(B[0], B[0]), AutoMovieEngineConicFieldJet.AD.multiply(B[1], B[1])),
       );
       const Phi: IAutoMovieConicFieldJet.IJet = phase(B);
 

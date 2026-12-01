@@ -63,14 +63,13 @@ export namespace AutoMovieEngineConstructionSeeds {
     trace?: IAutoMovieConstructionSeedTrace.Sink,
   ): IAutoMovieResult<IAutoMovieSolidIntersection.IInput["seed"]> {
     seed = readConstructionSeed(seed);
-    const S: number = AutoMovieEngineConstructionViews.SCALE;
     if (seed.type === "point")
       return {
         success: true,
         value: {
           phi: seed.part.phase,
-          s: seed.part.station * S,
-          y: seed.host.station * S,
+          s: seed.part.station * AutoMovieEngineConstructionViews.SCALE,
+          y: seed.host.station * AutoMovieEngineConstructionViews.SCALE,
           theta: seed.host.phase,
           face,
         },
@@ -285,8 +284,8 @@ export namespace AutoMovieEngineConstructionSeeds {
     }
     let p: IAutoMovieSolidSurface.IJet = p0;
     let h: IAutoMovieSolidSurface.IJet = h0;
-    let f: Vec3 = sub(p.p, h.p);
-    let gap: number = norm(f);
+    let f: Vec3 = AutoMovieEngineSolidVector.sub(p.p, h.p);
+    let gap: number = AutoMovieEngineSolidVector.norm(f);
     for (let k: number = 0; k < STEPS; k++) {
       if (gap <= tolerance) {
         if (trace !== undefined)
@@ -301,11 +300,11 @@ export namespace AutoMovieEngineConstructionSeeds {
           });
         return x;
       }
-      const dx: Vec3 | null = solve3(
+      const dx: Vec3 | null = AutoMovieEngineSolidVector.solve3(
         p.u,
-        scale(h.u, -1),
-        scale(h.v, -1),
-        scale(f, -1),
+        AutoMovieEngineSolidVector.scale(h.u, -1),
+        AutoMovieEngineSolidVector.scale(h.v, -1),
+        AutoMovieEngineSolidVector.scale(f, -1),
       );
       if (dx === null) {
         if (trace !== undefined)
@@ -333,8 +332,8 @@ export namespace AutoMovieEngineConstructionSeeds {
         const hostJet: IAutoMovieSolidSurface.IJet | null =
           AutoMovieEngineSolidDomain.jet(host, next[1], next[2]);
         if (partJet === null || hostJet === null) continue;
-        const residual: Vec3 = sub(partJet.p, hostJet.p);
-        const distance: number = norm(residual);
+        const residual: Vec3 = AutoMovieEngineSolidVector.sub(partJet.p, hostJet.p);
+        const distance: number = AutoMovieEngineSolidVector.norm(residual);
         if (distance > gap * Math.sqrt(1 - 2 * DECREASE * weight)) continue;
         x = next;
         p = partJet;
@@ -400,7 +399,7 @@ export namespace AutoMovieEngineConstructionSeeds {
         const at: IAutoMovieSolidSurface.IJet | null =
           AutoMovieEngineSolidDomain.jet(surface, u, v);
         if (at === null) continue;
-        const d: number = norm(sub(at.p, p));
+        const d: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(at.p, p));
         if (d < distance) {
           distance = d;
           best = [u, v];
@@ -410,6 +409,5 @@ export namespace AutoMovieEngineConstructionSeeds {
   }
 }
 
-const { norm, scale, solve3, sub } = AutoMovieEngineSolidVector;
 
 type Vec3 = AutoMovieVector3Tuple;

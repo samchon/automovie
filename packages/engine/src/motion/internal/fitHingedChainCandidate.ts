@@ -1257,7 +1257,7 @@ export function fitHingedChainCandidate(
                   AutoMovieEngineVector3.scale(offset, 1 / off),
                   side,
                 )) *
-              Math.min(1, off / SIDED);
+              Math.min(1, off / hingedChainSide.SIDED);
         }
         // The effector's error is the costly term and is never negative, so
         // the sum without it, added in the same order, is a lower bound of
@@ -1314,7 +1314,7 @@ export function fitHingedChainCandidate(
                         AutoMovieEngineVector3.scale(offset, 1 / off),
                         side,
                       )) *
-                    Math.min(1, off / SIDED);
+                    Math.min(1, off / hingedChainSide.SIDED);
               return {
                 joint: read.joint!,
                 above: read.above!,
@@ -1446,7 +1446,6 @@ function overlapping(
 /*
  * The hint side's full-weight distance (`hingedChainSide.SIDED`), metres.
  */
-const SIDED: number = hingedChainSide.SIDED;
 
 /*
  * What a candidate reads of its mid rotation alone, read once per rotation

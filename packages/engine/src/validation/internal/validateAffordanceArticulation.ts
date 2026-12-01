@@ -49,7 +49,7 @@ export function validateAffordanceArticulation(
 
     // Parts move only with a kind that travels, exist in the model and ride one articulation.
     if (affordance.parts !== undefined) {
-      if (!ARTICULATIONS.has(affordance.kind) && affordance.parts.length > 0)
+      if (!AutoMovieEngineAffordanceArticulation.KINDS.has(affordance.kind) && affordance.parts.length > 0)
         collector.push(
           "type",
           `${ap}.parts`,
@@ -93,7 +93,7 @@ export function validateAffordanceArticulation(
       );
       return;
     }
-    if (!ARTICULATIONS.has(carrier.kind)) {
+    if (!AutoMovieEngineAffordanceArticulation.KINDS.has(carrier.kind)) {
       collector.push(
         "type",
         `${ap}.rides`,
@@ -125,8 +125,6 @@ export function validateAffordanceArticulation(
 /*
  * The kinds whose travel moves parts and riding affordances.
  */
-const ARTICULATIONS: ReadonlySet<IAutoMovieAffordance["kind"]> =
-  AutoMovieEngineAffordanceArticulation.KINDS;
 
 /*
  * Admit one follower's coupling, its invertibility when requested, and its
@@ -143,7 +141,7 @@ function admitFollows(
   collector: IAutoMovieViolationAppendSink,
 ): void {
   const follows: IAutoMovieAffordanceCoupling = follower.follows!;
-  if (!ARTICULATIONS.has(follower.kind)) {
+  if (!AutoMovieEngineAffordanceArticulation.KINDS.has(follower.kind)) {
     collector.push(
       "type",
       fp,
@@ -156,7 +154,7 @@ function admitFollows(
   if (
     leader === undefined ||
     follows.id === follower.id ||
-    !ARTICULATIONS.has(leader.kind)
+    !AutoMovieEngineAffordanceArticulation.KINDS.has(leader.kind)
   ) {
     collector.push(
       "type",

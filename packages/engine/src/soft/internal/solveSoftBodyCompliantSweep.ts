@@ -38,13 +38,12 @@ export function solveSoftBodyCompliantSweep(
   props: IAutoMovieSolveSoftBodyCompliantSweep.IProps,
 ): void {
   const { columns, rows, predicted, inverseMass, lambda }: typeof props = props;
-  const slots: number = AutoMovieEngineSoftBodyNeighbours.length;
   const scale: number = 1 / (props.dt * props.dt);
   for (let row: number = 0; row < rows; ++row)
     for (let column: number = 0; column < columns; ++column) {
       const particle: number = row * columns + column;
-      for (let at: number = 0; at < slots; ++at) {
-        const rest: number = props.restLength[particle * slots + at];
+      for (let at: number = 0; at < AutoMovieEngineSoftBodyNeighbours.length; ++at) {
+        const rest: number = props.restLength[particle * AutoMovieEngineSoftBodyNeighbours.length + at];
         if (rest < 0) continue;
         const other: number = softBodyNeighbourOf(
           columns,
@@ -68,7 +67,7 @@ export function solveSoftBodyCompliantSweep(
           predicted[particle * 3 + 2] - predicted[other * 3 + 2];
         const length: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (length === 0) continue;
-        const slot: number = particle * slots + at;
+        const slot: number = particle * AutoMovieEngineSoftBodyNeighbours.length + at;
         const delta: number =
           (-(length - rest) - tilde * lambda[slot]) / (wi + wk + tilde);
         lambda[slot] += delta;

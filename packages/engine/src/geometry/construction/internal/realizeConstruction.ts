@@ -118,8 +118,7 @@ export function realizeConstruction(
    * The call's request, read once without changing construction admission.
    */
   const withSkin: boolean = props.skin !== false;
-  const S: number = AutoMovieEngineConstructionViews.SCALE;
-  const chord: number = props.chord * S;
+  const chord: number = props.chord * AutoMovieEngineConstructionViews.SCALE;
   const body: IAutoMovieSolidBody.IBody = AutoMovieEngineSolidBody.create(
     construction.name,
     [],
@@ -269,7 +268,7 @@ export function realizeConstruction(
     const { atlas, index }: { atlas: IAutoMovieSolidAtlas; index: number[] } =
       AutoMovieEngineSolidBody.atlas(body, partIndex);
     const face: number = index.indexOf(hostIndex);
-    const tolerance: number = node.tolerance * S;
+    const tolerance: number = node.tolerance * AutoMovieEngineConstructionViews.SCALE;
     // A mixed join declares its contact as a loop both surfaces share, so nothing is seeded or traced (`AutoMovieEngineConstructionSharedLoop`).
     let input: IAutoMovieSolidBody.IMerge["join"];
     if (node.loop !== undefined) {
@@ -373,7 +372,7 @@ export function realizeConstruction(
     if (node.fair !== undefined)
       (state.fairs ??= []).push({
         surface: body.faces[blendFace]!.surface,
-        radius: node.fair * S,
+        radius: node.fair * AutoMovieEngineConstructionViews.SCALE,
       });
     state.joins.push({
       name: node.name,
@@ -414,7 +413,7 @@ export function realizeConstruction(
           station,
           phase,
         }: IAutoMovieConstructionChartPoint): AutoMovieEngineSolidTrim.IGuess => ({
-          station: station * S,
+          station: station * AutoMovieEngineConstructionViews.SCALE,
           phase,
         }),
       ),
@@ -524,8 +523,7 @@ export function realizeConstruction(
         (fair: { vertices: number[] }): boolean => fair.vertices.length > 0,
       );
     for (const [k, fill] of (construction.fills ?? []).entries()) {
-      const scale: number = AutoMovieEngineConstructionViews.SCALE;
-      const radius: number = fill.radius * scale;
+      const radius: number = fill.radius * AutoMovieEngineConstructionViews.SCALE;
       if (radius <= 0) {
         report(
           construction.name,
@@ -539,9 +537,9 @@ export function realizeConstruction(
       let distance: number = Infinity;
       for (let v: number = 0; 3 * v < positions.length; v++) {
         const d: number = Math.hypot(
-          positions[3 * v]! - fill.point[0] * scale,
-          positions[3 * v + 1]! - fill.point[1] * scale,
-          positions[3 * v + 2]! - fill.point[2] * scale,
+          positions[3 * v]! - fill.point[0] * AutoMovieEngineConstructionViews.SCALE,
+          positions[3 * v + 1]! - fill.point[1] * AutoMovieEngineConstructionViews.SCALE,
+          positions[3 * v + 2]! - fill.point[2] * AutoMovieEngineConstructionViews.SCALE,
         );
         if (d < distance) [nearest, distance] = [v, d];
       }
@@ -549,7 +547,7 @@ export function realizeConstruction(
         report(
           construction.name,
           "fill",
-          `fill ${k}: no skin vertex lies within its radius of its point (nearest ${distance / scale} m)`,
+          `fill ${k}: no skin vertex lies within its radius of its point (nearest ${distance / AutoMovieEngineConstructionViews.SCALE} m)`,
         );
         continue;
       }

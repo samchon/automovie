@@ -19,15 +19,13 @@ export namespace AutoMovieEngineConicPreparation {
     shoulders: readonly IAutoMovieConicFieldJet.IJet[],
   ): IAutoMovieViewConic.ICurve<IAutoMovieConicFieldJet.IJet> {
     const own: Own<IAutoMovieConicFieldJet.IJet> = { before: [], after: [] };
-    const ops: IAutoMovieConicFieldJet.IAlgebra<IAutoMovieConicFieldJet.IJet> =
-      AutoMovieEngineConicFieldJet.AD;
     const shared: [
       IAutoMovieConicFieldJet.IJet,
       IAutoMovieConicFieldJet.IJet,
       IAutoMovieConicFieldJet.IJet,
       IAutoMovieConicFieldJet.IJet,
-    ] = policy(ops, extents, shoulders, own);
-    return build(ops, extents, shoulders, shared, own);
+    ] = policy(AutoMovieEngineConicFieldJet.AD, extents, shoulders, own);
+    return build(AutoMovieEngineConicFieldJet.AD, extents, shoulders, shared, own);
   }
 
   /** Preserve independent generic guide calculations and callback order. */

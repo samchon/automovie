@@ -72,9 +72,6 @@ export namespace physicalBalancePair {
     function until(distance: number): number {
       return Assessment.until(scope, distance);
     }
-    const { PASSES, SETTLED }: Pick<typeof Assessment, "PASSES" | "SETTLED"> =
-      Assessment;
-    const excess = physicalBalanceOutline.excess;
     const rest: IAutoMovieVector3[] = input.supports
       .filter(
         (other: (typeof input.supports)[number]): boolean =>
@@ -104,14 +101,14 @@ export namespace physicalBalancePair {
     }
     const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     function place(xi: IAutoMovieVector3): IAutoMovieVector3 {
-      if (excess(after(still), xi) <= 0) return still;
+      if (physicalBalanceOutline.excess(after(still), xi) <= 0) return still;
       const aim: IAutoMovieVector3 = {
         x: xi.x - lead.position.x,
         y: 0,
         z: xi.z - lead.position.z,
       };
       const gap: number = Math.hypot(aim.x, aim.z);
-      if (gap <= input.maximumStep && excess(after(aim), xi) <= 0) return aim;
+      if (gap <= input.maximumStep && physicalBalanceOutline.excess(after(aim), xi) <= 0) return aim;
       const toward: IAutoMovieVector3 =
         gap > 0
           ? { x: aim.x / gap, y: 0, z: aim.z / gap }
@@ -121,10 +118,10 @@ export namespace physicalBalancePair {
       }
       let near: number = 0;
       let far: number = input.maximumStep;
-      if (excess(after(step(far)), xi) > 0) return step(far);
-      while (far - near > SETTLED) {
+      if (physicalBalanceOutline.excess(after(step(far)), xi) > 0) return step(far);
+      while (far - near > Assessment.SETTLED) {
         const middle: number = (near + far) / 2;
-        if (excess(after(step(middle)), xi) <= 0) far = middle;
+        if (physicalBalanceOutline.excess(after(step(middle)), xi) <= 0) far = middle;
         else near = middle;
       }
       return step(far);
@@ -138,7 +135,7 @@ export namespace physicalBalancePair {
     );
     let travel: IAutoMovieVector3 = still;
     let landing: IAutoMovieVector3 = { ...capturePoint };
-    for (let pass: number = 0; pass < PASSES; pass++) {
+    for (let pass: number = 0; pass < Assessment.PASSES; pass++) {
       const before: IAutoMovieVector3 = travel;
       landing = Assessment.diverge(
         capturePoint,
@@ -147,15 +144,15 @@ export namespace physicalBalancePair {
       );
       travel = place(landing);
       distance = Math.hypot(travel.x, travel.z);
-      if (Math.hypot(travel.x - before.x, travel.z - before.z) <= SETTLED)
+      if (Math.hypot(travel.x - before.x, travel.z - before.z) <= Assessment.SETTLED)
         break;
     }
-    const violation: number = excess(after(travel), landing);
+    const violation: number = physicalBalanceOutline.excess(after(travel), landing);
     return {
       travel,
       distance,
       seconds: swing(distance),
-      viable: violation <= SETTLED,
+      viable: violation <= Assessment.SETTLED,
       violation,
     };
   }

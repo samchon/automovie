@@ -32,11 +32,11 @@ export function refineHingedSwivel<T extends hingedSwivelBounded.IScore>(
   better: (a: T, b: T) => boolean,
   angle: number,
   passes: number,
-  half: number = STEP,
+  half: number = AutoMovieEngineHingedArmSwivel.STEP,
 ): T {
   // Brent's search stops once its bracket is at most four times its
   // tolerance, so a quarter of golden section's final width keeps it no wider.
-  const width: number = 2 * half * GOLDEN ** passes;
+  const width: number = 2 * half * AutoMovieEngineHingedArmSwivel.GOLDEN ** passes;
   return bracketedMinimum.ordered<T>({
     probe,
     better,
@@ -54,12 +54,10 @@ export function refineHingedSwivel<T extends hingedSwivelBounded.IScore>(
 /*
  * The original articulation's fixed swivel step, degrees.
  */
-const STEP: number = AutoMovieEngineHingedArmSwivel.STEP;
 
 /*
  * The golden-section contraction factor of the passes a caller counts.
  */
-const GOLDEN: number = AutoMovieEngineHingedArmSwivel.GOLDEN;
 
 /*
  * Where an illegal candidate's proposal value starts: above any deviation, so

@@ -33,12 +33,11 @@ export function drawingCellSection(
   frame: IAutoMovieDrawingFrame,
   planes: readonly IAutoMovieHalfSpacePlane[],
 ): IAutoMovieDrawingCellSection.IResult {
-  const bound: number = AutoMovieEngineDrawingCellBound;
   let polygon: IAutoMovieDrawingPoint[] = [
-    { x: -bound, y: -bound },
-    { x: bound, y: -bound },
-    { x: bound, y: bound },
-    { x: -bound, y: bound },
+    { x: -AutoMovieEngineDrawingCellBound, y: -AutoMovieEngineDrawingCellBound },
+    { x: AutoMovieEngineDrawingCellBound, y: -AutoMovieEngineDrawingCellBound },
+    { x: AutoMovieEngineDrawingCellBound, y: AutoMovieEngineDrawingCellBound },
+    { x: -AutoMovieEngineDrawingCellBound, y: AutoMovieEngineDrawingCellBound },
   ];
   for (const plane of planes) {
     const a: number = AutoMovieEngineVector3.dot(plane.normal, frame.right);
@@ -60,8 +59,8 @@ export function drawingCellSection(
   }
   const bounded: boolean = polygon.every(
     (point: IAutoMovieDrawingPoint): boolean =>
-      Math.abs(point.x) < bound - AutoMovieEngineDrawingEpsilon &&
-      Math.abs(point.y) < bound - AutoMovieEngineDrawingEpsilon,
+      Math.abs(point.x) < AutoMovieEngineDrawingCellBound - AutoMovieEngineDrawingEpsilon &&
+      Math.abs(point.y) < AutoMovieEngineDrawingCellBound - AutoMovieEngineDrawingEpsilon,
   );
   return { polygon, bounded };
 }

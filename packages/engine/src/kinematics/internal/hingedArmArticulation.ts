@@ -272,7 +272,7 @@ export function hingedArmArticulation(
           hingedSwivelAhead.exact(candidate) === props.minimum!.deviation
       : undefined;
   function refine(probe: (angle: number) => IScored, angle: number): IScored {
-    return refineHingedSwivel(probe, better, angle, REFINEMENTS);
+    return refineHingedSwivel(probe, better, angle, AutoMovieEngineHingedArmSwivel.REFINEMENTS);
   }
   function sweep(excluding: boolean): IHingedArmArticulationSweepResult {
     const branches: IPass[] = stops
@@ -387,7 +387,7 @@ export function hingedArmArticulation(
     const sign: number = turn < 0 ? -1 : 1;
     const length: number = Math.abs(turn);
     let inside: number = 0;
-    for (let d: number = SWIVEL_STEP; inside < length; d += SWIVEL_STEP) {
+    for (let d: number = AutoMovieEngineHingedArmSwivel.STEP; inside < length; d += AutoMovieEngineHingedArmSwivel.STEP) {
       const reach: number = Math.min(d, length);
       if (legal(probe(from + sign * reach))) {
         inside = reach;
@@ -448,7 +448,7 @@ export function hingedArmArticulation(
         starts.get(posed) ?? null,
       better,
       refine,
-      step: SWIVEL_STEP,
+      step: AutoMovieEngineHingedArmSwivel.STEP,
     });
   }
 
@@ -601,7 +601,7 @@ export function hingedArmArticulation(
       pole: props.pole,
       better,
       refine,
-      step: SWIVEL_STEP,
+      step: AutoMovieEngineHingedArmSwivel.STEP,
       ...(props.direct === true ? { direct: true } : {}),
     });
     if (
@@ -625,8 +625,8 @@ export function hingedArmArticulation(
           // The walk starts at the far side of the pole and comes back to
           // it: the first legal step from the far side is the start, and
           // the edge toward the pole the candidate.
-          for (let d: number = SWIVEL_STEP; d <= 180; d += SWIVEL_STEP) {
-            if (nearest !== null && d - SWIVEL_STEP > nearest.distance) break;
+          for (let d: number = AutoMovieEngineHingedArmSwivel.STEP; d <= 180; d += AutoMovieEngineHingedArmSwivel.STEP) {
+            if (nearest !== null && d - AutoMovieEngineHingedArmSwivel.STEP > nearest.distance) break;
             const from: number = target + sign * d;
             const edge: IPlacedEdge | null = walkToward(
               branch.probe,
@@ -666,12 +666,10 @@ export function hingedArmArticulation(
 /*
  * The sweep's swivel step, degrees (`AutoMovieEngineHingedArmSwivel.STEP`).
  */
-const SWIVEL_STEP: number = AutoMovieEngineHingedArmSwivel.STEP;
 
 /*
  * Golden-section passes per refinement (`AutoMovieEngineHingedArmSwivel.REFINEMENTS`).
  */
-const REFINEMENTS: number = AutoMovieEngineHingedArmSwivel.REFINEMENTS;
 
 /*
  * Bisections of a legality edge on a placed pole's walk (`IProps.placed`): a 3

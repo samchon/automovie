@@ -260,24 +260,23 @@ function split(points: readonly ISplitPoint[], pivot: ISplitPivot): number[] {
   // line's one.
   const equalities: ISplitEquality[] = [{ a: points.map(() => 1), b: 1 }];
   if (det > 1e-12 * trace * trace) {
-    const frame = AutoMovieEnginePhysicalSupportSpanContacts.WORLD;
     const polygon: Polygon.IPoint[] = Polygon.hull(
-      points.map((p) => Polygon.local(frame, p)),
+      points.map((p) => Polygon.local(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, p)),
     );
-    const local: Polygon.IPoint = Polygon.local(frame, pivot);
+    const local: Polygon.IPoint = Polygon.local(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, pivot);
     const inside: ISplitInside = Polygon.inside(polygon, local)
       ? pivot
-      : Polygon.world(frame, Polygon.project(polygon, local));
+      : Polygon.world(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, Polygon.project(polygon, local));
 
     // On the boundary: the face's points alone.
     if (
-      Polygon.signedDistance(polygon, Polygon.local(frame, inside)) > -tolerance
+      Polygon.signedDistance(polygon, Polygon.local(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, inside)) > -tolerance
     ) {
       const vertex: number[] | undefined = at(inside);
       if (vertex) return vertex;
       let edge: ISplitEdge | undefined;
       let best: number = Number.POSITIVE_INFINITY;
-      const q: Polygon.IPoint = Polygon.local(frame, inside);
+      const q: Polygon.IPoint = Polygon.local(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, inside);
       for (let i: number = 0; i < polygon.length; i++) {
         const a: Polygon.IPoint = polygon[i]!;
         const b: Polygon.IPoint = polygon[(i + 1) % polygon.length]!;
@@ -294,7 +293,7 @@ function split(points: readonly ISplitPoint[], pivot: ISplitPivot): number[] {
       const length: number = Math.hypot(b.x - a.x, b.y - a.y);
       const face: number[] = [];
       points.forEach((p, i) => {
-        const l: Polygon.IPoint = Polygon.local(frame, p);
+        const l: Polygon.IPoint = Polygon.local(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, p);
         if (
           Math.abs(
             ((b.x - a.x) * (l.y - a.y) - (b.y - a.y) * (l.x - a.x)) / length,

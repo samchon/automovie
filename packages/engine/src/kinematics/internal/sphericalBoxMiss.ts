@@ -30,28 +30,27 @@ export function sphericalBoxMiss(
   middle: readonly [number, number],
   outer: readonly [number, number] | null,
 ): number {
-  const D: number = AutoMovieEngineQuaternion.DEG2RAD;
   function clamp(value: number): number {
     return Math.max(-1, Math.min(1, value));
   }
   const [lowest, highest]: readonly [number, number] = middle;
-  const abduction: number = Math.asin(clamp(-x)) / D;
+  const abduction: number = Math.asin(clamp(-x)) / AutoMovieEngineQuaternion.DEG2RAD;
   const band: number = Math.max(0, lowest - abduction, abduction - highest);
   if (outer === null) return band;
   const turned: number =
-    (((Math.atan2(y, z) / D - outer[0]) % 360) + 360) % 360;
+    (((Math.atan2(y, z) / AutoMovieEngineQuaternion.DEG2RAD - outer[0]) % 360) + 360) % 360;
   if (turned <= outer[1] - outer[0]) return band;
   let least: number = Infinity;
   for (const end of outer) {
-    const c: number = y * Math.sin(end * D) + z * Math.cos(end * D);
-    const peak: number = Math.atan2(-x, c) / D;
+    const c: number = y * Math.sin(end * AutoMovieEngineQuaternion.DEG2RAD) + z * Math.cos(end * AutoMovieEngineQuaternion.DEG2RAD);
+    const peak: number = Math.atan2(-x, c) / AutoMovieEngineQuaternion.DEG2RAD;
     let cosine: number = Math.max(
-      -x * Math.sin(lowest * D) + c * Math.cos(lowest * D),
-      -x * Math.sin(highest * D) + c * Math.cos(highest * D),
+      -x * Math.sin(lowest * AutoMovieEngineQuaternion.DEG2RAD) + c * Math.cos(lowest * AutoMovieEngineQuaternion.DEG2RAD),
+      -x * Math.sin(highest * AutoMovieEngineQuaternion.DEG2RAD) + c * Math.cos(highest * AutoMovieEngineQuaternion.DEG2RAD),
     );
     if (peak >= lowest && peak <= highest)
       cosine = Math.max(cosine, Math.hypot(x, c));
-    least = Math.min(least, Math.acos(clamp(cosine)) / D);
+    least = Math.min(least, Math.acos(clamp(cosine)) / AutoMovieEngineQuaternion.DEG2RAD);
   }
   return least;
 }

@@ -32,7 +32,6 @@ export function softBodyHeldLoads(
   props: IAutoMovieSoftBodyHeldLoads.IProps,
 ): ReadonlyMap<number, IAutoMovieVector3> {
   const { columns, rows, position, inverseMass }: typeof props = props;
-  const slots: number = AutoMovieEngineSoftBodyNeighbours.length;
   const scale: number = 1 / (props.dt * props.dt);
   const out: Map<number, IAutoMovieVector3> = new Map();
   function add(particle: number, x: number, y: number, z: number): void {
@@ -42,8 +41,8 @@ export function softBodyHeldLoads(
   for (let row: number = 0; row < rows; ++row)
     for (let column: number = 0; column < columns; ++column) {
       const particle: number = row * columns + column;
-      for (let at: number = 0; at < slots; ++at) {
-        if (props.restLength[particle * slots + at] < 0) continue;
+      for (let at: number = 0; at < AutoMovieEngineSoftBodyNeighbours.length; ++at) {
+        if (props.restLength[particle * AutoMovieEngineSoftBodyNeighbours.length + at] < 0) continue;
         const other: number = softBodyNeighbourOf(
           columns,
           rows,
@@ -61,7 +60,7 @@ export function softBodyHeldLoads(
         const length: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (length === 0) continue;
         const f: number =
-          (props.lambda[particle * slots + at] * scale) / length;
+          (props.lambda[particle * AutoMovieEngineSoftBodyNeighbours.length + at] * scale) / length;
 
         // On i the force is +lambda n / dt^2, on k it is -lambda n / dt^2.
         if (heldI) add(particle, f * dx, f * dy, f * dz);

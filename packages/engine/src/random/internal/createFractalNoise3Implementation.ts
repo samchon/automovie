@@ -46,11 +46,10 @@ export function createFractalNoise3Implementation(
     amplitude *= roughness;
   }
   const finest: number = 2 ** (octaves - 1);
-  const bound: number = AutoMovieEngineRandomBounds.GRADIENT_NOISE_3;
   return (x: number, y: number, z: number): number => {
-    admitNoiseCoordinate("x", x, finest, bound);
-    admitNoiseCoordinate("y", y, finest, bound);
-    admitNoiseCoordinate("z", z, finest, bound);
+    admitNoiseCoordinate("x", x, finest, AutoMovieEngineRandomBounds.GRADIENT_NOISE_3);
+    admitNoiseCoordinate("y", y, finest, AutoMovieEngineRandomBounds.GRADIENT_NOISE_3);
+    admitNoiseCoordinate("z", z, finest, AutoMovieEngineRandomBounds.GRADIENT_NOISE_3);
     let sum: number = 0;
     let frequency: number = 1;
     let amplitude: number = 1;

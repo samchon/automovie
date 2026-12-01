@@ -44,11 +44,11 @@ export namespace hingedSwivelSwept {
   export function first<T>(branches: readonly IBranch<T>[]): IFirstResult<T> {
     let skipped: boolean = false;
     for (const branch of branches)
-      for (let step: number = 0; step * STEP < 360; ++step) {
-        const angle: number = step * STEP;
+      for (let step: number = 0; step * AutoMovieEngineHingedArmSwivel.STEP < 360; ++step) {
+        const angle: number = step * AutoMovieEngineHingedArmSwivel.STEP;
         if (
           branch.refused !== null &&
-          branch.refused(angle - 2 * STEP, angle + 2 * STEP)
+          branch.refused(angle - 2 * AutoMovieEngineHingedArmSwivel.STEP, angle + 2 * AutoMovieEngineHingedArmSwivel.STEP)
         ) {
           skipped = true;
           continue;
@@ -85,11 +85,11 @@ export namespace hingedSwivelSwept {
     let opening: boolean = true;
     for (const branch of props.branches) {
       const swept: (T | null)[] = [];
-      for (let step: number = 0; step * STEP < 360; ++step) {
-        const angle: number = step * STEP;
+      for (let step: number = 0; step * AutoMovieEngineHingedArmSwivel.STEP < 360; ++step) {
+        const angle: number = step * AutoMovieEngineHingedArmSwivel.STEP;
         const out: boolean =
           branch.refused !== null &&
-          branch.refused(angle - 2 * STEP, angle + 2 * STEP);
+          branch.refused(angle - 2 * AutoMovieEngineHingedArmSwivel.STEP, angle + 2 * AutoMovieEngineHingedArmSwivel.STEP);
         if (out) {
           skipped = true;
           swept.push(null);
@@ -115,14 +115,14 @@ export namespace hingedSwivelSwept {
         if (before === null || after === null) continue;
         if (
           branch.refused !== null &&
-          branch.refused(step * STEP - STEP, step * STEP + STEP)
+          branch.refused(step * AutoMovieEngineHingedArmSwivel.STEP - AutoMovieEngineHingedArmSwivel.STEP, step * AutoMovieEngineHingedArmSwivel.STEP + AutoMovieEngineHingedArmSwivel.STEP)
         )
           continue;
         if (props.better(before, at) || props.better(after, at)) continue;
         if (!props.better(at, before) && !props.better(at, after)) continue;
         let refined: T | undefined = branch.refined.get(step);
         if (refined === undefined) {
-          refined = props.refine(branch.probe, step * STEP);
+          refined = props.refine(branch.probe, step * AutoMovieEngineHingedArmSwivel.STEP);
           branch.refined.set(step, refined);
         }
         if (props.better(refined, chosen)) chosen = refined;
@@ -155,4 +155,3 @@ export namespace hingedSwivelSwept {
 /*
  * The articulation's swivel step, degrees (`AutoMovieEngineHingedArmSwivel.STEP`).
  */
-const STEP: number = AutoMovieEngineHingedArmSwivel.STEP;

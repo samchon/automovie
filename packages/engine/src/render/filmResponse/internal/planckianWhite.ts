@@ -43,10 +43,9 @@ export function planckianWhite(kelvin: number): [number, number, number] {
 
   // XYZ at unit luminance, then linear Rec. 709.
   const xyz: [number, number, number] = [x / y, 1, (1 - x - y) / y];
-  const m: readonly number[] = AutoMovieEngineRec709Xyz.fromXyz;
   return [
-    m[0]! * xyz[0] + m[1]! * xyz[1] + m[2]! * xyz[2],
-    m[3]! * xyz[0] + m[4]! * xyz[1] + m[5]! * xyz[2],
-    m[6]! * xyz[0] + m[7]! * xyz[1] + m[8]! * xyz[2],
+    AutoMovieEngineRec709Xyz.fromXyz[0]! * xyz[0] + AutoMovieEngineRec709Xyz.fromXyz[1]! * xyz[1] + AutoMovieEngineRec709Xyz.fromXyz[2]! * xyz[2],
+    AutoMovieEngineRec709Xyz.fromXyz[3]! * xyz[0] + AutoMovieEngineRec709Xyz.fromXyz[4]! * xyz[1] + AutoMovieEngineRec709Xyz.fromXyz[5]! * xyz[2],
+    AutoMovieEngineRec709Xyz.fromXyz[6]! * xyz[0] + AutoMovieEngineRec709Xyz.fromXyz[7]! * xyz[1] + AutoMovieEngineRec709Xyz.fromXyz[8]! * xyz[2],
   ];
 }

@@ -88,7 +88,7 @@ export function detectFreeFall(
     {
       origin: props.centerOfMass,
       velocity: props.velocity ?? DEFAULT_VELOCITY,
-      gravity: props.gravity ?? DEFAULT_GRAVITY,
+      gravity: props.gravity ?? AutoMovieEngineGravity.DOWN,
     },
     fallDuration,
     props.fps ?? DEFAULT_FPS,
@@ -98,7 +98,6 @@ export function detectFreeFall(
 
 const DEFAULT_MARGIN: number = 0.02;
 
-const DEFAULT_GRAVITY: IAutoMovieVector3 = AutoMovieEngineGravity.DOWN;
 
 const DEFAULT_VELOCITY: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 

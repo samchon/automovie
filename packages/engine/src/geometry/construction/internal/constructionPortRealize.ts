@@ -113,10 +113,9 @@ export function constructionPortRealize(
       );
     const part: IAutoMovieSolidSurface = body.faces[index]!.surface;
     const into: 1 | -1 = node.partEnd === "bottom" ? 1 : -1;
-    const S: number = AutoMovieEngineConstructionViews.SCALE;
     const end: number =
       chain.layers[node.partEnd === "bottom" ? 0 : chain.layers.length - 1]!.y;
-    const rail: number = end + into * node.rail * S;
+    const rail: number = end + into * node.rail * AutoMovieEngineConstructionViews.SCALE;
 
     // The rail's station at each part phase: one station, or the periodic cubic through the declared distances. The part's rail cycle,
     // the column strip and the exact band all read this one field.
@@ -124,7 +123,7 @@ export function constructionPortRealize(
       node.rails === undefined
         ? PortField.constant(rail)
         : PortField.periodic(
-            node.rails.map((x: number): number => end + into * x * S),
+            node.rails.map((x: number): number => end + into * x * AutoMovieEngineConstructionViews.SCALE),
           );
     const profile: ((psi: number) => number) | undefined =
       node.rails === undefined
@@ -263,7 +262,7 @@ export function constructionPortRealize(
                 knots: p.knots.map(
                   ([t, depth]: [number, number]): [number, number] => [
                     t,
-                    depth * S,
+                    depth * AutoMovieEngineConstructionViews.SCALE,
                   ],
                 ),
               }),
