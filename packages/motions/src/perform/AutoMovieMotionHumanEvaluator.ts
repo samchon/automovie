@@ -25,7 +25,6 @@ export namespace AutoMovieMotionHumanEvaluator {
     // Calls AutoMovieEngineMotionKeyChannels and AutoMovieEngineMotionTwoBone.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanEvaluator.sample",
-      "human-primitives",
       [props],
     );
   }

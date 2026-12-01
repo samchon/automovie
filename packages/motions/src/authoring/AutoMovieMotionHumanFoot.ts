@@ -101,7 +101,6 @@ export namespace AutoMovieMotionHumanFoot {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFoot.bounce",
-      "human-primitives",
       [context, props],
     );
   }
@@ -124,7 +123,6 @@ export namespace AutoMovieMotionHumanFoot {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFoot.pedal",
-      "human-primitives",
       [context, props],
     );
   }
@@ -156,7 +154,6 @@ export namespace AutoMovieMotionHumanFoot {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFoot.slide",
-      "human-primitives",
       [context, props],
     );
   }

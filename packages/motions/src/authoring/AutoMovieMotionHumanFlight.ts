@@ -302,7 +302,6 @@ export namespace AutoMovieMotionHumanFlight {
   ): IAutoMovieMotionHumanFlight.IBounced {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFlight.bounced",
-      "human-primitives",
       [context, props],
     );
   }
@@ -342,7 +341,6 @@ export namespace AutoMovieMotionHumanFlight {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFlight.bounce",
-      "human-primitives",
       [context, props],
     );
   }
@@ -378,7 +376,6 @@ export namespace AutoMovieMotionHumanFlight {
   ): IAutoMovieMotionHumanFlight.ISwung {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFlight.swung",
-      "human-primitives",
       [context, props],
     );
   }
@@ -418,7 +415,6 @@ export namespace AutoMovieMotionHumanFlight {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFlight.swing",
-      "human-primitives",
       [context, props],
     );
   }
@@ -462,7 +458,6 @@ export namespace AutoMovieMotionHumanFlight {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFlight.arrest",
-      "human-primitives",
       [context, props],
     );
   }
@@ -484,7 +479,6 @@ export namespace AutoMovieMotionHumanFlight {
     // Calls AutoMovieEngineMotionAirborneTakeoff.solve and AutoMovieEngineMotionKeyCurve.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFlight.takeoff",
-      "human-primitives",
       [context, props],
     );
   }
@@ -506,7 +500,6 @@ export namespace AutoMovieMotionHumanFlight {
     // Calls AutoMovieEngineMotionOscillator and AutoMovieEngineMotionKeyCurve.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFlight.land",
-      "human-primitives",
       [context, props],
     );
   }
@@ -528,7 +521,6 @@ export namespace AutoMovieMotionHumanFlight {
     // Calls AutoMovieEngineMotionAirborneTakeoff.solve and AutoMovieEngineMotionAirborneRotation.integrate.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFlight.rotate",
-      "human-primitives",
       [context, props],
     );
   }
@@ -550,7 +542,6 @@ export namespace AutoMovieMotionHumanFlight {
     // Calls AutoMovieEngineMotionAirborneTakeoff.solve.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFlight.measureRotate",
-      "human-primitives",
       [context, props],
     );
   }
@@ -572,7 +563,6 @@ export namespace AutoMovieMotionHumanFlight {
     // Calls AutoMovieEngineMotionBallistic.dragCoast.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFlight.fall",
-      "human-primitives",
       [context, props],
     );
   }
@@ -594,7 +584,6 @@ export namespace AutoMovieMotionHumanFlight {
     // Calls AutoMovieEngineMotionBallistic.dragCoast.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFlight.measureFall",
-      "human-primitives",
       [context, props],
     );
   }
@@ -616,7 +605,6 @@ export namespace AutoMovieMotionHumanFlight {
     // Calls AutoMovieEngineMotionOscillator.peak.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFlight.measureTether",
-      "human-primitives",
       [context, props],
     );
   }

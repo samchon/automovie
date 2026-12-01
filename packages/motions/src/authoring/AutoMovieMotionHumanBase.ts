@@ -256,7 +256,6 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.sitDown",
-      "human-primitives",
       [context, props],
     );
   }
@@ -282,7 +281,6 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanBase.ISitMeasure {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.measureSit",
-      "human-primitives",
       [context, props],
     );
   }
@@ -315,7 +313,6 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.standUp",
-      "human-primitives",
       [context, props],
     );
   }
@@ -341,7 +338,6 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanBase.IRiseMeasure {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.measureRise",
-      "human-primitives",
       [context, props],
     );
   }
@@ -376,7 +372,6 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.kneelDown",
-      "human-primitives",
       [context, props],
     );
   }
@@ -402,7 +397,6 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanBase.IKneelMeasure {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.measureKneel",
-      "human-primitives",
       [context, props],
     );
   }
@@ -435,7 +429,6 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.scoot",
-      "human-primitives",
       [context, props],
     );
   }
@@ -467,7 +460,6 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.brace",
-      "human-primitives",
       [context, props],
     );
   }
@@ -500,7 +492,6 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.lower",
-      "human-primitives",
       [context, props],
     );
   }
@@ -529,7 +520,6 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.dip",
-      "human-primitives",
       [context, props],
     );
   }
@@ -565,7 +555,6 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.footwork",
-      "human-primitives",
       [context, props],
     );
   }
@@ -599,7 +588,6 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.fly",
-      "human-primitives",
       [context, props],
     );
   }
@@ -630,7 +618,6 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.lap",
-      "human-primitives",
       [context, props],
     );
   }
@@ -664,7 +651,6 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.nestle",
-      "human-primitives",
       [context, props],
     );
   }
@@ -1935,7 +1921,6 @@ export namespace AutoMovieMotionHumanBase {
     // Calls the support fit, AutoMovieEngineMotionKeyCurve and AutoMovieEnginePhysicalSupportFit.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.support",
-      "human-primitives",
       [context, props],
     );
   }
@@ -1957,7 +1942,6 @@ export namespace AutoMovieMotionHumanBase {
     // Calls the crawl kernel over AutoMovieEngineMotionKeyCurve.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.crawlDown",
-      "human-primitives",
       [context, props],
     );
   }
@@ -1979,7 +1963,6 @@ export namespace AutoMovieMotionHumanBase {
     // Calls AutoMovieEngineMotionKeyCurve and the rolling contact of AutoMovieEngineMotionAirborneRotation.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.tumble",
-      "human-primitives",
       [context, props],
     );
   }
@@ -2001,7 +1984,6 @@ export namespace AutoMovieMotionHumanBase {
     // Calls the engine's sliding friction stop.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.slide",
-      "human-primitives",
       [context, props],
     );
   }
@@ -2023,7 +2005,6 @@ export namespace AutoMovieMotionHumanBase {
     // Calls AutoMovieEngineMotionTrajectory and AutoMovieEngineMotionRide.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.glide",
-      "human-primitives",
       [context, props],
     );
   }
@@ -2045,7 +2026,6 @@ export namespace AutoMovieMotionHumanBase {
     // Calls AutoMovieEngineMotionBallistic with zero gravity and the support fit.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.coast",
-      "human-primitives",
       [context, props],
     );
   }
@@ -2067,7 +2047,6 @@ export namespace AutoMovieMotionHumanBase {
     // Calls AutoMovieEngineMotionRide and AutoMovieEngineMotionOscillator.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.pump",
-      "human-primitives",
       [context, props],
     );
   }
@@ -2089,7 +2068,6 @@ export namespace AutoMovieMotionHumanBase {
     // Calls the engine's pendulum profile and the hang fit.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.swing",
-      "human-primitives",
       [context, props],
     );
   }
@@ -2111,7 +2089,6 @@ export namespace AutoMovieMotionHumanBase {
     // Calls the engine's pendulum profile.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.measureSwing",
-      "human-primitives",
       [context, props],
     );
   }
@@ -2133,7 +2110,6 @@ export namespace AutoMovieMotionHumanBase {
     // Calls the hang fit and the engine's hand-over-hand travel.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.climb",
-      "human-primitives",
       [context, props],
     );
   }
@@ -2155,7 +2131,6 @@ export namespace AutoMovieMotionHumanBase {
     // Calls the hang fit's stance clock.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.measureClimb",
-      "human-primitives",
       [context, props],
     );
   }
@@ -2177,7 +2152,6 @@ export namespace AutoMovieMotionHumanBase {
     // Calls AutoMovieEngineMotionHydrodynamics and the swim cycle.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.swim",
-      "human-primitives",
       [context, props],
     );
   }
@@ -2199,7 +2173,6 @@ export namespace AutoMovieMotionHumanBase {
     // Calls AutoMovieEngineMotionHydrodynamics.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.measureSwim",
-      "human-primitives",
       [context, props],
     );
   }

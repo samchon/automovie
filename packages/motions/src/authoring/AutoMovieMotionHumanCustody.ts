@@ -30,6 +30,7 @@ import type {
   IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { HumanCustody } from "../compose/internal/HumanCustody";
@@ -87,10 +88,9 @@ export namespace AutoMovieMotionHumanCustody {
   export function cradle<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ICradle<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.cradle",
-      "human-primitives",
       [context, props],
     );
   }
@@ -122,10 +122,9 @@ export namespace AutoMovieMotionHumanCustody {
   export function strike<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IStrike<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.strike",
-      "human-primitives",
       [context, props],
     );
   }
@@ -157,10 +156,9 @@ export namespace AutoMovieMotionHumanCustody {
   export function bend<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IBendPole<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.bend",
-      "human-primitives",
       [context, props],
     );
   }
@@ -188,10 +186,9 @@ export namespace AutoMovieMotionHumanCustody {
   export function seize<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ISeize<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.seize",
-      "human-primitives",
       [context, props],
     );
   }
@@ -217,10 +214,9 @@ export namespace AutoMovieMotionHumanCustody {
   export function cede<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ICede<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.cede",
-      "human-primitives",
       [context, props],
     );
   }
@@ -247,70 +243,114 @@ export namespace AutoMovieMotionHumanCustody {
   ): number {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.depth",
-      "human-primitives",
       [context, props],
     );
   }
 
   /**
-   * Hold one rigid prop with several hands, of one or several performers, on
-   * the prop's own path.
+   * Hold one rigid prop with several hands while it moves on its own path: a box
+   * in two hands, a stretcher between two people, a staff that changes hands.
    *
-   * Engine: `AutoMovieEngineMotionFrame.attach`,
-   * `AutoMovieEngineMotionKeyCurve.prepareVector` and `prepareRotation`.
-   * Modeled on MoveIt `moveit_core/robot_state/src/attached_body.cpp` at
-   * 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b.
+   * Use it when the prop's path is the act and every hand follows. Use `move`
+   * when one performer's lead hand carries the prop, `carry` when the prop goes
+   * wherever the body takes it, and `cradle` for a body in the elbow's crook.
+   *
+   * Each performer's act passes the same holders and path, and gets the part of
+   * its own hands. The prop moves on a minimum-jerk path through its keys, read
+   * in `frame` at every second, so every hand stays on its site while it walks.
+   * A hand that closes or opens at an instant leaves the others' holds intact.
+   *
+   * Result: the acting performer's arms and hands, a grip window and a hold per
+   * hand, and the prop's frame through its holders. No event. It reports the
+   * defaults `reach.margin` and `reach.recourse` it read.
+   *
+   * Skill and seed change nothing: the path is exact.
+   *
+   * Modeled on MoveIt `AttachedBody` (`moveit_core/robot_state/src/attached_body.cpp`
+   * at 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b).
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The part.
+   * @param props The prop, its holders, its path and the path's frame.
+   * @returns The acting performer's part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `path`) for a path
+   *   with no key or keys out of order: give at least one, in clock order.
+   *   `parameter` (axis `holders`) when no hand holds at some second: overlap the
+   *   holders' windows. `affordance` (axis `holders[i].site`) for a site the prop
+   *   lacks or a hand not yet holding it: name a site it has, or give `from`.
+   *   `reach` (axis `path[i]`) for a key beyond a hand: bring the key nearer or
+   *   allow a recourse.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function share<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IShare<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.share",
-      "human-primitives",
       [context, props],
     );
   }
 
   /**
-   * Push or pull a carrier by its handles, the trunk leaning into what resists.
+   * Push or pull a carrier by its handles: a pram, a trolley, a sled, a bed or a
+   * wheelbarrow. The trunk leans into what resists.
    *
-   * Engine: `AutoMovieEngineMotionFrame.attach`,
-   * `AutoMovieEngineMotionVehicle.tow`.
+   * Use it over a walking base, which carries the feet. Use `measurePush` first
+   * to size the walk's speed. Use `carry` for a load the body bears, and
+   * `AutoMovieMotionHumanGrip.drive` for a lever or a door.
+   *
+   * With no `path` the carrier keeps its entry offset from the performer's root
+   * and its wheels steer along the travel. With a `path` the carrier follows it
+   * and the hands follow the carrier.
+   *
+   * Result: both arms and the trunk, a grip window per hand on its handle, the
+   * carrier's drive, and a lean that meets the resistance. It reports the
+   * default `reach.margin`.
+   *
+   * Skill and seed change nothing: the lean is the statics of the load.
+   *
    * Modeled on Jolt `Jolt/Physics/Vehicle/WheeledVehicleController.cpp` at
    * 7f019b736a52c6ab2585583d588308cd50615292.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
+   * @param props The carrier, its handles, its resistance and the window.
    * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `handles[i].site`)
+   *   for a site the carrier lacks: name a handle it has. `parameter` (axis
+   *   `resistance`) for a force the body's weight cannot meet before its feet
+   *   slip, with the greatest force: lighten the load. `reach` (axis `handles`)
+   *   for a handle beyond the arms: stand nearer.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function push<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IPush<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.push",
-      "human-primitives",
       [context, props],
     );
   }
 
   /**
-   * Read the force, the lean and the speed of moving a carrier.
+   * Read what pushing or pulling a carrier takes of this performer: the force at
+   * the handles, the trunk's lean that meets it and the speed it allows.
    *
-   * Engine: `AutoMovieEngineMotionSupport.masses`.
+   * Use it before `push` to set the walk's speed and the phases' lengths. The
+   * force is the resistance as given, or `coefficient` times the weight of the
+   * carrier and its load. The lean balances its moment about the feet. Nothing
+   * moves.
+   *
+   * Skill and seed change nothing.
+   *
    * Modeled on Jolt `Jolt/Physics/Vehicle/WheeledVehicleController.cpp` at
    * 7f019b736a52c6ab2585583d588308cd50615292.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The answer, or why there is none.
+   * @param props The carrier, its handles, the direction and the resistance.
+   * @returns The effort, or `parameter` (axis `resistance`) when the body cannot
+   *   meet the force, or `affordance` (axis `handles[i].site`) for a site the
+   *   carrier lacks.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function measurePush(
@@ -321,7 +361,6 @@ export namespace AutoMovieMotionHumanCustody {
     | IAutoMovieMotionHumanMeasureFailure {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.measurePush",
-      "human-primitives",
       [context, props],
     );
   }
@@ -343,10 +382,9 @@ export namespace AutoMovieMotionHumanCustody {
   export function toss<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IToss<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.toss",
-      "human-primitives",
       [context, props],
     );
   }
@@ -367,10 +405,9 @@ export namespace AutoMovieMotionHumanCustody {
   export function juggle<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IJuggle<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.juggle",
-      "human-primitives",
       [context, props],
     );
   }
@@ -394,7 +431,6 @@ export namespace AutoMovieMotionHumanCustody {
     | IAutoMovieMotionHumanMeasureFailure {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.measureJuggle",
-      "human-primitives",
       [context, props],
     );
   }
@@ -419,7 +455,6 @@ export namespace AutoMovieMotionHumanCustody {
     | IAutoMovieMotionHumanMeasureFailure {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.pace",
-      "human-primitives",
       [context, props],
     );
   }
@@ -518,6 +553,8 @@ export namespace AutoMovieMotionHumanCustody {
    * @param props The phases, the prop, the hands, the orientation and the
    *   window.
    * @returns The part.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function carry<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -631,6 +668,8 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The prop, the hand, the destination and the instants.
    * @returns The part.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function place<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -774,6 +813,8 @@ export namespace AutoMovieMotionHumanCustody {
    * @param props The prop, the hand, the meeting, the outcome and the stages
    *   after.
    * @returns The part.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function give<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -894,6 +935,8 @@ export namespace AutoMovieMotionHumanCustody {
    * @param props The prop, the site, the hand, the meeting, the outcome and the
    *   stages after.
    * @returns The part.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function receive<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -990,6 +1033,8 @@ export namespace AutoMovieMotionHumanCustody {
    * @returns The part.
    * @todo `recourse` and `upright` are not implemented: a move that gives
    *   either throws until their body lands.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function move<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -998,7 +1043,6 @@ export namespace AutoMovieMotionHumanCustody {
     if (props.recourse !== undefined || props.upright !== undefined)
       return pendingAuthoringMember(
         "AutoMovieMotionHumanCustody.move (recourse)",
-        "human-primitives",
         [context, props],
       );
     const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
@@ -1135,6 +1179,8 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The prop, the hand, the move and the window.
    * @returns The part.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function regrip<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1323,6 +1369,8 @@ export namespace AutoMovieMotionHumanCustody {
    * @param props The phases, the prop, the hands, the release instant and the
    *   aim.
    * @returns The part.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function launch<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1507,6 +1555,8 @@ export namespace AutoMovieMotionHumanCustody {
    * @param props The phases, the instant, the prop, the hand, its line and
    *   the speed.
    * @returns The part.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function loose<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1607,6 +1657,8 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The prop, the hand and its working sites.
    * @returns The part.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function tool(
     context: IAutoMovieMotionHumanActionContext,

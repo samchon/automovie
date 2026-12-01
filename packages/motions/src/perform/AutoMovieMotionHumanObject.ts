@@ -491,7 +491,6 @@ export namespace AutoMovieMotionHumanObject {
     | IAutoMovieMotionHumanMeasureFailure {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanObject.check",
-      "human-primitives",
       [context, props],
     );
   }
@@ -514,7 +513,6 @@ export namespace AutoMovieMotionHumanObject {
   ): IAutoMovieMotionHumanObjectOver | IAutoMovieMotionHumanMeasureFailure {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanObject.over",
-      "human-primitives",
       [context, props],
     );
   }

@@ -66,6 +66,8 @@ export namespace AutoMovieMotionHumanGuard {
    * @param props The phases, the window, the lead, the facing and the bounce.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function take<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -154,6 +156,8 @@ export namespace AutoMovieMotionHumanGuard {
    * @param props The phases, the window, the lead, the style and the arms.
    * @returns The part: one primitive per held arm.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function hold<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

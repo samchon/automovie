@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionMeetingRole,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { motionHumanMeetingCue } from "../compose/internal/motionHumanMeetingCue";
@@ -336,7 +337,6 @@ export namespace AutoMovieMotionHumanMeeting {
     if (props.kind === "backToBack" || props.kind === "armWrestle")
       return pendingAuthoringMember(
         `AutoMovieMotionHumanMeeting.share (${props.kind})`,
-        "human-primitives",
         [context, props],
       );
     return motionHumanMeetingShare(context, props, KINDS[props.kind]);
@@ -361,10 +361,9 @@ export namespace AutoMovieMotionHumanMeeting {
   export function link<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanMeeting.ILink<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanMeeting.link",
-      "human-primitives",
       [context, props],
     );
   }
@@ -387,10 +386,9 @@ export namespace AutoMovieMotionHumanMeeting {
   export function group<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanMeeting.IGroup<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanMeeting.group",
-      "human-primitives",
       [context, props],
     );
   }
@@ -465,6 +463,8 @@ export namespace AutoMovieMotionHumanMeeting {
    * @param _context The occurrence's context, which a cue does not read.
    * @param props The phases, the entity, the cue's name and its instant.
    * @returns The part with the cue.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function cue(
     _context: IAutoMovieMotionHumanActionContext,

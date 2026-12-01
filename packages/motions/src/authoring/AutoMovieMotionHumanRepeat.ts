@@ -110,7 +110,6 @@ export namespace AutoMovieMotionHumanRepeat {
     if (props.stroke.type === "joint" && props.stroke.orbit !== undefined)
       return pendingAuthoringMember(
         "AutoMovieMotionHumanRepeat.of with a joint stroke's orbit",
-        "human-primitives",
         [context, props],
       );
     if (props.stroke.type === "joint") return joint(context, props, from, to);

@@ -117,7 +117,6 @@ export namespace AutoMovieMotionHumanStep {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanStep.over",
-      "human-primitives",
       [context, props],
     );
   }
@@ -145,7 +144,6 @@ export namespace AutoMovieMotionHumanStep {
   ): IAutoMovieMotionHumanStep.IOverMeasure {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanStep.measureOver",
-      "human-primitives",
       [context, props],
     );
   }
@@ -176,7 +174,6 @@ export namespace AutoMovieMotionHumanStep {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanStep.cross",
-      "human-primitives",
       [context, props],
     );
   }
@@ -208,7 +205,6 @@ export namespace AutoMovieMotionHumanStep {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanStep.follow",
-      "human-primitives",
       [context, props],
     );
   }
@@ -238,7 +234,6 @@ export namespace AutoMovieMotionHumanStep {
   ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanStep.lunge",
-      "human-primitives",
       [context, props],
     );
   }
@@ -831,7 +826,6 @@ export namespace AutoMovieMotionHumanStep {
     // Calls AutoMovieEngineMotionStride, AutoMovieEngineMotionGroundFit, AutoMovieEngineMotionHydrodynamics, and the engine's spring-mass hop, footholds and wind field.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanStep.locomote",
-      "human-primitives",
       [context, props],
     );
   }
@@ -853,7 +847,6 @@ export namespace AutoMovieMotionHumanStep {
     // Calls AutoMovieEngineMotionStride and the engine's footholds.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanStep.measureLocomote",
-      "human-primitives",
       [context, props],
     );
   }
@@ -875,7 +868,6 @@ export namespace AutoMovieMotionHumanStep {
     // Calls AutoMovieEngineMotionRide and AutoMovieEngineMotionKeyCurve.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanStep.board",
-      "human-primitives",
       [context, props],
     );
   }

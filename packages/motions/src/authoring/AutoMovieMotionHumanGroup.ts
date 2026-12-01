@@ -30,7 +30,6 @@ export namespace AutoMovieMotionHumanGroup {
     // Calls AutoMovieEnginePopulationFormation.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanGroup.create",
-      "human-primitives",
       [input, read],
     );
   }
@@ -50,7 +49,6 @@ export namespace AutoMovieMotionHumanGroup {
     // Calls nothing in the engine.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanGroup.performers",
-      "human-primitives",
       [ensemble],
     );
   }
@@ -70,7 +68,6 @@ export namespace AutoMovieMotionHumanGroup {
     // Calls AutoMovieEnginePopulationFormation.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanGroup.station",
-      "human-primitives",
       [props],
     );
   }
@@ -92,7 +89,6 @@ export namespace AutoMovieMotionHumanGroup {
     // Calls AutoMovieEnginePopulationFormation.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanGroup.manoeuvre",
-      "human-primitives",
       [ensemble, props],
     );
   }
@@ -112,7 +108,6 @@ export namespace AutoMovieMotionHumanGroup {
     // Calls AutoMovieEngineMotionCrowd.steer and the engine's escape-panic forces.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanGroup.crowd",
-      "human-primitives",
       [props],
     );
   }
@@ -132,7 +127,6 @@ export namespace AutoMovieMotionHumanGroup {
     // Calls AutoMovieEngineMotionCrowd.steer.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanGroup.queue",
-      "human-primitives",
       [props],
     );
   }
@@ -152,7 +146,6 @@ export namespace AutoMovieMotionHumanGroup {
     // Calls nothing in the engine: distance over speed.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanGroup.wave",
-      "human-primitives",
       [props],
     );
   }
@@ -172,7 +165,6 @@ export namespace AutoMovieMotionHumanGroup {
     // Calls AutoMovieEngineMotionOscillator.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanGroup.applause",
-      "human-primitives",
       [props],
     );
   }

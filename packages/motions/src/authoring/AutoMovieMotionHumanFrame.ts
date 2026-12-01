@@ -678,7 +678,6 @@ export namespace AutoMovieMotionHumanFrame {
     // Calls nothing in the engine: the obstacle's declared aperture.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFrame.doorway",
-      "human-primitives",
       [context, props],
     );
   }
@@ -700,7 +699,6 @@ export namespace AutoMovieMotionHumanFrame {
     // Calls AutoMovieEngineMotionFrame.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFrame.binding",
-      "human-primitives",
       [context, props],
     );
   }
@@ -722,7 +720,6 @@ export namespace AutoMovieMotionHumanFrame {
     // Calls AutoMovieEngineMath.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFrame.bar",
-      "human-primitives",
       [context, props],
     );
   }
@@ -744,7 +741,6 @@ export namespace AutoMovieMotionHumanFrame {
     // Calls AutoMovieMotionHumanFrame.hit and AutoMovieEnginePhysics.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFrame.wall",
-      "human-primitives",
       [context, props],
     );
   }
@@ -766,7 +762,6 @@ export namespace AutoMovieMotionHumanFrame {
     // Calls AutoMovieEngineMotionSupport.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFrame.beyond",
-      "human-primitives",
       [context, props],
     );
   }
@@ -871,7 +866,6 @@ function entity(
     case "ring":
       return pendingAuthoringMember(
         `AutoMovieMotionHumanFrame.at (${target.type})`,
-        "human-primitives",
         [context, target, seconds, before],
       );
     case "place":
@@ -972,7 +966,6 @@ function place(
   )
     return pendingAuthoringMember(
       `AutoMovieMotionHumanFrame.at (place ${target.name})`,
-      "human-primitives",
       [context, target, film, before],
     );
   if (

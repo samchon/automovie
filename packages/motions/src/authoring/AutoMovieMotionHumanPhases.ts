@@ -330,7 +330,6 @@ export namespace AutoMovieMotionHumanPhases {
     // Calls AutoMovieEngineMotionCycle.fromTime.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanPhases.beats",
-      "human-primitives",
       [context, props],
     );
   }
@@ -760,7 +759,6 @@ function measured(
   if (length.type === "scaled")
     return pendingAuthoringMember(
       "AutoMovieMotionHumanPhases with a scaled length",
-      "human-primitives",
       [context, axis, length, uses],
     );
   const timed: IAutoMovieMotionHumanVariation.IAccurate =

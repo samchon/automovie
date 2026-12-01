@@ -864,7 +864,6 @@ export namespace AutoMovieMotionHumanVariation {
     // Calls AutoMovieMotionHumanVariation.quantity.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanVariation.profile",
-      "human-primitives",
       [context, props],
     );
   }

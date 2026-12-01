@@ -74,6 +74,8 @@ export namespace AutoMovieMotionHumanBearing {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, `reach` or
    *   `participant`, as above.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function compress<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -146,6 +148,8 @@ export namespace AutoMovieMotionHumanBearing {
    *   `participant` or `parameter`, as above.
    * @todo Not implemented: `load` throws until its body lands; without it the
    *   call works.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function bear<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -154,7 +158,6 @@ export namespace AutoMovieMotionHumanBearing {
     if (props.load !== undefined)
       return pendingAuthoringMember(
         "AutoMovieMotionHumanBearing.bear load",
-        "human-primitives",
         [context, props],
       );
     return motionHumanSupportBear(context, props);
@@ -279,6 +282,8 @@ export namespace AutoMovieMotionHumanBearing {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, `participant` or
    *   `reach`, as above.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function couple<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

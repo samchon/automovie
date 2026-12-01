@@ -37,6 +37,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
   IAutoMovieMotionHumanMeasureFailure,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
@@ -336,10 +337,9 @@ export namespace AutoMovieMotionHumanHand {
   export function type<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IType<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanHand.type",
-      "human-primitives",
       [context, props],
     );
   }
@@ -362,10 +362,9 @@ export namespace AutoMovieMotionHumanHand {
   export function sequence<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.ISequence<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanHand.sequence",
-      "human-primitives",
       [context, props],
     );
   }
@@ -387,10 +386,9 @@ export namespace AutoMovieMotionHumanHand {
   export function fasten<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IFasten<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanHand.fasten",
-      "human-primitives",
       [context, props],
     );
   }
@@ -410,10 +408,9 @@ export namespace AutoMovieMotionHumanHand {
   export function voice<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IVoice<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanHand.voice",
-      "human-primitives",
       [context, props],
     );
   }
@@ -438,7 +435,6 @@ export namespace AutoMovieMotionHumanHand {
     | IAutoMovieMotionHumanMeasureFailure {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanHand.measureVoice",
-      "human-primitives",
       [context, props],
     );
   }
@@ -507,6 +503,8 @@ export namespace AutoMovieMotionHumanHand {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} As the phases refuse a window that
    *   closes at or before it opens: name a `to` after `from`.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function shape<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -772,6 +770,8 @@ export namespace AutoMovieMotionHumanHand {
    *   earliest closing instant (fix: allow more time before closing).
    * @throws {Error} When `entity` names neither a prop nor a performer of the
    *   performance.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function close<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1030,6 +1030,8 @@ export namespace AutoMovieMotionHumanHand {
    *   metres. With `drive`, `parameter` on `target` for a target that is not a
    *   prop's site: press a site of that prop; `affordance` on `drive` for an
    *   articulation the prop does not declare with a travel: name one it does.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function press<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1070,6 +1072,8 @@ export namespace AutoMovieMotionHumanHand {
    * @param context The occurrence's context.
    * @param props The prop, holding hand, digit and articulation's window.
    * @returns The part.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function driveHeld<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1209,6 +1213,8 @@ export namespace AutoMovieMotionHumanHand {
    *   travel that is not positive: give the key's travel in metres. `parameter`
    *   on `at` where it is not after `from`: name the fully-down instant after
    *   the start.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function chord<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1309,7 +1315,6 @@ export namespace AutoMovieMotionHumanHand {
     if (props.type === "sites")
       return pendingAuthoringMember(
         "AutoMovieMotionHumanHand.fingering (sites)",
-        "human-primitives",
         [context, props],
       );
     if (props.type === "typing")

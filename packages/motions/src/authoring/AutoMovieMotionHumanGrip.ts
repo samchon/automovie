@@ -303,6 +303,8 @@ export namespace AutoMovieMotionHumanGrip {
    * @todo Not implemented: `digits.close`, `arrive: "moving"` and
    *   `along: "nearest"` throw until their bodies land; without them the call
    *   works.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function on<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -311,19 +313,16 @@ export namespace AutoMovieMotionHumanGrip {
     if (props.digits?.close !== undefined)
       return pendingAuthoringMember(
         "AutoMovieMotionHumanGrip.on digits",
-        "human-primitives",
         [context, props],
       );
     if (props.arrive === "moving")
       return pendingAuthoringMember(
         "AutoMovieMotionHumanGrip.on arrive",
-        "human-primitives",
         [context, props],
       );
     if (props.along === "nearest")
       return pendingAuthoringMember(
         "AutoMovieMotionHumanGrip.on along nearest",
-        "human-primitives",
         [context, props],
       );
     const duration: number = props.phases.duration;
@@ -627,6 +626,8 @@ export namespace AutoMovieMotionHumanGrip {
    *
    * Source: each hand's grasp as `on` makes it (the closure of Miller and
    * Allen 2004, the preshape of Smeets and Brenner 1999).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function together<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1033,6 +1034,8 @@ export namespace AutoMovieMotionHumanGrip {
    *   less; `affordance` on `mechanism.hinge` for a swing whose target rides no
    *   hinge articulation: give the hinge frame; and the arm planner's refusal
    *   of a trajectory it cannot keep clear.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function drive<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1283,6 +1286,8 @@ export namespace AutoMovieMotionHumanGrip {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `until` when it does
    *   not come after `at`, and on `at` when `from` comes after it: name the
    *   instants in order.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function soft<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

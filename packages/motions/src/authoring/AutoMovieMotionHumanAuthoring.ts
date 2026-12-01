@@ -636,7 +636,6 @@ export namespace AutoMovieMotionHumanAuthoring {
     // Calls AutoMovieEngineMotionKeyChannels.prepare and AutoMovieEngineMotionStack.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanAuthoring.prepare",
-      "human-primitives",
       [context, props],
     );
   }
@@ -658,7 +657,6 @@ export namespace AutoMovieMotionHumanAuthoring {
     // Calls nothing in the engine.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanAuthoring.over",
-      "human-primitives",
       [context, beneath],
     );
   }
@@ -678,7 +676,6 @@ export namespace AutoMovieMotionHumanAuthoring {
     // Calls nothing in the engine.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanAuthoring.register",
-      "human-primitives",
       [props],
     );
   }

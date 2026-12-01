@@ -170,7 +170,6 @@ export namespace AutoMovieMotionHumanCut {
     // Calls AutoMovieEngineMotionCycle.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCut.phase",
-      "human-primitives",
       [props],
     );
   }

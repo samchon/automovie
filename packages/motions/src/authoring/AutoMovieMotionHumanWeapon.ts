@@ -29,6 +29,7 @@ import type {
   IAutoMovieMotionWeaponPath,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { HumanWeapon } from "../compose/internal/HumanWeapon";
@@ -89,6 +90,8 @@ export namespace AutoMovieMotionHumanWeapon {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `to`) when the
    *   window closes at or before its opening: name a closing instant after the
    *   opening one.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function offer<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -386,6 +389,8 @@ export namespace AutoMovieMotionHumanWeapon {
    *   state the share of peak speed it lands at; (axis `to`) when the
    *   follow-through outruns the return: move the return later. As
    *   `AutoMovieMotionHumanReach.strike` refuses the path.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function strike<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -394,7 +399,6 @@ export namespace AutoMovieMotionHumanWeapon {
     if (props.tracking === "corrected" || props.tracking === "launch")
       return pendingAuthoringMember(
         `AutoMovieMotionHumanWeapon.strike (${props.tracking})`,
-        "human-primitives",
         [context, props],
       );
     const from: number = props.phases.at(props.from);
@@ -754,10 +758,9 @@ export namespace AutoMovieMotionHumanWeapon {
   export function block<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWeapon.IBlock<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanWeapon.block",
-      "human-primitives",
       [context, props],
     );
   }
@@ -779,10 +782,9 @@ export namespace AutoMovieMotionHumanWeapon {
   export function evade<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWeapon.IEvade<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanWeapon.evade",
-      "human-primitives",
       [context, props],
     );
   }
@@ -808,7 +810,6 @@ export namespace AutoMovieMotionHumanWeapon {
     | IAutoMovieMotionHumanMeasureFailure {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanWeapon.incoming",
-      "human-primitives",
       [context, props],
     );
   }

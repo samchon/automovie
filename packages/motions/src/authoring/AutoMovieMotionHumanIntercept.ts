@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanIntercept,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { humanIntercept } from "./internal/humanIntercept";
@@ -80,7 +81,6 @@ export namespace AutoMovieMotionHumanIntercept {
     if (props.beneath !== undefined)
       return pendingAuthoringMember(
         "AutoMovieMotionHumanIntercept.solve with beneath",
-        "human-primitives",
         [context, props],
       );
     return humanIntercept.solve(context, props);
@@ -125,6 +125,8 @@ export namespace AutoMovieMotionHumanIntercept {
    *   give only with the hands a grip or a reach places at the contact. Both
    *   refusals depend on the act's instants and goals alone, never on the
    *   seed.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function give<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -150,10 +152,9 @@ export namespace AutoMovieMotionHumanIntercept {
   export function take<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanIntercept.ITake<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanIntercept.take",
-      "human-primitives",
       [context, props],
     );
   }

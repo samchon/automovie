@@ -154,6 +154,8 @@ export namespace AutoMovieMotionHumanTrunk {
    *   `feasible` that room (fix: lean less, or share the lean with the hips).
    * @todo A back or chest goal in `within` is not implemented: a lean that
    *   gives one throws until its body lands.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function lean<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -172,7 +174,6 @@ export namespace AutoMovieMotionHumanTrunk {
     )
       return pendingAuthoringMember(
         "AutoMovieMotionHumanTrunk.lean (back or chest within)",
-        "human-primitives",
         [context, props],
       );
     // A lean against a steady force takes the angle whose tangent is the
@@ -330,6 +331,8 @@ export namespace AutoMovieMotionHumanTrunk {
    *   carried shoulder or head point toward the goal when absent), at which the
    *   goal would be reached at that second: negative when it must come nearer
    *   (fix: move the goal by that offset, or step or kneel closer first).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function within(
     context: IAutoMovieMotionHumanActionContext,
@@ -534,6 +537,8 @@ export namespace AutoMovieMotionHumanTrunk {
    *   `by.target` when the lumbar and thoracic joints cannot take the yaw from
    *   the posture at the window's opening, with `feasible` the yaw they take on
    *   that side (fix: turn less, or turn the feet with a step first).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function turn<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -671,6 +676,8 @@ export namespace AutoMovieMotionHumanTrunk {
    *   the heels with `heels: "up"`); on `back` or `legs` given with a knee
    *   depth, which places the hips by the legs' geometry and plants both (fix:
    *   omit them, or give the depth in metres).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function crouch<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -883,6 +890,8 @@ export namespace AutoMovieMotionHumanTrunk {
    *   (fix: bring the target nearer the head, or step or lean closer first).
    * @todo `recourse` is not implemented: a head reach that gives it throws
    *   until its body lands.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function head<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -891,7 +900,6 @@ export namespace AutoMovieMotionHumanTrunk {
     if (props.recourse !== undefined)
       return pendingAuthoringMember(
         "AutoMovieMotionHumanTrunk.head (recourse)",
-        "human-primitives",
         [context, props],
       );
     const effector: IAutoMovieMotionHumanEffectorGoal["effector"] =
@@ -1130,6 +1138,8 @@ export namespace AutoMovieMotionHumanTrunk {
    *   the planted legs leave at the bow's opening, including any lead, with
    *   `feasible` that flexion (fix: bow less, or stand the feet nearer under
    *   the hips).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function bow<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1233,6 +1243,8 @@ export namespace AutoMovieMotionHumanTrunk {
    *   the hips the search reaches brings the centre of mass inside the feet
    *   (fix: pitch the trunk less, hold the limbs nearer, or give the body a
    *   support or a step).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function counterbalance<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

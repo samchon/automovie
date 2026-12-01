@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { HumanForceExchange } from "../compose/internal/HumanForceExchange";
@@ -82,6 +83,8 @@ export namespace AutoMovieMotionHumanForce {
    * @param props The phases, the partner, the grips, the puller's frame, the
    *   direction, the force and the window.
    * @returns The part: the pull's records and the puller's lean.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function pull<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -159,6 +162,8 @@ export namespace AutoMovieMotionHumanForce {
    * @param props The phases, the partner, the grips, the puller's frame, the
    *   direction and the window.
    * @returns The part: the pull's records and the puller's lean.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function unbalance<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -232,6 +237,8 @@ export namespace AutoMovieMotionHumanForce {
    * @param context The thrower's context.
    * @param props The phases, the partner, the two regions and the window.
    * @returns The part.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function enter<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -319,6 +326,8 @@ export namespace AutoMovieMotionHumanForce {
    * @param context The pulled body's context.
    * @param props The phases, the window and the stated outcome.
    * @returns The part.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function respond<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -437,6 +446,8 @@ export namespace AutoMovieMotionHumanForce {
    * @param context The thrown body's context.
    * @param props The phases, the answer's start, the thrower and the regions.
    * @returns The part.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function pivot<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -521,7 +532,6 @@ export namespace AutoMovieMotionHumanForce {
     | IAutoMovieMotionHumanMeasureFailure {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanForce.impulse",
-      "human-primitives",
       [context, props],
     );
   }
@@ -545,7 +555,6 @@ export namespace AutoMovieMotionHumanForce {
     | IAutoMovieMotionHumanMeasureFailure {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanForce.direction",
-      "human-primitives",
       [context, props],
     );
   }
@@ -567,10 +576,9 @@ export namespace AutoMovieMotionHumanForce {
   export function paired<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IPaired<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanForce.paired",
-      "human-primitives",
       [context, props],
     );
   }

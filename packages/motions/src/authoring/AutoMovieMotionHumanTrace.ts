@@ -136,6 +136,8 @@ export namespace AutoMovieMotionHumanTrace {
    *   move the frame or the performer nearer. A far point within about 28 %
    *   (novice) or 14 % (elite) of the path's extent of the arm's limit is
    *   refused this way although the nominal path would reach it.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function along<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -148,7 +150,6 @@ export namespace AutoMovieMotionHumanTrace {
     )
       return pendingAuthoringMember(
         "AutoMovieMotionHumanTrace.along (held, shares, elbow)",
-        "human-primitives",
         [context, props],
       );
     const hand: IAutoMovieMotionHumanEffectorHand = handOf(props.effector);

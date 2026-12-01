@@ -37,6 +37,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../compose/internal/AutoMovieMotionHumanArm";
@@ -236,10 +237,9 @@ export namespace AutoMovieMotionHumanReach {
   export function meet<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IMeet<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanReach.meet",
-      "human-primitives",
       [context, props],
     );
   }
@@ -265,10 +265,9 @@ export namespace AutoMovieMotionHumanReach {
   export function face<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IFace<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanReach.face",
-      "human-primitives",
       [context, props],
     );
   }
@@ -295,10 +294,9 @@ export namespace AutoMovieMotionHumanReach {
   export function thread<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IThread<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanReach.thread",
-      "human-primitives",
       [context, props],
     );
   }
@@ -327,10 +325,9 @@ export namespace AutoMovieMotionHumanReach {
   export function overHead<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IOverHead<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanReach.overHead",
-      "human-primitives",
       [context, props],
     );
   }
@@ -356,10 +353,9 @@ export namespace AutoMovieMotionHumanReach {
   export function wrap<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IWrap<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanReach.wrap",
-      "human-primitives",
       [context, props],
     );
   }
@@ -384,10 +380,9 @@ export namespace AutoMovieMotionHumanReach {
   export function point<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IPoint<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanReach.point",
-      "human-primitives",
       [context, props],
     );
   }
@@ -468,6 +463,8 @@ export namespace AutoMovieMotionHumanReach {
    * @param props The phases, the arm, the stages, the bend, the recourse, the
    *   kept subjects and the instants.
    * @returns The part.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function arm<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -495,6 +492,8 @@ export namespace AutoMovieMotionHumanReach {
    * @param context The occurrence's context.
    * @param props The two arms.
    * @returns The part, both arms' primitives and leans together.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function both<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -659,6 +658,8 @@ export namespace AutoMovieMotionHumanReach {
    * @param context The occurrence's context.
    * @param props The phases, the leg, the stages, the bend and the instants.
    * @returns The part.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function leg<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -762,6 +763,8 @@ export namespace AutoMovieMotionHumanReach {
    * @param props The phases, the limb, the goal, the speed, the direction, the
    *   follow-through and the instants.
    * @returns The part.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function strike<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -996,6 +999,8 @@ export namespace AutoMovieMotionHumanReach {
    * @param props The phases, the limb, the new target, the instant and the
    *   time.
    * @returns The part.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function redirect<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
