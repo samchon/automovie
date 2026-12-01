@@ -2,6 +2,7 @@ import type { IAutoMovieMotionHumanTrace } from "./IAutoMovieMotionHumanTrace";
 
 /** A circle in the frame's XZ plane, about its origin. */
 export interface IAutoMovieMotionHumanTraceCircle {
+  /** The variant's tag: `circle`. */
   type: "circle";
   /**
    * The radius, metres, or half a site's aperture read at the path's start

@@ -10,6 +10,7 @@ import type { IAutoMovieMotionHumanMeeting } from "./IAutoMovieMotionHumanMeetin
  * amplitude, with no performer's scatter: the joined hands move as one.
  */
 export interface IAutoMovieMotionHumanRepeatMeeting {
+  /** The variant's tag: `meeting`. */
   type: "meeting";
   /** The shared meeting, which places the acting performer in a role. */
   meeting: IAutoMovieMotionHumanMeeting.IShared;

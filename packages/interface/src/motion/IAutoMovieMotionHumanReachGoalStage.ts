@@ -5,6 +5,7 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
 export interface IAutoMovieMotionHumanReachGoalStage<
   Instant extends string = IAutoMovieMotionHumanPhases.Instant,
 > {
+  /** The variant's tag: `goal`. */
   type: "goal";
   /** The goal. */
   goal: IAutoMovieMotionHumanEffectorGoal;

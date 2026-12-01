@@ -5,5 +5,6 @@
  * `AutoMovieMotionHumanBend.forearmLevel`).
  */
 export interface IAutoMovieMotionHumanReachForearmLevel {
+  /** The variant's tag: `forearmLevel`. */
   type: "forearmLevel";
 }

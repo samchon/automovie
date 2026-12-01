@@ -5,6 +5,7 @@ import type { IAutoMovieMotionHumanJoints } from "./IAutoMovieMotionHumanJoints"
  * nod, a head shake, a beckoning curl), for parts no effector goal places.
  */
 export interface IAutoMovieMotionHumanRepeatJoint {
+  /** The variant's tag: `joint`. */
   type: "joint";
   /**
    * The angles at the turn of each cycle, degrees by bone, each bone's

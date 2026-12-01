@@ -4,5 +4,6 @@
  * hand hold it (`AutoMovieMotionHumanBend.level`).
  */
 export interface IAutoMovieMotionHumanReachLevel {
+  /** The variant's tag: `level`. */
   type: "level";
 }

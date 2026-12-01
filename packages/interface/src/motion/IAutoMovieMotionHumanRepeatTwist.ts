@@ -2,6 +2,7 @@ import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffec
 
 /** A twist about a held axis and back (a screwdriver). */
 export interface IAutoMovieMotionHumanRepeatTwist {
+  /** The variant's tag: `twist`. */
   type: "twist";
   /** The held prop's site whose axis turns. */
   effector: IAutoMovieMotionHumanEffector;

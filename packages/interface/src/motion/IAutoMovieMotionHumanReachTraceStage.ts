@@ -9,6 +9,7 @@ import type { IAutoMovieMotionHumanTrace } from "./IAutoMovieMotionHumanTrace";
 export interface IAutoMovieMotionHumanReachTraceStage<
   Instant extends string = IAutoMovieMotionHumanPhases.Instant,
 > {
+  /** The variant's tag: `trace`. */
   type: "trace";
   /** The path. */
   path: IAutoMovieMotionHumanTrace.IPath;

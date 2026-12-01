@@ -8,6 +8,7 @@ import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTar
  * the owner resolves.
  */
 export interface IAutoMovieMotionHumanCustodyWear {
+  /** The variant's tag: `wear`. */
   type: "wear";
   /**
    * The site (a region), link (a bone) or point along a link (a ring a third

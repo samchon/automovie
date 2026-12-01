@@ -43,6 +43,8 @@ export interface IAutoMovieMotionHumanFlight {
    */
   touchdown?: IAutoMovieMotionHumanFlight.ITouchdown;
 }
+
+/** Companion types of {@link IAutoMovieMotionHumanFlight}. */
 export namespace IAutoMovieMotionHumanFlight {
   /**
    * The landing's requirement on the handed-back rotation: whether the ground

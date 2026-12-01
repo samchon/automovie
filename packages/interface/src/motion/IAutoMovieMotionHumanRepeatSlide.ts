@@ -3,6 +3,7 @@ import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget"
 
 /** Along a line and back (a saw). */
 export interface IAutoMovieMotionHumanRepeatSlide {
+  /** The variant's tag: `slide`. */
   type: "slide";
   /** The point the stroke slides through. */
   goal: IAutoMovieMotionFrameTarget;

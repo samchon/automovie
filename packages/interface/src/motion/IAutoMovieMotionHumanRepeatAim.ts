@@ -4,6 +4,7 @@ import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffec
 
 /** A held axis aimed from one side to the other and back (a hose's sweep). */
 export interface IAutoMovieMotionHumanRepeatAim {
+  /** The variant's tag: `aim`. */
   type: "aim";
   /** Defaults to alternating between the two named targets. */
   mode?: "between";

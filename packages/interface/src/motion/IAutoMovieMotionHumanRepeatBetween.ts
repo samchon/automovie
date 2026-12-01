@@ -2,6 +2,7 @@ import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanE
 
 /** Between two goals and back. */
 export interface IAutoMovieMotionHumanRepeatBetween {
+  /** The variant's tag: `between`. */
   type: "between";
   /** The goal each cycle starts and ends at. */
   from: IAutoMovieMotionHumanEffectorGoal;

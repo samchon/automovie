@@ -6,6 +6,7 @@ import type { IAutoMovieMotionHumanRepeat } from "./IAutoMovieMotionHumanRepeat"
 export interface IAutoMovieMotionHumanReachStrokeStage<
   Instant extends string = IAutoMovieMotionHumanPhases.Instant,
 > {
+  /** The variant's tag: `stroke`. */
   type: "stroke";
   /** The stroke. */
   stroke: IAutoMovieMotionHumanRepeat.IStroke;
