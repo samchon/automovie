@@ -8,21 +8,35 @@
  * 7c97c297793ce4711679491d34693a5719a79ebe, `scene/resources/animation.cpp`,
  * line 2399); so a time reads the same value in any reading order.
  *
- * At a stop key (a hold's start or end, a contact's onset or release, an act's
- * end) the curve rests: its tangent is zero. A segment that starts and ends at
- * stops is the minimum-jerk quintic `10s^3 - 15s^4 + 6s^5` between its values,
- * the point-to-point movement of Flash and Hogan 1985, monotone with zero speed
- * and acceleration at both ends. Elsewhere the segment is the cubic Hermite
- * whose tangent at a passed-through key is the modified Akima tangent: Godot's
- * `makima_tangent` (same file, lines 2524-2531), `w1 = |m3 - m2| + |m3 + m2| / 2`,
- * `w2 = |m1 - m0| + |m1 + m0| / 2`, tangent `(w1 m1 + w2 m2) / (w1 + w2)`, the
- * mean of `m1` and `m2` where both weights vanish, over the slopes of the two
- * segments either side; the slopes beyond the first and last keys are
- * extrapolated as `2 edge - next` (`akima_extrapolate`, lines 2519-2521), and
- * the Hermite basis is `makima_interpolate_in_time`'s (lines 2557-2560). The
- * modified Akima tangent overshoots less than a smooth spline's and stays flat
- * where three or more adjacent keys share a value (Godot,
- * `doc/classes/Animation.xml`, line 749). The curve is C1 at every key.
+ * A key takes one of three tangents, its `type`:
+ *
+ * - `stop`: the curve rests there, with a zero tangent. Use it for a hold's
+ *   start or end, a resting contact's onset or release and an act's end. A
+ *   segment that starts and ends at stops is the minimum-jerk quintic `10s^3 -
+ *   15s^4 + 6s^5` between its values, the point-to-point movement of Flash and
+ *   Hogan 1985, monotone with zero speed and acceleration at both ends.
+ * - `velocity`: the curve passes the key at the rate it declares, such as a
+ *   contact made at speed (a strike, a kick, a catch), whose velocity and
+ *   segment timing the act takes from its study (Putnam 1993). This is the
+ *   glTF 2.0 cubic-spline key, whose declared tangent is per second and is
+ *   scaled by the segment's duration into the Hermite basis, as Godot's glTF
+ *   importer evaluates it (`modules/gltf/gltf_document.cpp`, lines 4986-4997
+ *   and 5075-5090).
+ * - `pass`: the curve passes through with the modified Akima tangent: Godot's
+ *   `makima_tangent` (`scene/resources/animation.cpp`, lines 2524-2531), `w1 =
+ *   |m3 - m2| + |m3 + m2| / 2`, `w2 = |m1 - m0| + |m1 + m0| / 2`, tangent `(w1
+ *   m1 + w2 m2) / (w1 + w2)`, the mean of `m1` and `m2` where both weights
+ *   vanish, over the slopes of the two segments either side. The slopes beyond
+ *   the first and last keys are extrapolated as `2 edge - next`
+ *   (`akima_extrapolate`, lines 2519-2521). The modified Akima tangent
+ *   overshoots less than a smooth spline's and stays flat where three or more
+ *   adjacent keys share a value (Godot, `doc/classes/Animation.xml`, line 749).
+ *
+ * Every segment but one between two stops is the cubic Hermite through its
+ * two keys with their tangents, in `makima_interpolate_in_time`'s basis
+ * (`animation.cpp`, lines 2557-2560). A key's tangent comes from its own
+ * declaration or its neighbours' values, never from another key's declared
+ * tangent. The curve is C1 at every key.
  *
  * An angular channel (`IOptions.angle`) is unwrapped along the keys first, each
  * key taken the short way round from the one before, so the curve turns
@@ -30,9 +44,48 @@
  */
 export namespace AutoMovieEngineMotionKeyCurve {
   /**
-   * One key of a channel.
+   * One key of a channel, by the tangent the curve takes there.
    */
-  export interface IKey {
+  export type IKey = IPassKey | IStopKey | IVelocityKey;
+
+  /**
+   * A key the curve passes through with the modified Akima tangent of its
+   * neighbours' values: an intermediate pose of a movement that does not rest.
+   */
+  export interface IPassKey extends IKeyBase {
+    /** Discriminant. */
+    type: "pass";
+  }
+
+  /**
+   * A key where the curve rests, with a zero tangent: a hold's start or end, a
+   * resting contact's onset or release, or an act's end.
+   */
+  export interface IStopKey extends IKeyBase {
+    /** Discriminant. */
+    type: "stop";
+  }
+
+  /**
+   * A key the curve passes at a declared rate: a contact made at speed, whose
+   * velocity the act takes from its study.
+   */
+  export interface IVelocityKey extends IKeyBase {
+    /** Discriminant. */
+    type: "velocity";
+
+    /**
+     * The channel's rate at the key, the caller's unit per second (degrees
+     * per second for an angular channel): the curve's tangent on both sides
+     * of the key.
+     */
+    velocity: number;
+  }
+
+  /**
+   * The time and value every key holds.
+   */
+  export interface IKeyBase {
     /**
      * Seconds, finite; strictly increasing along the keys.
      */
@@ -43,12 +96,6 @@ export namespace AutoMovieEngineMotionKeyCurve {
      * an angular channel).
      */
     value: number;
-
-    /**
-     * Whether the curve rests at the key: its tangent there is zero. Absent,
-     * the curve passes through the key.
-     */
-    stop?: boolean;
   }
 
   /**
@@ -63,12 +110,18 @@ export namespace AutoMovieEngineMotionKeyCurve {
   }
 
   /**
-   * Prepare a channel's curve through its keys.
+   * Prepare a channel's curve through its keys, once; each read then costs one
+   * binary search over the key times and one polynomial.
+   *
+   * Throws when there is no key, when a key's time or value is not finite, or
+   * when the key times do not strictly increase. Merge two keys at one time
+   * into one, or move the later one after the earlier.
    *
    * @param keys The keys, at least one, their times strictly increasing.
    * @param options Whether the channel is angular.
    * @returns The value at a second: the first key's before it, the last key's
-   *   after it, and the curve between.
+   *   after it, and the curve between. A read keeps no state, so a time reads
+   *   the same value in any reading order.
    */
   export function prepare(
     keys: readonly IKey[],
@@ -114,17 +167,23 @@ export namespace AutoMovieEngineMotionKeyCurve {
       after,
       afterAfter,
     ];
-    // Key k's tangent from the slopes of segments k - 2 .. k + 1; slope i of
-    // the keys is `extended[i + 2]`.
+    // Key k's tangent: zero at a stop, the declared rate at a velocity key,
+    // else from the slopes of segments k - 2 .. k + 1, slope i of the keys
+    // being `extended[i + 2]`.
     const tangents: number[] = keys.map((key: IKey, k: number): number =>
-      key.stop === true
+      key.type === "stop"
         ? 0
-        : makima(
-            extended[k]!,
-            extended[k + 1]!,
-            extended[k + 2]!,
-            extended[k + 3]!,
-          ),
+        : key.type === "velocity"
+          ? key.velocity
+          : makima(
+              extended[k]!,
+              extended[k + 1]!,
+              extended[k + 2]!,
+              extended[k + 3]!,
+            ),
+    );
+    const stops: boolean[] = keys.map(
+      (key: IKey): boolean => key.type === "stop",
     );
 
     return (time: number): number => {
@@ -141,7 +200,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
       const s: number = (time - times[low]!) / h;
       const from: number = values[low]!;
       const to: number = values[high]!;
-      if (keys[low]!.stop === true && keys[high]!.stop === true) {
+      if (stops[low]! && stops[high]!) {
         const s3: number = s * s * s;
         return from + (to - from) * (s3 * (10 + s * (-15 + 6 * s)));
       }
