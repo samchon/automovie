@@ -1,6 +1,6 @@
 # Template authoring
 
-An action template is an action law that `motions` registers and ships. It holds only what [a law holds](laws/law-design.md#what-a-law-holds), and it composes the public commands and kernels that [primitive authoring](primitives/SKILL.md) owns.
+An action template is an action law that `motions` registers and ships. It holds only what [a law holds](laws/law-design.md#what-a-law-holds), and it composes the public commands and kernels that [primitive authoring](primitives/SKILL.md) owns. With well-designed primitives, developing a template takes about 30 minutes.
 
 ## Choosing the form
 
@@ -30,11 +30,13 @@ A family's templates must express every movement of its domain. When a productio
 
 ## Missing primitives
 
-When a template needs a capability that no primitive provides, the capability lands first at its owner under [primitive ownership](primitives/ownership.md#missing-capabilities). Record the reason the template waits in the family's sub-issue.
+When a template needs a capability that no primitive provides, stop that template at once and report the missing capability to its owner. Never fill the gap with logic or an algorithm of the template's own.
+
+The capability lands first at its owner under [primitive ownership](primitives/ownership.md#missing-capabilities). Record the reason the template waits in the family's sub-issue.
 
 ## Template checks
 
-A template test imports only the packages' public entries and the helpers in `test/src/features/internal/`. It asserts no solver property, such as IK accuracy, swivel, curve shape, collision math, release physics or convergence; that test belongs to the primitive.
+Own your templates' tests, legacy tests included, under [legacy tests](primitives/testing.md#legacy-tests). A template test imports only the packages' public entries and the helpers in `test/src/features/internal/`. It asserts no solver property, such as IK accuracy, swivel, curve shape, collision math, release physics or convergence; that test belongs to the primitive.
 
 Check each template on these points under [motion verification](laws/verification.md):
 

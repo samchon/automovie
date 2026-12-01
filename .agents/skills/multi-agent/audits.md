@@ -2,6 +2,8 @@
 
 The supervisor controls workers only through audits of work already done. It approves nothing in advance.
 
+An audit measures progress from the work itself. Never interrupt a worker to ask it for a report.
+
 Audit every 10 minutes from the first assignment. Bound every wait by the next audit, and keep the cadence when one runs late.
 
 Read each clock time you write from the system clock in the same step, with its offset.

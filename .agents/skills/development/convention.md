@@ -1,6 +1,6 @@
 # Conventions
 
-These conventions apply to `packages/`.
+These conventions apply to `packages/`, and every public SDK follows them without exception.
 
 ## Names
 
@@ -47,7 +47,13 @@ Branch at runtime only to:
 
 Each algorithm has one owner, so search for it before writing a helper.
 
-Port each algorithm whole from its paper or from MIT, BSD, Apache-2.0, zlib or ISC source. Design one only when no paper or permissive source solves the problem, and record the searches that came up empty. Copy no source under any other license. Keep the upstream reference and required attribution beside the adapted source.
+Port each algorithm whole from its paper or from MIT, BSD, Apache-2.0, zlib or ISC source. Invent none: every answer is in a paper or open source. Copy no source under any other license. Keep the upstream reference and required attribution beside the adapted source.
+
+## Public SDK
+
+Model a new SDK operation on the API of an open-source library that solves the same problem, adapted to these conventions. Never design one from scratch.
+
+Export every SDK operation and its types from its package's entry point. Land the interface before the implementation, so callers can compose against it first. Tag each part not yet implemented with `@todo` in its JSDoc; lint's `evidence/todo` rule then fails the build until it is implemented.
 
 ## Comments
 
@@ -57,7 +63,7 @@ Write JSDoc under the [writing rules](../prompting/documentation.md).
 
 Document public declarations and public members with JSDoc. Open public SDK JSDoc with a brief, standalone summary of the contract, then give the details its [meaningful documentation](../contracts/development/common.md#meaningful-documentation) item asks for.
 
-An API that authors compose, such as the motion authoring owners and their contracts, must be usable from its JSDoc alone. Write each public item in the author's terms, such as a hand, a step or a lean, rather than the solver's, and state:
+Write it concisely and exactly for the AI agents that call the SDK. An API that authors compose, such as the motion authoring owners and their contracts, must be usable from its JSDoc alone. Write each public item in the author's terms, such as a hand, a step or a lean, rather than the solver's, and state:
 
 - what it does, in one plain sentence;
 - when to use it, and the nearer owner where it is the wrong choice;

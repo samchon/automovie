@@ -12,6 +12,10 @@ Run no simulation in a test or a diagnosis. Build no figure or whole take in a u
 
 Keys fitted apart can take swivels on different admissible arcs. Cover that case: the displayed joint stays within its limits and clear of the body at every frame between the keys.
 
+## Legacy tests
+
+Each motion worker owns the tests of its scope, legacy tests included. Revise them entirely to the current rules. Remove a fragile legacy test and write it anew rather than patching it.
+
 ## Consumers
 
 A primitive change moves the plan of every template that composes it. Run those templates' whole-take tests, and accept the change under [changes that move a plan](../laws/verification.md#changes-that-move-a-plan).

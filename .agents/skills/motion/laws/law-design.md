@@ -6,7 +6,7 @@ An action law takes a body, parameters, skill, entry state and targets.
 
 A law holds only data: key poses, contacts, timing, transitions and its vocabulary. It composes the public motion commands and kernels through the grammar's operators, and builds its clock, base and parts from the public authoring owners.
 
-A law contains no solver, search, bisection, scan, per-frame fit or tolerance of its own, and calls no planner directly. When no public command expresses the act, the capability is missing from the package that owns the commands, and the law waits for it.
+A law implements no logic or algorithm of its own, such as a solver, search, bisection, scan, per-frame fit or tolerance. It calls no planner directly. When no public command expresses the act, the capability is missing from the package that owns the commands, and the law waits for it.
 
 ## Pose by time
 
