@@ -33,7 +33,7 @@ import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlac
  * shoulder and `ω` that axis turned outward; the distance gains that velocity
  * against the contact's normal. Each step is that closed form from one exact
  * reading (Newton's method on the signed distance), the next reading checks
- * it, and the solve is kept for the body, side and elbow.
+ * it.
  * Parameter body: The body.
  * Parameter side: The holding arm.
  * Parameter elbow: The elbow's flexion, degrees.
@@ -44,13 +44,6 @@ export function prepareInitialHoldingArm(
   side: AutoMovieHumanSide,
   elbow: number,
 ): readonly [number, number, number] {
-  const kept: Map<string, readonly [number, number, number]> =
-    SOLVED.get(body) ?? new Map();
-  SOLVED.set(body, kept);
-  const key: string = `${side}:${elbow}`;
-  const known: readonly [number, number, number] | undefined = kept.get(key);
-  if (known !== undefined) return known;
-
   const upper: AutoMovieHumanoidBone = `${side}UpperArm`;
   const relaxed: readonly [number, number, number] = standRelaxed(body)[
     upper

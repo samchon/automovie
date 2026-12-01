@@ -177,6 +177,12 @@ export namespace AutoMovieMotionHumanAuthoring {
           (a.entity < b.entity ? -1 : a.entity > b.entity ? 1 : 0) ||
           (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
       ),
+      interrupts: props.interrupts ?? {},
+      ...(props.accepts === undefined ? {} : { accepts: props.accepts }),
+      ...(props.family === undefined ? {} : { family: props.family }),
+      ...(props.overlay === undefined ? {} : { overlay: props.overlay }),
+      ...(props.physical === undefined ? {} : { physical: props.physical }),
+      ...(props.balance === undefined ? {} : { balance: props.balance }),
       ...(props.decisive === undefined ? {} : { decisive: props.decisive }),
       ...(props.yields === undefined ? {} : { yields: props.yields }),
     };

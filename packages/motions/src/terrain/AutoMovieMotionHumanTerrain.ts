@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanClimbStairs,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanRegistration,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
@@ -17,8 +16,7 @@ import { AutoMovieMotionHumanStep } from "../authoring/AutoMovieMotionHumanStep"
  * Action templates that move a body over built terrain: stairs.
  *
  * Each template prepares its motion once from a bound context and returns it
- * as data; {@link AutoMovieMotionHumanTerrain.REGISTRATIONS} holds what the
- * grammar reads about each before it prepares one.
+ * as data, with its cuts and the channels it yields.
  */
 export namespace AutoMovieMotionHumanTerrain {
   /**
@@ -88,45 +86,28 @@ export namespace AutoMovieMotionHumanTerrain {
         }),
       ],
       decisive: "arrived",
+      // The climb ends into standing or walking once both feet are on the last
+      // tread.
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [
+          {
+            target: "stand",
+            window: { start: "arrived", end: 1 },
+            blend: "deliberate",
+          },
+          {
+            target: "walk",
+            window: { start: "arrived", end: 1 },
+            blend: "deliberate",
+          },
+        ],
+      }),
       // A hand on the rail is the rail's; the other arm stays free.
       ...(flight.rail === undefined
-        ? {}
+        ? { yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"] }
         : flight.rail.hand === "left"
           ? { yields: ["head", "rightArm", "rightHand"] }
           : { yields: ["head", "leftArm", "leftHand"] }),
     });
   }
-
-  /**
-   * What the grammar reads about each terrain template before it prepares
-   * one: its cuts, the channels it yields and its decisive instant's role.
-   */
-  export const REGISTRATIONS: readonly IAutoMovieMotionHumanRegistration<any>[] =
-    [
-      {
-        template: climbStairs,
-        descriptor: {
-          name: "climbStairs",
-          // The climb ends into standing or walking once both feet are on the
-          // last tread.
-          interrupts: AutoMovieMotionHumanCut.table({
-            rows: [
-              {
-                target: "stand",
-                window: { start: "arrived", end: 1 },
-                blend: "deliberate",
-              },
-              {
-                target: "walk",
-                window: { start: "arrived", end: 1 },
-                blend: "deliberate",
-              },
-            ],
-          }),
-          // The legs and trunk carry the climb; the head, arms and hands
-          // remain free.
-          yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
-        },
-      },
-    ];
 }

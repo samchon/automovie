@@ -272,7 +272,18 @@ export namespace IAutoMovieMotionHumanAuthoring {
   }
 
   /** What a prepared motion is composed of. */
-  export interface IPrepare {
+  export interface IPrepare
+    extends Partial<
+      Pick<
+        IAutoMovieMotionHumanPrepared,
+        | "interrupts"
+        | "accepts"
+        | "family"
+        | "overlay"
+        | "physical"
+        | "balance"
+      >
+    > {
     /** The motion's phases. */
     phases: IAutoMovieMotionHumanPhases<string>;
 

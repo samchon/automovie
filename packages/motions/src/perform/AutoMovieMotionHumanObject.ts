@@ -194,8 +194,6 @@ export namespace AutoMovieMotionHumanObject {
             posedModel(model.articulate!(state));
     const articulateSite: IAutoMovieMotionHumanProp["articulateSite"] =
       model.prepareArticulateSite?.();
-    if (articulate !== undefined && articulateSite !== undefined)
-      ARTICULATE_SITES.set(articulate, articulateSite);
     const prop: IAutoMovieMotionHumanProp = {
       subject,
       frame: frame(placement),
@@ -280,12 +278,7 @@ export namespace AutoMovieMotionHumanObject {
   export function articulateSite(
     prop: Pick<IAutoMovieMotionHumanProp, "articulate" | "articulateSite">,
   ): IAutoMovieMotionHumanProp["articulateSite"] {
-    return (
-      prop.articulateSite ??
-      (prop.articulate === undefined
-        ? undefined
-        : ARTICULATE_SITES.get(prop.articulate))
-    );
+    return prop.articulateSite;
   }
 
   /**
@@ -862,14 +855,6 @@ function admitPlacement(
     ? { ...placement, type: "floor" }
     : { ...placement, type: "rigid" };
 }
-/*
- * One model's derived projection belongs to its full articulation provider.
- */
-const ARTICULATE_SITES: WeakMap<
-  NonNullable<IAutoMovieMotionHumanProp["articulate"]>,
-  NonNullable<IAutoMovieMotionHumanProp["articulateSite"]>
-> = new WeakMap();
-
 /*
  * The affordances a seat names for its sitter's sides: where each is placed,
  * which affordance it is and its world frame.

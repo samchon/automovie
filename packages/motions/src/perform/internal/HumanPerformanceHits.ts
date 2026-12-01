@@ -18,7 +18,6 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanBlast } from "./HumanBlast";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
@@ -28,6 +27,7 @@ import { HumanPropOutcome } from "./HumanPropOutcome";
 import type { IHumanWeaponAxis } from "../../compose/internal/IHumanWeaponAxis";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 import { readHumanWeaponSample } from "../../compose/internal/HumanWeaponSample";
+import { humanCollidersNearest } from "../../posture/internal/humanCollidersNearest";
 
 /*
  * The hit record of a performance: every contact that strikes a person or a
@@ -288,7 +288,7 @@ export namespace HumanPerformanceHits {
       seconds,
       "contact",
     );
-    const near = HumanColliders.nearest(who.performer.body, bones, a, b);
+    const near = humanCollidersNearest(who.performer.body, bones, a, b);
     const region: AutoMovieHumanoidRegion | undefined = nearestRegion(
       who.performer.body,
       bones,

@@ -13,10 +13,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { catchObjectSphereHands } from "../../throwing/internal/catchObjectSphereHands";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 
 /*
  * Assign a spherical prop's receiving hands to its staged capture during their
@@ -127,7 +127,7 @@ export namespace HumanPropCatchHands {
       AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
     );
     return (
-      HumanColliders.distance(body, new Map([[hand, fitted]]), centre)
+      humanCollidersDistance(body, new Map([[hand, fitted]]), centre)
         .distance <=
       sphere.radius + HumanArmTrajectoryTerms.TOUCH / 1000
     );

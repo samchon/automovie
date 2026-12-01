@@ -23,12 +23,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { readHumanGrips } from "./readHumanGrips";
 import { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropSweepColliders } from "./HumanPropSweepColliders";
 import { HumanPropSweepHands } from "./HumanPropSweepHands";
+import { humanCollidersNearest } from "../../posture/internal/humanCollidersNearest";
+import { humanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
 
 /*
  * The one sweep of a flying prop (`HumanPropFlight`): its flight from a film
@@ -191,8 +192,8 @@ export namespace HumanPropSweep {
         b: IAutoMovieVector3,
         t: number,
       ): HumanPropSweepColliders.ISurface => {
-        const near: ReturnType<typeof HumanColliders.nearest> =
-          HumanColliders.nearest(body, bones(seconds + t), a, b);
+        const near: ReturnType<typeof humanCollidersNearest> =
+          humanCollidersNearest(body, bones(seconds + t), a, b);
         const only: ReadonlySet<AutoMovieHumanoidBone> = new Set([near.bone]);
         return {
           normal: near.normal,
@@ -236,7 +237,7 @@ export namespace HumanPropSweep {
         distance: (a, b, t): number => {
           const bound: number = distanceFromRoot(a, b, frame(t));
           if (bound > (radius ?? 0)) return bound;
-          return HumanColliders.distanceToSegment(
+          return humanCollidersDistanceToSegment(
             body,
             bones(seconds + t),
             a,
@@ -256,7 +257,7 @@ export namespace HumanPropSweep {
               point: root,
               normal: { x: 0, y: 1, z: 0 },
             };
-          const near = HumanColliders.nearest(body, bones(seconds + t), a, b);
+          const near = humanCollidersNearest(body, bones(seconds + t), a, b);
           return {
             distance: near.distance,
             point: near.point,
@@ -489,7 +490,7 @@ export namespace HumanPropSweep {
       subject: string,
       point: IAutoMovieVector3,
     ): AutoMovieHumanoidBone {
-      return HumanColliders.nearest(
+      return humanCollidersNearest(
         HumanPerformanceRead.person(self, subject).performer.body,
         maskedBones?.get(subject)?.(at) ??
           HumanPerformanceRead.bones(self, subject, at),

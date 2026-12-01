@@ -21,8 +21,8 @@ export const AutoMovieMotionHumanGrammar: IAutoMovieMotionHumanGrammar = {
     {
       name: "action",
       carriedBy:
-        "AutoMovieMotionHumanActionName, AutoMovieMotionHumanActions, AutoMovieMotionHumanActionRow.of",
-      says: "which action, and which entry of its table",
+        "IAutoMovieMotionHumanPlaying.template",
+      says: "which template function plays",
     },
     {
       name: "effector",
@@ -41,7 +41,7 @@ export const AutoMovieMotionHumanGrammar: IAutoMovieMotionHumanGrammar = {
     },
     {
       name: "partner",
-      carriedBy: "IAutoMovieMotionHumanMutual roles",
+      carriedBy: "AutoMovieMotionHumanChain.together parts",
       says: "the role in an action done together",
     },
     {

@@ -2,7 +2,6 @@ import { AutoMovieEngineChain } from "@automovie/engine";
 import type {
   IAutoMovieChain,
   IAutoMovieComposition,
-  IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
@@ -34,59 +33,56 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainCore {
   }
 
   /**
-   * Join several performers' chains by an act they do together: every role
-   * plays its part once all the chains have ended.
+   * Join several performers' chains by an act they do together: every one plays
+   * their part once all the chains have ended.
    *
-   * @param mutual The act: its roles and each role's playing.
-   * @param cast Each role's chain.
-   * @param params The act's parameters.
-   * @param anchor A name other acts sync to; role `r`'s part is anchored
-   *   `<anchor>.<r>`. None when absent.
+   * @param parts Each performer's chain and the part they play, in the order
+   *   the parts are placed.
    * @returns The joined chain.
-   * @throws {Error} When one person takes two roles.
+   * @throws {Error} When one person takes two parts.
    */
-  public static mutual<Params extends object, Role extends string>(
-    mutual: IAutoMovieMotionHumanMutual<Params, Role>,
-    cast: Readonly<Record<Role, AutoMovieMotionHumanChainCore>>,
-    params: Params,
-    anchor?: string,
+  public static together(
+    parts: readonly AutoMovieMotionHumanChain.IPart[],
   ): IAutoMovieChain {
-    const subjects: Record<Role, string> = Object.fromEntries(
-      mutual.roles.map((role: Role): [Role, string] => [
-        role,
-        cast[role].subject,
-      ]),
-    ) as Record<Role, string>;
-    if (new Set(Object.values(subjects)).size !== mutual.roles.length)
+    const cast: readonly string[] = parts.map(
+      (part: AutoMovieMotionHumanChain.IPart): string => part.chain.subject,
+    );
+    if (new Set(cast).size !== cast.length)
       throw new Error(
-        `${mutual.name} casts one person in two roles: ${mutual.roles.map((role: Role): string => `${role} is ${subjects[role]}`).join(", ")}`,
+        `one person takes two parts of an act: ${cast.join(", ")}`,
       );
     return new AutoMovieEngineChain({
       type: "sequence",
       parts: [
         {
           type: "parallel",
-          parts: mutual.roles.map(
-            (role: Role): IAutoMovieComposition => cast[role].node,
+          parts: parts.map(
+            (part: AutoMovieMotionHumanChain.IPart): IAutoMovieComposition =>
+              part.chain.node,
           ),
         },
         {
           type: "parallel",
-          parts: mutual.roles.map((role: Role): IAutoMovieComposition => {
-            const act: IAutoMovieMotionHumanPlaying = mutual.act(
-              role,
-              params,
-              subjects,
-              anchor,
-            );
-            return AutoMovieMotionHumanChain.subject(subjects[role]).play(
-              anchor === undefined
-                ? act
-                : { ...act, anchor: `${anchor}.${role}` },
-            ).node;
-          }),
+          parts: parts.map(
+            (part: AutoMovieMotionHumanChain.IPart): IAutoMovieComposition =>
+              AutoMovieMotionHumanChain.subject(part.chain.subject).play(
+                part.playing,
+              ).node,
+          ),
         },
       ],
     });
+  }
+}
+
+/** Contracts of {@link AutoMovieMotionHumanChain}. */
+export namespace AutoMovieMotionHumanChain {
+  /** One performer's part of an act done together. */
+  export interface IPart {
+    /** Their chain so far. */
+    chain: AutoMovieMotionHumanChainCore;
+
+    /** What they play. */
+    playing: IAutoMovieMotionHumanPlaying;
   }
 }

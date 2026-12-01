@@ -10,13 +10,14 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import type { IHumanWeaponAxis } from "../../compose/internal/IHumanWeaponAxis";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 import { readHumanWeaponSample } from "../../compose/internal/HumanWeaponSample";
+import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
+import { humanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
 
 /*
  * A struck subject's hits as a track of named instants, so an action is synced
@@ -195,7 +196,7 @@ export namespace HumanHitTrack {
                 {
                   id: on,
                   distance: (p: IAutoMovieVector3, t: number): number =>
-                    HumanColliders.distance(
+                    humanCollidersDistance(
                       struck.performer.body,
                       readBones(t),
                       p,
@@ -207,7 +208,7 @@ export namespace HumanHitTrack {
                     _: IAutoMovieResolveContactEvents.IStops,
                     taper?: readonly [number, number],
                   ): number =>
-                    HumanColliders.distanceToSegment(
+                    humanCollidersDistanceToSegment(
                       struck.performer.body,
                       readBones(t),
                       a,

@@ -11,12 +11,13 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { composeHumanPerson } from "./composeHumanPerson";
 import { humanMotionChannels } from "./humanMotionChannels";
 import { readHumanFrame } from "./readHumanFrame";
 import { sweepHumanWeapon } from "./sweepHumanWeapon";
+import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
+import { humanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
 
 /*
  * Where each striking limb first meets another body, and its arrest there as
@@ -134,7 +135,7 @@ function body(
   return {
     id: person.performer.subject,
     distance: (point: IAutoMovieVector3, seconds: number): number =>
-      HumanColliders.distance(person.performer.body, bones(seconds), point)
+      humanCollidersDistance(person.performer.body, bones(seconds), point)
         .distance,
     axis: (
       a: IAutoMovieVector3,
@@ -143,7 +144,7 @@ function body(
       _stops: IAutoMovieResolveContactEvents.IStops,
       taper?: readonly [number, number],
     ): number =>
-      HumanColliders.distanceToSegment(
+      humanCollidersDistanceToSegment(
         person.performer.body,
         bones(seconds),
         a,
