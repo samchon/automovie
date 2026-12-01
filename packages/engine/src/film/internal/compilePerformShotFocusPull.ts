@@ -15,6 +15,7 @@ import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/Auto
 import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
 import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
+import { animatedBaseAt } from "./animatedBaseAt";
 
 /*
  * Admit and resolve one frame action's two focus marks in world metres. The
@@ -147,7 +148,7 @@ function sampledPoint(
       channel !== undefined
         ? { x: channel[0]!, y: channel[1]!, z: channel[2]! }
         : motion !== undefined && facing !== undefined
-          ? AutoMovieEngineFilm.animatedBaseAt(base, facing, motion)(seconds)
+          ? animatedBaseAt(base, facing, motion)(seconds)
           : base;
     positions.set(node, position);
   }

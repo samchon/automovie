@@ -9,6 +9,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
+import { skeletonRestFrames } from "./skeletonRestFrames";
 
 /*
  * Every part of a model realized once and placed at rest in model space: its
@@ -29,7 +30,7 @@ export function modelRestParts(model: IAutoMovieModel): modelRestParts.IPart[] {
     AutoMovieHumanoidBone,
     Pick<IAutoMovieTransform, "translation" | "rotation">
   > | null =
-    model.skeleton === null ? null : AutoMovieEngineFilm.skeletonRestFrames(model.skeleton);
+    model.skeleton === null ? null : skeletonRestFrames(model.skeleton);
   const parts: modelRestParts.IPart[] = [];
   for (const part of model.parts) {
     const mesh: IAutoMovieMesh = AutoMovieEngineGeometry.realizeGeometry(part.geometry).mesh;

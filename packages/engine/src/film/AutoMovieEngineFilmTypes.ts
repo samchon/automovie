@@ -3,6 +3,7 @@ import type {
   IAutoMovieCoupleObjects,
   IAutoMovieEnginePerformShotGateContext,
   IAutoMovieScene,
+  IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineSkeletonPose } from "../kinematics/AutoMovieEngineSkeletonPose";
@@ -45,7 +46,7 @@ export namespace AutoMovieEngineFilmTypes {
      * mappings, kept unchanged throughout the bake. Omission preserves raw full
      * FK.
      */
-    poseResolution?: AutoMovieEngineSkeletonPose.IRig;
+    poseResolution?: IAutoMovieSkeletonPoseResolution.IRig;
   }
 
   /** The coupling props with an optional parent-rig preparer. */
