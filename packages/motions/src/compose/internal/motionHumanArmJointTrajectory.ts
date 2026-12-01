@@ -12,7 +12,6 @@ import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAd
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "./AutoMovieMotionHumanArmCarry";
 import { AutoMovieMotionHumanArmTrajectory } from "./AutoMovieMotionHumanArmTrajectory";
 import { motionHumanArmJointCarry } from "./motionHumanArmJointCarry";
 
@@ -149,7 +148,7 @@ export namespace motionHumanArmJointTrajectory {
 
   /*
    * A plan's joint-space carrier: a plan that carries its arms by
-   * `AutoMovieMotionHumanArmCarry.carry` inside its posture carries them through
+   * `motionHumanArmJointCarry` inside its posture carries them through
    * this instead, and its `prepare` solves the knot trajectory from the plan's own
    * posture over the stretches the law carries on: each knot is read through
    * the posture, whose carry there gives the knot its inputs. Before that every

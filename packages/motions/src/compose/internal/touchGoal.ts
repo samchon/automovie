@@ -10,13 +10,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { motionClock } from "./motionClock";
 import { AutoMovieMotionHumanTouchEffector } from "./AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanTouchForm } from "./AutoMovieMotionHumanTouchForm";
 import { AutoMovieMotionHumanTouchLaid } from "./AutoMovieMotionHumanTouchLaid";
 import { AutoMovieMotionHumanTouchUpright } from "./AutoMovieMotionHumanTouchUpright";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * The goal a touch's arm is carried toward at each second: the effector laid on
@@ -36,7 +36,7 @@ import { AutoMovieMotionHumanTouchUpright } from "./AutoMovieMotionHumanTouchUpr
 export function touchGoal(
   props: IAutoMovieMotionHumanTouch.ITouch,
 ): IAutoMovieMotionHumanArmCarry.ICarry["goal"] {
-  HumanBound.whole("count", props.count);
+  AutoMovieMotionHumanRefusal.Bound.whole("count", props.count);
   const { body, clock, side } = props;
   const form: IAutoMovieMotionHumanTouchForm.IForm =
     AutoMovieMotionHumanTouchForm.FORMS[props.kind];

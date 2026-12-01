@@ -24,6 +24,7 @@ import { AutoMovieMotionHumanArmObservation } from "./AutoMovieMotionHumanArmObs
 import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
 import { AutoMovieMotionHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
 import { motionHumanArmAimed } from "./motionHumanArmAimed";
+import { motionHumanArmBase } from "./motionHumanArmBase";
 
 /*
  * The readings of an arms' plan (`AutoMovieMotionHumanArmPlanned.planned`),
@@ -295,7 +296,7 @@ export function motionHumanArmPlannedReads(
       // On the hold the hand lies on what its goal lays it on: those
       // segments are its contact there, and obstacles on the way. What no
       // human body carries (a prop, an animal) is kept clear of too.
-      found = AutoMovieMotionHumanArmObservation.based(
+      found = motionHumanArmBase(
         carries.reduce(
           (
             pose: IAutoMoviePose,

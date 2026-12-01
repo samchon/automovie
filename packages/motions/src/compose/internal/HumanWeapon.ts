@@ -19,7 +19,6 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { HumanWeaponBones } from "./HumanWeaponBones";
-import { HumanWeaponGirth } from "./HumanWeaponGirth";
 import type { HumanWeaponRecord } from "./HumanWeaponRecord";
 import { HumanWeaponSample } from "./HumanWeaponSample";
 import { HumanWeaponTable } from "./HumanWeaponTable";
@@ -316,23 +315,8 @@ export namespace HumanWeapon {
     return HumanWeaponSample.sample(weapons, seconds);
   }
 
-  /*
-   * A shown leg's girths at its joints (`HumanWeaponGirth.legRadii`).
-   */
-  export const legRadii: typeof HumanWeaponGirth.legRadii =
-    HumanWeaponGirth.legRadii;
 
-  /*
-   * A shown arm's girths at its joints (`HumanWeaponGirth.armRadii`).
-   */
-  export const armRadii: typeof HumanWeaponGirth.armRadii =
-    HumanWeaponGirth.armRadii;
 
-  /*
-   * A chain capsule's radius at a share of its axis
-   * (`HumanWeaponGirth.girth`).
-   */
-  export const girth: typeof HumanWeaponGirth.girth = HumanWeaponGirth.girth;
 
   /*
    * The first of an action's resolved contacts.

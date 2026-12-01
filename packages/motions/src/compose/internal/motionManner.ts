@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanEffort } from "../../everyday/internal/HumanEffort";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { motionClock } from "./motionClock";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * The modifiers of an action's manner, drawn from the action's own seeded
@@ -108,11 +108,11 @@ export namespace motionManner {
     const pace: number = manner.pace ?? 1;
     const consistency: number | undefined = manner.consistency;
     const variation: number = manner.variation ?? 0;
-    HumanBound.within("manner.intensity", intensity, 0, 1, "", "minimum");
-    HumanBound.above("manner.pace", pace, 0);
+    AutoMovieMotionHumanRefusal.Bound.within("manner.intensity", intensity, 0, 1, "", "minimum");
+    AutoMovieMotionHumanRefusal.Bound.above("manner.pace", pace, 0);
     if (consistency !== undefined)
-      HumanBound.within("manner.consistency", consistency, 0, 1);
-    HumanBound.within("manner.variation", variation, 0, 1);
+      AutoMovieMotionHumanRefusal.Bound.within("manner.consistency", consistency, 0, 1);
+    AutoMovieMotionHumanRefusal.Bound.within("manner.variation", variation, 0, 1);
     const effort: IAutoMovieMotionHumanEffort.IModifiers =
       HumanEffort.modifiers(manner.effort);
     function offset(

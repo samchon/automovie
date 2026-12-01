@@ -25,7 +25,6 @@ import { operateDrive } from "../../affordance/internal/operateDrive";
 import { operateHand } from "../../affordance/internal/operateHand";
 import { operateInsert } from "../../affordance/internal/operateInsert";
 import { operateInsertRoute } from "../../affordance/internal/operateInsertRoute";
-import { operateState } from "../../affordance/internal/operateState";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
@@ -96,10 +95,6 @@ export namespace motionHumanOperate {
     insert: 0.03,
   };
 
-  /*
-   * The moving part's place at a progress of its movement (operateState.at).
-   */
-  export const state: typeof operateState.at = operateState.at;
   /*
    * Plan an operation.
    * Parameter entered: The action's context.

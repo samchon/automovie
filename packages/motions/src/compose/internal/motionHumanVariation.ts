@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanVariationDraw } from "./AutoMovieMotionHumanVariationDraw";
 import { motionHumanTiming } from "./motionHumanTiming";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * The source of an action's variation.
@@ -23,11 +23,11 @@ export function motionHumanVariation(
   manner: Pick<IAutoMovieMotionManner, OfManner> | undefined,
 ): IAutoMovieMotionHumanVariation.ISource | undefined {
   const variation: number = manner?.variation ?? 0;
-  HumanBound.within("manner.variation", variation, 0, 1);
+  AutoMovieMotionHumanRefusal.Bound.within("manner.variation", variation, 0, 1);
   if (variation === 0) return undefined;
   const consistency: number | undefined = manner?.consistency;
   if (consistency !== undefined)
-    HumanBound.within("manner.consistency", consistency, 0, 1);
+    AutoMovieMotionHumanRefusal.Bound.within("manner.consistency", consistency, 0, 1);
   return {
     skill:
       consistency === undefined

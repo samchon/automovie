@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanTimingSpanSource,
   IAutoMovieMotionPhraseDurations,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * The time of a movement to a place, by the rule the place asks for.
@@ -142,12 +142,12 @@ export namespace motionHumanTiming {
           ? transport(span.distance)
           : aimed(span.distance, span.width);
       case "scaledPause":
-        HumanBound.within("pause.scale", span.scale, 0.5, 1.5);
+        AutoMovieMotionHumanRefusal.Bound.within("pause.scale", span.scale, 0.5, 1.5);
         return PAUSES[span.pause] * span.scale;
       case "seconds":
         if (span.source.trim() === "")
           throw new Error("Explicit seconds state their source");
-        HumanBound.least("seconds", span.seconds, 0, "s");
+        AutoMovieMotionHumanRefusal.Bound.least("seconds", span.seconds, 0, "s");
         return span.seconds;
     }
   }
