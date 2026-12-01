@@ -36,6 +36,10 @@ export namespace AutoMovieMotionHumanLimits {
    * itself is narrower where the joint's combined cap (`swingDeg`) applies. A
    * bone with no constraint is free and absent.
    *
+   * Use it to read how far a joint can turn before authoring an angle or a
+   * narrowing; to narrow a range over a window, use `narrow`. Skill and seed
+   * change nothing. No refusal.
+   *
    * @param context The occurrence's context.
    * @returns The ranges, degrees.
    */
@@ -64,6 +68,9 @@ export namespace AutoMovieMotionHumanLimits {
 
   /**
    * Joint ranges narrowed over a window (a cast, a tight sleeve, an injury).
+   *
+   * Use it for a body whose joints cannot reach their usual range for a
+   * while; to read the ranges, use `of`.
    *
    * The part carries one joint limit (`IAutoMovieMotionHumanAuthoring.ILimit`)
    * over the window's seconds and writes no channel. `act` gathers it into the

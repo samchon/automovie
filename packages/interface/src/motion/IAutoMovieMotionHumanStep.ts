@@ -1,5 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanClimbStairs } from "./IAutoMovieMotionHumanClimbStairs";
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
@@ -262,5 +263,123 @@ export namespace IAutoMovieMotionHumanStep {
      * guard.
      */
     guard?: IAutoMovieMotionHumanGuard.Style;
+  }
+
+  /**
+   * A stride over an obstacle (`AutoMovieMotionHumanStep.over`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IOver<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The four instants of the two swings. */
+    at: IOverAt<Instant>;
+
+    /** The obstacle prop's subject. */
+    obstacle: string;
+
+    /** The leading foot; the right when absent. */
+    lead?: AutoMovieHumanSide;
+  }
+
+  /**
+   * The instants of a stride over an obstacle.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IOverAt<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The lead foot leaves the floor. */
+    leadToeOff: Instant;
+
+    /** The lead foot lands beyond the obstacle. */
+    leadContact: Instant;
+
+    /** The trail foot leaves the floor. */
+    trailToeOff: Instant;
+
+    /** The trail foot lands. */
+    trailContact: Instant;
+  }
+
+  /** The obstacle whose stride `AutoMovieMotionHumanStep.measureOver` times. */
+  export interface IMeasureOver {
+    /** The obstacle prop's subject. */
+    obstacle: string;
+  }
+
+  /** How long each swing over an obstacle takes, seconds. */
+  export interface IOverMeasure {
+    /** The lead foot's swing, seconds. */
+    lead: number;
+
+    /** The trail foot's swing, seconds. */
+    trail: number;
+  }
+
+  /**
+   * One foot crossed behind the other (`AutoMovieMotionHumanStep.cross`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ICross<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The foot lands across. */
+    at: Instant;
+
+    /** The stepping foot. */
+    side: AutoMovieHumanSide;
+
+    /** Metres the foot crosses past the other foot's line, positive. */
+    by: number;
+  }
+
+  /**
+   * Walking with a partner at a kept offset (`AutoMovieMotionHumanStep.follow`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IFollowPartner<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The partner's subject. */
+    partner: string;
+
+    /** The following starts; the offset to the partner's root is read here. */
+    from: Instant;
+
+    /** The following ends. */
+    to: Instant;
+  }
+
+  /**
+   * A lunge onto the leading foot (`AutoMovieMotionHumanStep.lunge`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ILunge<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The leading foot. */
+    side: AutoMovieHumanSide;
+
+    /** Metres the leading foot lands ahead of where it left, positive. */
+    travel: number;
+
+    /** The leading foot leaves. */
+    from: Instant;
+
+    /** The leading foot lands. */
+    at: Instant;
+
+    /** Both feet are back; the lunge holds to the act's end when absent. */
+    back?: Instant;
   }
 }

@@ -5,6 +5,9 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRepeat,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieMotionHumanWeaponBlockLeg,
+  IAutoMovieMotionHumanWeaponEvadeUnder,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanIntercept,
@@ -114,11 +117,16 @@ export function test_motions_authoring_sdk_published_mz(): void {
       throw new Error(`no posture is read at ${seconds} s`);
     },
   };
-  const block: AutoMovieMotionHumanWeapon.Block = "parry";
-  const evasion: AutoMovieMotionHumanWeapon.Evasion = "slip";
+  const check: IAutoMovieMotionHumanWeaponBlockLeg["kind"] = "check";
+  const roll: IAutoMovieMotionHumanWeaponEvadeUnder["kind"] = "roll";
+  const measured: IAutoMovieMotionHumanStep.IOverMeasure = {
+    lead: 0.82,
+    trail: 0.77,
+  };
   TestValidator.equals(
     "options",
-    [scaled.type, orbit.type, typeof solve.beneath, block, evasion],
-    ["scaled", "joint", "function", "parry", "slip"],
+    [scaled.type, orbit.type, typeof solve.beneath, check, roll],
+    ["scaled", "joint", "function", "check", "roll"],
   );
+  TestValidator.predicate("swing measure", measured.lead > 0);
 }

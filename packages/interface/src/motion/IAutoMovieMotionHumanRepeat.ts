@@ -1,11 +1,14 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
-import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
-import type { IAutoMovieMotionHumanJoints } from "./IAutoMovieMotionHumanJoints";
-import type { IAutoMovieMotionHumanMeeting } from "./IAutoMovieMotionHumanMeeting";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanTrace } from "./IAutoMovieMotionHumanTrace";
+import type { IAutoMovieMotionHumanRepeatBetween } from "./IAutoMovieMotionHumanRepeatBetween";
+import type { IAutoMovieMotionHumanRepeatTrace } from "./IAutoMovieMotionHumanRepeatTrace";
+import type { IAutoMovieMotionHumanRepeatAim } from "./IAutoMovieMotionHumanRepeatAim";
+import type { IAutoMovieMotionHumanRepeatAimCentered } from "./IAutoMovieMotionHumanRepeatAimCentered";
+import type { IAutoMovieMotionHumanRepeatTwist } from "./IAutoMovieMotionHumanRepeatTwist";
+import type { IAutoMovieMotionHumanRepeatPivot } from "./IAutoMovieMotionHumanRepeatPivot";
+import type { IAutoMovieMotionHumanRepeatSlide } from "./IAutoMovieMotionHumanRepeatSlide";
+import type { IAutoMovieMotionHumanRepeatMeeting } from "./IAutoMovieMotionHumanRepeatMeeting";
+import type { IAutoMovieMotionHumanRepeatJoint } from "./IAutoMovieMotionHumanRepeatJoint";
 
 /**
  * Contracts of a repeated stroke (`AutoMovieMotionHumanRepeat`): a wave, a
@@ -14,148 +17,42 @@ import type { IAutoMovieMotionHumanTrace } from "./IAutoMovieMotionHumanTrace";
 export namespace IAutoMovieMotionHumanRepeat {
   /** One cycle's movement. */
   export type Stroke =
-    | IBetween
-    | ITrace
-    | IAim
-    | IAimCentered
-    | ITwist
-    | IPivot
-    | ISlide
-    | IMeeting
-    | IJoint;
+    | IAutoMovieMotionHumanRepeatBetween
+    | IAutoMovieMotionHumanRepeatTrace
+    | IAutoMovieMotionHumanRepeatAim
+    | IAutoMovieMotionHumanRepeatAimCentered
+    | IAutoMovieMotionHumanRepeatTwist
+    | IAutoMovieMotionHumanRepeatPivot
+    | IAutoMovieMotionHumanRepeatSlide
+    | IAutoMovieMotionHumanRepeatMeeting
+    | IAutoMovieMotionHumanRepeatJoint;
 
-  /** Between two goals and back. */
-  export interface IBetween {
-    type: "between";
-    /** The goal each cycle starts and ends at. */
-    from: IAutoMovieMotionHumanEffectorGoal;
-    /** The goal each cycle turns at. */
-    to: IAutoMovieMotionHumanEffectorGoal;
-  }
+  /** Alias of {@link IAutoMovieMotionHumanRepeatBetween}. */
+  export type IBetween = IAutoMovieMotionHumanRepeatBetween;
 
-  /** Once round a closed path (a stir, a circle wiped). */
-  export interface ITrace {
-    type: "trace";
-    /** The point that follows the path. */
-    effector: IAutoMovieMotionHumanEffector;
-    /** The path, closed. */
-    path: IAutoMovieMotionHumanTrace.Path;
-    /** Its frame. */
-    frame: IAutoMovieMotionFrameTarget;
-  }
+  /** Alias of {@link IAutoMovieMotionHumanRepeatTrace}. */
+  export type ITrace = IAutoMovieMotionHumanRepeatTrace;
 
-  /** A held axis aimed from one side to the other and back (a hose's sweep). */
-  export interface IAim {
-    type: "aim";
-    /** Defaults to alternating between the two named targets. */
-    mode?: "between";
-    /** The aimed axis's owner: a held prop's site or a hand. */
-    effector: IAutoMovieMotionHumanEffector;
-    /** The axis, a unit vector in the effector's frame. */
-    axis: IAutoMovieVector3;
-    /** The two targets swept between. */
-    between: readonly [
-      IAutoMovieMotionFrameTarget,
-      IAutoMovieMotionFrameTarget,
-    ];
-  }
+  /** Alias of {@link IAutoMovieMotionHumanRepeatAim}. */
+  export type IAim = IAutoMovieMotionHumanRepeatAim;
 
-  /** An axis pointing at a central target before and after each lateral sweep. */
-  export interface IAimCentered extends Pick<
-    IAim,
-    "type" | "effector" | "axis"
-  > {
-    /** Moves from the target to one side, across to the other and back. */
-    mode: "centered";
-    /** The target at the centre of the sweep. */
-    target: IAutoMovieMotionFrameTarget;
-    /** Full yaw about world up through the wrist, in (0, 180) degrees. */
-    span: number;
-    /**
-     * Allow skill and seed to shorten the sweep and redistribute cycle times
-     * within the window. Defaults to false, for equal full-span cycles.
-     */
-    vary?: boolean;
-  }
+  /** Alias of {@link IAutoMovieMotionHumanRepeatAimCentered}. */
+  export type IAimCentered = IAutoMovieMotionHumanRepeatAimCentered;
 
-  /** A twist about a held axis and back (a screwdriver). */
-  export interface ITwist {
-    type: "twist";
-    /** The held prop's site whose axis turns. */
-    effector: IAutoMovieMotionHumanEffector;
-    /** The twist each cycle, degrees, within the forearm's rotation. */
-    angle: number;
-  }
+  /** Alias of {@link IAutoMovieMotionHumanRepeatTwist}. */
+  export type ITwist = IAutoMovieMotionHumanRepeatTwist;
 
-  /** A face swung about a joint and back onto a goal (a hammer). */
-  export interface IPivot {
-    type: "pivot";
-    /** Where the face lands each cycle. */
-    goal: IAutoMovieMotionFrameTarget;
-    /** The joint the swing turns about. */
-    about: "wrist" | "elbow";
-    /** How far it swings out, degrees. */
-    angle: number;
-  }
+  /** Alias of {@link IAutoMovieMotionHumanRepeatPivot}. */
+  export type IPivot = IAutoMovieMotionHumanRepeatPivot;
 
-  /** Along a line and back (a saw). */
-  export interface ISlide {
-    type: "slide";
-    /** The point the stroke slides through. */
-    goal: IAutoMovieMotionFrameTarget;
-    /**
-     * The line: the held tool's grip-to-face line read through the frame, or a
-     * unit vector in the goal's frame.
-     */
-    along: "line" | IAutoMovieVector3;
-    /** The travel each way, metres. */
-    travel: number;
-  }
+  /** Alias of {@link IAutoMovieMotionHumanRepeatSlide}. */
+  export type ISlide = IAutoMovieMotionHumanRepeatSlide;
 
-  /**
-   * A meeting's shared point oscillated (a handshake's pump): the acting
-   * performer's role contact frame moved along world up and back each cycle.
-   * The point that strokes is the command's `effector`.
-   *
-   * Every role of the meeting repeats it in its own act over the same film
-   * window, so its cycles are equal shares of that window at the nominal
-   * amplitude, with no performer's scatter: the joined hands move as one.
-   */
-  export interface IMeeting {
-    type: "meeting";
-    /** The shared meeting, which places the acting performer in a role. */
-    meeting: IAutoMovieMotionHumanMeeting.IShared;
-    /**
-     * The travel along world up at each cycle's turn, metres; negative pumps
-     * down first.
-     */
-    amplitude: number;
-  }
+  /** Alias of {@link IAutoMovieMotionHumanRepeatMeeting}. */
+  export type IMeeting = IAutoMovieMotionHumanRepeatMeeting;
 
-  /**
-   * Clinical angles swung out and back each cycle over the posture beneath (a
-   * nod, a head shake, a beckoning curl), for parts no effector goal places.
-   */
-  export interface IJoint {
-    type: "joint";
-    /**
-     * The angles at the turn of each cycle, degrees by bone, each bone's
-     * `[flexion, abduction, twist]`, added to what the posture holds.
-     */
-    angles: IAutoMovieMotionHumanJoints.Angles;
-
-    /**
-     * A second set of angles, degrees by bone as `angles`, swung a quarter
-     * cycle after `angles`, so each cycle circles through both sets (a neck
-     * roll: flexion, then side bend) and returns to the posture beneath at its
-     * end with a continuous rate. The stroke goes out and back along `angles`
-     * alone when absent.
-     *
-     * @todo Not implemented: a stroke given `orbit` throws until its body
-     *   lands.
-     */
-    orbit?: IAutoMovieMotionHumanJoints.Angles;
-  }
+  /** Alias of {@link IAutoMovieMotionHumanRepeatJoint}. */
+  export type IJoint = IAutoMovieMotionHumanRepeatJoint;
 
   /**
    * A stroke repeated a whole number of times over a window.

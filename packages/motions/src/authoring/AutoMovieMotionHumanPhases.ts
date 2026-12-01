@@ -268,7 +268,7 @@ export namespace AutoMovieMotionHumanPhases {
    * length a screenplay names for a hold or a short phase: `none` no time,
    * `brief` an interrupt's smooth blend, `beat` one swing of a wave, `long` a
    * held pose. Use it as a still phase's `length` in `sequence`. Skill and seed
-   * change nothing.
+   * change nothing. No refusal.
    *
    * @param name The pause's name.
    * @returns Its seconds.
@@ -283,10 +283,14 @@ export namespace AutoMovieMotionHumanPhases {
    * between. A shape driven by an angle or a distance reads it as phases read
    * a share of time, and the span may run either way.
    *
+   * Use it to drive a shape by a joint angle or a distance, such as a hand
+   * that opens as a door swings; for a share of time, use the phases' own
+   * `share`. Skill and seed change nothing.
+   *
    * @param props The value, the span's two ends and the profile.
    * @returns The progress, in [0, 1].
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` when the span's ends are
-   *   equal (axis `to`).
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `to`) when the
+   *   span's ends are equal: give the span two different ends.
    */
   export function progress(props: IAutoMovieMotionHumanPhases.IProgress): number {
     if (props.to === props.from)
@@ -308,17 +312,23 @@ export namespace AutoMovieMotionHumanPhases {
 }
 
 /*
+ * What the readers add to a clock: each alias with the instant it names, the
+ * instants that emit no event, and the variation reads to report.
+ */
+interface IReadProps {
+  aliases: readonly (readonly [string, string])[];
+  silent: readonly string[];
+  uses: readonly IAutoMovieMotionHumanVariation.IUse[];
+}
+
+/*
  * The phases' readers on a clock: each instant by its own name or an alias
  * for it, the clock's events less the silent ones, with an event for each
  * alias at its instant's share, and the influence over two instants.
  */
 function read<Instant extends string>(
   clock: IAutoMovieMotionClock,
-  props: {
-    aliases: readonly (readonly [string, string])[];
-    silent: readonly string[];
-    uses: readonly IAutoMovieMotionHumanVariation.IUse[];
-  },
+  props: IReadProps,
 ): IAutoMovieMotionHumanPhases<Instant> {
   const aliases: Map<string, string> = new Map<string, string>(
     props.aliases.map(

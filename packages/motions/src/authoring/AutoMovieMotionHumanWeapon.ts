@@ -36,12 +36,12 @@ import { HumanWeaponTable } from "../compose/internal/HumanWeaponTable";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDuck } from "./AutoMovieMotionHumanDuck";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Weapons in contact between performers: a strike driven onto a target, a
@@ -78,12 +78,14 @@ export namespace AutoMovieMotionHumanWeapon {
    * follows its free course. The part names no event; the law's phases name the
    * contact.
    *
-   * Refuses with `parameter` (axis `to`) when the window closes at or before
-   * its opening.
+   * Skill and seed change nothing: the weapon follows the act's course.
    *
    * @param context The occurrence's context.
    * @param props The phases, the weapon, the window and the record.
    * @returns The part: one weapon and its ride modifier.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `to`) when the
+   *   window closes at or before its opening: name a closing instant after the
+   *   opening one.
    */
   export function offer<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -240,11 +242,13 @@ export namespace AutoMovieMotionHumanWeapon {
    * the delivery is already the performer's, timed by the law. A feint offers
    * no weapon.
    *
-   * Refuses with `parameter` (axis `share`) for a share outside (0, 1).
+   * Skill and seed change nothing beyond the delivery's own timing.
    *
    * @param context The occurrence's context.
    * @param props The full delivery's time and the share shown.
    * @returns The feint's phases: `start`, `delivery`, `shown` and `end`.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `share`) for a
+   *   share outside (0, 1): give a share between 0 and 1, such as 0.4.
    */
   export function feint(
     context: IAutoMovieMotionHumanActionContext,
@@ -286,9 +290,8 @@ export namespace AutoMovieMotionHumanWeapon {
    * reaction times and leads reach, stretching the attack within its allowed
    * band first.
    *
-   * Refuses with `parameter` (axis `outcome`) when no plausible timing at any
-   * allowed stretch reaches the forced outcome, with `feasible` the outcomes it
-   * reaches.
+   * Use it to decide whether a defender's block or evasion is in time before
+   * laying its phases; `block` and `evade` then place the defence.
    *
    * Variation: without `forced`, the outcome follows the defender's simple
    * reaction time (an ex-Gaussian law, Liu et al. 2018) and the anticipation
@@ -301,6 +304,15 @@ export namespace AutoMovieMotionHumanWeapon {
    * @param props The strike's timing, the defence's movement time and the
    *   forced outcome.
    * @returns The decision.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `outcome`) when no
+   *   plausible timing at any allowed stretch reaches the forced outcome, with
+   *   `feasible` the outcomes it reaches: force one of those, or change the
+   *   attack's telegraph or the defender's proficiency. `parameter` (axis
+   *   `attack.hit`) for a contact at or before the launch: give a contact
+   *   after it; (axis `movement`) for a movement time not above 0: give one in
+   *   seconds; (axis `attack.telegraph`) outside [0, 1]: give one in [0, 1];
+   *   (axis `attack.stretch`) for a band that does not hold 1: give a low end
+   *   at or below 1 and a high end at or above 1.
    */
   export function defend(
     context: IAutoMovieMotionHumanActionContext,
@@ -345,8 +357,8 @@ export namespace AutoMovieMotionHumanWeapon {
    * The event at `at` is `contact`, `passed` for a miss, or `shown` for a
    * feint.
    *
-   * Refuses as `IAutoMovieMotionHumanWeapon.IStrike` lists, and as
-   * `AutoMovieMotionHumanReach.strike` refuses the path.
+   * Use it for a punch, kick, elbow, knee or head butt, or a held weapon's
+   * blow; for a defence use `block` or `evade`.
    *
    * Variation: the contact speed reads `peak` on the `speed` axis; the landing
    * scatters by one draw of the performer's endpoint scatter over the travel
@@ -358,6 +370,19 @@ export namespace AutoMovieMotionHumanWeapon {
    * @param props The strike.
    * @returns The part: the limb's path, its event and, for a `stop`, its
    *   weapon.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter`, each with its fix:
+   *   (axis `from`) unless `from`, `at` and `to` run in order: order them;
+   *   (axis `limb`) for a limb surface with no limb: name the limb, or strike
+   *   with the head; (axis `effector`) for a surface the limb does not carry:
+   *   name one of its surfaces, or for a `stop` with a held weapon: use
+   *   `land`; (axis `through`) for a drive not into the surface (-Y): point it
+   *   into the surface; (axis `outcome`) for a head strike that stops or
+   *   grazes: use `land`; (axis `outcome.share`) for a feint share outside
+   *   (0, 1): show part of the delivery; (axis `outcome.clearance`) for a miss
+   *   gap not above 0: state it in metres; (axis `impact`) outside (0, 1]:
+   *   state the share of peak speed it lands at; (axis `to`) when the
+   *   follow-through outruns the return: move the return later. As
+   *   `AutoMovieMotionHumanReach.strike` refuses the path.
    */
   export function strike<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -704,142 +729,61 @@ export namespace AutoMovieMotionHumanWeapon {
   }
 
   /**
-   * Blocks an incoming strike: a glove, forearm, elbow or shin brought onto
-   * the strike's line to the defended region, held through the contact and
-   * returned to the guard.
+   * Blocks a strike: the glove, forearm or elbow reached onto the strike's
+   * line, or the shin lifted into a kick.
    *
    * Use it for the defender's side of a strike once `defend` decided the
-   * defence is in time or late. Use `evade` to take the head off the line
-   * instead of meeting the limb.
+   * defence is in time or late; use `evade` to take the head off the line
+   * instead. The kinds are the defences of the IBA coaching manual
+   * (pp. 57 to 67): `cover`, `parry`, `elbowBlock` and `highBlock` reach the
+   * arm with `AutoMovieMotionHumanReach.arm`, and `check` reaches the leg with
+   * `AutoMovieMotionHumanReach.leg`. The block is that reach as given; place
+   * its goal on the line from the attacker's limb to the defended region.
    *
-   * The line runs from the attacker's striking limb, read live at `from`, to
-   * `region`. By `kind`: `cover` lays the palm toward the line; `parry` sets a
-   * forearm ahead of it; `elbowBlock` sets the elbow over the region;
-   * `highBlock` sets the forearm beside the head; `check` turns the shin into
-   * a kick. The pose holds until just after `at`, then returns to the guard
-   * by `to`.
-   *
-   * Result: a part on the blocking limb from `from` to `to`, an event at
-   * `at`, and a contact window on the attacker's limb when the strike lands
-   * on the block.
+   * Skill and seed change the block as they change the reach it composes.
    *
    * @param context The defender's context.
-   * @param props The phases, the kind, the strike, the defended region and the
-   *   window.
-   * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis
-   *   `strike.performer`) for an attacker the performance lacks: add it, or
-   *   place its strike in an earlier stage. `parameter` (axis `to`) when the
-   *   instants do not run `from`, `at`, `to` in order: order them. `reach`
-   *   (axis `region`) when the blocking limb cannot reach the line: stand
-   *   nearer the line or choose another kind.
-   * @todo Not implemented: the call throws until its body lands.
+   * @param props The kind and its reach.
+   * @returns The reach's part.
+   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanReach.arm`
+   *   or `AutoMovieMotionHumanReach.leg` refuses the reach.
    */
   export function block<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IBlock<Instant>,
+    props: IAutoMovieMotionHumanWeapon.Block<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanWeapon.block",
-      "human-primitives",
-      [context, props],
-    );
-  }
-
-  /** How a block meets the strike's line. */
-  export type Block = "cover" | "parry" | "elbowBlock" | "highBlock" | "check";
-
-  /** `block`'s inputs. */
-  export interface IBlock<Instant extends string = string> {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** How the block meets the line. */
-    kind: Block;
-
-    /** The incoming strike. */
-    strike: IIncoming;
-
-    /** The defender's region the strike aims at. */
-    region: IAutoMovieMotionFrameTarget;
-
-    /** The block starts. */
-    from: Instant;
-
-    /** The strike arrives. */
-    at: Instant;
-
-    /** The limb is back on guard. */
-    to: Instant;
-  }
-
-  /** The strike a defence answers: its performer and striking limb. */
-  export interface IIncoming {
-    /** The attacker's subject. */
-    performer: string;
-
-    /** The attacker's striking limb. */
-    limb: AutoMovieHumanLimb;
+    return props.kind === "check"
+      ? AutoMovieMotionHumanReach.leg(context, props.leg)
+      : AutoMovieMotionHumanReach.arm(context, props.arm);
   }
 
   /**
-   * Evades an incoming strike: the head moves off the strike's line through
-   * the knees and a lean, then returns.
+   * Evades a strike: the head ducked under its line, or leaned off it.
    *
    * Use it when the defender avoids the strike instead of meeting it; use
-   * `block` to meet the limb.
+   * `block` to meet the limb. The kinds are the defences of the IBA coaching
+   * manual (pp. 57 to 67): `roll` ducks under the line with
+   * `AutoMovieMotionHumanDuck.under`, its edge on the strike's line; `slip`
+   * leans aside, outside the punching arm, and `sway` leans back over the
+   * rear foot, both with `AutoMovieMotionHumanTrunk.lean`. The evasion is that
+   * duck or lean as given.
    *
-   * By `kind`: `slip` moves the head aside by the head's radius, the fist's
-   * and a margin; `roll` lowers it under the line by two head radii; `sway`
-   * leans back over the rear foot until the head is clear. The feet stay
-   * planted. The head is clear of the line at `at` and back by `to`.
-   *
-   * Result: a part on the trunk, the legs and the root from `from` to `to`,
-   * and an event at `at`.
+   * Skill and seed change the evasion as they change the duck or lean it
+   * composes.
    *
    * @param context The defender's context.
-   * @param props The phases, the kind, the strike and the window.
-   * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis
-   *   `strike.performer`) for an attacker the performance lacks: add it.
-   *   `parameter` (axis `to`) when the instants do not run `from`, `at`, `to`
-   *   in order: order them. `reach` (axis `kind`) when the knees and the lean
-   *   cannot clear the line within their range: choose another kind.
-   * @todo Not implemented: the call throws until its body lands.
+   * @param props The kind and its duck or lean.
+   * @returns The duck's or the lean's part.
+   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanDuck.under`
+   *   or `AutoMovieMotionHumanTrunk.lean` refuses.
    */
   export function evade<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IEvade<Instant>,
+    props: IAutoMovieMotionHumanWeapon.Evade<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanWeapon.evade",
-      "human-primitives",
-      [context, props],
-    );
-  }
-
-  /** How an evasion takes the head off the line. */
-  export type Evasion = "slip" | "roll" | "sway";
-
-  /** `evade`'s inputs. */
-  export interface IEvade<Instant extends string = string> {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** How the head leaves the line. */
-    kind: Evasion;
-
-    /** The incoming strike. */
-    strike: IIncoming;
-
-    /** The evasion starts. */
-    from: Instant;
-
-    /** The strike passes; the head is clear. */
-    at: Instant;
-
-    /** The body is back. */
-    to: Instant;
+    return props.kind === "roll"
+      ? AutoMovieMotionHumanDuck.under(context, props.under)
+      : AutoMovieMotionHumanTrunk.lean(context, props.lean);
   }
 }
 

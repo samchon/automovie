@@ -1,7 +1,9 @@
+import type { IAutoMovieRandom } from "../core/IAutoMovieRandom";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanConversation } from "./IAutoMovieMotionHumanConversation";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanGaze } from "./IAutoMovieMotionHumanGaze";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
@@ -288,5 +290,41 @@ export namespace IAutoMovieMotionHumanLook {
 
     /** The trunk's turn time, seconds. */
     trunk: number;
+  }
+
+  /** A conversation's glances to plan (`AutoMovieMotionHumanLook.glances`). */
+  export interface IGlances {
+    /** The participant whose gaze is planned. */
+    subject: string;
+
+    /** The speaking turns, in time order, film seconds. */
+    turns: readonly IAutoMovieMotionHumanConversation.ITurn[];
+
+    /** The subject the participant looks at during a turn. */
+    partner: (turn: IAutoMovieMotionHumanConversation.ITurn) => string;
+
+    /** The participant's seeded stream. */
+    random: IAutoMovieRandom;
+
+    /** The participant's eye height, metres, the height a look away turns from. */
+    eyes: number;
+
+    /**
+     * Whether each turn's last glance ends at the turn's end, releasing the
+     * gaze; it holds past the turn when absent.
+     */
+    release?: boolean;
+  }
+
+  /** Gaze layers and the window `AutoMovieMotionHumanLook.share` measures. */
+  export interface IShare {
+    /** The gaze layers, in time order. */
+    layers: readonly IAutoMovieMotionHumanGaze.ILayer[];
+
+    /** The window's start, film seconds. */
+    from: number;
+
+    /** The window's end, film seconds, after `from`. */
+    to: number;
   }
 }

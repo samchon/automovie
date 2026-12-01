@@ -12,7 +12,6 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanConversation,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanGaze,
@@ -25,7 +24,6 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionInfluence,
   IAutoMovieQuaternion,
-  IAutoMovieRandom,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -656,7 +654,9 @@ export namespace AutoMovieMotionHumanLook {
    *   after it starts. `parameter` (axis `turns.anchor`) for an empty or
    *   repeated anchor: give each anchored turn a distinct, nonempty anchor.
    */
-  export function glances(props: IGlances): IAutoMovieMotionHumanGaze.ILayer[] {
+  export function glances(
+    props: IAutoMovieMotionHumanLook.IGlances,
+  ): IAutoMovieMotionHumanGaze.ILayer[] {
     return HumanConversation.glances(
       props.subject,
       props.turns,
@@ -667,58 +667,24 @@ export namespace AutoMovieMotionHumanLook {
     );
   }
 
-  /** `glances`' inputs. */
-  export interface IGlances {
-    /** The participant whose gaze is planned. */
-    subject: string;
-
-    /** The speaking turns, in time order, film seconds. */
-    turns: readonly IAutoMovieMotionHumanConversation.ITurn[];
-
-    /** The subject the participant looks at during a turn. */
-    partner: (turn: IAutoMovieMotionHumanConversation.ITurn) => string;
-
-    /** The participant's seeded stream. */
-    random: IAutoMovieRandom;
-
-    /** The participant's eye height, metres, the height a look away turns from. */
-    eyes: number;
-
-    /**
-     * Whether each turn's last glance ends at the turn's end, releasing the
-     * gaze; it holds past the turn when absent.
-     */
-    release?: boolean;
-  }
-
   /**
    * Measures the share of a window in which gaze layers look at a person.
    *
-   * A layer lasts until its own end or the next layer's start, whichever comes
-   * first. It measures the authored attention, not the blended head motion. No
-   * refusal.
+   * Use it to check a conversation's attention, such as how much of a turn a
+   * listener spends on the speaker's face; it plans nothing. A layer lasts
+   * until its own end or the next layer's start, whichever comes first. It
+   * measures the authored attention, not the blended head motion. Skill and
+   * seed change nothing. No refusal.
    *
    * @param props The layers and the window.
    * @returns The share, in [0, 1].
    */
-  export function share(props: IShare): number {
+  export function share(props: IAutoMovieMotionHumanLook.IShare): number {
     return conversationShare({
       requests: props.layers,
       from: props.from,
       to: props.to,
     });
-  }
-
-  /** `share`'s inputs. */
-  export interface IShare {
-    /** The gaze layers, in time order. */
-    layers: readonly IAutoMovieMotionHumanGaze.ILayer[];
-
-    /** The window's start, film seconds. */
-    from: number;
-
-    /** The window's end, film seconds, after `from`. */
-    to: number;
   }
 }
 

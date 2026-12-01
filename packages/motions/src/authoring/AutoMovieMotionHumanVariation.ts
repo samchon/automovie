@@ -90,14 +90,22 @@ import { HumanSkill } from "../skill/internal/HumanSkill";
  */
 export namespace AutoMovieMotionHumanVariation {
   /**
+   * Every mechanism's generic range, each reaction sense's included: the shape
+   * of {@link MECHANISMS}.
+   */
+  export interface IMechanismRanges
+    extends Required<
+      Omit<IAutoMovieMotionHumanVariation.IMechanisms, "reaction">
+    > {
+    /** The generic simple reaction band of each sense. */
+    reaction: Readonly<Required<IAutoMovieMotionHumanVariation.IReactions>>;
+  }
+
+  /**
    * The generic ranges of the mechanisms, replaced one by one by a
    * discipline's own (`IAutoMovieMotionHumanVariation.IDiscipline.mechanisms`).
    */
-  export const MECHANISMS: Readonly<
-    Required<Omit<IAutoMovieMotionHumanVariation.IMechanisms, "reaction">> & {
-      reaction: Readonly<Required<IAutoMovieMotionHumanVariation.IReactions>>;
-    }
-  > = {
+  export const MECHANISMS: Readonly<IMechanismRanges> = {
     submovements: {
       key: "variation.impulse",
       novice: 0.012,
@@ -253,7 +261,7 @@ export namespace AutoMovieMotionHumanVariation {
    * A refusal never depends on the seed: an owner that judges a varied
    * quantity's feasibility judges its nominal value (the range read at the
    * skill, with no draw), and shrinks the spread until the two-spread
-   * envelope fits the feasible bound, as {@link offset} does.
+   * envelope fits the feasible bound, as {@link offset} does. No refusal.
    *
    * @param context The occurrence's context, whose skill, performer and
    *   draws apply.
@@ -738,6 +746,10 @@ export namespace AutoMovieMotionHumanVariation {
    * `MECHANISMS.quietEye`), both longer for an elite, on the `anticipation`
    * axis.
    *
+   * Use it to start a movement's postural preparation or a look's quiet eye
+   * before the movement. Skill sets both leads; the seed changes nothing. No
+   * refusal.
+   *
    * @param context The occurrence's context.
    * @param props The discipline and the skill.
    * @returns The two leads.
@@ -795,8 +807,8 @@ export namespace AutoMovieMotionHumanVariation {
    * band's `style` share and taken as the log's deviation. The generic bands
    * thus give from about 0.10 s heard to 0.37 s seen, with no floor: a
    * response faster than about 0.1 s anticipates the stimulus rather than
-   * reacts to it, which is the author's to state. Nothing is refused, and the
-   * same seed gives the same time.
+   * reacts to it, which is the author's to state. The same seed gives the same
+   * time. No refusal.
    *
    * @param context The occurrence's context.
    * @param props The stimulus's sense and name, the repeat, the discipline

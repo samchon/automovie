@@ -784,13 +784,11 @@ function carried(
 }
 
 /*
- * A point of the authored path warped by a mode at a second: moved by the
- * path share (`skew`) or the time share of the translation, or, inside a
- * scale warp's window, its travel from the opening point scaled per axis with
- * the residual moved by the time share; from the landing instant on, moved by
- * the whole translation.
+ * A point to warp and the warp it takes: the mode, the authored point at the
+ * second, the whole translation, the path's points at the window's opening
+ * and landing, the path share when skewed, and the window's seconds.
  */
-function moved(props: {
+interface IMoved {
   mode: IAutoMovieMotionWarp.Mode;
   now: IAutoMovieVector3;
   translation: IAutoMovieVector3;
@@ -800,7 +798,16 @@ function moved(props: {
   from: number;
   at: number;
   seconds: number;
-}): IAutoMovieVector3 {
+}
+
+/*
+ * A point of the authored path warped by a mode at a second: moved by the
+ * path share (`skew`) or the time share of the translation, or, inside a
+ * scale warp's window, its travel from the opening point scaled per axis with
+ * the residual moved by the time share; from the landing instant on, moved by
+ * the whole translation.
+ */
+function moved(props: IMoved): IAutoMovieVector3 {
   const warp: IAutoMovieMotionWarp.IDisplacement = {
     translation: props.translation,
     yaw: 0,

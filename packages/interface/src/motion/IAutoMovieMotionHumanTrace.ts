@@ -1,8 +1,9 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanTracePolyline } from "./IAutoMovieMotionHumanTracePolyline";
+import type { IAutoMovieMotionHumanTraceCircle } from "./IAutoMovieMotionHumanTraceCircle";
 
 /**
  * Contracts of an effector moved along a path (`AutoMovieMotionHumanTrace`):
@@ -10,34 +11,13 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
  */
 export namespace IAutoMovieMotionHumanTrace {
   /** A path: points joined in order, or a circle. */
-  export type Path = IPolyline | ICircle;
+  export type Path = IAutoMovieMotionHumanTracePolyline | IAutoMovieMotionHumanTraceCircle;
 
-  /** Points visited in order, metres in the path's frame (3-D). */
-  export interface IPolyline {
-    type: "polyline";
-    /** The points, metres in the frame. */
-    points: readonly IAutoMovieVector3[];
-  }
+  /** Alias of {@link IAutoMovieMotionHumanTracePolyline}. */
+  export type IPolyline = IAutoMovieMotionHumanTracePolyline;
 
-  /** A circle in the frame's XZ plane, about its origin. */
-  export interface ICircle {
-    type: "circle";
-    /**
-     * The radius, metres, or half a site's aperture read at the path's start
-     * (a pot's rim).
-     */
-    radius: number | IRadius;
-    /**
-     * Where the circle starts: the point nearest the performer, or an angle in
-     * degrees from the frame's +X toward +Z; `near` when absent.
-     */
-    start?: "near" | number;
-    /**
-     * How many times the circle is gone round, a whole number of at least 1
-     * (circles wiped on a table, a pot stirred); once when absent.
-     */
-    turns?: number;
-  }
+  /** Alias of {@link IAutoMovieMotionHumanTraceCircle}. */
+  export type ICircle = IAutoMovieMotionHumanTraceCircle;
 
   /** A radius read from a site: half its affordance's aperture. */
   export interface IRadius {

@@ -1,6 +1,10 @@
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionPhases } from "./IAutoMovieMotionPhases";
+import type { IAutoMovieMotionHumanPhasesAimed } from "./IAutoMovieMotionHumanPhasesAimed";
+import type { IAutoMovieMotionHumanPhasesTransport } from "./IAutoMovieMotionHumanPhasesTransport";
+import type { IAutoMovieMotionHumanPhasesRanged } from "./IAutoMovieMotionHumanPhasesRanged";
+import type { IAutoMovieMotionHumanPhasesScaled } from "./IAutoMovieMotionHumanPhasesScaled";
 
 /**
  * The phases of a person's action laid out on one action clock, at the
@@ -52,69 +56,22 @@ export namespace IAutoMovieMotionHumanPhases {
    */
   export type Length =
     | IAutoMovieMotionPhases.Length
-    | IAimed
-    | ITransport
-    | IRanged
-    | IScaled;
+    | IAutoMovieMotionHumanPhasesAimed
+    | IAutoMovieMotionHumanPhasesTransport
+    | IAutoMovieMotionHumanPhasesRanged
+    | IAutoMovieMotionHumanPhasesScaled;
 
-  /**
-   * A phase whose length scales with the performer's size by dynamic
-   * similarity: `seconds × sqrt(measure / reference)`, so a larger body moves
-   * slower in the same proportion (Froude scaling, Alexander 1984).
-   *
-   * @todo Not implemented: phases given a scaled length throw until its body
-   *   lands.
-   */
-  export interface IScaled {
-    /** The variant's tag. */
-    type: "scaled";
+  /** Alias of {@link IAutoMovieMotionHumanPhasesScaled}. */
+  export type IScaled = IAutoMovieMotionHumanPhasesScaled;
 
-    /** The length at the reference size, seconds, 0 or more. */
-    seconds: number;
+  /** Alias of {@link IAutoMovieMotionHumanPhasesRanged}. */
+  export type IRanged = IAutoMovieMotionHumanPhasesRanged;
 
-    /** The body measure that scales it. */
-    by: "hipHeight" | "legLength" | "stature";
+  /** Alias of {@link IAutoMovieMotionHumanPhasesAimed}. */
+  export type IAimed = IAutoMovieMotionHumanPhasesAimed;
 
-    /** The measure's reference value, metres, positive. */
-    reference: number;
-  }
-
-  /**
-   * A phase whose length is a declared skill range in seconds, read at the
-   * performer's skill with their style and the instance's scatter
-   * (`AutoMovieMotionHumanVariation.quantity`).
-   */
-  export interface IRanged {
-    /** The variant's tag. */
-    type: "range";
-
-    /** The range, in seconds (`unit: "s"`). */
-    range: IAutoMovieMotionHumanVariation.IRange;
-  }
-
-  /** A movement that stops on a target, timed by its distance and size. */
-  export interface IAimed {
-    /** The variant's tag. */
-    type: "aimed";
-
-    /** The distance travelled, metres. */
-    reach: number;
-
-    /** The target's width across the grip or the touch, metres; 0 for a point. */
-    target: number;
-  }
-
-  /**
-   * A movement in free space with no target to stop on (a swing out of the
-   * way, a return to the side), timed by its distance.
-   */
-  export interface ITransport {
-    /** The variant's tag. */
-    type: "transport";
-
-    /** The distance travelled, metres. */
-    reach: number;
-  }
+  /** Alias of {@link IAutoMovieMotionHumanPhasesTransport}. */
+  export type ITransport = IAutoMovieMotionHumanPhasesTransport;
 
   /**
    * The phases of one reach to a contact and back.

@@ -7,6 +7,15 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
 import type { IAutoMovieMotionHumanReach } from "./IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanStrikingRecord } from "./IAutoMovieMotionHumanStrikingRecord";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
+import type { IAutoMovieMotionHumanWeaponBlockArm } from "./IAutoMovieMotionHumanWeaponBlockArm";
+import type { IAutoMovieMotionHumanWeaponBlockLeg } from "./IAutoMovieMotionHumanWeaponBlockLeg";
+import type { IAutoMovieMotionHumanWeaponEvadeLean } from "./IAutoMovieMotionHumanWeaponEvadeLean";
+import type { IAutoMovieMotionHumanWeaponEvadeUnder } from "./IAutoMovieMotionHumanWeaponEvadeUnder";
+import type { IAutoMovieMotionHumanWeaponFeintOutcome } from "./IAutoMovieMotionHumanWeaponFeintOutcome";
+import type { IAutoMovieMotionHumanWeaponGraze } from "./IAutoMovieMotionHumanWeaponGraze";
+import type { IAutoMovieMotionHumanWeaponLand } from "./IAutoMovieMotionHumanWeaponLand";
+import type { IAutoMovieMotionHumanWeaponMiss } from "./IAutoMovieMotionHumanWeaponMiss";
+import type { IAutoMovieMotionHumanWeaponStop } from "./IAutoMovieMotionHumanWeaponStop";
 
 /**
  * Props of `AutoMovieMotionHumanWeapon`: a strike driven onto a performer, a
@@ -130,82 +139,47 @@ export namespace IAutoMovieMotionHumanWeapon {
    * - `miss`: the effector passes clear of the target by a stated gap.
    * - `feint`: the delivery is shown in part and withdrawn.
    */
-  export type Outcome = ILand | IStop | IGraze | IMiss | IFeintOutcome;
+  export type Outcome =
+    | IAutoMovieMotionHumanWeaponLand
+    | IAutoMovieMotionHumanWeaponStop
+    | IAutoMovieMotionHumanWeaponGraze
+    | IAutoMovieMotionHumanWeaponMiss
+    | IAutoMovieMotionHumanWeaponFeintOutcome;
+
+  /** Alias of {@link IAutoMovieMotionHumanWeaponLand}. */
+  export type ILand = IAutoMovieMotionHumanWeaponLand;
+
+  /** Alias of {@link IAutoMovieMotionHumanWeaponStop}. */
+  export type IStop = IAutoMovieMotionHumanWeaponStop;
+
+  /** Alias of {@link IAutoMovieMotionHumanWeaponGraze}. */
+  export type IGraze = IAutoMovieMotionHumanWeaponGraze;
+
+  /** Alias of {@link IAutoMovieMotionHumanWeaponMiss}. */
+  export type IMiss = IAutoMovieMotionHumanWeaponMiss;
+
+  /** Alias of {@link IAutoMovieMotionHumanWeaponFeintOutcome}. */
+  export type IFeintOutcome = IAutoMovieMotionHumanWeaponFeintOutcome;
 
   /**
-   * A choreographed contact: the effector reaches the target at `at` as
-   * authored, and no weapon is offered. Use it when the outcome is the
-   * author's, such as a stage slap, a pulled punch or a cut that stops at a
-   * parry the choreography places.
+   * A block (`AutoMovieMotionHumanWeapon.block`): an arm's reach for `cover`,
+   * `parry`, `elbowBlock` and `highBlock`, a leg's reach for `check`.
+   *
+   * @template Instant The instants the phases name.
    */
-  export interface ILand {
-    /** The variant's tag. */
-    type: "land";
-  }
+  export type Block<Instant extends string = IAutoMovieMotionHumanPhases.Instant> =
+    | IAutoMovieMotionHumanWeaponBlockArm<Instant>
+    | IAutoMovieMotionHumanWeaponBlockLeg<Instant>;
 
   /**
-   * A resolved contact: the striking limb is offered as a weapon
-   * (`AutoMovieMotionHumanWeapon.offer`), the performance commits the first
-   * surface it meets (a guard on the line, a partner's own strike, the
-   * target), and while the struck surface moves away (a head snapping back, a
-   * guard driven in) the limb rides it outward, never through it, until its
-   * own recoil withdraws past it. A weapon that meets nothing follows its path
-   * through `at`. Only a limb effector can be offered.
+   * An evasion (`AutoMovieMotionHumanWeapon.evade`): a duck under the line for
+   * `roll`, a lean off it for `slip` and `sway`.
+   *
+   * @template Instant The instants the phases name.
    */
-  export interface IStop {
-    /** The variant's tag. */
-    type: "stop";
-  }
-
-  /**
-   * A glancing blow: the effector passes one effector width beside `aim`,
-   * across the line, brushes the region's edge without stopping and follows
-   * through, and no weapon is offered.
-   */
-  export interface IGraze {
-    /** The variant's tag. */
-    type: "graze";
-  }
-
-  /**
-   * A choreographed miss, the stage blow that sells a hit without touching:
-   * the effector's path passes across in front of the target, `clearance`
-   * from its surface at `at`, follows through, and no weapon is offered. The
-   * part emits `passed` at `at`, so a partner's reaction and its knap land on
-   * that instant. A real exchange's miss is not authored: it comes from a
-   * `stop` whose weapon meets nothing because the partner slipped.
-   */
-  export interface IMiss {
-    /** The variant's tag. */
-    type: "miss";
-
-    /**
-     * The gap between the effector and the target's surface where the path
-     * passes nearest, metres; positive. Stage sources disagree, so the
-     * choreography states it: a face blow misses by 0.15 to 0.2 m or more
-     * (Liles), by no more than 0.1 to 0.15 m so it still reads as a hit
-     * (Lecure), and never nearer than an outstretched hand span from the chin
-     * or nose (BYU Theatre Education); a swing over a duck passes 0.2 to
-     * 0.3 m above the head.
-     */
-    clearance: number;
-  }
-
-  /**
-   * A feinted strike: the delivery is shown up to `share` of its way toward
-   * the target and withdrawn, no weapon is offered, and the part emits
-   * `shown` at `at` instead of a contact.
-   */
-  export interface IFeintOutcome {
-    /** The variant's tag. */
-    type: "feint";
-
-    /**
-     * The share of the delivery shown, in (0, 1): 0.3 for a flinch of the
-     * shoulder, 0.6 for a punch drawn back halfway to the target.
-     */
-    share: number;
-  }
+  export type Evade<Instant extends string = IAutoMovieMotionHumanPhases.Instant> =
+    | IAutoMovieMotionHumanWeaponEvadeUnder<Instant>
+    | IAutoMovieMotionHumanWeaponEvadeLean<Instant>;
 
   /**
    * A strike: a limb's effector driven onto a target at speed and back, with

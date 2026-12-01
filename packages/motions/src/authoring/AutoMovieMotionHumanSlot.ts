@@ -68,6 +68,9 @@ export namespace AutoMovieMotionHumanSlot {
    * @param props The phases, the entity and site, the role, the hand and the
    *   window's instants.
    * @returns The part with the claim.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance`, when the act and the
+   *   performance admit the claim, in the two cases listed above, each with
+   *   its fix.
    */
   export function claim(
     context: IAutoMovieMotionHumanActionContext,
