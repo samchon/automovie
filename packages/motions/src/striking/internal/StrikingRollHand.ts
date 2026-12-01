@@ -10,12 +10,11 @@ import type {
   IAutoMovieMotionHumanStrikingRoll,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { StrikingHeld } from "./StrikingHeld";
 import { StrikingRoll } from "./StrikingRoll";
 import { StrikingStrain } from "./StrikingStrain";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 
 /*
  * Prepare the unchanged tool and world-axis geometry of a roll search. Every
@@ -46,10 +45,8 @@ export function StrikingRollHand(
   const aside: IAutoMovieVector3 = StrikingRollHand.aside(along);
   const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>([`${tool.side}UpperArm`]);
-  const shoulderAt: ReturnType<typeof prepareHumanTrunkResolve> =
-    prepareHumanTrunkResolve(context.body, shoulderBones);
   function shoulder(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    return shoulderAt(posture).get(`${tool.side}UpperArm`)!.worldPosition;
+    return resolveHumanTrunk(context.body, posture, undefined, undefined, shoulderBones).get(`${tool.side}UpperArm`)!.worldPosition;
   }
   function rigid(
     values: readonly number[],

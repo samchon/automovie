@@ -27,7 +27,6 @@ import { humanBasePlants, humanBaseStill } from "../../compose/internal/AutoMovi
 import { humanHeadTilt } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { humanJointsPulse } from "../../compose/internal/AutoMovieMotionHumanJoints";
 import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { prepareHumanLegPhraseBetween } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
 import { humanPlacedGrid, humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { humanRangeDegrees } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { humanTouchEffectorPad } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
@@ -44,6 +43,7 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionClockPhrase, prepareMotionClockEnvelope } from "../../compose/internal/motionClock";
 import { motionMannerTime } from "../../compose/internal/motionManner";
+import { humanLegPhraseBetween } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
 
 /*
  * A standing static stretch or yoga pose held and released: the neck side bend,
@@ -298,9 +298,6 @@ export namespace stretch {
     function lifted(
       placement: IAutoMovieMotionHumanFoot.IPlacement,
     ): IAutoMovieMotionHumanPrimitive {
-      const lift: ReturnType<
-        typeof prepareHumanLegPhraseBetween
-      > = prepareHumanLegPhraseBetween(stance[side], placement);
       return placeHumanLeg({
         body,
         side,
@@ -309,7 +306,7 @@ export namespace stretch {
         placement: (
           _: IAutoMovieMotionHumanPosture,
           seconds: number,
-        ): IAutoMovieMotionHumanFoot.IPlacement => lift(raising(seconds)),
+        ): IAutoMovieMotionHumanFoot.IPlacement => humanLegPhraseBetween(stance[side], placement, raising(seconds)),
         planted: (seconds: number): boolean => raising(seconds) <= 0,
       });
     }

@@ -20,7 +20,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { prepareHumanReachCheck } from "../../compose/internal/AutoMovieMotionHumanReach";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { operateInsert } from "./operateInsert";
@@ -28,6 +27,7 @@ import { operateState } from "./operateState";
 import { humanBendPreparationDefaultBend } from "../../compose/internal/motionHumanBendPreparation";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
+import { checkHumanReach } from "../../compose/internal/AutoMovieMotionHumanReach";
 
 /*
  * Prepare an operation's original hand geometry for its actual arm targets and
@@ -339,9 +339,6 @@ export namespace operateHand {
     },
   ): Bend {
     const body: IAutoMovieMotionHumanBody = context.body;
-    const check: ReturnType<
-      typeof prepareHumanReachCheck
-    > = prepareHumanReachCheck(body, `${side}Arm`);
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const tolerance: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
     // The elbow's place in the arm's frame on a posture with a wrist.
@@ -350,7 +347,7 @@ export namespace operateHand {
       wrist: IAutoMovieVector3,
       elbow: IAutoMovieVector3,
     ): IAutoMovieVector3 {
-      const frame: IArmFrame = armFrame(check(posture, wrist).root, wrist);
+      const frame: IArmFrame = armFrame(checkHumanReach(body, posture, `${side}Arm`, wrist).root, wrist);
       const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         elbow,
         frame.shoulder,
@@ -366,7 +363,7 @@ export namespace operateHand {
       wrist: IAutoMovieVector3,
       place: IAutoMovieVector3,
     ): IAutoMovieVector3 {
-      const frame: IArmFrame = armFrame(check(posture, wrist).root, wrist);
+      const frame: IArmFrame = armFrame(checkHumanReach(body, posture, `${side}Arm`, wrist).root, wrist);
       return AutoMovieEngineVector3.add(
         frame.shoulder,
         AutoMovieEngineVector3.add(

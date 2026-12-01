@@ -9,12 +9,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanLegGoal, placeHumanLeg, prepareHumanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
 
 /*
  * The forward lunge of `exercise`: the hips come down until the lead thigh is
@@ -122,12 +123,6 @@ export namespace exerciseLunge {
       ),
       rotation: stance[lead].rotation,
     };
-    const step: ReturnType<typeof prepareHumanLegArc> =
-      prepareHumanLegArc(
-        stance[lead],
-        stepped,
-        0.05 * m.stature,
-      );
     // The step out over the first half of the lowering, back over the second half of the rise.
     const primitives: IAutoMovieMotionHumanPrimitive[] = [
       {
@@ -162,7 +157,7 @@ export namespace exerciseLunge {
           _: IAutoMovieMotionHumanPosture,
           s: number,
         ): IAutoMovieMotionHumanFoot.IPlacement =>
-          step(Math.min(1, 2 * any(s))),
+          humanLegArc(stance[lead], stepped, 0.05 * m.stature, Math.min(1, 2 * any(s))),
         planted: (s: number): boolean => any(s) <= 0 || any(s) >= 0.5,
       }),
       // The trailing foot turns about its toes' joint, the toes flat.

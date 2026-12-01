@@ -18,7 +18,7 @@ import type {
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { humanLegPhraseBetween, prepareHumanLegPhraseBetween } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
+import { humanLegPhraseBetween } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
 import { humanPlacedGrid } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -384,9 +384,6 @@ export function exercisePlan(
               ),
           ),
         );
-        const open: ReturnType<
-          typeof prepareHumanLegPhraseBetween
-        > = prepareHumanLegPhraseBetween(stance[side], out);
         primitives.push(
           placeHumanLeg({
             body,
@@ -397,7 +394,7 @@ export function exercisePlan(
               _: IAutoMovieMotionHumanPosture,
               s: number,
             ): IAutoMovieMotionHumanFoot.IPlacement => {
-              const placed: IAutoMovieMotionHumanFoot.IPlacement = open(any(s));
+              const placed: IAutoMovieMotionHumanFoot.IPlacement = humanLegPhraseBetween(stance[side], out, any(s));
               return {
                 ...placed,
                 ankle: { ...placed.ankle, y: placed.ankle.y + hop(s) },

@@ -24,7 +24,6 @@ import type {
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
 import { HumanForceTrunk } from "../../grappling/internal/HumanForceTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
@@ -37,6 +36,7 @@ import { humanTrunkPoseTip, humanTrunkPoseTurned } from "../../compose/internal/
 import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
 import { humanArmJointTrajectoryCarrier } from "../../compose/internal/motionHumanArmJointTrajectory";
 import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 
 /*
  * Arm wrestling, one role of it: the elbow planted on a table's top, the hand
@@ -243,17 +243,10 @@ export namespace armWrestle {
         },
       };
     }
-
-    // The lean: the shoulder an upper arm from the elbow. The trunk follows
-    // the arm only as the force between the two bends it: the
-    // loser's trunk takes the torque its shoulder resists with, and bends
-    // toward the pin until its stiffness holds it (`HumanForceTrunk`).
-    const shoulders: ReturnType<typeof prepareHumanTrunkResolve> =
-      prepareHumanTrunkResolve(body, shoulderBones);
     function short(pitch: number): number {
       return (
         AutoMovieEngineVector3.distance(
-          shoulders(leaned(pitch, entry), resolution).get(`${side}UpperArm`)!
+          resolveHumanTrunk(body, leaned(pitch, entry), undefined, resolution, shoulderBones).get(`${side}UpperArm`)!
             .worldPosition,
           elbow,
         ) - upperArm
@@ -412,15 +405,12 @@ export namespace armWrestle {
       return (
         Math.abs(
           AutoMovieEngineVector3.distance(
-            shoulders(
-              humanTrunkPoseTurned(
+            resolveHumanTrunk(body, humanTrunkPoseTurned(
                 body,
                 set(entry, asked, 1),
                 resisted * share,
                 side,
-              ),
-              resolution,
-            ).get(`${side}UpperArm`)!.worldPosition,
+              ), undefined, resolution, shoulderBones).get(`${side}UpperArm`)!.worldPosition,
             elbow,
           ) - upperArm,
         ) > HELD

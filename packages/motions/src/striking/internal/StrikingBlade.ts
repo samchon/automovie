@@ -138,13 +138,11 @@ export namespace StrikingBlade {
     const other: AutoMovieHumanSide = tool.side === "left" ? "right" : "left";
     const trunkBones: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>(["chest", `${tool.side}UpperArm`]);
-    const trunkReader: ReturnType<typeof prepareHumanTrunkResolve> =
-      prepareHumanTrunkResolve(body, trunkBones);
     const trunkAt: ReturnType<typeof prepareHumanTrunkResolve> = (
       posture: IAutoMovieMotionHumanPosture,
       resolution?: Parameters<typeof resolveHumanTrunk>[3],
     ): ReturnType<typeof resolveHumanTrunk> =>
-      trunkReader(posture, resolution);
+      resolveHumanTrunk(body, posture, undefined, resolution, trunkBones);
     const handBones: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>([`${tool.side}Hand`]);
     const elbowBones: ReadonlySet<AutoMovieHumanoidBone> =

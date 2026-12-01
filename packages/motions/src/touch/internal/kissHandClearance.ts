@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
-import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 
 /*
  * Prepare the displayed hand and measure its penetration into the moving head
@@ -55,15 +55,13 @@ export function kissHandClearance(
         .filter((p) => neck.has(p.bone))
         .map((p) => [p.bone, p.probes]),
     );
-  const resolve: ReturnType<typeof prepareHumanTrunkResolve> =
-    prepareHumanTrunkResolve(context.body, neck);
   const colliders: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(context.body, neck);
   const intoHand: ReturnType<typeof prepareMotionHumanAuditDepths>[] =
     placed.map((shape) => prepareMotionHumanAuditDepths(shape));
   return (posture: IAutoMovieMotionHumanPosture): number[] => {
     const depths: number[] = [];
-    for (const skull of colliders(resolve(posture))) {
+    for (const skull of colliders(resolveHumanTrunk(context.body, posture, undefined, undefined, neck))) {
       const inside: ReturnType<typeof prepareMotionHumanAuditDepths> =
         prepareMotionHumanAuditDepths(skull);
       for (let i: number = 0; i < placed.length; ++i) {

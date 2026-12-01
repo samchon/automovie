@@ -12,13 +12,12 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { prepareHumanLegPlacement } from "../internal/AutoMovieMotionHumanLeg";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { supportTrajectory } from "./supportTrajectory";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { humanLegGoal } from "../internal/AutoMovieMotionHumanLeg";
 
 /*
  * Prepare a writer that puts one foot, flat and facing the route's heading, on
@@ -75,8 +74,6 @@ export function prepareSupportFootTrajectory(
     0,
   );
   const rotation: IAutoMovieQuaternion = HumanFootRotation(yaw, 0);
-  const goal: ReturnType<typeof prepareHumanLegPlacement> =
-    prepareHumanLegPlacement(body, side, rotation);
   const contact: IAutoMovieVector3 = humanFootOffset(body, side, "mtp");
   const leg: AutoMovieHumanLimb = side === "left" ? "leftLeg" : "rightLeg";
   const toes: AutoMovieHumanoidBone =
@@ -117,7 +114,7 @@ export function prepareSupportFootTrajectory(
       limbs: {
         ...posture.limbs,
         [leg]: {
-          ...goal(posture, placement, bearing),
+          ...humanLegGoal(body, posture, side, placement, bearing),
           contact,
         },
       },

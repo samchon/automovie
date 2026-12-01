@@ -26,10 +26,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  humanLegGoal,
-  prepareHumanLegArc,
-} from "../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "../compose/internal/AutoMovieMotionHumanLeg";
 import { prepareHumanGuard } from "../compose/internal/motionHumanGuard";
 import {
   HUMAN_STANCE_BOUNCE,
@@ -53,6 +50,7 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { humanLegArc } from "../compose/internal/AutoMovieMotionHumanLeg";
 
 /**
  * A fighter's guard: the fighting stance taken and read, and the gloves held
@@ -711,7 +709,7 @@ function stepped(
     {
       type: "pass",
       time: (lift + land) / 2,
-      at: prepareHumanLegArc(props.leaves, props.lands, props.clearance)(0.5),
+      at: humanLegArc(props.leaves, props.lands, props.clearance, 0.5),
     },
     { type: "stop", time: land, at: props.lands },
     ...(props.window.to > land

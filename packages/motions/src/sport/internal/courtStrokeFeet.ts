@@ -8,7 +8,8 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { placeHumanLeg, prepareHumanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
 
 /*
  * Prepare the two court stroke foot placements and the corresponding
@@ -33,8 +34,6 @@ export function courtStrokeFeet({
     const from: IAutoMovieMotionHumanFoot.IPlacement = stance[foot];
     const stepping: boolean = foot === stepFoot;
     const to: IAutoMovieMotionHumanFoot.IPlacement = landings[foot];
-    const move: (progress: number) => IAutoMovieMotionHumanFoot.IPlacement =
-      prepareHumanLegArc(from, to, clearance);
     const leave: number = stepping ? clock.at("stepStart") : 0;
     const plant: number = stepping ? clock.at("plant") : 0;
     const relax: number = clock.at("relax");
@@ -59,7 +58,7 @@ export function courtStrokeFeet({
               ? clock.progress("stepStart", "plant", s)
               : 1 - clock.progress("relax", "end", s);
           const at: IAutoMovieMotionHumanFoot.IPlacement = stepping
-            ? move(progress)
+            ? humanLegArc(from, to, clearance, progress)
             : from;
           return {
             ...at,

@@ -18,8 +18,6 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { prepareHumanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -31,6 +29,7 @@ import { humanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles"
 import { toolWorkPhase } from "./toolWorkPhase";
 import { humanHeldPoint } from "../internal/motionHumanHeld";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
+import { humanLegGoal } from "../internal/AutoMovieMotionHumanLeg";
 
 /* Prepare both arms as one held tool trajectory over planted feet. */
 export function motionHumanLongTool(
@@ -187,10 +186,6 @@ export function motionHumanLongTool(
   );
   const alignLead: ReturnType<typeof prepareHumanHandAlignment> =
     prepareHumanHandAlignment(leadGrip);
-  const leftFoot: ReturnType<typeof prepareHumanLegGoal> =
-    prepareHumanLegGoal(body, "left", entry.feet.left, true);
-  const rightFoot: ReturnType<typeof prepareHumanLegGoal> =
-    prepareHumanLegGoal(body, "right", entry.feet.right, true);
 
   function posture(seconds: number): IAutoMovieMotionHumanPosture {
     const pose: LongToolStroke.IPose = stroke.pose(phaseAt(seconds));
@@ -204,8 +199,8 @@ export function motionHumanLongTool(
       pitch: entry.posture.pitch + bow,
       limbs: { ...entry.posture.limbs },
     };
-    shaped.limbs.leftLeg = leftFoot(shaped);
-    shaped.limbs.rightLeg = rightFoot(shaped);
+    shaped.limbs.leftLeg = humanLegGoal(body, shaped, "left", entry.feet.left, true);
+    shaped.limbs.rightLeg = humanLegGoal(body, shaped, "right", entry.feet.right, true);
     // The trailing hand holds the tool laid on the stroke's line.
     const rotation: IAutoMovieQuaternion = align({
       normal: pose.line,

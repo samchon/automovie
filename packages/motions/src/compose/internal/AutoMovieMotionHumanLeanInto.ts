@@ -12,8 +12,9 @@ import { HUMAN_BALANCE_RANGE, humanBalanceOffset, humanBalanceShift } from "./Hu
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { HUMAN_REACH_LEAN_LIMIT, prepareHumanReachCheck } from "./AutoMovieMotionHumanReach";
+import { HUMAN_REACH_LEAN_LIMIT } from "./AutoMovieMotionHumanReach";
 import { humanTrunkPoseTip } from "./HumanTrunkPose";
+import { checkHumanReach } from "./AutoMovieMotionHumanReach";
 
 /*
  * The lean of a standing body into a hand's work that lies beyond its standing
@@ -50,11 +51,6 @@ export function solveHumanLeanInto(
   const KNOT: number = 5;
   const limit: number = props.limit ?? HUMAN_REACH_LEAN_LIMIT;
   const limb: "leftArm" | "rightArm" = `${props.side}Arm`;
-  const checkReach: (
-  posture: IAutoMovieMotionHumanPosture,
-  point: IAutoMovieVector3,
-  resolution?: IAutoMoviePoseResolution.ISource,
-) => IAutoMovieMotionHumanReach.ICheck = prepareHumanReachCheck(props.body, limb);
 
   // The standing posture as the balance weighs it: lowered onto the
   // planted legs, the working arm on its goal.
@@ -128,11 +124,7 @@ export function solveHumanLeanInto(
     const operation: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(resolution);
     function beyond(degrees: number): number {
-      const check: IAutoMovieMotionHumanReach.ICheck = checkReach(
-        tip(posture, degrees),
-        wrist,
-        operation,
-      );
+      const check: IAutoMovieMotionHumanReach.ICheck = checkHumanReach(props.body, tip(posture, degrees), limb, wrist, operation);
       return check.distance - props.share * check.length;
     }
     if (beyond(0) <= 0) return 0;

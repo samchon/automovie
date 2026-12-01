@@ -10,9 +10,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { placeHumanLeg, prepareHumanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { racketStanceTransfer } from "./racketStanceTransfer";
 import { prepareMotionClockEnvelope } from "../../compose/internal/motionClock";
+import { humanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
 
 /*
  * Prepare the support intervals and knee loading for ready and split-step
@@ -154,18 +155,6 @@ export function racketStance(
       approach.swings[foot === lead ? 0 : 1];
     const inward: racketStanceTransfer.Window =
       recovery.swings[foot === follow ? 0 : 1];
-    const stepOut: ReturnType<typeof prepareHumanLegArc> =
-      prepareHumanLegArc(
-        rest,
-        open,
-        widening > 0 ? clearance : 0,
-      );
-    const stepBack: ReturnType<typeof prepareHumanLegArc> =
-      prepareHumanLegArc(
-        landed,
-        rest,
-        widening + spread > 0 ? clearance : 0,
-      );
     const departures: racketStanceTransfer.Window[] = [];
     if (widening > 0) departures.push(outward);
     if (split) departures.push(flight);
@@ -182,9 +171,9 @@ export function racketStance(
         ): IAutoMovieMotionHumanFoot.IPlacement => {
           if (seconds <= outward[0] || seconds >= inward[1]) return rest;
           if (seconds < outward[1])
-            return stepOut(racketStanceTransfer.ease(outward, seconds));
+            return humanLegArc(rest, open, widening > 0 ? clearance : 0, racketStanceTransfer.ease(outward, seconds));
           if (seconds > inward[0])
-            return stepBack(racketStanceTransfer.ease(inward, seconds));
+            return humanLegArc(landed, rest, widening + spread > 0 ? clearance : 0, racketStanceTransfer.ease(inward, seconds));
           if (!split || seconds <= flight[0]) return open;
           if (seconds >= flight[1]) return landed;
           const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
