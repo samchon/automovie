@@ -18,8 +18,35 @@ import { AutoMovieEngineVector3 } from "./AutoMovieEngineVector3";
  * node's local transform under its parent's. Positions are metres and
  * rotations unit quaternions. For a frame that also scales, use
  * `AutoMovieEngineTransform` and `AutoMovieEngineMatrix4`.
+ *
+ * The operations follow Drake's `math::RigidTransform` (BSD-3-Clause,
+ * `math/rigid_transform.h`): {@link compose} is its `operator*`,
+ * {@link inverse} its `inverse()`, {@link relative} its `InvertAndCompose`,
+ * and {@link parent} is `X_WC * X_PC.inverse()` in its frame notation.
  */
 export namespace AutoMovieEngineRigidTransform {
+  /**
+   * Invert a frame: the frame of the parent read in this one, so
+   * `compose(frame, inverse(frame))` is the identity.
+   *
+   * @param frame The frame.
+   * @returns The inverse frame, its rotation renormalised.
+   */
+  export function inverse(
+    frame: IAutoMovieRigidTransform,
+  ): IAutoMovieRigidTransform {
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.inverse(frame.rotation),
+    );
+    return {
+      position: AutoMovieEngineVector3.scale(
+        AutoMovieEngineQuaternion.rotateVector(rotation, frame.position),
+        -1,
+      ),
+      rotation,
+    };
+  }
+
   /**
    * Place a frame given in a parent's frame in the world: `parent · local`.
    *

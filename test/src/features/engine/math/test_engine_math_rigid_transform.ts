@@ -21,6 +21,7 @@ import { vclose } from "../../internal/vclose";
  *    frame.
  * 3. The parent that places the child at that world frame is the parent.
  * 4. A resolved bone's frame is its world position and rotation.
+ * 5. A frame composed with its inverse is the identity.
  */
 export function test_engine_math_rigid_transform(): void {
   const parent: IAutoMovieRigidTransform = {
@@ -77,5 +78,17 @@ export function test_engine_math_rigid_transform(): void {
   TestValidator.predicate(
     "a bone's frame is its world position and rotation",
     frame.position === world.position && frame.rotation === world.rotation,
+  );
+
+  // 5.
+  const identity: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.compose(
+      world,
+      AutoMovieEngineRigidTransform.inverse(world),
+    );
+  TestValidator.predicate(
+    "a frame composed with its inverse is the identity",
+    vclose(identity.position, { x: 0, y: 0, z: 0 }, 1e-12) &&
+      qclose(identity.rotation, AutoMovieEngineQuaternion.identity(), 1e-12),
   );
 }

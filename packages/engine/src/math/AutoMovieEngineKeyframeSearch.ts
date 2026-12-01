@@ -81,6 +81,10 @@ export namespace AutoMovieEngineKeyframeSearch {
    * gap between two ends as its own leaf, so a shared end can have a different
    * owner from the gaps on either side.
    *
+   * The read is the stabbing query of the `intervaltree` package's
+   * `IntervalTree.at` (chaimleib/intervaltree, Apache-2.0) with both ends
+   * closed, answered with the earliest-listed interval instead of the set.
+   *
    * @param intervals The intervals, highest priority first.
    * @returns A reader of the earliest-listed interval holding a time, both
    *   ends included, or `undefined` where none does.
