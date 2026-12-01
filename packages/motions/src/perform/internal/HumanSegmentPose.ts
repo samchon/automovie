@@ -24,6 +24,7 @@ import { prepareHumanPostureProjection } from "../../posture/internal/prepareHum
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSegment } from "./HumanSegment";
 import { HumanSegmentCarry } from "./HumanSegmentCarry";
+import { HumanSegmentClock } from "./HumanSegmentClock";
 import { HumanSegmentLayer } from "./HumanSegmentLayer";
 import { HumanSegmentLimits } from "./HumanSegmentLimits";
 import { HumanSegmentOverlay } from "./HumanSegmentOverlay";
@@ -86,9 +87,10 @@ export namespace HumanSegmentPose {
   }
 
   /*
-   * The difference interval of every rate read of a shown pose, seconds.
+   * The difference interval of every rate read of a shown pose, seconds
+   * (`HumanSegmentClock.STEP`).
    */
-  export const STEP: number = 1e-3;
+  export const STEP: number = HumanSegmentClock.STEP;
 
   /*
    * The inertialization offset of the transition that entered an action

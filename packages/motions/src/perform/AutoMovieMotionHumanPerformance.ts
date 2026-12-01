@@ -5,6 +5,7 @@ import type {
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieInteractionEvent,
   IAutoMovieMotionEntityReader,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBallPlay,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanObject,
@@ -45,6 +46,8 @@ import { HumanPerformanceSoft } from "./internal/HumanPerformanceSoft";
 import { HumanPerformanceState } from "./internal/HumanPerformanceState";
 import { HumanPerformanceTether } from "./internal/HumanPerformanceTether";
 import { HumanPropFlight } from "./internal/HumanPropFlight";
+import { HumanSegment } from "./internal/HumanSegment";
+import { HumanSegmentClock } from "./internal/HumanSegmentClock";
 import { fractureHumanPerformanceProp } from "./internal/fractureHumanPerformanceProp";
 
 /**
@@ -519,6 +522,37 @@ export class AutoMovieMotionHumanPerformance {
 
 /** Companion types of {@link AutoMovieMotionHumanPerformance}. */
 export namespace AutoMovieMotionHumanPerformance {
+  /**
+   * How long an overlay (`over`) takes to come in over the action that
+   * carries it, and to give its channels back at its end, seconds: 0.2. A law
+   * that times its own strokes inside an overlay starts them no earlier and
+   * ends them no later than this from its ends.
+   */
+  export const FADE: number = HumanSegmentClock.FADE;
+
+  /**
+   * The step a displayed pose's rates are read over, seconds: 1 ms, the
+   * central difference the performance takes of a shown pose (a transition's
+   * entering velocity, a carrier's root velocity at a contact).
+   */
+  export const STEP: number = HumanSegmentClock.STEP;
+
+  /**
+   * Whether a plan drives a hand, so that a hold, overlay or playback on that
+   * hand yields to it: the plan has a contact window on the hand, or names its
+   * side in `hands`.
+   *
+   * @param plan The plan's contact windows and declared hands.
+   * @param side The hand.
+   * @returns Whether the plan drives it.
+   */
+  export function drives(
+    plan: Pick<IAutoMovieMotionHumanActionPlan, "contacts" | "hands">,
+    side: AutoMovieHumanSide,
+  ): boolean {
+    return HumanSegment.drives(plan, side);
+  }
+
   /**
    * What a reader of a placed performance reads: the performance's public
    * schedule, film length, performers and film-second reads, without its

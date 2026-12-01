@@ -5,13 +5,17 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionObstacleAperture,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -20,6 +24,8 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { HumanObjectCord } from "./internal/HumanObjectCord";
+import { HumanObstacle } from "./internal/HumanObstacle";
+import { HumanPropHold } from "./internal/HumanPropHold";
 
 /**
  * Attach actions to an object: an object says where a person meets it through
@@ -392,6 +398,90 @@ export namespace AutoMovieMotionHumanObject {
           }),
       ...(carrier === undefined ? {} : { carrier, point: found.id }),
     };
+  }
+
+  /**
+   * Where a hand holds a prop on posed bones: the hand's grip socket, turned
+   * as the hand bone is, or the bone a worn span rides (a strap on a
+   * shoulder).
+   *
+   * @param body The body the bones are of.
+   * @param bones The posed bones, world metres.
+   * @param grip The holding hand, and the bone of a worn span when it rides
+   *   one.
+   * @returns The frame, world metres; a prop held at a fixed offset is that
+   *   offset composed on it.
+   */
+  export function grip(
+    body: IAutoMovieMotionHumanBody,
+    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    grip: IGrip,
+  ): IAutoMovieRigidTransform {
+    return HumanPropHold.frame(body, bones, grip);
+  }
+
+  /**
+   * The frame of a prop held as one rigid thing in both of a performer's hands
+   * (a pole, a tray, a rifle), so that neither hand alone turns it.
+   *
+   * Each hand's offset puts its grip socket at a fixed point of the prop. The
+   * prop's frame lays the line between those two points on the line between
+   * the two sockets, its middle on theirs, and its roll about that line halfway
+   * between the rolls the two hands give it, since two points fix a rigid body
+   * but for that roll.
+   *
+   * @param a The hand that carries the prop.
+   * @param b The other hand.
+   * @returns The prop's world frame.
+   */
+  export function held(a: IHeld, b: IHeld): IAutoMovieRigidTransform {
+    return HumanPropHold.fit(a, b);
+  }
+
+  /**
+   * The first obstacle that blocks a straight stretch of floor path for a body
+   * of the given size, if any.
+   *
+   * An obstacle whose underside is at or above `need.height` is passed under,
+   * and one whose underside is above the floor but below it blocks for
+   * `headroom`. A footprint standing on the floor blocks as a `solid` unless
+   * the path passes through one of its apertures, and an aperture blocks when
+   * it is narrower than `need.breadth` (`narrow`) or lower than `need.height`
+   * (`headroom`). Only the footprint as given and the heights are read, never
+   * an obstacle's `motion`.
+   *
+   * @param obstacles The scene's obstacles.
+   * @param from Where the stretch starts on the floor, world metres; `y` is
+   *   not read.
+   * @param to Where it ends.
+   * @param need The breadth and height the body needs to pass, metres.
+   * @returns The nearest block along the stretch, or `null` when it is free.
+   */
+  export function blocking(
+    obstacles: readonly IAutoMovieMotionHumanObstacle[],
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+    need: IAutoMovieMotionHumanObstacle.INeed,
+  ): IAutoMovieMotionHumanObstacle.IBlock | null {
+    return HumanObstacle.blocking(obstacles, from, to, need);
+  }
+
+  /** The hand that holds a prop, and the bone a worn span rides. */
+  export interface IGrip {
+    /** The holding hand. */
+    side: AutoMovieHumanSide;
+
+    /** The bone a worn span rides; the hand's grip socket when absent. */
+    bone?: AutoMovieHumanoidBone;
+  }
+
+  /** One hand on a prop held in both. */
+  export interface IHeld {
+    /** The hand's grip socket, world metres ({@link grip}). */
+    hand: IAutoMovieRigidTransform;
+
+    /** The prop's frame in that grip frame, kept since the grip closed. */
+    offset: IAutoMovieRigidTransform;
   }
 
   /*

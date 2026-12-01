@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanSegmentClock } from "./HumanSegmentClock";
 import { HumanSegmentCut } from "./HumanSegmentCut";
 import { HumanSegmentEntry } from "./HumanSegmentEntry";
 import { HumanSegmentPose } from "./HumanSegmentPose";
@@ -77,10 +78,9 @@ export namespace HumanSegment {
 
   /*
    * How long an overlay takes to come in over its carrier and to give its
-   * channels back, seconds (provisional, the voluntary blend of a cancel row
-   * doubled so both ends fit a short gesture).
+   * channels back, seconds (`HumanSegmentClock.FADE`).
    */
-  export const FADE: number = 0.2;
+  export const FADE: number = HumanSegmentClock.FADE;
 
   /*
    * The interrupt row that legalises entering an action at a second, or
