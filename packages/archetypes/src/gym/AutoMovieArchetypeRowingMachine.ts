@@ -379,17 +379,6 @@ export namespace AutoMovieArchetypeRowingMachine {
     >;
   }
 
-  interface ICreateSeat {
-    width: number;
-    depth: number;
-    thick: number;
-  }
-
-  interface ICreatePlate {
-    width: number;
-    height: number;
-  }
-
   /** The sliding seat's size, the shape of `SEAT`. */
   export interface ISeat {
     /** The seat's width, metres. */

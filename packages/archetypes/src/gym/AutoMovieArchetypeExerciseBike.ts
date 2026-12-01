@@ -376,11 +376,6 @@ export namespace AutoMovieArchetypeExerciseBike {
     ),
   };
 
-  interface ICreatePedal {
-    width: number;
-    depth: number;
-  }
-
   /** The bike's floor footprint, the shape of `FOOTPRINT`. */
   export interface IFootprint {
     /** Floor length along the bike, metres. */
