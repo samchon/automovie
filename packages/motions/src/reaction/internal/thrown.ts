@@ -27,8 +27,8 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 
 /*
  * A struck body thrown clear of the floor by a blast or a jerk-back
@@ -186,7 +186,7 @@ function act(
     {
       pitch: supine.pitch,
       roll: supine.roll,
-      joints: lieDownPoses.POSES.supine.joints,
+      joints: LIE_DOWN_POSES_POSES.supine.joints,
     },
   );
   const ending: IAutoMovieVector3 =

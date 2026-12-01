@@ -5,12 +5,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-
-import { floorEntry } from "../../compose/floor/floorEntry";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { CrawlData } from "./CrawlData";
 import { crawlDown } from "./crawlDown";
 import { floorEntryDown } from "../../compose/floor/floorEntry";
+import type { IFloorEntryStart } from "../../compose/floor/floorEntry";
 
 /*
  * The crawl's one primitive over every channel: the way down (`crawlDown`)
@@ -121,7 +120,7 @@ export namespace crawlWhole {
     /*
      * The `entered` `crawl.plan` prepared.
      */
-    entered: floorEntry.IStart["entered"];
+    entered: IFloorEntryStart["entered"];
 
     /*
      * The `clock` `crawl.plan` prepared.

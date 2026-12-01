@@ -18,15 +18,15 @@ import type {
  */
 export function climbStairsPlants(
   prints: Readonly<
-    Record<AutoMovieHumanSide, readonly climbStairsPlants.IPrinted[]>
+    Record<AutoMovieHumanSide, readonly IClimbStairsPlantsPrinted[]>
   >,
   clock: IAutoMovieMotionClock,
   duration: number,
-  flight: climbStairsPlants.IFlight,
+  flight: IClimbStairsPlantsFlight,
 ): IAutoMovieMotionHumanContactWindow[] {
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];
   for (const side of ["left", "right"] as const) {
-    const list: readonly climbStairsPlants.IPrinted[] = prints[side];
+    const list: readonly IClimbStairsPlantsPrinted[] = prints[side];
     for (let i: number = 0; i < list.length; i++) {
       const level: number = list[i]!.print.level;
       const from: number =
@@ -58,49 +58,48 @@ export function climbStairsPlants(
 /*
  * What a climb's plant windows read.
  */
-export namespace climbStairsPlants {
-  /*
-   * A print and the step that brings a foot to it.
-   */
-  export interface IPrinted {
-    /*
-     * The print's level on the flight.
-     */
-    print: IPrintedPrint;
 
-    /*
-     * The step, 0 for the entry's print.
-     */
-    step: number;
-  }
+/*
+ * A print and the step that brings a foot to it.
+ */
+export interface IClimbStairsPlantsPrinted {
+  /*
+   * The print's level on the flight.
+   */
+  print: IClimbStairsPlantsPrintedPrint;
 
   /*
-   * The flight's heights and owner.
+   * The step, 0 for the entry's print.
    */
-  export interface IFlight {
-    /*
-     * The flight's floor height, world metres.
-     */
-    floor: number;
+  step: number;
+}
 
-    /*
-     * One riser, metres.
-     */
-    riser: number;
+/*
+ * The flight's heights and owner.
+ */
+export interface IClimbStairsPlantsFlight {
+  /*
+   * The flight's floor height, world metres.
+   */
+  floor: number;
 
-    /*
-     * 1 climbing up, -1 down.
-     */
-    sign: number;
+  /*
+   * One riser, metres.
+   */
+  riser: number;
 
-    /*
-     * The prop the flight belongs to; none on a fixed flight.
-     */
-    on?: string;
-  }
+  /*
+   * 1 climbing up, -1 down.
+   */
+  sign: number;
 
-  /** The `print` of `IPrinted`. */
-  export interface IPrintedPrint {
-    level: number;
-  }
+  /*
+   * The prop the flight belongs to; none on a fixed flight.
+   */
+  on?: string;
+}
+
+/** The `print` of `IPrinted`. */
+export interface IClimbStairsPlantsPrintedPrint {
+  level: number;
 }

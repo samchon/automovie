@@ -19,8 +19,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanPostureRaw } from "../../posture/internal/HumanPostureRaw";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -30,6 +28,9 @@ import { poleVaultSwing } from "./poleVaultSwing";
 import { preparePoleVaultLinks } from "./preparePoleVaultLinks";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrame";
+import type { IWalkPoleFrameHand } from "../../compose/locomotion/walkPoleFrame";
+import type { IWalkPoleFrameGoal } from "../../compose/locomotion/walkPoleFrame";
+import type { IWalkPoleFramePole } from "../../compose/locomotion/walkPoleFrame";
 
 /*
  * A vault's swing on its bending pole (`poleVault.plan`): Linthorne's flexible
@@ -120,7 +121,7 @@ export function poleVaultSwinging(
     preparePoleVaultLinks(prop, [
       pole.end,
       ...pole.hands.map(
-        (hand: walkPoleFrame.IHand): IAutoMovieVector3 => hand.grip,
+        (hand: IWalkPoleFrameHand): IAutoMovieVector3 => hand.grip,
       ),
     ]);
   function materialAt(seconds: number): IAutoMovieRigidTransform[] {
@@ -136,7 +137,7 @@ export function poleVaultSwinging(
   const handIndex: Map<AutoMovieHumanSide, number> = new Map(
     pole.hands.map(
       (
-        hand: walkPoleFrame.IHand,
+        hand: IWalkPoleFrameHand,
         index: number,
       ): [AutoMovieHumanSide, number] => [hand.side, index],
     ),
@@ -146,7 +147,7 @@ export function poleVaultSwinging(
     seconds: number,
   ): IAutoMovieRigidTransform {
     const index: number = handIndex.get(side)!;
-    const hand: walkPoleFrame.IHand = pole.hands[index]!;
+    const hand: IWalkPoleFrameHand = pole.hands[index]!;
     const material: IAutoMovieRigidTransform = materialAt(seconds)[index + 1]!;
     const moved: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.parent(material, {
       position: hand.grip,
@@ -206,7 +207,7 @@ export function poleVaultSwinging(
     return walkPoleFrameWrite(
       base,
       pole.hands.map(
-        (hand: walkPoleFrame.IHand, index: number): walkPoleFrame.IGoal => {
+        (hand: IWalkPoleFrameHand, index: number): IWalkPoleFrameGoal => {
           const at: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
             frame,
             material[index + 1]!,
@@ -260,7 +261,7 @@ export namespace poleVaultSwinging {
     /*
      * The pole in the hands that hold it.
      */
-    pole: walkPoleFrame.IPole;
+    pole: IWalkPoleFramePole;
 
     /*
      * The prop adapter that also displays the articulated material.

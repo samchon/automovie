@@ -2,10 +2,11 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
-
-import { jumpJoints } from "./jumpJoints";
-import type { jumpPush } from "./jumpPush";
 import { StandData } from "../locomotion/StandData";
+import { JUMP_JOINTS_SHOULDER_PER_ELBOW } from "./jumpJoints";
+import { JUMP_JOINTS_TAKEOFF } from "./jumpJoints";
+import type { IJumpPushPush } from "./jumpPush";
+import type { IJumpPushPhase } from "./jumpPush";
 
 /*
  * A jump push's arm tracks (`jumpPush`): each upper arm from its entered
@@ -15,27 +16,27 @@ import { StandData } from "../locomotion/StandData";
  * Parameter scope: What the push builds its arm tracks from.
  * Returns: The arm readers.
  */
-export function jumpPushArms(scope: jumpPushArms.IScope): jumpPushArms.IArms {
-  const { entry }: jumpPushArms.IScope = scope;
+export function jumpPushArms(scope: IJumpPushArmsScope): IJumpPushArmsArms {
+  const { entry }: IJumpPushArmsScope = scope;
   function prepareArm(side: AutoMovieHumanSide): IArmTrack {
     const from: number = entry.posture.joints[`${side}UpperArm`]?.[0] ?? 0;
     const rate: number = entry.velocity.joints.get(`${side}UpperArm`)?.[0] ?? 0;
     // The jump's elbow rule is the relaxed elbow plus a third of the
     // shoulder's flexion (`jumpJoints.SHOULDER_PER_ELBOW`); the entered
     // elbow's gap from it, and that gap's rate, are what the push fades.
-    const ruled: number = StandData.ELBOW + from / jumpJoints.SHOULDER_PER_ELBOW;
+    const ruled: number = StandData.ELBOW + from / JUMP_JOINTS_SHOULDER_PER_ELBOW;
     const elbow: number | undefined =
       entry.posture.joints[`${side}LowerArm`]?.[0];
     return {
       from,
-      delta: jumpJoints.TAKEOFF - from,
+      delta: JUMP_JOINTS_TAKEOFF - from,
       rate,
       bend: elbow === undefined ? 0 : elbow - ruled,
       bending:
         elbow === undefined
           ? 0
           : (entry.velocity.joints.get(`${side}LowerArm`)?.[0] ?? 0) -
-            rate / jumpJoints.SHOULDER_PER_ELBOW,
+            rate / JUMP_JOINTS_SHOULDER_PER_ELBOW,
     };
   }
   const arms: Record<AutoMovieHumanSide, IArmTrack> = {
@@ -45,15 +46,15 @@ export function jumpPushArms(scope: jumpPushArms.IScope): jumpPushArms.IArms {
   function swinging(side: AutoMovieHumanSide): number {
     return arms[side].rate;
   }
-  const armAt: jumpPush.IPush["arm"] = (
-    phase: jumpPush.IPhase,
+  const armAt: IJumpPushPush["arm"] = (
+    phase: IJumpPushPhase,
     side: AutoMovieHumanSide,
   ): number => {
     const track: IArmTrack = arms[side];
     return track.from + track.delta * phase.progress + track.rate * phase.carry;
   };
-  const elbowAt: jumpPush.IPush["elbow"] = (
-    phase: jumpPush.IPhase,
+  const elbowAt: IJumpPushPush["elbow"] = (
+    phase: IJumpPushPhase,
     side: AutoMovieHumanSide,
   ): number => {
     const track: IArmTrack = arms[side];
@@ -66,37 +67,37 @@ export function jumpPushArms(scope: jumpPushArms.IScope): jumpPushArms.IArms {
 /*
  * What a jump push's arm tracks read and what they are.
  */
-export namespace jumpPushArms {
+
+/*
+ * What a jump push builds its arm tracks from.
+ */
+export interface IJumpPushArmsScope {
   /*
-   * What a jump push builds its arm tracks from.
+   * The fixed entry snapshot supplying the push's initial values and rates.
    */
-  export interface IScope {
-    /*
-     * The fixed entry snapshot supplying the push's initial values and rates.
-     */
-    entry: IAutoMovieMotionHumanEntryState;
-  }
-
-  /*
-   * The arm readers.
-   */
-  export interface IArms {
-    /*
-     * An upper arm's entry flexion rate (`jumpPush.IPush.swinging`).
-     */
-    swinging: jumpPush.IPush["swinging"];
-
-    /*
-     * The upper-arm flexion at a push sample (`jumpPush.IPush.arm`).
-     */
-    armAt: jumpPush.IPush["arm"];
-
-    /*
-     * An elbow's gap from the elbow rule (`jumpPush.IPush.elbow`).
-     */
-    elbowAt: jumpPush.IPush["elbow"];
-  }
+  entry: IAutoMovieMotionHumanEntryState;
 }
+
+/*
+ * The arm readers.
+ */
+export interface IJumpPushArmsArms {
+  /*
+   * An upper arm's entry flexion rate (`jumpPush.IPush.swinging`).
+   */
+  swinging: IJumpPushPush["swinging"];
+
+  /*
+   * The upper-arm flexion at a push sample (`jumpPush.IPush.arm`).
+   */
+  armAt: IJumpPushPush["arm"];
+
+  /*
+   * An elbow's gap from the elbow rule (`jumpPush.IPush.elbow`).
+   */
+  elbowAt: IJumpPushPush["elbow"];
+}
+
 /*
  * The original entered shoulder angle, its authored target difference and
  * carried flexion rate, with the entered elbow's gap from the jump's elbow

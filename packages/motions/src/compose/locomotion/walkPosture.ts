@@ -12,17 +12,18 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareWalkSwingSeams } from "./prepareWalkSwingSeams";
-import type { walkFoot } from "./walkFoot";
-import type { walkLocomoteSwings } from "./walkLocomoteSwings";
-import { walkReach } from "./walkReach";
 import { standAbduction } from "./stand";
 import { humanTrunkPosePivot } from "../internal/HumanTrunkPose";
 import { readUpright } from "./standUpright";
 import { standRelaxed } from "./standRelaxed";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanTrunkPoseIncline } from "../internal/HumanTrunkPose";
+import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
+import { WALK_REACH_SIDES } from "./walkReach";
+import type { IWalkReachGround } from "./walkReach";
+import type { IWalkFootEnd } from "./walkFoot";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Prepare one stepping take's standing alignment and assemble its posture
@@ -50,8 +51,8 @@ export function walkPosture(
     phase: number,
     amount: number,
     resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-  ) => walkPosture.ISettled,
-  swings: readonly walkLocomoteSwings.ISwing[],
+  ) => IWalkPostureSettled,
+  swings: readonly IWalkLocomoteSwingsSwing[],
 ): (
   seconds: number,
   legs?: readonly AutoMovieHumanSide[],
@@ -75,7 +76,7 @@ export function walkPosture(
   };
   function read(
     seconds: number,
-    legs: readonly AutoMovieHumanSide[] = walkReach.SIDES,
+    legs: readonly AutoMovieHumanSide[] = WALK_REACH_SIDES,
     channels?: readonly AutoMovieMotionHumanChannel[],
     resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     adjust?: ReturnType<typeof prepareWalkSwingSeams>,
@@ -84,7 +85,7 @@ export function walkPosture(
     const phase: number = steps.phase(t);
     const amount: number = steps.amount(t);
     const swing: number = Math.sin(2 * Math.PI * phase) * amount;
-    const { feet, hips, settled, reached }: walkPosture.ISettled = solve(
+    const { feet, hips, settled, reached }: IWalkPostureSettled = solve(
       t,
       legs,
       phase,
@@ -110,7 +111,7 @@ export function walkPosture(
       hips,
       leftToes: [reached.left.toes, 0, 0],
       rightToes: [reached.right.toes, 0, 0],
-      chest: [inclined.joints.chest?.[0] ?? 0, 0, -walkPosture.PELVIS * swing],
+      chest: [inclined.joints.chest?.[0] ?? 0, 0, -WALK_POSTURE_PELVIS * swing],
     };
     if (swinging) {
       // The arms hang their standing clearance out from the body plus the
@@ -121,14 +122,14 @@ export function walkPosture(
       // joins the relaxed standing arms.
       const rest: number = abduction;
       const bent: number = relaxed.leftLowerArm![0];
-      const held: number = rest + (walkPosture.PELVIS + elbows) * amount;
+      const held: number = rest + (WALK_POSTURE_PELVIS + elbows) * amount;
       const elbow: number = bent + (gait.arms.elbow - bent) * amount;
       joints.leftUpperArm = [-gait.arms.shoulder * arms * swing, held, 0];
       joints.rightUpperArm = [gait.arms.shoulder * arms * swing, held, 0];
       joints.leftLowerArm = [elbow - gait.arms.swing * arms * swing, 0, 0];
       joints.rightLowerArm = [elbow + gait.arms.swing * arms * swing, 0, 0];
     } else {
-      for (const side of walkReach.SIDES)
+      for (const side of WALK_REACH_SIDES)
         if (channels?.includes(`${side}Hand`))
           Object.assign(joints, shapes[side]);
     }
@@ -139,9 +140,9 @@ export function walkPosture(
 
       // The foot has no axial joint: its own heading carries the knee's
       // bend hint even when a folded shank pitches it past vertical.
-      const knee: IAutoMovieVector3 = HumanFrame.point(
+      const knee: IAutoMovieVector3 = humanFramePoint(
         {
-          origin: HumanFrame.point({ origin: root, yaw }, rest[side]),
+          origin: humanFramePoint({ origin: root, yaw }, rest[side]),
           yaw: HumanFoot.heading(reached[side].rotation),
         },
         { x: 0, y: 0, z: 1 },
@@ -176,35 +177,34 @@ export function walkPosture(
  * The record a stepping take's solve hands the posture, and the chest's
  * counter-rotation.
  */
-export namespace walkPosture {
+
+/*
+ * The settled feet and pelvis the gait's posture reads at one second.
+ */
+export interface IWalkPostureSettled {
   /*
-   * The settled feet and pelvis the gait's posture reads at one second.
+   * Each foot as its schedule has it.
    */
-  export interface ISettled {
-    /*
-     * Each foot as its schedule has it.
-     */
-    feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>;
-
-    /*
-     * The pelvis joint's clinical angles, degrees.
-     */
-    hips: readonly [number, number, number];
-
-    /*
-     * The pelvis lowered onto its stances.
-     */
-    settled: walkReach.IGround;
-
-    /*
-     * Each foot as reached from the settled pelvis.
-     */
-    reached: Record<AutoMovieHumanSide, walkFoot.IEnd>;
-  }
+  feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>;
 
   /*
-   * The pelvis's turn and tilt with the stride, degrees either way (Perry and
-   * Burnfield, normal gait kinematics: about 4° each).
+   * The pelvis joint's clinical angles, degrees.
    */
-  export const PELVIS: number = 4;
+  hips: readonly [number, number, number];
+
+  /*
+   * The pelvis lowered onto its stances.
+   */
+  settled: IWalkReachGround;
+
+  /*
+   * Each foot as reached from the settled pelvis.
+   */
+  reached: Record<AutoMovieHumanSide, IWalkFootEnd>;
 }
+
+/*
+ * The pelvis's turn and tilt with the stride, degrees either way (Perry and
+ * Burnfield, normal gait kinematics: about 4° each).
+ */
+export const WALK_POSTURE_PELVIS: number = 4;

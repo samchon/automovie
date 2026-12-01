@@ -19,13 +19,14 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "../internal/AutoMovieMotionHumanTarget";
-import { getUpPoses } from "../floor/getUpPoses";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { SupportAssistData } from "./SupportAssistData";
 import { supportKeyPreferred } from "./supportKey";
 import { supportContactOnFloors } from "./supportContact";
 import { motionMeetingPlace } from "../internal/motionMeeting";
+import { GET_UP_POSES_POSES } from "../floor/getUpPoses";
+import { GET_UP_POSES_SECONDS } from "../floor/getUpPoses";
 
 /*
  * The synchronized grip's point at the current support key.
@@ -115,7 +116,7 @@ function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
         entry,
         {
           contacts: [{ part: "seat", kind: "bear" }],
-          prefer: getUpPoses.POSES.sit,
+          prefer: GET_UP_POSES_POSES.sit,
         },
         entry,
         (): IAutoMovieVector3 => seat,
@@ -192,7 +193,7 @@ function squat(
           part: IAutoMovieMotionHumanSupport.Part,
         ): IAutoMovieMotionHumanSupport.IContact => ({ part, kind: "bear" }),
       ),
-      prefer: getUpPoses.POSES.squat,
+      prefer: GET_UP_POSES_POSES.squat,
     },
     from,
     (
@@ -254,5 +255,5 @@ type Phase = "take" | "seat" | "lift";
  * Returns: A stance's share in seconds.
  */
 export function supportAssistStep(): number {
-  return getUpPoses.SECONDS / (SupportAssistData.CONTACTS.length + 1);
+  return GET_UP_POSES_SECONDS / (SupportAssistData.CONTACTS.length + 1);
 }

@@ -30,7 +30,7 @@ import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffs
  * Returns: Each foot's toe extension at a second, degrees.
  */
 export function climbStairsToes(
-  scope: climbStairsToes.IScope,
+  scope: IClimbStairsToesScope,
 ): Record<AutoMovieHumanSide, (seconds: number) => number[]> {
   const {
     duration,
@@ -40,12 +40,12 @@ export function climbStairsToes(
     rightLoad,
     rock,
     standing,
-  }: climbStairsToes.IScope = scope;
+  }: IClimbStairsToesScope = scope;
 
   const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   function flexion(side: AutoMovieHumanSide, s: number): number {
-    const at: climbStairsToes.IFrame = frameAt(standing, s, read);
+    const at: IClimbStairsToesFrame = frameAt(standing, s, read);
     const load: number = rightLoad(s);
     return rock(
       side,
@@ -75,86 +75,85 @@ export function climbStairsToes(
 /*
  * The climb's frame, its scope and the toes' closed-form placement.
  */
-export namespace climbStairsToes {
+
+/*
+ * The climb's pelvis and feet at a second.
+ */
+export interface IClimbStairsToesFrame {
   /*
-   * The climb's pelvis and feet at a second.
+   * The leaned posture over the root path.
    */
-  export interface IFrame {
-    /*
-     * The leaned posture over the root path.
-     */
-    placed: IAutoMovieMotionHumanPosture;
-
-    /*
-     * Each foot as its stance or swing has it.
-     */
-    feet: Record<AutoMovieHumanSide, IFrameFeetEntry>;
-
-    /*
-     * The root as high as both legs reach.
-     */
-    root: IAutoMovieVector3;
-
-    /*
-     * The hip joints under it, world metres.
-     */
-    hips: Record<AutoMovieHumanSide, IAutoMovieVector3>;
-  }
+  placed: IAutoMovieMotionHumanPosture;
 
   /*
-   * What the toes' trajectory reads of the climb.
+   * Each foot as its stance or swing has it.
    */
-  export interface IScope {
-    /*
-     * The climb's length, seconds.
-     */
-    duration: number;
+  feet: Record<AutoMovieHumanSide, IClimbStairsToesFrameFeetEntry>;
 
-    /*
-     * Its clock, with each step's toe-off and tread contact.
-     */
-    clock: IAutoMovieMotionClock;
+  /*
+   * The root as high as both legs reach.
+   */
+  root: IAutoMovieVector3;
 
-    /*
-     * The steps in order, by the foot that takes each.
-     */
-    steps: readonly IScopeStep[];
+  /*
+   * The hip joints under it, world metres.
+   */
+  hips: Record<AutoMovieHumanSide, IAutoMovieVector3>;
+}
 
-    /*
-     * The pelvis and feet at a second on a posture.
-     */
-    frameAt: (
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      read: IAutoMoviePoseResolution.Getter,
-    ) => IFrame;
+/*
+ * What the toes' trajectory reads of the climb.
+ */
+export interface IClimbStairsToesScope {
+  /*
+   * The climb's length, seconds.
+   */
+  duration: number;
 
-    /*
-     * The right foot's share of the weight at a second.
-     */
-    rightLoad: (seconds: number) => number;
+  /*
+   * Its clock, with each step's toe-off and tread contact.
+   */
+  clock: IAutoMovieMotionClock;
 
-    /*
-     * The stair rocker.
-     */
-    rock: ReturnType<typeof climbStairsRocker>;
+  /*
+   * The steps in order, by the foot that takes each.
+   */
+  steps: readonly IClimbStairsToesScopeStep[];
 
-    /*
-     * The standing posture the climb writes over.
-     */
-    standing: IAutoMovieMotionHumanPosture;
-  }
+  /*
+   * The pelvis and feet at a second on a posture.
+   */
+  frameAt: (
+    posture: IAutoMovieMotionHumanPosture,
+    seconds: number,
+    read: IAutoMoviePoseResolution.Getter,
+  ) => IClimbStairsToesFrame;
 
-  /** The `feet` of `IFrame`. */
-  export interface IFrameFeetEntry {
-    placement: IAutoMovieMotionHumanFoot.IPlacement;
-    planted: boolean;
-  }
+  /*
+   * The right foot's share of the weight at a second.
+   */
+  rightLoad: (seconds: number) => number;
 
-  /** One element of `steps` of `IScope`. */
-  export interface IScopeStep {
-    side: AutoMovieHumanSide;
-  }
+  /*
+   * The stair rocker.
+   */
+  rock: ReturnType<typeof climbStairsRocker>;
+
+  /*
+   * The standing posture the climb writes over.
+   */
+  standing: IAutoMovieMotionHumanPosture;
+}
+
+/** The `feet` of `IFrame`. */
+export interface IClimbStairsToesFrameFeetEntry {
+  placement: IAutoMovieMotionHumanFoot.IPlacement;
+  planted: boolean;
+}
+
+/** One element of `steps` of `IScope`. */
+export interface IClimbStairsToesScopeStep {
+  side: AutoMovieHumanSide;
 }
 
 /*

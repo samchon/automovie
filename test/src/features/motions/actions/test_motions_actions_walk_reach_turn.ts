@@ -1,14 +1,13 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { walkReach } from "../../../../../packages/motions/src/compose/locomotion/walkReach";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { nclose } from "../../internal/nclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 import { walkReachWeight } from "../../../../../packages/motions/src/compose/locomotion/walkReach";
 import { walkReachTurn } from "../../../../../packages/motions/src/compose/locomotion/walkReach";
 import { walkReachFootPivot } from "../../../../../packages/motions/src/compose/locomotion/walkReach";
+import { WALK_REACH_TWIST } from "../../../../../packages/motions/src/compose/locomotion/walkReach";
 
 /** Rounding of a few angle sums, degrees. */
 const ROUNDING: number = 1e-9;
@@ -65,7 +64,7 @@ export function test_motions_actions_walk_reach_turn(): void {
       ),
   );
   const flat: IAutoMovieMotionHumanWalkFoot.IScheduled = foot(0);
-  const past: number = walkReach.TWIST + 20;
+  const past: number = WALK_REACH_TWIST + 20;
   const raised: IAutoMovieMotionHumanWalkFoot.IScheduled = foot(-30);
   const turned: ReturnType<typeof walkReachTurn> = walkReachTurn(past, {
     left: raised,
@@ -76,17 +75,17 @@ export function test_motions_actions_walk_reach_turn(): void {
     nclose(walkReachTurn(10, { left: flat, right: flat }).yaw, 10, ROUNDING) &&
       nclose(
         walkReachTurn(past, { left: flat, right: flat }).yaw,
-        walkReach.TWIST,
+        WALK_REACH_TWIST,
         ROUNDING,
       ) &&
       nclose(turned.pivots.left, 20, ROUNDING) &&
       nclose(turned.pivots.right, 0, ROUNDING) &&
-      nclose(turned.yaw, walkReach.TWIST, ROUNDING) &&
+      nclose(turned.yaw, WALK_REACH_TWIST, ROUNDING) &&
       nclose(walkReachFootPivot(past, raised), 20, ROUNDING) &&
       walkReachFootPivot(past, foot(-30, 0.5)) === 0 &&
       nclose(
         walkReachTurn(past, { left: flat, right: foot(0, 0.5) }).yaw,
-        walkReach.TWIST,
+        WALK_REACH_TWIST,
         ROUNDING,
       ),
   );

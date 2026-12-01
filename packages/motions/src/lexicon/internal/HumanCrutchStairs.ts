@@ -17,7 +17,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { supportTrajectory } from "../../compose/locomotion/supportTrajectory";
 import { crawl } from "../../floor/internal/crawl";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
@@ -31,6 +30,7 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { supportContactPoints } from "../../compose/locomotion/supportContact";
 import { supportContactOnFloors } from "../../compose/locomotion/supportContact";
 import { planSupport } from "../../compose/locomotion/support";
+import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
 
 /*
  * Climbing stairs on two crutches: "up with the good, down with the bad"
@@ -250,7 +250,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     function toesAt(point: IAutoMovieVector3): number {
       return point.y > HumanFoot.BEARING ? point.y : point.y + joint;
     }
-    const via: NonNullable<supportTrajectory.ITrajectory["via"]> = (
+    const via: NonNullable<ISupportTrajectoryTrajectory["via"]> = (
       previous: IAutoMovieMotionHumanSupport.IContact,
       next: IAutoMovieMotionHumanSupport.IContact,
     ): readonly IAutoMovieVector3[] | undefined => {

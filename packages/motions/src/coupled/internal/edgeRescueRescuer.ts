@@ -18,13 +18,13 @@ import type {
   IAutoMovieVector3,
   AutoMovieHumanoidBone,
 } from "@automovie/interface";
-import { getUpPoses } from "../../compose/floor/getUpPoses";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { edgeRescueScene } from "./edgeRescueScene";
 import { planSupport } from "../../compose/locomotion/support";
+import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
+import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 
 /*
  * The rescuer's part in an edge rescue on the shared support law: from
@@ -133,7 +133,7 @@ export function edgeRescueRescuer(
   // lying pose holds it: the reaching arm hangs below the top, over the lip.
   const low: number = stuntFallPose.lowest(context.body, {
     ...prone0,
-    joints: lieDownPoses.POSES.prone.joints,
+    joints: LIE_DOWN_POSES_POSES.prone.joints,
   });
   function surface(region: AutoMovieHumanoidRegion): IAutoMovieVector3 {
     const area: IAutoMovieMotionHumanActionContext["body"]["surfaces"]["regions"][AutoMovieHumanoidRegion] =
@@ -191,7 +191,7 @@ export function edgeRescueRescuer(
     grip("catch", scene.grip),
   ];
   const stances: IAutoMovieMotionHumanSupport.IStance[] = [
-    { contacts: feet, seconds: 0.3, event: "stand", prefer: getUpPoses.POSES.stood },
+    { contacts: feet, seconds: 0.3, event: "stand", prefer: GET_UP_POSES_POSES.stood },
     {
       contacts: [
         ...knees(kneelAt),
@@ -244,7 +244,7 @@ export function edgeRescueRescuer(
         contacts: knees(kneelAt),
         seconds: scene.end - scene.kneel,
         event: "kneel",
-        prefer: getUpPoses.POSES.halfKneel,
+        prefer: GET_UP_POSES_POSES.halfKneel,
       },
     );
   }
@@ -354,9 +354,9 @@ const KNEES: number = 0.12;
  * clear of the hips (provisional angles, degrees).
  */
 const REACHING: IAutoMovieMotionHumanLieDown.IPose = {
-  ...lieDownPoses.POSES.prone,
+  ...LIE_DOWN_POSES_POSES.prone,
   joints: {
-    ...lieDownPoses.POSES.prone.joints,
+    ...LIE_DOWN_POSES_POSES.prone.joints,
     rightUpperArm: [90, 0, 0],
     rightLowerArm: [10, 0, 0],
     leftUpperArm: [0, 25, 0],

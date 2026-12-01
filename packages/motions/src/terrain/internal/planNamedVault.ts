@@ -22,9 +22,7 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { supportTrajectory } from "../../compose/locomotion/supportTrajectory";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { PlanNamedVaultData } from "./PlanNamedVaultData";
@@ -36,6 +34,9 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { standPosture } from "../../compose/locomotion/stand";
 import { planSupport } from "../../compose/locomotion/support";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 
 /*
  * Cross a raised fixed top with one palm and the opposite foot bearing on it:
@@ -55,7 +56,7 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
  */
 export function planNamedVault(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossing.IParams>,
-  frame: HumanFrame.IPrepared,
+  frame: IHumanFramePrepared,
   ref: IAutoMovieMotionHumanCrossing.ISurface,
   hand: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanActionPlan {
@@ -136,7 +137,7 @@ export function planNamedVault(
           ? step
           : undefined;
   }
-  const trajectory: supportTrajectory.ITrajectory = {
+  const trajectory: ISupportTrajectoryTrajectory = {
     // A stepping foot rises over the near edge and comes down beyond the
     // far edge, its toe joint above the top by SWING_RISE.
     via: (
@@ -269,7 +270,7 @@ export namespace planNamedVault {
  */
 function prepareVaultLayer(
   body: IAutoMovieMotionHumanBody,
-  frame: HumanFrame.IPrepared,
+  frame: IHumanFramePrepared,
   yaw: number,
   deck: crossingSurface.IExtent,
   supported: IAutoMovieMotionHumanActionPlan,
@@ -308,7 +309,7 @@ function prepareVaultLayer(
   const level: IAutoMovieVector3 = { x: toward.x, y: 0, z: toward.z };
   const fingers: IAutoMovieVector3 =
     AutoMovieEngineVector3.length(level) < 0.012
-      ? HumanFrame.forward(yaw)
+      ? humanFrameForward(yaw)
       : AutoMovieEngineVector3.normalize(level);
   const spans: Array<IPrepareVaultLayerSpan> = palmWindows
     .map(

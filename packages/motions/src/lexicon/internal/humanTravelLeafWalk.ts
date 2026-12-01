@@ -25,13 +25,15 @@ import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanSt
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { walk } from "../../compose/locomotion/walk";
 import { walkPaced } from "../../compose/locomotion/walkPaced";
-import type { walkStation } from "../../compose/locomotion/walkStation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { humanTravelLeafHolds } from "./humanTravelLeafHolds";
 import { walkWalking } from "../../compose/locomotion/walk";
 import { walkLongestStep } from "../../compose/locomotion/walk";
+import type { IWalkStationPlan } from "../../compose/locomotion/walkStation";
+import type { WalkStationHorizontalRoot } from "../../compose/locomotion/walkStation";
+import type { WalkStationHorizontalPoint } from "../../compose/locomotion/walkStation";
 
 /*
  * The walk a person takes with a door they pull open, the hand on its handle:
@@ -268,7 +270,7 @@ export namespace humanTravelLeafWalk {
     const hurry: number = paced.hurry;
     // The walk keeps the level its entry stands on (`walkLevelSupport`), a
     // raised sill included.
-    const walked: walkStation.IPlan = AutoMovieMotionHumanStep.gait(
+    const walked: IWalkStationPlan = AutoMovieMotionHumanStep.gait(
       {
         ...context,
         params: {
@@ -290,14 +292,14 @@ export namespace humanTravelLeafWalk {
       walked.horizontalRoot === undefined
         ? prepareHumanPoseResolution()
         : undefined;
-    const root: walkStation.HorizontalRoot =
+    const root: WalkStationHorizontalRoot =
       walked.horizontalRoot ??
-      ((seconds: number): walkStation.HorizontalPoint =>
+      ((seconds: number): WalkStationHorizontalPoint =>
         walked.posture(seconds, ["root"], resolution).root);
     const went: number[] = [0];
-    let before: walkStation.HorizontalPoint = root(0);
+    let before: WalkStationHorizontalPoint = root(0);
     for (let i: number = 1; i * TICK <= walked.duration + 1e-9; ++i) {
-      const now: walkStation.HorizontalPoint = root(i * TICK);
+      const now: WalkStationHorizontalPoint = root(i * TICK);
       went.push(went[i - 1]! + Math.hypot(now.x - before.x, now.z - before.z));
       before = now;
     }
@@ -603,11 +605,11 @@ const HIPS: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>(
  * end kept open to the act's.
  */
 function over(
-  walked: walkStation.IPlan,
+  walked: IWalkStationPlan,
   duration: number,
 ): IAutoMovieMotionHumanActionPlan {
   // The horizontal root reads the walk's own clock, which the act does not.
-  const { horizontalRoot: _, ...paced }: walkStation.IPlan = walked;
+  const { horizontalRoot: _, ...paced }: IWalkStationPlan = walked;
   const scale: number = paced.duration / duration;
   const share = (was: number): number => Math.min(1, was * scale);
   return {

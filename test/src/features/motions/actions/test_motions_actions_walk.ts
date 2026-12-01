@@ -18,9 +18,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { WalkTurn } from "../../../../../packages/motions/src/compose/locomotion/WalkTurn";
-import { walkHeading } from "../../../../../packages/motions/src/compose/locomotion/walkHeading";
 import { walkTempo } from "../../../../../packages/motions/src/compose/locomotion/walkTempo";
-import type { walkStation } from "../../../../../packages/motions/src/compose/locomotion/walkStation";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -32,6 +30,9 @@ import { walkHeadingUncrossed } from "../../../../../packages/motions/src/compos
 import { walkHeadingSeparated } from "../../../../../packages/motions/src/compose/locomotion/walkHeading";
 import { walkHeadingAround } from "../../../../../packages/motions/src/compose/locomotion/walkHeading";
 import { walkHeadingLeaned } from "../../../../../packages/motions/src/compose/locomotion/walkHeading";
+import type { IWalkStationPlan } from "../../../../../packages/motions/src/compose/locomotion/walkStation";
+import type { IWalkTempoClock } from "../../../../../packages/motions/src/compose/locomotion/walkTempo";
+import type { IWalkHeadingSeparated } from "../../../../../packages/motions/src/compose/locomotion/walkHeading";
 
 namespace part_walk_turn {
   /** Rounding of a few cubic products, degrees. */
@@ -124,7 +125,7 @@ namespace part_walk_tempo {
     function event(name: string, share: number): IAutoMovieMotionEvent {
       return { name, share };
     }
-    const plan: walkStation.IPlan = {
+    const plan: IWalkStationPlan = {
       duration: 4,
       events: [
         event("leftHeelStrike1", 0.25),
@@ -147,13 +148,13 @@ namespace part_walk_tempo {
       { seconds: 2, side: "right" },
       { seconds: 3, side: "left" },
     ]);
-    function strike(p: walkStation.IPlan, name: string): number {
+    function strike(p: IWalkStationPlan, name: string): number {
       return (
         p.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)!
           .share * p.duration
       );
     }
-    const uneven: walkStation.IPlan = walkTempo(
+    const uneven: IWalkStationPlan = walkTempo(
       plan,
       (index: number): number => (index === 0 ? 0.1 : -0.1),
     );
@@ -188,7 +189,7 @@ namespace part_walk_tempo {
         ROUNDING,
       ),
     );
-    const clock: walkTempo.IClock = walkTempoEntrainment(
+    const clock: IWalkTempoClock = walkTempoEntrainment(
       walkTempoStrikes(plan),
       [1, 2.2, 3.1],
     )!;
@@ -200,7 +201,7 @@ namespace part_walk_tempo {
     TestValidator.error("a step past twice its time", (): void => {
       walkTempoEntrainment(walkTempoStrikes(plan), [1, 3.5]);
     });
-    const single: walkStation.IPlan = {
+    const single: IWalkStationPlan = {
       ...plan,
       events: [event("leftHeelStrike1", 0.5)],
     };
@@ -292,7 +293,7 @@ namespace part_walk_heading_footfalls {
       ],
       ["left", "right"],
     );
-    const other: walkHeading.ISeparated = {
+    const other: IWalkHeadingSeparated = {
       point: { x: 0, y: 0, z: 1 },
       lateral: 0.1,
     };

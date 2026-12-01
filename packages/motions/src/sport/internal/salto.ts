@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { jump } from "../../compose/airborne/jump";
 import { planJump } from "../../compose/airborne/jump";
+import { JUMP_INTERRUPTS } from "../../compose/airborne/jump";
 
 /*
  * A salto: a jump whose flight turns the whole body head over heels about its
@@ -38,7 +38,7 @@ export namespace salto {
    * Cancel table: the jump's.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    jump.interrupts;
+    JUMP_INTERRUPTS;
 
   /*
    * The greatest mean rate of turn, turns a second (provisional; Yeadon 1993).

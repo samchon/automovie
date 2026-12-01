@@ -14,12 +14,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { humanFramePrepare } from "../../posture/internal/HumanFrame";
 
 /*
  * The legs of a body seated on the floor with them folded: crossed in front of
@@ -35,106 +35,105 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
  * 24:770, measure the knee of cross-legged sitting near 130 to 150 degrees of
  * flexion, which these places give a leg of equal thigh and shank).
  */
-export namespace floorSeat {
-  /*
-   * A folded sitting.
-   */
-  export type Kind = "crossed" | "side";
 
-  /*
-   * A place in the pelvis's floor frame, from the floor point under the middle
-   * of the hip joints: to the body's left, up and ahead, thigh lengths.
-   */
-  export interface IPlace {
-    /*
-     * To the body's left; negative to its right.
-     */
-    left: number;
+/*
+ * A folded sitting.
+ */
+export type FloorSeatKind = "crossed" | "side";
 
-    /*
-     * Above the floor.
-     */
-    up: number;
-
-    /*
-     * Ahead of the hip joints.
-     */
-    ahead: number;
-  }
+/*
+ * A place in the pelvis's floor frame, from the floor point under the middle
+ * of the hip joints: to the body's left, up and ahead, thigh lengths.
+ */
+export interface IFloorSeatPlace {
   /*
-   * Tailor sitting, by leg: each ankle on the floor past the other hip, the
-   * left shank in front of the right, each knee out, ahead and a little up
-   * (provisional).
+   * To the body's left; negative to its right.
    */
-  export const CROSSED: Readonly<
-    Record<AutoMovieHumanSide, ICROSSEDEntryItem>
-  > = {
-    left: {
-      ankle: { left: -0.55, up: 0, ahead: 0.45 },
-      knee: { left: 1.1, up: 0.35, ahead: 0.9 },
-    },
-    right: {
-      ankle: { left: 0.55, up: 0, ahead: 0.25 },
-      knee: { left: -1.1, up: 0.35, ahead: 0.9 },
-    },
-  };
+  left: number;
 
   /*
-   * Side sitting, by leg: both ankles to the right, the left one ahead of the
-   * right hip and the right one out beside it, both knees ahead and to the
-   * left, low (provisional).
+   * Above the floor.
    */
-  export const SIDE: Readonly<Record<AutoMovieHumanSide, ISIDEEntryItem>> = {
-    left: {
-      ankle: { left: -0.3, up: 0, ahead: 0.4 },
-      knee: { left: 1.2, up: 0.1, ahead: 0.8 },
-    },
-    right: {
-      ankle: { left: -0.9, up: 0, ahead: -0.1 },
-      knee: { left: 0.4, up: 0.1, ahead: 1 },
-    },
-  };
-  /*
-   * The share of the arm's length, shoulder to wrist, at which the supporting
-   * hand of side sitting is set down: nearly straight, as an arm leant on is
-   * (provisional).
-   */
-  export const REACH: number = 0.95;
+  up: number;
 
   /*
-   * The height of a folded leg's ankle joint over the floor, in standing ankle
-   * heights: the foot lies on its side, so the joint is about half the ankle's
-   * breadth up (provisional).
+   * Ahead of the hip joints.
    */
-  export const ANKLE: number = 0.5;
-
-  interface ICROSSEDEntryItem { ankle: IPlace; knee: IPlace }
-  interface ISIDEEntryItem { ankle: IPlace; knee: IPlace }
-
-  export interface ITableEntryItem { ankle: IPlace; knee: IPlace }
-
-  /*
-   * Joint-space origins needed by both folded-leg placements.
-   */
-  export const LEG_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-    "leftUpperLeg",
-    "rightUpperLeg",
-    "leftLowerLeg",
-    "rightLowerLeg",
-    "leftFoot",
-    "rightFoot",
-  ]);
-
-  /*
-   * Side sitting also measures its supporting shoulder, elbow and wrist.
-   */
-  export const SIDE_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-    ...LEG_BONES,
-    "leftUpperArm",
-    "leftLowerArm",
-    "leftHand",
-  ]);
+  ahead: number;
 }
+/*
+ * Tailor sitting, by leg: each ankle on the floor past the other hip, the
+ * left shank in front of the right, each knee out, ahead and a little up
+ * (provisional).
+ */
+export const FLOOR_SEAT_CROSSED: Readonly<
+  Record<AutoMovieHumanSide, IFloorSeatCROSSEDEntryItem>
+> = {
+  left: {
+    ankle: { left: -0.55, up: 0, ahead: 0.45 },
+    knee: { left: 1.1, up: 0.35, ahead: 0.9 },
+  },
+  right: {
+    ankle: { left: 0.55, up: 0, ahead: 0.25 },
+    knee: { left: -1.1, up: 0.35, ahead: 0.9 },
+  },
+};
+
+/*
+ * Side sitting, by leg: both ankles to the right, the left one ahead of the
+ * right hip and the right one out beside it, both knees ahead and to the
+ * left, low (provisional).
+ */
+export const FLOOR_SEAT_SIDE: Readonly<Record<AutoMovieHumanSide, IFloorSeatSIDEEntryItem>> = {
+  left: {
+    ankle: { left: -0.3, up: 0, ahead: 0.4 },
+    knee: { left: 1.2, up: 0.1, ahead: 0.8 },
+  },
+  right: {
+    ankle: { left: -0.9, up: 0, ahead: -0.1 },
+    knee: { left: 0.4, up: 0.1, ahead: 1 },
+  },
+};
+/*
+ * The share of the arm's length, shoulder to wrist, at which the supporting
+ * hand of side sitting is set down: nearly straight, as an arm leant on is
+ * (provisional).
+ */
+export const FLOOR_SEAT_REACH: number = 0.95;
+
+/*
+ * The height of a folded leg's ankle joint over the floor, in standing ankle
+ * heights: the foot lies on its side, so the joint is about half the ankle's
+ * breadth up (provisional).
+ */
+export const FLOOR_SEAT_ANKLE: number = 0.5;
+
+export interface IFloorSeatCROSSEDEntryItem { ankle: IFloorSeatPlace; knee: IFloorSeatPlace }
+export interface IFloorSeatSIDEEntryItem { ankle: IFloorSeatPlace; knee: IFloorSeatPlace }
+
+export interface IFloorSeatTableEntryItem { ankle: IFloorSeatPlace; knee: IFloorSeatPlace }
+
+/*
+ * Joint-space origins needed by both folded-leg placements.
+ */
+export const FLOOR_SEAT_LEG_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  "leftUpperLeg",
+  "rightUpperLeg",
+  "leftLowerLeg",
+  "rightLowerLeg",
+  "leftFoot",
+  "rightFoot",
+]);
+
+/*
+ * Side sitting also measures its supporting shoulder, elbow and wrist.
+ */
+export const FLOOR_SEAT_SIDE_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  ...FLOOR_SEAT_LEG_BONES,
+  "leftUpperArm",
+  "leftLowerArm",
+  "leftHand",
+]);
 
 interface IPrepareTargetsEntry {
   ankle: IAutoMovieVector3;
@@ -159,7 +158,7 @@ interface IPrepareTargetsEntry {
 export function placeFloorSeat(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  kind: floorSeat.Kind,
+  kind: FloorSeatKind,
   share: number,
   resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
@@ -178,7 +177,7 @@ export function placeFloorSeat(
  */
 export function prepareFloorSeat(
   body: IAutoMovieMotionHumanBody,
-  kind: floorSeat.Kind,
+  kind: FloorSeatKind,
 ): (
   posture: IAutoMovieMotionHumanPosture,
   share: number,
@@ -187,11 +186,11 @@ export function prepareFloorSeat(
 ) => IAutoMovieMotionHumanPosture {
   const frames: IHumanPoseBones = preparePoseBones(
     body,
-    kind === "side" ? floorSeat.SIDE_BONES : floorSeat.LEG_BONES,
+    kind === "side" ? FLOOR_SEAT_SIDE_BONES : FLOOR_SEAT_LEG_BONES,
   );
-  const table: Readonly<Record<AutoMovieHumanSide, floorSeat.ITableEntryItem>> =
-    kind === "crossed" ? floorSeat.CROSSED : floorSeat.SIDE;
-  function local(point: floorSeat.IPlace, up: number): IAutoMovieVector3 {
+  const table: Readonly<Record<AutoMovieHumanSide, IFloorSeatTableEntryItem>> =
+    kind === "crossed" ? FLOOR_SEAT_CROSSED : FLOOR_SEAT_SIDE;
+  function local(point: IFloorSeatPlace, up: number): IAutoMovieVector3 {
     return {
       x: point.left * body.measure.thigh,
       y: point.up * body.measure.thigh + up,
@@ -200,11 +199,11 @@ export function prepareFloorSeat(
   }
   const targets: Record<AutoMovieHumanSide, IPrepareTargetsEntry> = {
     left: {
-      ankle: local(table.left.ankle, floorSeat.ANKLE * body.measure.ankleHeight),
+      ankle: local(table.left.ankle, FLOOR_SEAT_ANKLE * body.measure.ankleHeight),
       knee: local(table.left.knee, 0),
     },
     right: {
-      ankle: local(table.right.ankle, floorSeat.ANKLE * body.measure.ankleHeight),
+      ankle: local(table.right.ankle, FLOOR_SEAT_ANKLE * body.measure.ankleHeight),
       knee: local(table.right.knee, 0),
     },
   };
@@ -237,8 +236,8 @@ export function prepareFloorSeat(
       },
       yaw: posture.yaw,
     };
-    const floor: ReturnType<typeof HumanFrame.prepare> =
-      HumanFrame.prepare(frame);
+    const floor: ReturnType<typeof humanFramePrepare> =
+      humanFramePrepare(frame);
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     for (const side of ["left", "right"] as const)
       limbs[`${side}Leg`] = {
@@ -269,7 +268,7 @@ export function prepareFloorSeat(
         );
       const wrist: number = 0.2 * body.measure.hand;
       const out: number = Math.sqrt(
-        Math.max(0, (floorSeat.REACH * arm) ** 2 - (shoulder.y - wrist) ** 2),
+        Math.max(0, (FLOOR_SEAT_REACH * arm) ** 2 - (shoulder.y - wrist) ** 2),
       );
       const aside: IAutoMovieVector3 = floor.direction({
         x: out,

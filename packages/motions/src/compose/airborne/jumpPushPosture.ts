@@ -7,9 +7,11 @@ import type {
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpJoints } from "./jumpJoints";
-import type { jumpPush } from "./jumpPush";
 import { prepareJumpJoints } from "./jumpJoints";
 import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import type { IJumpPushProps } from "./jumpPush";
+import type { IJumpPushPush } from "./jumpPush";
+import type { IJumpPushPhase } from "./jumpPush";
 
 /*
  * The lowered raw push posture from the same paths used at release.
@@ -24,8 +26,8 @@ import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPostu
  * Returns: The raw posture after the ordinary planted-leg lowering.
  */
 export function jumpPushPosture(
-  props: jumpPush.IProps,
-  paths: jumpPush.IPush,
+  props: IJumpPushProps,
+  paths: IJumpPushPush,
   seconds: number,
   resolution?: IAutoMoviePoseResolution.ISource,
   prepared?: IPrepared,
@@ -33,7 +35,7 @@ export function jumpPushPosture(
   const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution(resolution);
   const t: number = Math.min(props.push, Math.max(0, seconds));
-  const phase: jumpPush.IPhase = paths.sample(t);
+  const phase: IJumpPushPhase = paths.sample(t);
   const root: IAutoMovieVector3 = phase.root;
   const left: number = paths.arm(phase, "left");
   const right: number = paths.arm(phase, "right");

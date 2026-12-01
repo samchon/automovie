@@ -5,12 +5,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { floorEntry } from "../../compose/floor/floorEntry";
 import { kneel } from "../../everyday/internal/kneel";
 import { CrawlData } from "./CrawlData";
 import { crawlDown } from "./crawlDown";
 import { crawlFeet } from "./crawlFeet";
+import type { IFloorEntryStart } from "../../compose/floor/floorEntry";
 
 /*
  * The way down from standing onto all fours (`crawlDown`), or none when the
@@ -77,7 +76,7 @@ export namespace crawlWayDown {
     /*
      * The `entered` `crawl.plan` prepared.
      */
-    entered: floorEntry.IStart["entered"];
+    entered: IFloorEntryStart["entered"];
 
     /*
      * The `body` `crawl.plan` prepared.
@@ -87,7 +86,7 @@ export namespace crawlWayDown {
     /*
      * The `standing` `crawl.plan` prepared.
      */
-    standing: floorEntry.IStart["standing"];
+    standing: IFloorEntryStart["standing"];
 
     /*
      * The `context` `crawl.plan` prepared.

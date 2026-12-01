@@ -31,8 +31,6 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../body/internal/readHumanBone";
-import { getUpPoses } from "../compose/floor/getUpPoses";
-import { lieDownPoses } from "../compose/floor/lieDownPoses";
 import type { IHumanTrackKeys } from "../compose/prepared/IHumanTrackKeys";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
@@ -57,6 +55,8 @@ import { humanFloorRestHeight } from "../posture/internal/humanFloorRestHeight";
 import type { IPrepareHumanFloorRestRest } from "../posture/internal/IPrepareHumanFloorRestRest";
 import { HUMAN_CHANNEL_ORDER } from "../compose/internal/motionHumanChannel";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
+import { GET_UP_POSES_POSES } from "../compose/floor/getUpPoses";
+import { LIE_DOWN_POSES_POSES } from "../compose/floor/lieDownPoses";
 
 /**
  * Poses the whole body: key postures on the act's clock, angles added over
@@ -260,22 +260,22 @@ export namespace AutoMovieMotionHumanPose {
     Record<IAutoMovieMotionHumanGetUp.Stage, IAutoMovieMotionHumanJoints.Angles>
   > = {
     get sit(): IAutoMovieMotionHumanJoints.Angles {
-      return getUpPoses.POSES.sit.joints;
+      return GET_UP_POSES_POSES.sit.joints;
     },
     get squat(): IAutoMovieMotionHumanJoints.Angles {
-      return getUpPoses.POSES.squat.joints;
+      return GET_UP_POSES_POSES.squat.joints;
     },
     get prone(): IAutoMovieMotionHumanJoints.Angles {
-      return getUpPoses.POSES.prone.joints;
+      return GET_UP_POSES_POSES.prone.joints;
     },
     get quadruped(): IAutoMovieMotionHumanJoints.Angles {
-      return getUpPoses.POSES.quadruped.joints;
+      return GET_UP_POSES_POSES.quadruped.joints;
     },
     get halfKneel(): IAutoMovieMotionHumanJoints.Angles {
-      return getUpPoses.POSES.halfKneel.joints;
+      return GET_UP_POSES_POSES.halfKneel.joints;
     },
     get stood(): IAutoMovieMotionHumanJoints.Angles {
-      return getUpPoses.POSES.stood.joints;
+      return GET_UP_POSES_POSES.stood.joints;
     },
   };
 
@@ -327,16 +327,16 @@ export namespace AutoMovieMotionHumanPose {
     >
   > = {
     get supine(): IAutoMovieMotionHumanJoints.Angles {
-      return lieDownPoses.POSES.supine.joints;
+      return LIE_DOWN_POSES_POSES.supine.joints;
     },
     get prone(): IAutoMovieMotionHumanJoints.Angles {
-      return lieDownPoses.POSES.prone.joints;
+      return LIE_DOWN_POSES_POSES.prone.joints;
     },
     get lateralLeft(): IAutoMovieMotionHumanJoints.Angles {
-      return lieDownPoses.POSES.lateralLeft.joints;
+      return LIE_DOWN_POSES_POSES.lateralLeft.joints;
     },
     get lateralRight(): IAutoMovieMotionHumanJoints.Angles {
-      return lieDownPoses.POSES.lateralRight.joints;
+      return LIE_DOWN_POSES_POSES.lateralRight.joints;
     },
   };
 

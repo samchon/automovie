@@ -11,7 +11,6 @@ import { HUMAN_ATTRIBUTE_EFFECTS } from "../../ensemble/internal/HUMAN_ATTRIBUTE
 import { HumanAttribute } from "../../ensemble/internal/HumanAttribute";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { walkStation } from "./walkStation";
-import { walkSteps } from "./walkSteps";
 import { walkTempo } from "./walkTempo";
 import { retimeWalk } from "./walkTempo";
 import { walkStationPoint } from "./walkStation";
@@ -21,6 +20,10 @@ import { walkWindowsEvents } from "./walkWindows";
 import { walkTempoStrikes } from "./walkTempo";
 import { walkCadenceStrikes } from "./walkCadence";
 import { walkTempoEntrainment } from "./walkTempo";
+import type { IWalkStationPlan } from "./walkStation";
+import type { IWalkTempoClock } from "./walkTempo";
+import type { IWalkStepsOpening } from "./walkSteps";
+import type { IWalkTempoStrike } from "./walkTempo";
 
 /*
  * A stepping plan's timing, the last step of `walk.locomote`: the steps taken a
@@ -48,11 +51,11 @@ export function walkClock(
   context: IAutoMovieMotionHumanActionContext<
     Omit<IAutoMovieMotionHumanWalkParams, "pace">
   >,
-  planned: walkStation.IPlan,
+  planned: IWalkStationPlan,
   gait: IAutoMovieMotionHumanWalkGait,
-  clock: walkTempo.IClock | null = walkClockEntrainment(context, planned),
-): walkStation.IPlan {
-  const tempo: walkStation.IPlan =
+  clock: IWalkTempoClock | null = walkClockEntrainment(context, planned),
+): IWalkStationPlan {
+  const tempo: IWalkStationPlan =
     clock !== null
       ? retimeWalk(planned, clock)
       : gait.called === true
@@ -85,7 +88,7 @@ export function walkClock(
 
 interface IWalkClockStepsResult {
   plan: ReturnType<typeof planWalkSteps>;
-  clock?: walkTempo.IClock | null;
+  clock?: IWalkTempoClock | null;
 }
 
 /*
@@ -108,9 +111,9 @@ export function walkClockSteps(
   if (travel === undefined || context.params.cadence === undefined)
     return { plan };
 
-  const opening: walkSteps.IOpening = plan.opening;
+  const opening: IWalkStepsOpening = plan.opening;
   for (;;) {
-    const clock: walkTempo.IClock | null = walkClockEntrainment(context, {
+    const clock: IWalkTempoClock | null = walkClockEntrainment(context, {
       duration: plan.duration,
       events: walkWindowsEvents(plan),
     });
@@ -144,9 +147,9 @@ export function walkClockEntrainment(
     Omit<IAutoMovieMotionHumanWalkParams, "pace">
   >,
   planned: Pick<IAutoMovieMotionHumanActionPlan, "duration" | "events">,
-): walkTempo.IClock | null {
+): IWalkTempoClock | null {
   if (context.params.cadence === undefined) return null;
-  const strikes: walkTempo.IStrike[] = walkTempoStrikes(planned);
+  const strikes: IWalkTempoStrike[] = walkTempoStrikes(planned);
   const seconds: number[] | null = walkCadenceStrikes(
     context,
     context.params.cadence,

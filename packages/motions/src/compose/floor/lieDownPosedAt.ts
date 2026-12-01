@@ -3,8 +3,7 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-
-import { floorEntry } from "./floorEntry";
+import type { IFloorEntryStart } from "./floorEntry";
 
 /*
  * The route's posture at key `index` and share `u` toward the next key: the
@@ -17,9 +16,9 @@ import { floorEntry } from "./floorEntry";
  * Returns: The plan's `posedAt`.
  */
 export function lieDownPosedAt(
-  prepared: lieDownPosedAt.IPrepared,
+  prepared: ILieDownPosedAtPrepared,
 ): (index: number, u: number) => IAutoMovieMotionHumanPosture {
-  const { standing, keys, rollSide, route, blend }: lieDownPosedAt.IPrepared =
+  const { standing, keys, rollSide, route, blend }: ILieDownPosedAtPrepared =
     prepared;
   return (index: number, u: number): IAutoMovieMotionHumanPosture => ({
     root: { x: 0, y: 0, z: 0 },
@@ -45,34 +44,33 @@ export function lieDownPosedAt(
 /*
  * The `posedAt` of `lieDown.plan`, built from what that plan prepared.
  */
-export namespace lieDownPosedAt {
+
+/*
+ * What `lieDown.plan` prepared for its `posedAt`.
+ */
+export interface ILieDownPosedAtPrepared {
   /*
-   * What `lieDown.plan` prepared for its `posedAt`.
+   * The `standing` `lieDown.plan` prepared.
    */
-  export interface IPrepared {
-    /*
-     * The `standing` `lieDown.plan` prepared.
-     */
-    standing: floorEntry.IStart["standing"];
+  standing: IFloorEntryStart["standing"];
 
-    /*
-     * The `keys` `lieDown.plan` prepared.
-     */
-    keys: IAutoMovieMotionHumanLieDown.IPose[];
+  /*
+   * The `keys` `lieDown.plan` prepared.
+   */
+  keys: IAutoMovieMotionHumanLieDown.IPose[];
 
-    /*
-     * The `rollSide` `lieDown.plan` prepared.
-     */
-    rollSide: AutoMovieHumanSide | undefined;
+  /*
+   * The `rollSide` `lieDown.plan` prepared.
+   */
+  rollSide: AutoMovieHumanSide | undefined;
 
-    /*
-     * The `route` `lieDown.plan` prepared.
-     */
-    route: readonly [string, string][];
+  /*
+   * The `route` `lieDown.plan` prepared.
+   */
+  route: readonly [string, string][];
 
-    /*
-     * The `blend` `lieDown.plan` prepared.
-     */
-    blend: ((weight: number) => IAutoMovieMotionHumanPosture["joints"])[];
-  }
+  /*
+   * The `blend` `lieDown.plan` prepared.
+   */
+  blend: ((weight: number) => IAutoMovieMotionHumanPosture["joints"])[];
 }

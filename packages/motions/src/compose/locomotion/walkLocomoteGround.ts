@@ -11,11 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import { WALK_TICK } from "./WALK_TICK";
-import { walkDescent } from "./walkDescent";
-import { walkFoot } from "./walkFoot";
-import { walkLeg } from "./walkLeg";
-import { walkLocomoteSwings } from "./walkLocomoteSwings";
-import { walkReach } from "./walkReach";
 import { walkReachGround } from "./walkReachGround";
 import { walkSupportHeight } from "./walkSupportHeight";
 import { walkSwing } from "./walkSwing";
@@ -29,6 +24,14 @@ import { walkReachPelvis } from "./walkReach";
 import { runStanceAirborne } from "./runStance";
 import { walkReachWeight } from "./walkReach";
 import { walkDescentClaim } from "./walkDescent";
+import type { IWalkReachGround } from "./walkReach";
+import type { IWalkFootEnd } from "./walkFoot";
+import type { IWalkReachPelvis } from "./walkReach";
+import type { IWalkDescentPlan } from "./walkDescent";
+import { WALK_DESCENT_START } from "./walkDescent";
+import { WALK_REACH_CLAIM } from "./walkReach";
+import { WALK_LEG_ROCKER } from "./walkLeg";
+import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
 
 /*
  * A stepping gait's pelvis settled against its stances: every swing's flight
@@ -36,87 +39,86 @@ import { walkDescentClaim } from "./walkDescent";
  * once in toe-off order as the walk is planned, so a read settles only its own
  * second.
  */
-export namespace walkLocomoteGround {
+
+/*
+ * What the settling reads of the walk's plan.
+ */
+export interface IWalkLocomoteGroundContext {
   /*
-   * What the settling reads of the walk's plan.
+   * The plan's fixed body.
    */
-  export interface IContext {
-    /*
-     * The plan's fixed body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The gait.
-     */
-    gait: IAutoMovieMotionHumanWalkGait;
-
-    /*
-     * The walk's step schedule.
-     */
-    steps: IAutoMovieMotionHumanWalkSteps.IPlan;
-
-    /*
-     * The pelvis path, at its support height when a walk bounds it.
-     */
-    root: IAutoMovieMotionHumanWalkSteps.IPlan["root"];
-
-    /*
-     * The pelvis's joint angles at a second, its stride phase and amount.
-     */
-    pelvis: (t: number, phase?: number, amount?: number) => Hips;
-
-    /*
-     * The body's two-link knee-floor bound.
-     */
-    claim: ReturnType<typeof prepareWalkReachShort>;
-
-    /*
-     * A walk's bounded support height and landing claims; none otherwise.
-     */
-    support: ReturnType<typeof walkSupportHeight> | undefined;
-
-    /*
-     * The swings as the schedule alone has them.
-     */
-    scheduled: ReturnType<typeof walkSwing>;
-
-    /*
-     * Each foot's rocker hand-overs inside its stances, seconds
-     * (`walkStepFoot.rockers`); none when absent.
-     */
-    rockers?: Readonly<Record<AutoMovieHumanSide, readonly number[]>>;
-  }
+  body: IAutoMovieMotionHumanBody;
 
   /*
-   * The settled pelvis of a walk.
+   * The gait.
    */
-  export interface IGround {
-    /*
-     * Settle the pelvis at a second.
-     * Parameter t: Action seconds.
-     * Parameter feet: The scheduled feet there.
-     * Parameter amount: How much the body is walking there.
-     * Parameter hips: The pelvis's joint angles there.
-     * Parameter resolution: The read's optional FK source.
-     * Returns: The settled pelvis and feet.
-     */
-    settle(
-      t: number,
-      feet: Feet,
-      amount?: number,
-      hips?: Hips,
-      resolution?: Resolution,
-    ): walkReach.IGround;
+  gait: IAutoMovieMotionHumanWalkGait;
 
-    /*
-     * A foot's settled stance at one of the swings' prepared ends.
-     * Parameter side: The foot.
-     * Parameter t: The end's action second.
-     * Returns: The settled foot there.
-     */
-    end(side: AutoMovieHumanSide, t: number): walkFoot.IEnd;
-  }
+  /*
+   * The walk's step schedule.
+   */
+  steps: IAutoMovieMotionHumanWalkSteps.IPlan;
+
+  /*
+   * The pelvis path, at its support height when a walk bounds it.
+   */
+  root: IAutoMovieMotionHumanWalkSteps.IPlan["root"];
+
+  /*
+   * The pelvis's joint angles at a second, its stride phase and amount.
+   */
+  pelvis: (t: number, phase?: number, amount?: number) => Hips;
+
+  /*
+   * The body's two-link knee-floor bound.
+   */
+  claim: ReturnType<typeof prepareWalkReachShort>;
+
+  /*
+   * A walk's bounded support height and landing claims; none otherwise.
+   */
+  support: ReturnType<typeof walkSupportHeight> | undefined;
+
+  /*
+   * The swings as the schedule alone has them.
+   */
+  scheduled: ReturnType<typeof walkSwing>;
+
+  /*
+   * Each foot's rocker hand-overs inside its stances, seconds
+   * (`walkStepFoot.rockers`); none when absent.
+   */
+  rockers?: Readonly<Record<AutoMovieHumanSide, readonly number[]>>;
+}
+
+/*
+ * The settled pelvis of a walk.
+ */
+export interface IWalkLocomoteGroundGround {
+  /*
+   * Settle the pelvis at a second.
+   * Parameter t: Action seconds.
+   * Parameter feet: The scheduled feet there.
+   * Parameter amount: How much the body is walking there.
+   * Parameter hips: The pelvis's joint angles there.
+   * Parameter resolution: The read's optional FK source.
+   * Returns: The settled pelvis and feet.
+   */
+  settle(
+    t: number,
+    feet: Feet,
+    amount?: number,
+    hips?: Hips,
+    resolution?: Resolution,
+  ): IWalkReachGround;
+
+  /*
+   * A foot's settled stance at one of the swings' prepared ends.
+   * Parameter side: The foot.
+   * Parameter t: The end's action second.
+   * Returns: The settled foot there.
+   */
+  end(side: AutoMovieHumanSide, t: number): IWalkFootEnd;
 }
 
 /*
@@ -131,7 +133,7 @@ interface IReachAt {
   /*
    * The pelvis there.
    */
-  pelvis: walkReach.IPelvis;
+  pelvis: IWalkReachPelvis;
 }
 
 /*
@@ -165,15 +167,15 @@ type Resolution = Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2];
  * Returns: The settled pelvis and feet.
  */
 function ground(
-  context: walkLocomoteGround.IContext,
+  context: IWalkLocomoteGroundContext,
   flights: ReadonlyMap<string, [number, number]>,
-  descents: ReadonlyMap<string, walkDescent.IPlan>,
+  descents: ReadonlyMap<string, IWalkDescentPlan>,
   t: number,
   feet: Feet,
   amount: number,
   hips: Hips,
   resolution: Resolution,
-): walkReach.IGround {
+): IWalkReachGround {
   const read:
     | IAutoMoviePoseResolution
     | undefined =
@@ -181,7 +183,7 @@ function ground(
       ? undefined
       : readHumanPoseResolution(resolution);
   const root: IAutoMovieVector3 = context.root(t);
-  const frame: walkReach.IPelvis = walkReachPelvis(
+  const frame: IWalkReachPelvis = walkReachPelvis(
     context.body,
     root,
     context.steps.yaw(t),
@@ -202,21 +204,21 @@ function ground(
       );
       continue;
     }
-    if (swing.u < walkDescent.START) continue;
+    if (swing.u < WALK_DESCENT_START) continue;
     // The airborne ankle does not lower its support. Transfer only the
     // lowering the landing foot actually needs at the instant of strike.
     if (context.support !== undefined) {
       const weight: number = walkReachWeight(feet[side]);
       const landing: number =
         weight === 0 ? 0 : context.support.landing(side, swing.on);
-      claims[side] = -walkReach.CLAIM + weight * (landing + walkReach.CLAIM);
+      claims[side] = -WALK_REACH_CLAIM + weight * (landing + WALK_REACH_CLAIM);
       continue;
     }
     claims[side] = walkDescentClaim(
       prepared(descents, side, swing),
       swing.u,
       reaching(context, side, swing, swing.u, read, current),
-      -walkReach.CLAIM,
+      -WALK_REACH_CLAIM,
     );
   }
   return walkReachGround(
@@ -226,7 +228,7 @@ function ground(
     feet,
     claims,
     // The forefoot rocker is a stepping foot's: it comes in with the gait and goes with it, so a walk stands flat where it starts and stops.
-    walkLeg.ROCKER * amount,
+    WALK_LEG_ROCKER * amount,
     undefined,
     {},
     undefined,
@@ -248,7 +250,7 @@ function ground(
 function prepared<T>(
   table: ReadonlyMap<string, T>,
   side: AutoMovieHumanSide,
-  swing: Pick<walkLocomoteSwings.ISwing, "off">,
+  swing: Pick<IWalkLocomoteSwingsSwing, "off">,
 ): T {
   const value: T | undefined = table.get(`${side}:${swing.off}`);
   if (value === undefined)
@@ -273,16 +275,16 @@ function prepared<T>(
  * Returns: The lowering, metres.
  */
 function reaching(
-  context: walkLocomoteGround.IContext,
+  context: IWalkLocomoteGroundContext,
   side: AutoMovieHumanSide,
-  swing: Pick<walkLocomoteSwings.ISwing, "off" | "on">,
+  swing: Pick<IWalkLocomoteSwingsSwing, "off" | "on">,
   u: number,
   resolution?: IAutoMoviePoseResolution,
   current?: IReachAt,
   ankle?: IAutoMovieVector3,
 ): number {
   const t: number = swing.off + u * (swing.on - swing.off);
-  const frame: walkReach.IPelvis =
+  const frame: IWalkReachPelvis =
     current?.seconds === t
       ? current.pelvis
       : walkReachPelvis(
@@ -309,7 +311,7 @@ function reaching(
  */
 export function walkLocomoteGroundScheduled(
   foot: IAutoMovieMotionHumanWalkFoot.IScheduled,
-): walkFoot.IEnd {
+): IWalkFootEnd {
   return {
     ankle: foot.placement.ankle,
     rotation: foot.placement.rotation,
@@ -330,19 +332,19 @@ export function walkLocomoteGroundScheduled(
  * Returns: The settled pelvis at any second and the swings' settled ends.
  */
 export function prepareWalkLocomoteGround(
-  context: walkLocomoteGround.IContext,
-  swings: readonly walkLocomoteSwings.ISwing[],
-): walkLocomoteGround.IGround {
+  context: IWalkLocomoteGroundContext,
+  swings: readonly IWalkLocomoteSwingsSwing[],
+): IWalkLocomoteGroundGround {
   const flights: Map<string, [number, number]> = new Map();
-  const descents: Map<string, walkDescent.IPlan> = new Map();
-  const ends: Map<string, walkFoot.IEnd> = new Map();
-  const settle: walkLocomoteGround.IGround["settle"] = (
+  const descents: Map<string, IWalkDescentPlan> = new Map();
+  const ends: Map<string, IWalkFootEnd> = new Map();
+  const settle: IWalkLocomoteGroundGround["settle"] = (
     t: number,
     feet: Feet,
     amount: number = context.steps.amount(t),
     hips: Hips = context.pelvis(t, context.steps.phase(t), amount),
     resolution?: Resolution,
-  ): walkReach.IGround =>
+  ): IWalkReachGround =>
     ground(context, flights, descents, t, feet, amount, hips, resolution);
   function settleEnd(side: AutoMovieHumanSide, t: number): void {
     ends.set(
@@ -353,11 +355,11 @@ export function prepareWalkLocomoteGround(
       }).feet[side],
     );
   }
-  const end: walkLocomoteGround.IGround["end"] = (
+  const end: IWalkLocomoteGroundGround["end"] = (
     side: AutoMovieHumanSide,
     t: number,
-  ): walkFoot.IEnd => {
-    const settled: walkFoot.IEnd | undefined = ends.get(`${side}:${t}`);
+  ): IWalkFootEnd => {
+    const settled: IWalkFootEnd | undefined = ends.get(`${side}:${t}`);
     if (settled === undefined)
       throw new Error(
         `walkLocomoteGround: no ${side} stance end is prepared at ${t} s.`,
@@ -411,12 +413,12 @@ export function prepareWalkLocomoteGround(
   // trajectory, so a read places the stances under it with no root search.
   // Each knot's exact settling, read by both trajectories: kept for this
   // preparation alone.
-  const solved: Map<number, walkReach.IGround> = new Map();
-  function exact(t: number): walkReach.IGround {
-    const known: walkReach.IGround | undefined = solved.get(t);
+  const solved: Map<number, IWalkReachGround> = new Map();
+  function exact(t: number): IWalkReachGround {
+    const known: IWalkReachGround | undefined = solved.get(t);
     if (known !== undefined) return known;
     const amount: number = context.steps.amount(t);
-    const out: walkReach.IGround = ground(
+    const out: IWalkReachGround = ground(
       context,
       flights,
       descents,
@@ -456,7 +458,7 @@ export function prepareWalkLocomoteGround(
       amount: number = context.steps.amount(t),
       hips: Hips = context.pelvis(t, context.steps.phase(t), amount),
       resolution?: Resolution,
-    ): walkReach.IGround =>
+    ): IWalkReachGround =>
       walkLocomoteLoweringPlaced(
         context,
         t,

@@ -25,9 +25,9 @@ export function supportWindows(
     IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
     ContextField
   >,
-  keys: readonly supportWindows.IKey[],
+  keys: readonly ISupportWindowsKey[],
   duration: number,
-  observe?: supportWindows.Observe,
+  observe?: SupportWindowsObserve,
   socket?: (contact: IAutoMovieMotionHumanSupport.IContact) => "heel" | "ball" | undefined,
 ): IAutoMovieMotionHumanContactWindow[] {
   // An interval carries exactly the contacts common to its two solved keys.
@@ -70,31 +70,29 @@ export function supportWindows(
  * A support sequence's declared windows, including the frame each target
  * belongs to. The contact identity keeps separate placements and targets.
  */
-export namespace supportWindows {
 
+/*
+ * A solved instant of the support sequence.
+ */
+export interface ISupportWindowsKey {
   /*
-   * A solved instant of the support sequence.
+   * Seconds since the sequence began.
    */
-  export interface IKey {
-    /*
-     * Seconds since the sequence began.
-     */
-    seconds: number;
-    /*
-     * Contacts bearing at the solved instant.
-     */
-    contacts: readonly IAutoMovieMotionHumanSupport.IContact[];
-  }
-
+  seconds: number;
   /*
-   * A reader told of each window as it opens, with the authored contact that
-   * opened it.
+   * Contacts bearing at the solved instant.
    */
-  export type Observe = (
-    window: IAutoMovieMotionHumanContactWindow,
-    contact: IAutoMovieMotionHumanSupport.IContact,
-  ) => void;
+  contacts: readonly IAutoMovieMotionHumanSupport.IContact[];
 }
+
+/*
+ * A reader told of each window as it opens, with the authored contact that
+ * opened it.
+ */
+export type SupportWindowsObserve = (
+  window: IAutoMovieMotionHumanContactWindow,
+  contact: IAutoMovieMotionHumanSupport.IContact,
+) => void;
 
 /*
  * Only the subject and target parameters identify a support frame.

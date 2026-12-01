@@ -14,7 +14,6 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
@@ -22,6 +21,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { floorEntryBothFeet } from "./floorEntry";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A forward or backward roll on the floor: the body crouches into a tuck over
@@ -46,42 +46,41 @@ import { floorEntryBothFeet } from "./floorEntry";
  * the shins), the head is not kept off the floor by the hands in a backward
  * roll, and the floor's contact is read on joint centres, not the skin.
  */
-export namespace motionHumanRoll {
-  /*
-   * The tuck's joint angles, clinical degrees (provisional).
-   */
-  export const TUCK: Readonly<
-    Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>>
-  > = {
-    spine: [30, 0, 0],
-    chest: [30, 0, 0],
-    neck: [35, 0, 0],
-    head: [20, 0, 0],
-    leftUpperLeg: [125, 0, 0],
-    rightUpperLeg: [125, 0, 0],
-    leftLowerLeg: [140, 0, 0],
-    rightLowerLeg: [140, 0, 0],
-    leftUpperArm: [70, 20, 0],
-    rightUpperArm: [70, 20, 0],
-    leftLowerArm: [60, 0, 0],
-    rightLowerArm: [60, 0, 0],
-  };
 
-  /*
-   * Seconds to crouch into the tuck, and to rise from it (provisional).
-   */
-  export const CROUCH: number = 0.7;
+/*
+ * The tuck's joint angles, clinical degrees (provisional).
+ */
+export const HUMAN_ROLL_TUCK: Readonly<
+  Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>>
+> = {
+  spine: [30, 0, 0],
+  chest: [30, 0, 0],
+  neck: [35, 0, 0],
+  head: [20, 0, 0],
+  leftUpperLeg: [125, 0, 0],
+  rightUpperLeg: [125, 0, 0],
+  leftLowerLeg: [140, 0, 0],
+  rightLowerLeg: [140, 0, 0],
+  leftUpperArm: [70, 20, 0],
+  rightUpperArm: [70, 20, 0],
+  leftLowerArm: [60, 0, 0],
+  rightLowerArm: [60, 0, 0],
+};
 
-  /*
-   * Seconds the turn takes (provisional).
-   */
-  export const TURN: number = 1.1;
+/*
+ * Seconds to crouch into the tuck, and to rise from it (provisional).
+ */
+export const HUMAN_ROLL_CROUCH: number = 0.7;
 
-  /*
-   * Samples of the turn the root's travel is integrated over.
-   */
-  export const SAMPLES: number = 72;
-}
+/*
+ * Seconds the turn takes (provisional).
+ */
+export const HUMAN_ROLL_TURN: number = 1.1;
+
+/*
+ * Samples of the turn the root's travel is integrated over.
+ */
+export const HUMAN_ROLL_SAMPLES: number = 72;
 
 /*
  * Read every original roll-table sample from its current authored posture. The
@@ -189,7 +188,7 @@ export function planHumanRoll<Instant extends string>(
     z: (feet.left.ankle.z + feet.right.ankle.z) / 2,
   };
   const floor: number = ankles.y;
-  const forward: IAutoMovieVector3 = HumanFrame.point(
+  const forward: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
     { x: 0, y: 0, z: sign },
   );
@@ -197,7 +196,7 @@ export function planHumanRoll<Instant extends string>(
   // A posture of the joints blended toward the tuck, turned, at the origin:
   // the entry's joints the tuck leaves alone stay as they are.
   const joints: (share: number) => IAutoMovieMotionHumanPosture["joints"] =
-    prepareHumanShapeBlend(entry.joints, { ...entry.joints, ...motionHumanRoll.TUCK });
+    prepareHumanShapeBlend(entry.joints, { ...entry.joints, ...HUMAN_ROLL_TUCK });
   function posed(
     share: number,
     turn: number,
@@ -247,17 +246,17 @@ export function planHumanRoll<Instant extends string>(
   const heights: number[] = heightsOf(
     body,
     (turn: number): IAutoMovieMotionHumanPosture => posed(1, turn),
-    motionHumanRoll.SAMPLES,
+    HUMAN_ROLL_SAMPLES,
   );
   const travels: number[] = [0];
-  const step: number = (2 * Math.PI) / motionHumanRoll.SAMPLES;
-  for (let k: number = 1; k <= motionHumanRoll.SAMPLES; k++)
+  const step: number = (2 * Math.PI) / HUMAN_ROLL_SAMPLES;
+  for (let k: number = 1; k <= HUMAN_ROLL_SAMPLES; k++)
     travels.push(
       travels[k - 1]! + ((heights[k - 1]! + heights[k]!) / 2) * step,
     );
   function table(values: number[], turn: number): number {
-    const at: number = (turn / 360) * motionHumanRoll.SAMPLES;
-    const k: number = Math.min(motionHumanRoll.SAMPLES - 1, Math.floor(at));
+    const at: number = (turn / 360) * HUMAN_ROLL_SAMPLES;
+    const k: number = Math.min(HUMAN_ROLL_SAMPLES - 1, Math.floor(at));
     return values[k]! + (values[k + 1]! - values[k]!) * (at - k);
   }
   const start: IAutoMovieVector3 = crouched(1, ankles).root;

@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A jump push's reaching-foot pass (`jumpPush`): the bump that opens the
@@ -17,15 +17,15 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
  * Returns: The bump at a share of the reaching foot's path.
  */
 export function jumpPushPassing(
-  scope: jumpPushPassing.IScope,
-): jumpPushPassing.Passing {
-  const { body, heading, reaching, support }: jumpPushPassing.IScope = scope;
+  scope: IJumpPushPassingScope,
+): JumpPushPassingPassing {
+  const { body, heading, reaching, support }: IJumpPushPassingScope = scope;
   // The reaching foot passes the take-off shank on its own side: along the
   // heading its gap to the take-off ankle is linear in the path's share, so
   // it passes at s* = g0 / (g0 − g1); a lateral gap there under two shank
   // radii (the passing clearance a line walk keeps) is opened by a bump that
   // is the shortfall at s* and zero at both ends, s(1 − s) / (s*(1 − s*)).
-  const forward: IAutoMovieVector3 = HumanFrame.point(
+  const forward: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw: heading },
     { x: 0, y: 0, z: 1 },
   );
@@ -76,45 +76,45 @@ export function jumpPushPassing(
 /*
  * What a jump push's pass reads and what it is.
  */
-export namespace jumpPushPassing {
+
+/*
+ * What a jump push builds its pass from.
+ */
+export interface IJumpPushPassingScope {
   /*
-   * What a jump push builds its pass from.
+   * The body.
    */
-  export interface IScope {
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The jump's heading, degrees.
-     */
-    heading: number;
-
-    /*
-     * The foot that leaves at once.
-     */
-    reaching: AutoMovieHumanSide;
-
-    /*
-     * The take-off foot as entered.
-     */
-    support: IAutoMovieMotionHumanFoot.IPlacement;
-  }
+  body: IAutoMovieMotionHumanBody;
 
   /*
-   * The bump that opens the pass at a share of the reaching foot's path.
-   * Parameter from: The reaching ankle's start, world metres.
-   * Parameter into: The reaching ankle's end, world metres.
-   * Parameter s: The path's share.
-   * Returns: The bump, world metres.
+   * The jump's heading, degrees.
    */
-  export type Passing = (
-    from: IAutoMovieVector3,
-    into: IAutoMovieVector3,
-    s: number,
-  ) => IAutoMovieVector3;
+  heading: number;
+
+  /*
+   * The foot that leaves at once.
+   */
+  reaching: AutoMovieHumanSide;
+
+  /*
+   * The take-off foot as entered.
+   */
+  support: IAutoMovieMotionHumanFoot.IPlacement;
 }
+
+/*
+ * The bump that opens the pass at a share of the reaching foot's path.
+ * Parameter from: The reaching ankle's start, world metres.
+ * Parameter into: The reaching ankle's end, world metres.
+ * Parameter s: The path's share.
+ * Returns: The bump, world metres.
+ */
+export type JumpPushPassingPassing = (
+  from: IAutoMovieVector3,
+  into: IAutoMovieVector3,
+  s: number,
+) => IAutoMovieVector3;
+
 /*
  * The least forward gap that reads as one foot ahead of the other, metres: a
  * nanometre, the walk's root-solve width (`walkReach`), under which the gap is

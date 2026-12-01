@@ -18,8 +18,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { createHumanPostureRotation } from "../../posture/internal/createHumanPostureRotation";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -27,6 +25,7 @@ import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShape
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { stuntFallPose } from "./stuntFallPose";
 import { vehicleFront } from "./vehicleFront";
+import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 
 /*
  * Plan a pedestrian struck by a moving car. The pedestrian stands until the
@@ -306,7 +305,7 @@ export function planVehicleHit(
   }
 
   // The lie: on the back, the head against the travel.
-  const supine: IAutoMovieMotionHumanLieDown.IPose = lieDownPoses.POSES.supine;
+  const supine: IAutoMovieMotionHumanLieDown.IPose = LIE_DOWN_POSES_POSES.supine;
   const heading: number =
     Math.hypot(vS.x, vS.z) > 0
       ? (Math.atan2(vS.x, vS.z) * 180) / Math.PI

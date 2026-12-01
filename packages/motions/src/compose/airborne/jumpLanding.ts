@@ -6,10 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { StandData } from "../locomotion/StandData";
 import { standRoot } from "../locomotion/standRoot";
+import { humanFramePrepare } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 
 /*
  * The landing's places at a destination.
@@ -31,14 +32,14 @@ export function jumpLanding(
   lean: number,
   turned: boolean,
   back: number,
-): jumpLanding.ILanding {
+): IJumpLandingLanding {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const l: number = m.hipHeight;
-  const frame: HumanFrame.IPrepared = HumanFrame.prepare({
+  const frame: IHumanFramePrepared = humanFramePrepare({
     origin: { ...to, y: 0 },
     yaw: heading,
   });
-  const turn: HumanFrame.IPrepared = HumanFrame.prepare({
+  const turn: IHumanFramePrepared = humanFramePrepare({
     origin: { x: 0, y: 0, z: 0 },
     yaw: heading,
   });
@@ -101,31 +102,30 @@ export function jumpLanding(
  * frequency, so the extrapolated centre lands over the feet), and absorbed 0.12
  * below it.
  */
-export namespace jumpLanding {
+
+/*
+ * The landing's places.
+ */
+export interface IJumpLandingLanding {
   /*
-   * The landing's places.
+   * Each foot flat on its footprint, world metres.
    */
-  export interface ILanding {
-    /*
-     * Each foot flat on its footprint, world metres.
-     */
-    feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
+  feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
 
-    /*
-     * The root at touchdown, world metres.
-     */
-    touched: IAutoMovieVector3;
+  /*
+   * The root at touchdown, world metres.
+   */
+  touched: IAutoMovieVector3;
 
-    /*
-     * The root absorbed, world metres.
-     */
-    absorbed: IAutoMovieVector3;
+  /*
+   * The root absorbed, world metres.
+   */
+  absorbed: IAutoMovieVector3;
 
-    /*
-     * The root stood upright, world metres.
-     */
-    stood: IAutoMovieVector3;
-  }
+  /*
+   * The root stood upright, world metres.
+   */
+  stood: IAutoMovieVector3;
 }
 
 /*

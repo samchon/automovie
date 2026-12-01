@@ -9,9 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { WalkPace } from "./WalkPace";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Prepare the fixed body/phase terms of a stepping take's root and gait amount.
@@ -35,8 +35,8 @@ export function walkRoot(
   // Walking's pelvic excursions are stated at the reference hip and scale
   // with the body's own hip height, as dynamic similarity scales every
   // length of a gait with the leg (Alexander 1984).
-  const similar: number = l / walkRoot.REFERENCE_HIP;
-  const swayScale: number = walkRoot.SWAY * similar;
+  const similar: number = l / WALK_ROOT_REFERENCE_HIP;
+  const swayScale: number = WALK_ROOT_SWAY * similar;
 
   // The rise and fall is the inverted pendulum's (Cavagna, Heglund and Taylor
   // 1977): a leg of length l vaulting over a step s lifts the hip
@@ -73,7 +73,7 @@ export function walkRoot(
   // 2009), so the gait's amount sheds from that foot's heel strike, the
   // second-last, until the closing foot has taken the weight: its heel
   // strike and its loading response (`LOADING` of the cycle of two steps).
-  const sheds: number = props.last - props.stop + 2 * walkRoot.LOADING * T;
+  const sheds: number = props.last - props.stop + 2 * WALK_ROOT_LOADING * T;
   const over: number = props.firstLeft + props.front * T;
   const middle: number = props.firstLeft + (T - props.swing / 2);
   // Inverted-pendulum exchange (Cavagna et al., J Physiol 1976, PMID
@@ -86,7 +86,7 @@ export function walkRoot(
     const speed: number = props.walkingSpeed;
     const fast: number = Math.hypot(
       speed,
-      Math.sqrt(4 * AutoMovieEngineGravity.STANDARD * bobScale * walkRoot.BOB),
+      Math.sqrt(4 * AutoMovieEngineGravity.STANDARD * bobScale * WALK_ROOT_BOB),
     );
 
     // The swing advances two steps in its swing time. Differentiate its
@@ -113,7 +113,7 @@ export function walkRoot(
   }
   function planned(t: number): IAutoMovieVector3 {
     const yaw: number = props.yaw(t);
-    const centre: IAutoMovieVector3 = HumanFrame.point(
+    const centre: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       rest,
     );
@@ -122,7 +122,7 @@ export function walkRoot(
     const sway: number = swayScale * a * Math.cos(phase / stride);
     const bob: number =
       props.bob === undefined
-        ? a * bobScale * (walkRoot.BOB_MEAN + walkRoot.BOB * Math.cos(phase / T))
+        ? a * bobScale * (WALK_ROOT_BOB_MEAN + WALK_ROOT_BOB * Math.cos(phase / T))
         : a *
           l *
           (props.bob.mean -
@@ -143,7 +143,7 @@ export function walkRoot(
       }
     }
     const along: IAutoMovieVector3 = props.at(s);
-    const point: IAutoMovieVector3 = HumanFrame.point(
+    const point: IAutoMovieVector3 = humanFramePoint(
       { origin: along, yaw: props.heading(s, along) },
       { x: sway, y: 0, z: 0 },
     );
@@ -173,52 +173,52 @@ export function walkRoot(
 /*
  * The excursions and spans of a stepping take's unconstrained root.
  */
-export namespace walkRoot {
-  /*
-   * The hip height of an average adult, metres, at which gait measurements of
-   * ordinary adults are stated and scaled to a body by dynamic similarity:
-   * Winter's greater-trochanter height, 0.530 of stature (Winter, Biomechanics
-   * and Motor Control of Human Movement, segment table after Drillis and
-   * Contini 1966), of the mean stature of United States men aged 20 and over,
-   * 175.3 cm (Fryar et al. 2021, Vital Health Stat 3(46), Table 11, NHANES
-   * 2015-2018), about 0.93 m. The walk's Froude paces give Bohannon's adult
-   * speeds at it (`walk.FROUDE`).
-   */
-  export const REFERENCE_HIP: number = 0.53 * 1.753;
 
-  /*
-   * The pelvis's sway toward the stance foot at the reference hip, metres: 2
-   * cm, half the 4 cm side-to-side travel of the centre of mass in normal gait
-   * (Perry and Burnfield).
-   */
-  export const SWAY: number = 0.02;
+/*
+ * The hip height of an average adult, metres, at which gait measurements of
+ * ordinary adults are stated and scaled to a body by dynamic similarity:
+ * Winter's greater-trochanter height, 0.530 of stature (Winter, Biomechanics
+ * and Motor Control of Human Movement, segment table after Drillis and
+ * Contini 1966), of the mean stature of United States men aged 20 and over,
+ * 175.3 cm (Fryar et al. 2021, Vital Health Stat 3(46), Table 11, NHANES
+ * 2015-2018), about 0.93 m. The walk's Froude paces give Bohannon's adult
+ * speeds at it (`walk.FROUDE`).
+ */
+export const WALK_ROOT_REFERENCE_HIP: number = 0.53 * 1.753;
 
-  /*
-   * The pelvis's rise and fall about its mean twice a stride at the reference
-   * hip and the gait's full step, metres: 2.5 cm, half the 4 to 5 cm vertical
-   * excursion of the centre of mass (Perry and Burnfield). A shorter step
-   * scales it by the inverted pendulum's excursion (`walkRoot`).
-   */
-  export const BOB: number = 0.025;
+/*
+ * The pelvis's sway toward the stance foot at the reference hip, metres: 2
+ * cm, half the 4 cm side-to-side travel of the centre of mass in normal gait
+ * (Perry and Burnfield).
+ */
+export const WALK_ROOT_SWAY: number = 0.02;
 
-  /*
-   * How far the walking pelvis's mean lies under its standing height at full
-   * gait at the reference hip, metres: one `BOB` down, so the pelvis rises to
-   * its standing height at mid-stance, where the stance leg stands straight
-   * over its foot as an inverted pendulum's, and falls `2 BOB` below it at
-   * double support (the inverted-pendulum stance of walking, Cavagna, Heglund
-   * and Taylor 1977, Am J Physiol 233:R243).
-   */
-  export const BOB_MEAN: number = -BOB;
+/*
+ * The pelvis's rise and fall about its mean twice a stride at the reference
+ * hip and the gait's full step, metres: 2.5 cm, half the 4 to 5 cm vertical
+ * excursion of the centre of mass (Perry and Burnfield). A shorter step
+ * scales it by the inverted pendulum's excursion (`walkRoot`).
+ */
+export const WALK_ROOT_BOB: number = 0.025;
 
-  /*
-   * The share of a gait cycle, two step periods, a foot's loading response
-   * takes after its heel strike: the first 10 % of the cycle, the double
-   * support in which the limb accepts the body's weight (Perry and Burnfield,
-   * phases of gait).
-   */
-  export const LOADING: number = 0.1;
-}
+/*
+ * How far the walking pelvis's mean lies under its standing height at full
+ * gait at the reference hip, metres: one `BOB` down, so the pelvis rises to
+ * its standing height at mid-stance, where the stance leg stands straight
+ * over its foot as an inverted pendulum's, and falls `2 BOB` below it at
+ * double support (the inverted-pendulum stance of walking, Cavagna, Heglund
+ * and Taylor 1977, Am J Physiol 233:R243).
+ */
+export const WALK_ROOT_BOB_MEAN: number = -WALK_ROOT_BOB;
+
+/*
+ * The share of a gait cycle, two step periods, a foot's loading response
+ * takes after its heel strike: the first 10 % of the cycle, the double
+ * support in which the limb accepts the body's weight (Perry and Burnfield,
+ * phases of gait).
+ */
+export const WALK_ROOT_LOADING: number = 0.1;
+
 interface IPropsBob { mean: number; amplitude: number }
 
 /*

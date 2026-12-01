@@ -5,8 +5,9 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-
-import type { walkStation } from "./walkStation";
+import type { IWalkStationPlan } from "./walkStation";
+import type { WalkStationHorizontalRoot } from "./walkStation";
+import type { WalkStationHorizontalPoint } from "./walkStation";
 
 /*
  * A stepping plan with its steps taken a little unevenly in time, as a person's
@@ -36,19 +37,19 @@ import type { walkStation } from "./walkStation";
  * when it names fewer than two heel strikes.
  */
 export function walkTempo(
-  plan: walkStation.IPlan,
+  plan: IWalkStationPlan,
   stretch: (index: number) => number,
   limp?: IWalkTempoLimp,
-): walkStation.IPlan {
+): IWalkStationPlan {
   return warped(
     plan,
     (index: number, planned: number, side: AutoMovieHumanSide): number =>
       planned *
       (1 +
         Math.max(
-          -walkTempo.HOLD,
+          -WALK_TEMPO_HOLD,
           Math.min(
-            walkTempo.HOLD,
+            WALK_TEMPO_HOLD,
             stretch(index) +
               (limp === undefined
                 ? 0
@@ -64,50 +65,49 @@ export function walkTempo(
  * The heel strikes a stepping plan names and the time warp that sends them to
  * given seconds, companions of walkTempo.
  */
-export namespace walkTempo {
-  /*
-   * The most a drawn variability stretches or shrinks a step's planned time,
-   * and the most a beat's period may differ from the gait's own step, as a
-   * share of it: beyond it the gait the footprints were planned at no longer
-   * describes the steps. A fifth either way spans the paced tempi walkers
-   * synchronise their steps to: 22.5 % faster than the preferred step rate
-   * (Leow, Parrott and Grahn 2014, Front Hum Neurosci 8:811, metronome and
-   * music cueing) and 0.9 to 1.1 of it (Brain Sci 2020, 10:273); its symmetric
-   * rounding is provisional. A single entrained step may depart further while
-   * phase correction draws its strike onto a beat; the warp stays increasing up
-   * to a step twice its planned time.
-   */
-  export const HOLD: number = 0.2;
 
-  /*
-   * A heel strike of a plan.
-   */
-  export interface IStrike {
-    /*
-     * Seconds of the plan.
-     */
-    seconds: number;
+/*
+ * The most a drawn variability stretches or shrinks a step's planned time,
+ * and the most a beat's period may differ from the gait's own step, as a
+ * share of it: beyond it the gait the footprints were planned at no longer
+ * describes the steps. A fifth either way spans the paced tempi walkers
+ * synchronise their steps to: 22.5 % faster than the preferred step rate
+ * (Leow, Parrott and Grahn 2014, Front Hum Neurosci 8:811, metronome and
+ * music cueing) and 0.9 to 1.1 of it (Brain Sci 2020, 10:273); its symmetric
+ * rounding is provisional. A single entrained step may depart further while
+ * phase correction draws its strike onto a beat; the warp stays increasing up
+ * to a step twice its planned time.
+ */
+export const WALK_TEMPO_HOLD: number = 0.2;
 
-    /*
-     * The striking foot.
-     */
-    side: AutoMovieHumanSide;
-  }
+/*
+ * A heel strike of a plan.
+ */
+export interface IWalkTempoStrike {
+  /*
+   * Seconds of the plan.
+   */
+  seconds: number;
 
   /*
-   * The two directions of the same continuous gait clock.
+   * The striking foot.
    */
-  export interface IClock {
-    /*
-     * Convert film-local seconds to stepping-plan seconds.
-     */
-    toPlan: (seconds: number) => number;
+  side: AutoMovieHumanSide;
+}
 
-    /*
-     * Convert stepping-plan seconds to film-local seconds.
-     */
-    toFilm: (seconds: number) => number;
-  }
+/*
+ * The two directions of the same continuous gait clock.
+ */
+export interface IWalkTempoClock {
+  /*
+   * Convert film-local seconds to stepping-plan seconds.
+   */
+  toPlan: (seconds: number) => number;
+
+  /*
+   * Convert stepping-plan seconds to film-local seconds.
+   */
+  toFilm: (seconds: number) => number;
 }
 
 /*
@@ -120,10 +120,10 @@ export namespace walkTempo {
  * than two heel strikes.
  */
 function warped(
-  plan: walkStation.IPlan,
+  plan: IWalkStationPlan,
   length: (index: number, planned: number, side: AutoMovieHumanSide) => number,
-): walkStation.IPlan {
-  const clock: walkTempo.IClock | undefined = makeClock(
+): IWalkStationPlan {
+  const clock: IWalkTempoClock | undefined = makeClock(
     walkTempoStrikes(plan),
     length,
   );
@@ -134,9 +134,9 @@ function warped(
  * Prepare the monotone two-way clock over a sequence of heel strikes.
  */
 function makeClock(
-  struck: readonly walkTempo.IStrike[],
+  struck: readonly IWalkTempoStrike[],
   length: (index: number, planned: number, side: AutoMovieHumanSide) => number,
-): walkTempo.IClock | undefined {
+): IWalkTempoClock | undefined {
   const strikes: number[] = struck.map(
     (s: IMakeClockStrikesS): number => s.seconds,
   );
@@ -208,15 +208,15 @@ function makeClock(
  * Send the pose, events and contacts through the same clock.
  */
 export function retimeWalk(
-  plan: walkStation.IPlan,
-  clock: walkTempo.IClock,
-): walkStation.IPlan {
-  const { toPlan, toFilm }: walkTempo.IClock = clock;
+  plan: IWalkStationPlan,
+  clock: IWalkTempoClock,
+): IWalkStationPlan {
+  const { toPlan, toFilm }: IWalkTempoClock = clock;
   const duration: number = toFilm(plan.duration);
   function share(was: number): number {
     return toFilm(was * plan.duration) / duration;
   }
-  const source: walkStation.HorizontalRoot | undefined = plan.horizontalRoot;
+  const source: WalkStationHorizontalRoot | undefined = plan.horizontalRoot;
   function sourceTime(seconds: number): number {
     return toPlan(Math.min(duration, Math.max(0, seconds)));
   }
@@ -243,7 +243,7 @@ export function retimeWalk(
     ...(source === undefined
       ? {}
       : {
-          horizontalRoot: (seconds: number): walkStation.HorizontalPoint =>
+          horizontalRoot: (seconds: number): WalkStationHorizontalPoint =>
             source(sourceTime(seconds)),
         }),
     posture: (
@@ -279,18 +279,18 @@ interface IMakeClockStrikesS { seconds: number }
  */
 export function walkTempoStrikes(
   plan: Pick<IAutoMovieMotionHumanActionPlan, "duration" | "events">,
-): walkTempo.IStrike[] {
+): IWalkTempoStrike[] {
   return plan.events
     .filter((e: IAutoMovieMotionEvent): boolean =>
       /HeelStrike\d+$/.test(e.name),
     )
     .map(
-      (e: IAutoMovieMotionEvent): walkTempo.IStrike => ({
+      (e: IAutoMovieMotionEvent): IWalkTempoStrike => ({
         seconds: e.share * plan.duration,
         side: e.name.startsWith("left") ? "left" : "right",
       }),
     )
-    .sort((a: walkTempo.IStrike, b: walkTempo.IStrike): number => a.seconds - b.seconds);
+    .sort((a: IWalkTempoStrike, b: IWalkTempoStrike): number => a.seconds - b.seconds);
 }
 
 /*
@@ -306,9 +306,9 @@ export function walkTempoStrikes(
  * twice the planned interval; the warp would stop or reverse.
  */
 export function walkTempoEntrainment(
-  planned: readonly walkTempo.IStrike[],
+  planned: readonly IWalkTempoStrike[],
   seconds: readonly number[],
-): walkTempo.IClock | undefined {
+): IWalkTempoClock | undefined {
   return makeClock(planned, (index: number, planned: number): number => {
     const given: number | undefined = seconds[index + 1];
     const before: number | undefined = seconds[index];

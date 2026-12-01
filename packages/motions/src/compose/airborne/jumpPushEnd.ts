@@ -6,18 +6,19 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { jumpPush } from "./jumpPush";
-import { walkLeg } from "../locomotion/walkLeg";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { jumpPushStanding } from "./jumpPush";
 import { walkLegHeelRise } from "../locomotion/walkLeg";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPosture";
+import type { IJumpPushProps } from "./jumpPush";
+import { JUMP_PUSH_HEEL } from "./jumpPush";
+import { WALK_LEG_ROCKER } from "../locomotion/walkLeg";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The raw end of the planted push, shared with the airborne initial state. All
@@ -32,7 +33,7 @@ import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPostu
  * lowering and physical resolution.
  */
 export function jumpPushEnd(
-  props: Pick<jumpPush.IProps, | "body"
+  props: Pick<IJumpPushProps, | "body"
   | "takeoff"
   | "reaching"
   | "supportPitch"
@@ -56,7 +57,7 @@ export function jumpPushEnd(
   )[props.takeoff];
   // The push writer's own rule at its end, read at the hip the planted leg
   // stands from (`jumpPush.standing`), so the end meets the push it ends.
-  const asked: number = Math.min(props.supportPitch, 0, -jumpPush.HEEL);
+  const asked: number = Math.min(props.supportPitch, 0, -JUMP_PUSH_HEEL);
   const stood: IAutoMovieVector3 | undefined = jumpPushStanding(
     hip,
     HumanFoot.pivot(
@@ -79,7 +80,7 @@ export function jumpPushEnd(
           props.ball,
           props.supportHeading,
           asked,
-          walkLeg.ROCKER,
+          WALK_LEG_ROCKER,
         );
   const foot: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
     props.body,
@@ -103,7 +104,7 @@ export function jumpPushEnd(
         contact: humanFootOffset(props.body, props.takeoff, "mtp"),
       },
       [`${props.reaching}Leg`]: {
-        point: HumanFrame.point(
+        point: humanFramePoint(
           { origin: root, yaw: props.heading },
           props.tuck,
         ),

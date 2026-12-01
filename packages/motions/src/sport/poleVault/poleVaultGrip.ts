@@ -3,14 +3,13 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-
-import { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poleVaultLean } from "./poleVaultLean";
 import { poleVaultSwing } from "./poleVaultSwing";
 import { poleVaultTakeoffAngle } from "./poleVaultTakeoffAngle";
 import { walkPoleFramePower } from "../../compose/locomotion/walkPoleFrame";
 import { walkPoleFramePlant } from "../../compose/locomotion/walkPoleFrame";
+import type { IWalkPoleFramePlant } from "../../compose/locomotion/walkPoleFrame";
 
 /*
  * The farthest from the planted end the top hand can grip the pole and still
@@ -57,7 +56,7 @@ export function poleVaultGrip(
   const buckling: number =
     (rating ?? body.profile.mass) * poleVaultSwing.RATING;
   function swings(l: number): boolean {
-    const at: walkPoleFrame.IPlant | undefined = walkPoleFramePlant(
+    const at: IWalkPoleFramePlant | undefined = walkPoleFramePlant(
       shoulder,
       reach,
       l,

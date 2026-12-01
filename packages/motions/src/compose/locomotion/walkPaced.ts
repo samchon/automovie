@@ -4,8 +4,9 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-
-import type { walkStation } from "./walkStation";
+import type { IWalkStationPlan } from "./walkStation";
+import type { WalkStationHorizontalRoot } from "./walkStation";
+import type { WalkStationHorizontalPoint } from "./walkStation";
 
 /*
  * A stepping plan played on a tabulated clock: at each film second the body is
@@ -24,10 +25,10 @@ import type { walkStation } from "./walkStation";
  * reaches them.
  */
 export function walkPaced(
-  plan: walkStation.IPlan,
+  plan: IWalkStationPlan,
   step: number,
   clock: readonly number[],
-): walkStation.IPlan {
+): IWalkStationPlan {
   const last: number = clock.length - 1;
   const until: number = last * step;
   if (last < 1) return plan;
@@ -56,7 +57,7 @@ export function walkPaced(
   function moved(was: number): number {
     return toFilm(was * plan.duration) / until;
   }
-  const source: walkStation.HorizontalRoot | undefined = plan.horizontalRoot;
+  const source: WalkStationHorizontalRoot | undefined = plan.horizontalRoot;
   return {
     ...plan,
     duration: until,
@@ -80,7 +81,7 @@ export function walkPaced(
     ...(source === undefined
       ? {}
       : {
-          horizontalRoot: (seconds: number): walkStation.HorizontalPoint =>
+          horizontalRoot: (seconds: number): WalkStationHorizontalPoint =>
             source(toPlan(seconds)),
         }),
     posture: (

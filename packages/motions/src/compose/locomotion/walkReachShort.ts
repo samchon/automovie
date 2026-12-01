@@ -11,20 +11,19 @@ import { humanPostureShort } from "../../posture/internal/lowerHumanPosture";
  * that lets it reach its ankle with the knee bent at least `KNEE`
  * (`humanPostureShort`), floored at the leg's whole length of slack.
  */
-export namespace walkReachShort {
-  /*
-   * The least knee flexion of a planted or reaching leg, degrees: held at 10
-   * until the posture's lowering (`lowerHumanPosture`) limits the reach softly
-   * (soft IK, Nicholas 2009), after which it is the posture's own
-   * `HUMAN_POSTURE_KNEE` (5, Perry and Burnfield). Near a straight knee the
-   * knee moves cot(flexion) times as far as the hip-to-ankle distance changes,
-   * 11.4 at 5° against 5.7 at 10°, and a hard floor at 5° measured a small
-   * woman's knee jumping 21 mm in a frame of a sideways stagger. The run reads
-   * this floor too, through the walk's ground solve and descent claims it
-   * shares (`walk.locomote`), not through a cadence of its own.
-   */
-  export const KNEE: number = 10;
-}
+
+/*
+ * The least knee flexion of a planted or reaching leg, degrees: held at 10
+ * until the posture's lowering (`lowerHumanPosture`) limits the reach softly
+ * (soft IK, Nicholas 2009), after which it is the posture's own
+ * `HUMAN_POSTURE_KNEE` (5, Perry and Burnfield). Near a straight knee the
+ * knee moves cot(flexion) times as far as the hip-to-ankle distance changes,
+ * 11.4 at 5° against 5.7 at 10°, and a hard floor at 5° measured a small
+ * woman's knee jumping 21 mm in a frame of a sideways stagger. The run reads
+ * this floor too, through the walk's ground solve and descent claims it
+ * shares (`walk.locomote`), not through a cadence of its own.
+ */
+export const WALK_REACH_SHORT_KNEE: number = 10;
 
 /*
  * The lowering a leg asks of the root to reach an ankle with the knee `KNEE`
@@ -45,7 +44,7 @@ export function walkReachShortShort(
 ): number {
   return Math.max(
     -slack(body),
-    humanPostureShort(body, hip, ankle, walkReachShort.KNEE, step),
+    humanPostureShort(body, hip, ankle, WALK_REACH_SHORT_KNEE, step),
   );
 }
 
@@ -63,7 +62,7 @@ export function prepareWalkReachShort(
   step?: number,
 ): (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number {
   const read: ReturnType<typeof prepareHumanPostureShort> =
-    prepareHumanPostureShort(body, walkReachShort.KNEE, step);
+    prepareHumanPostureShort(body, WALK_REACH_SHORT_KNEE, step);
   const least: number = -slack(body);
   return (hip: IAutoMovieVector3, ankle: IAutoMovieVector3): number =>
     Math.max(least, read(hip, ankle));

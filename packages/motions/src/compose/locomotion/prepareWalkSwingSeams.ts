@@ -19,8 +19,8 @@ import type {
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { WALK_TICK } from "./WALK_TICK";
-import type { walkLocomoteSwings } from "./walkLocomoteSwings";
-import { walkReach } from "./walkReach";
+import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
+import { WALK_REACH_FADE } from "./walkReach";
 
 /*
  * The plant fitter can re-aim an ankle and tip its toes to hold the ground.
@@ -30,7 +30,7 @@ import { walkReach } from "./walkReach";
  */
 export function prepareWalkSwingSeams(
   body: IAutoMovieMotionHumanBody,
-  swings: readonly walkLocomoteSwings.ISwing[],
+  swings: readonly IWalkLocomoteSwingsSwing[],
   posture: (
     side: AutoMovieHumanSide,
     seconds: number,
@@ -105,14 +105,14 @@ export function prepareWalkSwingSeams(
   }
   return (side, swing, goal, joints): void => {
     const u: number = swing.u;
-    const edge: number = u < walkReach.FADE ? u : 1 - u;
-    if (edge >= walkReach.FADE) return;
+    const edge: number = u < WALK_REACH_FADE ? u : 1 - u;
+    if (edge >= WALK_REACH_FADE) return;
     const seams: ISeams | undefined = correction[side].get(swing.off);
     const adjustment: IAdjustment | undefined =
-      u < walkReach.FADE ? seams?.departure : seams?.landing;
+      u < WALK_REACH_FADE ? seams?.departure : seams?.landing;
     if (adjustment === undefined) return;
     const weight: number =
-      1 - AutoMovieEngineMotionSampling.minimumJerkShare(edge / walkReach.FADE);
+      1 - AutoMovieEngineMotionSampling.minimumJerkShare(edge / WALK_REACH_FADE);
     goal.point = AutoMovieEngineVector3.add(
       goal.point,
       AutoMovieEngineVector3.scale(adjustment.ankle, weight),

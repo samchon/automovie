@@ -22,22 +22,17 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { swungArms } from "../../carrier/internal/swungArms";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { humanBaseStill } from "../internal/AutoMovieMotionHumanBase";
 import { motionClock } from "../internal/motionClock";
-import { stand } from "../locomotion/stand";
 import { walk } from "../locomotion/walk";
-import { walkRoot } from "../locomotion/walkRoot";
-import { climbStairsBounds } from "./climbStairsBounds";
 import { climbStairsCarry } from "./climbStairsCarry";
 import { climbStairsFeet } from "./climbStairsFeet";
 import { climbStairsPelvis } from "./climbStairsPelvis";
 import { climbStairsPlants } from "./climbStairsPlants";
-import { climbStairsPrints } from "./climbStairsPrints";
 import { climbStairsProfile } from "./climbStairsProfile";
 import { climbStairsRail } from "./climbStairsRail";
 import { climbStairsRocker } from "./climbStairsRocker";
@@ -54,6 +49,16 @@ import { climbStairsCarryBoarded } from "./climbStairsCarry";
 import { humanTrunkPoseIncline, humanTrunkPosePivot } from "../internal/HumanTrunkPose";
 import { standRoot } from "../locomotion/standRoot";
 import { readUpright } from "../locomotion/standUpright";
+import type { IClimbStairsPrintsPrint } from "./climbStairsPrints";
+import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/walkRoot";
+import type { IStandFootprints } from "../locomotion/stand";
+import type { IClimbStairsPrintsPrints } from "./climbStairsPrints";
+import { CLIMB_STAIRS_BOUNDS_EDGE_MARGIN } from "./climbStairsBounds";
+import type { IClimbStairsPrintsStep } from "./climbStairsPrints";
+import type { IClimbStairsToesScope } from "./climbStairsToes";
+import type { IClimbStairsToesFrame } from "./climbStairsToes";
+import { humanFramePrepare } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 
 /*
  * The solver behind `AutoMovieMotionHumanStep.climbing` and `climb`: a flight
@@ -73,54 +78,53 @@ import { readUpright } from "../locomotion/standUpright";
  * Baltzopoulos 2007, Gait Posture 26:463) scaled by the square root of the hip
  * height (Alexander 1984); each swing takes `stairs.swingShare` of a step.
  */
-export namespace climbStairsStep {
+
+/*
+ * Steps a minute at the reference hip height (Mian et al. 2007).
+ */
+export const CLIMB_STAIRS_STEP_CADENCE: number = 90;
+
+/*
+ * The defaults a climb reads, as the owner read them.
+ */
+export interface IClimbStairsStepValues {
   /*
-   * Steps a minute at the reference hip height (Mian et al. 2007).
+   * How far above an edge a swinging sole passes it, metres.
    */
-  export const CADENCE: number = 90;
-
-  /*
-   * The defaults a climb reads, as the owner read them.
-   */
-  export interface IValues {
-    /*
-     * How far above an edge a swinging sole passes it, metres.
-     */
-    clearance: number;
-
-    /*
-     * The least distance a planted sole keeps from an edge, metres.
-     */
-    edge: number;
-
-    /*
-     * The share of a step the foot swings.
-     */
-    swing: number;
-
-    /*
-     * The trunk's forward inclination ascending, degrees.
-     */
-    lean: number;
-
-    /*
-     * The first nosing's distance ahead of the toes when none is given,
-     * metres.
-     */
-    start: number;
-
-    /*
-     * Each step's relative duration, in step order, positive: the steps share
-     * the time to the arrival in these proportions.
-     */
-    durations: readonly number[];
-  }
+  clearance: number;
 
   /*
-   * A footprint and the step that set it, 0 for the entry.
+   * The least distance a planted sole keeps from an edge, metres.
    */
-  export type IPrintEntry = { print: climbStairsPrints.IPrint; step: number };
+  edge: number;
+
+  /*
+   * The share of a step the foot swings.
+   */
+  swing: number;
+
+  /*
+   * The trunk's forward inclination ascending, degrees.
+   */
+  lean: number;
+
+  /*
+   * The first nosing's distance ahead of the toes when none is given,
+   * metres.
+   */
+  start: number;
+
+  /*
+   * Each step's relative duration, in step order, positive: the steps share
+   * the time to the arrival in these proportions.
+   */
+  durations: readonly number[];
 }
+
+/*
+ * A footprint and the step that set it, 0 for the entry.
+ */
+export type IClimbStairsStepPrintEntry = { print: IClimbStairsPrintsPrint; step: number };
 
 /*
  * The steps a flight takes and their period at the body's stair cadence.
@@ -140,8 +144,8 @@ export function climbStairsStepTiming(
   return {
     steps,
     period:
-      (60 / climbStairsStep.CADENCE) *
-      Math.sqrt(body.measure.hipHeight / walkRoot.REFERENCE_HIP),
+      (60 / CLIMB_STAIRS_STEP_CADENCE) *
+      Math.sqrt(body.measure.hipHeight / WALK_ROOT_REFERENCE_HIP),
   };
 }
 
@@ -158,7 +162,7 @@ export function climbStairsStepTiming(
 export function climbStairsStepPart<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IClimb<Instant>,
-  values: climbStairsStep.IValues,
+  values: IClimbStairsStepValues,
 ): Partial<IAutoMovieMotionHumanAuthoring.IPart> {
   const plan: IAutoMovieMotionHumanActionPlan = climb(context, props, values);
   const own: Set<string> = new Set(
@@ -209,13 +213,13 @@ export function climbStairsStepPart<Instant extends string>(
 function climb<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   p: IAutoMovieMotionHumanStep.IClimb<Instant>,
-  values: climbStairsStep.IValues,
+  values: IClimbStairsStepValues,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const lead: AutoMovieHumanSide = p.lead ?? "right";
   // The feet leave the floor from the entry; the treads repeat the settled
   // stance's flat feet (`stand.footprints`).
-  const stood: stand.IFootprints = standFootprints(context);
+  const stood: IStandFootprints = standFootprints(context);
   const standing: IAutoMovieMotionHumanPosture = stood.standing;
   const entered: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
     stood.entered;
@@ -224,12 +228,12 @@ function climb<Instant extends string>(
   const yaw: number = standing.yaw;
   const stairs: IAutoMovieMotionHumanClimbStairsFlight.IFlight =
     climbStairsFlightFlight(body, standing, p, values.start);
-  const framed: HumanFrame.IPrepared = HumanFrame.prepare(stairs.frame);
+  const framed: IHumanFramePrepared = humanFramePrepare(stairs.frame);
   const sign: number = stairs.direction === "up" ? 1 : -1;
 
   // Footprints: the settled flat sole on its tread at the standing lateral
   // place.
-  const footing: climbStairsPrints.IPrints = prepareClimbStairsPrints(
+  const footing: IClimbStairsPrintsPrints = prepareClimbStairsPrints(
     body,
     entered,
     flats,
@@ -238,15 +242,15 @@ function climb<Instant extends string>(
     sign,
     values.edge,
   );
-  const goals: climbStairsPrints.IPrints["goals"] = footing.goals;
-  const print: climbStairsPrints.IPrints["print"] = footing.print;
+  const goals: IClimbStairsPrintsPrints["goals"] = footing.goals;
+  const print: IClimbStairsPrintsPrints["print"] = footing.print;
 
   // The height asked of a swinging ankle along the flight: every sole point
   // on or above the surface under it, and the clearance above an edge it is
   // passing.
   const profile: (z: number) => number = climbStairsProfile(
     stairs,
-    values.edge - climbStairsBounds.EDGE_MARGIN,
+    values.edge - CLIMB_STAIRS_BOUNDS_EDGE_MARGIN,
     values.clearance,
   );
   function required(side: AutoMovieHumanSide): (z: number) => number {
@@ -254,7 +258,7 @@ function climb<Instant extends string>(
   }
 
   // The step schedule: which foot goes to which tread, in order.
-  const steps: climbStairsPrints.IStep[] = climbStairsPrintsSchedule(
+  const steps: IClimbStairsPrintsStep[] = climbStairsPrintsSchedule(
     p.pattern ?? "stepOverStep",
     stairs.count,
     lead,
@@ -280,7 +284,7 @@ function climb<Instant extends string>(
   });
   const clock: IAutoMovieMotionClock = motionClock(duration, instants);
   const rightLoad: (seconds: number) => number = climbStairsWeight(
-    steps.map((step: climbStairsPrints.IStep): AutoMovieHumanSide => step.side),
+    steps.map((step: IClimbStairsPrintsStep): AutoMovieHumanSide => step.side),
     clock,
   );
 
@@ -306,11 +310,11 @@ function climb<Instant extends string>(
     ).root;
   }
   const stance: IAutoMovieVector3[] = [standing.root];
-  const now: Record<AutoMovieHumanSide, climbStairsPrints.IPrint> = {
+  const now: Record<AutoMovieHumanSide, IClimbStairsPrintsPrint> = {
     left: print("left", 0),
     right: print("right", 0),
   };
-  const prints: Record<AutoMovieHumanSide, climbStairsStep.IPrintEntry[]> = {
+  const prints: Record<AutoMovieHumanSide, IClimbStairsStepPrintEntry[]> = {
     left: [{ print: now.left, step: 0 }],
     right: [{ print: now.right, step: 0 }],
   };
@@ -318,7 +322,7 @@ function climb<Instant extends string>(
     const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     for (const [index, { side, level }] of steps.entries()) {
-      const footprint: climbStairsPrints.IPrint = print(side, level);
+      const footprint: IClimbStairsPrintsPrint = print(side, level);
       now[side] = footprint;
       prints[side].push({ print: footprint, step: index + 1 });
       const root: IAutoMovieVector3 = standRoot(
@@ -381,11 +385,11 @@ function climb<Instant extends string>(
   };
   // The pelvis and both feet at a second, the root as high as both legs
   // reach (`lowerHumanPosture`, closed form) and the hips under it.
-  const frameAt: climbStairsToes.IScope["frameAt"] = (
+  const frameAt: IClimbStairsToesScope["frameAt"] = (
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
     read: IAutoMoviePoseResolution.Getter,
-  ): climbStairsToes.IFrame => {
+  ): IClimbStairsToesFrame => {
     const placed: IAutoMovieMotionHumanPosture = humanTrunkPosePivot(
       body,
       {
@@ -437,7 +441,7 @@ function climb<Instant extends string>(
       _before?: IAutoMovieMotionHumanPrimitive.Reader,
       resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     ): IAutoMovieMotionHumanPosture => {
-      const { placed, feet, root }: climbStairsToes.IFrame = frameAt(
+      const { placed, feet, root }: IClimbStairsToesFrame = frameAt(
         posture,
         seconds,
         prepareHumanPoseResolution(resolution),

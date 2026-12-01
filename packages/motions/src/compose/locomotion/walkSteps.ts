@@ -13,19 +13,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { WalkPace } from "./WalkPace";
 import { WalkPath } from "./WalkPath";
 import { WalkTurn } from "./WalkTurn";
-import { runStance } from "./runStance";
-import { walkFootStance } from "./walkFootStance";
-import { walkHeading } from "./walkHeading";
-import { walkReach } from "./walkReach";
-import { walkRoot } from "./walkRoot";
 import { walkStepsFootprints } from "./walkStepsFootprints";
 import { walkStepsPelvis } from "./walkStepsPelvis";
 import { walkStepsTempo } from "./walkStepsTempo";
-import { walkStride } from "./walkStride";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { StandData } from "./StandData";
@@ -40,6 +33,16 @@ import { planRunStance } from "./runStance";
 import { walkHeadingCapped } from "./walkHeading";
 import { walkHeadingAbout } from "./walkHeading";
 import { walkStepFootWindows } from "./walkStepFoot";
+import type { IWalkStrideFlight } from "./walkStride";
+import { WALK_REACH_TWIST } from "./walkReach";
+import { WALK_HEADING_CLOSING } from "./walkHeading";
+import { WALK_ROOT_LOADING } from "./walkRoot";
+import { WALK_FOOT_STANCE_HEEL_SHARE } from "./walkFootStance";
+import type { IRunStanceStance } from "./runStance";
+import type { IWalkStepsFootprintsFootprints } from "./walkStepsFootprints";
+import type { IWalkStepsPelvisPelvis } from "./walkStepsPelvis";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * The footstep plan of a walk: footprints, their heel-strike and toe-off times,
@@ -79,41 +82,40 @@ import { walkStepFootWindows } from "./walkStepFoot";
  * The plan's root is the unconstrained pelvis path; `walkReach` then makes
  * every foot goal reachable on the actual pelvis.
  */
-export namespace walkSteps {
+
+/*
+ * One footfall (walkStepFoot.IStep).
+ */
+
+/*
+ * The chosen opening foot and any setup turn before forward travel.
+ */
+export interface IWalkStepsOpening {
   /*
-   * One footfall (walkStepFoot.IStep).
+   * The foot that takes the first step.
    */
-
-  /*
-   * The chosen opening foot and any setup turn before forward travel.
-   */
-  export interface IOpening {
-    /*
-     * The foot that takes the first step.
-     */
-    lead: AutoMovieHumanSide;
-
-    /*
-     * Number of opening steps taken before forward travel.
-     */
-    turning: number;
-
-    /*
-     * Time spent in the opening turn, on the stepping clock.
-     */
-    seconds: number;
-  }
+  lead: AutoMovieHumanSide;
 
   /*
-   * The step width of a gait that names none, hip heights: 0.1, about 9 cm,
-   * inside the 7 to 12 cm of normal adult gait (Perry and Burnfield).
+   * Number of opening steps taken before forward travel.
    */
-  export const WIDTH: number = 0.1;
-  export interface IPlanResult {
-    opening: IOpening;
-    rockers: Record<AutoMovieHumanSide, number[]>;
-    walked: ReadonlySet<number>;
-  }
+  turning: number;
+
+  /*
+   * Time spent in the opening turn, on the stepping clock.
+   */
+  seconds: number;
+}
+
+/*
+ * The step width of a gait that names none, hip heights: 0.1, about 9 cm,
+ * inside the 7 to 12 cm of normal adult gait (Perry and Burnfield).
+ */
+export const WALK_STEPS_WIDTH: number = 0.1;
+export interface IWalkStepsPlanResult {
+  opening: IWalkStepsOpening;
+  rockers: Record<AutoMovieHumanSide, number[]>;
+  walked: ReadonlySet<number>;
 }
 
 /*
@@ -126,8 +128,8 @@ export namespace walkSteps {
  */
 export function planWalkSteps(
   input: IAutoMovieMotionHumanWalkSteps.IInput,
-  opening?: walkSteps.IOpening,
-): IAutoMovieMotionHumanWalkSteps.IPlan & walkSteps.IPlanResult {
+  opening?: IWalkStepsOpening,
+): IAutoMovieMotionHumanWalkSteps.IPlan & IWalkStepsPlanResult {
   const facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined =
     input.facing;
   const body: IAutoMovieMotionHumanBody = input.body;
@@ -161,7 +163,7 @@ export function planWalkSteps(
   function floorOf(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const goal: IAutoMovieVector3 =
       input.entry.posture.limbs[`${side}Leg`]?.point ?? start[side].ankle;
-    const offset: IAutoMovieVector3 = HumanFrame.point(
+    const offset: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: yaw0 },
       body.rest.get(`${side}Foot`)!,
     );
@@ -224,7 +226,7 @@ export function planWalkSteps(
   const airborne: AutoMovieHumanSide | undefined = walkStrideAirborne(
     input.entry,
   );
-  const inherited: walkStride.IFlight | undefined = walkStrideFlight(
+  const inherited: IWalkStrideFlight | undefined = walkStrideFlight(
     input.entry,
   );
   const pace: WalkPace = walkStridePace(
@@ -279,9 +281,9 @@ export function planWalkSteps(
       : unwrap(input.face ?? faced$(path.at(D)), yaw0);
   const frame: IAutoMovieMotionHumanFrame = { origin: S, yaw: heading };
   function along(side: AutoMovieHumanSide): number {
-    return HumanFrame.local(frame, start[side].ankle).z;
+    return humanFrameLocal(frame, start[side].ankle).z;
   }
-  const half: number = ((input.gait?.width ?? walkSteps.WIDTH) / 2) * l;
+  const half: number = ((input.gait?.width ?? WALK_STEPS_WIDTH) / 2) * l;
   const restWidth: Record<AutoMovieHumanSide, number> = {
     left: Math.abs(body.rest.get("leftFoot")!.x),
     right: Math.abs(body.rest.get("rightFoot")!.x),
@@ -332,7 +334,7 @@ export function planWalkSteps(
           lead,
           facings,
           yaw0,
-          walkReach.TWIST,
+          WALK_REACH_TWIST,
           !inPlace && lead !== behind,
         )
       : 0);
@@ -342,7 +344,7 @@ export function planWalkSteps(
   // so a support need not spin to make the next step; a gait that turns by
   // shorter steps takes its share of that.
   const turnStep: number =
-    (walkReach.TWIST - StandData.TOE_OUT) * (input.gait?.turn ?? 1);
+    (WALK_REACH_TWIST - StandData.TOE_OUT) * (input.gait?.turn ?? 1);
   const arrival: number =
     inPlace || facing !== undefined ? 0 : ending - along$(D);
   // A flight gait lands each footprint `front` strides ahead of its
@@ -373,10 +375,10 @@ export function planWalkSteps(
   // sets its own travel clock.
   const turnAtArrival: boolean =
     flightTurn ||
-    closing > walkHeading.CLOSING ||
+    closing > WALK_HEADING_CLOSING ||
     (input.travel === undefined &&
       swing < T &&
-      Math.abs(arrival) > (walkHeading.CLOSING - 1) * turnStep);
+      Math.abs(arrival) > (WALK_HEADING_CLOSING - 1) * turnStep);
 
   // A walk facing off its entry turns by at most one step turn per footfall.
   const extra: number =
@@ -406,15 +408,15 @@ export function planWalkSteps(
   const duration: number =
     last +
     Math.max(
-      walkRoot.LOADING * 2 * T,
+      WALK_ROOT_LOADING * 2 * T,
       raised > 0
-        ? walkFootStance.HEEL_SHARE * walkFootStanceLanding(T)
+        ? WALK_FOOT_STANCE_HEEL_SHARE * walkFootStanceLanding(T)
         : 0,
     );
   function progress(t: number): number {
     return pace.progress(t - lag);
   }
-  const flight: runStance.IStance | undefined =
+  const flight: IRunStanceStance | undefined =
     swing > T
       ? planRunStance(body, {
           stride: pace.stride,
@@ -464,7 +466,7 @@ export function planWalkSteps(
     return towards[j - 1]!;
   }
 
-  const { steps, knots, turnedAt, walked }: walkStepsFootprints.IFootprints =
+  const { steps, knots, turnedAt, walked }: IWalkStepsFootprintsFootprints =
     walkStepsFootprints({
       body,
       m,
@@ -505,7 +507,7 @@ export function planWalkSteps(
     root,
     amount,
     rockers,
-  }: walkStepsPelvis.IPelvis = walkStepsPelvis({
+  }: IWalkStepsPelvisPelvis = walkStepsPelvis({
     input,
     body,
     start,

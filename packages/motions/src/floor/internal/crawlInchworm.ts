@@ -15,16 +15,17 @@ import type {
 } from "@automovie/interface";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { crawlChain } from "./crawlChain";
 import { crawlFrame } from "./crawlFrame";
 import { crawlInchwormPose } from "./crawlInchwormPose";
-import { floorEntry } from "../../compose/floor/floorEntry";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { floorEntryStart } from "../../compose/floor/floorEntry";
 import { planStand } from "../../compose/locomotion/stand";
 import { planSupport } from "../../compose/locomotion/support";
+import type { IFloorEntryStart } from "../../compose/floor/floorEntry";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFramePrepare } from "../../posture/internal/HumanFrame";
 
 /*
  * The inchworm, the crawl's `inchworm` kind: from standing the body folds until
@@ -116,7 +117,7 @@ export namespace crawlInchworm {
 
     // The reaches are measured from a stance over the entry's feet, so an
     // inchworm entered crouched or on the knees walks from where it is.
-    const { standing }: floorEntry.IStart = floorEntryStart(
+    const { standing }: IFloorEntryStart = floorEntryStart(
       context,
       "inchworm",
       "feet",
@@ -131,14 +132,14 @@ export namespace crawlInchworm {
       body,
       standing,
       frame,
-      HumanFrame.forward(standing.yaw),
+      humanFrameForward(standing.yaw),
     );
     const laid: ReturnType<typeof crawlFrame.prepareLaid> =
-      crawlFrame.prepareLaid(body, HumanFrame.forward(standing.yaw));
+      crawlFrame.prepareLaid(body, humanFrameForward(standing.yaw));
     const posed: ReturnType<typeof crawlInchwormPose.prepare> =
       crawlInchwormPose.prepare(body, chain, frame, laid);
-    const floor: ReturnType<typeof HumanFrame.prepare> =
-      HumanFrame.prepare(frame);
+    const floor: ReturnType<typeof humanFramePrepare> =
+      humanFramePrepare(frame);
     const travel: number = Math.max(0, chain.plank - chain.folding);
     const hands: number = Math.max(
       1,

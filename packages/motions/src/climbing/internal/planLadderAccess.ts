@@ -22,11 +22,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanLadder } from "./HumanLadder";
 import type { ILadderAccessGrip } from "./ILadderAccessGrip";
 import { ladderAccessRails } from "./ladderAccessRails";
@@ -36,6 +34,9 @@ import { seatLadderAccessGrips } from "./seatLadderAccessGrips";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { standPosture } from "../../compose/locomotion/stand";
 import { planSupport } from "../../compose/locomotion/support";
+import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
+import { humanFramePrepare } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 
 /*
  * Connect a fixed rung ladder's floor and upper surface in either direction.
@@ -57,7 +58,7 @@ export function planLadderAccess(
   exit: IAutoMovieMotionHumanClimbLadder.ILanding,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const frame: HumanFrame.IPrepared = HumanFrame.prepare(ladder.frame);
+  const frame: IHumanFramePrepared = humanFramePrepare(ladder.frame);
   const down: boolean = exit.direction === "down";
   const landing: IAutoMovieMotionHumanPropReader = context.prop(exit.prop);
   const surface: ladderAccessSurface.ISurface | undefined = ladderAccessSurface(
@@ -296,7 +297,7 @@ export function planLadderAccess(
       contacts: [...current.values()],
       event,
       seconds,
-      ...(stood ? { prefer: getUpPoses.POSES.stood } : {}),
+      ...(stood ? { prefer: GET_UP_POSES_POSES.stood } : {}),
     });
   }
   function put(contact: IAutoMovieMotionHumanSupport.IContact): void {
@@ -410,13 +411,13 @@ export function planLadderAccess(
           contacts: [entryFoot("left"), entryFoot("right")],
           event: "landingEntry",
           seconds: planLadderAccessBounds.SETTLE,
-          prefer: getUpPoses.POSES.stood,
+          prefer: GET_UP_POSES_POSES.stood,
         },
         {
           contacts: [feet("left", true), entryFoot("right")],
           event: "leftEdge",
           seconds: planLadderAccessBounds.BEAT,
-          prefer: getUpPoses.POSES.stood,
+          prefer: GET_UP_POSES_POSES.stood,
         },
         // Each key is solved from the one before; a descent that starts on
         // the landing would carry its lean onto the rungs, so every descending
@@ -426,7 +427,7 @@ export function planLadderAccess(
             stance: IAutoMovieMotionHumanSupport.IStance,
           ): IAutoMovieMotionHumanSupport.IStance => ({
             ...stance,
-            prefer: getUpPoses.POSES.stood,
+            prefer: GET_UP_POSES_POSES.stood,
           }),
         ),
       ]
@@ -516,7 +517,7 @@ export function planLadderAccess(
     },
   );
   // The direction the gripping palms face, for the rung and rail seats.
-  const intoLadder: IAutoMovieVector3 = HumanFrame.prepare({
+  const intoLadder: IAutoMovieVector3 = humanFramePrepare({
     origin: { x: 0, y: 0, z: 0 },
     yaw,
   }).point({ x: 0, y: 0, z: -1 });

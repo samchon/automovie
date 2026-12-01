@@ -2,8 +2,8 @@ import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { walkPaced } from "../../../../../packages/motions/src/compose/locomotion/walkPaced";
-import type { walkStation } from "../../../../../packages/motions/src/compose/locomotion/walkStation";
 import { nclose } from "../../internal/nclose";
+import type { IWalkStationPlan } from "../../../../../packages/motions/src/compose/locomotion/walkStation";
 
 /** Rounding of a few linear products, seconds. */
 const ROUNDING: number = 1e-12;
@@ -31,7 +31,7 @@ const ROUNDING: number = 1e-12;
  * @evidence contracts/development/testing.md#independent-expectations Linear interpolation gives the three queried plan times. The first table crossing gives the event and contact-window times even when the clock repeats a value.
  */
 export function test_motions_actions_walk_paced(): void {
-  const plan: walkStation.IPlan = {
+  const plan: IWalkStationPlan = {
     duration: 2,
     events: [
       { name: "strike", share: 0.25 },
@@ -56,7 +56,7 @@ export function test_motions_actions_walk_paced(): void {
       limbs: {},
     }),
   };
-  const paced: walkStation.IPlan = walkPaced(plan, 0.5, [0, 0, 0.5, 1, 1, 2]);
+  const paced: IWalkStationPlan = walkPaced(plan, 0.5, [0, 0, 0.5, 1, 1, 2]);
   TestValidator.predicate(
     "the clock",
     nclose(paced.duration, 2.5, ROUNDING) &&

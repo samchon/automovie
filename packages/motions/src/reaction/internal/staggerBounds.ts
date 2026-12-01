@@ -1,8 +1,8 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanTiming } from "@automovie/interface";
-import { walkFoot } from "../../compose/locomotion/walkFoot";
 import { walkWalking } from "../../compose/locomotion/walk";
 import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
+import { WALK_FOOT_CLEARANCE } from "../../compose/locomotion/walkFoot";
 
 /*
  * The measured bounds and the model's own constants of a stagger's recovery
@@ -137,7 +137,7 @@ export namespace staggerBounds {
    * The least toe clearance of walking, metres (`walkFoot.CLEARANCE`): a
    * swinging foot rises this far before it travels.
    */
-  export const CLEARANCE: number = walkFoot.CLEARANCE;
+  export const CLEARANCE: number = WALK_FOOT_CLEARANCE;
 
   /*
    * A swing's lift at mid-swing, hip heights: a walking foot's

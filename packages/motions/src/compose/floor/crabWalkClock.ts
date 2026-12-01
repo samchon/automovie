@@ -14,8 +14,8 @@ import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 export function crabWalkClock(
   distance: number,
   stature: number,
-  timing: crabWalkClock.ITiming,
-): crabWalkClock.IClock {
+  timing: ICrabWalkClockTiming,
+): ICrabWalkClockClock {
   const cycles: number = crabWalkClockCycles(distance, stature);
   function progress(seconds: number): number {
     return cycles * timing.progress(seconds);
@@ -32,7 +32,7 @@ export function crabWalkClock(
       // Invert the advancing phase only when placing the contact windows.
       let lo: number = timing.settled;
       let hi: number = timing.arrived;
-      for (let k: number = 0; k < crabWalkClock.HALVINGS; ++k) {
+      for (let k: number = 0; k < CRAB_WALK_CLOCK_HALVINGS; ++k) {
         const mid: number = (lo + hi) / 2;
         if (progress(mid) < cycle) lo = mid;
         else hi = mid;
@@ -45,93 +45,92 @@ export function crabWalkClock(
 /*
  * Companion constants, types and readings of crabWalkClock.
  */
-export namespace crabWalkClock {
+
+/*
+ * How long the body takes to settle onto its four supports, seconds:
+ * authored.
+ */
+export const CRAB_WALK_CLOCK_SETTLE: number = 0.8;
+
+/*
+ * A stride's length, in statures: authored.
+ */
+export const CRAB_WALK_CLOCK_STRIDE: number = 0.18;
+
+/*
+ * How long one stride cycle takes, seconds: authored, a slow crawl.
+ */
+export const CRAB_WALK_CLOCK_CYCLE: number = 0.9;
+
+/*
+ * How high a swinging end lifts, metres: authored.
+ */
+export const CRAB_WALK_CLOCK_LIFT: number = 0.06;
+
+/*
+ * The halvings of a cycle's second: 40 leave 2^-40 of the plan's length.
+ */
+export const CRAB_WALK_CLOCK_HALVINGS: number = 40;
+
+export interface ICrabWalkClockTiming {
+  settled: number;
+  arrived: number;
+  duration: number;
+  progress: (seconds: number) => number;
+}
+
+/*
+ * The crawl's timing.
+ */
+export interface ICrabWalkClockClock {
   /*
-   * How long the body takes to settle onto its four supports, seconds:
-   * authored.
+   * The whole stride cycles over the travel.
    */
-  export const SETTLE: number = 0.8;
-
-  /*
-   * A stride's length, in statures: authored.
-   */
-  export const STRIDE: number = 0.18;
-
-  /*
-   * How long one stride cycle takes, seconds: authored, a slow crawl.
-   */
-  export const CYCLE: number = 0.9;
-
-  /*
-   * How high a swinging end lifts, metres: authored.
-   */
-  export const LIFT: number = 0.06;
-
-  /*
-   * The halvings of a cycle's second: 40 leave 2^-40 of the plan's length.
-   */
-  export const HALVINGS: number = 40;
-
-  export interface ITiming {
-    settled: number;
-    arrived: number;
-    duration: number;
-    progress: (seconds: number) => number;
-  }
-
-  /*
-   * The crawl's timing.
-   */
-  export interface IClock {
-    /*
-     * The whole stride cycles over the travel.
-     */
-    cycles: number;
-
-    /*
-     * One stride, metres.
-     */
-    stride: number;
-
-    /*
-     * The plan's length, seconds.
-     */
-    duration: number;
-
-    /* The start of the travel, seconds. */
-    settled: number;
-
-    /*
-     * The travel's progress at a second, in cycles.
-     */
-    progress: (seconds: number) => number;
-
-    /*
-     * The second the progress reaches a cycle count.
-     */
-    at: (cycle: number) => number;
-  }
+  cycles: number;
 
   /*
-   * One end of the crawl as the clock reads it.
+   * One stride, metres.
    */
-  export interface IEnd {
-    /*
-     * The contact part at the end.
-     */
-    part: IAutoMovieMotionHumanContactWindow["part"];
+  stride: number;
 
-    /*
-     * Its phase in the stride cycle: 0 for the right hand and the left foot,
-     * one half for the other pair, the diagonal sequence of a quadrupedal walk
-     * (Hildebrand 1965).
-     */
-    phase: number;
-  }
+  /*
+   * The plan's length, seconds.
+   */
+  duration: number;
+
+  /* The start of the travel, seconds. */
+  settled: number;
+
+  /*
+   * The travel's progress at a second, in cycles.
+   */
+  progress: (seconds: number) => number;
+
+  /*
+   * The second the progress reaches a cycle count.
+   */
+  at: (cycle: number) => number;
+}
+
+/*
+ * One end of the crawl as the clock reads it.
+ */
+export interface ICrabWalkClockEnd {
+  /*
+   * The contact part at the end.
+   */
+  part: IAutoMovieMotionHumanContactWindow["part"];
+
+  /*
+   * Its phase in the stride cycle: 0 for the right hand and the left foot,
+   * one half for the other pair, the diagonal sequence of a quadrupedal walk
+   * (Hildebrand 1965).
+   */
+  phase: number;
 }
 
 export function crabWalkClockCycles(distance: number, stature: number): number {
-  return Math.max(1, Math.ceil(distance / (crabWalkClock.STRIDE * stature)));
+  return Math.max(1, Math.ceil(distance / (CRAB_WALK_CLOCK_STRIDE * stature)));
 }
 
 /*
@@ -144,7 +143,7 @@ export function crabWalkClockCycles(distance: number, stature: number): number {
  * Returns: The strides walked and the lift, metres.
  */
 export function crabWalkClockStep(
-  clock: Pick<crabWalkClock.IClock, "cycles">,
+  clock: Pick<ICrabWalkClockClock, "cycles">,
   phase: number,
   u: number,
 ): readonly [number, number] {
@@ -155,7 +154,7 @@ export function crabWalkClockStep(
   if (k >= clock.cycles) return [clock.cycles, 0];
   if (f >= 0.5) return [k + 1, 0];
   const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(f / 0.5);
-  return [k + s, Math.sin(Math.PI * s) * crabWalkClock.LIFT];
+  return [k + s, Math.sin(Math.PI * s) * CRAB_WALK_CLOCK_LIFT];
 }
 
 /*
@@ -166,8 +165,8 @@ export function crabWalkClockStep(
  * Returns: The windows, as shares of the plan.
  */
 export function crabWalkClockContacts(
-  clock: crabWalkClock.IClock,
-  ends: readonly crabWalkClock.IEnd[],
+  clock: ICrabWalkClockClock,
+  ends: readonly ICrabWalkClockEnd[],
 ): IAutoMovieMotionHumanContactWindow[] {
   const out: IAutoMovieMotionHumanContactWindow[] = [];
   for (const end of ends) {

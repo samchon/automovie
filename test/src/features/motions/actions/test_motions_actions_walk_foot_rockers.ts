@@ -7,7 +7,6 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { walkFootStance } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
-import { walkStepFoot } from "../../../../../packages/motions/src/compose/locomotion/walkStepFoot";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
@@ -17,6 +16,10 @@ import { walkFootStanceLanding } from "../../../../../packages/motions/src/compo
 import { walkFootStanceSpan } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
 import { walkStepFootRockers } from "../../../../../packages/motions/src/compose/locomotion/walkStepFoot";
 import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
+import { WALK_FOOT_STANCE_RISE } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
+import { WALK_FOOT_STANCE_HEEL_SHARE } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
+import { WALK_FOOT_STANCE_STRIKE } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
+import type { IWalkStepFootStep } from "../../../../../packages/motions/src/compose/locomotion/walkStepFoot";
 
 /** Rounding of a few products and sums of seconds. */
 const SECONDS: number = 1e-12;
@@ -69,13 +72,13 @@ export async function test_motions_actions_walk_foot_rockers(): Promise<void> {
     "an opening raised stance rises, then pushes",
     same(
       walkFootStanceInstants(-Infinity, 0.5, 0.2, 20, false, 0.2),
-      [walkFootStance.RISE, 0.4],
+      [WALK_FOOT_STANCE_RISE, 0.4],
     ),
   );
 
   // 4. A raised closing stance lands as a walking foot does.
   const landing: number = walkFootStanceLanding(0.3);
-  const flatAt: number = 2 + walkFootStance.HEEL_SHARE * landing;
+  const flatAt: number = 2 + WALK_FOOT_STANCE_HEEL_SHARE * landing;
   TestValidator.predicate(
     "a closing landing is a walking stance at the period",
     nclose(landing, 0.36, SECONDS) &&
@@ -122,7 +125,7 @@ export async function test_motions_actions_walk_foot_rockers(): Promise<void> {
   }
   TestValidator.predicate(
     "the closing heel strikes toes-up and is flat at its hand-over",
-    nclose(pitchOf(closing, 2), walkFootStance.STRIKE, DEGREES) &&
+    nclose(pitchOf(closing, 2), WALK_FOOT_STANCE_STRIKE, DEGREES) &&
       nclose(pitchOf(closing, flatAt), 0, DEGREES),
   );
 
@@ -154,7 +157,7 @@ export async function test_motions_actions_walk_foot_rockers(): Promise<void> {
   );
 
   // 6. A step turn in place.
-  const turned: walkStepFoot.IStep = {
+  const turned: IWalkStepFootStep = {
     side: "left",
     heelStrike: 1,
     toeOff: 0.7,
@@ -166,7 +169,7 @@ export async function test_motions_actions_walk_foot_rockers(): Promise<void> {
   TestValidator.predicate(
     "a step turn in place stands flat",
     same(walkStepFootRockers([turned], 0.2, 20, false, 0.36), [
-      walkFootStance.RISE,
+      WALK_FOOT_STANCE_RISE,
       0.6,
     ]),
   );

@@ -39,7 +39,7 @@ import { ClimbStairsCarryData } from "./internal/ClimbStairsCarryData";
  * Returns: The carried plan.
  */
 export function climbStairsCarry(
-  context: climbStairsCarry.IContext,
+  context: IClimbStairsCarryContext,
   plan: IAutoMovieMotionHumanActionPlan,
   prop: string,
 ): IAutoMovieMotionHumanActionPlan {
@@ -242,60 +242,59 @@ export function climbStairsCarry(
 /*
  * Companions of climbStairsCarry.
  */
-export namespace climbStairsCarry {
-  /*
-   * What the carry reads of an action's context: its start and its props'
-   * frames.
-   */
-  export interface IContext {
-    /*
-     * The action's film start, seconds.
-     */
-    start: number;
 
-    /*
-     * A prop's frame reader by subject.
-     */
-    prop: (subject: string) => Pick<IAutoMovieMotionHumanPropReader, "frame">;
-  }
+/*
+ * What the carry reads of an action's context: its start and its props'
+ * frames.
+ */
+export interface IClimbStairsCarryContext {
+  /*
+   * The action's film start, seconds.
+   */
+  start: number;
 
   /*
-   * What `boarded` reads: the entry ankles and the ankle's own height.
+   * A prop's frame reader by subject.
    */
-  export interface IBoarding {
-    /*
-     * The entry's feet.
-     */
-    entry: IBoardingEntry;
-
-    /*
-     * The body's ankle height.
-     */
-    body: IBoardingBody;
-  }
-
-  /** The `entry` of `IBoarding`. */
-  export interface IBoardingEntry {
-    /*
-     * Each foot's ankle.
-     */
-    feet: Record<
-      AutoMovieHumanSide,
-      Pick<IAutoMovieMotionHumanEntryState.IFoot, "ankle">
-    >;
-  }
-
-  /** The `body` of `IBoarding`. */
-  export interface IBoardingBody {
-    measure: Pick<IAutoMovieBodyMeasure, "ankleHeight">;
-  }
-
-  /*
-   * How far above the world floor a standing ankle's own height may lie and
-   * still stand on it, metres (provisional: a sole's give).
-   */
-  export const FLOOR: number = 0.02;
+  prop: (subject: string) => Pick<IAutoMovieMotionHumanPropReader, "frame">;
 }
+
+/*
+ * What `boarded` reads: the entry ankles and the ankle's own height.
+ */
+export interface IClimbStairsCarryBoarding {
+  /*
+   * The entry's feet.
+   */
+  entry: IClimbStairsCarryBoardingEntry;
+
+  /*
+   * The body's ankle height.
+   */
+  body: IClimbStairsCarryBoardingBody;
+}
+
+/** The `entry` of `IBoarding`. */
+export interface IClimbStairsCarryBoardingEntry {
+  /*
+   * Each foot's ankle.
+   */
+  feet: Record<
+    AutoMovieHumanSide,
+    Pick<IAutoMovieMotionHumanEntryState.IFoot, "ankle">
+  >;
+}
+
+/** The `body` of `IBoarding`. */
+export interface IClimbStairsCarryBoardingBody {
+  measure: Pick<IAutoMovieBodyMeasure, "ankleHeight">;
+}
+
+/*
+ * How far above the world floor a standing ankle's own height may lie and
+ * still stand on it, metres (provisional: a sole's give).
+ */
+export const CLIMB_STAIRS_CARRY_FLOOR: number = 0.02;
 
 /*
  * A foot's plant windows, in order.
@@ -325,10 +324,10 @@ function footPlants(
  * Parameter context: The action's context.
  * Returns: Whether the feet stand above the world floor.
  */
-export function climbStairsCarryBoarded(context: climbStairsCarry.IBoarding): boolean {
+export function climbStairsCarryBoarded(context: IClimbStairsCarryBoarding): boolean {
   return (["left", "right"] as const).every(
     (side: AutoMovieHumanSide): boolean =>
       context.entry.feet[side].ankle.y >
-      context.body.measure.ankleHeight + climbStairsCarry.FLOOR,
+      context.body.measure.ankleHeight + CLIMB_STAIRS_CARRY_FLOOR,
   );
 }

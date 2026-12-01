@@ -18,13 +18,14 @@ import type {
   IAutoMovieMotionHumanStuntFallStairs,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
-
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { stuntFallPose } from "./stuntFallPose";
+import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 
 /*
  * Fall down a staircase from the tread the performer stands on: a tumble on the
@@ -68,7 +69,7 @@ export function stuntFallStairs(
     throw refusal(p.stairs, "the prop has no stair steps");
 
   // The treads below the soles, highest first, and the floor beyond them.
-  const entry: ReturnType<typeof poseBones> = poseBones(
+  const entry: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     context.entry.pose,
   );
@@ -167,13 +168,13 @@ export function stuntFallStairs(
     rightLowerArm: [30, 0, 0],
   };
   const lying: IAutoMovieMotionHumanPosture = pose(
-    p.slide === true ? lieDownPoses.POSES.sit : lieDownPoses.POSES.supine,
+    p.slide === true ? LIE_DOWN_POSES_POSES.sit : LIE_DOWN_POSES_POSES.supine,
   );
   const resting: IAutoMovieMotionHumanPosture =
     p.slide === true
       ? lying
       : { ...lying, joints: { ...lying.joints, ...braced } };
-  const rolled: IAutoMovieMotionHumanPosture = pose(lieDownPoses.POSES.lateralLeft);
+  const rolled: IAutoMovieMotionHumanPosture = pose(LIE_DOWN_POSES_POSES.lateralLeft);
   const side: IAutoMovieMotionHumanPosture = {
     ...rolled,
     joints: { ...rolled.joints, ...braced },

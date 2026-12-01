@@ -13,9 +13,9 @@ import type {
  * Returns: The swings of both feet in toe-off order.
  */
 export function walkLocomoteSwings(
-  steps: walkLocomoteSwings.ISteps,
-): walkLocomoteSwings.ISwing[] {
-  const swings: walkLocomoteSwings.ISwing[] = [];
+  steps: IWalkLocomoteSwingsSteps,
+): IWalkLocomoteSwingsSwing[] {
+  const swings: IWalkLocomoteSwingsSwing[] = [];
   for (const side of ["left", "right"] as const) {
     let left: number = 0;
     for (const stance of steps.stances) {
@@ -30,7 +30,7 @@ export function walkLocomoteSwings(
     }
   }
   return swings.sort(
-    (a: walkLocomoteSwings.ISwing, b: walkLocomoteSwings.ISwing): number =>
+    (a: IWalkLocomoteSwingsSwing, b: IWalkLocomoteSwingsSwing): number =>
       a.off - b.off,
   );
 }
@@ -39,46 +39,45 @@ export function walkLocomoteSwings(
  * The swings of a walk's step schedule, enumerated once as the walk is planned
  * so every swing's constants are prepared before any second is read.
  */
-export namespace walkLocomoteSwings {
-  /*
-   * What the swings read of a step schedule: its stances and each foot's
-   * swing.
-   */
-  export interface ISteps {
-    /*
-     * The stances of both feet, in order.
-     */
-    stances: readonly Pick<
-      IAutoMovieMotionHumanWalkSteps.IStance,
-      "side" | "from" | "to"
-    >[];
 
-    /*
-     * A foot's swing at a second, absent while it stands.
-     */
-    foot(
-      side: AutoMovieHumanSide,
-      seconds: number,
-    ): Pick<IAutoMovieMotionHumanWalkFoot.IScheduled, "swing">;
-  }
+/*
+ * What the swings read of a step schedule: its stances and each foot's
+ * swing.
+ */
+export interface IWalkLocomoteSwingsSteps {
+  /*
+   * The stances of both feet, in order.
+   */
+  stances: readonly Pick<
+    IAutoMovieMotionHumanWalkSteps.IStance,
+    "side" | "from" | "to"
+  >[];
 
   /*
-   * One foot's swing between two of its stances, action seconds.
+   * A foot's swing at a second, absent while it stands.
    */
-  export interface ISwing {
-    /*
-     * The swinging foot.
-     */
-    side: AutoMovieHumanSide;
+  foot(
+    side: AutoMovieHumanSide,
+    seconds: number,
+  ): Pick<IAutoMovieMotionHumanWalkFoot.IScheduled, "swing">;
+}
 
-    /*
-     * Toe-off instant in action-local seconds.
-     */
-    off: number;
+/*
+ * One foot's swing between two of its stances, action seconds.
+ */
+export interface IWalkLocomoteSwingsSwing {
+  /*
+   * The swinging foot.
+   */
+  side: AutoMovieHumanSide;
 
-    /*
-     * Heel-strike instant in action-local seconds.
-     */
-    on: number;
-  }
+  /*
+   * Toe-off instant in action-local seconds.
+   */
+  off: number;
+
+  /*
+   * Heel-strike instant in action-local seconds.
+   */
+  on: number;
 }

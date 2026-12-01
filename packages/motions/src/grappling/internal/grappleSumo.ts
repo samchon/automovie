@@ -6,10 +6,9 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
-
-import { getUpPoses } from "../../compose/floor/getUpPoses";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { grappleFront } from "./grappleFront";
+import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
+import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 
 /*
  * The sumo bouts of the grapple law: both wrestlers crouch at the shikiri lines
@@ -270,7 +269,7 @@ export namespace grappleSumo {
           ? {
               event: "matTransfer",
               contacts: [{ part: "seat", kind: "bear" }],
-              prefer: lieDownPoses.POSES.sit,
+              prefer: LIE_DOWN_POSES_POSES.sit,
               turn: 60,
             }
           : {
@@ -283,7 +282,7 @@ export namespace grappleSumo {
           ? {
               event: "thrown",
               contacts: [{ part: "back", kind: "bear" }],
-              prefer: lieDownPoses.POSES.supine,
+              prefer: LIE_DOWN_POSES_POSES.supine,
               turn: 90,
             }
           : {
@@ -319,7 +318,7 @@ export namespace grappleSumo {
         ? {
             event: "recoveredOnMat",
             contacts: [{ part: "back", kind: "bear" }],
-            prefer: lieDownPoses.POSES.supine,
+            prefer: LIE_DOWN_POSES_POSES.supine,
             turn: 90,
           }
         : {
@@ -328,7 +327,7 @@ export namespace grappleSumo {
               { part: "leftFoot", kind: "bear" },
               { part: "rightFoot", kind: "bear" },
             ],
-            prefer: getUpPoses.POSES.stood,
+            prefer: GET_UP_POSES_POSES.stood,
           },
     );
     shares.push(1);

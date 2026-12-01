@@ -13,11 +13,11 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareWalkReachSwing } from "./prepareWalkReachSwing";
-import type { walkFoot } from "./walkFoot";
 import { walkHipTwist } from "./walkHipTwist";
-import { walkLeg } from "./walkLeg";
-import { walkReachShort } from "./walkReachShort";
-import { walkReachStance } from "./walkReachStance";
+import type { IWalkFootEnd } from "./walkFoot";
+import { WALK_LEG_ANKLE } from "./walkLeg";
+import { WALK_REACH_SHORT_KNEE } from "./walkReachShort";
+import { WALK_REACH_STANCE_SIDE } from "./walkReachStance";
 
 /*
  * Makes every foot goal of a stepping gait reachable on the actual pelvis, the
@@ -55,124 +55,123 @@ import { walkReachStance } from "./walkReachStance";
  * share and the clamps come in over its first `FADE` and go over its last, the
  * swing leaving and joining its stances where they stand.
  */
-export namespace walkReach {
+
+/*
+ * A pelvis turned toward its stances, before it is lowered.
+ */
+export interface IWalkReachPelvis {
   /*
-   * A pelvis turned toward its stances, before it is lowered.
+   * The heading, degrees.
    */
-  export interface IPelvis {
-    /*
-     * The heading, degrees.
-     */
-    yaw: number;
-
-    /*
-     * Each foot's pivot turn on its toe pad, degrees.
-     */
-    pivots: Record<AutoMovieHumanSide, number>;
-
-    /*
-     * The hip joints, world metres.
-     */
-    hips: Record<AutoMovieHumanSide, IAutoMovieVector3>;
-  }
+  yaw: number;
 
   /*
-   * The pelvis settled against the stances.
+   * Each foot's pivot turn on its toe pad, degrees.
    */
-  export interface IGround {
-    /*
-     * The heading, degrees.
-     */
-    yaw: number;
-
-    /*
-     * The lowered root, world metres.
-     */
-    root: IAutoMovieVector3;
-
-    /*
-     * The hip joints under that root, world metres.
-     */
-    hips: Record<AutoMovieHumanSide, IAutoMovieVector3>;
-
-    /*
-     * Each foot's stance as reached.
-     */
-    feet: Record<AutoMovieHumanSide, walkFoot.IEnd>;
-
-    /*
-     * Each stance's contact point in its foot's frame.
-     */
-    contacts: Record<AutoMovieHumanSide, IAutoMovieVector3>;
-
-    /*
-     * Each foot's pitch as its stance rule reached it, degrees negative toes
-     * down (`walkReachStance`): what a prepared trajectory of the stance keeps.
-     */
-    pitches: Record<AutoMovieHumanSide, number>;
-
-    /*
-     * The pelvis's world rotation, where the caller tilts it from upright under
-     * its heading (a trunk tipped about the hips,
-     * `HumanTrunkPose.pivot`), the hip joints then the tilted ones;
-     * upright when absent.
-     */
-    pelvis?: IAutoMovieQuaternion;
-  }
+  pivots: Record<AutoMovieHumanSide, number>;
 
   /*
-   * The share of a swing over which its foot's claim on the pelvis fades out
-   * after toe-off and in before heel strike (provisional).
+   * The hip joints, world metres.
    */
-  export const FADE: number = 0.25;
-
-  /*
-   * The difference, metres, under which the claims on the root's height blend
-   * (provisional); a foot that asks nothing claims this much less than none, so
-   * it leaves the blend alone.
-   */
-  export const CLAIM: number = 0.01;
-
-  /*
-   * Both feet.
-   */
-  export const SIDES: readonly ["left", "right"] = ["left", "right"];
-  /*
-   * The largest extension, degrees, of a leg's thigh, swinging or planted: the
-   * hip's extension in the range table (`AutoMovieEngineDefaultHumanoidRom`, 30° on either
-   * hip, the lesser taken), kept inside by the margin a foot keeps inside its
-   * ankle's range (`walkLeg.ANKLE`); the ankle trails further by the knee's
-   * bend.
-   */
-  export const EXTENSION: number =
-    Math.min(
-      ...(["leftUpperLeg", "rightUpperLeg"] as const).map(
-        (bone: "leftUpperLeg" | "rightUpperLeg"): number => {
-          const flexion: IAutoMovieAngleRange | null | undefined =
-            AutoMovieEngineDefaultHumanoidRom[bone]?.flexion;
-          if (flexion === null || flexion === undefined)
-            throw new Error(
-              `The range-of-motion table gives ${bone} no flexion`,
-            );
-          return -flexion.min;
-        },
-      ),
-    ) - walkLeg.ANKLE;
-
-  /*
-   * The largest heading, degrees, a foot may keep from the pelvis: the hip's
-   * own internal and external rotation (`AutoMovieEngineDefaultHumanoidRom`, 45° either way,
-   * `walkHipTwist`); a turn that asks more is taken by spinning on the ball of
-   * the foot (a spin turn, Hase and Stein 1999).
-   */
-  export const TWIST: number = walkHipTwist(AutoMovieEngineDefaultHumanoidRom);
-
-  /*
-   * Pitch, degrees toes-down, at which a planted foot's heel is far enough up
-   * to take the whole pivot turn on its toe pad (provisional).
-   */
-  export const HEEL_UP: number = 30;
+  hips: Record<AutoMovieHumanSide, IAutoMovieVector3>;
 }
+
+/*
+ * The pelvis settled against the stances.
+ */
+export interface IWalkReachGround {
+  /*
+   * The heading, degrees.
+   */
+  yaw: number;
+
+  /*
+   * The lowered root, world metres.
+   */
+  root: IAutoMovieVector3;
+
+  /*
+   * The hip joints under that root, world metres.
+   */
+  hips: Record<AutoMovieHumanSide, IAutoMovieVector3>;
+
+  /*
+   * Each foot's stance as reached.
+   */
+  feet: Record<AutoMovieHumanSide, IWalkFootEnd>;
+
+  /*
+   * Each stance's contact point in its foot's frame.
+   */
+  contacts: Record<AutoMovieHumanSide, IAutoMovieVector3>;
+
+  /*
+   * Each foot's pitch as its stance rule reached it, degrees negative toes
+   * down (`walkReachStance`): what a prepared trajectory of the stance keeps.
+   */
+  pitches: Record<AutoMovieHumanSide, number>;
+
+  /*
+   * The pelvis's world rotation, where the caller tilts it from upright under
+   * its heading (a trunk tipped about the hips,
+   * `HumanTrunkPose.pivot`), the hip joints then the tilted ones;
+   * upright when absent.
+   */
+  pelvis?: IAutoMovieQuaternion;
+}
+
+/*
+ * The share of a swing over which its foot's claim on the pelvis fades out
+ * after toe-off and in before heel strike (provisional).
+ */
+export const WALK_REACH_FADE: number = 0.25;
+
+/*
+ * The difference, metres, under which the claims on the root's height blend
+ * (provisional); a foot that asks nothing claims this much less than none, so
+ * it leaves the blend alone.
+ */
+export const WALK_REACH_CLAIM: number = 0.01;
+
+/*
+ * Both feet.
+ */
+export const WALK_REACH_SIDES: readonly ["left", "right"] = ["left", "right"];
+/*
+ * The largest extension, degrees, of a leg's thigh, swinging or planted: the
+ * hip's extension in the range table (`AutoMovieEngineDefaultHumanoidRom`, 30° on either
+ * hip, the lesser taken), kept inside by the margin a foot keeps inside its
+ * ankle's range (`walkLeg.ANKLE`); the ankle trails further by the knee's
+ * bend.
+ */
+export const WALK_REACH_EXTENSION: number =
+  Math.min(
+    ...(["leftUpperLeg", "rightUpperLeg"] as const).map(
+      (bone: "leftUpperLeg" | "rightUpperLeg"): number => {
+        const flexion: IAutoMovieAngleRange | null | undefined =
+          AutoMovieEngineDefaultHumanoidRom[bone]?.flexion;
+        if (flexion === null || flexion === undefined)
+          throw new Error(
+            `The range-of-motion table gives ${bone} no flexion`,
+          );
+        return -flexion.min;
+      },
+    ),
+  ) - WALK_LEG_ANKLE;
+
+/*
+ * The largest heading, degrees, a foot may keep from the pelvis: the hip's
+ * own internal and external rotation (`AutoMovieEngineDefaultHumanoidRom`, 45° either way,
+ * `walkHipTwist`); a turn that asks more is taken by spinning on the ball of
+ * the foot (a spin turn, Hase and Stein 1999).
+ */
+export const WALK_REACH_TWIST: number = walkHipTwist(AutoMovieEngineDefaultHumanoidRom);
+
+/*
+ * Pitch, degrees toes-down, at which a planted foot's heel is far enough up
+ * to take the whole pivot turn on its toe pad (provisional).
+ */
+export const WALK_REACH_HEEL_UP: number = 30;
 
 /*
  * A scheduled foot's claim on the pelvis.
@@ -185,8 +184,8 @@ export function walkReachWeight(
   if (foot.swing === undefined) return 1;
   const u: number = foot.swing.u;
   return u < 0.5
-    ? 1 - AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, u / walkReach.FADE))
-    : AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, (u - (1 - walkReach.FADE)) / walkReach.FADE));
+    ? 1 - AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, u / WALK_REACH_FADE))
+    : AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, (u - (1 - WALK_REACH_FADE)) / WALK_REACH_FADE));
 }
 
 /*
@@ -212,8 +211,8 @@ export function walkReachPelvis(
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>
   >,
   resolution?: IAutoMoviePoseResolution,
-): walkReach.IPelvis {
-  const { yaw, pivots }: Pick<walkReach.IPelvis, "yaw" | "pivots"> = walkReachTurn(planned, feet);
+): IWalkReachPelvis {
+  const { yaw, pivots }: Pick<IWalkReachPelvis, "yaw" | "pivots"> = walkReachTurn(planned, feet);
   return {
     yaw,
     pivots,
@@ -238,14 +237,14 @@ export function walkReachTurn(
   feet: Readonly<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>
   >,
-): Pick<walkReach.IPelvis, "yaw" | "pivots"> {
+): Pick<IWalkReachPelvis, "yaw" | "pivots"> {
   const pivots: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
   let yaw: number = planned;
   // Each claiming foot's band: its pivoted heading, near the planned one,
   // give or take `TWIST` over its claim.
   type IBand = { centre: number; half: number };
   const bands: IBand[] = [];
-  for (const side of walkReach.SIDES) {
+  for (const side of WALK_REACH_SIDES) {
     const w: number = walkReachWeight(feet[side]);
     if (w <= 0) continue;
     const rotation: IAutoMovieQuaternion = feet[side].placement.rotation;
@@ -255,11 +254,11 @@ export function walkReachTurn(
     pivots[side] = pivot(planned, direction);
     bands.push({
       centre: planned + AutoMovieEngineMath.wrapDegrees(heading + pivots[side] - planned),
-      half: walkReach.TWIST / w,
+      half: WALK_REACH_TWIST / w,
     });
     const turned: number = AutoMovieEngineMath.wrapDegrees(yaw - (heading + pivots[side]));
-    if (Math.abs(turned) > walkReach.TWIST / w)
-      yaw -= turned - (Math.sign(turned) * walkReach.TWIST) / w;
+    if (Math.abs(turned) > WALK_REACH_TWIST / w)
+      yaw -= turned - (Math.sign(turned) * WALK_REACH_TWIST) / w;
   }
   // Disjoint stance bands hold the pelvis at the nearest heading in their gap.
   if (bands.length === 2) {
@@ -307,10 +306,10 @@ export function walkReachFootPivot(
 export function walkReachSwing(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  settled: walkReach.IGround,
+  settled: IWalkReachGround,
   foot: IAutoMovieMotionHumanWalkFoot.IFoot,
   share?: number,
-): walkFoot.IEnd {
+): IWalkFootEnd {
   return walkReachPrepareSwing(body, side)(settled, foot, share);
 }
 
@@ -325,11 +324,11 @@ export function walkReachPrepareSwing(
   side: AutoMovieHumanSide,
 ): ReturnType<typeof prepareWalkReachSwing> {
   return prepareWalkReachSwing(body, side, {
-    knee: walkReachShort.KNEE,
-    extension: walkReach.EXTENSION,
-    side: walkReachStance.SIDE,
-    twist: walkReach.TWIST,
-    fade: walkReach.FADE,
+    knee: WALK_REACH_SHORT_KNEE,
+    extension: WALK_REACH_EXTENSION,
+    side: WALK_REACH_STANCE_SIDE,
+    twist: WALK_REACH_TWIST,
+    fade: WALK_REACH_FADE,
   });
 }
 
@@ -342,6 +341,6 @@ function pivot(
 ): number {
   const off: number = AutoMovieEngineMath.wrapDegrees(planned - direction.heading);
   const excess: number =
-    Math.abs(off) > walkReach.TWIST ? off - Math.sign(off) * walkReach.TWIST : 0;
-  return excess * Math.min(1, Math.max(0, -direction.pitch / walkReach.HEEL_UP));
+    Math.abs(off) > WALK_REACH_TWIST ? off - Math.sign(off) * WALK_REACH_TWIST : 0;
+  return excess * Math.min(1, Math.max(0, -direction.pitch / WALK_REACH_HEEL_UP));
 }

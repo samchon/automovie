@@ -27,10 +27,10 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 
 /*
  * One role of a helped transfer from one seat to another, a chair to a care
@@ -207,7 +207,7 @@ function act(
   const stood: IAutoMovieMotionHumanBase.IHangStance<TransferInstant>["prefer"] =
     standQuietKey(context.body);
   const sit: IAutoMovieMotionHumanBase.IHangStance<TransferInstant>["prefer"] =
-    getUpPoses.POSES.sit;
+    GET_UP_POSES_POSES.sit;
   const turn: number = to.turn;
   const duration: number = phases.duration;
   // The clasp rides the helped trunk once it is made: held at the front of

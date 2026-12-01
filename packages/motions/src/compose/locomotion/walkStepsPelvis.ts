@@ -10,14 +10,15 @@ import type {
 
 import type { WalkPace } from "./WalkPace";
 import type { WalkPath } from "./WalkPath";
-import type { runStance } from "./runStance";
 import { walkRoot } from "./walkRoot";
-import { walkStepFoot } from "./walkStepFoot";
 import { walkStepFootPushed } from "./walkStepFoot";
 import { walkFootStanceLanding } from "./walkFootStance";
 import { walkStepFootSchedule } from "./walkStepFoot";
 import { walkStrideFlying } from "./walkStride";
 import { walkStepFootRockers } from "./walkStepFoot";
+import type { IWalkStepFootStep } from "./walkStepFoot";
+import { WALK_STEP_FOOT_PUSH } from "./walkStepFoot";
+import type { IRunStanceStance } from "./runStance";
 
 /*
  * A walk's feet and pelvis (`walkSteps.plan`): each footfall's straight push,
@@ -29,8 +30,8 @@ import { walkStepFootRockers } from "./walkStepFoot";
  * the pelvis's path and stride amount.
  */
 export function walkStepsPelvis(
-  scope: walkStepsPelvis.IScope,
-): walkStepsPelvis.IPelvis {
+  scope: IWalkStepsPelvisScope,
+): IWalkStepsPelvisPelvis {
   const {
     input,
     body,
@@ -54,7 +55,7 @@ export function walkStepsPelvis(
     progress,
     along$,
     faced$,
-  }: walkStepsPelvis.IScope = scope;
+  }: IWalkStepsPelvisScope = scope;
   // The pelvis: progression with smooth start and stop, sway and bob.
   // It stops over the closing pair of its travel, the footfall that first
   // reaches the arrival and the one that closes up to it; footfalls taken in
@@ -62,7 +63,7 @@ export function walkStepsPelvis(
   // turn does before its travel.
   const braking: number = Math.max(0, steps.length - 2 - (extra ?? 0));
   const firstLeft: number = steps.find(
-    (s: walkStepFoot.IStep): boolean => s.side === "left",
+    (s: IWalkStepFootStep): boolean => s.side === "left",
   )!.heelStrike;
   // A flight gait's straight push is its stance's own (`runStance`).
   if (!inPlace)
@@ -70,7 +71,7 @@ export function walkStepsPelvis(
       steps,
       start,
       yawAt,
-      flight?.push ?? walkStepFoot.PUSH,
+      flight?.push ?? WALK_STEP_FOOT_PUSH,
       input.gait?.stiff,
       // A walking step shorter than the full one pushes off less; a flight
       // gait's push is its stance's own.
@@ -85,9 +86,9 @@ export function walkStepsPelvis(
   // A raised gait's closing stance lands heel first, a walking stance's
   // rockers at the gait's period (`walkFootStance.landing`).
   const landing: number = walkFootStanceLanding(T);
-  const own: Record<AutoMovieHumanSide, walkStepFoot.IStep[]> = {
-    left: steps.filter((s: walkStepFoot.IStep): boolean => s.side === "left"),
-    right: steps.filter((s: walkStepFoot.IStep): boolean => s.side === "right"),
+  const own: Record<AutoMovieHumanSide, IWalkStepFootStep[]> = {
+    left: steps.filter((s: IWalkStepFootStep): boolean => s.side === "left"),
+    right: steps.filter((s: IWalkStepFootStep): boolean => s.side === "right"),
   };
   // A gait entered in stride swings the foot in the air from where it is (`walkStride`).
   function scheduled(
@@ -156,171 +157,170 @@ export function walkStepsPelvis(
 /*
  * What a walk's feet and pelvis read and what they are.
  */
-export namespace walkStepsPelvis {
+
+/*
+ * What a walk plan schedules its feet and pelvis from.
+ */
+export interface IWalkStepsPelvisScope {
   /*
-   * What a walk plan schedules its feet and pelvis from.
+   * Both feet were airborne at an outgoing running cut.
    */
-  export interface IScope {
-    /*
-     * Both feet were airborne at an outgoing running cut.
-     */
-    doubleFlight: boolean;
-
-    /*
-     * The walk's input.
-     */
-    input: IAutoMovieMotionHumanWalkSteps.IInput;
-
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * Each foot's entered placement, laid flat.
-     */
-    start: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
-
-    /*
-     * The entered pelvis.
-     */
-    placement: IAutoMovieVector3;
-
-    /*
-     * The walk's path on the floor.
-     */
-    path: WalkPath;
-
-    /*
-     * The walk's pace.
-     */
-    pace: WalkPace;
-
-    /*
-     * A flight gait's stance, if the gait has flight.
-     */
-    flight: runStance.IStance | undefined;
-
-    /*
-     * What the walk faces; its way when absent.
-     */
-    facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined;
-
-    /*
-     * Whether the walk turns in place.
-     */
-    inPlace: boolean;
-
-    /*
-     * A flight gait's held heel rise.
-     */
-    raised: number;
-
-    /*
-     * The footfalls.
-     */
-    steps: walkStepFoot.IStep[];
-
-    /*
-     * The pelvis's heading at a second.
-     * Parameter t: Action seconds.
-     * Returns: The heading, degrees.
-     */
-    yawAt: (t: number) => number;
-
-    /*
-     * The step period, seconds.
-     */
-    T: number;
-
-    /*
-     * The swing, seconds.
-     */
-    swing: number;
-
-    /*
-     * The opening turn's time, seconds.
-     */
-    lag: number;
-
-    /*
-     * The first toe-off, seconds.
-     */
-    first: number;
-
-    /*
-     * The footfalls taken in place at the end (`walkSteps`); none when absent.
-     */
-    extra?: number;
-
-    /*
-     * The step periods a footprint lies ahead of its heel strike.
-     */
-    front: number;
-
-    /*
-     * The pelvis's distance along the path at a second.
-     * Parameter t: Action seconds.
-     * Returns: The distance, metres.
-     */
-    progress: (t: number) => number;
-
-    /*
-     * The path's heading at a distance, nearest the starting heading.
-     * Parameter s: The distance, metres.
-     * Returns: The heading, degrees.
-     */
-    along$: (s: number) => number;
-
-    /*
-     * The heading faced at a floor point, nearest the starting heading.
-     * Parameter at: The floor point.
-     * Returns: The heading, degrees.
-     */
-    faced$: (at: IAutoMovieVector3) => number;
-  }
+  doubleFlight: boolean;
 
   /*
-   * The feet's schedules and the pelvis's path.
+   * The walk's input.
    */
-  export interface IPelvis {
-    /*
-     * The first left heel strike, seconds.
-     */
-    firstLeft: number;
+  input: IAutoMovieMotionHumanWalkSteps.IInput;
 
-    /*
-     * Each foot's own footfalls.
-     */
-    own: Record<AutoMovieHumanSide, walkStepFoot.IStep[]>;
+  /*
+   * The body.
+   */
+  body: IAutoMovieMotionHumanBody;
 
-    /*
-     * A foot's scheduled state at a second.
-     * Parameter side: The foot.
-     * Parameter t: Action seconds.
-     * Returns: The scheduled state.
-     */
-    foot: (
-      side: AutoMovieHumanSide,
-      t: number,
-    ) => IAutoMovieMotionHumanWalkFoot.IScheduled;
+  /*
+   * Each foot's entered placement, laid flat.
+   */
+  start: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
 
-    /*
-     * The pelvis path (`IAutoMovieMotionHumanWalkSteps.IPlan.root`).
-     */
-    root: IAutoMovieMotionHumanWalkSteps.IPlan["root"];
+  /*
+   * The entered pelvis.
+   */
+  placement: IAutoMovieVector3;
 
-    /*
-     * The stride's amount (`IAutoMovieMotionHumanWalkSteps.IPlan.amount`).
-     */
-    amount: IAutoMovieMotionHumanWalkSteps.IPlan["amount"];
+  /*
+   * The walk's path on the floor.
+   */
+  path: WalkPath;
 
-    /*
-     * Each foot's rocker hand-overs inside its stances, seconds, in order
-     * (`walkStepFoot.rockers`).
-     */
-    rockers: Record<AutoMovieHumanSide, number[]>;
-  }
+  /*
+   * The walk's pace.
+   */
+  pace: WalkPace;
+
+  /*
+   * A flight gait's stance, if the gait has flight.
+   */
+  flight: IRunStanceStance | undefined;
+
+  /*
+   * What the walk faces; its way when absent.
+   */
+  facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined;
+
+  /*
+   * Whether the walk turns in place.
+   */
+  inPlace: boolean;
+
+  /*
+   * A flight gait's held heel rise.
+   */
+  raised: number;
+
+  /*
+   * The footfalls.
+   */
+  steps: IWalkStepFootStep[];
+
+  /*
+   * The pelvis's heading at a second.
+   * Parameter t: Action seconds.
+   * Returns: The heading, degrees.
+   */
+  yawAt: (t: number) => number;
+
+  /*
+   * The step period, seconds.
+   */
+  T: number;
+
+  /*
+   * The swing, seconds.
+   */
+  swing: number;
+
+  /*
+   * The opening turn's time, seconds.
+   */
+  lag: number;
+
+  /*
+   * The first toe-off, seconds.
+   */
+  first: number;
+
+  /*
+   * The footfalls taken in place at the end (`walkSteps`); none when absent.
+   */
+  extra?: number;
+
+  /*
+   * The step periods a footprint lies ahead of its heel strike.
+   */
+  front: number;
+
+  /*
+   * The pelvis's distance along the path at a second.
+   * Parameter t: Action seconds.
+   * Returns: The distance, metres.
+   */
+  progress: (t: number) => number;
+
+  /*
+   * The path's heading at a distance, nearest the starting heading.
+   * Parameter s: The distance, metres.
+   * Returns: The heading, degrees.
+   */
+  along$: (s: number) => number;
+
+  /*
+   * The heading faced at a floor point, nearest the starting heading.
+   * Parameter at: The floor point.
+   * Returns: The heading, degrees.
+   */
+  faced$: (at: IAutoMovieVector3) => number;
+}
+
+/*
+ * The feet's schedules and the pelvis's path.
+ */
+export interface IWalkStepsPelvisPelvis {
+  /*
+   * The first left heel strike, seconds.
+   */
+  firstLeft: number;
+
+  /*
+   * Each foot's own footfalls.
+   */
+  own: Record<AutoMovieHumanSide, IWalkStepFootStep[]>;
+
+  /*
+   * A foot's scheduled state at a second.
+   * Parameter side: The foot.
+   * Parameter t: Action seconds.
+   * Returns: The scheduled state.
+   */
+  foot: (
+    side: AutoMovieHumanSide,
+    t: number,
+  ) => IAutoMovieMotionHumanWalkFoot.IScheduled;
+
+  /*
+   * The pelvis path (`IAutoMovieMotionHumanWalkSteps.IPlan.root`).
+   */
+  root: IAutoMovieMotionHumanWalkSteps.IPlan["root"];
+
+  /*
+   * The stride's amount (`IAutoMovieMotionHumanWalkSteps.IPlan.amount`).
+   */
+  amount: IAutoMovieMotionHumanWalkSteps.IPlan["amount"];
+
+  /*
+   * Each foot's rocker hand-overs inside its stances, seconds, in order
+   * (`walkStepFoot.rockers`).
+   */
+  rockers: Record<AutoMovieHumanSide, number[]>;
 }
 
 interface IPlanGaitBob { mean: number; amplitude: number }

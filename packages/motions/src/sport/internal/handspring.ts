@@ -21,8 +21,6 @@ import type {
   IAutoMovieVector3,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { jump } from "../../compose/airborne/jump";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -37,6 +35,8 @@ import { handspringLanding } from "./handspringLanding";
 import { prepareGymnasticsPlacement } from "./prepareGymnasticsPlacement";
 import { salto } from "./salto";
 import { planStand } from "../../compose/locomotion/stand";
+import { JUMP_ABSORB } from "../../compose/airborne/jump";
+import { JUMP_RISE } from "../../compose/airborne/jump";
 
 /*
  * A front handspring: from standing, the body reaches forward into a lunge,
@@ -378,8 +378,8 @@ export namespace handspring {
     // Timing: constant angular acceleration from rest to the release's rate.
     const support: number = (2 * RELEASE) / rate;
     const touchdown: number = support + flight;
-    const settled: number = touchdown + jump.ABSORB;
-    const duration: number = settled + jump.RISE;
+    const settled: number = touchdown + JUMP_ABSORB;
+    const duration: number = settled + JUMP_RISE;
     function angleAt(t: number): number {
       return RELEASE * Math.min(1, t / support) ** 2;
     }

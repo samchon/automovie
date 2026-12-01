@@ -19,7 +19,7 @@ import { StrikingBody } from "../../striking/internal/StrikingBody";
  * Returns: The plan's `bearingOf`.
  */
 export function lieDownBearing(
-  prepared: lieDownBearing.IPrepared,
+  prepared: ILieDownBearingPrepared,
 ): () => Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.Socket> {
   const {
     readFeet,
@@ -27,7 +27,7 @@ export function lieDownBearing(
     readAtPlan,
     projectAtPlan,
     body,
-  }: lieDownBearing.IPrepared = prepared;
+  }: ILieDownBearingPrepared = prepared;
   return (): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.Socket> => {
     const end: ReturnType<ReturnType<typeof StrikingBody.prepareTrunk>> =
       readFeet(posedAt(0, 1), readAtPlan, projectAtPlan);
@@ -48,34 +48,33 @@ export function lieDownBearing(
 /*
  * The `bearingOf` of `lieDown.plan`, built from what that plan prepared.
  */
-export namespace lieDownBearing {
+
+/*
+ * What `lieDown.plan` prepared for its `bearingOf`.
+ */
+export interface ILieDownBearingPrepared {
   /*
-   * What `lieDown.plan` prepared for its `bearingOf`.
+   * The `readFeet` `lieDown.plan` prepared.
    */
-  export interface IPrepared {
-    /*
-     * The `readFeet` `lieDown.plan` prepared.
-     */
-    readFeet: ReturnType<typeof StrikingBody.prepareTrunk>;
+  readFeet: ReturnType<typeof StrikingBody.prepareTrunk>;
 
-    /*
-     * The `posedAt` `lieDown.plan` prepared.
-     */
-    posedAt: (index: number, u: number) => IAutoMovieMotionHumanPosture;
+  /*
+   * The `posedAt` `lieDown.plan` prepared.
+   */
+  posedAt: (index: number, u: number) => IAutoMovieMotionHumanPosture;
 
-    /*
-     * The `readAtPlan` `lieDown.plan` prepared.
-     */
-    readAtPlan: IAutoMoviePoseResolution.Getter;
+  /*
+   * The `readAtPlan` `lieDown.plan` prepared.
+   */
+  readAtPlan: IAutoMoviePoseResolution.Getter;
 
-    /*
-     * The `projectAtPlan` `lieDown.plan` prepared.
-     */
-    projectAtPlan: IAutoMovieMotionHumanPosture.Projection;
+  /*
+   * The `projectAtPlan` `lieDown.plan` prepared.
+   */
+  projectAtPlan: IAutoMovieMotionHumanPosture.Projection;
 
-    /*
-     * The `body` `lieDown.plan` prepared.
-     */
-    body: IAutoMovieMotionHumanBody;
-  }
+  /*
+   * The `body` `lieDown.plan` prepared.
+   */
+  body: IAutoMovieMotionHumanBody;
 }

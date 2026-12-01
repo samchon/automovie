@@ -25,24 +25,24 @@ import { StrikingBody } from "../../striking/internal/StrikingBody";
  * Returns: The plan's `pelvisOf`.
  */
 export function lieDownPelvis(
-  prepared: lieDownPelvis.IPrepared,
+  prepared: ILieDownPelvisPrepared,
 ): (
   posed: IAutoMovieMotionHumanPosture,
   read: IAutoMoviePoseResolution.Getter,
   project: IAutoMovieMotionHumanPosture.Projection,
-  current?: lieDownPelvis.Feet,
+  current?: LieDownPelvisFeet,
 ) => IAutoMovieVector3 {
-  const { bearing, readFeet, body }: lieDownPelvis.IPrepared = prepared;
+  const { bearing, readFeet, body }: ILieDownPelvisPrepared = prepared;
   return (
     posed: IAutoMovieMotionHumanPosture,
     read: IAutoMoviePoseResolution.Getter,
     project: IAutoMovieMotionHumanPosture.Projection,
-    current?: lieDownPelvis.Feet,
+    current?: LieDownPelvisFeet,
   ): IAutoMovieVector3 => {
     // Read only for a standing entry, which prepared `bearing`.
     const bearer: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.Socket> =
       bearing!;
-    const bones: lieDownPelvis.Feet = current ?? readFeet(posed, read, project);
+    const bones: LieDownPelvisFeet = current ?? readFeet(posed, read, project);
     function socket(side: AutoMovieHumanSide): IAutoMovieVector3 {
       return HumanFoot.sockets(body, bones, side).find(
         (s: IAutoMovieMotionHumanFoot.ISocket): boolean =>
@@ -67,31 +67,30 @@ export function lieDownPelvis(
 /*
  * The `pelvisOf` of `lieDown.plan`, built from what that plan prepared.
  */
-export namespace lieDownPelvis {
+
+/*
+ * The raw feet and knee-pole frames used by the first descent.
+ */
+export type LieDownPelvisFeet = ReturnType<ReturnType<typeof StrikingBody.prepareTrunk>>;
+
+/*
+ * What `lieDown.plan` prepared for its `pelvisOf`.
+ */
+export interface ILieDownPelvisPrepared {
   /*
-   * The raw feet and knee-pole frames used by the first descent.
+   * The `bearing` `lieDown.plan` prepared.
    */
-  export type Feet = ReturnType<ReturnType<typeof StrikingBody.prepareTrunk>>;
+  bearing:
+    | Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.Socket>
+    | undefined;
 
   /*
-   * What `lieDown.plan` prepared for its `pelvisOf`.
+   * The `readFeet` `lieDown.plan` prepared.
    */
-  export interface IPrepared {
-    /*
-     * The `bearing` `lieDown.plan` prepared.
-     */
-    bearing:
-      | Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.Socket>
-      | undefined;
+  readFeet: ReturnType<typeof StrikingBody.prepareTrunk>;
 
-    /*
-     * The `readFeet` `lieDown.plan` prepared.
-     */
-    readFeet: ReturnType<typeof StrikingBody.prepareTrunk>;
-
-    /*
-     * The `body` `lieDown.plan` prepared.
-     */
-    body: IAutoMovieMotionHumanBody;
-  }
+  /*
+   * The `body` `lieDown.plan` prepared.
+   */
+  body: IAutoMovieMotionHumanBody;
 }

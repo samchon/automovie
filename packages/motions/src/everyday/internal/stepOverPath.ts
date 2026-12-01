@@ -9,13 +9,11 @@ import type {
 } from "@automovie/interface";
 
 import { standFeet } from "../../compose/locomotion/standFeet";
-import { walkRoot } from "../../compose/locomotion/walkRoot";
 import { motionManner } from "../../compose/internal/motionManner";
 import { StandData } from "../../compose/locomotion/StandData";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanObstacle } from "./HumanObstacle";
 import { stepOver } from "./stepOver";
 import { stepOverLanding } from "./stepOverLanding";
@@ -23,6 +21,9 @@ import { stepOverPathSwing } from "./stepOverPathSwing";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { WALK_ROOT_REFERENCE_HIP } from "../../compose/locomotion/walkRoot";
+import { humanFramePrepare } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 
 /*
  * The footprints, timing and swings of a step over.
@@ -57,7 +58,7 @@ export function stepOverPath(
     z: (feet.left.z + feet.right.z) / 2,
   };
   const frame: IAutoMovieMotionHumanFrame = { origin, yaw };
-  const framed: HumanFrame.IPrepared = HumanFrame.prepare(frame);
+  const framed: IHumanFramePrepared = humanFramePrepare(frame);
   const near: number = framed.local(obstacle.at).z;
   const leg: number = m.thigh + m.shank;
 
@@ -174,7 +175,7 @@ export function stepOverPath(
   });
   const duration: number =
     2.4 *
-    Math.sqrt(m.hipHeight / walkRoot.REFERENCE_HIP) *
+    Math.sqrt(m.hipHeight / WALK_ROOT_REFERENCE_HIP) *
     motionManner(context, context.params.manner).tempo;
   const leading: [number, number] = [
     WINDOWS[0] * duration,

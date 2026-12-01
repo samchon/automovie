@@ -9,14 +9,16 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { walkFoot } from "./walkFoot";
-import { walkLeg } from "./walkLeg";
-import { walkReach } from "./walkReach";
 import { walkReachFeet } from "./walkReachFeet";
 import { walkReachWeight } from "./walkReach";
 import { prepareWalkReachShort } from "./walkReachShort";
 import { prepareWalkReachStance } from "./walkReachStance";
+import type { IWalkReachPelvis } from "./walkReach";
+import { WALK_LEG_ROCKER } from "./walkLeg";
+import type { IWalkReachGround } from "./walkReach";
+import { WALK_REACH_SIDES } from "./walkReach";
+import { WALK_REACH_CLAIM } from "./walkReach";
+import type { IWalkFootEnd } from "./walkFoot";
 
 /*
  * Settle the pelvis against the stances (`walkReach`): lower the root until
@@ -57,12 +59,12 @@ import { prepareWalkReachStance } from "./walkReachStance";
 export function walkReachGround(
   body: IAutoMovieMotionHumanBody,
   root: IAutoMovieVector3,
-  planned: walkReach.IPelvis,
+  planned: IWalkReachPelvis,
   feet: Readonly<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>
   >,
   claims: Readonly<Partial<Record<AutoMovieHumanSide, number>>> = {},
-  rocker: number = walkLeg.ROCKER,
+  rocker: number = WALK_LEG_ROCKER,
   tilt?: (
     root: IAutoMovieVector3,
     yaw: number,
@@ -73,8 +75,8 @@ export function walkReachGround(
   solved?: number,
   pitches: Readonly<Partial<Record<AutoMovieHumanSide, number>>> = {},
   round: number = 1,
-): walkReach.IGround {
-  const { yaw, pivots, hips: upright }: walkReach.IPelvis = planned;
+): IWalkReachGround {
+  const { yaw, pivots, hips: upright }: IWalkReachPelvis = planned;
 
   // The tilted hip joints translate uniformly with the lowering.
   const tilted: ReturnType<NonNullable<typeof tilt>> | undefined = tilt?.(
@@ -101,10 +103,10 @@ export function walkReachGround(
     left: bearing.left ? 1 : 0,
     right: bearing.right ? 1 : 0,
   };
-  const placed: walkReach.IGround["feet"] = {} as walkReach.IGround["feet"];
-  const contacts: walkReach.IGround["contacts"] =
-    {} as walkReach.IGround["contacts"];
-  const reached: walkReach.IGround["pitches"] = { left: 0, right: 0 };
+  const placed: IWalkReachGround["feet"] = {} as IWalkReachGround["feet"];
+  const contacts: IWalkReachGround["contacts"] =
+    {} as IWalkReachGround["contacts"];
+  const reached: IWalkReachGround["pitches"] = { left: 0, right: 0 };
   // Each stance's reader, prepared once for this solve.
   const readers: Record<
     AutoMovieHumanSide,
@@ -138,7 +140,7 @@ export function walkReachGround(
     inactive: boolean = false,
     requested?: AutoMovieHumanSide,
   ): void {
-    for (const side of walkReach.SIDES) {
+    for (const side of WALK_REACH_SIDES) {
       if (requested !== undefined && side !== requested) continue;
       // A named swing claim, or a foot with no stance weight, does not
       // read its stance during the root solve. Place it only at the final
@@ -162,7 +164,7 @@ export function walkReachGround(
   function claim(side: AutoMovieHumanSide): number {
     const named: number | undefined = claims[side];
     if (named !== undefined) return named;
-    if (share[side] <= 0) return -walkReach.CLAIM;
+    if (share[side] <= 0) return -WALK_REACH_CLAIM;
     if (short === undefined) short = prepareWalkReachShort(body, step);
     return short(joints[side], placed[side].ankle);
   }
@@ -172,7 +174,7 @@ export function walkReachGround(
   // would lower a quiet stance whose legs ask nothing (each knee a few
   // millimetres short of `walkReachShort.KNEE`). With no gait the lowering is
   // the plain maximum, so a walk opens and closes on the stance it stands in.
-  const width: number = walkReach.CLAIM * Math.min(1, Math.max(0, round));
+  const width: number = WALK_REACH_CLAIM * Math.min(1, Math.max(0, round));
   function lowering(): number {
     if (width === 0) return Math.max(claim("left"), claim("right"), 0);
     return -AutoMovieEngineMotionSampling.smoothMinimum(
@@ -231,7 +233,7 @@ export function walkReachGround(
   // lowering with the foot's whole claim and the lowering without it are
   // each well placed, and the weight runs between the two, continuous in
   // the weight by construction and theirs at its two ends.
-  const fading: AutoMovieHumanSide[] = walkReach.SIDES.filter(
+  const fading: AutoMovieHumanSide[] = WALK_REACH_SIDES.filter(
     (side: AutoMovieHumanSide): boolean => bearing[side] && weights[side] < 1,
   );
   let drop: number = solved ?? 0;
@@ -248,7 +250,7 @@ export function walkReachGround(
     }
   share = { left: bearing.left ? 1 : 0, right: bearing.right ? 1 : 0 };
   place(drop);
-  const completed: Pick<walkReach.IGround, GroundCompleted> = walkReachFeet(
+  const completed: Pick<IWalkReachGround, GroundCompleted> = walkReachFeet(
     { feet: placed, contacts },
     bearing,
     (side: AutoMovieHumanSide): void => place(drop, true, side),
@@ -278,7 +280,7 @@ export function walkReachGround(
  * What a stance's reading returns: its foot as reached and its contact point.
  */
 type IGroundRead = {
-  end: walkFoot.IEnd;
+  end: IWalkFootEnd;
   contact: IAutoMovieVector3;
   pitch: number;
 };

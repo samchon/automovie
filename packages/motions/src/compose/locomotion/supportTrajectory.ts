@@ -14,12 +14,12 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportFootTrajectory } from "./prepareSupportFootTrajectory";
-import type { prepareSupportInterval } from "./prepareSupportInterval";
-import { supportWindows } from "./supportWindows";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { supportContactSame } from "./supportContact";
+import type { SupportWindowsObserve } from "./supportWindows";
+import type { PrepareSupportIntervalMaterial } from "./prepareSupportInterval";
 
 /*
  * The fixed-geometry requirements a staged route hands the support law: world
@@ -28,136 +28,135 @@ import { supportContactSame } from "./supportContact";
  * law (`support.plan`) owns the keys and the clock; this module owns only the
  * goals and writers those requirements add.
  */
-export namespace supportTrajectory {
+
+/*
+ * The requirements of one staged route; each is optional.
+ */
+export interface ISupportTrajectoryTrajectory {
   /*
-   * The requirements of one staged route; each is optional.
+   * Ordered world points, metres, the toe joint of a foot stepping from
+   * `previous` to `next` passes over; the ordinary mid-step swing when
+   * undefined or empty.
    */
-  export interface ITrajectory {
-    /*
-     * Ordered world points, metres, the toe joint of a foot stepping from
-     * `previous` to `next` passes over; the ordinary mid-step swing when
-     * undefined or empty.
-     */
-    via?(
-      previous: IAutoMovieMotionHumanSupport.IContact,
-      next: IAutoMovieMotionHumanSupport.IContact,
-    ): readonly IAutoMovieVector3[] | undefined;
-
-    /*
-     * Whether a foot bearing on this contact keeps its sole flat with the heel
-     * level.
-     */
-    level?(contact: IAutoMovieMotionHumanSupport.IContact): boolean;
-
-    /*
-     * Told of each published contact window with the contact that opened it.
-     */
-    observe?: supportWindows.Observe;
-
-    /*
-     * The named material frame a staged route keeps through an interval.
-     * Omission keeps the solved world endpoint motion.
-     */
-    material?: prepareSupportInterval.Material;
-  }
+  via?(
+    previous: IAutoMovieMotionHumanSupport.IContact,
+    next: IAutoMovieMotionHumanSupport.IContact,
+  ): readonly IAutoMovieVector3[] | undefined;
 
   /*
-   * A contact's place: a world point in metres, or null for an unnamed floor
-   * place.
+   * Whether a foot bearing on this contact keeps its sole flat with the heel
+   * level.
    */
-  export type Place = (
-    contact: IAutoMovieMotionHumanSupport.IContact,
-  ) => IAutoMovieVector3 | null;
+  level?(contact: IAutoMovieMotionHumanSupport.IContact): boolean;
 
   /*
-   * A writer of one foot onto its trajectory at a share in [0, 1] of the interval.
+   * Told of each published contact window with the contact that opened it.
    */
-  export type Write = (
-    posture: IAutoMovieMotionHumanPosture,
-    share: number,
-  ) => IAutoMovieMotionHumanPosture;
+  observe?: SupportWindowsObserve;
 
   /*
-   * One stepping limb's move with the waypoints its trajectory gives.
+   * The named material frame a staged route keeps through an interval.
+   * Omission keeps the solved world endpoint motion.
    */
-  export interface ICrossing {
-    /*
-     * The contact the limb steps to.
-     */
-    contact: IAutoMovieMotionHumanSupport.IContact;
+  material?: PrepareSupportIntervalMaterial;
+}
 
-    /*
-     * The contact it leaves.
-     */
-    previous: IAutoMovieMotionHumanSupport.IContact;
+/*
+ * A contact's place: a world point in metres, or null for an unnamed floor
+ * place.
+ */
+export type SupportTrajectoryPlace = (
+  contact: IAutoMovieMotionHumanSupport.IContact,
+) => IAutoMovieVector3 | null;
 
-    /*
-     * World points, metres, its toe joint passes over in order; empty for the
-     * ordinary swing.
-     */
-    waypoints: readonly IAutoMovieVector3[];
-  }
+/*
+ * A writer of one foot onto its trajectory at a share in [0, 1] of the interval.
+ */
+export type SupportTrajectoryWrite = (
+  posture: IAutoMovieMotionHumanPosture,
+  share: number,
+) => IAutoMovieMotionHumanPosture;
+
+/*
+ * One stepping limb's move with the waypoints its trajectory gives.
+ */
+export interface ISupportTrajectoryCrossing {
+  /*
+   * The contact the limb steps to.
+   */
+  contact: IAutoMovieMotionHumanSupport.IContact;
 
   /*
-   * One stepping foot's straight stretch between two trajectory points.
+   * The contact it leaves.
    */
-  export interface ILeg {
-    /*
-     * The stepping foot.
-     */
-    side: AutoMovieHumanSide;
-
-    /*
-     * The heading the foot keeps, degrees.
-     */
-    yaw: number;
-
-    /*
-     * The toe joint's start, world metres.
-     */
-    from: IAutoMovieVector3;
-
-    /*
-     * The toe joint's end, world metres.
-     */
-    to: IAutoMovieVector3;
-  }
+  previous: IAutoMovieMotionHumanSupport.IContact;
 
   /*
-   * A solved key as the level bearings read it.
+   * World points, metres, its toe joint passes over in order; empty for the
+   * ordinary swing.
    */
-  export interface IKey {
-    /*
-     * The key posture, whose yaw orders the flat foot.
-     */
-    posture: IAutoMovieMotionHumanPosture;
+  waypoints: readonly IAutoMovieVector3[];
+}
 
-    /*
-     * The contacts it rests on.
-     */
-    contacts: readonly IAutoMovieMotionHumanSupport.IContact[];
-
-    /*
-     * Where those contacts are.
-     */
-    place: Place;
-  }
+/*
+ * One stepping foot's straight stretch between two trajectory points.
+ */
+export interface ISupportTrajectoryLeg {
+  /*
+   * The stepping foot.
+   */
+  side: AutoMovieHumanSide;
 
   /*
-   * The flat-foot writers of each key, and of each interval the bearing spans.
+   * The heading the foot keeps, degrees.
    */
-  export interface IBearings {
-    /*
-     * Writers for the contacts level at each key, by key index.
-     */
-    keys: readonly (readonly Write[])[];
+  yaw: number;
 
-    /*
-     * Writers for the level contacts held through each interval, by its first
-     * key's index.
-     */
-    intervals: readonly (readonly Write[])[];
-  }
+  /*
+   * The toe joint's start, world metres.
+   */
+  from: IAutoMovieVector3;
+
+  /*
+   * The toe joint's end, world metres.
+   */
+  to: IAutoMovieVector3;
+}
+
+/*
+ * A solved key as the level bearings read it.
+ */
+export interface ISupportTrajectoryKey {
+  /*
+   * The key posture, whose yaw orders the flat foot.
+   */
+  posture: IAutoMovieMotionHumanPosture;
+
+  /*
+   * The contacts it rests on.
+   */
+  contacts: readonly IAutoMovieMotionHumanSupport.IContact[];
+
+  /*
+   * Where those contacts are.
+   */
+  place: SupportTrajectoryPlace;
+}
+
+/*
+ * The flat-foot writers of each key, and of each interval the bearing spans.
+ */
+export interface ISupportTrajectoryBearings {
+  /*
+   * Writers for the contacts level at each key, by key index.
+   */
+  keys: readonly (readonly SupportTrajectoryWrite[])[];
+
+  /*
+   * Writers for the level contacts held through each interval, by its first
+   * key's index.
+   */
+  intervals: readonly (readonly SupportTrajectoryWrite[])[];
 }
 
 /*
@@ -187,7 +186,7 @@ interface IPlacedBearing {
   /*
    * Its writer.
    */
-  write: supportTrajectory.Write;
+  write: SupportTrajectoryWrite;
 }
 
 /*
@@ -232,11 +231,11 @@ export function supportTrajectoryHeel(
  */
 export function supportTrajectoryLevels(
   body: IAutoMovieMotionHumanBody,
-  trajectory: supportTrajectory.ITrajectory | undefined,
+  trajectory: ISupportTrajectoryTrajectory | undefined,
   contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
-  place: supportTrajectory.Place,
+  place: SupportTrajectoryPlace,
 ): IAutoMovieMotionHumanBodyFitTypes.ITarget[] {
-  const level: supportTrajectory.ITrajectory["level"] = trajectory?.level;
+  const level: ISupportTrajectoryTrajectory["level"] = trajectory?.level;
   if (level === undefined) return [];
   return contacts.flatMap(
     (
@@ -263,13 +262,13 @@ export function supportTrajectoryLevels(
  */
 export function supportTrajectorySwings(
   yaw: (foot: AutoMovieHumanSide) => number,
-  crossings: readonly supportTrajectory.ICrossing[],
+  crossings: readonly ISupportTrajectoryCrossing[],
   index: number,
   steps: number,
-  from: supportTrajectory.Place,
-  to: supportTrajectory.Place,
-): supportTrajectory.ILeg[] {
-  const legs: supportTrajectory.ILeg[] = [];
+  from: SupportTrajectoryPlace,
+  to: SupportTrajectoryPlace,
+): ISupportTrajectoryLeg[] {
+  const legs: ISupportTrajectoryLeg[] = [];
   for (const crossing of crossings) {
     const waypoints: readonly IAutoMovieVector3[] = crossing.waypoints;
     if (waypoints.length === 0 || !crossing.contact.part.endsWith("Foot"))
@@ -307,11 +306,11 @@ export function supportTrajectorySwings(
  */
 export function supportTrajectoryCarried(
   body: IAutoMovieMotionHumanBody,
-  leg: supportTrajectory.ILeg,
+  leg: ISupportTrajectoryLeg,
   rootFrom: IAutoMovieVector3,
   rootTo: IAutoMovieVector3,
   turns?: readonly [IAutoMovieQuaternion, IAutoMovieQuaternion],
-): supportTrajectory.Write {
+): SupportTrajectoryWrite {
   // A place on the floor plane is the sole's, the foot bearing flat on it;
   // the trajectory is the toes' joint's, which then stands its flat height
   // above the floor.
@@ -347,16 +346,16 @@ export function supportTrajectoryCarried(
  */
 export function supportTrajectoryBearings(
   body: IAutoMovieMotionHumanBody,
-  trajectory: supportTrajectory.ITrajectory | undefined,
-  keys: readonly supportTrajectory.IKey[],
-): supportTrajectory.IBearings | undefined {
-  const level: supportTrajectory.ITrajectory["level"] = trajectory?.level;
+  trajectory: ISupportTrajectoryTrajectory | undefined,
+  keys: readonly ISupportTrajectoryKey[],
+): ISupportTrajectoryBearings | undefined {
+  const level: ISupportTrajectoryTrajectory["level"] = trajectory?.level;
   if (level === undefined) return undefined;
   // A foot holds one heading on its place for as long as it bears there:
   // the heading the first key placing it there solved.
   const held: IHeldHeading[] = [];
   function headingOf(
-    key: supportTrajectory.IKey,
+    key: ISupportTrajectoryKey,
     contact: IAutoMovieMotionHumanSupport.IContact,
   ): number {
     const known: IHeldHeading | undefined = held.find(
@@ -367,7 +366,7 @@ export function supportTrajectoryBearings(
     held.push({ contact, heading });
     return heading;
   }
-  const placed: IPlacedBearing[][] = keys.map((key: supportTrajectory.IKey): IPlacedBearing[] =>
+  const placed: IPlacedBearing[][] = keys.map((key: ISupportTrajectoryKey): IPlacedBearing[] =>
     key.contacts.flatMap(
       (contact: IAutoMovieMotionHumanSupport.IContact): IPlacedBearing[] => {
         if (!contact.part.endsWith("Foot") || !level(contact)) return [];
@@ -393,11 +392,11 @@ export function supportTrajectoryBearings(
     ),
   );
   return {
-    keys: placed.map((bearing: IPlacedBearing[]): supportTrajectory.Write[] =>
-      bearing.map((b: IPlacedBearing): supportTrajectory.Write => b.write),
+    keys: placed.map((bearing: IPlacedBearing[]): SupportTrajectoryWrite[] =>
+      bearing.map((b: IPlacedBearing): SupportTrajectoryWrite => b.write),
     ),
     intervals: placed.map(
-      (bearing: IPlacedBearing[], index: number): supportTrajectory.Write[] =>
+      (bearing: IPlacedBearing[], index: number): SupportTrajectoryWrite[] =>
         bearing
           .filter(
             (b: IPlacedBearing): boolean =>
@@ -406,7 +405,7 @@ export function supportTrajectoryBearings(
                   supportContactSame(b.contact, next),
               ) ?? false,
           )
-          .map((b: IPlacedBearing): supportTrajectory.Write => b.write),
+          .map((b: IPlacedBearing): SupportTrajectoryWrite => b.write),
     ),
   };
 }
@@ -442,7 +441,7 @@ export function supportTrajectoryFootHeading(
  * Returns: The written posture.
  */
 export function supportTrajectoryApply(
-  writes: readonly supportTrajectory.Write[] | undefined,
+  writes: readonly SupportTrajectoryWrite[] | undefined,
   posture: IAutoMovieMotionHumanPosture,
   share: number,
 ): IAutoMovieMotionHumanPosture {
@@ -450,7 +449,7 @@ export function supportTrajectoryApply(
   return writes.reduce(
     (
       current: IAutoMovieMotionHumanPosture,
-      write: supportTrajectory.Write,
+      write: SupportTrajectoryWrite,
     ): IAutoMovieMotionHumanPosture => write(current, share),
     posture,
   );

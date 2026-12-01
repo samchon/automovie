@@ -39,7 +39,7 @@ export function jumpState(
   legs: ReturnType<typeof prepareJumpStateLegs>,
   resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
-): jumpState.IState {
+): IJumpStateState {
   if (posture.rotation !== undefined)
     throw new Error(
       "Jump endpoint preparation precedes whole-body flight rotation",
@@ -70,7 +70,7 @@ export function jumpState(
     { ...pose, root: null },
     read(),
   );
-  function leg(side: AutoMovieHumanSide): jumpState.ILeg {
+  function leg(side: AutoMovieHumanSide): IJumpStateLeg {
     const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
     return {
       point: foot.worldPosition,
@@ -89,59 +89,57 @@ export function jumpState(
 /*
  * Canonical endpoint data shared by the jump's free-flight shape and COM.
  */
-export namespace jumpState {
 
+/*
+ * One achieved leg in the canonical root frame.
+ */
+export interface IJumpStateLeg {
   /*
-   * One achieved leg in the canonical root frame.
+   * Achieved ankle, root-frame metres.
    */
-  export interface ILeg {
-    /*
-     * Achieved ankle, root-frame metres.
-     */
-    point: IAutoMovieVector3;
-    /*
-     * Achieved knee used as its free bend pole, root-frame metres.
-     */
-    bend: IAutoMovieVector3;
-    /*
-     * Achieved foot rotation in the root frame.
-     */
-    rotation: IAutoMovieQuaternion;
-  }
-
+  point: IAutoMovieVector3;
   /*
-   * One finalized source state.
+   * Achieved knee used as its free bend pole, root-frame metres.
    */
-  export interface IState {
-    /*
-     * Actual finalized canonical pose.
-     */
-    pose: IAutoMoviePose;
-    /*
-     * World root translation, metres.
-     */
-    root: IAutoMovieVector3;
-    /*
-     * Achieved clinical angles, degrees; neutral nulls read as zero.
-     */
-    joints: IAutoMovieMotionHumanPosture["joints"];
-    /*
-     * Achieved geometry of both legs in the canonical root frame.
-     */
-    legs: Record<AutoMovieHumanSide, ILeg>;
-  }
-
+  bend: IAutoMovieVector3;
   /*
-   * Only achieved ankles and knees are consumed after full canonical endpoint
-   * resolution.
+   * Achieved foot rotation in the root frame.
    */
-  export const LEG_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-    "leftFoot",
-    "rightFoot",
-    "leftLowerLeg",
-    "rightLowerLeg",
-  ]);
+  rotation: IAutoMovieQuaternion;
 }
+
+/*
+ * One finalized source state.
+ */
+export interface IJumpStateState {
+  /*
+   * Actual finalized canonical pose.
+   */
+  pose: IAutoMoviePose;
+  /*
+   * World root translation, metres.
+   */
+  root: IAutoMovieVector3;
+  /*
+   * Achieved clinical angles, degrees; neutral nulls read as zero.
+   */
+  joints: IAutoMovieMotionHumanPosture["joints"];
+  /*
+   * Achieved geometry of both legs in the canonical root frame.
+   */
+  legs: Record<AutoMovieHumanSide, IJumpStateLeg>;
+}
+
+/*
+ * Only achieved ankles and knees are consumed after full canonical endpoint
+ * resolution.
+ */
+export const JUMP_STATE_LEG_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  "leftFoot",
+  "rightFoot",
+  "leftLowerLeg",
+  "rightLowerLeg",
+]);
 
 /*
  * Prepare the knee and ankle FK reader `of` reads endpoint legs with, once
@@ -152,5 +150,5 @@ export namespace jumpState {
 export function prepareJumpStateLegs(
   body: IAutoMovieMotionHumanBody,
 ): IHumanPoseBones {
-  return preparePoseBones(body, jumpState.LEG_BONES);
+  return preparePoseBones(body, JUMP_STATE_LEG_BONES);
 }

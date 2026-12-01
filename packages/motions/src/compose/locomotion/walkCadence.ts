@@ -4,12 +4,11 @@ import type {
   IAutoMovieMotionHumanWalkCadence,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
-
-import { walkTempo } from "./walkTempo";
 import { HUMAN_ATTRIBUTE_EFFECTS } from "../../ensemble/internal/HUMAN_ATTRIBUTE_EFFECTS";
 import { HumanAttribute } from "../../ensemble/internal/HumanAttribute";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { WALK_TEMPO_HOLD } from "./walkTempo";
 
 /*
  * Heel strikes entrained to a beat track: which beat each strike answers and
@@ -32,20 +31,19 @@ import { HumanSkill } from "../../skill/internal/HumanSkill";
  * drilled troops all do); one who does not keeps its own tempo. After the
  * track's last beat the steps keep the plan's own times.
  */
-export namespace walkCadence {
-  /*
-   * The action-clock inputs needed by sensorimotor phase correction.
-   */
-  export type IContext = Pick<
-    IAutoMovieMotionHumanActionContext,
-    "attributes" | "cue" | "random" | "skill" | "start"
-  >;
 
-  /*
-   * The named cue track a cadence follows.
-   */
-  export type ITrack = Pick<IAutoMovieMotionHumanActionContext, "cue">;
-}
+/*
+ * The action-clock inputs needed by sensorimotor phase correction.
+ */
+export type IWalkCadenceContext = Pick<
+  IAutoMovieMotionHumanActionContext,
+  "attributes" | "cue" | "random" | "skill" | "start"
+>;
+
+/*
+ * The named cue track a cadence follows.
+ */
+export type IWalkCadenceTrack = Pick<IAutoMovieMotionHumanActionContext, "cue">;
 
 /*
  * The film seconds a walker's heel strikes land at, entrained to a beat
@@ -62,7 +60,7 @@ export namespace walkCadence {
  * twice its planned step or more, which no forward time warp carries.
  */
 export function walkCadenceStrikes(
-  context: walkCadence.IContext,
+  context: IWalkCadenceContext,
   cadence: IAutoMovieMotionHumanWalkCadence.ICadence,
   strikes: IAutoMovieMotionHumanWalkCadence.IStrikesStrikes,
 ): number[] | null {
@@ -83,19 +81,19 @@ export function walkCadenceStrikes(
   const own: number =
     (strikes[strikes.length - 1]!.seconds - strikes[0]!.seconds) /
     (strikes.length - 1);
-  if (Math.abs(C / own - 1) > walkTempo.HOLD)
+  if (Math.abs(C / own - 1) > WALK_TEMPO_HOLD)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "cadence",
       value: 60 / C,
       feasible: {
         kind: "range",
-        minimum: Math.ceil(60 / ((1 + walkTempo.HOLD) * own)),
-        maximum: Math.floor(60 / ((1 - walkTempo.HOLD) * own)),
+        minimum: Math.ceil(60 / ((1 + WALK_TEMPO_HOLD) * own)),
+        maximum: Math.floor(60 / ((1 - WALK_TEMPO_HOLD) * own)),
         unit: "steps a minute",
       },
-      reason: `the beat comes every ${C.toFixed(3)} s and the walk steps every ${own.toFixed(3)} s; a step stretched by more than ${walkTempo.HOLD} of itself leaves its gait`,
-      fix: `keep step to a beat within ${walkTempo.HOLD} of the gait's own cadence, or march at the beat's time`,
+      reason: `the beat comes every ${C.toFixed(3)} s and the walk steps every ${own.toFixed(3)} s; a step stretched by more than ${WALK_TEMPO_HOLD} of itself leaves its gait`,
+      fix: `keep step to a beat within ${WALK_TEMPO_HOLD} of the gait's own cadence, or march at the beat's time`,
     });
 
   // The beat the named foot's first strike answers, the one nearest it when
@@ -164,7 +162,7 @@ export function walkCadenceStrikes(
  * Returns: The beats in order.
  */
 export function walkCadenceBeats(
-  context: walkCadence.ITrack,
+  context: IWalkCadenceTrack,
   cadence: IAutoMovieMotionHumanWalkCadence.ICadence,
 ): number[] {
   const track: readonly IAutoMovieScheduleCue[] = context.cue(cadence.cue);

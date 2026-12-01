@@ -36,9 +36,9 @@ export function walkWindows(
     }
     let spinning: boolean = spins(stance.from);
     for (
-      let t: number = stance.from + walkWindows.STEP;
+      let t: number = stance.from + WALK_WINDOWS_STEP;
       t < stance.to - 1e-9;
-      t += walkWindows.STEP
+      t += WALK_WINDOWS_STEP
     ) {
       const now: boolean = spins(t);
       if (now === spinning) continue;
@@ -63,14 +63,12 @@ export function walkWindows(
  * the floor about its toe pad, so it is declared as turning about the contact
  * there, never as fixed.
  */
-export namespace walkWindows {
 
-  /*
-   * The spacing, seconds, at which a stance is read for its spin: half a frame
-   * at 60 frames a second.
-   */
-  export const STEP: number = 1 / 120;
-}
+/*
+ * The spacing, seconds, at which a stance is read for its spin: half a frame
+ * at 60 frames a second.
+ */
+export const WALK_WINDOWS_STEP: number = 1 / 120;
 
 /*
  * The distinct events and contact windows on a gait's clock.

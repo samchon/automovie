@@ -13,9 +13,9 @@ import type {
  * Returns: The plan's `feetBones`.
  */
 export function lieDownFeetBones(
-  prepared: lieDownFeetBones.IPrepared,
+  prepared: ILieDownFeetBonesPrepared,
 ): ReadonlySet<AutoMovieHumanoidBone> {
-  const { body }: lieDownFeetBones.IPrepared = prepared;
+  const { body }: ILieDownFeetBonesPrepared = prepared;
   return new Set<AutoMovieHumanoidBone>([
     "leftFoot",
     "rightFoot",
@@ -33,14 +33,13 @@ export function lieDownFeetBones(
 /*
  * The `feetBones` of `lieDown.plan`, built from what that plan prepared.
  */
-export namespace lieDownFeetBones {
+
+/*
+ * What `lieDown.plan` prepared for its `feetBones`.
+ */
+export interface ILieDownFeetBonesPrepared {
   /*
-   * What `lieDown.plan` prepared for its `feetBones`.
+   * The `body` `lieDown.plan` prepared.
    */
-  export interface IPrepared {
-    /*
-     * The `body` `lieDown.plan` prepared.
-     */
-    body: IAutoMovieMotionHumanBody;
-  }
+  body: IAutoMovieMotionHumanBody;
 }

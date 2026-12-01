@@ -15,7 +15,6 @@ import type {
   IAutoMovieMotionHumanSkydive,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
@@ -23,6 +22,7 @@ import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { skydivePath } from "./skydivePath";
 import { skydivePoses } from "./skydivePoses";
 import { standPosture } from "../../compose/locomotion/stand";
+import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 
 /*
  * Plan a parachute jump from a named edge to the ground at the world floor: the
@@ -150,7 +150,7 @@ export function planSkydive(
     }
     return AutoMovieEngineMotionSampling.minimumJerkShare(w);
   }
-  const lying: IAutoMovieMotionHumanLieDown.IPose = lieDownPoses.POSES.lateralLeft;
+  const lying: IAutoMovieMotionHumanLieDown.IPose = LIE_DOWN_POSES_POSES.lateralLeft;
   const keys: skydivePoses.IKey[] = [
     { at: 0, pose: skydivePoses.FLARE },
     ...skydivePoses.PLF,

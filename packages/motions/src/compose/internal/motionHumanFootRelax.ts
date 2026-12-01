@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
-import { walkLeg } from "../locomotion/walkLeg";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -21,6 +20,7 @@ import { HUMAN_FOOT_RELAX_ROLL_LEAST, HUMAN_FOOT_RELAX_ROLL_MOST } from "./AutoM
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { walkLegDorsal } from "../locomotion/walkLeg";
+import { WALK_LEG_ANKLE } from "../locomotion/walkLeg";
 
 /*
  * The placement a foot bearing a share of the weight can hold.
@@ -68,7 +68,7 @@ export function motionHumanFootRelax(
   if (!grounded) {
     const most: number =
       AutoMovieEngineAnkleDorsiflexion.unloaded -
-      walkLeg.ANKLE -
+      WALK_LEG_ANKLE -
       lean(hip, placement.ankle);
     return direction.pitch <= most
       ? placement
@@ -84,7 +84,7 @@ export function motionHumanFootRelax(
   // about the toes' joint moves the ankle and so the lean, so the excess
   // is taken off again from where it leaves the ankle, a fixed number of
   // times (`PASSES`).
-  const limit: number = dorsal - walkLeg.ANKLE;
+  const limit: number = dorsal - WALK_LEG_ANKLE;
   const asked: number = HumanFoot.roll(placement.rotation);
   let foot: IAutoMovieMotionHumanFoot.IPlacement = placement;
   let pitch: number = direction.pitch;

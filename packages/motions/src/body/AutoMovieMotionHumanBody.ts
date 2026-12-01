@@ -20,8 +20,6 @@ import type {
   IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../compose/locomotion/stand";
 import { AutoMovieMotionHumanAuditTangleModel } from "../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanBend } from "../authoring/AutoMovieMotionHumanBend";
 import { bendFloorThumb } from "../everyday/internal/bendFloorThumb";
@@ -30,6 +28,7 @@ import { humanSettledJoints } from "../posture/internal/humanSettledJoints";
 import { standUprightAlign } from "../compose/locomotion/standUpright";
 import { standRelaxedSolve } from "../compose/locomotion/standRelaxed";
 import { placeNeutralHumanColliders } from "../posture/internal/HumanColliderPlacement";
+import { STAND_RELAXED } from "../compose/locomotion/stand";
 
 /** Prepare the rig data shared by a performer's motion laws. */
 export namespace AutoMovieMotionHumanBody {
@@ -164,7 +163,7 @@ export namespace AutoMovieMotionHumanBody {
     // each flat hand's thumb twist. No solve reads what is solved after it.
     const unsolved: Pick<IAutoMovieMotionHumanBody, CreateHumanBodySolved> = {
       upright: REST_COLUMN,
-      relaxed: stand.RELAXED,
+      relaxed: STAND_RELAXED,
       tangle: UNTANGLED,
       hanging: UNHUNG,
       flatThumb: UNTURNED,
@@ -276,8 +275,6 @@ export namespace AutoMovieMotionHumanBody {
     };
   }
 }
-
-
 
 /*
  * A rig's limb chain constants for every limb it has, on the tables every limb

@@ -11,12 +11,12 @@ import type {
 } from "@automovie/interface";
 
 import { walk } from "./walk";
-import { walkSteps } from "./walkSteps";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { WALK_TICK } from "./WALK_TICK";
-import { walkFoot } from "./walkFoot";
-import { walkLocomoteSwings } from "./walkLocomoteSwings";
 import { prepareWalkFootSwing } from "./walkFoot";
+import type { IWalkFootEnd } from "./walkFoot";
+import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
+import { WALK_STEPS_WIDTH } from "./walkSteps";
 
 /*
  * Prepare every swing of a plan from the stance reader that owns its endpoints:
@@ -40,8 +40,8 @@ import { prepareWalkFootSwing } from "./walkFoot";
 export function walkSwing(
   body: IAutoMovieMotionHumanBody,
   gait: Pick<IAutoMovieMotionHumanWalkGait, "lift" | "stiff" | "swing" | "toeClearance" | "width">,
-  at: (side: AutoMovieHumanSide, seconds: number) => walkFoot.IEnd,
-  swings: readonly walkLocomoteSwings.ISwing[],
+  at: (side: AutoMovieHumanSide, seconds: number) => IWalkFootEnd,
+  swings: readonly IWalkLocomoteSwingsSwing[],
   closing: (side: AutoMovieHumanSide, on: number) => boolean = (): boolean =>
     false,
   stepped: (side: AutoMovieHumanSide, on: number) => boolean = (): boolean =>
@@ -109,7 +109,7 @@ interface IArrival {
 function prepare(
   body: IAutoMovieMotionHumanBody,
   gait: Pick<IAutoMovieMotionHumanWalkGait, "lift" | "stiff" | "swing" | "toeClearance" | "width">,
-  at: (side: AutoMovieHumanSide, seconds: number) => walkFoot.IEnd,
+  at: (side: AutoMovieHumanSide, seconds: number) => IWalkFootEnd,
   closing: (side: AutoMovieHumanSide, on: number) => boolean,
   stepped: (side: AutoMovieHumanSide, on: number) => boolean,
   side: AutoMovieHumanSide,
@@ -123,9 +123,9 @@ function prepare(
   // 4.8 degrees and 12.6 mm off its stance a tick before), and the rates
   // read across that seam carried the swing's foot past upright and its
   // ankle away behind the running hip.
-  const before: walkFoot.IEnd = at(side, swing.off - WALK_TICK);
-  const earlier: walkFoot.IEnd = at(side, swing.off - 2 * WALK_TICK);
-  const from: walkFoot.IEnd = {
+  const before: IWalkFootEnd = at(side, swing.off - WALK_TICK);
+  const earlier: IWalkFootEnd = at(side, swing.off - 2 * WALK_TICK);
+  const from: IWalkFootEnd = {
     ankle: AutoMovieEngineVector3.add(
       before.ankle,
       AutoMovieEngineVector3.subtract(before.ankle, earlier.ankle),
@@ -141,12 +141,12 @@ function prepare(
     ),
     toes: 2 * before.toes - earlier.toes,
   };
-  const to: walkFoot.IEnd = at(side, swing.on);
+  const to: IWalkFootEnd = at(side, swing.on);
   // A flight gait's step in place is a walk's step (`walkStepsFootprints`).
   const walking: boolean = stepped(side, swing.on);
   const bow: IAutoMovieVector3 | undefined = passing(
     side,
-    (gait.width ?? walkSteps.WIDTH) * body.measure.hipHeight,
+    (gait.width ?? WALK_STEPS_WIDTH) * body.measure.hipHeight,
     from.ankle,
     to.ankle,
     at(side === "left" ? "right" : "left", (swing.off + swing.on) / 2),
@@ -200,7 +200,7 @@ function passing(
   width: number,
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
-  stance: walkFoot.IEnd,
+  stance: IWalkFootEnd,
 ): IAutoMovieVector3 | undefined {
   const heading: number = HumanFoot.heading(stance.rotation);
   const r: number = (heading * Math.PI) / 180;

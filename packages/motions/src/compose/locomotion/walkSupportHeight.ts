@@ -4,13 +4,12 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { walkLeg } from "./walkLeg";
-import { walkReach } from "./walkReach";
 import { walkReachGround } from "./walkReachGround";
 import { walkReachPelvis } from "./walkReach";
 import { prepareWalkReachShort } from "./walkReachShort";
 import { walkRootDistalShare } from "./walkRoot";
+import type { IWalkReachPelvis } from "./walkReach";
+import { WALK_LEG_ROCKER } from "./walkLeg";
 
 /*
  * Limit the walking pelvis's rise above the two adjacent double-support
@@ -52,7 +51,7 @@ export function walkSupportHeight(
     };
     const raw: IAutoMovieVector3 = plan.root(seconds);
     const hips: Parameters<typeof walkReachPelvis>[3] = pelvis(seconds);
-    const frame: walkReach.IPelvis = walkReachPelvis(
+    const frame: IWalkReachPelvis = walkReachPelvis(
       body,
       raw,
       plan.yaw(seconds),
@@ -66,7 +65,7 @@ export function walkSupportHeight(
       frame,
       feet,
       {},
-      walkLeg.ROCKER * amount,
+      WALK_LEG_ROCKER * amount,
       undefined,
       {},
       undefined,
@@ -113,7 +112,7 @@ export function walkSupportHeight(
       left: plan.foot("left", stance.from),
       right: plan.foot("right", stance.from),
     };
-    const frame: walkReach.IPelvis = walkReachPelvis(
+    const frame: IWalkReachPelvis = walkReachPelvis(
       body,
       rootAt(stance.from),
       plan.yaw(stance.from),

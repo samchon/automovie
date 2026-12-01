@@ -26,8 +26,6 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { prepareHumanPostureTrajectory } from "../../posture/internal/prepareHumanPostureTrajectory";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { floorEntry } from "./floorEntry";
-import { floorSeat } from "./floorSeat";
 import { lieDownBearing } from "./lieDownBearing";
 import { lieDownBlend } from "./lieDownBlend";
 import { lieDownContacts } from "./lieDownContacts";
@@ -48,6 +46,11 @@ import { floorArmRoomCount } from "./floorArmRoom";
 import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import type { IPrepareHumanPostureTrajectoryKnot } from "../../posture/internal/IPrepareHumanPostureTrajectoryKnot";
 import { prepareMotionClock } from "../internal/motionClock";
+import type { IFloorEntryStart } from "./floorEntry";
+import type { FloorSeatKind } from "./floorSeat";
+import type { LieDownPelvisFeet } from "./lieDownPelvis";
+import type { LieDownPinsPins } from "./lieDownPins";
+import type { LieDownReleaseRelease } from "./lieDownRelease";
 
 /*
  * The base plan of a lie down onto the floor (`AutoMovieMotionHumanBase.lieDown`):
@@ -109,14 +112,14 @@ export function motionHumanLieDown<Instant extends string>(
   // Entered standing, the body goes down the route; entered on the knees or
   // crouched over the hands, from the posture the entry displays
   // (`floorEntry`).
-  const { standing, entered }: floorEntry.IStart = floorEntryStart(
+  const { standing, entered }: IFloorEntryStart = floorEntryStart(
     context,
     "lieDown",
     "hips",
     (): IAutoMovieMotionHumanPosture =>
       planStand({ ...context, params: { hold: 1 } }).posture(0),
   );
-  const folds: floorSeat.Kind | undefined = FOLDED[position];
+  const folds: FloorSeatKind | undefined = FOLDED[position];
   const stoodPose: IAutoMovieMotionHumanPosture =
     entered ?? GymnasticsFlight.frozen(body, standing);
   const keys: IAutoMovieMotionHumanLieDown.IPose[] = lieDownKeys({
@@ -188,7 +191,7 @@ export function motionHumanLieDown<Instant extends string>(
     posed: IAutoMovieMotionHumanPosture,
     read: IAutoMoviePoseResolution.Getter,
     project: IAutoMovieMotionHumanPosture.Projection,
-    current?: lieDownPelvis.Feet,
+    current?: LieDownPelvisFeet,
   ) => IAutoMovieVector3 = lieDownPelvis({ bearing, readFeet, body });
   const stood: IAutoMovieVector3 | undefined =
     entered === null
@@ -203,7 +206,7 @@ export function motionHumanLieDown<Instant extends string>(
     posed: IAutoMovieMotionHumanPosture,
     read: IAutoMoviePoseResolution.Getter,
     project: IAutoMovieMotionHumanPosture.Projection,
-    current?: lieDownPelvis.Feet,
+    current?: LieDownPelvisFeet,
   ) => IAutoMovieVector3 = lieDownShift({ entered, pelvisOf, landed, stood });
 
   // One raw route key placed on the floor, each foot pinned only on the
@@ -220,7 +223,7 @@ export function motionHumanLieDown<Instant extends string>(
       humanPostureHeading(posed),
       body.rest.get("hips")!,
     );
-    const current: lieDownPelvis.Feet | undefined =
+    const current: LieDownPelvisFeet | undefined =
       entered === null && index === 0 ? readFeet(posed, read, project) : undefined;
     const moved: IAutoMovieVector3 = shift(index, posed, read, project, current);
     // Entered standing, the entry's root height decays to the rest over the
@@ -266,7 +269,7 @@ export function motionHumanLieDown<Instant extends string>(
     entered === null
       ? stoodPose.root.y - floor(posedAt(0, 0), readAtPlan, projectAtPlan)
       : undefined;
-  const plants: lieDownPins.Pins | undefined = lieDownPins({
+  const plants: LieDownPinsPins | undefined = lieDownPins({
     entered,
     body,
     readFeet,
@@ -283,7 +286,7 @@ export function motionHumanLieDown<Instant extends string>(
           readAtPlan,
           projectAtPlan,
         );
-  const release: lieDownRelease.Release | undefined = lieDownRelease({
+  const release: LieDownReleaseRelease | undefined = lieDownRelease({
     entered,
     body,
     placed,
@@ -421,7 +424,7 @@ const WAY: readonly IAutoMovieMotionHumanBase.FloorPosture[] = [
  * The sittings whose legs `floorSeat` folds.
  */
 const FOLDED: Readonly<
-  Partial<Record<IAutoMovieMotionHumanLieDown.Position, floorSeat.Kind>>
+  Partial<Record<IAutoMovieMotionHumanLieDown.Position, FloorSeatKind>>
 > = {
   sitCrossed: "crossed",
   sitSide: "side",

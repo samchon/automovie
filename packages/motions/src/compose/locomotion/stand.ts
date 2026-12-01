@@ -1,12 +1,12 @@
 import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanStand, IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { StandData } from "./StandData";
 import { prepareStand } from "./prepareStand";
 import { standRelaxed } from "./standRelaxed";
 import { standStance } from "./standStance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * Quiet standing: both feet planted where they are (or under the hips when
@@ -37,54 +37,52 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
  * side's frame, so a left action's sway is the mirror of a right one's for
  * every seed, its statistics unchanged.
  */
-export namespace stand {
+
+/*
+ * The stand's two ends as a climb reads them (`footprints`).
+ */
+export interface IStandFootprints {
   /*
-   * The stand's two ends as a climb reads them (`footprints`).
+   * The stand's first instant: the entry the climb continues.
    */
-  export interface IFootprints {
-    /*
-     * The stand's first instant: the entry the climb continues.
-     */
-    standing: IAutoMovieMotionHumanPosture;
-
-    /*
-     * Each foot where the entry put it, world metres.
-     */
-    entered: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
-
-    /*
-     * Each foot flat in the settled quiet stance, world metres.
-     */
-    settled: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
-  }
+  standing: IAutoMovieMotionHumanPosture;
 
   /*
-   * A stand's seconds when the author gives none (provisional).
+   * Each foot where the entry put it, world metres.
    */
-  export const SECONDS: number = 1.5;
+  entered: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
 
   /*
-   * Relaxed hanging arms with no body, clinical degrees: 5 degrees of shoulder
-   * abduction, 12 of elbow flexion and the hands at rest. Kept only for the
-   * laws whose key tables do not yet take the body; each is moving to
-   * `relaxed`, which hangs the arm clear of the body it belongs to, and this
-   * goes with the last of them.
+   * Each foot flat in the settled quiet stance, world metres.
    */
-  export const RELAXED: Partial<
-    Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-  > = (() => {
-    const out: Partial<
-      Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-    > = {};
-    for (const side of ["left", "right"] as const) {
-      Object.assign(out, HumanHandShape(side, "relaxed"));
-      out[`${side}UpperArm`] = [0, StandData.RELAXED_ABDUCTION, 0];
-      out[`${side}LowerArm`] = [StandData.ELBOW, 0, 0];
-    }
-    return out;
-  })();
-
+  settled: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
 }
+
+/*
+ * A stand's seconds when the author gives none (provisional).
+ */
+export const STAND_SECONDS: number = 1.5;
+
+/*
+ * Relaxed hanging arms with no body, clinical degrees: 5 degrees of shoulder
+ * abduction, 12 of elbow flexion and the hands at rest. Kept only for the
+ * laws whose key tables do not yet take the body; each is moving to
+ * `relaxed`, which hangs the arm clear of the body it belongs to, and this
+ * goes with the last of them.
+ */
+export const STAND_RELAXED: Partial<
+  Record<AutoMovieHumanoidBone, readonly [number, number, number]>
+> = (() => {
+  const out: Partial<
+    Record<AutoMovieHumanoidBone, readonly [number, number, number]>
+  > = {};
+  for (const side of ["left", "right"] as const) {
+    Object.assign(out, HumanHandShape(side, "relaxed"));
+    out[`${side}UpperArm`] = [0, StandData.RELAXED_ABDUCTION, 0];
+    out[`${side}LowerArm`] = [StandData.ELBOW, 0, 0];
+  }
+  return out;
+})();
 
 /*
  * Plan a stand.
@@ -100,7 +98,7 @@ export function planStand(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
   side: AutoMovieHumanSide = "right",
 ): IAutoMovieMotionHumanActionPlan {
-  const duration: number = context.params.hold ?? stand.SECONDS;
+  const duration: number = context.params.hold ?? STAND_SECONDS;
   AutoMovieMotionHumanRefusal.Bound.above("hold", duration, 0, "s");
   return prepareStand(context, side)(duration);
 }
@@ -141,7 +139,7 @@ export function standPosture(
  */
 export function standFootprints<Params>(
   context: IAutoMovieMotionHumanActionContext<Params>,
-): stand.IFootprints {
+): IStandFootprints {
   const stood: IAutoMovieMotionHumanActionPlan = planStand({
     ...context,
     params: { hold: 1 },
@@ -155,7 +153,7 @@ export function standFootprints<Params>(
     const goal: IAutoMovieHumanLimbGoal = posture.limbs[`${side}Leg`]!;
     return {
       ankle: goal.point,
-      rotation: goal.rotation ?? HumanFrame.turn(posture.yaw),
+      rotation: goal.rotation ?? humanFrameTurn(posture.yaw),
     };
   }
   return {

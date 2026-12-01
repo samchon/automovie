@@ -8,8 +8,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { walkLegCapsules } from "./walkLegCapsules";
+import { WALK_LEG_CAPSULES_IDENTITY } from "./walkLegCapsules";
 
 /*
  * The relations a probe of two legs' clearance is read through
@@ -57,7 +56,7 @@ export function prepareWalkLegBindingInside(
       Math.max(
         0,
         -AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-          walkLegCapsules.IDENTITY,
+          WALK_LEG_CAPSULES_IDENTITY,
           shape,
           local,
           local,

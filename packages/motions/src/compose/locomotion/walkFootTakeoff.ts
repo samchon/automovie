@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import type { walkFoot } from "./walkFoot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import type { IWalkFootEnd } from "./walkFoot";
 
 /*
  * The stationary sole point a swing departs from (`walkFoot.prepareSwing`): the
@@ -21,9 +21,9 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 export function walkFootTakeoff(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  from: walkFoot.IEnd,
-): walkFootTakeoff.IDeparture {
-  const anchor: walkFootTakeoff.IDeparture = {
+  from: IWalkFootEnd,
+): IWalkFootTakeoffDeparture {
+  const anchor: IWalkFootTakeoffDeparture = {
     socket: "heel",
     point: prepareHumanFootPoint(body, side, "heel")(from),
   };
@@ -40,19 +40,18 @@ export function walkFootTakeoff(
 /*
  * The departure a swing reads.
  */
-export namespace walkFootTakeoff {
-  /*
-   * The actual lowest authored sole socket and its starting position.
-   */
-  export interface IDeparture {
-    /*
-     * The socket.
-     */
-    socket: IAutoMovieMotionHumanFoot.Socket;
 
-    /*
-     * Its world point at release, metres.
-     */
-    point: IAutoMovieVector3;
-  }
+/*
+ * The actual lowest authored sole socket and its starting position.
+ */
+export interface IWalkFootTakeoffDeparture {
+  /*
+   * The socket.
+   */
+  socket: IAutoMovieMotionHumanFoot.Socket;
+
+  /*
+   * Its world point at release, metres.
+   */
+  point: IAutoMovieVector3;
 }

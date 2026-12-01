@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
-import { run } from "../../compose/locomotion/run";
 import { walk } from "../../compose/locomotion/walk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanGait } from "../../lexicon/internal/HumanGait";
@@ -17,6 +16,7 @@ import { HumanFormation } from "./HumanFormation";
 import { manoeuvreCrossings } from "./manoeuvreCrossings";
 import { manoeuvreSteered } from "./manoeuvreSteered";
 import { manoeuvreWheel } from "./manoeuvreWheel";
+import { RUN_GAITS } from "../../compose/locomotion/run";
 
 /*
  * Manoeuvres planned as each member's own travel, and appended to the members'
@@ -355,7 +355,7 @@ function travelSpeeds(
       );
     if (manoeuvre.gait === "run")
       return Math.sqrt(
-        run.GAITS.run.froude * AutoMovieEngineGravity.STANDARD * l,
+        RUN_GAITS.run.froude * AutoMovieEngineGravity.STANDARD * l,
       );
     const drill: ITravelSpeedsDrill =
       manoeuvre.gait === "double" ? HumanGait.DOUBLE : HumanGait.MARCH;

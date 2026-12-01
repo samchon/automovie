@@ -13,8 +13,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
-import { walkCadence } from "../../../../../packages/motions/src/compose/locomotion/walkCadence";
 import { walkCadenceStrikes } from "../../../../../packages/motions/src/compose/locomotion/walkCadence";
+import type { IWalkCadenceContext } from "../../../../../packages/motions/src/compose/locomotion/walkCadence";
 
 /**
  * The closed-form recurrence and two log-normal transformations stay below 16
@@ -44,7 +44,7 @@ export function test_motions_actions_walk_cadence_strikes(): void {
     ...random,
     float: (index: number): number => (index === 0 ? 0.5 : 0.25),
   };
-  const context: walkCadence.IContext = {
+  const context: IWalkCadenceContext = {
     attributes: { discipline: 1 },
     start: 10.1,
     skill: HumanSkill.resolve({ type: "level", level: "elite" }, "pace"),

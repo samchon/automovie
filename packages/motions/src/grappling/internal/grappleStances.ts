@@ -6,11 +6,10 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
-
-import { getUpPoses } from "../../compose/floor/getUpPoses";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { clinch } from "./clinch";
 import { grappleSumo } from "./grappleSumo";
+import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
+import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 
 /*
  * Floor support keys and hand regions for preplanned grappling performances.
@@ -110,16 +109,16 @@ export namespace grappleStances {
     const floorPose: IAutoMovieMotionHumanLieDown.IPose =
       result === "guardPass"
         ? {
-            ...lieDownPoses.POSES.supine,
+            ...LIE_DOWN_POSES_POSES.supine,
             joints: {
-              ...lieDownPoses.POSES.supine.joints,
+              ...LIE_DOWN_POSES_POSES.supine.joints,
               leftUpperLeg: [32, 8, 0],
               rightUpperLeg: [32, 8, 0],
               leftLowerLeg: [24, 0, 0],
               rightLowerLeg: [24, 0, 0],
             },
           }
-        : lieDownPoses.POSES.supine;
+        : LIE_DOWN_POSES_POSES.supine;
     const low: readonly IAutoMovieMotionHumanSupport.IContact[] = [
       { part: "leftKnee", kind: "bear" },
       { part: "rightKnee", kind: "bear" },
@@ -148,7 +147,7 @@ export namespace grappleStances {
         ? {
             event: "matTransfer",
             contacts: sitting,
-            prefer: lieDownPoses.POSES.sit,
+            prefer: LIE_DOWN_POSES_POSES.sit,
             turn,
           }
         : {
@@ -163,7 +162,7 @@ export namespace grappleStances {
           ? {
               event: "settled",
               contacts: low,
-              prefer: lieDownPoses.POSES.kneel,
+              prefer: LIE_DOWN_POSES_POSES.kneel,
               turn: turn * 0.6,
             }
           : {
@@ -175,14 +174,14 @@ export namespace grappleStances {
         ? {
             event: "recoveredOnMat",
             contacts: down ? back : low,
-            prefer: down ? floorPose : lieDownPoses.POSES.kneel,
+            prefer: down ? floorPose : LIE_DOWN_POSES_POSES.kneel,
             turn: down ? turn : turn * 0.6,
           }
         : {
             event:
               result === "mmaReset" && complete ? "separated" : "recovered",
             contacts: feet(other(step)),
-            prefer: getUpPoses.POSES.stood,
+            prefer: GET_UP_POSES_POSES.stood,
           },
     ];
     return timed(stances, shares, duration);
@@ -384,7 +383,7 @@ export namespace grappleStances {
             prefer: stance(entry, direction, 0.15),
             turn: turn * 0.3,
           },
-          { ...ready, event: "recovered", prefer: getUpPoses.POSES.stood },
+          { ...ready, event: "recovered", prefer: GET_UP_POSES_POSES.stood },
         ],
         [0.12, SHOULDER_ENTRY, 0.61, 0.79, 1],
         duration,
@@ -392,9 +391,9 @@ export namespace grappleStances {
 
     // The arms clear the floor during the roll, so they cannot lift the pelvis.
     const seated: IAutoMovieMotionHumanLieDown.IPose = {
-      ...lieDownPoses.POSES.sit,
+      ...LIE_DOWN_POSES_POSES.sit,
       joints: {
-        ...lieDownPoses.POSES.sit.joints,
+        ...LIE_DOWN_POSES_POSES.sit.joints,
         leftUpperArm: [25, 20, 0],
         rightUpperArm: [25, 20, 0],
         leftLowerArm: [55, 0, 0],
@@ -405,9 +404,9 @@ export namespace grappleStances {
       event: "settled",
       contacts: [{ part: "back", kind: "bear" }],
       prefer: {
-        ...lieDownPoses.POSES.supine,
+        ...LIE_DOWN_POSES_POSES.supine,
         joints: {
-          ...lieDownPoses.POSES.supine.joints,
+          ...LIE_DOWN_POSES_POSES.supine.joints,
           leftUpperLeg: [10, 8, 0],
           rightUpperLeg: [10, 8, 0],
           leftLowerLeg: [10, 0, 0],

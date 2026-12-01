@@ -22,15 +22,16 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
-import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { planSupport } from "../../compose/locomotion/support";
 import { standPosture } from "../../compose/locomotion/stand";
 import { prepareSupportKeyBlended } from "../../compose/locomotion/supportKey";
+import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A squat vault over a box: the hands set on the near edge of the box's top,
@@ -141,7 +142,7 @@ export namespace squatVault {
     const body: IAutoMovieMotionHumanBody = context.body;
     const g: number = AutoMovieEngineGravity.STANDARD;
     const yaw: number = context.entry.posture.yaw;
-    const heading: IAutoMovieVector3 = HumanFrame.forward(yaw);
+    const heading: IAutoMovieVector3 = humanFrameForward(yaw);
 
     // The box's top and its two edges along its own depth; the far one is
     // the one farther along the heading.
@@ -173,7 +174,7 @@ export namespace squatVault {
     ) as [IAutoMovieVector3, IAutoMovieVector3];
 
     // The support phase: the palms on the near edge, then the tuck over them.
-    const left: IAutoMovieVector3 = HumanFrame.point(
+    const left: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       { x: 1, y: 0, z: 0 },
     );
@@ -210,7 +211,7 @@ export namespace squatVault {
           },
           {
             contacts: [palm("left"), palm("right")],
-            prefer: getUpPoses.POSES.squat,
+            prefer: GET_UP_POSES_POSES.squat,
             event: "tucked",
           },
         ],

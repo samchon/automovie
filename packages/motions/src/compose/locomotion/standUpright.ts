@@ -15,9 +15,9 @@ import type {
 
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { walkRoot } from "./walkRoot";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { WALK_ROOT_REFERENCE_HIP } from "./walkRoot";
 
 /*
  * The alignment of a body, the body's own quiet-stance property
@@ -52,60 +52,58 @@ export function readUpright(
  * ankles by the early quiet-standing separation, scaled by hip height to
  * preserve the posture's proportions across rigs.
  */
-export namespace standUpright {
 
-  /*
-   * Hip midpoint ahead of the ankle midpoint, metres, at the planted entry. Di
-   * Giulio and Baltzopoulos (2019) measured the centre of gravity 47 mm ahead
-   * of the ankles and 2 mm ahead of the hips at 0.50–0.55 s after stopping.
-   * Their corresponding settled separation at 7.55–7.60 s was 63 mm. The entry
-   * key uses the earlier measurement. https://doi.org/10.3389/fphys.2019.00625
-   */
-  export const EARLY_HIP_AHEAD: number = (47 - 2) / 1000;
+/*
+ * Hip midpoint ahead of the ankle midpoint, metres, at the planted entry. Di
+ * Giulio and Baltzopoulos (2019) measured the centre of gravity 47 mm ahead
+ * of the ankles and 2 mm ahead of the hips at 0.50–0.55 s after stopping.
+ * Their corresponding settled separation at 7.55–7.60 s was 63 mm. The entry
+ * key uses the earlier measurement. https://doi.org/10.3389/fphys.2019.00625
+ */
+export const STAND_UPRIGHT_EARLY_HIP_AHEAD: number = (47 - 2) / 1000;
 
-  /*
-   * The comfortable cervical flexion range, degrees, either way (provisional,
-   * inside AutoMovieEngineDefaultHumanoidRom).
-   */
-  export const NECK: number = 20;
+/*
+ * The comfortable cervical flexion range, degrees, either way (provisional,
+ * inside AutoMovieEngineDefaultHumanoidRom).
+ */
+export const STAND_UPRIGHT_NECK: number = 20;
 
-  /*
-   * The trunk flexion bracket of the plumb-line search, degrees either way
-   * (provisional: wide enough to hold any rest column's alignment).
-   */
-  export const TRUNK: number = 15;
+/*
+ * The trunk flexion bracket of the plumb-line search, degrees either way
+ * (provisional: wide enough to hold any rest column's alignment).
+ */
+export const STAND_UPRIGHT_TRUNK: number = 15;
 
-  /*
-   * The head flexion bracket of the level-gaze search, degrees either way
-   * (provisional).
-   */
-  export const HEAD_RANGE: number = 40;
+/*
+ * The head flexion bracket of the level-gaze search, degrees either way
+ * (provisional).
+ */
+export const STAND_UPRIGHT_HEAD_RANGE: number = 40;
 
-  /*
-   * Joint centres of the neutral hip and ankle midpoints.
-   */
-  export const BASE: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-    "leftUpperLeg",
-    "rightUpperLeg",
-    "leftFoot",
-    "rightFoot",
-  ]);
+/*
+ * Joint centres of the neutral hip and ankle midpoints.
+ */
+export const STAND_UPRIGHT_BASE: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  "leftUpperLeg",
+  "rightUpperLeg",
+  "leftFoot",
+  "rightFoot",
+]);
 
-  /*
-   * The plumb-line cost needs the shoulders and the head together.
-   */
-  export const COLUMN: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-    "leftUpperArm",
-    "rightUpperArm",
-    "head",
-  ]);
+/*
+ * The plumb-line cost needs the shoulders and the head together.
+ */
+export const STAND_UPRIGHT_COLUMN: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  "leftUpperArm",
+  "rightUpperArm",
+  "head",
+]);
 
-  /*
-   * How near its low the trunk's angle is found, degrees: half of a 0.01-degree
-   * bracket.
-   */
-  export const LOW: number = 0.005;
-}
+/*
+ * How near its low the trunk's angle is found, degrees: half of a 0.01-degree
+ * bracket.
+ */
+export const STAND_UPRIGHT_LOW: number = 0.005;
 
 interface IBisectClosed { low: number; high: number }
 
@@ -163,7 +161,7 @@ export function standUprightAlign(
   }
   const base: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bones(
     {},
-    standUpright.BASE,
+    STAND_UPRIGHT_BASE,
   );
   const hips: number = mid(base, "leftUpperLeg", "rightUpperLeg").z;
   const ankles: number = mid(base, "leftFoot", "rightFoot").z;
@@ -178,17 +176,17 @@ export function standUprightAlign(
         hips
       );
     }
-    const n: number = bisect(off, standUpright.NECK);
+    const n: number = bisect(off, STAND_UPRIGHT_NECK);
     necks.set(f, n);
     const map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bones(
       { spine: f, chest: f, neck: n },
-      standUpright.COLUMN,
+      STAND_UPRIGHT_COLUMN,
     );
     const s: number = mid(map, "leftUpperArm", "rightUpperArm").z - hips;
     const e: number = ear(map) - hips;
     return s * s + e * e;
   }
-  const trunk: number = minimum(fit, -standUpright.TRUNK, standUpright.TRUNK);
+  const trunk: number = minimum(fit, -STAND_UPRIGHT_TRUNK, STAND_UPRIGHT_TRUNK);
   if (!necks.has(trunk)) fit(trunk);
   const neck: number = necks.get(trunk)!;
   const head: number = bisect(
@@ -200,7 +198,7 @@ export function standUprightAlign(
         ).get("head")!.worldRotation,
         { x: 0, y: 0, z: 1 },
       ).y,
-    standUpright.HEAD_RANGE,
+    STAND_UPRIGHT_HEAD_RANGE,
   );
   const joints: Partial<
     Record<AutoMovieHumanoidBone, readonly [number, number, number]>
@@ -213,7 +211,7 @@ export function standUprightAlign(
   // Translating the pelvis by this difference places the measured hip
   // midpoint over planted ankles regardless of the rig's neutral offset.
   const ahead: number =
-    standUpright.EARLY_HIP_AHEAD * (body.measure.hipHeight / walkRoot.REFERENCE_HIP);
+    STAND_UPRIGHT_EARLY_HIP_AHEAD * (body.measure.hipHeight / WALK_ROOT_REFERENCE_HIP);
   return { joints, lean: ahead - (hips - ankles) };
 }
 
@@ -238,7 +236,7 @@ function minimum(
   lo: number,
   hi: number,
 ): number {
-  return AutoMovieEngineMath.bracketedMinimum(cost, lo, hi, standUpright.LOW / 3).at;
+  return AutoMovieEngineMath.bracketedMinimum(cost, lo, hi, STAND_UPRIGHT_LOW / 3).at;
 }
 
 /*

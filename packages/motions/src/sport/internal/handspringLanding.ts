@@ -10,14 +10,14 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { jump } from "../../compose/airborne/jump";
 import { StandData } from "../../compose/locomotion/StandData";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { JUMP_ABSORB } from "../../compose/airborne/jump";
+import { JUMP_RISE } from "../../compose/airborne/jump";
 
 /*
  * Prepare the planted recovery from a handspring's touchdown posture.
@@ -99,7 +99,7 @@ export function handspringLanding(
       z: forward.z,
     }),
   };
-  const span: number = jump.ABSORB + jump.RISE;
+  const span: number = JUMP_ABSORB + JUMP_RISE;
   return (
     t: number,
     resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],

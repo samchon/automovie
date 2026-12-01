@@ -35,7 +35,7 @@ export function jumpAirborneTurning(
   duration: number,
   settled: number,
   touchdownRequirement?: IAutoMovieMotionHumanFlight.ITouchdown,
-): jumpAirborneTurning.ITurning {
+): IJumpAirborneTurningTurning {
   const somersault: number =
     (rotation?.somersault ?? 0) * (rotation?.way === "backward" ? -1 : 1);
   const twist: number = rotation?.twist ?? 0;
@@ -157,61 +157,60 @@ export function jumpAirborneTurning(
 /*
  * The turning a flight's plan members carry.
  */
-export namespace jumpAirborneTurning {
+
+/*
+ * A flight's declared turns and the rotation the flight pass hands back.
+ */
+export interface IJumpAirborneTurningTurning {
   /*
-   * A flight's declared turns and the rotation the flight pass hands back.
+   * Takeoff in action-local seconds, reconstructed from the authored flight
+   * share and duration.
    */
-  export interface ITurning {
-    /*
-     * Takeoff in action-local seconds, reconstructed from the authored flight
-     * share and duration.
-     */
-    from: number;
-    /*
-     * Touchdown in action-local seconds, reconstructed from the authored flight
-     * share and duration.
-     */
-    to: number;
+  from: number;
+  /*
+   * Touchdown in action-local seconds, reconstructed from the authored flight
+   * share and duration.
+   */
+  to: number;
 
-    /*
-     * The plan's flight members, none for a flight with no turns.
-     */
-    declared: Pick<IAutoMovieMotionHumanActionPlan, FlightMember>;
+  /*
+   * The plan's flight members, none for a flight with no turns.
+   */
+  declared: Pick<IAutoMovieMotionHumanActionPlan, FlightMember>;
 
-    /*
-     * A posture in flight with the rotation handed back, unchanged before it
-     * arrives and outside the flight; at touchdown itself the turn still holds,
-     * so the landing's offset (`landed`) starts from it.
-     * Parameter placed: The posture placed in flight, with its solve.
-     * Parameter seconds: Seconds of the jump.
-     * Returns: The posture and its solve, turned.
-     */
-    turned(
-      placed: HumanPosturePreparation.IPlaced,
-      seconds: number,
-    ): HumanPosturePreparation.IPlaced;
+  /*
+   * A posture in flight with the rotation handed back, unchanged before it
+   * arrives and outside the flight; at touchdown itself the turn still holds,
+   * so the landing's offset (`landed`) starts from it.
+   * Parameter placed: The posture placed in flight, with its solve.
+   * Parameter seconds: Seconds of the jump.
+   * Returns: The posture and its solve, turned.
+   */
+  turned(
+    placed: HumanPosturePreparation.IPlaced,
+    seconds: number,
+  ): HumanPosturePreparation.IPlaced;
 
-    /*
-     * A landing posture carrying the flight's touchdown attitude away: the
-     * laws' own rule at a change of motion (Bollo 2018, inertialization). The
-     * turn the flight hands back at touchdown, its residual from the landing's
-     * unturned attitude decays on Bollo's quintic (`inertializeOffset`) over
-     * the landing's absorption, from touchdown to settled, as a rigid turn
-     * about the touchdown centre. The two-foot contact arrests the free-flight
-     * angular rate at the impact. A posture rotation turns the root and the
-     * free goals only, so the planted feet keep their places and the legs are
-     * re-solved onto them.
-     * Parameter posture: The landing posture.
-     * Parameter seconds: Seconds of the jump.
-     * Returns: The posture, turned by the decaying offset, or unchanged outside
-     * the absorption, without a handed-back turn or with an admitted turned
-     * stance.
-     */
-    landed(
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture;
-  }
+  /*
+   * A landing posture carrying the flight's touchdown attitude away: the
+   * laws' own rule at a change of motion (Bollo 2018, inertialization). The
+   * turn the flight hands back at touchdown, its residual from the landing's
+   * unturned attitude decays on Bollo's quintic (`inertializeOffset`) over
+   * the landing's absorption, from touchdown to settled, as a rigid turn
+   * about the touchdown centre. The two-foot contact arrests the free-flight
+   * angular rate at the impact. A posture rotation turns the root and the
+   * free goals only, so the planted feet keep their places and the legs are
+   * re-solved onto them.
+   * Parameter posture: The landing posture.
+   * Parameter seconds: Seconds of the jump.
+   * Returns: The posture, turned by the decaying offset, or unchanged outside
+   * the absorption, without a handed-back turn or with an admitted turned
+   * stance.
+   */
+  landed(
+    posture: IAutoMovieMotionHumanPosture,
+    seconds: number,
+  ): IAutoMovieMotionHumanPosture;
 }
 
 /*

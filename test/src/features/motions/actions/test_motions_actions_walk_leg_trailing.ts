@@ -1,11 +1,9 @@
-import {
-  walkLeg
-} from "../../../../../packages/motions/src/compose/locomotion/walkLeg";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { walkLegTrailing } from "../../../../../packages/motions/src/compose/locomotion/walkLeg";
 import { prepareWalkLegBehind } from "../../../../../packages/motions/src/compose/locomotion/walkLeg";
+import type { IWalkLegLegs } from "../../../../../packages/motions/src/compose/locomotion/walkLeg";
 
 /** Rounding of a few trigonometric products, degrees and radians. */
 const ROUNDING: number = 1e-9;
@@ -37,7 +35,7 @@ const STRAIGHT: number = 1e-5;
  * @evidence contracts/development/testing.md#independent-expectations A 30-degree rear direction stays the same when the whole frame turns. Equal 0.4 m sides give a 60-degree bend and the overextended input is read straight.
  */
 export function test_motions_actions_walk_leg_trailing(): void {
-  const legs: walkLeg.ILegs = { measure: { thigh: 0.4, shank: 0.4 } };
+  const legs: IWalkLegLegs = { measure: { thigh: 0.4, shank: 0.4 } };
   const hip: { x: number; y: number; z: number } = { x: 0, y: 1, z: 0 };
   const back: number = (30 * Math.PI) / 180;
   TestValidator.predicate(

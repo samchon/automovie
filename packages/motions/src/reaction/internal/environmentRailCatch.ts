@@ -21,13 +21,13 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { standPosture } from "../../compose/locomotion/stand";
 import { planSupport } from "../../compose/locomotion/support";
+import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 
 /*
  * Brace a hand on a named rail after a lost foot: the hand closes on the bar's
@@ -155,7 +155,7 @@ export function environmentRailCatch(
           contacts: [anchor, recovered],
           seconds: LET_GO,
           event: "railReleased",
-          prefer: getUpPoses.POSES.stood,
+          prefer: GET_UP_POSES_POSES.stood,
         },
       ],
     },

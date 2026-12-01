@@ -1,8 +1,7 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { AutoMovieHumanSide } from "@automovie/interface";
-
-import { walkReach } from "../../compose/locomotion/walkReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { WALK_REACH_TWIST } from "../../compose/locomotion/walkReach";
 
 /*
  * A handler's feet turning on the spot to follow a moving bearing: pivot steps,
@@ -23,7 +22,7 @@ export namespace HumanLungePivot {
    * step lays them ahead of it, degrees (provisional): a third of the hip's
    * twist, leaving the rest for the turn while a step is under way.
    */
-  export const TRIGGER: number = walkReach.TWIST / 3;
+  export const TRIGGER: number = WALK_REACH_TWIST / 3;
 
   /*
    * One pivot step.
@@ -109,15 +108,15 @@ export namespace HumanLungePivot {
     for (let t: number = 0; t <= seconds; ) {
       const now: number = bearing(t);
       const lag: number = now - feet;
-      if (Math.abs(lag) > walkReach.TWIST)
+      if (Math.abs(lag) > WALK_REACH_TWIST)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "on",
           value: lag,
           feasible: {
             kind: "range",
-            minimum: -walkReach.TWIST,
-            maximum: walkReach.TWIST,
+            minimum: -WALK_REACH_TWIST,
+            maximum: WALK_REACH_TWIST,
             unit: "deg",
           },
           reason: `the horse's bearing runs ${lag} degrees from the handler's feet at ${t} s, more than the hip turns`,
@@ -139,15 +138,15 @@ export namespace HumanLungePivot {
             (foot(schedule, "left", u).heading +
               foot(schedule, "right", u).heading) /
               2;
-          if (Math.abs(during) > walkReach.TWIST)
+          if (Math.abs(during) > WALK_REACH_TWIST)
             throw new AutoMovieMotionHumanRefusal({
               kind: "parameter",
               axis: "on",
               value: during,
               feasible: {
                 kind: "range",
-                minimum: -walkReach.TWIST,
-                maximum: walkReach.TWIST,
+                minimum: -WALK_REACH_TWIST,
+                maximum: WALK_REACH_TWIST,
                 unit: "deg",
               },
               reason: `the horse's bearing runs ${during} degrees from the handler's stepping feet at ${u} s, more than the hip turns`,

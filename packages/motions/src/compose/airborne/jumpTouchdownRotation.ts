@@ -12,10 +12,10 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import type { jumpLanding } from "./jumpLanding";
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import type { IJumpLandingLanding } from "./jumpLanding";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * Set an angular target for the physical solve and admit the handed-back
@@ -29,12 +29,12 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
  */
 export function jumpTouchdownRotation(
   body: IAutoMovieMotionHumanBody,
-  landed: jumpLanding.ILanding,
+  landed: IJumpLandingLanding,
   centre: IAutoMovieVector3,
   headingChange: number,
   subject: string,
 ): IAutoMovieMotionHumanFlight.ITouchdown {
-  const turn: IAutoMovieQuaternion = HumanFrame.turn(headingChange);
+  const turn: IAutoMovieQuaternion = humanFrameTurn(headingChange);
   let radius: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(centre, landed.touched),
   );

@@ -8,12 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { walkFoot } from "../../compose/locomotion/walkFoot";
 import { walk } from "../../compose/locomotion/walk";
-import { walkSteps } from "../../compose/locomotion/walkSteps";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { walkWalking } from "../../compose/locomotion/walk";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
+import { WALK_STEPS_WIDTH } from "../../compose/locomotion/walkSteps";
+import { WALK_FOOT_CLEARANCE } from "../../compose/locomotion/walkFoot";
 
 /*
  * The walk of a frail older person, graded by `severity` from the ordinary walk
@@ -138,9 +138,9 @@ export namespace HumanFrailWalk {
             swing: base.arms.swing * toward(1, ARMS),
           },
           lean: toward(walk.LEAN, LEAN),
-          width: toward(walkSteps.WIDTH, WIDTH),
+          width: toward(WALK_STEPS_WIDTH, WIDTH),
           swing: toward(base.swing, SWING),
-          toeClearance: toward(walkFoot.CLEARANCE, CLEARANCE),
+          toeClearance: toward(WALK_FOOT_CLEARANCE, CLEARANCE),
           turn: step,
         };
         const params: IAutoMovieMotionHumanWalkParams = {

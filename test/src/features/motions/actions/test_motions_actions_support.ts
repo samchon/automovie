@@ -4,6 +4,7 @@ import { TestValidator } from "@nestia/e2e";
 import { prepareSupportLiftTrajectory } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportLiftTrajectory";
 import { nclose } from "../../internal/nclose";
 import { HumanSupportRows } from "../../../../../packages/motions/src/lexicon/internal/HumanSupportRows";
+import type { IPrepareSupportLiftTrajectoryTrajectory } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportLiftTrajectory";
 
 namespace part_prepare_support_lift_trajectory {
   /** Rounding of a quintic's evaluation, metres. */
@@ -36,7 +37,7 @@ namespace part_prepare_support_lift_trajectory {
       fitted.push(s);
       return BUMP * Math.sin(2 * Math.PI * s) ** 2;
     }
-    const trajectory: prepareSupportLiftTrajectory.ITrajectory = prepareSupportLiftTrajectory(
+    const trajectory: IPrepareSupportLiftTrajectoryTrajectory = prepareSupportLiftTrajectory(
       1 / 64,
       exact,
     );

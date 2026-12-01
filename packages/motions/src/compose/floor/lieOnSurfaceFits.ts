@@ -18,7 +18,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * one too narrow.
  */
 export function lieOnSurfaceFits(
-  body: lieOnSurfaceFits.IBody,
+  body: ILieOnSurfaceFitsBody,
   surface: Pick<IAutoMovieAffordance, "depth" | "width">,
   margin: number,
 ): void {
@@ -55,19 +55,18 @@ export function lieOnSurfaceFits(
 /*
  * What a surface's fit reads of a body.
  */
-export namespace lieOnSurfaceFits {
-  /*
-   * The body's stature, upper arm radius and rest shoulders.
-   */
-  export interface IBody {
-    /*
-     * The stature and the upper arm's radius, metres.
-     */
-    measure: Pick<IAutoMovieBodyMeasure, "stature" | "upperArmRadius">;
 
-    /*
-     * The rest joints, the shoulders among them, world metres.
-     */
-    rest: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>;
-  }
+/*
+ * The body's stature, upper arm radius and rest shoulders.
+ */
+export interface ILieOnSurfaceFitsBody {
+  /*
+   * The stature and the upper arm's radius, metres.
+   */
+  measure: Pick<IAutoMovieBodyMeasure, "stature" | "upperArmRadius">;
+
+  /*
+   * The rest joints, the shoulders among them, world metres.
+   */
+  rest: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>;
 }

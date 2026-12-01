@@ -18,11 +18,8 @@ import type {
   IAutoMovieMotionHumanTapDance,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { walkLeg } from "../../compose/locomotion/walkLeg";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { DanceFootwork } from "./DanceFootwork";
 import { ExerciseKey } from "./ExerciseKey";
 import { dance } from "./dance";
@@ -31,6 +28,8 @@ import { tapDanceFlights } from "./tapDanceFlights";
 import { tapDanceSteps } from "./tapDanceSteps";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { WALK_LEG_ANKLE } from "../../compose/locomotion/walkLeg";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Tap dance on the dance law's beat clock. Each step is a table of strikes in
@@ -130,7 +129,7 @@ export namespace tapDance {
     }
     const travel: number = TRAVEL * beats.period;
     const lift: number = LIFT * body.measure.stature;
-    const forward: IAutoMovieVector3 = HumanFrame.point(
+    const forward: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
       { x: 0, y: 0, z: 1 },
     );
@@ -321,7 +320,7 @@ export namespace tapDance {
     const t: number = body.measure.thigh;
     const s: number = body.measure.shank;
     const lean: number =
-      ((AutoMovieEngineAnkleDorsiflexion.unloaded - walkLeg.ANKLE) * Math.PI) /
+      ((AutoMovieEngineAnkleDorsiflexion.unloaded - WALK_LEG_ANKLE) * Math.PI) /
       180;
     const across: number = ahead - s * Math.sin(lean);
     const least: number =

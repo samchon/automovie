@@ -15,6 +15,9 @@ import { jumpState } from "./jumpState";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareJumpStateLegs } from "./jumpState";
 import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { JUMP_JOINTS_TAKEOFF } from "./jumpJoints";
+import type { IJumpStateState } from "./jumpState";
+import { JUMP_JOINTS_LANDING } from "./jumpJoints";
 
 /*
  * Resolve phase values before solving flight time and launch velocity.
@@ -33,7 +36,7 @@ export function jumpEndpoints(
   landing: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
   landingHeading: number,
   landingKnee: typeof props.knee,
-): jumpEndpoints.IEnds {
+): IJumpEndpointsEnds {
   const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
@@ -58,8 +61,8 @@ export function jumpEndpoints(
         ...jumpJoints(
           props.body,
           props.upright.joints,
-          jumpJoints.TAKEOFF,
-          jumpJoints.TAKEOFF,
+          JUMP_JOINTS_TAKEOFF,
+          JUMP_JOINTS_TAKEOFF,
         ),
         ...terminal.joints,
       },
@@ -67,7 +70,7 @@ export function jumpEndpoints(
     },
     read,
   );
-  const start: jumpState.IState = jumpState(
+  const start: IJumpStateState = jumpState(
     props.body,
     jumpGroundPosture(props.body, pushed, props.reaching, read),
     legs,
@@ -92,14 +95,14 @@ export function jumpEndpoints(
       joints: jumpJoints(
         props.body,
         props.upright.joints,
-        jumpJoints.LANDING,
-        jumpJoints.LANDING,
+        JUMP_JOINTS_LANDING,
+        JUMP_JOINTS_LANDING,
       ),
       limbs,
     },
     read,
   );
-  const end: jumpState.IState = jumpState(
+  const end: IJumpStateState = jumpState(
     props.body,
     jumpGroundPosture(props.body, landed, "landing", read),
     legs,
@@ -112,18 +115,17 @@ export function jumpEndpoints(
 /*
  * One preparation of the achieved endpoints shared by flight goals and COM.
  */
-export namespace jumpEndpoints {
+
+/*
+ * Achieved terminal push and touchdown states.
+ */
+export interface IJumpEndpointsEnds {
   /*
-   * Achieved terminal push and touchdown states.
+   * Achieved push end after lowering and physical fitting.
    */
-  export interface IEnds {
-    /*
-     * Achieved push end after lowering and physical fitting.
-     */
-    start: jumpState.IState;
-    /*
-     * Achieved first planted landing pose.
-     */
-    end: jumpState.IState;
-  }
+  start: IJumpStateState;
+  /*
+   * Achieved first planted landing pose.
+   */
+  end: IJumpStateState;
 }

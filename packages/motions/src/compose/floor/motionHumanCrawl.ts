@@ -47,13 +47,14 @@ import { crawlWhole } from "../../floor/internal/crawlWhole";
 import { prepareDryKneeSupport } from "../../floor/internal/prepareDryKneeSupport";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { floorEntry } from "./floorEntry";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { floorEntryStart } from "./floorEntry";
 import { planStand } from "../locomotion/stand";
+import type { IFloorEntryStart } from "./floorEntry";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * Prepare a prone crawl from standing or an existing floor base. Knees and
@@ -76,7 +77,7 @@ export function motionHumanCrawl(
 
   // Entered on the knees or crouched over the hands, the crawl measures
   // from a stance over the entry's hips and gets down from the entry.
-  const { standing, entered }: floorEntry.IStart = floorEntryStart(
+  const { standing, entered }: IFloorEntryStart = floorEntryStart(
     context,
     "crawl",
     "hips",
@@ -88,7 +89,7 @@ export function motionHumanCrawl(
     origin: { ...standing.root, y: 0 },
     yaw,
   };
-  const forward: IAutoMovieVector3 = HumanFrame.forward(yaw);
+  const forward: IAutoMovieVector3 = humanFrameForward(yaw);
 
   // Each wrist over its flat palm on the floor, floor frame from the palm;
   // the body tilted by a pitch, and the root under its hip joints.
@@ -127,7 +128,7 @@ export function motionHumanCrawl(
   const pitch: number = solved.pitch;
   const bones: ReturnType<typeof crawlPitch>["bones"] = solved.bones;
   function local(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return HumanFrame.local(measured, bones.get(bone)!.worldPosition);
+    return humanFrameLocal(measured, bones.get(bone)!.worldPosition);
   }
 
   // Nominal limb places relative to the hips' travel, floor frame: each

@@ -14,14 +14,16 @@ import type {
 
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpEndpoints } from "./jumpEndpoints";
-import { jumpFlight } from "./jumpFlight";
 import { jumpLanding } from "./jumpLanding";
-import type { jumpPush } from "./jumpPush";
 import type { jumpPushEnd } from "./jumpPushEnd";
-import type { jumpState } from "./jumpState";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { jumpFlightSolve } from "./jumpFlight";
+import type { IJumpFlightFlight } from "./jumpFlight";
+import type { IJumpLandingLanding } from "./jumpLanding";
+import type { IJumpEndpointsEnds } from "./jumpEndpoints";
+import type { IJumpPushProps } from "./jumpPush";
+import type { IJumpStateState } from "./jumpState";
 
 /*
  * A jump's ballistics and the landing's capture (`jump.plan`): the centre of
@@ -36,7 +38,7 @@ import { jumpFlightSolve } from "./jumpFlight";
  * When the apex is not positive or does not clear a
  * raised landing (`jumpFlight`).
  */
-export function jumpCapture(scope: jumpCapture.IScope): jumpCapture.ICapture {
+export function jumpCapture(scope: IJumpCaptureScope): IJumpCaptureCapture {
   const {
     body,
     model,
@@ -53,7 +55,7 @@ export function jumpCapture(scope: jumpCapture.IScope): jumpCapture.ICapture {
     landingKnee,
     startState,
     endState,
-  }: jumpCapture.IScope = scope;
+  }: IJumpCaptureScope = scope;
   // Ballistics and free goals inherit these same achieved endpoint poses.
   const massBones: Set<AutoMovieHumanoidBone> = new Set();
   for (const segment of model.segments) massBones.add(segment.bone);
@@ -75,7 +77,7 @@ export function jumpCapture(scope: jumpCapture.IScope): jumpCapture.ICapture {
       ),
     };
   })();
-  const flight: jumpFlight.IFlight = jumpFlightSolve(
+  const flight: IJumpFlightFlight = jumpFlightSolve(
     comT,
     comL,
     context.params.apex,
@@ -100,7 +102,7 @@ export function jumpCapture(scope: jumpCapture.IScope): jumpCapture.ICapture {
     (comL.x - comT.x) * Math.sin((landingHeading * Math.PI) / 180) +
       (comL.z - comT.z) * Math.cos((landingHeading * Math.PI) / 180),
   );
-  const caught: jumpLanding.ILanding = jumpLanding(
+  const caught: IJumpLandingLanding = jumpLanding(
     body,
     to,
     landingHeading,
@@ -109,7 +111,7 @@ export function jumpCapture(scope: jumpCapture.IScope): jumpCapture.ICapture {
     headingChange !== 0,
     ahead / (flight.T + 1 / omega) / omega,
   );
-  const caughtEnds: jumpEndpoints.IEnds = jumpEndpoints(
+  const caughtEnds: IJumpEndpointsEnds = jumpEndpoints(
     endProps,
     rootT,
     caught.touched,
@@ -121,7 +123,7 @@ export function jumpCapture(scope: jumpCapture.IScope): jumpCapture.ICapture {
     model,
     readMassBones(caughtEnds.end.pose, prepareHumanPoseResolution()()),
   );
-  const { vy, T, launch, land }: jumpFlight.IFlight = jumpFlightSolve(
+  const { vy, T, launch, land }: IJumpFlightFlight = jumpFlightSolve(
     comT,
     caughtCentre,
     context.params.apex,
@@ -135,132 +137,132 @@ export function jumpCapture(scope: jumpCapture.IScope): jumpCapture.ICapture {
 /*
  * What a jump's capture reads and what it gives.
  */
-export namespace jumpCapture {
+
+/*
+ * What a jump plan solves its flight from.
+ */
+export interface IJumpCaptureScope {
   /*
-   * What a jump plan solves its flight from.
+   * The body.
    */
-  export interface IScope {
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The body's mass model.
-     */
-    model: IAutoMovieResolveCenterOfMass.IModel;
-
-    /*
-     * The action's context.
-     */
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanJump.IParams>;
-
-    /*
-     * The hip height, metres.
-     */
-    l: number;
-
-    /*
-     * The landing surface's height, metres.
-     */
-    rise: number;
-
-    /*
-     * The destination on the floor.
-     */
-    to: IAutoMovieVector3;
-
-    /*
-     * The landing's heading, degrees.
-     */
-    landingHeading: number;
-
-    /*
-     * The upright stand's alignment.
-     */
-    upright: IAutoMovieMotionHumanStandUpright.IAlignment;
-
-    /*
-     * The turn from the take-off heading to the landing's, degrees.
-     */
-    headingChange: number;
-
-    /*
-     * The push's terminal writer's props.
-     */
-    endProps: Parameters<typeof jumpPushEnd>[0];
-
-    /*
-     * The take-off root.
-     */
-    rootT: IAutoMovieVector3;
-
-    /*
-     * Each foot's landing footprint.
-     */
-    landing: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
-
-    /*
-     * The knee planes at landing.
-     */
-    landingKnee: jumpPush.IProps["knee"];
-
-    /*
-     * The achieved take-off state.
-     */
-    startState: jumpState.IState;
-
-    /*
-     * The achieved touchdown state.
-     */
-    endState: jumpState.IState;
-  }
+  body: IAutoMovieMotionHumanBody;
 
   /*
-   * The flight to the caught landing.
+   * The body's mass model.
    */
-  export interface ICapture {
-    /*
-     * The centre of mass at take-off.
-     */
-    comT: IAutoMovieVector3;
+  model: IAutoMovieResolveCenterOfMass.IModel;
 
-    /*
-     * The caught landing.
-     */
-    caught: jumpLanding.ILanding;
+  /*
+   * The action's context.
+   */
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanJump.IParams>;
 
-    /*
-     * The endpoints to the caught landing.
-     */
-    caughtEnds: jumpEndpoints.IEnds;
+  /*
+   * The hip height, metres.
+   */
+  l: number;
 
-    /*
-     * The centre of mass at the caught touchdown.
-     */
-    caughtCentre: IAutoMovieVector3;
+  /*
+   * The landing surface's height, metres.
+   */
+  rise: number;
 
-    /*
-     * The vertical take-off speed, metres a second.
-     */
-    vy: jumpFlight.IFlight["vy"];
+  /*
+   * The destination on the floor.
+   */
+  to: IAutoMovieVector3;
 
-    /*
-     * The flight's time, seconds.
-     */
-    T: jumpFlight.IFlight["T"];
+  /*
+   * The landing's heading, degrees.
+   */
+  landingHeading: number;
 
-    /*
-     * The centre's launch velocity.
-     */
-    launch: jumpFlight.IFlight["launch"];
+  /*
+   * The upright stand's alignment.
+   */
+  upright: IAutoMovieMotionHumanStandUpright.IAlignment;
 
-    /*
-     * The centre's landing velocity.
-     */
-    land: jumpFlight.IFlight["land"];
-  }
+  /*
+   * The turn from the take-off heading to the landing's, degrees.
+   */
+  headingChange: number;
+
+  /*
+   * The push's terminal writer's props.
+   */
+  endProps: Parameters<typeof jumpPushEnd>[0];
+
+  /*
+   * The take-off root.
+   */
+  rootT: IAutoMovieVector3;
+
+  /*
+   * Each foot's landing footprint.
+   */
+  landing: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
+
+  /*
+   * The knee planes at landing.
+   */
+  landingKnee: IJumpPushProps["knee"];
+
+  /*
+   * The achieved take-off state.
+   */
+  startState: IJumpStateState;
+
+  /*
+   * The achieved touchdown state.
+   */
+  endState: IJumpStateState;
 }
+
+/*
+ * The flight to the caught landing.
+ */
+export interface IJumpCaptureCapture {
+  /*
+   * The centre of mass at take-off.
+   */
+  comT: IAutoMovieVector3;
+
+  /*
+   * The caught landing.
+   */
+  caught: IJumpLandingLanding;
+
+  /*
+   * The endpoints to the caught landing.
+   */
+  caughtEnds: IJumpEndpointsEnds;
+
+  /*
+   * The centre of mass at the caught touchdown.
+   */
+  caughtCentre: IAutoMovieVector3;
+
+  /*
+   * The vertical take-off speed, metres a second.
+   */
+  vy: IJumpFlightFlight["vy"];
+
+  /*
+   * The flight's time, seconds.
+   */
+  T: IJumpFlightFlight["T"];
+
+  /*
+   * The centre's launch velocity.
+   */
+  launch: IJumpFlightFlight["launch"];
+
+  /*
+   * The centre's landing velocity.
+   */
+  land: IJumpFlightFlight["land"];
+}
+
 interface IPlanResult {
   takeoff: IAutoMovieVector3;
   landing: IAutoMovieVector3;

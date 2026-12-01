@@ -18,7 +18,6 @@ import {
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { run } from "../../../../../packages/motions/src/compose/locomotion/run";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
@@ -27,6 +26,7 @@ import { vclose } from "../../internal/vclose";
 import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { planWalkSteps } from "../../../../../packages/motions/src/compose/locomotion/walkSteps";
 import { runSpeed } from "../../../../../packages/motions/src/compose/locomotion/run";
+import type { IRunBody } from "../../../../../packages/motions/src/compose/locomotion/run";
 
 /**
  * Carry the outgoing run's unplanted feet and scheduled next strike across a
@@ -283,7 +283,7 @@ const HIP: number = 0.9;
  * @evidence contracts/development/testing.md#independent-expectations Froude scaling fixes each speed. The outgoing strike time, airborne feet and displayed ankle positions supply the incoming segment's boundary expectations.
  */
 export async function test_motions_actions_run(): Promise<void> {
-  const body: run.IBody = { measure: { hipHeight: HIP } };
+  const body: IRunBody = { measure: { hipHeight: HIP } };
   const g: number = AutoMovieEngineGravity.STANDARD;
   TestValidator.predicate(
     "the run",

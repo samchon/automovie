@@ -12,10 +12,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { walkFoot } from "../../compose/locomotion/walkFoot";
-import { walkLegCapsules } from "../../compose/locomotion/walkLegCapsules";
-import { walkReach } from "../../compose/locomotion/walkReach";
 import { walkReachGround } from "../../compose/locomotion/walkReachGround";
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -34,6 +30,11 @@ import { walkReachSwing } from "../../compose/locomotion/walkReach";
 import { walkLegClearanceExcess } from "../../compose/locomotion/walkLegClearance";
 import { prepareWalkLegCapsules } from "../../compose/locomotion/walkLegCapsules";
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import type { IWalkLegCapsulesPrepared } from "../../compose/locomotion/walkLegCapsules";
+import type { IWalkReachGround } from "../../compose/locomotion/walkReach";
+import type { IWalkLegCapsulesCapsule } from "../../compose/locomotion/walkLegCapsules";
+import { WALK_REACH_EXTENSION } from "../../compose/locomotion/walkReach";
+import type { IWalkFootEnd } from "../../compose/locomotion/walkFoot";
 
 /*
  * Whether a stagger's legs hold its recovery at the given instants
@@ -105,7 +106,7 @@ export function staggerAdmission(
   // tangle audit reads them. The premise is the fit's knee lying in the
   // plane of its hint, which the fit's own hint asks of it.
   // Only a crossed double support needs the leg collision geometry.
-  const clearance: walkLegCapsules.IPrepared | undefined = crossing
+  const clearance: IWalkLegCapsulesPrepared | undefined = crossing
     ? prepareWalkLegCapsules(body)
     : undefined;
   function segment(
@@ -142,8 +143,8 @@ export function staggerAdmission(
     );
   }
   function apart(
-    ground: walkReach.IGround,
-    capsules: walkLegCapsules.IPrepared["capsules"],
+    ground: IWalkReachGround,
+    capsules: IWalkLegCapsulesPrepared["capsules"],
   ): boolean {
     const parts: Record<AutoMovieHumanSide, IPartsItemEntry[]> = {
       left: [],
@@ -192,7 +193,7 @@ export function staggerAdmission(
         [`${side}UpperLeg`, hip, knee],
         [`${side}LowerLeg`, knee, ankle],
       ] as const) {
-        const capsule: walkLegCapsules.ICapsule | undefined =
+        const capsule: IWalkLegCapsulesCapsule | undefined =
           capsules.get(bone);
         if (capsule === undefined) return false;
         const dir: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -249,7 +250,7 @@ export function staggerAdmission(
     // The pelvis on the centre of mass's trajectory less the trunk's shift of
     // it (`staggerLean`), lowered as the legs ask.
     const root: IAutoMovieVector3 = lean(t).root;
-    const ground: walkReach.IGround = walkReachGround(
+    const ground: IWalkReachGround = walkReachGround(
       body,
       root,
       walkReachPelvis(
@@ -286,7 +287,7 @@ export function staggerAdmission(
         ),
       );
       if (180 - (inner * 180) / Math.PI > knee(side)) return false;
-      if (walkLegTrailing(body, hip, ankle, ground.yaw) > walkReach.EXTENSION)
+      if (walkLegTrailing(body, hip, ankle, ground.yaw) > WALK_REACH_EXTENSION)
         return false;
 
       // A foot touching down here ends its swing where the swing's own leg
@@ -298,8 +299,8 @@ export function staggerAdmission(
             step.side === side && Math.abs(step.land - t) < 1e-9,
         )
       ) {
-        const foot: walkFoot.IEnd = ground.feet[side];
-        const swung: walkFoot.IEnd = walkReachSwing(body, side, ground, {
+        const foot: IWalkFootEnd = ground.feet[side];
+        const swung: IWalkFootEnd = walkReachSwing(body, side, ground, {
           placement: { ankle: foot.ankle, rotation: foot.rotation },
           toes: foot.toes,
         });
@@ -320,7 +321,7 @@ export function staggerAdmission(
         humanPostureHeading({ yaw: ground.yaw, pitch: 0, roll: 0 });
       const legs: IAutoMovieMotionHumanWalkLegClearance.ILeg[] = [];
       for (const side of planted) {
-        const foot: walkFoot.IEnd = ground.feet[side];
+        const foot: IWalkFootEnd = ground.feet[side];
         const bend: IAutoMovieVector3 = staggerKnots.kneePole(
           body,
           ground.root,

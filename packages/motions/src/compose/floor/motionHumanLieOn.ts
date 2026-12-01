@@ -27,12 +27,12 @@ import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { lieDownPoses } from "./lieDownPoses";
 import { lieOnSurfaceFits } from "./lieOnSurfaceFits";
-import { lieOnSurfaceSeat } from "./lieOnSurfaceSeat";
 import { lieOnSurfaceSite } from "./lieOnSurfaceSite";
 import { lieOnSurfaceSeatKey } from "./lieOnSurfaceSeat";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import type { ILieOnSurfaceSeatKey } from "./lieOnSurfaceSeat";
+import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
 
 /*
  * The base plan of a transition between sitting on a raised surface's long
@@ -166,7 +166,7 @@ export function motionHumanLieOn<Instant extends string>(
         },
       )
     : entryHips;
-  const perched: lieOnSurfaceSeat.IKey = lieOnSurfaceSeatKey(
+  const perched: ILieOnSurfaceSeatKey = lieOnSurfaceSeatKey(
     body,
     seatedHips.y,
     0,
@@ -181,7 +181,7 @@ export function motionHumanLieOn<Instant extends string>(
   };
   const lateral: IKey = {
     pose: {
-      ...lieDownPoses.POSES[side === "left" ? "lateralLeft" : "lateralRight"],
+      ...LIE_DOWN_POSES_POSES[side === "left" ? "lateralLeft" : "lateralRight"],
       pitch: -2,
       roll,
     },
@@ -190,7 +190,7 @@ export function motionHumanLieOn<Instant extends string>(
     lying: true,
   };
   const supine: IKey = {
-    pose: { ...lieDownPoses.POSES.supine, pitch: -90, roll },
+    pose: { ...LIE_DOWN_POSES_POSES.supine, pitch: -90, roll },
     yaw,
     hips: lyingHips,
     lying: true,

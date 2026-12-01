@@ -12,36 +12,35 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * covers its distance in that time, the closed form of a drag-free projectile
  * (`v = d / T - g T / 2`, as the engine's ballistic solvers).
  */
-export namespace jumpFlight {
+
+/*
+ * The flight solved.
+ */
+export interface IJumpFlightFlight {
   /*
-   * The flight solved.
+   * The apex above take-off, metres.
    */
-  export interface IFlight {
-    /*
-     * The apex above take-off, metres.
-     */
-    apex: number;
+  apex: number;
 
-    /*
-     * The vertical take-off speed, metres per second.
-     */
-    vy: number;
+  /*
+   * The vertical take-off speed, metres per second.
+   */
+  vy: number;
 
-    /*
-     * The flight's seconds.
-     */
-    T: number;
+  /*
+   * The flight's seconds.
+   */
+  T: number;
 
-    /*
-     * The centre's velocity at take-off, metres per second.
-     */
-    launch: IAutoMovieVector3;
+  /*
+   * The centre's velocity at take-off, metres per second.
+   */
+  launch: IAutoMovieVector3;
 
-    /*
-     * The centre's velocity at touchdown, metres per second.
-     */
-    land: IAutoMovieVector3;
-  }
+  /*
+   * The centre's velocity at touchdown, metres per second.
+   */
+  land: IAutoMovieVector3;
 }
 
 /*
@@ -73,7 +72,7 @@ export function jumpFlightSolve(
   asked: number | undefined,
   l: number,
   rise: number,
-): jumpFlight.IFlight {
+): IJumpFlightFlight {
   const length: number = Math.hypot(comL.x - comT.x, comL.z - comT.z);
   // A flight that lands higher must rise past the landing height first: the default apex clears it by the floor jump's own, and a given apex that does not reach it is refused.
   const climb: number = Math.max(0, comL.y - comT.y);

@@ -18,7 +18,7 @@ import type {
 export function climbStairsRailLine(
   model: IAutoMovieRigidTransform,
   bar: Pick<IAutoMovieAffordance, "frame" | "aperture"> & { length: number },
-): climbStairsRailLine.ILine | null {
+): IClimbStairsRailLineLine | null {
   const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     model.rotation,
     bar.frame.rotation,
@@ -33,7 +33,7 @@ export function climbStairsRailLine(
     z: 0,
   });
   const level: number = along.x * along.x + along.z * along.z;
-  if (level < climbStairsRailLine.LEVEL) return null;
+  if (level < CLIMB_STAIRS_RAIL_LINE_LEVEL) return null;
   const end: number = Math.max(0, bar.length / 2 - (bar.aperture ?? 0) / 2);
   return {
     center,
@@ -54,41 +54,40 @@ export function climbStairsRailLine(
 /*
  * Companion constants and types of climbStairsRailLine.
  */
-export namespace climbStairsRailLine {
+
+/*
+ * The least squared horizontal share of a rail's unit axis, a quarter: an
+ * axis within 60 degrees of the vertical runs up a post, not along a flight.
+ */
+export const CLIMB_STAIRS_RAIL_LINE_LEVEL: number = 0.25;
+
+/*
+ * A rail's line.
+ */
+export interface IClimbStairsRailLineLine {
   /*
-   * The least squared horizontal share of a rail's unit axis, a quarter: an
-   * axis within 60 degrees of the vertical runs up a post, not along a flight.
+   * The bar's centre, world metres.
    */
-  export const LEVEL: number = 0.25;
+  center: IAutoMovieVector3;
 
   /*
-   * A rail's line.
+   * The bar's unit axis.
    */
-  export interface ILine {
-    /*
-     * The bar's centre, world metres.
-     */
-    center: IAutoMovieVector3;
+  along: IAutoMovieVector3;
 
-    /*
-     * The bar's unit axis.
-     */
-    along: IAutoMovieVector3;
+  /*
+   * The bar's unit up.
+   */
+  normal: IAutoMovieVector3;
 
-    /*
-     * The bar's unit up.
-     */
-    normal: IAutoMovieVector3;
+  /*
+   * How far either way along the axis a hand can hold, metres.
+   */
+  end: number;
 
-    /*
-     * How far either way along the axis a hand can hold, metres.
-     */
-    end: number;
-
-    /*
-     * Where on the rail a hand holds for a root: the root's horizontal place
-     * read along the axis, kept within `end`.
-     */
-    point: (root: IAutoMovieVector3) => IAutoMovieVector3;
-  }
+  /*
+   * Where on the rail a hand holds for a root: the root's horizontal place
+   * read along the axis, kept within `end`.
+   */
+  point: (root: IAutoMovieVector3) => IAutoMovieVector3;
 }

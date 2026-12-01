@@ -33,6 +33,7 @@ import { climbStairsRailLine } from "./climbStairsRailLine";
 import type { IHumanArmJointTrajectoryCarrier } from "../internal/IHumanArmJointTrajectoryCarrier";
 import { humanArmJointTrajectoryCarrier } from "../internal/motionHumanArmJointTrajectory";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
+import type { IClimbStairsRailLineLine } from "./climbStairsRailLine";
 
 /*
  * Carry a stance hand along a fixed rail on the stair's existing clock. The
@@ -77,7 +78,7 @@ export function climbStairsRail(
   )
     return refuse(subject + " has no stationary bar " + rail.point);
   const model: IAutoMovieRigidTransform = read.frame(context.start);
-  const line: climbStairsRailLine.ILine | null = climbStairsRailLine(model, {
+  const line: IClimbStairsRailLineLine | null = climbStairsRailLine(model, {
     frame: bar.frame,
     aperture: bar.aperture,
     length: bar.length,

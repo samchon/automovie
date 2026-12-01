@@ -23,7 +23,6 @@ import { preparePairedFloorSupport } from "./preparePairedFloorSupport";
 import { prepareRaisedKneeSupport } from "./prepareRaisedKneeSupport";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { prepareSupportSeed } from "./prepareSupportSeed";
-import { supportContact } from "./supportContact";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { supportKeyHeels } from "./supportKeyHeels";
 import { supportContactPoints } from "./supportContact";
@@ -31,60 +30,59 @@ import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
 import { prepareBlendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import type { IHumanBodyFitMeritEvaluation } from "../../posture/internal/IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
+import type { ISupportContactForm } from "./supportContact";
 
 /*
  * A support planner's key postures (`support`): one solved on a stance's
  * contacts by the whole-body fit, and the trajectory between two of them.
  */
-export namespace supportKey {
+
+/*
+ * The whole-body variables of a plan whose hands brace on a rigid aid frame:
+ * every body variable but the root's roll. Unbraced, a lift key raises the
+ * swing foot most cheaply by rolling the whole body about the stance foot
+ * (7 degrees at the stock walker's lifts), which swings a shoulder 0.14 m
+ * off the frame's rail. Walker users instead load and steady the trunk
+ * through both arms on the frame (Bachschmidt, Harris and Simoneau 2001,
+ * IEEE Trans Neural Syst Rehabil Eng 9:96), so a braced key lifts the foot
+ * by the legs and keeps the trunk level.
+ */
+export const SUPPORT_KEY_BRACED: readonly IAutoMovieMotionHumanJacobian.IVariable[] =
+  HumanFitVariables.BODY.filter(
+    (v: IAutoMovieMotionHumanJacobian.IVariable): boolean =>
+      !(v.kind === "heading" && v.axis === "roll"),
+  );
+
+/*
+ * The solver's measured miss of one target.
+ */
+export type SupportKeyResidual =
+  IAutoMovieMotionHumanBodyFitTypes.IResult["residuals"][number];
+
+/*
+ * One fixed union joint; absent tuples keep their original fresh-zero rule.
+ */
+export interface ISupportKeyBlendPair {
+  /*
+   * The canonical joint name in original union order.
+   */
+  bone: AutoMovieHumanoidBone;
 
   /*
-   * The whole-body variables of a plan whose hands brace on a rigid aid frame:
-   * every body variable but the root's roll. Unbraced, a lift key raises the
-   * swing foot most cheaply by rolling the whole body about the stance foot
-   * (7 degrees at the stock walker's lifts), which swings a shoulder 0.14 m
-   * off the frame's rail. Walker users instead load and steady the trunk
-   * through both arms on the frame (Bachschmidt, Harris and Simoneau 2001,
-   * IEEE Trans Neural Syst Rehabil Eng 9:96), so a braced key lifts the foot
-   * by the legs and keeps the trunk level.
+   * Its authored first tuple, absent for clinical zero.
    */
-  export const BRACED: readonly IAutoMovieMotionHumanJacobian.IVariable[] =
-    HumanFitVariables.BODY.filter(
-      (v: IAutoMovieMotionHumanJacobian.IVariable): boolean =>
-        !(v.kind === "heading" && v.axis === "roll"),
-    );
+  from: readonly [number, number, number] | undefined;
 
   /*
-   * The solver's measured miss of one target.
+   * Its authored second tuple, absent for clinical zero.
    */
-  export type Residual =
-    IAutoMovieMotionHumanBodyFitTypes.IResult["residuals"][number];
+  to: readonly [number, number, number] | undefined;
 
   /*
-   * One fixed union joint; absent tuples keep their original fresh-zero rule.
+   * The joint owner's fixed-endpoint reader, absent when an endpoint falls
+   * back to clinical zero.
    */
-  export interface IBlendPair {
-    /*
-     * The canonical joint name in original union order.
-     */
-    bone: AutoMovieHumanoidBone;
-
-    /*
-     * Its authored first tuple, absent for clinical zero.
-     */
-    from: readonly [number, number, number] | undefined;
-
-    /*
-     * Its authored second tuple, absent for clinical zero.
-     */
-    to: readonly [number, number, number] | undefined;
-
-    /*
-     * The joint owner's fixed-endpoint reader, absent when an endpoint falls
-     * back to clinical zero.
-     */
-    read: ReturnType<typeof blendHumanJointBetween> | undefined;
-  }
+  read: ReturnType<typeof blendHumanJointBetween> | undefined;
 }
 
 /*
@@ -143,19 +141,19 @@ export function supportKeySolved(
   braced: boolean = false,
 ): IAutoMovieMotionHumanPosture {
   const points: ContactPoint[] = contacts.map(at);
-  const forms: supportContact.IForm[] = contacts.map(
+  const forms: ISupportContactForm[] = contacts.map(
     (
       c: IAutoMovieMotionHumanSupport.IContact,
       k: number,
-    ): supportContact.IForm => form(c, points[k]!),
+    ): ISupportContactForm => form(c, points[k]!),
   );
   const bearing: RegExp[] = forms.flatMap(
-    (f: supportContact.IForm): RegExp[] =>
+    (f: ISupportContactForm): RegExp[] =>
       f.bearing === undefined ? [] : [f.bearing],
   );
   const holding: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
     ...forms.map(
-      (f: supportContact.IForm): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
+      (f: ISupportContactForm): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
         f.target,
     ),
     ...supportKeyHeels(
@@ -176,7 +174,7 @@ export function supportKeySolved(
   // placed preference before the one SQP solve. This is a seed selection,
   // not a retry: both candidates are measured on the same full merit rows.
   const variables: readonly IAutoMovieMotionHumanJacobian.IVariable[] = braced
-    ? supportKey.BRACED
+    ? SUPPORT_KEY_BRACED
     : HumanFitVariables.BODY;
   const merit: IHumanBodyFitMeritMerit = HumanBodyFitMerit({
     body,
@@ -263,7 +261,7 @@ export function supportKeySolved(
   }
   function misses(r: IAutoMovieMotionHumanBodyFitTypes.IResult): boolean {
     return r.residuals.some(
-      (residual: supportKey.Residual, k: number): boolean =>
+      (residual: SupportKeyResidual, k: number): boolean =>
         k < contacts.length && points[k] !== null && residual.point > miss,
     );
   }
@@ -294,7 +292,7 @@ export function supportKeySolved(
         from,
         contacts,
         forms.map(
-          (form: supportContact.IForm): typeof form.target => form.target,
+          (form: ISupportContactForm): typeof form.target => form.target,
         ),
       );
     if (symmetric !== undefined) {
@@ -305,7 +303,7 @@ export function supportKeySolved(
       if (!misses(paired)) result = paired;
     }
   }
-  result.residuals.forEach((r: supportKey.Residual, k: number): void => {
+  result.residuals.forEach((r: SupportKeyResidual, k: number): void => {
     if (k < contacts.length && points[k] !== null && r.point > miss)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
@@ -421,10 +419,10 @@ export function prepareSupportKeyBlended(
     ...(Object.keys(a.joints) as AutoMovieHumanoidBone[]),
     ...(Object.keys(b.joints) as AutoMovieHumanoidBone[]),
   ]);
-  const pairs: supportKey.IBlendPair[] = [...bones].map(
-    (bone: AutoMovieHumanoidBone): supportKey.IBlendPair => {
-      const from: supportKey.IBlendPair["from"] = a.joints[bone];
-      const to: supportKey.IBlendPair["to"] = b.joints[bone];
+  const pairs: ISupportKeyBlendPair[] = [...bones].map(
+    (bone: AutoMovieHumanoidBone): ISupportKeyBlendPair => {
+      const from: ISupportKeyBlendPair["from"] = a.joints[bone];
+      const to: ISupportKeyBlendPair["to"] = b.joints[bone];
       return {
         bone,
         from,
@@ -437,7 +435,7 @@ export function prepareSupportKeyBlended(
     },
   );
   const fallback: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    pairs.flatMap((pair: supportKey.IBlendPair): AutoMovieHumanoidBone[] =>
+    pairs.flatMap((pair: ISupportKeyBlendPair): AutoMovieHumanoidBone[] =>
       pair.read === undefined ? [pair.bone] : [],
     ),
   );

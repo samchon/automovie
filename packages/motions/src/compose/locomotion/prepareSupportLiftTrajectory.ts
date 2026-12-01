@@ -19,8 +19,8 @@ import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHum
  */
 export function prepareSupportLiftTrajectory(
   least: number,
-  exact: prepareSupportLiftTrajectory.Exact,
-): prepareSupportLiftTrajectory.ITrajectory {
+  exact: PrepareSupportLiftTrajectoryExact,
+): IPrepareSupportLiftTrajectoryTrajectory {
   const trajectory: (share: number) => number[] = prepareHumanSampledTrajectory({
     from: 0,
     to: 1,
@@ -39,19 +39,18 @@ export function prepareSupportLiftTrajectory(
 /*
  * Companion types of prepareSupportLiftTrajectory.
  */
-export namespace prepareSupportLiftTrajectory {
-  /*
-   * The exact root lift at a share of the interval, metres.
-   */
-  export type Exact = (share: number) => number;
 
+/*
+ * The exact root lift at a share of the interval, metres.
+ */
+export type PrepareSupportLiftTrajectoryExact = (share: number) => number;
+
+/*
+ * A planned lift: its reader.
+ */
+export interface IPrepareSupportLiftTrajectoryTrajectory {
   /*
-   * A planned lift: its reader.
+   * The lift at a share, metres, read from the prepared knots.
    */
-  export interface ITrajectory {
-    /*
-     * The lift at a share, metres, read from the prepared knots.
-     */
-    read(share: number): number;
-  }
+  read(share: number): number;
 }

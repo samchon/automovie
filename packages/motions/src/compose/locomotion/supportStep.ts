@@ -23,14 +23,16 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { supportContactOnFloor } from "./supportContactOnFloor";
-import { supportTrajectory } from "./supportTrajectory";
-import type { supportPlan } from "./supportPlan";
 import { supportTrajectoryFootHeading } from "./supportTrajectory";
 import { supportTrajectorySwings } from "./supportTrajectory";
 import { supportKeySolved } from "./supportKey";
 import { supportContactPoints } from "./supportContact";
 import { supportContactSwing } from "./supportContact";
 import { supportTrajectoryHeel } from "./supportTrajectory";
+import type { ISupportTrajectoryCrossing } from "./supportTrajectory";
+import type { ISupportTrajectoryLeg } from "./supportTrajectory";
+import type { ISupportPlanKey } from "./supportPlan";
+import type { ISupportTrajectoryTrajectory } from "./supportTrajectory";
 
 /*
  * The keys of one step: the stepping limbs let go and swing while the rest
@@ -54,13 +56,13 @@ import { supportTrajectoryHeel } from "./supportTrajectory";
  * Parameter props: The step's limbs, places, solver and clock.
  * Returns: The seconds after the set-down key.
  */
-export function supportStep(props: supportStep.IProps): number {
+export function supportStep(props: ISupportStepProps): number {
   const { body, keys, push, form, oldPlace, place, kept, added } = props;
   let seconds: number = props.seconds;
-  const crossings: supportTrajectory.ICrossing[] = props.moved.map(
+  const crossings: ISupportTrajectoryCrossing[] = props.moved.map(
     (
       contact: IAutoMovieMotionHumanSupport.IContact,
-    ): supportTrajectory.ICrossing => {
+    ): ISupportTrajectoryCrossing => {
       const was: IAutoMovieMotionHumanSupport.IContact = props.from(contact)!;
       return {
         contact,
@@ -72,8 +74,8 @@ export function supportStep(props: supportStep.IProps): number {
   // A foot stepping across the floor with no trajectory clears it at both ends,
   // whether its new place is named on the floor (a crutch walk's footfall)
   // or left to the set-down's solve.
-  const cleared: supportTrajectory.ICrossing[] = crossings.filter(
-    (crossing: supportTrajectory.ICrossing): boolean => {
+  const cleared: ISupportTrajectoryCrossing[] = crossings.filter(
+    (crossing: ISupportTrajectoryCrossing): boolean => {
       const old: IAutoMovieVector3 | null = oldPlace(crossing.previous);
       const onto: IAutoMovieVector3 | null = place(crossing.contact);
       return (
@@ -89,7 +91,7 @@ export function supportStep(props: supportStep.IProps): number {
   // already bearing on the raised surface, keep that fitted support pose as
   // the starting preference. Rebuilding the previous stance's half-kneel can
   // move the knee away from its placed target before the swing is solved.
-  const crossing: supportTrajectory.ICrossing | undefined =
+  const crossing: ISupportTrajectoryCrossing | undefined =
     crossings.length === 1 ? crossings[0] : undefined;
   const floor: IAutoMovieVector3 | null =
     crossing === undefined ? null : oldPlace(crossing.previous);
@@ -114,7 +116,7 @@ export function supportStep(props: supportStep.IProps): number {
   const steps: number = Math.max(
     cleared.length > 0 ? 2 : 1,
     ...crossings.map(
-      (crossing: supportTrajectory.ICrossing): number => crossing.waypoints.length,
+      (crossing: ISupportTrajectoryCrossing): number => crossing.waypoints.length,
     ),
   );
   const interval: number =
@@ -175,7 +177,7 @@ export function supportStep(props: supportStep.IProps): number {
           }),
         );
   function route(stretch: number): void {
-    const legs: supportTrajectory.ILeg[] = supportTrajectorySwings(
+    const legs: ISupportTrajectoryLeg[] = supportTrajectorySwings(
       leaving,
       crossings,
       stretch,
@@ -209,9 +211,9 @@ export function supportStep(props: supportStep.IProps): number {
   // The set-down key, solved once the first lift is known, places each
   // cleared foot's new end.
   let landed: IAutoMovieMotionHumanPosture | undefined;
-  let above: Map<supportTrajectory.ICrossing, IAutoMovieVector3> | undefined;
+  let above: Map<ISupportTrajectoryCrossing, IAutoMovieVector3> | undefined;
   function over(
-    crossing: supportTrajectory.ICrossing,
+    crossing: ISupportTrajectoryCrossing,
     l: number,
   ): IAutoMovieVector3 | undefined {
     if (crossing.waypoints.length > 0)
@@ -228,7 +230,7 @@ export function supportStep(props: supportStep.IProps): number {
         body,
         landed,
         cleared.map(
-          (d: supportTrajectory.ICrossing): supportStep.Anchor => ({
+          (d: ISupportTrajectoryCrossing): SupportStepAnchor => ({
             contact: d.contact,
             at: null,
           }),
@@ -237,9 +239,9 @@ export function supportStep(props: supportStep.IProps): number {
       above = new Map(
         cleared.map(
           (
-            c: supportTrajectory.ICrossing,
+            c: ISupportTrajectoryCrossing,
             k: number,
-          ): [supportTrajectory.ICrossing, IAutoMovieVector3] => [c, up(ends[k]!)],
+          ): [ISupportTrajectoryCrossing, IAutoMovieVector3] => [c, up(ends[k]!)],
         ),
       );
     }
@@ -251,7 +253,7 @@ export function supportStep(props: supportStep.IProps): number {
   // place the heel is above where the set-down key lays it, so the foot
   // lowers onto its place without turning there.
   function heelOver(
-    crossing: supportTrajectory.ICrossing,
+    crossing: ISupportTrajectoryCrossing,
     l: number,
     start: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanBodyFitTypes.ITarget {
@@ -286,7 +288,7 @@ export function supportStep(props: supportStep.IProps): number {
         0,
         lean -
           (AutoMovieEngineAnkleDorsiflexion.unloaded -
-            supportStep.DORSAL_MARGIN),
+            SUPPORT_STEP_DORSAL_MARGIN),
       );
       rise +=
         Math.hypot(toe.x - heel.x, toe.z - heel.z) *
@@ -332,7 +334,7 @@ export function supportStep(props: supportStep.IProps): number {
           ...shoulders,
           ...crossings.flatMap(
             (
-              crossing: supportTrajectory.ICrossing,
+              crossing: ISupportTrajectoryCrossing,
             ): IAutoMovieMotionHumanBodyFitTypes.ITarget[] => {
               const top: IAutoMovieMotionHumanBodyFitTypes.ITarget | null =
                 supportContactSwing(
@@ -388,144 +390,143 @@ export function supportStep(props: supportStep.IProps): number {
 /*
  * Companion types of supportStep.
  */
-export namespace supportStep {
+
+/*
+ * How far short of a weightless ankle's dorsiflexion a lifting foot's heel
+ * rise keeps it, degrees: the closed-form shank differs from the fitted one
+ * by a few degrees (provisional, as `unloadedFoot`'s margin).
+ */
+export const SUPPORT_STEP_DORSAL_MARGIN: number = 3;
+
+/*
+ * A contact to read on a posture, with its target or null for an unnamed
+ * floor place (`supportContact.points`).
+ */
+export type SupportStepAnchor = Parameters<typeof supportContactPoints>[2][number];
+
+/*
+ * A contact's place lookup.
+ */
+export type SupportStepPlace = (
+  contact: IAutoMovieMotionHumanSupport.IContact,
+) => IAutoMovieVector3 | null;
+
+/*
+ * One step of the support sequence.
+ */
+export interface ISupportStepProps {
   /*
-   * How far short of a weightless ankle's dorsiflexion a lifting foot's heel
-   * rise keeps it, degrees: the closed-form shank differs from the fitted one
-   * by a few degrees (provisional, as `unloadedFoot`'s margin).
+   * The body.
    */
-  export const DORSAL_MARGIN: number = 3;
+  body: IAutoMovieMotionHumanBody;
 
   /*
-   * A contact to read on a posture, with its target or null for an unnamed
-   * floor place (`supportContact.points`).
+   * The stance's index.
    */
-  export type Anchor = Parameters<typeof supportContactPoints>[2][number];
+  index: number;
 
   /*
-   * A contact's place lookup.
+   * The keys so far, the last the step's start.
    */
-  export type Place = (
+  keys: readonly ISupportPlanKey[];
+
+  /*
+   * Appends a key.
+   */
+  push: (key: ISupportPlanKey) => void;
+
+  /*
+   * The staged route, if any.
+   */
+  trajectory: ISupportTrajectoryTrajectory | undefined;
+
+  /*
+   * The stepping foot trajectories by interval, extended in place.
+   */
+  routes: Map<number, ISupportTrajectoryLeg[]>;
+
+  /*
+   * The contacts that set down anew.
+   */
+  moved: readonly IAutoMovieMotionHumanSupport.IContact[];
+
+  /*
+   * The contact a moved one leaves.
+   */
+  from: (
     contact: IAutoMovieMotionHumanSupport.IContact,
-  ) => IAutoMovieVector3 | null;
+  ) => IAutoMovieMotionHumanSupport.IContact | undefined;
 
   /*
-   * One step of the support sequence.
+   * The contacts that bear through the step.
    */
-  export interface IProps {
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
+  kept: readonly IAutoMovieMotionHumanSupport.IContact[];
 
-    /*
-     * The stance's index.
-     */
-    index: number;
+  /*
+   * The stance's new contacts.
+   */
+  added: readonly IAutoMovieMotionHumanSupport.IContact[];
 
-    /*
-     * The keys so far, the last the step's start.
-     */
-    keys: readonly supportPlan.IKey[];
+  /*
+   * The stance the step leaves.
+   */
+  leaving: IAutoMovieMotionHumanSupport.IStance;
 
-    /*
-     * Appends a key.
-     */
-    push: (key: supportPlan.IKey) => void;
+  /*
+   * The stance it arrives at.
+   */
+  stance: IAutoMovieMotionHumanSupport.IStance;
 
-    /*
-     * The staged route, if any.
-     */
-    trajectory: supportTrajectory.ITrajectory | undefined;
+  /*
+   * The places of the key before.
+   */
+  oldPlace: SupportStepPlace;
 
-    /*
-     * The stepping foot trajectories by interval, extended in place.
-     */
-    routes: Map<number, supportTrajectory.ILeg[]>;
+  /*
+   * The places of the arriving stance.
+   */
+  place: SupportStepPlace;
 
-    /*
-     * The contacts that set down anew.
-     */
-    moved: readonly IAutoMovieMotionHumanSupport.IContact[];
+  /*
+   * The stance's preferred posture over a key, by its places.
+   */
+  preference: (
+    stance: IAutoMovieMotionHumanSupport.IStance,
+    from: IAutoMovieMotionHumanPosture,
+    place: SupportStepPlace,
+  ) => IAutoMovieMotionHumanPosture;
 
-    /*
-     * The contact a moved one leaves.
-     */
-    from: (
-      contact: IAutoMovieMotionHumanSupport.IContact,
-    ) => IAutoMovieMotionHumanSupport.IContact | undefined;
+  /*
+   * The trajectory's level-heel goals of the contacts.
+   */
+  heels: (
+    contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
+    place: SupportStepPlace,
+  ) => IAutoMovieMotionHumanBodyFitTypes.ITarget[];
 
-    /*
-     * The contacts that bear through the step.
-     */
-    kept: readonly IAutoMovieMotionHumanSupport.IContact[];
+  /*
+   * The plan's contact forms.
+   */
+  form: ReturnType<typeof prepareSupportContactForm>;
 
-    /*
-     * The stance's new contacts.
-     */
-    added: readonly IAutoMovieMotionHumanSupport.IContact[];
+  /*
+   * How far a contact may miss its target, millimetres.
+   */
+  miss: number;
 
-    /*
-     * The stance the step leaves.
-     */
-    leaving: IAutoMovieMotionHumanSupport.IStance;
+  /*
+   * Seconds since the start at the step's start.
+   */
+  seconds: number;
 
-    /*
-     * The stance it arrives at.
-     */
-    stance: IAutoMovieMotionHumanSupport.IStance;
+  /*
+   * The move's seconds.
+   */
+  move: number;
 
-    /*
-     * The places of the key before.
-     */
-    oldPlace: Place;
-
-    /*
-     * The places of the arriving stance.
-     */
-    place: Place;
-
-    /*
-     * The stance's preferred posture over a key, by its places.
-     */
-    preference: (
-      stance: IAutoMovieMotionHumanSupport.IStance,
-      from: IAutoMovieMotionHumanPosture,
-      place: Place,
-    ) => IAutoMovieMotionHumanPosture;
-
-    /*
-     * The trajectory's level-heel goals of the contacts.
-     */
-    heels: (
-      contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
-      place: Place,
-    ) => IAutoMovieMotionHumanBodyFitTypes.ITarget[];
-
-    /*
-     * The plan's contact forms.
-     */
-    form: ReturnType<typeof prepareSupportContactForm>;
-
-    /*
-     * How far a contact may miss its target, millimetres.
-     */
-    miss: number;
-
-    /*
-     * Seconds since the start at the step's start.
-     */
-    seconds: number;
-
-    /*
-     * The move's seconds.
-     */
-    move: number;
-
-    /*
-     * Whether both hands brace on a rigid aid frame, so the step's keys keep
-     * the body's roll (`supportKey.solved`).
-     */
-    braced: boolean;
-  }
+  /*
+   * Whether both hands brace on a rigid aid frame, so the step's keys keep
+   * the body's roll (`supportKey.solved`).
+   */
+  braced: boolean;
 }

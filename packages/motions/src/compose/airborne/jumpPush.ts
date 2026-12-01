@@ -17,7 +17,6 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { JumpPushData } from "./JumpPushData";
 import { jumpPushArms } from "./jumpPushArms";
 import { jumpPushEnd } from "./jumpPushEnd";
@@ -27,13 +26,17 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { jumpPathLerp } from "./jumpPath";
 import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPosture";
+import type { IJumpPushArmsArms } from "./jumpPushArms";
+import type { IJumpPushRockerRocker } from "./jumpPushRocker";
+import type { JumpPushPassingPassing } from "./jumpPushPassing";
+import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
 
 /*
  * Build a jump's push-off.
  * Parameter props: What it is built from.
  * Returns: Its paths.
  */
-export function jumpPush(props: jumpPush.IProps): jumpPush.IPush {
+export function jumpPush(props: IJumpPushProps): IJumpPushPush {
   const {
     body,
     entry,
@@ -49,7 +52,7 @@ export function jumpPush(props: jumpPush.IProps): jumpPush.IPush {
     tuck,
     rootAt,
     knee,
-  }: jumpPush.IProps = props;
+  }: IJumpPushProps = props;
   const P: number = props.push;
   // What an entry rate adds to a push-off path that starts at rest: the
   // rate times this term, whose slope is one at the cut.
@@ -81,8 +84,8 @@ export function jumpPush(props: jumpPush.IProps): jumpPush.IPush {
     spinAxis === undefined
       ? undefined
       : AutoMovieEngineQuaternion.prepareAxisAngle(spinAxis);
-  const reachingPoint: ReturnType<typeof HumanFrame.preparePoint> =
-    HumanFrame.preparePoint(heading, tuck);
+  const reachingPoint: ReturnType<typeof humanFramePreparePoint> =
+    humanFramePreparePoint(heading, tuck);
   // The reaching foot's velocity and spin are one rigid motion, carried for
   // no longer than brings a sole point to the floor: a point `h` above it
   // coming down at `v` affords `h / (PEAK v)` seconds. A point descending
@@ -144,7 +147,7 @@ export function jumpPush(props: jumpPush.IProps): jumpPush.IPush {
   const fromYaw: number = entry.posture.yaw;
   const yawDelta: number = heading - fromYaw;
   const turning: number = (entry.velocity.angular.y * 180) / Math.PI;
-  function sample(t: number): jumpPush.IPhase {
+  function sample(t: number): IJumpPushPhase {
     const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / P);
     const k: number = carry(t);
     return {
@@ -170,7 +173,7 @@ export function jumpPush(props: jumpPush.IProps): jumpPush.IPush {
     props,
     rootAt(P),
   );
-  const { swinging, armAt, elbowAt }: jumpPushArms.IArms = jumpPushArms({
+  const { swinging, armAt, elbowAt }: IJumpPushArmsArms = jumpPushArms({
     entry,
   });
 
@@ -181,7 +184,7 @@ export function jumpPush(props: jumpPush.IProps): jumpPush.IPush {
     heelContact,
     ballContact,
     pitchAt,
-  }: jumpPushRocker.IRocker = jumpPushRocker({
+  }: IJumpPushRockerRocker = jumpPushRocker({
     body,
     takeoff,
     heel,
@@ -194,7 +197,7 @@ export function jumpPush(props: jumpPush.IProps): jumpPush.IPush {
     CARRY: JumpPushData.CARRY,
   });
 
-  const passing: jumpPushPassing.Passing = jumpPushPassing({
+  const passing: JumpPushPassingPassing = jumpPushPassing({
     body,
     heading,
     reaching,
@@ -207,7 +210,7 @@ export function jumpPush(props: jumpPush.IProps): jumpPush.IPush {
     arm: armAt,
     elbow: elbowAt,
     write: (
-      phase: jumpPush.IPhase,
+      phase: IJumpPushPhase,
       joints: IAutoMovieMotionHumanPosture["joints"],
       limbs: IAutoMovieMotionHumanPosture["limbs"],
       resolution?: IAutoMoviePoseResolution.Getter,
@@ -282,171 +285,170 @@ export function jumpPush(props: jumpPush.IProps): jumpPush.IPush {
  * under the body carrying the velocity, spin and acceleration it was entered
  * with, each rate for no longer than its room affords (`jump` states the law).
  */
-export namespace jumpPush {
+
+/*
+ * The heel rise the push asks of the take-off foot about its ball, degrees
+ * (provisional); the ankle's reach rule may steepen it.
+ */
+export const JUMP_PUSH_HEEL: number = 40;
+
+/*
+ * What the push-off is built from.
+ */
+export interface IJumpPushProps {
   /*
-   * The heel rise the push asks of the take-off foot about its ball, degrees
-   * (provisional); the ankle's reach rule may steepen it.
+   * The body.
    */
-  export const HEEL: number = 40;
-
-  /*
-   * What the push-off is built from.
-   */
-  export interface IProps {
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The fixed entry snapshot supplying this push's initial values and rates.
-     */
-    entry: IAutoMovieMotionHumanEntryState;
-
-    /*
-     * The foot that pushes off.
-     */
-    takeoff: AutoMovieHumanSide;
-
-    /*
-     * The foot that leaves at once.
-     */
-    reaching: AutoMovieHumanSide;
-
-    /*
-     * The take-off foot as entered.
-     */
-    support: IAutoMovieMotionHumanFoot.IPlacement;
-
-    /*
-     * The take-off foot's heading, degrees.
-     */
-    supportHeading: number;
-
-    /*
-     * The take-off foot's pitch as entered, degrees; positive with the toes up.
-     */
-    supportPitch: number;
-
-    /*
-     * The take-off foot's heel, world metres.
-     */
-    heel: IAutoMovieVector3;
-
-    /*
-     * The take-off foot's toes' joint once flat, world metres.
-     */
-    ball: IAutoMovieVector3;
-
-    /*
-     * The upright stand the pelvis comes to.
-     */
-    upright: IAutoMovieMotionHumanStandUpright.IAlignment;
-
-    /*
-     * The jump's heading, degrees.
-     */
-    heading: number;
-
-    /*
-     * The push-off's seconds.
-     */
-    push: number;
-
-    /*
-     * Where the reaching ankle is drawn to in the body's frame, metres.
-     */
-    tuck: IAutoMovieVector3;
-
-    /*
-     * The raw push Hermite root at local seconds, held at its endpoints.
-     */
-    rootAt: (t: number) => IAutoMovieVector3;
-
-    /*
-     * The knee's bend point for a root, a side and a heading.
-     */
-    knee: (
-      root: IAutoMovieVector3,
-      side: AutoMovieHumanSide,
-      yaw: number,
-    ) => IAutoMovieVector3;
-  }
+  body: IAutoMovieMotionHumanBody;
 
   /*
-   * The push-off's paths.
+   * The fixed entry snapshot supplying this push's initial values and rates.
    */
-  export interface IPush {
-    /*
-     * Read one unlowered phase sample at local push seconds.
-     */
-    sample: (t: number) => IPhase;
-
-    /*
-     * An upper arm's entry flexion rate, degrees per second.
-     */
-    swinging: (side: AutoMovieHumanSide) => number;
-
-    /*
-     * The upper-arm flexion at one current push sample, clinical degrees.
-     */
-    arm: (phase: IPhase, side: AutoMovieHumanSide) => number;
-
-    /*
-     * How far an elbow stands from the jump's own elbow rule at one push
-     * sample, clinical degrees: the run's bent elbow is carried out like its
-     * shoulder, fading from its entered gap and gap rate to none at the
-     * take-off, so the elbow is not straightened ahead of the arm swing.
-     */
-    elbow: (phase: IPhase, side: AutoMovieHumanSide) => number;
-
-    /*
-     * Write the pelvis, both legs and toes at a local push second.
-     */
-    write: (
-      phase: IPhase,
-      joints: Partial<
-        Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-      >,
-      limbs: IAutoMovieMotionHumanPosture["limbs"],
-      resolution?: IAutoMoviePoseResolution.Getter,
-    ) => void;
-  }
+  entry: IAutoMovieMotionHumanEntryState;
 
   /*
-   * One raw push instant shared by its arm, pelvis, rocker and posture writers.
+   * The foot that pushes off.
    */
-  export interface IPhase {
-    /*
-     * Local elapsed push seconds.
-     */
-    seconds: number;
+  takeoff: AutoMovieHumanSide;
 
-    /*
-     * The original unlowered Hermite root, world metres.
-     */
-    root: IAutoMovieVector3;
+  /*
+   * The foot that leaves at once.
+   */
+  reaching: AutoMovieHumanSide;
 
-    /*
-     * The existing minimum-jerk progress at these seconds, unitless.
-     */
-    progress: number;
+  /*
+   * The take-off foot as entered.
+   */
+  support: IAutoMovieMotionHumanFoot.IPlacement;
 
-    /*
-     * The existing carried entry-rate coefficient, seconds per unit rate.
-     */
-    carry: number;
+  /*
+   * The take-off foot's heading, degrees.
+   */
+  supportHeading: number;
 
-    /*
-     * The entered heading continued toward the jump heading, degrees.
-     */
-    yaw: number;
+  /*
+   * The take-off foot's pitch as entered, degrees; positive with the toes up.
+   */
+  supportPitch: number;
 
-    /*
-     * The entered pelvis continued toward upright, clinical degrees.
-     */
-    pelvis: readonly [number, number, number];
-  }
+  /*
+   * The take-off foot's heel, world metres.
+   */
+  heel: IAutoMovieVector3;
+
+  /*
+   * The take-off foot's toes' joint once flat, world metres.
+   */
+  ball: IAutoMovieVector3;
+
+  /*
+   * The upright stand the pelvis comes to.
+   */
+  upright: IAutoMovieMotionHumanStandUpright.IAlignment;
+
+  /*
+   * The jump's heading, degrees.
+   */
+  heading: number;
+
+  /*
+   * The push-off's seconds.
+   */
+  push: number;
+
+  /*
+   * Where the reaching ankle is drawn to in the body's frame, metres.
+   */
+  tuck: IAutoMovieVector3;
+
+  /*
+   * The raw push Hermite root at local seconds, held at its endpoints.
+   */
+  rootAt: (t: number) => IAutoMovieVector3;
+
+  /*
+   * The knee's bend point for a root, a side and a heading.
+   */
+  knee: (
+    root: IAutoMovieVector3,
+    side: AutoMovieHumanSide,
+    yaw: number,
+  ) => IAutoMovieVector3;
+}
+
+/*
+ * The push-off's paths.
+ */
+export interface IJumpPushPush {
+  /*
+   * Read one unlowered phase sample at local push seconds.
+   */
+  sample: (t: number) => IJumpPushPhase;
+
+  /*
+   * An upper arm's entry flexion rate, degrees per second.
+   */
+  swinging: (side: AutoMovieHumanSide) => number;
+
+  /*
+   * The upper-arm flexion at one current push sample, clinical degrees.
+   */
+  arm: (phase: IJumpPushPhase, side: AutoMovieHumanSide) => number;
+
+  /*
+   * How far an elbow stands from the jump's own elbow rule at one push
+   * sample, clinical degrees: the run's bent elbow is carried out like its
+   * shoulder, fading from its entered gap and gap rate to none at the
+   * take-off, so the elbow is not straightened ahead of the arm swing.
+   */
+  elbow: (phase: IJumpPushPhase, side: AutoMovieHumanSide) => number;
+
+  /*
+   * Write the pelvis, both legs and toes at a local push second.
+   */
+  write: (
+    phase: IJumpPushPhase,
+    joints: Partial<
+      Record<AutoMovieHumanoidBone, readonly [number, number, number]>
+    >,
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+    resolution?: IAutoMoviePoseResolution.Getter,
+  ) => void;
+}
+
+/*
+ * One raw push instant shared by its arm, pelvis, rocker and posture writers.
+ */
+export interface IJumpPushPhase {
+  /*
+   * Local elapsed push seconds.
+   */
+  seconds: number;
+
+  /*
+   * The original unlowered Hermite root, world metres.
+   */
+  root: IAutoMovieVector3;
+
+  /*
+   * The existing minimum-jerk progress at these seconds, unitless.
+   */
+  progress: number;
+
+  /*
+   * The existing carried entry-rate coefficient, seconds per unit rate.
+   */
+  carry: number;
+
+  /*
+   * The entered heading continued toward the jump heading, degrees.
+   */
+  yaw: number;
+
+  /*
+   * The entered pelvis continued toward upright, clinical degrees.
+   */
+  pelvis: readonly [number, number, number];
 }
 
 /*

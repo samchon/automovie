@@ -2,9 +2,8 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { walkFoot } from "./walkFoot";
-import type { walkReach } from "./walkReach";
+import type { IWalkReachGround } from "./walkReach";
+import type { IWalkFootEnd } from "./walkFoot";
 
 /*
  * Read final stance endpoints only when a grounded result consumes them.
@@ -18,10 +17,10 @@ import type { walkReach } from "./walkReach";
  * reads.
  */
 export function walkReachFeet(
-  held: Pick<walkReach.IGround, "feet" | "contacts">,
+  held: Pick<IWalkReachGround, "feet" | "contacts">,
   bearing: Readonly<Record<AutoMovieHumanSide, boolean>>,
   complete: (side: AutoMovieHumanSide) => void,
-): Pick<walkReach.IGround, "feet" | "contacts"> {
+): Pick<IWalkReachGround, "feet" | "contacts"> {
   const pending: Record<AutoMovieHumanSide, boolean> = {
     left: true,
     right: true,
@@ -33,11 +32,11 @@ export function walkReachFeet(
   }
   return {
     feet: {
-      get left(): walkFoot.IEnd {
+      get left(): IWalkFootEnd {
         ensure("left");
         return held.feet.left;
       },
-      get right(): walkFoot.IEnd {
+      get right(): IWalkFootEnd {
         ensure("right");
         return held.feet.right;
       },

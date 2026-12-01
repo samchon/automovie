@@ -2,9 +2,8 @@ import type {
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanKneel,
 } from "@automovie/interface";
-
-import { walkRoot } from "../../compose/locomotion/walkRoot";
 import { kneel } from "./kneel";
+import { WALK_ROOT_REFERENCE_HIP } from "../../compose/locomotion/walkRoot";
 
 /*
  * A kneel's phase table: down through its keys (`stepBack`, `lowering`,
@@ -28,7 +27,7 @@ export function kneelPhaseTable(
   hold: number,
   rise: boolean,
 ): kneelPhaseTable.IPhase[] {
-  const scale: number = Math.sqrt(m.hipHeight / walkRoot.REFERENCE_HIP);
+  const scale: number = Math.sqrt(m.hipHeight / WALK_ROOT_REFERENCE_HIP);
   const downNames: readonly [string, number][] = [
     ["stepBack", kneel.PHASES.step],
     ["lowering", kneel.PHASES.lower],

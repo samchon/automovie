@@ -34,8 +34,8 @@ export function walkPoleFrame(
   context: Pick<IAutoMovieMotionHumanActionContext, "body" | "entry" | "prop">,
   prop: string,
   end: string,
-): walkPoleFrame.IPole | undefined {
-  const hands: walkPoleFrame.IHand[] = [];
+): IWalkPoleFramePole | undefined {
+  const hands: IWalkPoleFrameHand[] = [];
   let at: IAutoMovieVector3 | undefined;
   for (const side of ["right", "left"] as const) {
     if (context.entry.holds[side] !== prop) continue;
@@ -105,11 +105,11 @@ export function walkPoleFrame(
   if (hands.length === 0 || at === undefined) return undefined;
   const tip: IAutoMovieVector3 = at;
   hands.sort(
-    (a: walkPoleFrame.IHand, b: walkPoleFrame.IHand): number =>
+    (a: IWalkPoleFrameHand, b: IWalkPoleFrameHand): number =>
       AutoMovieEngineVector3.distance(b.grip, tip) -
       AutoMovieEngineVector3.distance(a.grip, tip),
   );
-  const carrying: walkPoleFrame.IHand = hands[0]!;
+  const carrying: IWalkPoleFrameHand = hands[0]!;
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(tip, carrying.grip),
   );
@@ -145,128 +145,127 @@ export function walkPoleFrame(
  * ψ maximising Σ (R(ψ) v_k) · t_k about the axis a is ψ = atan2(B, A), A = Σ
  * (v_k · t_k − (a · v_k)(a · t_k)), B = Σ (a × v_k) · t_k.
  */
-export namespace walkPoleFrame {
+
+/*
+ * A hand holding the prop.
+ */
+export interface IWalkPoleFrameHand {
   /*
-   * A hand holding the prop.
+   * The hand.
    */
-  export interface IHand {
-    /*
-     * The hand.
-     */
-    side: AutoMovieHumanSide;
-
-    /*
-     * The prop's frame in the hand's grip frame: inverse(hand) times prop, the
-     * grip socket its origin.
-     */
-    held: IAutoMovieRigidTransform;
-
-    /*
-     * The grip from the wrist, metres, in the hand bone's axes.
-     */
-    socket: IAutoMovieVector3;
-
-    /*
-     * The unit way from the wrist toward the elbow with the wrist at its
-     * neutral, in the hand bone's axes.
-     */
-    proximal: IAutoMovieVector3;
-
-    /*
-     * The hand's grip in the prop's frame, metres.
-     */
-    grip: IAutoMovieVector3;
-  }
+  side: AutoMovieHumanSide;
 
   /*
-   * A long prop and the hands that hold it.
+   * The prop's frame in the hand's grip frame: inverse(hand) times prop, the
+   * grip socket its origin.
    */
-  export interface IPole {
-    /*
-     * The prop's subject id.
-     */
-    prop: string;
-
-    /*
-     * The holding hands, the carrying one (the farther from the end) first.
-     */
-    hands: IHand[];
-
-    /*
-     * The end, metres, in the prop's frame.
-     */
-    end: IAutoMovieVector3;
-
-    /*
-     * The unit axis from the carrying hand's grip to the end, in the prop's
-     * frame.
-     */
-    axis: IAutoMovieVector3;
-
-    /*
-     * The carrying hand's grip to the end, metres.
-     */
-    length: number;
-
-    /*
-     * How far along the axis the other hand holds from the carrying hand,
-     * metres: the fulcrum; 0 with one hand.
-     */
-    fulcrum: number;
-  }
+  held: IAutoMovieRigidTransform;
 
   /*
-   * A holding hand's goal.
+   * The grip from the wrist, metres, in the hand bone's axes.
    */
-  export interface IGoal {
-    /*
-     * The hand.
-     */
-    side: AutoMovieHumanSide;
-
-    /*
-     * The wrist, world metres.
-     */
-    wrist: IAutoMovieVector3;
-
-    /*
-     * The hand's world rotation.
-     */
-    rotation: IAutoMovieQuaternion;
-
-    /*
-     * The grip, world metres.
-     */
-    grip: IAutoMovieVector3;
-  }
+  socket: IAutoMovieVector3;
 
   /*
-   * A plant's straight carrying arm.
+   * The unit way from the wrist toward the elbow with the wrist at its
+   * neutral, in the hand bone's axes.
    */
-  export interface IPlant {
-    /*
-     * The arm's elevation above the horizontal ahead, degrees.
-     */
-    arm: number;
-
-    /*
-     * The grip's height above the floor, metres.
-     */
-    high: number;
-
-    /*
-     * The pole's elevation from the grip to its end, degrees, below the
-     * horizontal.
-     */
-    pole: number;
-  }
+  proximal: IAutoMovieVector3;
 
   /*
-   * The halvings the plant's bisection takes: a half turn to a millionth of a
-   * degree.
+   * The hand's grip in the prop's frame, metres.
    */
-  export const SPLITS: number = 28;
+  grip: IAutoMovieVector3;
 }
+
+/*
+ * A long prop and the hands that hold it.
+ */
+export interface IWalkPoleFramePole {
+  /*
+   * The prop's subject id.
+   */
+  prop: string;
+
+  /*
+   * The holding hands, the carrying one (the farther from the end) first.
+   */
+  hands: IWalkPoleFrameHand[];
+
+  /*
+   * The end, metres, in the prop's frame.
+   */
+  end: IAutoMovieVector3;
+
+  /*
+   * The unit axis from the carrying hand's grip to the end, in the prop's
+   * frame.
+   */
+  axis: IAutoMovieVector3;
+
+  /*
+   * The carrying hand's grip to the end, metres.
+   */
+  length: number;
+
+  /*
+   * How far along the axis the other hand holds from the carrying hand,
+   * metres: the fulcrum; 0 with one hand.
+   */
+  fulcrum: number;
+}
+
+/*
+ * A holding hand's goal.
+ */
+export interface IWalkPoleFrameGoal {
+  /*
+   * The hand.
+   */
+  side: AutoMovieHumanSide;
+
+  /*
+   * The wrist, world metres.
+   */
+  wrist: IAutoMovieVector3;
+
+  /*
+   * The hand's world rotation.
+   */
+  rotation: IAutoMovieQuaternion;
+
+  /*
+   * The grip, world metres.
+   */
+  grip: IAutoMovieVector3;
+}
+
+/*
+ * A plant's straight carrying arm.
+ */
+export interface IWalkPoleFramePlant {
+  /*
+   * The arm's elevation above the horizontal ahead, degrees.
+   */
+  arm: number;
+
+  /*
+   * The grip's height above the floor, metres.
+   */
+  high: number;
+
+  /*
+   * The pole's elevation from the grip to its end, degrees, below the
+   * horizontal.
+   */
+  pole: number;
+}
+
+/*
+ * The halvings the plant's bisection takes: a half turn to a millionth of a
+ * degree.
+ */
+export const WALK_POLE_FRAME_SPLITS: number = 28;
 
 /*
  * Each holding hand's goal for the prop placed by its line.
@@ -277,13 +276,13 @@ export namespace walkPoleFrame {
  * Returns: One goal per holding hand, the carrying one first.
  */
 export function placeWalkPoleFrame(
-  pole: walkPoleFrame.IPole,
+  pole: IWalkPoleFramePole,
   grip: IAutoMovieVector3,
   axis: IAutoMovieVector3,
   shoulder: (side: AutoMovieHumanSide) => IAutoMovieVector3,
-): walkPoleFrame.IGoal[] {
+): IWalkPoleFrameGoal[] {
   const turn: IAutoMovieQuaternion = shortest(pole.axis, axis);
-  const carrying: walkPoleFrame.IHand = pole.hands[0]!;
+  const carrying: IWalkPoleFrameHand = pole.hands[0]!;
   // The roll about the line that best turns each forearm toward its
   // shoulder.
   let a: number = 0;
@@ -325,7 +324,7 @@ export function placeWalkPoleFrame(
     grip,
     AutoMovieEngineQuaternion.rotateVector(frame, carrying.grip),
   );
-  return pole.hands.map((hand: walkPoleFrame.IHand): walkPoleFrame.IGoal => {
+  return pole.hands.map((hand: IWalkPoleFrameHand): IWalkPoleFrameGoal => {
     const rotation: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(
@@ -360,7 +359,7 @@ export function placeWalkPoleFrame(
  */
 export function walkPoleFrameWrite(
   posture: IAutoMovieMotionHumanPosture,
-  goals: readonly walkPoleFrame.IGoal[],
+  goals: readonly IWalkPoleFrameGoal[],
   bend: (side: AutoMovieHumanSide) => IAutoMovieVector3,
 ): IAutoMovieMotionHumanPosture {
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
@@ -381,8 +380,8 @@ export function walkPoleFrameWrite(
  * Parameter pole: The prop and its hands.
  * Returns: The angle, degrees in [0, 180].
  */
-export function walkPoleFrameNeutral(pole: walkPoleFrame.IPole): number {
-  const hand: walkPoleFrame.IHand = pole.hands[0]!;
+export function walkPoleFrameNeutral(pole: IWalkPoleFramePole): number {
+  const hand: IWalkPoleFrameHand = pole.hands[0]!;
   const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     hand.held.rotation,
     pole.axis,
@@ -500,7 +499,7 @@ export function walkPoleFramePlant(
   length: number,
   neutral: number,
   lean: number,
-): walkPoleFrame.IPlant | undefined {
+): IWalkPoleFramePlant | undefined {
   const top: number =
     (length * Math.cos((lean * Math.PI) / 180) - shoulder) / reach;
   if (top < -1) return undefined;
@@ -514,7 +513,7 @@ export function walkPoleFramePlant(
   let high: number = Math.asin(Math.min(1, top));
   if (angle(high) <= want) low = high;
   else if (angle(low) < want)
-    for (let k: number = 0; k < walkPoleFrame.SPLITS; k++) {
+    for (let k: number = 0; k < WALK_POLE_FRAME_SPLITS; k++) {
       const middle: number = (low + high) / 2;
       if (angle(middle) < want) low = middle;
       else high = middle;

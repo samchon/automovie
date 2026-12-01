@@ -12,68 +12,68 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareWalkLegLean } from "./prepareWalkLegLean";
 import { walkLegRise } from "./walkLegRise";
 import { walkRockerReachBoundary } from "./walkRockerReachBoundary";
 import { prepareHumanFootAnkle } from "../../posture/internal/prepareHumanFootAnkle";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareWalkLegLeanBounded } from "./prepareWalkLegLean";
+import { WALK_LEG_RISE_REACHED } from "./walkLegRise";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The two-bone geometry of a stepping leg, read without solving it: where the
  * knee's bend puts the shank and the thigh for a hip and an ankle, by the law
  * of cosines on the segment lengths.
  */
-export namespace walkLeg {
-  /*
-   * Degrees a foot keeps inside the ankle's plantar limit (`PLANTAR`) and its
-   * dorsal one, loaded or unloaded (`AutoMovieEngineAnkleDorsiflexion`).
-   */
-  export const ANKLE: number = 2;
 
-  /*
-   * The ankle's plantarflexion limit, degrees: the lesser of the two feet's in
-   * the range table (`AutoMovieEngineDefaultHumanoidRom`, the AAOS norm of 50 as
-   * `AutoMovieEngineAnkleDorsiflexion` relays it).
-   */
-  export const PLANTAR: number = Math.min(
-    ...(["leftFoot", "rightFoot"] as const).map((bone: "leftFoot" | "rightFoot"): number => {
-      const flexion: IAutoMovieAngleRange | null | undefined =
-        AutoMovieEngineDefaultHumanoidRom[bone]?.flexion;
-      if (flexion === null || flexion === undefined)
-        throw new Error(`The range-of-motion table gives ${bone} no flexion`);
-      return -flexion.min;
-    }),
-  );
+/*
+ * Degrees a foot keeps inside the ankle's plantar limit (`PLANTAR`) and its
+ * dorsal one, loaded or unloaded (`AutoMovieEngineAnkleDorsiflexion`).
+ */
+export const WALK_LEG_ANKLE: number = 2;
 
-  /*
-   * What the leg's angles read of a body: its thigh's and shank's lengths.
-   */
-  export interface ILegs {
-    /*
-     * The body's measure.
-     */
-    measure: Pick<IAutoMovieMotionHumanBody["measure"], "thigh" | "shank">;
-  }
+/*
+ * The ankle's plantarflexion limit, degrees: the lesser of the two feet's in
+ * the range table (`AutoMovieEngineDefaultHumanoidRom`, the AAOS norm of 50 as
+ * `AutoMovieEngineAnkleDorsiflexion` relays it).
+ */
+export const WALK_LEG_PLANTAR: number = Math.min(
+  ...(["leftFoot", "rightFoot"] as const).map((bone: "leftFoot" | "rightFoot"): number => {
+    const flexion: IAutoMovieAngleRange | null | undefined =
+      AutoMovieEngineDefaultHumanoidRom[bone]?.flexion;
+    if (flexion === null || flexion === undefined)
+      throw new Error(`The range-of-motion table gives ${bone} no flexion`);
+    return -flexion.min;
+  }),
+);
 
+/*
+ * What the leg's angles read of a body: its thigh's and shank's lengths.
+ */
+export interface IWalkLegLegs {
   /*
-   * The room left to a stance's ankle before its dorsal limit, degrees, under
-   * which a stepping foot's heel begins to rise (provisional): the heel is
-   * leaving the floor by 10° of dorsiflexion (Perry and Burnfield), a third of
-   * the way into this rounding under the 18° limit this body keeps, and the
-   * rounding is wide enough that the step past the fold is crossed in a
-   * stance's few hundredths of a second without a jolt at the knee.
+   * The body's measure.
    */
-  export const ROCKER: number = 12;
-
-  /*
-   * The least hip-to-ankle distance, metres, a knee angle is divided by: a
-   * nanometre, under which hip and ankle coincide to every pose's resolution
-   * and the angle is undefined.
-   */
-  export const COINCIDENT: number = 1e-9;
+  measure: Pick<IAutoMovieMotionHumanBody["measure"], "thigh" | "shank">;
 }
+
+/*
+ * The room left to a stance's ankle before its dorsal limit, degrees, under
+ * which a stepping foot's heel begins to rise (provisional): the heel is
+ * leaving the floor by 10° of dorsiflexion (Perry and Burnfield), a third of
+ * the way into this rounding under the 18° limit this body keeps, and the
+ * rounding is wide enough that the step past the fold is crossed in a
+ * stance's few hundredths of a second without a jolt at the knee.
+ */
+export const WALK_LEG_ROCKER: number = 12;
+
+/*
+ * The least hip-to-ankle distance, metres, a knee angle is divided by: a
+ * nanometre, under which hip and ankle coincide to every pose's resolution
+ * and the angle is undefined.
+ */
+export const WALK_LEG_COINCIDENT: number = 1e-9;
 
 /*
  * Prepare the fixed lengths of a knee's thigh-to-reach angle.
@@ -82,7 +82,7 @@ export namespace walkLeg {
  * reach in metres.
  */
 export function prepareWalkLegBehind(
-  body: walkLeg.ILegs,
+  body: IWalkLegLegs,
 ): (reach: number) => number {
   const a: number = body.measure.thigh;
   const b: number = body.measure.shank;
@@ -98,7 +98,7 @@ export function prepareWalkLegBehind(
     return Math.acos(
       Math.min(
         1,
-        Math.max(-1, (aa + d ** 2 - bb) / (twice * Math.max(d, walkLeg.COINCIDENT))),
+        Math.max(-1, (aa + d ** 2 - bb) / (twice * Math.max(d, WALK_LEG_COINCIDENT))),
       ),
     );
   };
@@ -114,7 +114,7 @@ export function prepareWalkLegBehind(
  * Returns: Degrees, positive trailing.
  */
 export function walkLegTrailing(
-  body: walkLeg.ILegs,
+  body: IWalkLegLegs,
   hip: IAutoMovieVector3,
   ankle: IAutoMovieVector3,
   yaw: number,
@@ -130,10 +130,10 @@ export function walkLegTrailing(
  * world-metre hip and ankle.
  */
 export function prepareWalkLegTrailing(
-  body: walkLeg.ILegs,
+  body: IWalkLegLegs,
   yaw: number,
 ): (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number {
-  const forward: IAutoMovieVector3 = HumanFrame.point(
+  const forward: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw },
     { x: 0, y: 0, z: 1 },
   );
@@ -299,7 +299,7 @@ export function prepareWalkLegHeelRise(
       true,
       (degrees: number): boolean => AutoMovieEngineVector3.distance(at(degrees), hip) > span,
       (low: number, high: number): number | undefined =>
-        entry(hip, low, high, walkLegRise.REACHED),
+        entry(hip, low, high, WALK_LEG_RISE_REACHED),
     );
 }
 
@@ -317,8 +317,8 @@ function ankleRangeAt(
   const shank: number = lean(hip, ankle);
   const pitch: number = direction.pitch;
   const clamped: number = Math.min(
-    -shank + AutoMovieEngineAnkleDorsiflexion.unloaded - walkLeg.ANKLE,
-    Math.max(-shank - walkLeg.PLANTAR + walkLeg.ANKLE, pitch),
+    -shank + AutoMovieEngineAnkleDorsiflexion.unloaded - WALK_LEG_ANKLE,
+    Math.max(-shank - WALK_LEG_PLANTAR + WALK_LEG_ANKLE, pitch),
   );
   return clamped === pitch
     ? rotation
@@ -331,5 +331,5 @@ function ankleRangeAt(
  * keeps.
  */
 function roomValue(lean: number, pitch: number, dorsal: number): number {
-  return -lean + dorsal - walkLeg.ANKLE - pitch;
+  return -lean + dorsal - WALK_LEG_ANKLE - pitch;
 }

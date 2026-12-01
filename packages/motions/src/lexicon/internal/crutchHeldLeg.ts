@@ -19,8 +19,6 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { walkFoot } from "../../compose/locomotion/walkFoot";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HumanArmRefine } from "../../posture/internal/HumanArmRefine";
@@ -34,6 +32,7 @@ import { crutchHeldLegSweptDepth } from "./crutchHeldLegSweptDepth";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { WALK_FOOT_CLEARANCE } from "../../compose/locomotion/walkFoot";
 
 /*
  * The injured leg a crutch gait holds off the floor once the hands bear
@@ -174,10 +173,10 @@ export function crutchHeldLeg(
           props.stairs.steps,
           [along(a), a.y],
           [along(b), b.y],
-        ) - walkFoot.CLEARANCE
+        ) - WALK_FOOT_CLEARANCE
       );
     }
-    return Math.min(a.y, b.y) - props.floor!(seconds) - walkFoot.CLEARANCE;
+    return Math.min(a.y, b.y) - props.floor!(seconds) - WALK_FOOT_CLEARANCE;
   }
   function plan(from: crutchHeldLeg.IRaised): number[][] {
     const bases: IAutoMovieMotionHumanPosture[] = knots.map(

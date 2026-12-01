@@ -24,15 +24,12 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
-import { support } from "../../compose/locomotion/support";
-import type { supportTrajectory } from "../../compose/locomotion/supportTrajectory";
 import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { prepareHumanTrunkPoint } from "../../compose/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -43,6 +40,9 @@ import { planSupport } from "../../compose/locomotion/support";
 import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
+import { SUPPORT_SECONDS } from "../../compose/locomotion/support";
+import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Getting into a car through its door, leg first: standing beside the door,
@@ -128,7 +128,7 @@ export namespace HumanTravelCar {
    * the seated body swivelling to the seat's heading as it comes: the support
    * sequence's own time for a move into a stance (`support.SECONDS`).
    */
-  export const SWING: number = support.SECONDS;
+  export const SWING: number = SUPPORT_SECONDS;
 
   /*
    * The hip's and the knee's flexion the seated stances stay nearest, degrees:
@@ -236,7 +236,7 @@ export namespace HumanTravelCar {
 
         // Out of the door: level, across the opening's width, away from the seat.
         const depth: number = seat.depth ?? 0.45;
-        const facing: IAutoMovieVector3 = HumanFrame.point(
+        const facing: IAutoMovieVector3 = humanFramePoint(
           { origin: { x: 0, y: 0, z: 0 }, yaw: seat.yaw },
           { x: 0, y: 0, z: 1 },
         );
@@ -259,7 +259,7 @@ export namespace HumanTravelCar {
         // The leg nearer the car leads: standing beside the door facing the
         // seat's way, it is the leg on the side away from the door (the seat
         // frame's +X is the sitter's left).
-        const left: IAutoMovieVector3 = HumanFrame.point(
+        const left: IAutoMovieVector3 = humanFramePoint(
           { origin: { x: 0, y: 0, z: 0 }, yaw: seat.yaw },
           { x: 1, y: 0, z: 0 },
         );
@@ -477,7 +477,7 @@ export namespace HumanTravelCar {
         function across(at: IAutoMovieVector3): number {
           return (at.x - through.at.x) * out.x + (at.z - through.at.z) * out.z;
         }
-        const trajectory: supportTrajectory.ITrajectory = {
+        const trajectory: ISupportTrajectoryTrajectory = {
           via: (
             previous: IAutoMovieMotionHumanSupport.IContact,
             next: IAutoMovieMotionHumanSupport.IContact,

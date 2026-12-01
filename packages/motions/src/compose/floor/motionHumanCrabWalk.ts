@@ -25,6 +25,7 @@ import { crabWalkBoundsArch } from "./crabWalkBounds";
 import { crabWalkClockStep } from "./crabWalkClock";
 import { crabWalkClockContacts } from "./crabWalkClock";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import type { ICrabWalkClockClock } from "./crabWalkClock";
 
 /*
  * A supine quadrupedal crawl, the crab walk (`IAutoMovieMotionHumanCrabWalk`).
@@ -42,22 +43,20 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
  * Symmetrical gaits of horses, Science 150, 1965) carried to a supine crawl;
  * the trunk and stance values are authored.
  */
-export namespace motionHumanCrabWalk {
 
-  /*
-   * How far above the floor a planted palm's surface lies, metres: the floor
-   * contact's skin.
-   */
-  export const SKIN: number = 0.005;
+/*
+ * How far above the floor a planted palm's surface lies, metres: the floor
+ * contact's skin.
+ */
+export const HUMAN_CRAB_WALK_SKIN: number = 0.005;
 
-  /*
-   * The trunk and the head over the supports, plain and in a full backbend.
-   */
-  export const SHAPES: Readonly<Record<Variant, IShape>> = {
-    plain: { pitch: -70, arch: 0, neck: 25 },
-    backbend: { pitch: -95, arch: 70, neck: -45 },
-  };
-}
+/*
+ * The trunk and the head over the supports, plain and in a full backbend.
+ */
+export const HUMAN_CRAB_WALK_SHAPES: Readonly<Record<Variant, IShape>> = {
+  plain: { pitch: -70, arch: 0, neck: 25 },
+  backbend: { pitch: -95, arch: 70, neck: -45 },
+};
 
 /*
  * The world's down.
@@ -154,7 +153,7 @@ export function planHumanCrabWalk<Instant extends string>(
   );
   const to: IAutoMovieVector3 = params.to;
   const shape: IShape =
-    motionHumanCrabWalk.SHAPES[params.backbend === true ? "backbend" : "plain"];
+    HUMAN_CRAB_WALK_SHAPES[params.backbend === true ? "backbend" : "plain"];
   const arched: IAutoMovieMotionHumanPosture["joints"] = crabWalkBoundsArch(
     body,
     shape.arch,
@@ -209,7 +208,7 @@ export function planHumanCrabWalk<Instant extends string>(
   // the shoulders, each a little wider than its girdle.
   const ankle: number =
     body.rest.get("leftFoot")?.y ?? 0.08 * (stature / 1.75);
-  const palm: number = motionHumanCrabWalk.SKIN;
+  const palm: number = HUMAN_CRAB_WALK_SKIN;
   const trunk: number =
     (body.rest.get("leftUpperArm")?.y ?? hip + 0.3 * stature) -
     (body.rest.get("hips")?.y ?? hip);
@@ -257,7 +256,7 @@ export function planHumanCrabWalk<Instant extends string>(
   ];
 
   // The strides and the clock.
-  const clock: crabWalkClock.IClock = crabWalkClock(distance, stature, {
+  const clock: ICrabWalkClockClock = crabWalkClock(distance, stature, {
     settled,
     arrived,
     duration: params.phases.duration,

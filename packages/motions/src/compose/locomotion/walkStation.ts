@@ -57,13 +57,13 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
  * station kept past the longest walk timed.
  */
 export function walkStation(
-  plan: walkStation.IPlan,
+  plan: IWalkStationPlan,
   where: (seconds: number) => IAutoMovieVector3,
   from: number,
   rests: number,
-): walkStation.IPlan {
+): IWalkStationPlan {
   // The point's speed between readings.
-  const count: number = Math.ceil((rests - from) / walkStation.STEP);
+  const count: number = Math.ceil((rests - from) / WALK_STATION_STEP);
   if (count < 1) return plan;
   const step: number = (rests - from) / count;
   const speeds: number[] = [];
@@ -85,19 +85,19 @@ export function walkStation(
     plan.horizontalRoot === undefined
       ? prepareHumanPoseResolution()
       : undefined;
-  const rootAt: walkStation.HorizontalRoot =
+  const rootAt: WalkStationHorizontalRoot =
     plan.horizontalRoot ??
-    ((t: number): walkStation.HorizontalPoint =>
+    ((t: number): WalkStationHorizontalPoint =>
       plan.posture(t, ["root"], resolution).root);
-  let root: walkStation.HorizontalPoint = rootAt(0);
-  for (let i: number = 1; i <= walkStation.SAMPLES; ++i) {
-    const t: number = (i / walkStation.SAMPLES) * plan.duration;
-    const now: walkStation.HorizontalPoint = rootAt(t);
+  let root: WalkStationHorizontalPoint = rootAt(0);
+  for (let i: number = 1; i <= WALK_STATION_SAMPLES; ++i) {
+    const t: number = (i / WALK_STATION_SAMPLES) * plan.duration;
+    const now: WalkStationHorizontalPoint = rootAt(t);
     seconds.push(t);
     lengths.push(lengths[i - 1]! + Math.hypot(now.x - root.x, now.z - root.z));
     root = now;
   }
-  const whole: number = lengths[walkStation.SAMPLES]!;
+  const whole: number = lengths[WALK_STATION_SAMPLES]!;
   if (whole < 1e-9) return plan;
   function rate(i: number): number {
     return (lengths[i]! - lengths[i - 1]!) / (seconds[i]! - seconds[i - 1]!);
@@ -111,14 +111,14 @@ export function walkStation(
 
   // Where the plan's own stop begins: the end of its last stretch at cruising speed.
   let brake: number = whole;
-  for (let i: number = walkStation.SAMPLES; i >= 1; --i)
-    if (rates[i - 1]! >= walkStation.CRUISE * cruise) {
+  for (let i: number = WALK_STATION_SAMPLES; i >= 1; --i)
+    if (rates[i - 1]! >= WALK_STATION_CRUISE * cruise) {
       brake = lengths[i]!;
       break;
     }
   function secondAt(length: number): number {
     let i: number = 1;
-    let high: number = walkStation.SAMPLES;
+    let high: number = WALK_STATION_SAMPLES;
     while (i < high) {
       const middle: number = (i + high) >>> 1;
       if (lengths[middle]! < length) i = middle + 1;
@@ -133,22 +133,22 @@ export function walkStation(
   }
 
   // The walker's speed follows the point's while it moves and the plan's own stop has not begun.
-  const tick: number = walkStation.TICK;
-  const decay: number = Math.exp(-walkStation.GAIN * tick);
+  const tick: number = WALK_STATION_TICK;
+  const decay: number = Math.exp(-WALK_STATION_GAIN * tick);
   const clock: number[] = [0];
   let travelled: number = 0;
   let speed: number = 0;
   for (
     let t: number = 0;
-    t < rests - from && travelled < brake && clock.length < walkStation.TICKS;
+    t < rests - from && travelled < brake && clock.length < WALK_STATION_TICKS;
     t += tick
   ) {
     const asked: number = Math.min(
-      walkStation.FASTEST * cruise,
+      WALK_STATION_FASTEST * cruise,
       speeds[Math.min(count - 1, Math.floor(t / step))]!,
     );
     travelled +=
-      asked * tick + ((speed - asked) * (1 - decay)) / walkStation.GAIN;
+      asked * tick + ((speed - asked) * (1 - decay)) / WALK_STATION_GAIN;
     speed = asked + (speed - asked) * decay;
     clock.push(secondAt(Math.min(travelled, whole)));
   }
@@ -158,14 +158,14 @@ export function walkStation(
   const own: number =
     rates[
       Math.min(
-        walkStation.SAMPLES - 1,
-        Math.floor((planned / plan.duration) * walkStation.SAMPLES),
+        WALK_STATION_SAMPLES - 1,
+        Math.floor((planned / plan.duration) * WALK_STATION_SAMPLES),
       )
     ]!;
   let pace: number =
-    own > 1e-6 ? Math.min(walkStation.FASTEST, speed / own) : 1;
-  while (planned < plan.duration - 1e-9 && clock.length < walkStation.TICKS) {
-    planned += tick + ((pace - 1) * (1 - decay)) / walkStation.GAIN;
+    own > 1e-6 ? Math.min(WALK_STATION_FASTEST, speed / own) : 1;
+  while (planned < plan.duration - 1e-9 && clock.length < WALK_STATION_TICKS) {
+    planned += tick + ((pace - 1) * (1 - decay)) / WALK_STATION_GAIN;
     pace = 1 + (pace - 1) * decay;
     clock.push(Math.min(plan.duration, planned));
   }
@@ -177,7 +177,7 @@ export function walkStation(
       axis: "station.until",
       value: rests,
       feasible: null,
-      reason: `the station keeps the walker for longer than ${(walkStation.TICKS * tick).toFixed(0)} s, the longest a walk is timed for`,
+      reason: `the station keeps the walker for longer than ${(WALK_STATION_TICKS * tick).toFixed(0)} s, the longest a walk is timed for`,
       fix: "end the station sooner, or split the walk",
     });
   clock[clock.length - 1] = plan.duration;
@@ -187,87 +187,86 @@ export function walkStation(
 /*
  * Constants of walkStation.
  */
-export namespace walkStation {
-  /*
-   * The world axes which contribute to travelled ground distance.
-   */
-  export type HorizontalPoint = Pick<
-    IAutoMovieVector3,
-    "x" | "z"
-  >;
 
-  /*
-   * Read the displayed root's horizontal coordinates at an action-local second.
-   */
-  export type HorizontalRoot = (seconds: number) => HorizontalPoint;
+/*
+ * The world axes which contribute to travelled ground distance.
+ */
+export type WalkStationHorizontalPoint = Pick<
+  IAutoMovieVector3,
+  "x" | "z"
+>;
 
-  /*
-   * The placed walking plan, with its exact horizontal-only projection when
-   * available.
-   */
-  export interface IPlan extends IAutoMovieMotionHumanActionPlan {
-    /*
-     * The same horizontal coordinates that a root posture request would read.
-     */
-    horizontalRoot?: HorizontalRoot;
-  }
+/*
+ * Read the displayed root's horizontal coordinates at an action-local second.
+ */
+export type WalkStationHorizontalRoot = (seconds: number) => WalkStationHorizontalPoint;
 
+/*
+ * The placed walking plan, with its exact horizontal-only projection when
+ * available.
+ */
+export interface IWalkStationPlan extends IAutoMovieMotionHumanActionPlan {
   /*
-   * The gain of speed matching, per second: a follower's acceleration per unit
-   * of speed difference from the leader (Rio, Rhea and Warren 2014, J Vis
-   * 14(2):4, Table 1).
+   * The same horizontal coordinates that a root posture request would read.
    */
-  export const GAIN: number = 1.87;
-
-  /*
-   * The most of its gait's cruising speed a follower matches (provisional:
-   * beyond it a walk would have to become a run).
-   */
-  export const FASTEST: number = 1.5;
-
-  /*
-   * Seconds between two readings of the point's place (provisional: a few
-   * readings a step).
-   */
-  export const STEP: number = 0.25;
-
-  /*
-   * Seconds between two entries of the follower's clock (provisional: under a
-   * film frame).
-   */
-  export const TICK: number = 0.02;
-
-  /*
-   * The most entries a clock holds: ten minutes of them, which no shot reaches.
-   */
-  export const TICKS: number = 30_000;
-
-  /*
-   * Instants of the plan at which its way is read (provisional: a step is read
-   * several times over).
-   */
-  export const SAMPLES: number = 80;
-
-  /*
-   * The share of its cruising speed under which the plan is taken to be
-   * stopping (provisional).
-   */
-  export const CRUISE: number = 0.9;
-
-  /*
-   * The fastest a member's dress deviation swings, hertz (provisional: once in
-   * about two strides of a march at quick time).
-   */
-  export const DRESS_FREQUENCY: number = 0.25;
-
-  /*
-   * Metres between two kept corners of a slot's way handed to the stepping plan
-   * (provisional: about a stride, so no corner falls within one step of the
-   * last).
-   */
-  export const SPACING: number = 1;
-  export interface IWalkStationPointDress { bound: number; seed: string }
+  horizontalRoot?: WalkStationHorizontalRoot;
 }
+
+/*
+ * The gain of speed matching, per second: a follower's acceleration per unit
+ * of speed difference from the leader (Rio, Rhea and Warren 2014, J Vis
+ * 14(2):4, Table 1).
+ */
+export const WALK_STATION_GAIN: number = 1.87;
+
+/*
+ * The most of its gait's cruising speed a follower matches (provisional:
+ * beyond it a walk would have to become a run).
+ */
+export const WALK_STATION_FASTEST: number = 1.5;
+
+/*
+ * Seconds between two readings of the point's place (provisional: a few
+ * readings a step).
+ */
+export const WALK_STATION_STEP: number = 0.25;
+
+/*
+ * Seconds between two entries of the follower's clock (provisional: under a
+ * film frame).
+ */
+export const WALK_STATION_TICK: number = 0.02;
+
+/*
+ * The most entries a clock holds: ten minutes of them, which no shot reaches.
+ */
+export const WALK_STATION_TICKS: number = 30_000;
+
+/*
+ * Instants of the plan at which its way is read (provisional: a step is read
+ * several times over).
+ */
+export const WALK_STATION_SAMPLES: number = 80;
+
+/*
+ * The share of its cruising speed under which the plan is taken to be
+ * stopping (provisional).
+ */
+export const WALK_STATION_CRUISE: number = 0.9;
+
+/*
+ * The fastest a member's dress deviation swings, hertz (provisional: once in
+ * about two strides of a march at quick time).
+ */
+export const WALK_STATION_DRESS_FREQUENCY: number = 0.25;
+
+/*
+ * Metres between two kept corners of a slot's way handed to the stepping plan
+ * (provisional: about a stride, so no corner falls within one step of the
+ * last).
+ */
+export const WALK_STATION_SPACING: number = 1;
+export interface IWalkStationWalkStationPointDress { bound: number; seed: string }
 
 /*
  * A walk's context with a station resolved into its way: `to` the slot where
@@ -307,8 +306,8 @@ export function walkStationResolve<
   let kept: IAutoMovieVector3 = context.entry.posture.root;
   for (const s of samples.slice(0, -1))
     if (
-      Math.hypot(s.x - kept.x, s.z - kept.z) >= walkStation.SPACING &&
-      Math.hypot(last.x - s.x, last.z - s.z) >= walkStation.SPACING
+      Math.hypot(s.x - kept.x, s.z - kept.z) >= WALK_STATION_SPACING &&
+      Math.hypot(last.x - s.x, last.z - s.z) >= WALK_STATION_SPACING
     ) {
       kept = { x: s.x, y: 0, z: s.z };
       via.push(kept);
@@ -427,21 +426,21 @@ export function walkStationCadenced(
   if (Math.hypot(ends.x - begins.x, ends.z - begins.z) < 1e-6) return {};
 
   // The walker's share: where the slot projects onto the way, never back, no faster than it can step.
-  const rate: number = (walkStation.FASTEST * cruise) / way.length;
+  const rate: number = (WALK_STATION_FASTEST * cruise) / way.length;
   const shares: number[] = [0];
-  for (let k: number = 1; shares[k - 1]! < 1 - 1e-9 && k < walkStation.TICKS; ++k) {
+  for (let k: number = 1; shares[k - 1]! < 1 - 1e-9 && k < WALK_STATION_TICKS; ++k) {
     const slot: number =
-      way.nearest(where(from + Math.min(span, k * walkStation.TICK))) / way.length;
+      way.nearest(where(from + Math.min(span, k * WALK_STATION_TICK))) / way.length;
     const before: number = shares[k - 1]!;
     shares.push(
-      k * walkStation.TICK >= span
-        ? Math.min(1, before + rate * walkStation.TICK)
-        : Math.max(before, Math.min(slot, before + rate * walkStation.TICK)),
+      k * WALK_STATION_TICK >= span
+        ? Math.min(1, before + rate * WALK_STATION_TICK)
+        : Math.max(before, Math.min(slot, before + rate * WALK_STATION_TICK)),
     );
   }
   return {
     travel: (seconds: number): number => {
-      const u: number = Math.max(0, seconds / walkStation.TICK);
+      const u: number = Math.max(0, seconds / WALK_STATION_TICK);
       const i: number = Math.floor(u);
       if (i >= shares.length - 1) return 1;
       return shares[i]! + (shares[i + 1]! - shares[i]!) * (u - i);
@@ -468,7 +467,7 @@ export function walkStationPoint(
   const prepared: HumanFormation.IPrepared = HumanFormation.prepare(
     station.formation,
   );
-  const dress: walkStation.IWalkStationPointDress | undefined = station.dress;
+  const dress: IWalkStationWalkStationPointDress | undefined = station.dress;
   if (dress === undefined || dress.bound <= 0)
     return (seconds: number): IAutoMovieVector3 =>
       prepared.slot(station.slot, seconds, read).at;
@@ -495,7 +494,7 @@ export function walkStationPoint(
             lateral,
             u,
             span,
-            walkStation.DRESS_FREQUENCY,
+            WALK_STATION_DRESS_FREQUENCY,
           ),
       depth:
         local.depth +
@@ -504,7 +503,7 @@ export function walkStationPoint(
             depth,
             u,
             span,
-            walkStation.DRESS_FREQUENCY,
+            WALK_STATION_DRESS_FREQUENCY,
           ),
     });
   };

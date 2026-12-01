@@ -8,12 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { walkFoot } from "./walkFoot";
 import { walkFootStance } from "./walkFootStance";
-import { walkReach } from "./walkReach";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { StandData } from "./StandData";
 import { walkFootStanceInstants } from "./walkFootStance";
+import { WALK_REACH_TWIST } from "./walkReach";
+import { WALK_FOOT_STIFF_PUSH } from "./walkFoot";
 
 /*
  * Each foot's schedule in a walk's footstep plan (`walkSteps`): from its
@@ -21,130 +21,129 @@ import { walkFootStanceInstants } from "./walkFootStance";
  * toe-off and the next heel strike, and the stance on each footprint after it,
  * the rockers of each stance being `walkFoot`'s.
  */
-export namespace walkStepFoot {
+
+/*
+ * The toe-off pitch of a straight step, degrees toes-down: the toes' joints
+ * are extended about 55° at the end of pre-swing, the toes still flat on the
+ * floor and the knee 40° bent (Perry and Burnfield). A shallower foot leaves
+ * the ankle behind the advancing hip, so the trailing knee straightens
+ * through pre-swing where it bends.
+ */
+export const WALK_STEP_FOOT_PUSH: number = 55;
+
+/*
+ * The share of its straight push-off pitch a foot turned from the pelvis by
+ * `walkReach.TWIST` keeps: the ankle plantarflexion at toe-off of a step turn
+ * against straight walking, 1.37° against 10.37° (Ficanha, Rastgaar, Moridian
+ * and Mahmoudian 2013, ASME DSCC2013-3782, motion capture; the straight value
+ * as the same group reports it in US patent 9,849,003), a turning step
+ * pivoting more and pushing less in the sagittal plane (Hase and Stein
+ * 1999).
+ */
+export const WALK_STEP_FOOT_TURNED_SHARE: number = 1.37 / 10.37;
+
+/*
+ * One footfall.
+ */
+export interface IWalkStepFootStep {
   /*
-   * The toe-off pitch of a straight step, degrees toes-down: the toes' joints
-   * are extended about 55° at the end of pre-swing, the toes still flat on the
-   * floor and the knee 40° bent (Perry and Burnfield). A shallower foot leaves
-   * the ankle behind the advancing hip, so the trailing knee straightens
-   * through pre-swing where it bends.
+   * The foot.
    */
-  export const PUSH: number = 55;
-
-  /*
-   * The share of its straight push-off pitch a foot turned from the pelvis by
-   * `walkReach.TWIST` keeps: the ankle plantarflexion at toe-off of a step turn
-   * against straight walking, 1.37° against 10.37° (Ficanha, Rastgaar, Moridian
-   * and Mahmoudian 2013, ASME DSCC2013-3782, motion capture; the straight value
-   * as the same group reports it in US patent 9,849,003), a turning step
-   * pivoting more and pushing less in the sagittal plane (Hase and Stein
-   * 1999).
-   */
-  export const TURNED_SHARE: number = 1.37 / 10.37;
-
-  /*
-   * One footfall.
-   */
-  export interface IStep {
-    /*
-     * The foot.
-     */
-    side: AutoMovieHumanSide;
-
-    /*
-     * When the heel strikes, seconds.
-     */
-    heelStrike: number;
-
-    /*
-     * When the foot left for this footfall, seconds.
-     */
-    toeOff: number;
-
-    /*
-     * The foot flat on its footprint.
-     */
-    flat: IAutoMovieMotionHumanFoot.IPlacement;
-
-    /*
-     * The footprint's heading, degrees.
-     */
-    heading: number;
-
-    /*
-     * The toe-off pitch of the foot leaving for this footfall, degrees,
-     * negative.
-     */
-    push: number;
-
-    /*
-     * Whether the foot travels backward to this footfall: its stances' rockers
-     * run in reverse (`walkFootStance`). False when absent.
-     */
-    backward?: boolean;
-
-    /*
-     * The next forefoot or heel plant carried from an outgoing run.
-     */
-    inherited?: IInherited;
-
-    /*
-     * Whether the footfall is a step turn in place at the arrival: its stance
-     * stands flat, with no heel strike or forefoot push, as a turn in place's
-     * do. False when absent.
-     */
-    inPlace?: boolean;
-  }
+  side: AutoMovieHumanSide;
 
   /*
-   * Material contact and the displayed foot arriving at it.
+   * When the heel strikes, seconds.
    */
-  export interface IInherited extends IAutoMovieMotionHumanWalkFoot.IFoot {
-    /*
-     * Contact offset in the entering foot's own frame, if declared.
-     */
-    contact?: IAutoMovieVector3;
-    /*
-     * Fixed world contact point, metres.
-     */
-    anchor: IAutoMovieVector3;
-    /*
-     * Foot socket that retains the anchor through the first stance.
-     */
-    socket: "heel" | "mtp";
-  }
+  heelStrike: number;
 
   /*
-   * A foot that enters a walk in the air, as a hurdler's trail leg comes over
-   * the bar: where it is and how fast it moves at the start.
+   * When the foot left for this footfall, seconds.
    */
-  export interface IAirborne {
-    /*
-     * The foot at the start: its placement, world metres, and toes.
-     */
-    foot: IAutoMovieMotionHumanWalkFoot.IFoot;
-
-    /*
-     * Its ankle's velocity at the start, world metres per second.
-     */
-    velocity: IAutoMovieVector3;
-  }
+  toeOff: number;
 
   /*
-   * The leg and full step a shorter step's push-off is scaled against
-   * (`pushed`).
+   * The foot flat on its footprint.
    */
-  export interface IReach {
-    /*
-     * The leg's length, hip to floor, metres.
-     */
-    leg: number;
+  flat: IAutoMovieMotionHumanFoot.IPlacement;
 
-    /*
-     * The gait's full step at its pace, metres.
-     */
-    full: number;
-  }
+  /*
+   * The footprint's heading, degrees.
+   */
+  heading: number;
+
+  /*
+   * The toe-off pitch of the foot leaving for this footfall, degrees,
+   * negative.
+   */
+  push: number;
+
+  /*
+   * Whether the foot travels backward to this footfall: its stances' rockers
+   * run in reverse (`walkFootStance`). False when absent.
+   */
+  backward?: boolean;
+
+  /*
+   * The next forefoot or heel plant carried from an outgoing run.
+   */
+  inherited?: IWalkStepFootInherited;
+
+  /*
+   * Whether the footfall is a step turn in place at the arrival: its stance
+   * stands flat, with no heel strike or forefoot push, as a turn in place's
+   * do. False when absent.
+   */
+  inPlace?: boolean;
+}
+
+/*
+ * Material contact and the displayed foot arriving at it.
+ */
+export interface IWalkStepFootInherited extends IAutoMovieMotionHumanWalkFoot.IFoot {
+  /*
+   * Contact offset in the entering foot's own frame, if declared.
+   */
+  contact?: IAutoMovieVector3;
+  /*
+   * Fixed world contact point, metres.
+   */
+  anchor: IAutoMovieVector3;
+  /*
+   * Foot socket that retains the anchor through the first stance.
+   */
+  socket: "heel" | "mtp";
+}
+
+/*
+ * A foot that enters a walk in the air, as a hurdler's trail leg comes over
+ * the bar: where it is and how fast it moves at the start.
+ */
+export interface IWalkStepFootAirborne {
+  /*
+   * The foot at the start: its placement, world metres, and toes.
+   */
+  foot: IAutoMovieMotionHumanWalkFoot.IFoot;
+
+  /*
+   * Its ankle's velocity at the start, world metres per second.
+   */
+  velocity: IAutoMovieVector3;
+}
+
+/*
+ * The leg and full step a shorter step's push-off is scaled against
+ * (`pushed`).
+ */
+export interface IWalkStepFootReach {
+  /*
+   * The leg's length, hip to floor, metres.
+   */
+  leg: number;
+
+  /*
+   * The gait's full step at its pace, metres.
+   */
+  full: number;
 }
 
 interface IScheduleEndsResult {
@@ -189,7 +188,7 @@ interface IWindowsEventsItemResult { name: string; seconds: number }
 function inheritedStance(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  foot: walkStepFoot.IInherited,
+  foot: IWalkStepFootInherited,
   strike: number,
   leaving: number,
   typical: number,
@@ -264,12 +263,12 @@ function inheritedStance(
  * against; every step pushes at the full pitch when absent.
  */
 export function walkStepFootPushed(
-  steps: readonly walkStepFoot.IStep[],
+  steps: readonly IWalkStepFootStep[],
   start: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
   yaw: (seconds: number) => number,
   push: number,
   stiff?: AutoMovieHumanSide,
-  reach?: walkStepFoot.IReach,
+  reach?: IWalkStepFootReach,
 ): void {
   function lengthening(gap: number): number {
     const l: number = reach!.leg;
@@ -289,7 +288,7 @@ export function walkStepFootPushed(
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
     let leaving: number = HumanFoot.heading(start[side].rotation);
     let from: IAutoMovieVector3 = start[side].ankle;
-    for (const step of steps.filter((x: walkStepFoot.IStep): boolean => x.side === side)) {
+    for (const step of steps.filter((x: IWalkStepFootStep): boolean => x.side === side)) {
       const turned: number = AutoMovieEngineMath.wrapDegrees(
         leaving -
           (yaw(step.toeOff) +
@@ -311,10 +310,10 @@ export function walkStepFootPushed(
       step.push =
         -pitch *
         (1 -
-          (1 - walkStepFoot.TURNED_SHARE) *
-            Math.min(1, Math.abs(turned) / walkReach.TWIST));
+          (1 - WALK_STEP_FOOT_TURNED_SHARE) *
+            Math.min(1, Math.abs(turned) / WALK_REACH_TWIST));
       if (stiff === side)
-        step.push = Math.max(step.push, -walkFoot.STIFF_PUSH);
+        step.push = Math.max(step.push, -WALK_FOOT_STIFF_PUSH);
       leaving = step.heading;
       from = step.flat.ankle;
     }
@@ -331,7 +330,7 @@ export function walkStepFootPushed(
  * start to the end.
  */
 export function walkStepFootWindows(
-  steps: readonly walkStepFoot.IStep[],
+  steps: readonly IWalkStepFootStep[],
   last: number,
   duration: number,
 ): IWindowsResult {
@@ -358,7 +357,7 @@ export function walkStepFootWindows(
   const stances: IWindowsStancesItem[] = [];
   for (const side of ["left", "right"] as const) {
     let from: number = 0;
-    for (const step of steps.filter((s: walkStepFoot.IStep): boolean => s.side === side)) {
+    for (const step of steps.filter((s: IWalkStepFootStep): boolean => s.side === side)) {
       // A foot entered in the air swings from the start: no stance before it.
       if (step.toeOff > from) stances.push({ side, from, to: step.toeOff });
       from = step.heelStrike;
@@ -392,17 +391,17 @@ export function walkStepFootSchedule(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   start: IAutoMovieMotionHumanFoot.IPlacement,
-  own: readonly walkStepFoot.IStep[],
+  own: readonly IWalkStepFootStep[],
   typical: number,
   raised: number,
   inPlace: boolean = false,
-  airborne?: walkStepFoot.IAirborne,
+  airborne?: IWalkStepFootAirborne,
   landing: number = typical,
 ): (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled {
   const stances: ((t: number) => IAutoMovieMotionHumanWalkFoot.IFoot)[] = [];
   for (let i: number = 0; i <= own.length; i++) {
-    const previous: walkStepFoot.IStep | undefined = own[i - 1];
-    const next: walkStepFoot.IStep | undefined = own[i];
+    const previous: IWalkStepFootStep | undefined = own[i - 1];
+    const next: IWalkStepFootStep | undefined = own[i];
     const flat: IAutoMovieMotionHumanFoot.IPlacement =
       previous?.flat ?? start;
     const facing: number =
@@ -428,7 +427,7 @@ export function walkStepFootSchedule(
             facing,
             strike,
             next?.toeOff ?? Infinity,
-            next?.push ?? -walkStepFoot.PUSH,
+            next?.push ?? -WALK_STEP_FOOT_PUSH,
             typical,
             raised,
             backward,
@@ -449,7 +448,7 @@ export function walkStepFootSchedule(
     );
   }
   const ends: IScheduleEndsItem[] = own.map(
-    (step: walkStepFoot.IStep, i: number): IScheduleEndsResult => ({
+    (step: IWalkStepFootStep, i: number): IScheduleEndsResult => ({
       from:
         i === 0 && airborne !== undefined
           ? {
@@ -471,7 +470,7 @@ export function walkStepFootSchedule(
       if (t < own[middle]!.heelStrike) high = middle;
       else low = middle + 1;
     }
-    const step: walkStepFoot.IStep | undefined = own[low];
+    const step: IWalkStepFootStep | undefined = own[low];
     // Before the start a foot entered in the air was moving as it entered,
     // so its swing leaves with the entry's velocity.
     if (
@@ -519,7 +518,7 @@ export function walkStepFootSchedule(
  * Returns: The seconds, in order.
  */
 export function walkStepFootRockers(
-  own: readonly walkStepFoot.IStep[],
+  own: readonly IWalkStepFootStep[],
   typical: number,
   raised: number,
   inPlace: boolean,
@@ -528,8 +527,8 @@ export function walkStepFootRockers(
   if (inPlace) return [];
   const out: number[] = [];
   for (let i: number = 0; i <= own.length; i++) {
-    const previous: walkStepFoot.IStep | undefined = own[i - 1];
-    const next: walkStepFoot.IStep | undefined = own[i];
+    const previous: IWalkStepFootStep | undefined = own[i - 1];
+    const next: IWalkStepFootStep | undefined = own[i];
     if (previous?.inPlace === true) continue;
     const strike: number = previous?.heelStrike ?? -Infinity;
     const toeOff: number = next?.toeOff ?? Infinity;

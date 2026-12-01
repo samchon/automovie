@@ -24,57 +24,56 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { humanTrunkRegion } from "../internal/HumanTrunk";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanArmPhraseSwing } from "../internal/AutoMovieMotionHumanArmPhrase";
 import { humanHeadShare } from "../internal/AutoMovieMotionHumanHead";
 import { humanJointsAdd } from "../internal/AutoMovieMotionHumanJoints";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /* The repeated body motion of surface crawl and treading. */
-export namespace surfaceSwimCycle {
-  /*
-   * A crawl cycle's seconds (provisional).
-   */
-  export const CYCLE: number = 1.4;
 
-  /*
-   * The pull's share of the crawl cycle (provisional).
-   */
-  export const PULL: number = 0.6;
+/*
+ * A crawl cycle's seconds (provisional).
+ */
+export const SURFACE_SWIM_CYCLE_CYCLE: number = 1.4;
 
-  /*
-   * The crawl's propulsive share of a cycle, the pull and push that end each
-   * arm's pull: 0.465, Chollet, Chalies and Chatard 2000's share at 100 m pace,
-   * as the research reads it in their abstract.
-   */
-  export const PROPULSIVE: number = 0.465;
+/*
+ * The pull's share of the crawl cycle (provisional).
+ */
+export const SURFACE_SWIM_CYCLE_PULL: number = 0.6;
 
-  /*
-   * The crawl's index of coordination, the lag from one arm's propulsion's end
-   * to the other's start as a share of the cycle, negated: a novice's catch-up
-   * and an elite's near-opposition (-6.07 % and -1.76 % by level, Chollet et
-   * al. 2000 as the research reads them), read on the `sequencing` skill axis.
-   */
-  export const COORDINATION: ICOORDINATION = {
-    novice: -0.0607,
-    elite: -0.0176,
-  };
+/*
+ * The crawl's propulsive share of a cycle, the pull and push that end each
+ * arm's pull: 0.465, Chollet, Chalies and Chatard 2000's share at 100 m pace,
+ * as the research reads it in their abstract.
+ */
+export const SURFACE_SWIM_CYCLE_PROPULSIVE: number = 0.465;
 
-  /*
-   * The crawl's body roll toward a recovering arm, degrees (provisional).
-   */
-  export const ROLL: number = 45;
+/*
+ * The crawl's index of coordination, the lag from one arm's propulsion's end
+ * to the other's start as a share of the cycle, negated: a novice's catch-up
+ * and an elite's near-opposition (-6.07 % and -1.76 % by level, Chollet et
+ * al. 2000 as the research reads them), read on the `sequencing` skill axis.
+ */
+export const SURFACE_SWIM_CYCLE_COORDINATION: ICOORDINATION = {
+  novice: -0.0607,
+  elite: -0.0176,
+};
 
-  /*
-   * The head's turn for a breath, degrees (provisional).
-   */
-  export const TURN: number = 70;
+/*
+ * The crawl's body roll toward a recovering arm, degrees (provisional).
+ */
+export const SURFACE_SWIM_CYCLE_ROLL: number = 45;
 
-  /*
-   * Mouth clearance at a surface breath, metres (provisional).
-   */
-  export const CLEAR: number = 0.02;
-}
+/*
+ * The head's turn for a breath, degrees (provisional).
+ */
+export const SURFACE_SWIM_CYCLE_TURN: number = 70;
+
+/*
+ * Mouth clearance at a surface breath, metres (provisional).
+ */
+export const SURFACE_SWIM_CYCLE_CLEAR: number = 0.02;
 
 interface IProps {
   entry: IAutoMovieMotionHumanPosture;
@@ -101,7 +100,7 @@ export function surfaceSwimCycleInstants(
         { name: `entryLeft${i + 1}`, seconds: (i + lag) * period },
         {
           name: `breath${i + 1}`,
-          seconds: (i + surfaceSwimCycle.PULL + (1 - surfaceSwimCycle.PULL) / 2) * period,
+          seconds: (i + SURFACE_SWIM_CYCLE_PULL + (1 - SURFACE_SWIM_CYCLE_PULL) / 2) * period,
         },
       );
     else instants.push({ name: `cycle${i + 1}`, seconds: i * period });
@@ -115,7 +114,7 @@ export function planSurfaceSwimCycle(
   const { entry, prone, cycles, water, modifiers } = props;
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const period: number = (prone ? surfaceSwimCycle.CYCLE : 1) * modifiers.tempo;
+  const period: number = (prone ? SURFACE_SWIM_CYCLE_CYCLE : 1) * modifiers.tempo;
   const coordination: IAutoMovieMotionHumanVariation.IQuantified | undefined =
     prone
       ? AutoMovieMotionHumanVariation.quantity(context, {
@@ -123,7 +122,7 @@ export function planSurfaceSwimCycle(
             key: "swim.crawl.coordination",
             axis: "sequencing",
             unit: "",
-            ...surfaceSwimCycle.COORDINATION,
+            ...SURFACE_SWIM_CYCLE_COORDINATION,
             source: {
               type: "cited",
               citation:
@@ -133,7 +132,7 @@ export function planSurfaceSwimCycle(
         })
       : undefined;
   const lag: number =
-    coordination === undefined ? 0 : surfaceSwimCycle.PROPULSIVE - coordination.value;
+    coordination === undefined ? 0 : SURFACE_SWIM_CYCLE_PROPULSIVE - coordination.value;
   const duration: number = cycles * period;
   // The chosen manner already set the period. The phase holds that duration;
   // cycle cues keep their absolute seconds in the act's named events.
@@ -151,7 +150,7 @@ export function planSurfaceSwimCycle(
     ? body.rest.get("hips")!
     : undefined;
   const forward: IAutoMovieVector3 | undefined = prone
-    ? HumanFrame.point(
+    ? humanFramePoint(
         { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
         { x: 0, y: 0, z: 1 },
       )
@@ -186,8 +185,8 @@ export function planSurfaceSwimCycle(
   // hips: toward the right at the right arm's mid recovery.
   function roll(s: number): number {
     return (
-      -surfaceSwimCycle.ROLL *
-      Math.sin(2 * Math.PI * (phase(s) - (surfaceSwimCycle.PULL + (1 - surfaceSwimCycle.PULL) / 2) + 0.25))
+      -SURFACE_SWIM_CYCLE_ROLL *
+      Math.sin(2 * Math.PI * (phase(s) - (SURFACE_SWIM_CYCLE_PULL + (1 - SURFACE_SWIM_CYCLE_PULL) / 2) + 0.25))
     );
   }
   function rolled(
@@ -209,7 +208,7 @@ export function planSurfaceSwimCycle(
   ): IAutoMovieMotionHumanPosture["joints"] {
     const out: IAutoMovieMotionHumanPosture["joints"] = { ...joints };
     const delta: IAutoMovieMotionHumanJoints.Angles =
-      humanHeadShare(2, -surfaceSwimCycle.TURN * w);
+      humanHeadShare(2, -SURFACE_SWIM_CYCLE_TURN * w);
     for (const bone of ["neck", "head"] as const) {
       const at: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
       const by: readonly [number, number, number] = delta[bone]!;
@@ -230,9 +229,9 @@ export function planSurfaceSwimCycle(
           hipOffset!,
         );
         const rise: number =
-          humanTrunkRegion(body, rolled(breath, -surfaceSwimCycle.ROLL, hips), "mouth").point
+          humanTrunkRegion(body, rolled(breath, -SURFACE_SWIM_CYCLE_ROLL, hips), "mouth").point
             .y - hips.y;
-        return Math.min(m.chestDepth / 2, rise - surfaceSwimCycle.CLEAR);
+        return Math.min(m.chestDepth / 2, rise - SURFACE_SWIM_CYCLE_CLEAR);
       })()
     : 0;
   primitives.push({
@@ -322,8 +321,8 @@ export function planSurfaceSwimCycle(
             s: number,
           ): IAutoMovieMotionHumanArmPhrase.ISwing => {
             const u: number = phase(s, offset);
-            if (u < surfaceSwimCycle.PULL) {
-              const w: number = u / surfaceSwimCycle.PULL;
+            if (u < SURFACE_SWIM_CYCLE_PULL) {
+              const w: number = u / SURFACE_SWIM_CYCLE_PULL;
               const sine: number = Math.sin(Math.PI * w);
               return {
                 upper: [
@@ -334,7 +333,7 @@ export function planSurfaceSwimCycle(
                 elbow: 40 * sine,
               };
             }
-            const w: number = (u - surfaceSwimCycle.PULL) / (1 - surfaceSwimCycle.PULL);
+            const w: number = (u - SURFACE_SWIM_CYCLE_PULL) / (1 - SURFACE_SWIM_CYCLE_PULL);
             const sine: number = Math.sin(Math.PI * w);
             return {
               upper: [
@@ -356,8 +355,8 @@ export function planSurfaceSwimCycle(
         delta: (s: number): IAutoMovieMotionHumanJoints.Angles => {
           const u: number = phase(s);
           const w: number =
-            u < surfaceSwimCycle.PULL ? 0 : Math.sin((Math.PI * (u - surfaceSwimCycle.PULL)) / (1 - surfaceSwimCycle.PULL));
-          return humanHeadShare(2, -surfaceSwimCycle.TURN * w);
+            u < SURFACE_SWIM_CYCLE_PULL ? 0 : Math.sin((Math.PI * (u - SURFACE_SWIM_CYCLE_PULL)) / (1 - SURFACE_SWIM_CYCLE_PULL));
+          return humanHeadShare(2, -SURFACE_SWIM_CYCLE_TURN * w);
         },
       }),
     );

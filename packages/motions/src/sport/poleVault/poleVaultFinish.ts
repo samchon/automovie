@@ -27,8 +27,6 @@ import type {
   IAutoMovieVector3,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import type { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
 import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -41,6 +39,8 @@ import { prepareGymnasticsPlacement } from "../internal/prepareGymnasticsPlaceme
 import type { poleVaultBend } from "./poleVaultBend";
 import type { poleVaultSwing } from "./poleVaultSwing";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IWalkPoleFrameHand } from "../../compose/locomotion/walkPoleFrame";
+import type { IWalkPoleFramePole } from "../../compose/locomotion/walkPoleFrame";
 
 /*
  * A vault from its release on (`poleVault.plan`): the grip's state where the
@@ -268,7 +268,7 @@ export function poleVaultFinish(
     // Every holding hand grips the pole to the release, the top hand
     // first so it carries and the lower steadies (`HumanPerformanceHold`).
     ...pole.hands.map(
-      (hand: walkPoleFrame.IHand): IAutoMovieMotionHumanContactWindow => ({
+      (hand: IWalkPoleFrameHand): IAutoMovieMotionHumanContactWindow => ({
         part: hand.side === "left" ? "leftHand" : "rightHand",
         kind: "grip",
         from: 0,
@@ -410,7 +410,7 @@ export namespace poleVaultFinish {
     /*
      * The pole in the hands that hold it.
      */
-    pole: walkPoleFrame.IPole;
+    pole: IWalkPoleFramePole;
 
     /*
      * The top hand.

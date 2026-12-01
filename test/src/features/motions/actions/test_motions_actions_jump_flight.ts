@@ -11,10 +11,11 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { jumpAirborneTurning } from "../../../../../packages/motions/src/compose/airborne/jumpAirborneTurning";
-import { jumpFlight } from "../../../../../packages/motions/src/compose/airborne/jumpFlight";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { jumpFlightSolve } from "../../../../../packages/motions/src/compose/airborne/jumpFlight";
+import type { IJumpFlightFlight } from "../../../../../packages/motions/src/compose/airborne/jumpFlight";
+import type { IJumpAirborneTurningTurning } from "../../../../../packages/motions/src/compose/airborne/jumpAirborneTurning";
 
 /** Rounding of a few square roots and products. */
 const ROUNDING: number = 1e-12;
@@ -60,7 +61,7 @@ export function test_motions_actions_jump_flight(): void {
   const g: number = AutoMovieEngineGravity.STANDARD;
 
   // 1. The projectile.
-  const flight: jumpFlight.IFlight = jumpFlightSolve(
+  const flight: IJumpFlightFlight = jumpFlightSolve(
     { x: 0, y: 1, z: 0 },
     { x: 1, y: 1, z: 0 },
     0.5,
@@ -102,14 +103,14 @@ export function test_motions_actions_jump_flight(): void {
   );
 
   // 3. The declared members.
-  const backward: jumpAirborneTurning.ITurning = jumpAirborneTurning(
+  const backward: IJumpAirborneTurningTurning = jumpAirborneTurning(
     { somersault: 1, way: "backward" },
     0.5,
     1.2,
     2,
     1.6,
   );
-  const left: jumpAirborneTurning.ITurning = jumpAirborneTurning(
+  const left: IJumpAirborneTurningTurning = jumpAirborneTurning(
     { somersault: 1, way: "left" },
     0.5,
     1.2,
@@ -121,7 +122,7 @@ export function test_motions_actions_jump_flight(): void {
     90,
   );
   const momentum: NonNullable<
-    jumpAirborneTurning.ITurning["declared"]["flight"]
+    IJumpAirborneTurningTurning["declared"]["flight"]
   >["momentum"] = left.declared.flight!.momentum;
   TestValidator.predicate(
     "the declared turns",

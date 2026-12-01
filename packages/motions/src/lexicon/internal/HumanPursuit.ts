@@ -16,10 +16,12 @@ import { approach } from "../../everyday/internal/approach";
 import { HUMAN_GAIT_CONFRONT } from "../../compose/locomotion/HUMAN_GAIT_CONFRONT";
 import { HUMAN_GAIT_ESCORT } from "../../compose/locomotion/HUMAN_GAIT_ESCORT";
 import { HUMAN_GAIT_FOLLOW } from "../../compose/locomotion/HUMAN_GAIT_FOLLOW";
-import { run } from "../../compose/locomotion/run";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planRun } from "../../compose/locomotion/run";
+import { RUN_NAME } from "../../compose/locomotion/run";
+import { RUN_INTERRUPTS } from "../../compose/locomotion/run";
+import { RUN_YIELDS } from "../../compose/locomotion/run";
 
 /*
  * Travel relative to another person, each a row of `approach`: the composition
@@ -84,9 +86,9 @@ export namespace HumanPursuit {
   export const intercept: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPursuit.IIntercept> =
     {
       name: "intercept",
-      family: run.name,
-      interrupts: run.interrupts,
-      yields: run.yields,
+      family: RUN_NAME,
+      interrupts: RUN_INTERRUPTS,
+      yields: RUN_YIELDS,
       plan: (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPursuit.IIntercept>,
       ): IAutoMovieMotionHumanActionPlan => {
@@ -295,9 +297,9 @@ export namespace HumanPursuit {
   export const flee: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPursuit.IFlee> =
     {
       name: "flee",
-      family: run.name,
-      interrupts: run.interrupts,
-      yields: run.yields,
+      family: RUN_NAME,
+      interrupts: RUN_INTERRUPTS,
+      yields: RUN_YIELDS,
       plan: (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPursuit.IFlee>,
       ): IAutoMovieMotionHumanActionPlan => {

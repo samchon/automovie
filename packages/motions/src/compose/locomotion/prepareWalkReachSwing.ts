@@ -14,16 +14,17 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { walkFoot } from "./walkFoot";
-import type { walkReach } from "./walkReach";
 import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootHeight";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareWalkLegBehind } from "./walkLeg";
 import { prepareWalkLegAnkleRange } from "./walkLeg";
 import { prepareHumanArticulatedFootHeight } from "../../posture/internal/prepareHumanFootHeight";
+import type { IWalkReachGround } from "./walkReach";
+import { WALK_FOOT_CLEARANCE } from "./walkFoot";
+import type { IWalkFootEnd } from "./walkFoot";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Prepare one body's swing reach bounds and heel socket for changing feet.
@@ -47,13 +48,13 @@ export function prepareWalkReachSwing(
   side: AutoMovieHumanSide,
   bounds: IBounds,
 ): (
-  settled: walkReach.IGround,
+  settled: IWalkReachGround,
   foot: IAutoMovieMotionHumanWalkFoot.IFoot,
   share?: number,
   leaving?: IAutoMovieVector3,
   given?: number,
   flexion?: number,
-) => prepareWalkReachSwing.IReached {
+) => IPrepareWalkReachSwingReached {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const straight: number = m.thigh + m.shank;
   const limit: number = Math.sqrt(
@@ -69,7 +70,7 @@ export function prepareWalkReachSwing(
       2 *
         m.thigh *
         m.shank *
-        Math.cos(((bounds.knee + prepareWalkReachSwing.EASE) * Math.PI) / 180),
+        Math.cos(((bounds.knee + PREPARE_WALK_REACH_SWING_EASE) * Math.PI) / 180),
   );
   const extensionAt: number = (bounds.extension * Math.PI) / 180;
   const sideAt: number = Math.tan((bounds.side * Math.PI) / 180);
@@ -80,13 +81,13 @@ export function prepareWalkReachSwing(
   const toeAt: ReturnType<typeof prepareHumanArticulatedFootHeight> =
     prepareHumanArticulatedFootHeight(body, side, "toe");
   return (
-    settled: walkReach.IGround,
+    settled: IWalkReachGround,
     foot: IAutoMovieMotionHumanWalkFoot.IFoot,
     share?: number,
     leaving?: IAutoMovieVector3,
     given?: number,
     flexion?: number,
-  ): prepareWalkReachSwing.IReached => {
+  ): IPrepareWalkReachSwingReached => {
     const h: IAutoMovieVector3 = settled.hips[side];
 
     // A trunk tilt counts because extension is measured in the settled pelvis.
@@ -204,7 +205,7 @@ export function prepareWalkReachSwing(
       );
 
     // A foot held inside the ankle's side range moves under its own hip.
-    const across: IAutoMovieVector3 = HumanFrame.point(
+    const across: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: HumanFoot.heading(rotation) },
       { x: 1, y: 0, z: 0 },
     );
@@ -246,7 +247,7 @@ export function prepareWalkReachSwing(
     // the floor's contact height while it travels.
     const target: number = Math.min(
       Math.max(0, lowest(foot.placement)),
-      walkFoot.CLEARANCE,
+      WALK_FOOT_CLEARANCE,
     );
     function placed(lift: number): IPrepareWalkReachSwingPlaced {
       const at: IAutoMovieVector3 =
@@ -424,26 +425,25 @@ export function prepareWalkReachSwing(
 /*
  * The reader's result.
  */
-export namespace prepareWalkReachSwing {
+
+/*
+ * The knee's extension, degrees short of its bound (`walkReachShort.KNEE`),
+ * from which a swinging leg's reach saturates toward its limit instead of
+ * stopping on it: in terminal swing the hamstrings brake the knee's
+ * extension before contact (Chumanov, Heiderscheit and Thelen 2011, Med Sci
+ * Sports Exerc 43:525; Novacheck 1998), so the knee slows into its bound,
+ * where a projection onto the limit stopped a sprinting knee extending at
+ * 1,500 degrees a second within one millisecond (provisional width).
+ */
+export const PREPARE_WALK_REACH_SWING_EASE: number = 15;
+/*
+ * A foot as reached, with the lift its search found or was given.
+ */
+export interface IPrepareWalkReachSwingReached extends IWalkFootEnd {
   /*
-   * The knee's extension, degrees short of its bound (`walkReachShort.KNEE`),
-   * from which a swinging leg's reach saturates toward its limit instead of
-   * stopping on it: in terminal swing the hamstrings brake the knee's
-   * extension before contact (Chumanov, Heiderscheit and Thelen 2011, Med Sci
-   * Sports Exerc 43:525; Novacheck 1998), so the knee slows into its bound,
-   * where a projection onto the limit stopped a sprinting knee extending at
-   * 1,500 degrees a second within one millisecond (provisional width).
+   * How far the ankle was lifted to clear the floor, metres.
    */
-  export const EASE: number = 15;
-  /*
-   * A foot as reached, with the lift its search found or was given.
-   */
-  export interface IReached extends walkFoot.IEnd {
-    /*
-     * How far the ankle was lifted to clear the floor, metres.
-     */
-    lift: number;
-  }
+  lift: number;
 }
 
 /*
@@ -595,10 +595,10 @@ export function prepareWalkReachSwingSaturate(d: number, from: number, limit: nu
 export function prepareWalkReachSwingPrepareFlexion(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-): (settled: walkReach.IGround, ankle: IAutoMovieVector3) => number {
+): (settled: IWalkReachGround, ankle: IAutoMovieVector3) => number {
   const behind: ReturnType<typeof prepareWalkLegBehind> =
     prepareWalkLegBehind(body);
-  return (settled: walkReach.IGround, ankle: IAutoMovieVector3): number => {
+  return (settled: IWalkReachGround, ankle: IAutoMovieVector3): number => {
     const frame: IAutoMovieQuaternion =
       settled.pelvis ??
       humanPostureHeading({ yaw: settled.yaw, pitch: 0, roll: 0 });

@@ -37,34 +37,32 @@ import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHe
  * way down planned from it (lying, seated, hanging, leaning) is refused, so a
  * composition never jumps from one base to another.
  */
-export namespace floorEntry {
+
+/*
+ * The bases a floor law starts from: standing by its own way down, kneeling
+ * and crouched by a blend from the displayed entry.
+ */
+export const FLOOR_ENTRY_BASES: readonly IAutoMovieMotionHumanBase.Kind[] = [
+  "standing",
+  "kneeling",
+  "crouched",
+];
+
+/*
+ * Where a floor law starts.
+ */
+export interface IFloorEntryStart {
+  /*
+   * The standing posture the law measures from: the stance it stands in, or
+   * one over the entry when it does not stand.
+   */
+  standing: IAutoMovieMotionHumanPosture;
 
   /*
-   * The bases a floor law starts from: standing by its own way down, kneeling
-   * and crouched by a blend from the displayed entry.
+   * The displayed entry the way down blends from; null when the body enters
+   * standing, since the law's own way down starts there.
    */
-  export const BASES: readonly IAutoMovieMotionHumanBase.Kind[] = [
-    "standing",
-    "kneeling",
-    "crouched",
-  ];
-
-  /*
-   * Where a floor law starts.
-   */
-  export interface IStart {
-    /*
-     * The standing posture the law measures from: the stance it stands in, or
-     * one over the entry when it does not stand.
-     */
-    standing: IAutoMovieMotionHumanPosture;
-
-    /*
-     * The displayed entry the way down blends from; null when the body enters
-     * standing, since the law's own way down starts there.
-     */
-    entered: IAutoMovieMotionHumanPosture | null;
-  }
+  entered: IAutoMovieMotionHumanPosture | null;
 }
 
 /*
@@ -106,12 +104,12 @@ export function floorEntryStanding(
 ): boolean {
   const kind: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
   if (kind === "standing") return true;
-  if (floorEntry.BASES.includes(kind)) return false;
+  if (FLOOR_ENTRY_BASES.includes(kind)) return false;
   throw new AutoMovieMotionHumanRefusal({
     kind: "base",
     axis: "base",
     value: kind,
-    feasible: { kind: "alternatives", values: [...floorEntry.BASES] },
+    feasible: { kind: "alternatives", values: [...FLOOR_ENTRY_BASES] },
     reason: `${action} gets down onto the floor from standing, kneeling or crouched, and the body is ${kind} where it starts`,
     fix: "end the act before it on the feet or on the hands and knees; getting up from lying, sitting or hanging is not in the vocabulary yet",
   });
@@ -134,7 +132,7 @@ export function floorEntryStart(
   action: string,
   over: "hips" | "feet",
   stood: () => IAutoMovieMotionHumanPosture,
-): floorEntry.IStart {
+): IFloorEntryStart {
   if (floorEntryStanding(context, action)) return { standing: stood(), entered: null };
   const entered: IAutoMovieMotionHumanPosture = floorEntryDisplayed(context);
   return { standing: referenceFrom(context, over, entered), entered };

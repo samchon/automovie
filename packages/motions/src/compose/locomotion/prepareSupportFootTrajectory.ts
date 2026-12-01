@@ -13,11 +13,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import type { supportTrajectory } from "./supportTrajectory";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { humanLegGoal } from "../internal/AutoMovieMotionHumanLeg";
+import type { SupportTrajectoryWrite } from "./supportTrajectory";
 
 /*
  * Prepare a writer that puts one foot, flat and facing the route's heading, on
@@ -58,7 +58,7 @@ export function prepareSupportFootTrajectory(
   rootFrom?: IAutoMovieVector3,
   rootTo?: IAutoMovieVector3,
   turns?: readonly [IAutoMovieQuaternion, IAutoMovieQuaternion],
-): supportTrajectory.Write {
+): SupportTrajectoryWrite {
   const carried: boolean = rootFrom !== undefined && rootTo !== undefined;
   const fromOffset: IAutoMovieVector3 = carried
     ? AutoMovieEngineVector3.subtract(from, rootFrom!)

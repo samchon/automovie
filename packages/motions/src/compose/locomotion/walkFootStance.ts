@@ -74,7 +74,7 @@ export function walkFootStance(
     raised,
     landing,
   );
-  const settle: number = walkFootStance.PUSH_SHARE * length;
+  const settle: number = WALK_FOOT_STANCE_PUSH_SHARE * length;
 
   // An opening stance stands from the take's start, its second 0, where the
   // foot is the entry's: no rocker of it begins before then, so a first
@@ -82,10 +82,10 @@ export function walkFootStance(
   // what is left of it.
   const begun: number = struck ? strike : 0;
   const rise: number = leaves
-    ? Math.max(begun, toeOff - walkFootStance.PUSH_SHARE * length)
+    ? Math.max(begun, toeOff - WALK_FOOT_STANCE_PUSH_SHARE * length)
     : Infinity;
   const settled: number = strike + settle;
-  const heelSpan: number = walkFootStance.HEEL_SHARE * length;
+  const heelSpan: number = WALK_FOOT_STANCE_HEEL_SHARE * length;
   const heelEnd: number = strike + heelSpan;
   const heelStart: number = Math.max(begun, toeOff - heelSpan);
   const pushSpan: number = toeOff - rise;
@@ -126,7 +126,7 @@ export function walkFootStance(
       }
       if (leaves && t > heelStart) {
         const degrees: number =
-          walkFootStance.STRIKE *
+          WALK_FOOT_STANCE_STRIKE *
           AutoMovieEngineMotionSampling.minimumJerkShare(
             (t - heelStart) / (toeOff - heelStart),
           );
@@ -148,7 +148,7 @@ export function walkFootStance(
         (struck
           ? 1
           : AutoMovieEngineMotionSampling.minimumJerkShare(
-              t / walkFootStance.RISE,
+              t / WALK_FOOT_STANCE_RISE,
             )) *
         (leaves ? 1 : 0);
       // From the forefoot rocker's start the pitch goes on one minimum-jerk
@@ -167,7 +167,7 @@ export function walkFootStance(
   return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
     if (struck && t < heelEnd) {
       const degrees: number =
-        walkFootStance.STRIKE *
+        WALK_FOOT_STANCE_STRIKE *
         (1 -
           AutoMovieEngineMotionSampling.minimumJerkShare(
             (t - strike) / heelSpan,
@@ -179,7 +179,7 @@ export function walkFootStance(
       const degrees: number =
         push *
         (AutoMovieEngineMotionSampling.minimumJerkShare(u) -
-          walkFootStance.LEAVE *
+          WALK_FOOT_STANCE_LEAVE *
             AutoMovieEngineMotionSampling.carriedRate(1, 1 - u));
       return { placement: pivots.mtp(degrees), toes: -degrees };
     }
@@ -190,50 +190,49 @@ export function walkFootStance(
 /*
  * The stance rockers' angles, shares and rates.
  */
-export namespace walkFootStance {
-  /*
-   * The pitch a foot strikes the floor with, degrees toes-up (provisional,
-   * inside Perry and Burnfield's heel rocker).
-   */
-  export const STRIKE: number = 15;
 
-  /*
-   * Seconds a walk on the balls of the feet takes to raise the heels from a
-   * flat start (provisional); its closing stance lands heel first instead
-   * (`landing`).
-   */
-  export const RISE: number = 0.3;
+/*
+ * The pitch a foot strikes the floor with, degrees toes-up (provisional,
+ * inside Perry and Burnfield's heel rocker).
+ */
+export const WALK_FOOT_STANCE_STRIKE: number = 15;
 
-  /*
-   * The rate the forefoot rocker ends with, in push pitches per rocker duration
-   * (provisional): the foot is still plantarflexing when the toes leave the
-   * floor (Perry and Burnfield), and at 2 the minimum-jerk rise with the
-   * engine's `carriedRate` term reversed is exactly `2u³ − u⁴`, monotonic and
-   * ending with no acceleration.
-   */
-  export const LEAVE: number = 2;
+/*
+ * Seconds a walk on the balls of the feet takes to raise the heels from a
+ * flat start (provisional); its closing stance lands heel first instead
+ * (`landing`).
+ */
+export const WALK_FOOT_STANCE_RISE: number = 0.3;
 
-  /*
-   * The share of a stance its heel rocker takes (provisional; loading response
-   * is the first 10 to 12 % of the cycle, Perry and Burnfield).
-   */
-  export const HEEL_SHARE: number = 0.12;
+/*
+ * The rate the forefoot rocker ends with, in push pitches per rocker duration
+ * (provisional): the foot is still plantarflexing when the toes leave the
+ * floor (Perry and Burnfield), and at 2 the minimum-jerk rise with the
+ * engine's `carriedRate` term reversed is exactly `2u³ − u⁴`, monotonic and
+ * ending with no acceleration.
+ */
+export const WALK_FOOT_STANCE_LEAVE: number = 2;
 
-  /*
-   * The share of a stance the forefoot rocker takes, from the heel's rise to
-   * toe-off: in Perry's phases the heel rises as terminal stance begins, at 30
-   * % of the gait cycle, and the toes leave at 60 %, the end of pre-swing, so
-   * the rocker takes `(60 - 30) / 60` of the stance (Perry and Burnfield, Gait
-   * Analysis, phases of gait, read through Perry-based terminology summaries).
-   */
-  export const PUSH_SHARE: number = (60 - 30) / 60;
+/*
+ * The share of a stance its heel rocker takes (provisional; loading response
+ * is the first 10 to 12 % of the cycle, Perry and Burnfield).
+ */
+export const WALK_FOOT_STANCE_HEEL_SHARE: number = 0.12;
 
-  /*
-   * A walking stride's share in swing, in step periods: 40 % of the cycle, so
-   * 0.8 of a step (Perry and Burnfield), the walk's own (`walk.walking`).
-   */
-  export const WALKING_SWING: number = 0.8;
-}
+/*
+ * The share of a stance the forefoot rocker takes, from the heel's rise to
+ * toe-off: in Perry's phases the heel rises as terminal stance begins, at 30
+ * % of the gait cycle, and the toes leave at 60 %, the end of pre-swing, so
+ * the rocker takes `(60 - 30) / 60` of the stance (Perry and Burnfield, Gait
+ * Analysis, phases of gait, read through Perry-based terminology summaries).
+ */
+export const WALK_FOOT_STANCE_PUSH_SHARE: number = (60 - 30) / 60;
+
+/*
+ * A walking stride's share in swing, in step periods: 40 % of the cycle, so
+ * 0.8 of a step (Perry and Burnfield), the walk's own (`walk.walking`).
+ */
+export const WALK_FOOT_STANCE_WALKING_SWING: number = 0.8;
 
 /*
  * The foot point a stance rocker turns about.
@@ -251,7 +250,7 @@ type WalkFootPivot = "heel" | "mtp";
  * Returns: Seconds.
  */
 export function walkFootStanceLanding(period: number): number {
-  return (2 - walkFootStance.WALKING_SWING) * period;
+  return (2 - WALK_FOOT_STANCE_WALKING_SWING) * period;
 }
 
 /*
@@ -317,14 +316,14 @@ export function walkFootStanceInstants(
   const begun: number = struck ? strike : 0;
   const out: number[] = [];
   if (backward && raised <= 0) {
-    if (struck) out.push(strike + walkFootStance.PUSH_SHARE * length);
-    if (leaves) out.push(Math.max(begun, toeOff - walkFootStance.HEEL_SHARE * length));
+    if (struck) out.push(strike + WALK_FOOT_STANCE_PUSH_SHARE * length);
+    if (leaves) out.push(Math.max(begun, toeOff - WALK_FOOT_STANCE_HEEL_SHARE * length));
   } else if (raised > 0 && !(struck && !leaves)) {
-    if (!struck) out.push(walkFootStance.RISE);
-    if (leaves) out.push(Math.max(begun, toeOff - walkFootStance.PUSH_SHARE * length));
+    if (!struck) out.push(WALK_FOOT_STANCE_RISE);
+    if (leaves) out.push(Math.max(begun, toeOff - WALK_FOOT_STANCE_PUSH_SHARE * length));
   } else {
-    if (struck) out.push(strike + walkFootStance.HEEL_SHARE * length);
-    if (leaves) out.push(Math.max(begun, toeOff - walkFootStance.PUSH_SHARE * length));
+    if (struck) out.push(strike + WALK_FOOT_STANCE_HEEL_SHARE * length);
+    if (leaves) out.push(Math.max(begun, toeOff - WALK_FOOT_STANCE_PUSH_SHARE * length));
   }
   return out
     .filter(

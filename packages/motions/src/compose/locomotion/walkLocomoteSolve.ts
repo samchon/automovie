@@ -11,16 +11,19 @@ import type {
 
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/AutoMovieMotionHumanArmTrajectory";
-import { walkFoot } from "./walkFoot";
-import { walkLocomoteGround } from "./walkLocomoteGround";
-import { walkLocomoteLowering } from "./walkLocomoteLowering";
-import { walkLocomoteSwings } from "./walkLocomoteSwings";
 import { walkPosture } from "./walkPosture";
-import { walkReach } from "./walkReach";
 import { walkSwing } from "./walkSwing";
 import { walkReachPrepareSwing } from "./walkReach";
 import { prepareWalkReachSwingPrepareFlexion } from "./prepareWalkReachSwing";
 import { walkLocomoteGroundScheduled } from "./walkLocomoteGround";
+import type { IWalkLocomoteGroundContext } from "./walkLocomoteGround";
+import type { IWalkLocomoteGroundGround } from "./walkLocomoteGround";
+import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
+import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "./walkLocomoteLowering";
+import { WALK_REACH_FADE } from "./walkReach";
+import type { IWalkPostureSettled } from "./walkPosture";
+import type { IWalkReachGround } from "./walkReach";
+import type { IWalkFootEnd } from "./walkFoot";
 
 /*
  * A stepping gait's legs at a second: the pelvis settled against the stances
@@ -29,41 +32,40 @@ import { walkLocomoteGroundScheduled } from "./walkLocomoteGround";
  * swings their thigh's flexion at toe-off, settled once per swing as the walk
  * is planned.
  */
-export namespace walkLocomoteSolve {
+
+/*
+ * What the legs read of the walk's plan.
+ */
+export interface IWalkLocomoteSolveContext {
   /*
-   * What the legs read of the walk's plan.
+   * The plan's fixed body.
    */
-  export interface IContext {
-    /*
-     * The plan's fixed body.
-     */
-    body: IAutoMovieMotionHumanBody;
+  body: IAutoMovieMotionHumanBody;
 
-    /*
-     * The gait.
-     */
-    gait: IAutoMovieMotionHumanWalkGait;
+  /*
+   * The gait.
+   */
+  gait: IAutoMovieMotionHumanWalkGait;
 
-    /*
-     * The walk's step schedule.
-     */
-    steps: IAutoMovieMotionHumanWalkSteps.IPlan;
+  /*
+   * The walk's step schedule.
+   */
+  steps: IAutoMovieMotionHumanWalkSteps.IPlan;
 
-    /*
-     * The pelvis's joint angles at a second, its stride phase and amount.
-     */
-    pelvis: walkLocomoteGround.IContext["pelvis"];
+  /*
+   * The pelvis's joint angles at a second, its stride phase and amount.
+   */
+  pelvis: IWalkLocomoteGroundContext["pelvis"];
 
-    /*
-     * The pelvis settled against the stances.
-     */
-    ground: walkLocomoteGround.IGround;
+  /*
+   * The pelvis settled against the stances.
+   */
+  ground: IWalkLocomoteGroundGround;
 
-    /*
-     * The swings joining their settled stance ends.
-     */
-    reached: ReturnType<typeof walkSwing>;
-  }
+  /*
+   * The swings joining their settled stance ends.
+   */
+  reached: ReturnType<typeof walkSwing>;
 }
 
 /*
@@ -100,10 +102,10 @@ function leaving(
  * Returns: The solve of the legs at a second.
  */
 export function prepareWalkLocomoteSolve(
-  context: walkLocomoteSolve.IContext,
-  swings: readonly walkLocomoteSwings.ISwing[],
+  context: IWalkLocomoteSolveContext,
+  swings: readonly IWalkLocomoteSwingsSwing[],
 ): Parameters<typeof walkPosture>[5] {
-  const { body, gait, steps }: walkLocomoteSolve.IContext = context;
+  const { body, gait, steps }: IWalkLocomoteSolveContext = context;
   const ranged: Record<AutoMovieHumanSide, Ranged> = {
     left: walkReachPrepareSwing(body, "left"),
     right: walkReachPrepareSwing(body, "right"),
@@ -164,7 +166,7 @@ export function prepareWalkLocomoteSolve(
       const from: IAutoMovieVector3 = read(0).placement.ankle;
       const to: IAutoMovieVector3 = read(1).placement.ankle;
       const travel: number = Math.hypot(to.x - from.x, to.z - from.z);
-      if (travel <= walkLocomoteLowering.TOLERANCE) continue;
+      if (travel <= WALK_LOCOMOTE_LOWERING_TOLERANCE) continue;
       const middle: number = (swing.off + swing.on) / 2;
       const yaw: number =
         (context.ground.settle(middle, {
@@ -211,7 +213,7 @@ export function prepareWalkLocomoteSolve(
       prepareHumanSampledTrajectory({
         from: 0,
         to: 1,
-        marks: [walkReach.FADE, 1 - walkReach.FADE],
+        marks: [WALK_REACH_FADE, 1 - WALK_REACH_FADE],
         sample: (u: number): number[] => {
           const t: number = swing.off + u * (swing.on - swing.off);
           return [
@@ -230,7 +232,7 @@ export function prepareWalkLocomoteSolve(
         },
         tolerance: {
           kind: "absolute",
-          absolute: walkLocomoteLowering.TOLERANCE,
+          absolute: WALK_LOCOMOTE_LOWERING_TOLERANCE,
         },
         step: HUMAN_ARM_TRAJECTORY_STEP / (swing.on - swing.off),
       }),
@@ -241,7 +243,7 @@ export function prepareWalkLocomoteSolve(
     phase: number,
     amount: number,
     resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-  ): walkPosture.ISettled => {
+  ): IWalkPostureSettled => {
     const feet: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanWalkFoot.IScheduled
@@ -254,14 +256,14 @@ export function prepareWalkLocomoteSolve(
       phase,
       amount,
     );
-    const settled: walkReach.IGround = context.ground.settle(
+    const settled: IWalkReachGround = context.ground.settle(
       t,
       feet,
       amount,
       hips,
       resolution,
     );
-    function reach(side: AutoMovieHumanSide): walkFoot.IEnd {
+    function reach(side: AutoMovieHumanSide): IWalkFootEnd {
       const swing: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] =
         feet[side].swing;
       if (!legs.includes(side))

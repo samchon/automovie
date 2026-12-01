@@ -2,27 +2,25 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLieDown,
 } from "@automovie/interface";
-
-import { lieDownPoses } from "./lieDownPoses";
+import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
 
 /*
  * The seated key `lieOnSurface` starts and ends on, on a support's edge.
  */
-export namespace lieOnSurfaceSeat {
-  /*
-   * The seated key and whether its soles reach the floor.
-   */
-  export interface IKey {
-    /*
-     * The tilt and the joints.
-     */
-    pose: IAutoMovieMotionHumanLieDown.IPose;
 
-    /*
-     * Whether the feet rest on the floor.
-     */
-    planted: boolean;
-  }
+/*
+ * The seated key and whether its soles reach the floor.
+ */
+export interface ILieOnSurfaceSeatKey {
+  /*
+   * The tilt and the joints.
+   */
+  pose: IAutoMovieMotionHumanLieDown.IPose;
+
+  /*
+   * Whether the feet rest on the floor.
+   */
+  planted: boolean;
 }
 
 /*
@@ -40,7 +38,7 @@ export function lieOnSurfaceSeatKey(
   body: IAutoMovieMotionHumanBody,
   hip: number,
   floor: number,
-): lieOnSurfaceSeat.IKey {
+): ILieOnSurfaceSeatKey {
   const reach: number =
     (hip - floor - body.measure.ankleHeight) / body.measure.shank;
   const lean: number =
@@ -51,7 +49,7 @@ export function lieOnSurfaceSeatKey(
       pitch: 0,
       roll: 0,
       joints: {
-        ...lieDownPoses.POSES.sit.joints,
+        ...LIE_DOWN_POSES_POSES.sit.joints,
         leftUpperLeg: [90, 5, 0],
         rightUpperLeg: [90, 5, 0],
         leftLowerLeg: [knee, 0, 0],

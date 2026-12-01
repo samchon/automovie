@@ -9,73 +9,72 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 /*
  * The standing-to-floor law's authored posture keys, in clinical degrees.
  */
-export namespace lieDownPoses {
-  /*
-   * Relative hip adduction of parallel legs in side lying, degrees.
-   */
-  export const STACKED: number = 0;
 
-  /*
-   * The floor postures (provisional angles).
-   */
-  export const POSES: Readonly<
-    Record<Key, IAutoMovieMotionHumanLieDown.IPose>
-  > = {
-    sit: pose(-30, 0, { hip: 110, knee: 100, shoulder: -40, elbow: 5 }),
-    kneel: pose(0, 0, {
-      hip: 0,
-      knee: 110,
-      shoulder: 0,
-      elbow: 12,
-      ankle: -30,
-    }),
-    quadruped: pose(85, 0, {
-      hip: 85,
-      knee: 95,
-      shoulder: 85,
-      elbow: 0,
-      neck: -40,
-      ankle: -40,
-    }),
-    supine: pose(-90, 0, {
-      hip: 5,
-      knee: 5,
-      shoulder: 0,
-      elbow: 10,
-      ankle: -20,
-    }),
-    prone: pose(88, 0, {
-      hip: 0,
-      knee: 10,
-      shoulder: 0,
-      elbow: 10,
-      ankle: -45,
-      neck: -10,
-    }),
-    lateralLeft: pose(
-      0,
-      -88,
-      { hip: 40, knee: 60, shoulder: 70, elbow: 60, ankle: -15 },
-      "left",
-    ),
-    lateralRight: pose(
-      0,
-      88,
-      { hip: 40, knee: 60, shoulder: 70, elbow: 60, ankle: -15 },
-      "right",
-    ),
+/*
+ * Relative hip adduction of parallel legs in side lying, degrees.
+ */
+export const LIE_DOWN_POSES_STACKED: number = 0;
 
-    // Seated on the floor with the legs ahead (provisional angles).
-    sitLong: pose(-8, 0, { hip: 82, knee: 5, shoulder: -25, elbow: 15 }),
+/*
+ * The floor postures (provisional angles).
+ */
+export const LIE_DOWN_POSES_POSES: Readonly<
+  Record<Key, IAutoMovieMotionHumanLieDown.IPose>
+> = {
+  sit: pose(-30, 0, { hip: 110, knee: 100, shoulder: -40, elbow: 5 }),
+  kneel: pose(0, 0, {
+    hip: 0,
+    knee: 110,
+    shoulder: 0,
+    elbow: 12,
+    ankle: -30,
+  }),
+  quadruped: pose(85, 0, {
+    hip: 85,
+    knee: 95,
+    shoulder: 85,
+    elbow: 0,
+    neck: -40,
+    ankle: -40,
+  }),
+  supine: pose(-90, 0, {
+    hip: 5,
+    knee: 5,
+    shoulder: 0,
+    elbow: 10,
+    ankle: -20,
+  }),
+  prone: pose(88, 0, {
+    hip: 0,
+    knee: 10,
+    shoulder: 0,
+    elbow: 10,
+    ankle: -45,
+    neck: -10,
+  }),
+  lateralLeft: pose(
+    0,
+    -88,
+    { hip: 40, knee: 60, shoulder: 70, elbow: 60, ankle: -15 },
+    "left",
+  ),
+  lateralRight: pose(
+    0,
+    88,
+    { hip: 40, knee: 60, shoulder: 70, elbow: 60, ankle: -15 },
+    "right",
+  ),
 
-    // Seated cross-legged, and with the legs folded to the right and the trunk leant to the left hand (provisional angles). The legs here are only what the pelvis is rested on the floor with: a thigh both flexed level and spread is not a set of these angles, so `floorSeat` folds the legs by goals on the floor.
-    sitCrossed: pose(0, 0, { hip: 90, knee: 5, shoulder: 10, elbow: 40 }),
-    sitSide: bent(
-      pose(0, 0, { hip: 90, knee: 5, shoulder: 0, elbow: 20 }),
-      [-25, -15],
-    ),
-  };
-}
+  // Seated on the floor with the legs ahead (provisional angles).
+  sitLong: pose(-8, 0, { hip: 82, knee: 5, shoulder: -25, elbow: 15 }),
+
+  // Seated cross-legged, and with the legs folded to the right and the trunk leant to the left hand (provisional angles). The legs here are only what the pelvis is rested on the floor with: a thigh both flexed level and spread is not a set of these angles, so `floorSeat` folds the legs by goals on the floor.
+  sitCrossed: pose(0, 0, { hip: 90, knee: 5, shoulder: 10, elbow: 40 }),
+  sitSide: bent(
+    pose(0, 0, { hip: 90, knee: 5, shoulder: 0, elbow: 20 }),
+    [-25, -15],
+  ),
+};
 
 /*
  * Joint angles of one symmetric floor posture, in clinical degrees.
@@ -161,7 +160,7 @@ function pose(
   for (const side of ["left", "right"] as const) {
     joints[`${side}UpperLeg`] = [
       a.hip,
-      down === undefined ? 5 : side === down ? 0 : -lieDownPoses.STACKED,
+      down === undefined ? 5 : side === down ? 0 : -LIE_DOWN_POSES_STACKED,
       0,
     ];
     joints[`${side}LowerLeg`] = [a.knee, 0, 0];

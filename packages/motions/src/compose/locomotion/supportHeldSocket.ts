@@ -11,9 +11,9 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import type { prepareSupportHeldFrames } from "./prepareSupportHeldFrames";
-import type { supportPlan } from "./supportPlan";
 import { supportContactId } from "./supportContact";
+import type { ISupportPlanKey } from "./supportPlan";
+import type { PrepareSupportHeldFramesSocket } from "./prepareSupportHeldFrames";
 
 /*
  * The sole socket each floor foot holds through its window: its ball, the point
@@ -30,8 +30,8 @@ import { supportContactId } from "./supportContact";
  */
 export function supportHeldSocket(
   body: IAutoMovieMotionHumanBody,
-  keys: readonly supportPlan.IKey[],
-): prepareSupportHeldFrames.Socket {
+  keys: readonly ISupportPlanKey[],
+): PrepareSupportHeldFramesSocket {
   const form: ReturnType<typeof prepareSupportContactForm> =
     prepareSupportContactForm(body, false);
   const held: Map<string, "heel" | "ball"> = new Map();

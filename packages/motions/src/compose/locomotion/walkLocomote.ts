@@ -14,19 +14,14 @@ import type {
 
 import { motionManner } from "../internal/motionManner";
 import { walk } from "./walk";
-import { walkStation } from "./walkStation";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { walkCarriage } from "./walkCarriage";
 import { walkClear } from "./walkClear";
 import { walkClock } from "./walkClock";
-import { walkFoot } from "./walkFoot";
 import { walkHorizontalRoot } from "./walkHorizontalRoot";
-import { walkLocomoteGround } from "./walkLocomoteGround";
 import { walkLocomoteSwings } from "./walkLocomoteSwings";
-import { walkPoleCarriage } from "./walkPoleCarriage";
 import { walkPosture } from "./walkPosture";
-import { walkReach } from "./walkReach";
 import { walkStepsTempo } from "./walkStepsTempo";
 import { walkSupportHeight } from "./walkSupportHeight";
 import { walkSwing } from "./walkSwing";
@@ -46,6 +41,13 @@ import { walkPoleCarriageGrips } from "./walkPoleCarriage";
 import { walkPoleCarriageKept } from "./walkPoleCarriage";
 import { walkPoleCarriageWrite } from "./walkPoleCarriage";
 import { carryHumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { WALK_POSTURE_PELVIS } from "./walkPosture";
+import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
+import type { IWalkFootEnd } from "./walkFoot";
+import type { IWalkLocomoteGroundGround } from "./walkLocomoteGround";
+import type { IWalkPoleCarriageHold } from "./walkPoleCarriage";
+import type { IWalkStationPlan } from "./walkStation";
+import { WALK_REACH_SIDES } from "./walkReach";
 
 /*
  * Plan stepping locomotion in a gait: footprints, their timing, the pelvis and
@@ -147,15 +149,15 @@ export function walkLocomote(
   ): readonly [number, number, number] {
     return [
       0,
-      walkPosture.PELVIS * Math.cos(2 * Math.PI * phase) * amount,
-      walkPosture.PELVIS * Math.sin(2 * Math.PI * phase) * amount,
+      WALK_POSTURE_PELVIS * Math.cos(2 * Math.PI * phase) * amount,
+      WALK_POSTURE_PELVIS * Math.sin(2 * Math.PI * phase) * amount,
     ];
   }
   const { events, contacts }: ReturnType<typeof walkWindows> =
     walkWindows(steps);
   // Every swing of the schedule, so each swing's constants are prepared as
   // the walk is planned rather than on the first second that reads them.
-  const swings: walkLocomoteSwings.ISwing[] = walkLocomoteSwings(steps);
+  const swings: IWalkLocomoteSwingsSwing[] = walkLocomoteSwings(steps);
 
   // The foot schedule and the swing both carry the original heel-strike time.
   const closing: NonNullable<Parameters<typeof walkSwing>[4]> = (
@@ -170,7 +172,7 @@ export function walkLocomote(
   const scheduledAt: ReturnType<typeof walkSwing> = walkSwing(
     body,
     gait,
-    (side: AutoMovieHumanSide, t: number): walkFoot.IEnd =>
+    (side: AutoMovieHumanSide, t: number): IWalkFootEnd =>
       walkLocomoteGroundScheduled(steps.foot(side, t)),
     swings,
     closing,
@@ -182,7 +184,7 @@ export function walkLocomote(
   const support: ReturnType<typeof walkSupportHeight> | undefined = walking
     ? walkSupportHeight(steps, body, gait.lift, pelvis, claim)
     : undefined;
-  const ground: walkLocomoteGround.IGround = prepareWalkLocomoteGround(
+  const ground: IWalkLocomoteGroundGround = prepareWalkLocomoteGround(
     {
       body,
       gait,
@@ -236,12 +238,12 @@ export function walkLocomote(
   // A hand carrying a long prop is driven by the walk, which takes the prop
   // over with a grip window, so the performance lets the walk's carriage
   // reach it (`walkPoleCarriage`).
-  const poles: walkPoleCarriage.IHold[] = prepareWalkPoleCarriage(
+  const poles: IWalkPoleCarriageHold[] = prepareWalkPoleCarriage(
     context,
     events,
     duration,
   );
-  const planned: walkStation.IPlan = {
+  const planned: IWalkStationPlan = {
     duration,
     events,
     contacts: [...contacts, ...walkPoleCarriageGrips(poles)],
@@ -258,8 +260,8 @@ export function walkLocomote(
         prepareHumanPoseResolution(source);
       const legs: readonly AutoMovieHumanSide[] =
         channels === undefined
-          ? walkReach.SIDES
-          : walkReach.SIDES.filter((side: AutoMovieHumanSide): boolean =>
+          ? WALK_REACH_SIDES
+          : WALK_REACH_SIDES.filter((side: AutoMovieHumanSide): boolean =>
               channels.includes(`${side}Leg`),
             );
       const posture: IAutoMovieMotionHumanPosture = unswung(

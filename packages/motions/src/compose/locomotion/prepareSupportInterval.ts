@@ -28,6 +28,12 @@ import { prepareSupportKeyBlended } from "./supportKey";
 import { supportContactSame } from "./supportContact";
 import { prepareSupportContactPoints } from "./supportContact";
 import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
+import type { PrepareSupportHeldFramesSocket } from "./prepareSupportHeldFrames";
+import type { IPrepareSupportHeldFramesHeld } from "./prepareSupportHeldFrames";
+import type { IPrepareSupportHeldFramesHeldFrames } from "./prepareSupportHeldFrames";
+import type { IPrepareSupportHeldLegsReader } from "./prepareSupportHeldLegs";
+import type { PrepareSupportLiftTrajectoryExact } from "./prepareSupportLiftTrajectory";
+import type { IPrepareSupportLiftTrajectoryTrajectory } from "./prepareSupportLiftTrajectory";
 
 /*
  * Prepare one support interval: the joint blend between its two keys, the root
@@ -71,8 +77,8 @@ export function prepareSupportInterval(
   place: (
     contact: IAutoMovieMotionHumanSupport.IContact,
   ) => IAutoMovieVector3 | null,
-  socket?: prepareSupportHeldFrames.Socket,
-  bind?: prepareSupportInterval.Material,
+  socket?: PrepareSupportHeldFramesSocket,
+  bind?: PrepareSupportIntervalMaterial,
   floor: ReturnType<
     typeof humanFloorRestHeight
   > = humanFloorRestHeight(body),
@@ -92,7 +98,7 @@ export function prepareSupportInterval(
       (contact: IAutoMovieMotionHumanSupport.IContact): boolean =>
         !contact.part.endsWith("Foot") && !contact.part.endsWith("Hand"),
     ) ?? common[0];
-  const limbs: prepareSupportHeldFrames.IHeld[] = heldLimbs(common);
+  const limbs: IPrepareSupportHeldFramesHeld[] = heldLimbs(common);
   // The finest spacing of the lift trajectory's knots: the frame grid's share
   // of the interval's seconds.
   const span: number = b.seconds - a.seconds;
@@ -122,13 +128,13 @@ export function prepareSupportInterval(
     const aimed: Point = targets === undefined ? observePoint(pin) : targets[0];
     const point: ReturnType<typeof prepareSupportContactPoints> =
       prepareSupportContactPoints(body, [{ contact: pin, at: aimed }]);
-    const sites: prepareSupportInterval.Site[] = [];
-    const materials: Map<prepareSupportInterval.Site, IMaterial> | undefined =
+    const sites: PrepareSupportIntervalSite[] = [];
+    const materials: Map<PrepareSupportIntervalSite, IMaterial> | undefined =
       bind === undefined ? undefined : new Map();
     function material(
       contact: IAutoMovieMotionHumanSupport.IContact,
     ): IMaterial | undefined {
-      const at: prepareSupportInterval.Site | undefined = bind?.(contact);
+      const at: PrepareSupportIntervalSite | undefined = bind?.(contact);
       if (at === undefined || materials === undefined) return undefined;
       const known: IMaterial | undefined = materials.get(at);
       if (known !== undefined) return known;
@@ -151,7 +157,7 @@ export function prepareSupportInterval(
       pinFloor: prepareSupportPinFloor(body, pin, aimed),
       originalPoint: point,
     };
-    const frames: prepareSupportHeldFrames.IHeldFrames[] =
+    const frames: IPrepareSupportHeldFramesHeldFrames[] =
       prepareSupportHeldFrames(
         body,
         a.posture,
@@ -175,7 +181,7 @@ export function prepareSupportInterval(
       ]),
       sites,
       elevatedFoot: frames.some(
-        (frame: prepareSupportHeldFrames.IHeldFrames): boolean =>
+        (frame: IPrepareSupportHeldFramesHeldFrames): boolean =>
           frame.elevated && frame.limb.endsWith("Leg"),
       ),
     };
@@ -185,7 +191,7 @@ export function prepareSupportInterval(
     // chains are read, at the bounded root and again after each lift, until
     // their lowest collider is clear (raising the hip with the foot planted
     // raises the knee, so the reading only rises with the root).
-    const chains: prepareSupportHeldLegs.IReader | null =
+    const chains: IPrepareSupportHeldLegsReader | null =
       prepareSupportHeldLegs(body, frames);
     if (chains === null) return { pinned };
     // The keys' own held legs may rest within the fit's tolerance under the
@@ -216,7 +222,7 @@ export function prepareSupportInterval(
     // The exact lift at a share: the held legs fitted at the bounded root,
     // continuing the ends' swivels carried by the share, and the root raised
     // by what they still sink, at most LIFTS times.
-    const exact: prepareSupportLiftTrajectory.Exact = (share: number): number => {
+    const exact: PrepareSupportLiftTrajectoryExact = (share: number): number => {
       // Material travels on the action clock, not on the eased pose share.
       const s: number =
         sites.length === 0
@@ -320,19 +326,18 @@ export function prepareSupportInterval(
 /*
  * The material used by the support interval and its exact local placement.
  */
-export namespace prepareSupportInterval {
-  /*
-   * The full named frame at an action second.
-   */
-  export type Site = (seconds: number) => IAutoMovieRigidTransform;
 
-  /*
-   * Bind an explicit retained contact to its material frame.
-   */
-  export type Material = (
-    contact: IAutoMovieMotionHumanSupport.IContact,
-  ) => Site | undefined;
-}
+/*
+ * The full named frame at an action second.
+ */
+export type PrepareSupportIntervalSite = (seconds: number) => IAutoMovieRigidTransform;
+
+/*
+ * Bind an explicit retained contact to its material frame.
+ */
+export type PrepareSupportIntervalMaterial = (
+  contact: IAutoMovieMotionHumanSupport.IContact,
+) => PrepareSupportIntervalSite | undefined;
 
 /*
  * The bounded posture at a share: the blend, the pin carried from where the key
@@ -403,13 +408,13 @@ function placed(
  */
 function heldLimbs(
   contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
-): prepareSupportHeldFrames.IHeld[] {
-  const out: prepareSupportHeldFrames.IHeld[] = [];
+): IPrepareSupportHeldFramesHeld[] {
+  const out: IPrepareSupportHeldFramesHeld[] = [];
   for (const contact of contacts) {
     const side: AutoMovieHumanSide = contact.part.startsWith("left")
       ? "left"
       : "right";
-    const held: prepareSupportHeldFrames.IHeld | undefined =
+    const held: IPrepareSupportHeldFramesHeld | undefined =
       contact.part.endsWith("Hand")
         ? {
             limb: `${side}Arm`,
@@ -428,7 +433,7 @@ function heldLimbs(
     if (
       held !== undefined &&
       !out.some(
-        (h: prepareSupportHeldFrames.IHeld): boolean => h.limb === held.limb,
+        (h: IPrepareSupportHeldFramesHeld): boolean => h.limb === held.limb,
       )
     )
       out.push(held);
@@ -454,7 +459,7 @@ function retainedPoint(
  * Rotate a held joint about its retained contact and carry its bend pole.
  */
 function heldGoal(
-  frame: prepareSupportHeldFrames.IHeldFrames,
+  frame: IPrepareSupportHeldFramesHeldFrames,
   material: IMaterial | undefined,
 ): IGoal {
   const point: IPoint = retainedPoint(frame.pivot?.at ?? frame.point, material);
@@ -621,12 +626,12 @@ interface IPinned {
   /*
    * The held hands' and feet's prepared goal writers.
    */
-  goals: readonly (readonly [prepareSupportHeldFrames.IHeld["limb"], IGoal])[];
+  goals: readonly (readonly [IPrepareSupportHeldFramesHeld["limb"], IGoal])[];
 
   /*
    * Each distinct retained material frame, in its prepared slot.
    */
-  sites: readonly prepareSupportInterval.Site[];
+  sites: readonly PrepareSupportIntervalSite[];
 
   /*
    * Whether a held foot stands raised above the floor.
@@ -646,7 +651,7 @@ interface IPrepared {
   /*
    * The held legs' lift trajectory; none without a held leg.
    */
-  lifts?: prepareSupportLiftTrajectory.ITrajectory;
+  lifts?: IPrepareSupportLiftTrajectoryTrajectory;
 }
 
 interface IPrepareSupportIntervalFixed {

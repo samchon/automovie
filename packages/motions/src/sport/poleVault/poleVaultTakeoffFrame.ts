@@ -9,10 +9,10 @@ import type {
   IAutoMovieVector3,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import type { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import type { IWalkPoleFramePole } from "../../compose/locomotion/walkPoleFrame";
+import type { IWalkPoleFrameHand } from "../../compose/locomotion/walkPoleFrame";
 
 /*
  * The plant's shoulders and root on the take-off's trunk (`poleVault.plan`):
@@ -26,12 +26,12 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 export function poleVaultTakeoffFrame(
   body: IAutoMovieMotionHumanBody,
   takeoff: IAutoMovieMotionHumanGymnasticsTakeoff.ITakeoff,
-  pole: walkPoleFrame.IPole,
+  pole: IWalkPoleFramePole,
 ): poleVaultTakeoffFrame.IFrame {
   const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>(
       pole.hands.map(
-        (hand: walkPoleFrame.IHand): AutoMovieHumanoidBone =>
+        (hand: IWalkPoleFrameHand): AutoMovieHumanoidBone =>
           `${hand.side}UpperArm`,
       ),
     );

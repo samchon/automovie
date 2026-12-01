@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { walkReach } from "./walkReach";
-import { walkRoot } from "./walkRoot";
+import { WALK_ROOT_REFERENCE_HIP } from "./walkRoot";
+import { WALK_REACH_EXTENSION } from "./walkReach";
 
 /*
  * Walking to a floor point in whole steps, ending with the feet side by side.
@@ -76,10 +76,10 @@ export namespace walk {
     Record<NonNullable<IAutoMovieMotionHumanWalkParams["pace"]>, number>
   > = {
     slow:
-      0.82 ** 2 / (AutoMovieEngineGravity.STANDARD * walkRoot.REFERENCE_HIP),
+      0.82 ** 2 / (AutoMovieEngineGravity.STANDARD * WALK_ROOT_REFERENCE_HIP),
     normal: 0.25,
     fast:
-      1.72 ** 2 / (AutoMovieEngineGravity.STANDARD * walkRoot.REFERENCE_HIP),
+      1.72 ** 2 / (AutoMovieEngineGravity.STANDARD * WALK_ROOT_REFERENCE_HIP),
   };
 
   /*
@@ -214,7 +214,7 @@ export function walkWalking(froude: number): IAutoMovieMotionHumanWalkGait {
  */
 export function walkLongestStep(): number {
   return (
-    Math.sin((walkReach.EXTENSION * Math.PI) / 180) +
+    Math.sin((WALK_REACH_EXTENSION * Math.PI) / 180) +
     Math.sin((walk.CONTACT_FLEXION * Math.PI) / 180)
   );
 }

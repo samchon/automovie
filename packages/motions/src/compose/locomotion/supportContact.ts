@@ -12,7 +12,6 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -20,59 +19,59 @@ import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A support planner's contact (`support`) as the whole-body fit takes it and as
  * the trajectory between keys pivots about it: the bone and point that bear, the
  * place held, the normal laid flat and the bones that bear on the floor.
  */
-export namespace supportContact {
-  /*
-   * A contact as the fit takes it: its target and the part that bears on the
-   * floor.
-   */
-  export interface IForm {
-    /*
-     * The fit's target.
-     */
-    target: IAutoMovieMotionHumanBodyFitTypes.ITarget;
 
-    /*
-     * The bones that bear on the floor, for a contact on it.
-     */
-    bearing?: RegExp;
-  }
+/*
+ * A contact as the fit takes it: its target and the part that bears on the
+ * floor.
+ */
+export interface ISupportContactForm {
+  /*
+   * The fit's target.
+   */
+  target: IAutoMovieMotionHumanBodyFitTypes.ITarget;
 
   /*
-   * A contact with the index of the stance it was last set down in.
+   * The bones that bear on the floor, for a contact on it.
    */
-  export interface IPlaced extends IAutoMovieMotionHumanSupport.IContact {
-    /*
-     * The stance it was set down in.
-     */
-    placed: number;
-  }
+  bearing?: RegExp;
+}
+
+/*
+ * A contact with the index of the stance it was last set down in.
+ */
+export interface ISupportContactPlaced extends IAutoMovieMotionHumanSupport.IContact {
+  /*
+   * The stance it was set down in.
+   */
+  placed: number;
+}
+
+/*
+ * A contact, with the stance it was set down in once it is placed.
+ */
+export type SupportContactIdC = IAutoMovieMotionHumanSupport.IContact &
+  Partial<Pick<ISupportContactPlaced, "placed">>;
+
+/*
+ * One current contact observation, including an unnamed floor target.
+ */
+export interface ISupportContactPoint {
+  /*
+   * The contact whose actual form supplies its local offset.
+   */
+  contact: IAutoMovieMotionHumanSupport.IContact;
 
   /*
-   * A contact, with the stance it was set down in once it is placed.
+   * The world-metre target, or null for an unnamed floor place.
    */
-  export type IdC = IAutoMovieMotionHumanSupport.IContact &
-    Partial<Pick<IPlaced, "placed">>;
-
-  /*
-   * One current contact observation, including an unnamed floor target.
-   */
-  export interface IPoint {
-    /*
-     * The contact whose actual form supplies its local offset.
-     */
-    contact: IAutoMovieMotionHumanSupport.IContact;
-
-    /*
-     * The world-metre target, or null for an unnamed floor place.
-     */
-    at: IAutoMovieVector3 | null;
-  }
+  at: IAutoMovieVector3 | null;
 }
 
 /*
@@ -166,7 +165,7 @@ export function supportContactSame(
  * Parameter c: The contact.
  * Returns: The identity string.
  */
-export function supportContactId(c: supportContact.IdC): string {
+export function supportContactId(c: SupportContactIdC): string {
   const placed: IdPlaced = c.placed ?? "";
   return `${c.part}|${c.kind}|${JSON.stringify(c.target)}|${c.inset ?? 0}|${placed}`;
 }
@@ -190,7 +189,7 @@ export function supportContactPlacements(
       out.push({
         ...stance,
         contacts: stance.contacts.map(
-          (c: IAutoMovieMotionHumanSupport.IContact): supportContact.IPlaced => {
+          (c: IAutoMovieMotionHumanSupport.IContact): ISupportContactPlaced => {
             const was: IAutoMovieMotionHumanSupport.IContact | undefined =
               c.step === true
                 ? undefined
@@ -203,7 +202,7 @@ export function supportContactPlacements(
                   );
             return {
               ...c,
-              placed: was === undefined ? i : (was as supportContact.IPlaced).placed,
+              placed: was === undefined ? i : (was as ISupportContactPlaced).placed,
             };
           },
         ),
@@ -241,7 +240,7 @@ export function supportContactOnSurface(
     : body.measure.hipHalfWidth;
   const reach: number = body.measure.forearm + body.measure.hand;
   const frame: IAutoMovieMotionHumanFrame = { origin: edge, yaw };
-  return HumanFrame.point(frame, {
+  return humanFramePoint(frame, {
     x: sign * half,
     y: 0,
     z: (c.inset ?? 0) * reach,
@@ -274,7 +273,7 @@ export function supportContactOnFloors(
 export function supportContactPoints(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  contacts: readonly supportContact.IPoint[],
+  contacts: readonly ISupportContactPoint[],
   resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ): IAutoMovieVector3[] {
@@ -293,7 +292,7 @@ export function supportContactPoints(
  */
 export function prepareSupportContactPoints(
   body: IAutoMovieMotionHumanBody,
-  contacts: readonly supportContact.IPoint[],
+  contacts: readonly ISupportContactPoint[],
 ): (
   posture: IAutoMovieMotionHumanPosture,
   resolution?: IAutoMoviePoseResolution.ISource,
@@ -303,7 +302,7 @@ export function prepareSupportContactPoints(
   const form: ReturnType<typeof prepareSupportContactForm> =
     prepareSupportContactForm(body, false);
   const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = contacts.map(
-    (item: supportContact.IPoint): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
+    (item: ISupportContactPoint): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
       form(item.contact, item.at).target,
   );
   const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(

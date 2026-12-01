@@ -23,12 +23,7 @@ import { motionManner } from "../internal/motionManner";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { fitJumpAbsorption } from "./fitJumpAbsorption";
-import type { jumpAirborne } from "./jumpAirborne";
-import type { jumpEndpoints } from "./jumpEndpoints";
-import type { jumpFlight } from "./jumpFlight";
 import { jumpGroundPosture } from "./jumpGroundPosture";
-import { jumpJoints } from "./jumpJoints";
-import type { jumpLanding } from "./jumpLanding";
 import { jumpPush } from "./jumpPush";
 import { jumpPushPosture } from "./jumpPushPosture";
 import { jumpTouchdownRotation } from "./jumpTouchdownRotation";
@@ -39,6 +34,15 @@ import { rangeSteppingFootPitch } from "../locomotion/rangeSteppingFoot";
 import { jumpGroundPostureTrajectory } from "./jumpGroundPosture";
 import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import type { IJumpPushProps } from "./jumpPush";
+import type { IJumpPushPush } from "./jumpPush";
+import type { IJumpAirborneShape } from "./jumpAirborne";
+import { JUMP_JOINTS_LANDING } from "./jumpJoints";
+import type { IFitJumpAbsorptionPath } from "./fitJumpAbsorption";
+import type { IPrepareJumpPostureConstruction } from "./prepareJumpPosture";
+import type { IJumpLandingLanding } from "./jumpLanding";
+import type { IJumpEndpointsEnds } from "./jumpEndpoints";
+import type { IJumpFlightFlight } from "./jumpFlight";
 
 /*
  * A jump's timed phases and its plan (`jump.plan`): the push, the flight, the
@@ -52,7 +56,7 @@ import { AutoMovieEngineRomTolerance } from "@automovie/engine";
  * When the requested rotating landing is incompatible.
  */
 export function jumpPhases(
-  scope: jumpPhases.IScope,
+  scope: IJumpPhasesScope,
 ): IAutoMovieMotionHumanActionPlan {
   const {
     context,
@@ -92,7 +96,7 @@ export function jumpPhases(
     T,
     launch,
     land,
-  }: jumpPhases.IScope = scope;
+  }: IJumpPhasesScope = scope;
   // A manner retimes what the performer does, not the flight gravity fixes.
   const tempo: number = motionManner(context, context.params.manner).tempo;
   const P: number = PUSH * tempo;
@@ -148,7 +152,7 @@ export function jumpPhases(
   );
   // The push-off: the pelvis, the heading, the take-off foot's rocker and
   // the reaching leg, each from the entry's own value and rate.
-  const pushProps: jumpPush.IProps = {
+  const pushProps: IJumpPushProps = {
     body,
     entry,
     takeoff,
@@ -165,7 +169,7 @@ export function jumpPhases(
     rootAt: pushRoot,
     knee,
   };
-  const push: jumpPush.IPush = jumpPush(pushProps);
+  const push: IJumpPushPush = jumpPush(pushProps);
   const writers: NonNullable<Parameters<typeof jumpPushPosture>[4]> = {
     joints: prepareJumpJoints(body, upright.joints),
     lower: prepareLowerHumanPosture(body),
@@ -193,7 +197,7 @@ export function jumpPhases(
       step: HUMAN_ARM_TRAJECTORY_STEP,
     });
   })();
-  const shape: jumpAirborne.IShape = {
+  const shape: IJumpAirborneShape = {
     body,
     takeoff,
     heading,
@@ -209,7 +213,7 @@ export function jumpPhases(
     read: IAutoMoviePoseResolution.Getter,
   ): IAutoMovieMotionHumanPosture {
     const arms: number =
-      jumpJoints.LANDING *
+      JUMP_JOINTS_LANDING *
       (1 -
         AutoMovieEngineMotionSampling.minimumJerkShare(
           (t - touchdown) / (absorb + rising),
@@ -236,7 +240,7 @@ export function jumpPhases(
     context.params.rotation;
   const rotates: boolean =
     (rotation?.somersault ?? 0) !== 0 || (rotation?.twist ?? 0) !== 0;
-  const absorption: fitJumpAbsorption.IPath =
+  const absorption: IFitJumpAbsorptionPath =
     rotates && rise === 0
       ? fitJumpAbsorption(body, caught, land, absorb, (root, elapsed, read) =>
           landingAtRoot(root, touchdown + elapsed, read),
@@ -321,7 +325,7 @@ export function jumpPhases(
       landingArms(seconds),
     );
   }
-  const prepared: prepareJumpPosture.IConstruction = prepareJumpPosture(
+  const prepared: IPrepareJumpPostureConstruction = prepareJumpPosture(
     body,
     model,
     shape,
@@ -361,194 +365,193 @@ export function jumpPhases(
 /*
  * What a jump's phases read.
  */
-export namespace jumpPhases {
+
+/*
+ * What a jump plan builds its phases from.
+ */
+export interface IJumpPhasesScope {
   /*
-   * What a jump plan builds its phases from.
+   * The action's context.
    */
-  export interface IScope {
-    /*
-     * The action's context.
-     */
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanJump.IParams>;
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanJump.IParams>;
 
-    /*
-     * The push-off duration, seconds (`jump.PUSH`).
-     */
-    PUSH: number;
+  /*
+   * The push-off duration, seconds (`jump.PUSH`).
+   */
+  PUSH: number;
 
-    /*
-     * The landing absorption duration, seconds (`jump.ABSORB`).
-     */
-    ABSORB: number;
+  /*
+   * The landing absorption duration, seconds (`jump.ABSORB`).
+   */
+  ABSORB: number;
 
-    /*
-     * The rise to standing, seconds (`jump.RISE`).
-     */
-    RISE: number;
+  /*
+   * The rise to standing, seconds (`jump.RISE`).
+   */
+  RISE: number;
 
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
+  /*
+   * The body.
+   */
+  body: IAutoMovieMotionHumanBody;
 
-    /*
-     * The body's mass model.
-     */
-    model: IAutoMovieResolveCenterOfMass.IModel;
+  /*
+   * The body's mass model.
+   */
+  model: IAutoMovieResolveCenterOfMass.IModel;
 
-    /*
-     * The action's entry.
-     */
-    entry: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanJump.IParams>["entry"];
+  /*
+   * The action's entry.
+   */
+  entry: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanJump.IParams>["entry"];
 
-    /*
-     * The entry root.
-     */
-    root0: IAutoMovieVector3;
+  /*
+   * The entry root.
+   */
+  root0: IAutoMovieVector3;
 
-    /*
-     * The entry root's velocity.
-     */
-    v0: IAutoMovieVector3;
+  /*
+   * The entry root's velocity.
+   */
+  v0: IAutoMovieVector3;
 
-    /*
-     * The take-off foot.
-     */
-    takeoff: AutoMovieHumanSide;
+  /*
+   * The take-off foot.
+   */
+  takeoff: AutoMovieHumanSide;
 
-    /*
-     * The reaching foot.
-     */
-    reaching: AutoMovieHumanSide;
+  /*
+   * The reaching foot.
+   */
+  reaching: AutoMovieHumanSide;
 
-    /*
-     * The take-off foot's entry placement.
-     */
-    support: IAutoMovieMotionHumanFoot.IPlacement;
+  /*
+   * The take-off foot's entry placement.
+   */
+  support: IAutoMovieMotionHumanFoot.IPlacement;
 
-    /*
-     * The take-off foot's heading, degrees.
-     */
-    supportHeading: number;
+  /*
+   * The take-off foot's heading, degrees.
+   */
+  supportHeading: number;
 
-    /*
-     * The take-off foot's pitch, degrees.
-     */
-    supportPitch: number;
+  /*
+   * The take-off foot's pitch, degrees.
+   */
+  supportPitch: number;
 
-    /*
-     * The take-off foot's heel.
-     */
-    heel: IAutoMovieVector3;
+  /*
+   * The take-off foot's heel.
+   */
+  heel: IAutoMovieVector3;
 
-    /*
-     * The take-off foot's ball.
-     */
-    ball: IAutoMovieVector3;
+  /*
+   * The take-off foot's ball.
+   */
+  ball: IAutoMovieVector3;
 
-    /*
-     * The upright stand's alignment.
-     */
-    upright: IAutoMovieMotionHumanStandUpright.IAlignment;
+  /*
+   * The upright stand's alignment.
+   */
+  upright: IAutoMovieMotionHumanStandUpright.IAlignment;
 
-    /*
-     * The jump's heading, degrees.
-     */
-    heading: number;
+  /*
+   * The jump's heading, degrees.
+   */
+  heading: number;
 
-    /*
-     * The withdrawn free ankle in the body frame.
-     */
-    tuck: IAutoMovieVector3;
+  /*
+   * The withdrawn free ankle in the body frame.
+   */
+  tuck: IAutoMovieVector3;
 
-    /*
-     * The knee planes at take-off.
-     */
-    knee: jumpPush.IProps["knee"];
+  /*
+   * The knee planes at take-off.
+   */
+  knee: IJumpPushProps["knee"];
 
-    /*
-     * The take-off root.
-     */
-    rootT: IAutoMovieVector3;
+  /*
+   * The take-off root.
+   */
+  rootT: IAutoMovieVector3;
 
-    /*
-     * Each foot's landing footprint.
-     */
-    landing: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
+  /*
+   * Each foot's landing footprint.
+   */
+  landing: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
 
-    /*
-     * The knee planes at landing.
-     */
-    landingKnee: jumpPush.IProps["knee"];
+  /*
+   * The knee planes at landing.
+   */
+  landingKnee: IJumpPushProps["knee"];
 
-    /*
-     * Each landing footprint's heading, degrees.
-     */
-    landingYaw: Record<AutoMovieHumanSide, number>;
+  /*
+   * Each landing footprint's heading, degrees.
+   */
+  landingYaw: Record<AutoMovieHumanSide, number>;
 
-    /*
-     * Each landing foot's contact offset.
-     */
-    landingContact: Record<AutoMovieHumanSide, IAutoMovieVector3>;
+  /*
+   * Each landing foot's contact offset.
+   */
+  landingContact: Record<AutoMovieHumanSide, IAutoMovieVector3>;
 
-    /*
-     * The landing's heading, degrees.
-     */
-    landingHeading: number;
+  /*
+   * The landing's heading, degrees.
+   */
+  landingHeading: number;
 
-    /*
-     * The turn from the take-off heading to the landing's, degrees.
-     */
-    headingChange: number;
+  /*
+   * The turn from the take-off heading to the landing's, degrees.
+   */
+  headingChange: number;
 
-    /*
-     * The landing surface's height, metres.
-     */
-    rise: number;
+  /*
+   * The landing surface's height, metres.
+   */
+  rise: number;
 
-    /*
-     * The standing root.
-     */
-    rootS: IAutoMovieVector3;
+  /*
+   * The standing root.
+   */
+  rootS: IAutoMovieVector3;
 
-    /*
-     * The centre of mass at take-off.
-     */
-    comT: IAutoMovieVector3;
+  /*
+   * The centre of mass at take-off.
+   */
+  comT: IAutoMovieVector3;
 
-    /*
-     * The caught landing.
-     */
-    caught: jumpLanding.ILanding;
+  /*
+   * The caught landing.
+   */
+  caught: IJumpLandingLanding;
 
-    /*
-     * The endpoints to the caught landing.
-     */
-    caughtEnds: jumpEndpoints.IEnds;
+  /*
+   * The endpoints to the caught landing.
+   */
+  caughtEnds: IJumpEndpointsEnds;
 
-    /*
-     * The centre of mass at the caught touchdown.
-     */
-    caughtCentre: IAutoMovieVector3;
+  /*
+   * The centre of mass at the caught touchdown.
+   */
+  caughtCentre: IAutoMovieVector3;
 
-    /*
-     * The vertical take-off speed, metres a second.
-     */
-    vy: jumpFlight.IFlight["vy"];
+  /*
+   * The vertical take-off speed, metres a second.
+   */
+  vy: IJumpFlightFlight["vy"];
 
-    /*
-     * The flight's time, seconds.
-     */
-    T: jumpFlight.IFlight["T"];
+  /*
+   * The flight's time, seconds.
+   */
+  T: IJumpFlightFlight["T"];
 
-    /*
-     * The centre's launch velocity.
-     */
-    launch: jumpFlight.IFlight["launch"];
+  /*
+   * The centre's launch velocity.
+   */
+  launch: IJumpFlightFlight["launch"];
 
-    /*
-     * The centre's landing velocity.
-     */
-    land: jumpFlight.IFlight["land"];
-  }
+  /*
+   * The centre's landing velocity.
+   */
+  land: IJumpFlightFlight["land"];
 }

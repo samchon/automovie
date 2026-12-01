@@ -25,6 +25,8 @@ import { placeClimbStairsToes } from "../../../../../packages/motions/src/compos
 import { climbStairsFlightFlight } from "../../../../../packages/motions/src/compose/stairs/climbStairsFlight";
 import { climbStairsFlightSurface } from "../../../../../packages/motions/src/compose/stairs/climbStairsFlight";
 import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
+import type { IClimbStairsToesFrame } from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
+import type { IClimbStairsToesScope } from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
 
 namespace part_climb_stairs_pelvis {
   /** Rounding of a few minimum-jerk products, metres. */
@@ -226,7 +228,7 @@ namespace part_climb_stairs_toes {
       frameAt: (
         posture: IAutoMovieMotionHumanPosture,
         seconds: number,
-      ): climbStairsToes.IFrame => {
+      ): IClimbStairsToesFrame => {
         reads.push(seconds);
         return {
           placed: posture,
@@ -243,7 +245,7 @@ namespace part_climb_stairs_toes {
         _side: "left" | "right",
         placement: IAutoMovieMotionHumanFoot.IPlacement,
         hip: IAutoMovieVector3,
-      ): ReturnType<climbStairsToes.IScope["rock"]> => ({
+      ): ReturnType<IClimbStairsToesScope["rock"]> => ({
         placement,
         flexion: hip.y,
       }),

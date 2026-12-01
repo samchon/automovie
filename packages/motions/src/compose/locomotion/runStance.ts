@@ -8,12 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { walkLeg } from "./walkLeg";
-import { walkStepFoot } from "./walkStepFoot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
-import { walkFootStance } from "./walkFootStance";
 import { prepareWalkLegHeelRise } from "./walkLeg";
+import { WALK_FOOT_STANCE_STRIKE } from "./walkFootStance";
+import { WALK_LEG_ROCKER } from "./walkLeg";
+import { WALK_STEP_FOOT_PUSH } from "./walkStepFoot";
 
 /*
  * The stance of a gait with a flight, as the spring-mass model of running has
@@ -35,41 +35,40 @@ import { prepareWalkLegHeelRise } from "./walkLeg";
  * contact knee's reach from the hip at that height, no steeper than a walk's
  * push and no shallower than its held heel.
  */
-export namespace runStance {
-  /*
-   * A cruising stance's oscillation and push.
-   */
-  export interface IStance {
-    /*
-     * The pelvis's oscillation about standing, hip heights: its mean and its
-     * amplitude, lowest at mid-stance.
-     */
-    bob: IStanceBob;
 
-    /*
-     * The toe-off pitch, degrees toes-down.
-     */
-    push: number;
-  }
+/*
+ * A cruising stance's oscillation and push.
+ */
+export interface IRunStanceStance {
+  /*
+   * The pelvis's oscillation about standing, hip heights: its mean and its
+   * amplitude, lowest at mid-stance.
+   */
+  bob: IStanceBob;
 
   /*
-   * The knee's flexion at contact and at toe-off, degrees (provisional,
-   * Novacheck 1998).
+   * The toe-off pitch, degrees toes-down.
    */
-  export const CONTACT: number = 20;
-
-  /*
-   * The knee's flexion at mid-stance, degrees (provisional, Novacheck 1998:
-   * about 40 to 45).
-   */
-  export const MIDDLE: number = 45;
-
-  /*
-   * The knee flexion at the mid-stance search's deep end, degrees: well past
-   * `MIDDLE` and inside the knee's range.
-   */
-  export const BRACKET: number = 120;
+  push: number;
 }
+
+/*
+ * The knee's flexion at contact and at toe-off, degrees (provisional,
+ * Novacheck 1998).
+ */
+export const RUN_STANCE_CONTACT: number = 20;
+
+/*
+ * The knee's flexion at mid-stance, degrees (provisional, Novacheck 1998:
+ * about 40 to 45).
+ */
+export const RUN_STANCE_MIDDLE: number = 45;
+
+/*
+ * The knee flexion at the mid-stance search's deep end, degrees: well past
+ * `MIDDLE` and inside the knee's range.
+ */
+export const RUN_STANCE_BRACKET: number = 120;
 
 interface IPlanReachAt { z: number; y: number }
 
@@ -99,7 +98,7 @@ interface IStanceBob { mean: number; amplitude: number }
 export function planRunStance(
   body: IAutoMovieMotionHumanBody,
   props: IPlanProps,
-): runStance.IStance {
+): IRunStanceStance {
   const hip: IAutoMovieVector3 = body.rest.get("leftUpperLeg")!;
   const knee: IAutoMovieVector3 = body.rest.get("leftLowerLeg")!;
   const ankle: IAutoMovieVector3 = body.rest.get("leftFoot")!;
@@ -136,12 +135,12 @@ export function planRunStance(
   // Contact: the ankle `front` steps ahead of the pelvis when flat, struck
   // on the heel, or on the ball with the heel held up `heels` degrees.
   const struck: IPlanStruck =
-    props.heels > 0 ? about(mtp, -props.heels) : about(heel, walkFootStance.STRIKE);
+    props.heels > 0 ? about(mtp, -props.heels) : about(heel, WALK_FOOT_STANCE_STRIKE);
   const ahead: number =
     props.front * props.stride +
     (props.heels > 0 ? mtp.z : heel.z) +
     struck.z;
-  const contact: number = leg(runStance.CONTACT);
+  const contact: number = leg(RUN_STANCE_CONTACT);
   const landing: number =
     struck.y + Math.sqrt(Math.max(0, contact * contact - ahead * ahead));
   // Mid-stance: the hip over the middle of the contact, the foot on its
@@ -154,7 +153,7 @@ export function planRunStance(
   };
   const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(flat, mtp);
   const rocker: ReturnType<typeof prepareWalkLegHeelRise> =
-    prepareWalkLegHeelRise(body, "left", ball, 0, walkLeg.ROCKER);
+    prepareWalkLegHeelRise(body, "left", ball, 0, WALK_LEG_ROCKER);
   const pivot: ReturnType<typeof prepareHumanFootPivot> =
     prepareHumanFootPivot(body, "left", "mtp", ball, 0);
   function bent(height: number): number {
@@ -174,11 +173,11 @@ export function planRunStance(
   }
   // The bracket's low end bends the knee far past any running stance's
   // (`MIDDLE`), so the height sought lies inside it.
-  let deep: number = above + leg(runStance.BRACKET);
+  let deep: number = above + leg(RUN_STANCE_BRACKET);
   let tall: number = above + thigh + shank;
   for (let i: number = 0; i < 40; i++) {
     const mid: number = (deep + tall) / 2;
-    if (bent(mid) > runStance.MIDDLE) deep = mid;
+    if (bent(mid) > RUN_STANCE_MIDDLE) deep = mid;
     else tall = mid;
   }
   const middle: number = (deep + tall) / 2;
@@ -199,7 +198,7 @@ export function planRunStance(
     return Math.hypot(z, y);
   }
   let low: number = props.heels;
-  let high: number = Math.max(props.heels, walkStepFoot.PUSH);
+  let high: number = Math.max(props.heels, WALK_STEP_FOOT_PUSH);
   if (reach(high) >= contact) low = high;
   else if (reach(low) > contact)
     for (let i: number = 0; i < 40; i++) {

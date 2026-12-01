@@ -44,6 +44,8 @@ import { walkPoleFrameNeutral } from "../../compose/locomotion/walkPoleFrame";
 import { placeWalkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
 import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrame";
 import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
+import type { IWalkPoleFramePole } from "../../compose/locomotion/walkPoleFrame";
+import type { IWalkPoleFramePlant } from "../../compose/locomotion/walkPoleFrame";
 
 /*
  * A pole vault: out of a run, the hand that holds the pole plants its end on
@@ -156,7 +158,7 @@ export namespace AutoMovieMotionHumanPoleVault {
 
     // The pole in the hands that hold it, the top hand (the farther from
     // the planted end) carrying it.
-    const found: walkPoleFrame.IPole | undefined = walkPoleFrame(
+    const found: IWalkPoleFramePole | undefined = walkPoleFrame(
       context,
       p.pole,
       p.end ?? "tip",
@@ -177,7 +179,7 @@ export namespace AutoMovieMotionHumanPoleVault {
       p.end ?? "tip",
     ).point;
     // Held, with its end: the reads above refuse otherwise.
-    const pole: walkPoleFrame.IPole = found!;
+    const pole: IWalkPoleFramePole = found!;
     const length: number = AutoMovieEngineVector3.length(end);
     if (
       !held.affordances.some(
@@ -244,7 +246,7 @@ export namespace AutoMovieMotionHumanPoleVault {
     // across the palm at that angle with the wrist and the forearm twist
     // neutral, where an arm straight overhead asked the wrist past its
     // range (`walkPoleFrame.plant`).
-    const stance: walkPoleFrame.IPlant | undefined = walkPoleFramePlant(
+    const stance: IWalkPoleFramePlant | undefined = walkPoleFramePlant(
       shoulder.y,
       reach,
       length,

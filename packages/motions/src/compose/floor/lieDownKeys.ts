@@ -2,9 +2,8 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-
-import { floorEntry } from "./floorEntry";
-import { lieDownPoses } from "./lieDownPoses";
+import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
+import type { IFloorEntryStart } from "./floorEntry";
 
 /*
  * The route's keys: the entry's own tilt and joints (the frozen stand, or the
@@ -15,9 +14,9 @@ import { lieDownPoses } from "./lieDownPoses";
  * Returns: The plan's `keys`.
  */
 export function lieDownKeys(
-  prepared: lieDownKeys.IPrepared,
+  prepared: ILieDownKeysPrepared,
 ): IAutoMovieMotionHumanLieDown.IPose[] {
-  const { entered, stoodPose, route }: lieDownKeys.IPrepared = prepared;
+  const { entered, stoodPose, route }: ILieDownKeysPrepared = prepared;
   return [
     entered === null
       ? {
@@ -27,7 +26,7 @@ export function lieDownKeys(
         }
       : { pitch: entered.pitch, roll: entered.roll, joints: entered.joints },
     ...route.map(
-      ([key]) => lieDownPoses.POSES[key as keyof typeof lieDownPoses.POSES],
+      ([key]) => LIE_DOWN_POSES_POSES[key as keyof typeof LIE_DOWN_POSES_POSES],
     ),
   ];
 }
@@ -35,24 +34,23 @@ export function lieDownKeys(
 /*
  * The `keys` of `lieDown.plan`, built from what that plan prepared.
  */
-export namespace lieDownKeys {
+
+/*
+ * What `lieDown.plan` prepared for its `keys`.
+ */
+export interface ILieDownKeysPrepared {
   /*
-   * What `lieDown.plan` prepared for its `keys`.
+   * The `entered` `lieDown.plan` prepared.
    */
-  export interface IPrepared {
-    /*
-     * The `entered` `lieDown.plan` prepared.
-     */
-    entered: floorEntry.IStart["entered"];
+  entered: IFloorEntryStart["entered"];
 
-    /*
-     * The `stoodPose` `lieDown.plan` prepared.
-     */
-    stoodPose: IAutoMovieMotionHumanPosture;
+  /*
+   * The `stoodPose` `lieDown.plan` prepared.
+   */
+  stoodPose: IAutoMovieMotionHumanPosture;
 
-    /*
-     * The `route` `lieDown.plan` prepared.
-     */
-    route: readonly [string, string][];
-  }
+  /*
+   * The `route` `lieDown.plan` prepared.
+   */
+  route: readonly [string, string][];
 }

@@ -16,8 +16,6 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { walkFoot } from "./walkFoot";
-import { walkLeg } from "./walkLeg";
 import { walkLegRise } from "./walkLegRise";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
@@ -25,11 +23,14 @@ import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSol
 import { prepareHumanFootAnkle } from "../../posture/internal/prepareHumanFootAnkle";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareWalkLegLean } from "./prepareWalkLegLean";
-import { walkFootStance } from "./walkFootStance";
 import { prepareWalkLegHeelRise } from "./walkLeg";
 import { prepareWalkLegTrailing } from "./walkLeg";
 import { prepareHumanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import type { IWalkFootEnd } from "./walkFoot";
+import { WALK_FOOT_STANCE_STRIKE } from "./walkFootStance";
+import { WALK_LEG_ANKLE } from "./walkLeg";
+import { WALK_LEG_PLANTAR } from "./walkLeg";
 
 /*
  * A planted foot of a stepping gait as its leg can hold it under a hip
@@ -43,73 +44,72 @@ import { prepareHumanFootRotation } from "../../posture/internal/HumanFootRotati
  * the turn it is given; and a foot whose leg leans further to its side than
  * `SIDE` rolls onto the border nearer its hip.
  */
-export namespace walkReachStance {
-  /*
-   * The furthest a planted leg's thigh trails behind vertical, degrees: the 20°
-   * of terminal stance (Perry and Burnfield), inside the hip's 30° extension.
-   */
-  export const TRAIL: number = 20;
 
-  /*
-   * The furthest a planted leg's line leans to the side of its foot before the
-   * foot rolls onto its edge, degrees: the ankle's inversion and eversion in
-   * the range table (`AutoMovieEngineDefaultHumanoidRom`, 25° each way on either foot, the
-   * least taken).
-   */
-  export const SIDE: number = Math.min(
-    ...(["leftFoot", "rightFoot"] as const).flatMap(
-      (bone: "leftFoot" | "rightFoot"): number[] => {
-        const abduction: IAutoMovieAngleRange | null | undefined =
-          AutoMovieEngineDefaultHumanoidRom[bone]?.abduction;
-        if (abduction === null || abduction === undefined)
-          throw new Error(
-            `The range-of-motion table gives ${bone} no inversion or eversion`,
-          );
-        return [-abduction.min, abduction.max];
-      },
-    ),
-  );
+/*
+ * The furthest a planted leg's thigh trails behind vertical, degrees: the 20°
+ * of terminal stance (Perry and Burnfield), inside the hip's 30° extension.
+ */
+export const WALK_REACH_STANCE_TRAIL: number = 20;
 
-  /*
-   * The trail short of `TRAIL`, degrees, from which a planted foot's heel
-   * begins to rise for it (provisional): a thigh extending at a walk's few
-   * hundred degrees per second is brought to rest over the rounding, twice this
-   * wide, with an acceleration of the square of that rate over four times the
-   * width.
-   */
-  export const EASE: number = 8;
+/*
+ * The furthest a planted leg's line leans to the side of its foot before the
+ * foot rolls onto its edge, degrees: the ankle's inversion and eversion in
+ * the range table (`AutoMovieEngineDefaultHumanoidRom`, 25° each way on either foot, the
+ * least taken).
+ */
+export const WALK_REACH_STANCE_SIDE: number = Math.min(
+  ...(["leftFoot", "rightFoot"] as const).flatMap(
+    (bone: "leftFoot" | "rightFoot"): number[] => {
+      const abduction: IAutoMovieAngleRange | null | undefined =
+        AutoMovieEngineDefaultHumanoidRom[bone]?.abduction;
+      if (abduction === null || abduction === undefined)
+        throw new Error(
+          `The range-of-motion table gives ${bone} no inversion or eversion`,
+        );
+      return [-abduction.min, abduction.max];
+    },
+  ),
+);
 
-  /*
-   * The heel rocker's passes toward its fixed point, where lowering the toes
-   * about the heel leaves the shank at the dorsal limit: a pass of Δ degrees
-   * moves the ankle by the heel's lever times Δ, which leans the shank by that
-   * over its length, about a sixth of Δ for a heel lever of 7 cm under a 43 cm
-   * shank, so the correction shrinks sixfold a pass and four leave under a
-   * thousandth of the first.
-   */
-  export const TOES_DOWN: number = 4;
+/*
+ * The trail short of `TRAIL`, degrees, from which a planted foot's heel
+ * begins to rise for it (provisional): a thigh extending at a walk's few
+ * hundred degrees per second is brought to rest over the rounding, twice this
+ * wide, with an acceleration of the square of that rate over four times the
+ * width.
+ */
+export const WALK_REACH_STANCE_EASE: number = 8;
 
-  /*
-   * The pitch, degrees, within which a heel rocker's pass has reached its fixed
-   * point: a millionth of a degree turns a point of a 0.3 m foot by 5 nm.
-   */
-  export const SETTLED: number = 1e-6;
+/*
+ * The heel rocker's passes toward its fixed point, where lowering the toes
+ * about the heel leaves the shank at the dorsal limit: a pass of Δ degrees
+ * moves the ankle by the heel's lever times Δ, which leans the shank by that
+ * over its length, about a sixth of Δ for a heel lever of 7 cm under a 43 cm
+ * shank, so the correction shrinks sixfold a pass and four leave under a
+ * thousandth of the first.
+ */
+export const WALK_REACH_STANCE_TOES_DOWN: number = 4;
 
-  /*
-   * The least toe-pad pivot, degrees, that turns the foot: a nanodegree turns
-   * its toe pad's 0.2 m lever by 3e-12 m, so a smaller pivot is none.
-   */
-  export const STILL: number = 1e-9;
-}
+/*
+ * The pitch, degrees, within which a heel rocker's pass has reached its fixed
+ * point: a millionth of a degree turns a point of a 0.3 m foot by 5 nm.
+ */
+export const WALK_REACH_STANCE_SETTLED: number = 1e-6;
+
+/*
+ * The least toe-pad pivot, degrees, that turns the foot: a nanodegree turns
+ * its toe pad's 0.2 m lever by 3e-12 m, so a smaller pivot is none.
+ */
+export const WALK_REACH_STANCE_STILL: number = 1e-9;
 
 interface IPrepareResult2 {
-  end: walkFoot.IEnd;
+  end: IWalkFootEnd;
   contact: IAutoMovieVector3;
   pitch: number;
 }
 
 interface IPrepareResult {
-  end: walkFoot.IEnd;
+  end: IWalkFootEnd;
   contact: IAutoMovieVector3;
   pitch: number;
 }
@@ -199,7 +199,7 @@ export function prepareWalkReachStance(
       : undefined;
   const sole: ReturnType<typeof prepareHumanFootSole> =
     prepareHumanFootSole(body, side);
-  const pivots: boolean = about === "mtp" && Math.abs(pivoted) > walkReachStance.STILL;
+  const pivots: boolean = about === "mtp" && Math.abs(pivoted) > WALK_REACH_STANCE_STILL;
   const turning: ReturnType<typeof prepareHumanFootRotation> | undefined =
     pivots ? prepareHumanFootRotation(heading + pivoted, 0) : undefined;
   const toeOffset: ReturnType<typeof prepareHumanFootOffset> | undefined =
@@ -221,7 +221,7 @@ export function prepareWalkReachStance(
   // both ends.
   const handing: number = Math.min(
     1,
-    Math.max(0, 1 - starting / walkFootStance.STRIKE),
+    Math.max(0, 1 - starting / WALK_FOOT_STANCE_STRIKE),
   );
   const ball: IHandover | undefined =
     bears && about === "heel"
@@ -250,11 +250,11 @@ export function prepareWalkReachStance(
       // point where the lowered toes leave the shank at that limit.
       if (about === "heel") {
         let first: number | undefined;
-        for (let k: number = 0; k < walkReachStance.TOES_DOWN; k++) {
+        for (let k: number = 0; k < WALK_REACH_STANCE_TOES_DOWN; k++) {
           const top: number =
-            -lean!(h, placement.ankle) + dorsal - walkLeg.ANKLE;
+            -lean!(h, placement.ankle) + dorsal - WALK_LEG_ANKLE;
           if (k === 0) first = top;
-          if (pitch <= top + walkReachStance.SETTLED) break;
+          if (pitch <= top + WALK_REACH_STANCE_SETTLED) break;
           pitch = Math.max(0, top);
           placement = at(pitch);
         }
@@ -310,18 +310,18 @@ export function prepareWalkReachStance(
           // record is the reader's own, read here before its next pitch.
           const ankle: IAutoMovieVector3 = trailAnkle!(degrees);
           function room(): number {
-            return walkReachStance.TRAIL - trailing!(h, ankle);
+            return WALK_REACH_STANCE_TRAIL - trailing!(h, ankle);
           }
           const asked: number | undefined =
             degrees === pitch ? room() : undefined;
           // Both outcomes of the plantar test admit the asked pitch here.
-          if (asked !== undefined && asked >= walkReachStance.EASE) return asked;
-          return degrees + lean!(h, ankle) + walkLeg.PLANTAR > walkLeg.ANKLE
+          if (asked !== undefined && asked >= WALK_REACH_STANCE_EASE) return asked;
+          return degrees + lean!(h, ankle) + WALK_LEG_PLANTAR > WALK_LEG_ANKLE
             ? (asked ?? room())
             : Infinity;
         },
         pitch,
-        walkReachStance.EASE,
+        WALK_REACH_STANCE_EASE,
         false,
       );
       if (risen !== pitch) {
@@ -331,7 +331,7 @@ export function prepareWalkReachStance(
     }
     const toes: number = Math.max(foot.toes, -pitch);
     // The pivot turn: the foot turns about its toe pad by its pivot.
-    if (about === "mtp" && Math.abs(pivoted) > walkReachStance.STILL) {
+    if (about === "mtp" && Math.abs(pivoted) > WALK_REACH_STANCE_STILL) {
       const local: IAutoMovieVector3 = toeOffset!(toes);
       const pad: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         placement.ankle,
@@ -364,7 +364,7 @@ export function prepareWalkReachStance(
     );
     const down: number = h.y - placement.ankle.y;
     const excess: number =
-      (Math.atan2(Math.abs(aside), down) * 180) / Math.PI - walkReachStance.SIDE;
+      (Math.atan2(Math.abs(aside), down) * 180) / Math.PI - WALK_REACH_STANCE_SIDE;
     let bearing: IAutoMovieVector3 = held;
     if (down > 0 && excess > 0) {
       // The border it rolls about is the sole point nearest the hip of those

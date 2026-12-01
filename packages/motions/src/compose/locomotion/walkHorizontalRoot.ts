@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkSteps,
 } from "@automovie/interface";
-
-import type { walkStation } from "./walkStation";
 import { walkReachTurn } from "./walkReach";
 import { humanTrunkPosePivot } from "../internal/HumanTrunkPose";
 import { humanTrunkPosePelvisPitch } from "../internal/HumanTrunkPose";
+import type { WalkStationHorizontalRoot } from "./walkStation";
+import type { WalkStationHorizontalPoint } from "./walkStation";
 
 /*
  * Prepare the displayed root's horizontal path for speed matching.
@@ -20,8 +20,8 @@ export function walkHorizontalRoot(
   body: IAutoMovieMotionHumanBody,
   gait: IAutoMovieMotionHumanWalkGait,
   steps: IAutoMovieMotionHumanWalkSteps.IPlan,
-): walkStation.HorizontalRoot {
-  return (seconds: number): walkStation.HorizontalPoint => {
+): WalkStationHorizontalRoot {
+  return (seconds: number): WalkStationHorizontalPoint => {
     const t: number = Math.min(steps.duration, Math.max(0, seconds));
     const yaw: number = walkReachTurn(steps.yaw(t), {
       left: steps.foot("left", t),

@@ -17,49 +17,48 @@ import type {
  * that line within `ROLL` of the foot's side when the foot lifts, so the
  * ankle's inversion and eversion hold the stance.
  */
-export namespace walkHeading {
+
+/*
+ * The furthest a planted leg's line leans to the side of its foot, degrees:
+ * 5° inside the ankle's 25° of inversion and eversion (AutoMovieEngineDefaultHumanoidRom),
+ * provisional room for the pelvis's drop and list.
+ */
+export const WALK_HEADING_ROLL: number = 20;
+
+/*
+ * The yaw a foot turns in one swing of a standing turn, degrees, at the
+ * turn's amplitude, degrees: 73.5 +/- 14.3 at 90, 88.6 +/- 24.4 at 135 and
+ * 95.0 +/- 26.0 at 180, over 1.95, 2.75 and 3.25 steps (Khobkhun, Hollands
+ * and Richards 2022, Appl Sci 12:5474, Table 1, 20 younger adults turning on
+ * level ground at a self-selected speed, inertial sensors); between them
+ * linear, and the nearest beyond.
+ */
+export const WALK_HEADING_STEP: readonly (readonly [number, number])[] = [
+  [90, 73.54],
+  [135, 88.55],
+  [180, 95.0],
+];
+
+/*
+ * The footfalls an ordinary arrival turns over: the two before the closing
+ * pair turn a third and two thirds of the arrival's turn, and the pair faces
+ * it.
+ */
+export const WALK_HEADING_CLOSING: number = 3;
+
+/*
+ * A foot's last footprint for `separated`.
+ */
+export interface IWalkHeadingSeparated {
   /*
-   * The furthest a planted leg's line leans to the side of its foot, degrees:
-   * 5° inside the ankle's 25° of inversion and eversion (AutoMovieEngineDefaultHumanoidRom),
-   * provisional room for the pelvis's drop and list.
+   * The ankle, world metres.
    */
-  export const ROLL: number = 20;
+  point: IAutoMovieVector3;
 
   /*
-   * The yaw a foot turns in one swing of a standing turn, degrees, at the
-   * turn's amplitude, degrees: 73.5 +/- 14.3 at 90, 88.6 +/- 24.4 at 135 and
-   * 95.0 +/- 26.0 at 180, over 1.95, 2.75 and 3.25 steps (Khobkhun, Hollands
-   * and Richards 2022, Appl Sci 12:5474, Table 1, 20 younger adults turning on
-   * level ground at a self-selected speed, inertial sensors); between them
-   * linear, and the nearest beyond.
+   * Its offset across its facing, metres.
    */
-  export const STEP: readonly (readonly [number, number])[] = [
-    [90, 73.54],
-    [135, 88.55],
-    [180, 95.0],
-  ];
-
-  /*
-   * The footfalls an ordinary arrival turns over: the two before the closing
-   * pair turn a third and two thirds of the arrival's turn, and the pair faces
-   * it.
-   */
-  export const CLOSING: number = 3;
-
-  /*
-   * A foot's last footprint for `separated`.
-   */
-  export interface ISeparated {
-    /*
-     * The ankle, world metres.
-     */
-    point: IAutoMovieVector3;
-
-    /*
-     * Its offset across its facing, metres.
-     */
-    lateral: number;
-  }
+  lateral: number;
 }
 
 /*
@@ -69,15 +68,15 @@ export namespace walkHeading {
  */
 export function walkHeadingStep(amplitude: number): number {
   const a: number = Math.abs(amplitude);
-  if (a <= walkHeading.STEP[0]![0]) return walkHeading.STEP[0]![1];
-  for (let i: number = 1; i < walkHeading.STEP.length; i++) {
-    const [x1, y1]: readonly [number, number] = walkHeading.STEP[i]!;
+  if (a <= WALK_HEADING_STEP[0]![0]) return WALK_HEADING_STEP[0]![1];
+  for (let i: number = 1; i < WALK_HEADING_STEP.length; i++) {
+    const [x1, y1]: readonly [number, number] = WALK_HEADING_STEP[i]!;
     if (a <= x1) {
-      const [x0, y0]: readonly [number, number] = walkHeading.STEP[i - 1]!;
+      const [x0, y0]: readonly [number, number] = WALK_HEADING_STEP[i - 1]!;
       return y0 + ((y1 - y0) * (a - x0)) / (x1 - x0);
     }
   }
-  return walkHeading.STEP.at(-1)![1];
+  return WALK_HEADING_STEP.at(-1)![1];
 }
 
 /*
@@ -91,7 +90,7 @@ export function walkHeadingStep(amplitude: number): number {
  * Returns: The footfalls, at least `CLOSING`.
  */
 export function walkHeadingClosing(turn: number, stepTurn: number): number {
-  return Math.max(walkHeading.CLOSING, Math.ceil(Math.abs(turn) / stepTurn));
+  return Math.max(WALK_HEADING_CLOSING, Math.ceil(Math.abs(turn) / stepTurn));
 }
 
 /*
@@ -275,7 +274,7 @@ export function walkHeadingUncrossed(
  */
 export function walkHeadingSeparated(
   point: IAutoMovieVector3,
-  other: walkHeading.ISeparated | undefined,
+  other: IWalkHeadingSeparated | undefined,
   toward: number,
   side: AutoMovieHumanSide,
   lateral: number,
@@ -309,7 +308,7 @@ export function walkHeadingSeparated(
  * Returns: The footprint's ankle, world metres.
  */
 export function walkHeadingAround(
-  other: walkHeading.ISeparated,
+  other: IWalkHeadingSeparated,
   toward: number,
   side: AutoMovieHumanSide,
   lateral: number,

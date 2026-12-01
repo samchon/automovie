@@ -14,9 +14,10 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanPosturePreparation } from "../../posture/internal/HumanPosturePreparation";
-import { jumpAirborne } from "./jumpAirborne";
 import { jumpAirborneTurning } from "./jumpAirborneTurning";
 import { prepareJumpFlight } from "./prepareJumpFlight";
+import type { IJumpAirborneShape } from "./jumpAirborne";
+import type { IJumpAirborneTurningTurning } from "./jumpAirborneTurning";
 
 /*
  * Construct the actual jump phase dispatcher and its free-flight reader. The
@@ -39,19 +40,19 @@ import { prepareJumpFlight } from "./prepareJumpFlight";
 export function prepareJumpPosture(
   body: IAutoMovieMotionHumanBody,
   model: IAutoMovieResolveCenterOfMass.IModel,
-  shape: jumpAirborne.IShape,
-  phase: prepareJumpPosture.IFlight,
+  shape: IJumpAirborneShape,
+  phase: IPrepareJumpPostureFlight,
   rotation: IAutoMovieMotionHumanJumpAirborne.IRotation | undefined,
-  ground: prepareJumpPosture.IGround,
+  ground: IPrepareJumpPostureGround,
   touchdownRequirement?: IAutoMovieMotionHumanFlight.ITouchdown,
-): prepareJumpPosture.IConstruction {
+): IPrepareJumpPostureConstruction {
   const flight: ReturnType<typeof prepareJumpFlight> = prepareJumpFlight(
     body,
     model,
     shape,
     phase.flightSeconds,
   );
-  const turning: jumpAirborneTurning.ITurning = jumpAirborneTurning(
+  const turning: IJumpAirborneTurningTurning = jumpAirborneTurning(
     rotation,
     phase.from,
     phase.to,
@@ -59,7 +60,7 @@ export function prepareJumpPosture(
     phase.settled,
     touchdownRequirement,
   );
-  const fixed: prepareJumpPosture.IPhase = {
+  const fixed: IPrepareJumpPosturePhase = {
     from: turning.from,
     to: turning.to,
     duration: phase.duration,
@@ -120,86 +121,85 @@ export function prepareJumpPosture(
 /*
  * Numeric facts of the actual owned dispatch and its unchanged plan surface.
  */
-export namespace prepareJumpPosture {
-  /*
-   * Original local clock coefficients of the actual native middle branch.
-   */
-  export interface IPhase {
-    /*
-     * Push endpoint, action-local seconds.
-     */
-    from: number;
-    /*
-     * Touchdown, action-local seconds.
-     */
-    to: number;
-    /*
-     * Complete action duration, seconds.
-     */
-    duration: number;
-    /*
-     * Physical flight seconds dividing the local elapsed time into share.
-     */
-    flightSeconds: number;
-  }
 
+/*
+ * Original local clock coefficients of the actual native middle branch.
+ */
+export interface IPrepareJumpPosturePhase {
   /*
-   * The phase with the flight's ballistic start and the landing's end, as the
-   * jump hands them over.
+   * Push endpoint, action-local seconds.
    */
-  export interface IFlight extends IPhase {
-    /*
-     * The centre of mass at take-off, world metres.
-     */
-    centre: IAutoMovieVector3;
-
-    /*
-     * The centre's take-off velocity, metres a second.
-     */
-    launch: IAutoMovieVector3;
-
-    /*
-     * Where the landing's absorption ends, action-local seconds.
-     */
-    settled: number;
-  }
+  from: number;
   /*
-   * The posture dispatcher, airborne declarations and display source for one jump.
+   * Touchdown, action-local seconds.
    */
-  export interface IConstruction {
-    /*
-     * Actual full-phase posture callback, before error location.
-     */
-    posture: IAutoMovieMotionHumanActionPlan["posture"];
-    /*
-     * Original requested flight and handed-back airborne callback.
-     */
-    declared: Pick<
-      IAutoMovieMotionHumanActionPlan,
-      "flight" | "airborne"
-    >;
-  }
+  to: number;
+  /*
+   * Complete action duration, seconds.
+   */
+  duration: number;
+  /*
+   * Physical flight seconds dividing the local elapsed time into share.
+   */
+  flightSeconds: number;
+}
+
+/*
+ * The phase with the flight's ballistic start and the landing's end, as the
+ * jump hands them over.
+ */
+export interface IPrepareJumpPostureFlight extends IPrepareJumpPosturePhase {
+  /*
+   * The centre of mass at take-off, world metres.
+   */
+  centre: IAutoMovieVector3;
 
   /*
-   * The ground writers and exact same-instant fit producers for the same jump.
+   * The centre's take-off velocity, metres a second.
    */
-  export interface IGround {
-    /*
-     * The push's posture at an action second.
-     */
-    pushing(
-      seconds: number,
-      read: IAutoMoviePoseResolution.Getter,
-    ): IAutoMovieMotionHumanPosture;
+  launch: IAutoMovieVector3;
 
-    /*
-     * The landing's posture at an action second.
-     */
-    landed(
-      seconds: number,
-      read: IAutoMoviePoseResolution.Getter,
-    ): IAutoMovieMotionHumanPosture;
-  }
+  /*
+   * Where the landing's absorption ends, action-local seconds.
+   */
+  settled: number;
+}
+/*
+ * The posture dispatcher, airborne declarations and display source for one jump.
+ */
+export interface IPrepareJumpPostureConstruction {
+  /*
+   * Actual full-phase posture callback, before error location.
+   */
+  posture: IAutoMovieMotionHumanActionPlan["posture"];
+  /*
+   * Original requested flight and handed-back airborne callback.
+   */
+  declared: Pick<
+    IAutoMovieMotionHumanActionPlan,
+    "flight" | "airborne"
+  >;
+}
+
+/*
+ * The ground writers and exact same-instant fit producers for the same jump.
+ */
+export interface IPrepareJumpPostureGround {
+  /*
+   * The push's posture at an action second.
+   */
+  pushing(
+    seconds: number,
+    read: IAutoMoviePoseResolution.Getter,
+  ): IAutoMovieMotionHumanPosture;
+
+  /*
+   * The landing's posture at an action second.
+   */
+  landed(
+    seconds: number,
+    read: IAutoMoviePoseResolution.Getter,
+  ): IAutoMovieMotionHumanPosture;
 }
 
 /*

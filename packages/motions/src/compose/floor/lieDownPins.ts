@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { floorEntry } from "./floorEntry";
 import { prepareLieDownFootPins } from "./prepareLieDownFootPins";
+import type { IFloorEntryStart } from "./floorEntry";
 
 /*
  * The feet's pins of a standing entry's first phase (`prepareLieDownFootPins`),
@@ -18,8 +18,8 @@ import { prepareLieDownFootPins } from "./prepareLieDownFootPins";
  * Returns: The plan's `plants`.
  */
 export function lieDownPins(
-  prepared: lieDownPins.IPrepared,
-): lieDownPins.Pins | undefined {
+  prepared: ILieDownPinsPrepared,
+): LieDownPinsPins | undefined {
   const {
     entered,
     body,
@@ -28,7 +28,7 @@ export function lieDownPins(
     readAtPlan,
     projectAtPlan,
     posedAt,
-  }: lieDownPins.IPrepared = prepared;
+  }: ILieDownPinsPrepared = prepared;
   return entered === null
     ? prepareLieDownFootPins(
         body,
@@ -41,49 +41,48 @@ export function lieDownPins(
 /*
  * The `plants` of `lieDown.plan`, built from what that plan prepared.
  */
-export namespace lieDownPins {
+
+/*
+ * The pivot writer for the standing route.
+ */
+export type LieDownPinsPins = ReturnType<typeof prepareLieDownFootPins> | undefined;
+
+/*
+ * What `lieDown.plan` prepared for its `plants`.
+ */
+export interface ILieDownPinsPrepared {
   /*
-   * The pivot writer for the standing route.
+   * The `entered` `lieDown.plan` prepared.
    */
-  export type Pins = ReturnType<typeof prepareLieDownFootPins> | undefined;
+  entered: IFloorEntryStart["entered"];
 
   /*
-   * What `lieDown.plan` prepared for its `plants`.
+   * The `body` `lieDown.plan` prepared.
    */
-  export interface IPrepared {
-    /*
-     * The `entered` `lieDown.plan` prepared.
-     */
-    entered: floorEntry.IStart["entered"];
+  body: IAutoMovieMotionHumanBody;
 
-    /*
-     * The `body` `lieDown.plan` prepared.
-     */
-    body: IAutoMovieMotionHumanBody;
+  /*
+   * The `readFeet` `lieDown.plan` prepared.
+   */
+  readFeet: ReturnType<typeof StrikingBody.prepareTrunk>;
 
-    /*
-     * The `readFeet` `lieDown.plan` prepared.
-     */
-    readFeet: ReturnType<typeof StrikingBody.prepareTrunk>;
+  /*
+   * The `stoodPose` `lieDown.plan` prepared.
+   */
+  stoodPose: IAutoMovieMotionHumanPosture;
 
-    /*
-     * The `stoodPose` `lieDown.plan` prepared.
-     */
-    stoodPose: IAutoMovieMotionHumanPosture;
+  /*
+   * The `readAtPlan` `lieDown.plan` prepared.
+   */
+  readAtPlan: IAutoMoviePoseResolution.Getter;
 
-    /*
-     * The `readAtPlan` `lieDown.plan` prepared.
-     */
-    readAtPlan: IAutoMoviePoseResolution.Getter;
+  /*
+   * The `projectAtPlan` `lieDown.plan` prepared.
+   */
+  projectAtPlan: IAutoMovieMotionHumanPosture.Projection;
 
-    /*
-     * The `projectAtPlan` `lieDown.plan` prepared.
-     */
-    projectAtPlan: IAutoMovieMotionHumanPosture.Projection;
-
-    /*
-     * The `posedAt` `lieDown.plan` prepared.
-     */
-    posedAt: (index: number, u: number) => IAutoMovieMotionHumanPosture;
-  }
+  /*
+   * The `posedAt` `lieDown.plan` prepared.
+   */
+  posedAt: (index: number, u: number) => IAutoMovieMotionHumanPosture;
 }

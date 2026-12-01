@@ -14,14 +14,16 @@ import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { jumpPush } from "./jumpPush";
-import { walkLeg } from "../locomotion/walkLeg";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareWalkLegHeelRise } from "../locomotion/walkLeg";
 import { jumpPushStanding } from "./jumpPush";
 import { prepareHumanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPosture";
+import { JUMP_PUSH_HEEL } from "./jumpPush";
+import { WALK_LEG_ROCKER } from "../locomotion/walkLeg";
+import type { IJumpPushPhase } from "./jumpPush";
+import type { IJumpPushPush } from "./jumpPush";
 
 /*
  * A jump push's take-off foot rocker (`jumpPush`): a foot entered on its heel
@@ -34,8 +36,8 @@ import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPostu
  * Returns: The rocker's pivots, contacts and pitch.
  */
 export function jumpPushRocker(
-  scope: jumpPushRocker.IScope,
-): jumpPushRocker.IRocker {
+  scope: IJumpPushRockerScope,
+): IJumpPushRockerRocker {
   const {
     body,
     takeoff,
@@ -47,7 +49,7 @@ export function jumpPushRocker(
     rolling,
     sample,
     CARRY,
-  }: jumpPushRocker.IScope = scope;
+  }: IJumpPushRockerScope = scope;
   // A foot entered on its heel rocker is laid flat before its heel rises,
   // as a walking foot is (Perry and Burnfield), so the pivot passes from
   // the heel to the toes' joint with the foot at rest: passed at a rate,
@@ -59,7 +61,7 @@ export function jumpPushRocker(
   const lowered: number =
     supportPitch > 0
       ? Math.min(
-          (P * supportPitch) / (supportPitch + jumpPush.HEEL),
+          (P * supportPitch) / (supportPitch + JUMP_PUSH_HEEL),
           rolling < 0 ? (2.5 * supportPitch) / -rolling : P,
         )
       : 0;
@@ -81,7 +83,7 @@ export function jumpPushRocker(
       takeoff,
       ball,
       supportHeading,
-      walkLeg.ROCKER,
+      WALK_LEG_ROCKER,
     );
   // The flat foot's heel then rises by the rule a walking stance rises by:
   // asked from flat to its take-off pitch, and no later than the ankle's
@@ -90,7 +92,7 @@ export function jumpPushRocker(
   const short: ReturnType<typeof prepareHumanPostureShort> =
     prepareHumanPostureShort(body, HUMAN_POSTURE_KNEE);
   function ruled(
-    phase: jumpPush.IPhase,
+    phase: IJumpPushPhase,
     resolution?: IAutoMoviePoseResolution.Getter,
   ): number {
     const hip: IAutoMovieVector3 = hipJoints(
@@ -101,7 +103,7 @@ export function jumpPushRocker(
       resolution?.(),
     )[takeoff];
     const asked: number =
-      Math.min(start, -jumpPush.HEEL) *
+      Math.min(start, -JUMP_PUSH_HEEL) *
       AutoMovieEngineMotionSampling.minimumJerkShare(
         (phase.seconds - lowered) / span,
       );
@@ -156,7 +158,7 @@ export function jumpPushRocker(
           -start / (AutoMovieEngineMotionSampling.carriedRatePeak() * excess),
         )
       : span;
-  function pitchAt(phase: jumpPush.IPhase): number {
+  function pitchAt(phase: IJumpPushPhase): number {
     const t: number = phase.seconds;
     return t < lowered
       ? supportPitch *
@@ -180,104 +182,103 @@ export function jumpPushRocker(
 /*
  * What a jump push's rocker reads and what it is.
  */
-export namespace jumpPushRocker {
+
+/*
+ * What a jump push builds its rocker from.
+ */
+export interface IJumpPushRockerScope {
+  /*
+   * The body.
+   */
+  body: IAutoMovieMotionHumanBody;
 
   /*
-   * What a jump push builds its rocker from.
+   * The foot that pushes off.
    */
-  export interface IScope {
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The foot that pushes off.
-     */
-    takeoff: AutoMovieHumanSide;
-
-    /*
-     * The take-off foot's heel, world metres.
-     */
-    heel: IAutoMovieVector3;
-
-    /*
-     * The take-off foot's toes' joint once flat, world metres.
-     */
-    ball: IAutoMovieVector3;
-
-    /*
-     * The take-off foot's heading, degrees.
-     */
-    supportHeading: number;
-
-    /*
-     * The take-off foot's pitch as entered, degrees; positive with the toes up.
-     */
-    supportPitch: number;
-
-    /*
-     * The push-off's seconds.
-     */
-    P: number;
-
-    /*
-     * The take-off foot's entered pitch rate, degrees per second.
-     */
-    rolling: number;
-
-    /*
-     * The push's phase sampler (`jumpPush.IPush.sample`).
-     */
-    sample: jumpPush.IPush["sample"];
-
-    /*
-     * The shortest carry whose carried-rate term is evaluated, seconds.
-     */
-    CARRY: number;
-  }
+  takeoff: AutoMovieHumanSide;
 
   /*
-   * The rocker's pivots, contacts and pitch.
+   * The take-off foot's heel, world metres.
    */
-  export interface IRocker {
-    /*
-     * When the foot comes flat, push seconds; zero for a foot entered flat.
-     */
-    lowered: number;
+  heel: IAutoMovieVector3;
 
-    /*
-     * The foot about its heel at a pitch, while it comes flat.
-     */
-    heelAt: ReturnType<typeof prepareHumanFootPivot> | undefined;
+  /*
+   * The take-off foot's toes' joint once flat, world metres.
+   */
+  ball: IAutoMovieVector3;
 
-    /*
-     * The foot about its toes' joint at a pitch.
-     */
-    ballAt: ReturnType<typeof prepareHumanFootPivot>;
+  /*
+   * The take-off foot's heading, degrees.
+   */
+  supportHeading: number;
 
-    /*
-     * The heel's contact offset, while the foot comes flat.
-     */
-    heelContact: ReturnType<typeof prepareHumanFootOffset> | undefined;
+  /*
+   * The take-off foot's pitch as entered, degrees; positive with the toes up.
+   */
+  supportPitch: number;
 
-    /*
-     * The toes' joint's contact offset.
-     */
-    ballContact: ReturnType<typeof prepareHumanFootOffset>;
+  /*
+   * The push-off's seconds.
+   */
+  P: number;
 
-    /*
-     * The take-off foot's pitch at a push sample.
-     * Parameter phase: The push sample.
-     * Parameter resolution: The borrowed forward-kinematics reader, if any.
-     * Returns: The pitch, degrees.
-     */
-    pitchAt: (
-      phase: jumpPush.IPhase,
-      resolution?: IAutoMoviePoseResolution.Getter,
-    ) => number;
-  }
+  /*
+   * The take-off foot's entered pitch rate, degrees per second.
+   */
+  rolling: number;
+
+  /*
+   * The push's phase sampler (`jumpPush.IPush.sample`).
+   */
+  sample: IJumpPushPush["sample"];
+
+  /*
+   * The shortest carry whose carried-rate term is evaluated, seconds.
+   */
+  CARRY: number;
 }
+
+/*
+ * The rocker's pivots, contacts and pitch.
+ */
+export interface IJumpPushRockerRocker {
+  /*
+   * When the foot comes flat, push seconds; zero for a foot entered flat.
+   */
+  lowered: number;
+
+  /*
+   * The foot about its heel at a pitch, while it comes flat.
+   */
+  heelAt: ReturnType<typeof prepareHumanFootPivot> | undefined;
+
+  /*
+   * The foot about its toes' joint at a pitch.
+   */
+  ballAt: ReturnType<typeof prepareHumanFootPivot>;
+
+  /*
+   * The heel's contact offset, while the foot comes flat.
+   */
+  heelContact: ReturnType<typeof prepareHumanFootOffset> | undefined;
+
+  /*
+   * The toes' joint's contact offset.
+   */
+  ballContact: ReturnType<typeof prepareHumanFootOffset>;
+
+  /*
+   * The take-off foot's pitch at a push sample.
+   * Parameter phase: The push sample.
+   * Parameter resolution: The borrowed forward-kinematics reader, if any.
+   * Returns: The pitch, degrees.
+   */
+  pitchAt: (
+    phase: IJumpPushPhase,
+    resolution?: IAutoMoviePoseResolution.Getter,
+  ) => number;
+}
+
 /*
  * The finite-difference step of the heel rule's slope, seconds.
  */

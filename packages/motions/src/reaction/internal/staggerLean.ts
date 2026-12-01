@@ -6,11 +6,10 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { walkReach } from "../../compose/locomotion/walkReach";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { staggerBounds } from "./staggerBounds";
 import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
+import { WALK_REACH_EXTENSION } from "../../compose/locomotion/walkReach";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A stagger's trunk and the root that carries it, as prepared curves of the
@@ -60,7 +59,7 @@ export function staggerLean(
   walk: IStaggerLeanWalk,
   bend: Record<StaggerLeanBendEntry, IAutoMovieVector3>,
 ): (seconds: number) => IStaggerLeanResult {
-  const forward: IAutoMovieVector3 = HumanFrame.point(
+  const forward: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw: entry.posture.yaw },
     { x: 0, y: 0, z: 1 },
   );
@@ -89,7 +88,7 @@ export function staggerLean(
       size > 0
         ? ease *
           Math.min(
-            walkReach.EXTENSION,
+            WALK_REACH_EXTENSION,
             (Math.atan(size / length) * 180) / Math.PI,
           )
         : 0;

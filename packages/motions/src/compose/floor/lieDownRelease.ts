@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import { floorEntry } from "./floorEntry";
 import { floorEntryBetween } from "./floorEntry";
+import type { IFloorEntryStart } from "./floorEntry";
 
 /*
  * The release from a standing entry's first phase into the second
@@ -18,15 +18,15 @@ import { floorEntryBetween } from "./floorEntry";
  * Returns: The plan's `release`.
  */
 export function lieDownRelease(
-  prepared: lieDownRelease.IPrepared,
-): lieDownRelease.Release | undefined {
+  prepared: ILieDownReleasePrepared,
+): LieDownReleaseRelease | undefined {
   const {
     entered,
     body,
     placed,
     readAtPlan,
     projectAtPlan,
-  }: lieDownRelease.IPrepared = prepared;
+  }: ILieDownReleasePrepared = prepared;
   return entered === null
     ? floorEntryBetween(
         body,
@@ -44,44 +44,43 @@ export function lieDownRelease(
 /*
  * The `release` of `lieDown.plan`, built from what that plan prepared.
  */
-export namespace lieDownRelease {
+
+/*
+ * The first unplanted phase begins at its actual released joints.
+ */
+export type LieDownReleaseRelease = ReturnType<typeof floorEntryBetween> | undefined;
+
+/*
+ * What `lieDown.plan` prepared for its `release`.
+ */
+export interface ILieDownReleasePrepared {
   /*
-   * The first unplanted phase begins at its actual released joints.
+   * The `entered` `lieDown.plan` prepared.
    */
-  export type Release = ReturnType<typeof floorEntryBetween> | undefined;
+  entered: IFloorEntryStart["entered"];
 
   /*
-   * What `lieDown.plan` prepared for its `release`.
+   * The `body` `lieDown.plan` prepared.
    */
-  export interface IPrepared {
-    /*
-     * The `entered` `lieDown.plan` prepared.
-     */
-    entered: floorEntry.IStart["entered"];
+  body: IAutoMovieMotionHumanBody;
 
-    /*
-     * The `body` `lieDown.plan` prepared.
-     */
-    body: IAutoMovieMotionHumanBody;
+  /*
+   * The `placed` `lieDown.plan` prepared.
+   */
+  placed: (
+    index: number,
+    u: number,
+    read: IAutoMoviePoseResolution.Getter,
+    project: IAutoMovieMotionHumanPosture.Projection,
+  ) => IAutoMovieMotionHumanPosture;
 
-    /*
-     * The `placed` `lieDown.plan` prepared.
-     */
-    placed: (
-      index: number,
-      u: number,
-      read: IAutoMoviePoseResolution.Getter,
-      project: IAutoMovieMotionHumanPosture.Projection,
-    ) => IAutoMovieMotionHumanPosture;
+  /*
+   * The `readAtPlan` `lieDown.plan` prepared.
+   */
+  readAtPlan: IAutoMoviePoseResolution.Getter;
 
-    /*
-     * The `readAtPlan` `lieDown.plan` prepared.
-     */
-    readAtPlan: IAutoMoviePoseResolution.Getter;
-
-    /*
-     * The `projectAtPlan` `lieDown.plan` prepared.
-     */
-    projectAtPlan: IAutoMovieMotionHumanPosture.Projection;
-  }
+  /*
+   * The `projectAtPlan` `lieDown.plan` prepared.
+   */
+  projectAtPlan: IAutoMovieMotionHumanPosture.Projection;
 }

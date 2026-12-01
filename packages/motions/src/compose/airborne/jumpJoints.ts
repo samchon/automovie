@@ -31,25 +31,24 @@ export function jumpJoints(
 /*
  * Fixed-prefix companion of the same jump joint-table owner.
  */
-export namespace jumpJoints {
-  /*
-   * The shoulders' flexion at take-off, degrees: the arm swing that adds to
-   * take-off velocity (Ashby and Heegaard 2002, J. Biomech. 35).
-   */
-  export const TAKEOFF: number = 60;
 
-  /*
-   * The shoulders' flexion at touchdown, degrees, lowering to the stand through
-   * the landing (provisional).
-   */
-  export const LANDING: number = 30;
+/*
+ * The shoulders' flexion at take-off, degrees: the arm swing that adds to
+ * take-off velocity (Ashby and Heegaard 2002, J. Biomech. 35).
+ */
+export const JUMP_JOINTS_TAKEOFF: number = 60;
 
-  /*
-   * Degrees of shoulder flexion per degree of elbow flexion the swinging arm
-   * adds to the relaxed elbow (provisional).
-   */
-  export const SHOULDER_PER_ELBOW: number = 3;
-}
+/*
+ * The shoulders' flexion at touchdown, degrees, lowering to the stand through
+ * the landing (provisional).
+ */
+export const JUMP_JOINTS_LANDING: number = 30;
+
+/*
+ * Degrees of shoulder flexion per degree of elbow flexion the swinging arm
+ * adds to the relaxed elbow (provisional).
+ */
+export const JUMP_JOINTS_SHOULDER_PER_ELBOW: number = 3;
 
 /*
  * Fill only the original four arm entries of a caller-owned fresh table, in
@@ -64,12 +63,12 @@ function write(
   joints.leftUpperArm = [left, abduction, 0];
   joints.rightUpperArm = [right, abduction, 0];
   joints.leftLowerArm = [
-    StandData.ELBOW + left / jumpJoints.SHOULDER_PER_ELBOW,
+    StandData.ELBOW + left / JUMP_JOINTS_SHOULDER_PER_ELBOW,
     0,
     0,
   ];
   joints.rightLowerArm = [
-    StandData.ELBOW + right / jumpJoints.SHOULDER_PER_ELBOW,
+    StandData.ELBOW + right / JUMP_JOINTS_SHOULDER_PER_ELBOW,
     0,
     0,
   ];

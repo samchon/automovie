@@ -12,9 +12,9 @@ import type {
  * Returns: The plan's `rollSide`.
  */
 export function lieDownRollSide(
-  prepared: lieDownRollSide.IPrepared,
+  prepared: ILieDownRollSidePrepared,
 ): AutoMovieHumanSide | undefined {
-  const { position }: lieDownRollSide.IPrepared = prepared;
+  const { position }: ILieDownRollSidePrepared = prepared;
   return position === "lateralLeft"
     ? "left"
     : position === "lateralRight"
@@ -25,14 +25,13 @@ export function lieDownRollSide(
 /*
  * The `rollSide` of `lieDown.plan`, built from what that plan prepared.
  */
-export namespace lieDownRollSide {
+
+/*
+ * What `lieDown.plan` prepared for its `rollSide`.
+ */
+export interface ILieDownRollSidePrepared {
   /*
-   * What `lieDown.plan` prepared for its `rollSide`.
+   * The `position` `lieDown.plan` prepared.
    */
-  export interface IPrepared {
-    /*
-     * The `position` `lieDown.plan` prepared.
-     */
-    position: IAutoMovieMotionHumanLieDown.Position;
-  }
+  position: IAutoMovieMotionHumanLieDown.Position;
 }

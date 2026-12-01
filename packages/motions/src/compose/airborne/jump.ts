@@ -16,22 +16,25 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { JumpData } from "./JumpData";
 import { jumpCapture } from "./jumpCapture";
 import { jumpEndpoints } from "./jumpEndpoints";
 import { jumpLanding } from "./jumpLanding";
 import { jumpLandingHeading } from "./jumpLandingHeading";
 import { jumpPhases } from "./jumpPhases";
-import type { jumpPush } from "./jumpPush";
 import type { jumpPushEnd } from "./jumpPushEnd";
-import type { jumpState } from "./jumpState";
 import { jumpTakeoff } from "./jumpTakeoff";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { jumpPathUnwrap } from "./jumpPath";
 import { jumpAirborneKnee } from "./jumpAirborne";
 import { readUpright } from "../locomotion/standUpright";
+import type { IJumpLandingLanding } from "./jumpLanding";
+import type { IJumpPushProps } from "./jumpPush";
+import type { IJumpEndpointsEnds } from "./jumpEndpoints";
+import type { IJumpStateState } from "./jumpState";
+import type { IJumpCaptureCapture } from "./jumpCapture";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A jump to a floor point: a push-off from a planted foot, a ballistic flight
@@ -91,74 +94,73 @@ import { readUpright } from "../locomotion/standUpright";
  * planner](https://dspace.mit.edu/entities/publication/8cfc87cf-d85a-466e-9471-66ca6923035d)
  * likewise prepares distinct approach and push-off phases.
  */
-export namespace jump {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionName = "jump";
 
-  /*
-   * A jump's content is a take-off, a flight and a landing, so its balance is
-   * judged (`IAutoMovieMotionHumanActionLaw.physical`).
-   */
-  export const physical: boolean = true;
+/*
+ * The action's name.
+ */
+export const JUMP_NAME: AutoMovieMotionHumanActionName = "jump";
 
-  /*
-   * Cancel table: once landed and settled, a jump gives way to standing or
-   * walking.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    stand: [
-      {
-        window: { start: "settled", end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: JumpData.BLEND,
-      },
-    ],
-    walk: [
-      {
-        window: { start: "settled", end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: JumpData.BLEND,
-      },
-    ],
-  };
+/*
+ * A jump's content is a take-off, a flight and a landing, so its balance is
+ * judged (`IAutoMovieMotionHumanActionLaw.physical`).
+ */
+export const JUMP_PHYSICAL: boolean = true;
 
-  /*
-   * The trunk, arms and hands a layup, a jump throw, a spike or a block takes
-   * while the jump carries the body by its root and legs; the jump's own trunk
-   * and momentum swing show only where no overlay claims them.
-   */
-  export const yields: IAutoMovieMotionHumanActionLaw["yields"] = [
-    "trunk",
-    "leftArm",
-    "leftHand",
-    "rightArm",
-    "rightHand",
-  ];
+/*
+ * Cancel table: once landed and settled, a jump gives way to standing or
+ * walking.
+ */
+export const JUMP_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
+  stand: [
+    {
+      window: { start: "settled", end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: JumpData.BLEND,
+    },
+  ],
+  walk: [
+    {
+      window: { start: "settled", end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: JumpData.BLEND,
+    },
+  ],
+};
 
-  /*
-   * Push-off duration, seconds (provisional; take-off contact of a one-foot
-   * jump from walking).
-   */
-  export const PUSH: number = 0.3;
-  /*
-   * Landing absorption duration, seconds (provisional).
-   */
-  export const ABSORB: number = 0.3;
-  /*
-   * Rise to standing after the absorption, seconds (provisional).
-   */
-  export const RISE: number = 0.45;
+/*
+ * The trunk, arms and hands a layup, a jump throw, a spike or a block takes
+ * while the jump carries the body by its root and legs; the jump's own trunk
+ * and momentum swing show only where no overlay claims them.
+ */
+export const JUMP_YIELDS: IAutoMovieMotionHumanActionLaw["yields"] = [
+  "trunk",
+  "leftArm",
+  "leftHand",
+  "rightArm",
+  "rightHand",
+];
 
-  export interface ITakeoffSupportRefusalNearest {
-    side: AutoMovieHumanSide;
-    from: number;
-    to: number;
-    distance: number;
-  }
+/*
+ * Push-off duration, seconds (provisional; take-off contact of a one-foot
+ * jump from walking).
+ */
+export const JUMP_PUSH: number = 0.3;
+/*
+ * Landing absorption duration, seconds (provisional).
+ */
+export const JUMP_ABSORB: number = 0.3;
+/*
+ * Rise to standing after the absorption, seconds (provisional).
+ */
+export const JUMP_RISE: number = 0.45;
+
+export interface IJumpTakeoffSupportRefusalNearest {
+  side: AutoMovieHumanSide;
+  from: number;
+  to: number;
+  distance: number;
 }
 
 /*
@@ -271,14 +273,14 @@ export function planJump(
     0,
     Math.cos(((heading - supportHeading) * Math.PI) / 180),
   );
-  const rootT: IAutoMovieVector3 = HumanFrame.point(frame(ball), {
+  const rootT: IAutoMovieVector3 = humanFramePoint(frame(ball), {
     x: 0,
     y: root0.y + TAKEOFF_RISE * l,
     z: TAKEOFF_AHEAD * l * along,
   });
   const landingHeading: number = jumpLandingHeading(context.params, heading);
   const headingChange: number = landingHeading - heading;
-  const landed: jumpLanding.ILanding = jumpLanding(
+  const landed: IJumpLandingLanding = jumpLanding(
     body,
     to,
     landingHeading,
@@ -310,14 +312,14 @@ export function planJump(
     y: TUCK_HEIGHT * l,
     z: TUCK_AHEAD * l,
   };
-  const knee: jumpPush.IProps["knee"] = jumpAirborneKnee(body, heading, [
+  const knee: IJumpPushProps["knee"] = jumpAirborneKnee(body, heading, [
     heading,
     supportHeading,
     landingYaw.left,
     landingYaw.right,
   ]);
 
-  const landingKnee: jumpPush.IProps["knee"] =
+  const landingKnee: IJumpPushProps["knee"] =
     headingChange === 0
       ? knee
       : jumpAirborneKnee(body, landingHeading, [
@@ -337,7 +339,7 @@ export function planJump(
     tuck,
     knee,
   };
-  const ends: jumpEndpoints.IEnds = jumpEndpoints(
+  const ends: IJumpEndpointsEnds = jumpEndpoints(
     endProps,
     rootT,
     rootL,
@@ -345,8 +347,8 @@ export function planJump(
     landingHeading,
     landingKnee,
   );
-  const startState: jumpState.IState = ends.start;
-  const endState: jumpState.IState = ends.end;
+  const startState: IJumpStateState = ends.start;
+  const endState: IJumpStateState = ends.end;
 
   const {
     comT,
@@ -357,7 +359,7 @@ export function planJump(
     T,
     launch,
     land,
-  }: jumpCapture.ICapture = jumpCapture({
+  }: IJumpCaptureCapture = jumpCapture({
     body,
     model,
     context,
@@ -376,9 +378,9 @@ export function planJump(
   });
   return jumpPhases({
     context,
-    PUSH: jump.PUSH,
-    ABSORB: jump.ABSORB,
-    RISE: jump.RISE,
+    PUSH: JUMP_PUSH,
+    ABSORB: JUMP_ABSORB,
+    RISE: JUMP_RISE,
     body,
     model,
     entry,
@@ -426,7 +428,7 @@ function takeoffSupportRefusal(
   const previous = entry.from;
   if (previous !== undefined) {
     const elapsed = previous.share * previous.plan.duration;
-    let nearest: jump.ITakeoffSupportRefusalNearest | undefined;
+    let nearest: IJumpTakeoffSupportRefusalNearest | undefined;
     for (const window of previous.plan.contacts) {
       if (
         (window.part !== "leftFoot" && window.part !== "rightFoot") ||

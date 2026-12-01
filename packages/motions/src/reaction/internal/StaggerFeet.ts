@@ -8,11 +8,7 @@ import type {
   IAutoMovieVector3,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { walkFoot } from "../../compose/locomotion/walkFoot";
-import { walkReach } from "../../compose/locomotion/walkReach";
 import { walkReachGround } from "../../compose/locomotion/walkReachGround";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
 import { staggerDorsal } from "./staggerDorsal";
@@ -25,6 +21,9 @@ import { walkReachPrepareSwing } from "../../compose/locomotion/walkReach";
 import { walkReachPelvis } from "../../compose/locomotion/walkReach";
 import { walkReachHeldTilt } from "../../compose/locomotion/walkReachHeld";
 import { prepareWalkFootSwing } from "../../compose/locomotion/walkFoot";
+import type { IWalkReachGround } from "../../compose/locomotion/walkReach";
+import type { IWalkFootEnd } from "../../compose/locomotion/walkFoot";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * A stagger's feet and pelvis at every second of its plan (`stagger`): the
@@ -180,7 +179,7 @@ export class StaggerFeet {
     resolution?: IAutoMoviePoseResolution.ISource,
     at: ReturnType<StaggerFeet["lean"]> = this.lean(seconds),
     shift?: IAutoMovieVector3,
-  ): walkReach.IGround {
+  ): IWalkReachGround {
     const entry: IAutoMovieMotionHumanPosture = this.posture;
     const body: IAutoMovieMotionHumanActionContext["body"] = this.body;
     const root: IAutoMovieVector3 =
@@ -292,14 +291,14 @@ export class StaggerFeet {
           ...(swing === undefined ? {} : { swing }),
         };
       }
-    const settled: walkReach.IGround = this.settle(
+    const settled: IWalkReachGround = this.settle(
       seconds,
       claims,
       resolution,
       at,
       shift,
     );
-    const reached: Record<AutoMovieHumanSide, walkFoot.IEnd> = {
+    const reached: Record<AutoMovieHumanSide, IWalkFootEnd> = {
       ...settled.feet,
     };
     for (const side of ["left", "right"] as const)
@@ -378,7 +377,7 @@ export class StaggerFeet {
   private normalOf(step: staggerRecover.IStep): IAutoMovieVector3 {
     return (
       this.swingOf(step).normal ??
-      HumanFrame.point(
+      humanFramePoint(
         { origin: { x: 0, y: 0, z: 0 }, yaw: this.posture.yaw },
         { x: 0, y: 0, z: 1 },
       )
@@ -393,7 +392,7 @@ export class StaggerFeet {
   private prepareSteps(): void {
     this.swings.clear();
     this.bows.clear();
-    const end = (side: AutoMovieHumanSide, seconds: number): walkFoot.IEnd =>
+    const end = (side: AutoMovieHumanSide, seconds: number): IWalkFootEnd =>
       this.settle(
         seconds,
         this.standing(seconds),
@@ -402,9 +401,9 @@ export class StaggerFeet {
         this.shift?.(seconds),
       ).feet[side];
     for (const step of this.recovery.steps) {
-      const from: walkFoot.IEnd = end(step.side, step.start);
-      const to: walkFoot.IEnd = end(step.side, step.land);
-      const raised: walkFoot.IEnd = {
+      const from: IWalkFootEnd = end(step.side, step.start);
+      const to: IWalkFootEnd = end(step.side, step.land);
+      const raised: IWalkFootEnd = {
         ...from,
         ankle: { ...from.ankle, y: from.ankle.y + staggerBounds.CLEARANCE },
       };
@@ -469,7 +468,7 @@ export class StaggerFeet {
  * The record of `ISwingOfResult`'s site.
  */
 type ISwingOfResult = {
-  from: walkFoot.IEnd;
+  from: IWalkFootEnd;
   normal: IAutoMovieVector3 | undefined;
   at: (share: number) => IAutoMovieMotionHumanWalkFoot.IFoot;
 };
@@ -484,8 +483,8 @@ type ISolveTrunk = { pitch: number; roll: number };
  */
 type ISolveResult = {
   feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>;
-  settled: walkReach.IGround;
-  reached: Record<AutoMovieHumanSide, walkFoot.IEnd>;
+  settled: IWalkReachGround;
+  reached: Record<AutoMovieHumanSide, IWalkFootEnd>;
   trunk: ISolveTrunkResult;
   ease: number;
 };
@@ -504,7 +503,7 @@ type StaggerFeetBendEntry = "pitch" | "roll";
  * The record of `IStaggerFeetSwingsEntry`'s site.
  */
 type IStaggerFeetSwingsEntry = {
-  from: walkFoot.IEnd;
+  from: IWalkFootEnd;
   normal: IAutoMovieVector3 | undefined;
   at: (share: number) => IAutoMovieMotionHumanWalkFoot.IFoot;
 };

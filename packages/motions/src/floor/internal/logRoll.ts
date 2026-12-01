@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
+import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 
 /*
  * Log-roll across the floor. The lying body straightens into a log over the
@@ -71,7 +71,7 @@ const HALF: IAutoMovieMotionHumanVariation.IRange = {
  * body.
  */
 const LOG: IAutoMovieMotionHumanPosture["joints"] = {
-  ...lieDownPoses.POSES.supine.joints,
+  ...LIE_DOWN_POSES_POSES.supine.joints,
   leftUpperLeg: [0, 3, 0],
   rightUpperLeg: [0, 3, 0],
   leftLowerLeg: [3, 0, 0],

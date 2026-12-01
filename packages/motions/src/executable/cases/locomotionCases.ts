@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
-import { run } from "../../compose/locomotion/run";
 import { walk } from "../../compose/locomotion/walk";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { locomotionCase } from "./locomotionCase";
+import { RUN_GAITS } from "../../compose/locomotion/run";
 
 /*
  * Capture cases of the walk law on the polygon man (E0): every body of
@@ -85,7 +85,7 @@ export function* locomotionCases(
       })),
       ...(["jog", "run", "sprint"] as const).map((pace) => ({
         gait: { law: "run", pace } satisfies locomotionCase.IGait,
-        froude: run.GAITS[pace].froude,
+        froude: RUN_GAITS[pace].froude,
         label: pace,
         to: { x: 0, y: 0, z: 10 },
         extra: {},

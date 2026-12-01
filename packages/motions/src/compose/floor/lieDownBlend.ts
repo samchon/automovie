@@ -14,9 +14,9 @@ import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShape
  * Returns: The plan's `blend`.
  */
 export function lieDownBlend(
-  prepared: lieDownBlend.IPrepared,
+  prepared: ILieDownBlendPrepared,
 ): ((weight: number) => IAutoMovieMotionHumanPosture["joints"])[] {
-  const { keys }: lieDownBlend.IPrepared = prepared;
+  const { keys }: ILieDownBlendPrepared = prepared;
   return keys
     .slice(1)
     .map(
@@ -31,14 +31,13 @@ export function lieDownBlend(
 /*
  * The `blend` of `lieDown.plan`, built from what that plan prepared.
  */
-export namespace lieDownBlend {
+
+/*
+ * What `lieDown.plan` prepared for its `blend`.
+ */
+export interface ILieDownBlendPrepared {
   /*
-   * What `lieDown.plan` prepared for its `blend`.
+   * The `keys` `lieDown.plan` prepared.
    */
-  export interface IPrepared {
-    /*
-     * The `keys` `lieDown.plan` prepared.
-     */
-    keys: IAutoMovieMotionHumanLieDown.IPose[];
-  }
+  keys: IAutoMovieMotionHumanLieDown.IPose[];
 }

@@ -21,7 +21,6 @@ import { prepareSupportFloor } from "./prepareSupportFloor";
 import { prepareSupportPreference } from "./prepareSupportPreference";
 import { standQuietKey } from "./standQuietKey";
 import { supportAssist } from "./supportAssist";
-import { supportTrajectory } from "./supportTrajectory";
 import { supportPlan } from "./supportPlan";
 import { supportStep } from "./supportStep";
 import { supportContactPlacements } from "./supportContact";
@@ -31,6 +30,9 @@ import { supportTrajectoryLevels } from "./supportTrajectory";
 import { supportContactSame } from "./supportContact";
 import { supportContactLimb } from "./supportContact";
 import { supportKeySolved } from "./supportKey";
+import type { ISupportTrajectoryTrajectory } from "./supportTrajectory";
+import type { ISupportPlanKey } from "./supportPlan";
+import type { ISupportTrajectoryLeg } from "./supportTrajectory";
 
 /*
  * Moving the body's weight across a sequence of supports: each stance's
@@ -83,39 +85,38 @@ import { supportKeySolved } from "./supportKey";
  * move the head and any arm and hand that have no contact window in the
  * sequence.
  */
-export namespace support {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionName = "support";
 
-  /*
-   * Cancel table: a support sequence stands up from any stance it holds on its
-   * feet.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    stand: [
-      {
-        window: { start: 0, end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: SupportData.BLEND,
-      },
-    ],
-  };
+/*
+ * The action's name.
+ */
+export const SUPPORT_NAME: AutoMovieMotionHumanActionName = "support";
 
-  /*
-   * Seconds a move into a stance takes (provisional).
-   */
-  export const SECONDS: number = 1;
+/*
+ * Cancel table: a support sequence stands up from any stance it holds on its
+ * feet.
+ */
+export const SUPPORT_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
+  stand: [
+    {
+      window: { start: 0, end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: SupportData.BLEND,
+    },
+  ],
+};
 
-  /*
-   * How far a contact may miss its target, millimetres: the give of a pressed
-   * skin the audits read a contact with
-   * (`AutoMovieEngineFilmTolerance.SELF`).
-   */
-  export const MISS: number = AutoMovieEngineFilmTolerance.SELF * 1000;
-}
+/*
+ * Seconds a move into a stance takes (provisional).
+ */
+export const SUPPORT_SECONDS: number = 1;
+
+/*
+ * How far a contact may miss its target, millimetres: the give of a pressed
+ * skin the audits read a contact with
+ * (`AutoMovieEngineFilmTolerance.SELF`).
+ */
+export const SUPPORT_MISS: number = AutoMovieEngineFilmTolerance.SELF * 1000;
 
 /*
  * A support point in world metres, or an unnamed floor place.
@@ -142,7 +143,7 @@ type Place = (contact: IAutoMovieMotionHumanSupport.IContact) => Point;
  */
 export function planSupport(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
-  trajectory?: supportTrajectory.ITrajectory,
+  trajectory?: ISupportTrajectoryTrajectory,
   braced: boolean = false,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
@@ -198,7 +199,7 @@ export function planSupport(
   // solved at.
   const ends: number[] = [];
   for (const stance of stances)
-    ends.push((ends.at(-1) ?? 0) + (stance.seconds ?? support.SECONDS));
+    ends.push((ends.at(-1) ?? 0) + (stance.seconds ?? SUPPORT_SECONDS));
 
   // Each contact's target. A prop moves on its own track, which the scene
   // knows at every second, so a contact on a prop is read where the prop
@@ -273,7 +274,7 @@ export function planSupport(
   // chapter 17). The first stance starts from its stated posture, else
   // the entry; every later key from the key before, which bears on all its
   // contacts but the one being set down.
-  const keys: supportPlan.IKey[] = [
+  const keys: ISupportPlanKey[] = [
     {
       posture: preferred,
       seconds: 0,
@@ -282,16 +283,16 @@ export function planSupport(
       place: locate(0, 0),
     },
   ];
-  function push(key: supportPlan.IKey): void {
+  function push(key: ISupportPlanKey): void {
     keys.push(key);
     recordFloors(key.posture, key.contacts);
   }
   // The waypoint trajectories of stepping feet, by the interval they span.
-  const routes: Map<number, supportTrajectory.ILeg[]> = new Map();
+  const routes: Map<number, ISupportTrajectoryLeg[]> = new Map();
   let seconds: number = 0;
   stances.forEach(
     (stance: IAutoMovieMotionHumanSupport.IStance, i: number): void => {
-      const move: number = stance.seconds ?? support.SECONDS;
+      const move: number = stance.seconds ?? SUPPORT_SECONDS;
       const place: Place = locate(i, ends[i]!);
       const before: IAutoMovieMotionHumanPosture =
         keys[keys.length - 1]!.posture;
@@ -368,7 +369,7 @@ export function planSupport(
           preference,
           heels,
           form,
-          miss: support.MISS,
+          miss: SUPPORT_MISS,
           seconds,
           move,
           braced,
@@ -396,7 +397,7 @@ export function planSupport(
             union,
             midway,
             `bear${i}`,
-            support.MISS,
+            SUPPORT_MISS,
             heels(union, midway),
             form,
             false,
@@ -410,7 +411,7 @@ export function planSupport(
         });
         seconds += move / 2;
       } else seconds += move;
-      const prior: supportPlan.IKey = keys.at(-1)!;
+      const prior: ISupportPlanKey = keys.at(-1)!;
       const arriving: IAutoMovieMotionHumanPosture = prior.posture;
       const intended: IAutoMovieMotionHumanPosture = preference(
         stance,
@@ -435,7 +436,7 @@ export function planSupport(
           stance.contacts,
           place,
           `stance${i}`,
-          support.MISS,
+          SUPPORT_MISS,
           heels(stance.contacts, place),
           form,
           held,

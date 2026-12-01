@@ -10,8 +10,8 @@ import type {
 import { HumanPosturePreparation } from "../../posture/internal/HumanPosturePreparation";
 import { prepareHumanFreeCurve } from "../../posture/internal/prepareHumanFreeCurve";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { jumpAirborne } from "./jumpAirborne";
 import { prepareJumpAirborne } from "./jumpAirborne";
+import type { IJumpAirborneShape } from "./jumpAirborne";
 
 /*
  * Prepare the jump's free-flight reader so a single canonical solve supplies
@@ -31,9 +31,9 @@ import { prepareJumpAirborne } from "./jumpAirborne";
 export function prepareJumpFlight(
   body: IAutoMovieMotionHumanBody,
   model: IAutoMovieResolveCenterOfMass.IModel,
-  shape: jumpAirborne.IShape,
+  shape: IJumpAirborneShape,
   duration: number,
-): prepareJumpFlight.IReader {
+): IPrepareJumpFlightReader {
   const requested: Set<AutoMovieHumanoidBone> = new Set();
   for (const segment of model.segments) requested.add(segment.bone);
   const shapeAt: ReturnType<typeof prepareJumpAirborne> =
@@ -71,20 +71,19 @@ export function prepareJumpFlight(
 /*
  * Native jump flight shape reader.
  */
-export namespace prepareJumpFlight {
+
+/*
+ * Read the achieved shape at the requested ballistic centre.
+ */
+export interface IPrepareJumpFlightReader {
   /*
-   * Read the achieved shape at the requested ballistic centre.
+   * Normalized flight share, world COM, and an optional current native
+   * FK/projector loan.
    */
-  export interface IReader {
-    /*
-     * Normalized flight share, world COM, and an optional current native
-     * FK/projector loan.
-     */
-    (
-      share: number,
-      centre: IAutoMovieVector3,
-      resolution?: IAutoMoviePoseResolution.ISource,
-      projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
-    ): HumanPosturePreparation.IPlaced;
-  }
+  (
+    share: number,
+    centre: IAutoMovieVector3,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
+  ): HumanPosturePreparation.IPlaced;
 }

@@ -11,9 +11,9 @@ import type {
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { walkLeg } from "./walkLeg";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { walkLegHeelRise } from "./walkLeg";
+import { WALK_LEG_ROCKER } from "./walkLeg";
 
 /*
  * Keep the forefoot on its authored path as the heel rises within the ankle's
@@ -54,7 +54,7 @@ export function rangeSteppingFoot(
       forefoot,
       direction.heading,
       direction.pitch,
-      walkLeg.ROCKER,
+      WALK_LEG_ROCKER,
       dorsal,
     );
   if (pitch === direction.pitch) return posture;
@@ -139,7 +139,7 @@ export function rangeSteppingFootPitch(
     prepareHumanFootPoint(body, side, "mtp")(placement),
     direction.heading,
     direction.pitch,
-    walkLeg.ROCKER,
+    WALK_LEG_ROCKER,
     dorsal,
   );
 }

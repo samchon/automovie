@@ -32,6 +32,7 @@ import { walkStationResolve } from "../../compose/locomotion/walkStation";
 import { walkStationRests } from "../../compose/locomotion/walkStation";
 import { walkWalking } from "../../compose/locomotion/walk";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
+import { RUN_GAITS } from "../../compose/locomotion/run";
 
 /*
  * Named ways of going somewhere on foot; the composition gives the destination.
@@ -225,7 +226,7 @@ export namespace HumanGait {
         );
         const speed: number = (step * DOUBLE.cadence) / 60;
         return {
-          ...run.GAITS.jog,
+          ...RUN_GAITS.jog,
           froude: (speed * speed) / (AutoMovieEngineGravity.STANDARD * l),
           step: (): number => step / l,
           unevenness: MARCH.unevenness,

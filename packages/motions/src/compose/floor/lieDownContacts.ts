@@ -19,7 +19,7 @@ import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContac
  * Returns: The plan's `contacts`.
  */
 export function lieDownContacts(
-  prepared: lieDownContacts.IPrepared,
+  prepared: ILieDownContactsPrepared,
 ): IAutoMovieMotionHumanContactWindow[] {
   const {
     body,
@@ -27,7 +27,7 @@ export function lieDownContacts(
     position,
     sitting,
     settled,
-  }: lieDownContacts.IPrepared = prepared;
+  }: ILieDownContactsPrepared = prepared;
   if (sitting)
     return [
       {
@@ -93,31 +93,30 @@ export function lieDownContacts(
 /*
  * The `contacts` of `lieDown.plan`, built from what that plan prepared.
  */
-export namespace lieDownContacts {
-  /*
-   * What `lieDown.plan` prepared for its `contacts`.
-   */
-  export interface IPrepared {
-    /*
-     * Body carrying the displayed colliders.
-     */
-    body: IAutoMovieMotionHumanBody;
-    /*
-     * The settled posture whose exterior receives support.
-     */
-    posture: IAutoMovieMotionHumanPosture;
-    /*
-     * The intended lying position.
-     */
-    position: IAutoMovieMotionHumanLieDown.Position;
-    /*
-     * The `sitting` `lieDown.plan` prepared.
-     */
-    sitting: boolean;
 
-    /*
-     * The `settled` `lieDown.plan` prepared.
-     */
-    settled: number;
-  }
+/*
+ * What `lieDown.plan` prepared for its `contacts`.
+ */
+export interface ILieDownContactsPrepared {
+  /*
+   * Body carrying the displayed colliders.
+   */
+  body: IAutoMovieMotionHumanBody;
+  /*
+   * The settled posture whose exterior receives support.
+   */
+  posture: IAutoMovieMotionHumanPosture;
+  /*
+   * The intended lying position.
+   */
+  position: IAutoMovieMotionHumanLieDown.Position;
+  /*
+   * The `sitting` `lieDown.plan` prepared.
+   */
+  sitting: boolean;
+
+  /*
+   * The `settled` `lieDown.plan` prepared.
+   */
+  settled: number;
 }

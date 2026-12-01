@@ -17,14 +17,14 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { stuntFallPose } from "./stuntFallPose";
 import { standPosture } from "../../compose/locomotion/stand";
+import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * Fall from a ledge: the hips leave with the take-off's velocity and follow the
@@ -47,7 +47,7 @@ export function stuntFallHigh(
   const body: IAutoMovieMotionHumanBody = context.body;
   const g: number = AutoMovieEngineGravity.STANDARD;
   const yaw: number = context.entry.posture.yaw;
-  const forward: IAutoMovieVector3 = HumanFrame.forward(yaw);
+  const forward: IAutoMovieVector3 = humanFrameForward(yaw);
   const entry: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     context.entry.pose,
@@ -111,9 +111,9 @@ export function stuntFallHigh(
   const lying: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: 0, z: 0 },
     yaw,
-    pitch: lieDownPoses.POSES.supine.pitch,
-    roll: lieDownPoses.POSES.supine.roll,
-    joints: lieDownPoses.POSES.supine.joints,
+    pitch: LIE_DOWN_POSES_POSES.supine.pitch,
+    roll: LIE_DOWN_POSES_POSES.supine.roll,
+    joints: LIE_DOWN_POSES_POSES.supine.joints,
     limbs: {},
   };
   const flatOffset: IAutoMovieVector3 = stuntFallPose.offset(body, lying);

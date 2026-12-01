@@ -11,7 +11,6 @@ import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanS
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpGroundPosture } from "./jumpGroundPosture";
-import type { jumpLanding } from "./jumpLanding";
 import { jumpState } from "./jumpState";
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
@@ -19,6 +18,8 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareJumpStateLegs } from "./jumpState";
 import { prepareJumpPath } from "./jumpPath";
+import type { IJumpLandingLanding } from "./jumpLanding";
+import type { IJumpStateState } from "./jumpState";
 
 /*
  * Fit a rotating floor landing's absorption to its planted soles.
@@ -39,7 +40,7 @@ import { prepareJumpPath } from "./jumpPath";
  */
 export function fitJumpAbsorption(
   body: IAutoMovieMotionHumanBody,
-  landing: jumpLanding.ILanding,
+  landing: IJumpLandingLanding,
   velocity: IAutoMovieVector3,
   seconds: number,
   demand: (
@@ -47,11 +48,11 @@ export function fitJumpAbsorption(
     elapsed: number,
     read: IAutoMoviePoseResolution.Getter,
   ) => IAutoMovieMotionHumanPosture,
-): fitJumpAbsorption.IPath {
+): IFitJumpAbsorptionPath {
   const limit: number = AutoMovieMotionHumanAuditLimits.jump;
-  const { absorbed, stood }: jumpLanding.ILanding = landing;
+  const { absorbed, stood }: IJumpLandingLanding = landing;
   const span: number = stood.y - absorbed.y;
-  const authored: fitJumpAbsorption.IPath = { root: absorbed, acceleration: 0 };
+  const authored: IFitJumpAbsorptionPath = { root: absorbed, acceleration: 0 };
   if (span <= 0 || seconds <= 0) return authored;
 
   const read: IAutoMoviePoseResolution.Getter =
@@ -95,7 +96,7 @@ export function fitJumpAbsorption(
     );
     let miss: number = 0;
     for (const t of times) {
-      const posed: jumpState.IState = jumpState(
+      const posed: IJumpStateState = jumpState(
         body,
         jumpGroundPosture(body, demand(path(t), t, read), "landing", read),
         legs,
@@ -124,7 +125,7 @@ export function fitJumpAbsorption(
   /*
    * At one acceleration, return the deepest verified endpoint in the bracket.
    */
-  function fit(acceleration: number): fitJumpAbsorption.IPath | undefined {
+  function fit(acceleration: number): IFitJumpAbsorptionPath | undefined {
     const deep: number = excess(span, acceleration);
     if (deep <= 0) return { root: absorbed, acceleration };
     const shallow: number = excess(0, acceleration);
@@ -140,7 +141,7 @@ export function fitJumpAbsorption(
     }).low;
     return { root: { ...absorbed, y: stood.y - depth }, acceleration };
   }
-  const preferred: fitJumpAbsorption.IPath | undefined = fit(0);
+  const preferred: IFitJumpAbsorptionPath | undefined = fit(0);
   if (preferred !== undefined || velocity.y >= 0) return preferred ?? authored;
 
   // A quintic's acceleration weight at mid-absorption is one tenth of
@@ -152,19 +153,18 @@ export function fitJumpAbsorption(
 /*
  * Boundary values for the jump's grounded absorption path.
  */
-export namespace fitJumpAbsorption {
+
+/*
+ * Grounded endpoint in world metres and initial vertical acceleration.
+ */
+export interface IFitJumpAbsorptionPath {
   /*
-   * Grounded endpoint in world metres and initial vertical acceleration.
+   * The world root at the end of absorption, metres.
    */
-  export interface IPath {
-    /*
-     * The world root at the end of absorption, metres.
-     */
-    root: IAutoMovieVector3;
-    /*
-     * Upward acceleration at the start of absorption, metres per second
-     * squared.
-     */
-    acceleration: number;
-  }
+  root: IAutoMovieVector3;
+  /*
+   * Upward acceleration at the start of absorption, metres per second
+   * squared.
+   */
+  acceleration: number;
 }

@@ -22,7 +22,6 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { AthleticsRunUp } from "./AthleticsRunUp";
@@ -33,6 +32,7 @@ import { highJumpBar } from "./highJumpBar";
 import { highJumpFlight } from "./highJumpFlight";
 import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
 import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
+import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 
 /*
  * A high jump in the Fosbury flop: a one-foot take-off, a half turn that puts
@@ -248,9 +248,9 @@ export namespace AutoMovieMotionHumanHighJump {
     const supine: IAutoMovieMotionHumanPosture = {
       root: { x: 0, y: 0, z: 0 },
       yaw: context.entry.posture.yaw,
-      pitch: lieDownPoses.POSES.supine.pitch,
+      pitch: LIE_DOWN_POSES_POSES.supine.pitch,
       roll: 0,
-      joints: lieDownPoses.POSES.supine.joints,
+      joints: LIE_DOWN_POSES_POSES.supine.joints,
       limbs: {},
     };
     const lying: number =

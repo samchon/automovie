@@ -16,7 +16,6 @@ import { HumanEffort } from "../../everyday/internal/HumanEffort";
 import { HumanProxemics } from "../../everyday/internal/HumanProxemics";
 import { humanTrunkRegion } from "../internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { approachAbeam } from "./approachAbeam";
 import { walk } from "./walk";
 import { walkDelayed } from "./walkDelayed";
@@ -24,60 +23,60 @@ import { walkStation } from "./walkStation";
 import { standPosture } from "./stand";
 import { walkClearBetween } from "./walkClear";
 import { planWalk } from "./walk";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Plan chest-relative stops and optional pursuit on the common stepping path.
  */
-export namespace walkApproach {
-  /*
-   * Lateral clearance a walker keeps from a person it passes, metres: the
-   * lateral half axis of the elliptical personal space walkers keep while
-   * circumventing a person, 0.48 m on average (Gerin-Lajoie, Richards and
-   * McFadyen 2005, Motor Control 9:242; 2006, Gait Posture 24:364), to which
-   * the plan adds half the walker's chest breadth.
-   */
-  export const CLEARANCE: number = 0.5;
 
-  /*
-   * How far ahead a tracked person's placed root is read for where they come to
-   * rest, seconds. A numerical policy bounding the scan at `HORIZON /
-   * REST_STEP` reads: a minute, longer than any one shot a follower is planned
-   * in, so a leader still moving after it is followed to where they are then.
-   */
-  export const HORIZON: number = 60;
+/*
+ * Lateral clearance a walker keeps from a person it passes, metres: the
+ * lateral half axis of the elliptical personal space walkers keep while
+ * circumventing a person, 0.48 m on average (Gerin-Lajoie, Richards and
+ * McFadyen 2005, Motor Control 9:242; 2006, Gait Posture 24:364), to which
+ * the plan adds half the walker's chest breadth.
+ */
+export const WALK_APPROACH_CLEARANCE: number = 0.5;
 
-  /*
-   * Seconds between two reads of a tracked person's placed root: one walking
-   * step, 0.50 to 0.56 s at the 1.8 to 2.0 steps a second of 800 pedestrians
-   * (Pachi and Ji 2005, Struct Eng 83(3):36), so a stop is found within the
-   * step it is made on.
-   */
-  export const REST_STEP: number = 0.5;
+/*
+ * How far ahead a tracked person's placed root is read for where they come to
+ * rest, seconds. A numerical policy bounding the scan at `HORIZON /
+ * REST_STEP` reads: a minute, longer than any one shot a follower is planned
+ * in, so a leader still moving after it is followed to where they are then.
+ */
+export const WALK_APPROACH_HORIZON: number = 60;
 
-  /*
-   * How far a tracked person's root may move between two reads and still count
-   * as at rest, metres. A numerical policy: the millimetre the balance margins
-   * are reported in (`HumanBalance.TOLERANCE` resolves to half of it), far
-   * below the shortest step and far above a placed root's round-off.
-   */
-  export const REST_MOVE: number = 1e-3;
+/*
+ * Seconds between two reads of a tracked person's placed root: one walking
+ * step, 0.50 to 0.56 s at the 1.8 to 2.0 steps a second of 800 pedestrians
+ * (Pachi and Ji 2005, Struct Eng 83(3):36), so a stop is found within the
+ * step it is made on.
+ */
+export const WALK_APPROACH_REST_STEP: number = 0.5;
 
-  /*
-   * How far a tracked person's heading may turn between two reads and still
-   * count as at rest, degrees. A numerical policy: a tenth of a degree carries
-   * a shoulder, about 0.2 m from the root, by 0.35 mm, under `REST_MOVE`, so a
-   * turn is read at least as finely as a move.
-   */
-  export const REST_TURN: number = 0.1;
+/*
+ * How far a tracked person's root may move between two reads and still count
+ * as at rest, metres. A numerical policy: the millimetre the balance margins
+ * are reported in (`HumanBalance.TOLERANCE` resolves to half of it), far
+ * below the shortest step and far above a placed root's round-off.
+ */
+export const WALK_APPROACH_REST_MOVE: number = 1e-3;
 
-  /*
-   * How long after a tracked person has stopped a walk that waited for them
-   * arrives, seconds: a follower's visual-motor delay, the mean optimal delay
-   * between a leader's and a follower's acceleration (420 ms; Rio, Rhea and
-   * Warren 2014, J Vis 14(2):4).
-   */
-  export const LAG: number = 0.42;
-}
+/*
+ * How far a tracked person's heading may turn between two reads and still
+ * count as at rest, degrees. A numerical policy: a tenth of a degree carries
+ * a shoulder, about 0.2 m from the root, by 0.35 mm, under `REST_MOVE`, so a
+ * turn is read at least as finely as a move.
+ */
+export const WALK_APPROACH_REST_TURN: number = 0.1;
+
+/*
+ * How long after a tracked person has stopped a walk that waited for them
+ * arrives, seconds: a follower's visual-motor delay, the mean optimal delay
+ * between a leader's and a follower's acceleration (420 ms; Rio, Rhea and
+ * Warren 2014, J Vis 14(2):4).
+ */
+export const WALK_APPROACH_LAG: number = 0.42;
 
 interface IToStop { at: IAutoMovieVector3; yaw: number }
 
@@ -119,7 +118,7 @@ export function planWalkApproach(
   );
   let rests: number = context.start;
   let last: IAutoMovieMotionHumanActionContext.IRoot = began;
-  for (let ahead: number = walkApproach.REST_STEP; ahead <= walkApproach.HORIZON; ahead += walkApproach.REST_STEP) {
+  for (let ahead: number = WALK_APPROACH_REST_STEP; ahead <= WALK_APPROACH_HORIZON; ahead += WALK_APPROACH_REST_STEP) {
     const next: IAutoMovieMotionHumanActionContext.IRoot = leader.root(
       context.start + ahead,
     );
@@ -127,8 +126,8 @@ export function planWalkApproach(
       Math.hypot(
         next.position.x - last.position.x,
         next.position.z - last.position.z,
-      ) > walkApproach.REST_MOVE ||
-      Math.abs(turnBetween(last.yaw, next.yaw)) > walkApproach.REST_TURN
+      ) > WALK_APPROACH_REST_MOVE ||
+      Math.abs(turnBetween(last.yaw, next.yaw)) > WALK_APPROACH_REST_TURN
     )
       rests = context.start + ahead;
     last = next;
@@ -139,11 +138,11 @@ export function planWalkApproach(
   // stays ahead of them however they face.
   const turned: number = turnBetween(began.yaw, last.yaw);
   const there: IAutoMovieMotionHumanApproach.IAim = {
-    point: HumanFrame.point(
+    point: humanFramePoint(
       { origin: last.position, yaw: turned },
       AutoMovieEngineVector3.subtract(aimed.point, began.position),
     ),
-    normal: HumanFrame.point(
+    normal: humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: turned },
       aimed.normal,
     ),
@@ -168,7 +167,7 @@ export function planWalkApproach(
   }
   const here: IAutoMovieVector3 = context.entry.posture.root;
   const bent: boolean = passed.some(
-    (p: IAutoMovieVector3): boolean => off(p) > walkApproach.CLEARANCE,
+    (p: IAutoMovieVector3): boolean => off(p) > WALK_APPROACH_CLEARANCE,
   );
 
   // A place within `BEND` of where the follower stops, the requested gap
@@ -183,9 +182,9 @@ export function planWalkApproach(
     : passed
         .filter(
           (p: IAutoMovieVector3): boolean =>
-            Math.hypot(p.x - here.x, p.z - here.z) > walkApproach.CLEARANCE &&
+            Math.hypot(p.x - here.x, p.z - here.z) > WALK_APPROACH_CLEARANCE &&
             Math.hypot(p.x - last.position.x, p.z - last.position.z) >
-              walkApproach.CLEARANCE + gap,
+              WALK_APPROACH_CLEARANCE + gap,
         )
         .map((p: IAutoMovieVector3): IAutoMovieVector3 => ({ ...p, y: 0 }));
 
@@ -200,7 +199,7 @@ export function planWalkApproach(
     );
   const wait: number = Math.max(
     0,
-    rests + walkApproach.LAG - context.start - walked.duration,
+    rests + WALK_APPROACH_LAG - context.start - walked.duration,
   );
   return wait < 1e-6 ? walked : walkDelayed(walked, wait);
 }
@@ -297,7 +296,7 @@ function to(
     const turn: number = { front: 0, left: 90, right: -90, behind: 180 }[
       p.from
     ];
-    const out: IAutoMovieVector3 = HumanFrame.point(
+    const out: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: facing + turn },
       { x: 0, y: 0, z: 1 },
     );
@@ -329,7 +328,7 @@ function to(
       context.start,
     ).point;
     const from: IAutoMovieVector3 = via.at(-1) ?? feet;
-    const pass: number = walkApproach.CLEARANCE + body.measure.chestBreadth / 2;
+    const pass: number = WALK_APPROACH_CLEARANCE + body.measure.chestBreadth / 2;
     const waypoint: IAutoMovieVector3 | undefined = approachAbeam(
       from,
       stop.at,

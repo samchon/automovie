@@ -14,6 +14,7 @@ import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootH
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanArticulatedFootHeight } from "../../posture/internal/prepareHumanFootHeight";
+import type { IWalkFootTakeoffDeparture } from "./walkFootTakeoff";
 
 /*
  * One foot of a stepping gait at an instant: the rockers of its stance on a
@@ -40,133 +41,132 @@ import { prepareHumanArticulatedFootHeight } from "../../posture/internal/prepar
  * swing path resumes smoothly over the same interval length, following the
  * local placement correction of Kovar, Schreiner and Gleicher (2002).
  */
-export namespace walkFoot {
+
+/*
+ * What a stance ends or begins with, which a swing joins.
+ */
+export interface IWalkFootEnd {
   /*
-   * What a stance ends or begins with, which a swing joins.
+   * The ankle, world metres.
    */
-  export interface IEnd {
-    /*
-     * The ankle, world metres.
-     */
-    ankle: IAutoMovieVector3;
-
-    /*
-     * The foot's world rotation.
-     */
-    rotation: IAutoMovieQuaternion;
-
-    /*
-     * The toes' flexion, degrees.
-     */
-    toes: number;
-  }
+  ankle: IAutoMovieVector3;
 
   /*
-   * The fixed inputs of a swing between the stance it left and the stance it
-   * lands in.
+   * The foot's world rotation.
    */
-  export interface ISwing {
-    /*
-     * The stance's end the foot leaves.
-     */
-    from: IEnd;
-
-    /*
-     * The ankle's velocity as it leaves, world metres per second.
-     */
-    velocity: IAutoMovieVector3;
-
-    /*
-     * The rates its pitch and its toes leave with, degrees per second, carried
-     * over the first half of the swing by the engine's `carriedRate`; none when
-     * absent.
-     */
-    rates?: ISwingRates;
-
-    /*
-     * The stance's start the foot lands on.
-     */
-    to: IEnd;
-
-    /*
-     * The swing's duration, seconds.
-     */
-    seconds: number;
-
-    /*
-     * The mid-swing lift, hip heights.
-     */
-    lift: number;
-
-    /*
-     * The least clearance of the toe and heel at mid-swing, metres; `CLEARANCE`
-     * when absent.
-     */
-    clearance?: number;
-
-    /*
-     * How far the ankle bows out horizontally at the middle of its travel,
-     * world metres, on the lift's raised-cosine profile over the travel's
-     * progress: a swing passing a stance foot on a curve keeps its width
-     * (`walkSwing`); none when absent.
-     */
-    bow?: IAutoMovieVector3;
-
-    /*
-     * Whether the leg is kept straight (`STIFF`, `LEVEL`); false when absent.
-     */
-    stiff?: boolean;
-
-    /*
-     * Whether horizontal travel ends before touchdown. An explicitly settling
-     * heel-first swing retains a downward impact speed, unless impact is
-     * false.
-     */
-    settles?: boolean;
-
-    /*
-     * Whether a settling heel-first swing strikes with the walking heel's
-     * finite impact speed (Baines, Schwab and van Soest 2018); true when
-     * absent. A running swing's lift is five times a walk's, and the same
-     * quadratic descent from its apex would drive the heel into the floor at
-     * some 3 m/s, so a run's closing swing sets down at rest instead.
-     */
-    impact?: boolean;
-  }
+  rotation: IAutoMovieQuaternion;
 
   /*
-   * The share of a gait's swing lift a leg kept straight is given: with no knee
-   * to fold, its foot clears the floor by little (provisional; the hip hike and
-   * the outward arc that real stiff-knee walkers add are not modelled).
+   * The toes' flexion, degrees.
    */
-  export const STIFF: number = 0.3;
-
-  /*
-   * The share of its swing by which a straight leg's foot is down at its
-   * landing height and pitch (provisional): a knee that does not fold cannot
-   * hold the heel's rise of toe-off over the floor, so the ankle dorsiflexes
-   * and the foot passes low under the hip.
-   */
-  export const LEVEL: number = 0.4;
-
-  /*
-   * The steepest toe-off pitch of a leg kept straight, degrees toes-down
-   * (provisional): the foot leaves nearly flat, where a folding knee lets it
-   * leave at about 55.
-   */
-  export const STIFF_PUSH: number = 15;
-
-  /*
-   * The least clearance of a swinging foot's toe and heel at mid-swing, metres:
-   * the mean minimum toe clearance of level walking, 15.0 mm (SD 4.0 mm, 121
-   * adults of 20 to 79 years on a treadmill; 15.1 +- 0.5 mm SEM for the 41 aged
-   * 20 to 39), the second metatarsal head's lowest height in swing over its
-   * height in stance (Killeen et al. 2017, Sci Rep 7:1922, read in its PMC full
-   * text, PMC5432520). Winter 1992's 1.29 cm (Phys Ther 72:45) agrees; only its
-   * abstract was reachable.
-   */
-  export const CLEARANCE: number = 0.015;
+  toes: number;
 }
+
+/*
+ * The fixed inputs of a swing between the stance it left and the stance it
+ * lands in.
+ */
+export interface IWalkFootSwing {
+  /*
+   * The stance's end the foot leaves.
+   */
+  from: IWalkFootEnd;
+
+  /*
+   * The ankle's velocity as it leaves, world metres per second.
+   */
+  velocity: IAutoMovieVector3;
+
+  /*
+   * The rates its pitch and its toes leave with, degrees per second, carried
+   * over the first half of the swing by the engine's `carriedRate`; none when
+   * absent.
+   */
+  rates?: ISwingRates;
+
+  /*
+   * The stance's start the foot lands on.
+   */
+  to: IWalkFootEnd;
+
+  /*
+   * The swing's duration, seconds.
+   */
+  seconds: number;
+
+  /*
+   * The mid-swing lift, hip heights.
+   */
+  lift: number;
+
+  /*
+   * The least clearance of the toe and heel at mid-swing, metres; `CLEARANCE`
+   * when absent.
+   */
+  clearance?: number;
+
+  /*
+   * How far the ankle bows out horizontally at the middle of its travel,
+   * world metres, on the lift's raised-cosine profile over the travel's
+   * progress: a swing passing a stance foot on a curve keeps its width
+   * (`walkSwing`); none when absent.
+   */
+  bow?: IAutoMovieVector3;
+
+  /*
+   * Whether the leg is kept straight (`STIFF`, `LEVEL`); false when absent.
+   */
+  stiff?: boolean;
+
+  /*
+   * Whether horizontal travel ends before touchdown. An explicitly settling
+   * heel-first swing retains a downward impact speed, unless impact is
+   * false.
+   */
+  settles?: boolean;
+
+  /*
+   * Whether a settling heel-first swing strikes with the walking heel's
+   * finite impact speed (Baines, Schwab and van Soest 2018); true when
+   * absent. A running swing's lift is five times a walk's, and the same
+   * quadratic descent from its apex would drive the heel into the floor at
+   * some 3 m/s, so a run's closing swing sets down at rest instead.
+   */
+  impact?: boolean;
+}
+
+/*
+ * The share of a gait's swing lift a leg kept straight is given: with no knee
+ * to fold, its foot clears the floor by little (provisional; the hip hike and
+ * the outward arc that real stiff-knee walkers add are not modelled).
+ */
+export const WALK_FOOT_STIFF: number = 0.3;
+
+/*
+ * The share of its swing by which a straight leg's foot is down at its
+ * landing height and pitch (provisional): a knee that does not fold cannot
+ * hold the heel's rise of toe-off over the floor, so the ankle dorsiflexes
+ * and the foot passes low under the hip.
+ */
+export const WALK_FOOT_LEVEL: number = 0.4;
+
+/*
+ * The steepest toe-off pitch of a leg kept straight, degrees toes-down
+ * (provisional): the foot leaves nearly flat, where a folding knee lets it
+ * leave at about 55.
+ */
+export const WALK_FOOT_STIFF_PUSH: number = 15;
+
+/*
+ * The least clearance of a swinging foot's toe and heel at mid-swing, metres:
+ * the mean minimum toe clearance of level walking, 15.0 mm (SD 4.0 mm, 121
+ * adults of 20 to 79 years on a treadmill; 15.1 +- 0.5 mm SEM for the 41 aged
+ * 20 to 39), the second metatarsal head's lowest height in swing over its
+ * height in stance (Killeen et al. 2017, Sci Rep 7:1922, read in its PMC full
+ * text, PMC5432520). Winter 1992's 1.29 cm (Phys Ther 72:45) agrees; only its
+ * abstract was reachable.
+ */
+export const WALK_FOOT_CLEARANCE: number = 0.015;
 
 interface ISwingRates { pitch: number; toes: number }
 
@@ -182,7 +182,7 @@ interface ISwingRates { pitch: number; toes: number }
 export function prepareWalkFootSwing(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  props: walkFoot.ISwing,
+  props: IWalkFootSwing,
 ): (share: number) => IAutoMovieMotionHumanWalkFoot.IFoot {
   const stiff: boolean = props.stiff === true;
 
@@ -190,7 +190,7 @@ export function prepareWalkFootSwing(
   // height, has fallen to the floor's contact height, and the foot then
   // sets down at rest over its landing.
   const height: number =
-    (stiff ? walkFoot.STIFF : 1) * props.lift * body.measure.hipHeight;
+    (stiff ? WALK_FOOT_STIFF : 1) * props.lift * body.measure.hipHeight;
   const settle: number =
     props.settles === false ||
     height <= HumanFoot.BEARING
@@ -232,9 +232,9 @@ export function prepareWalkFootSwing(
         2
       : settle;
   const carriedSeconds: number = (1 - landing) * props.seconds;
-  const turnSeconds: number = (stiff ? walkFoot.LEVEL : 0.5) * props.seconds;
-  const levelSeconds: number = walkFoot.LEVEL * props.seconds;
-  const departure: walkFootTakeoff.IDeparture | undefined =
+  const turnSeconds: number = (stiff ? WALK_FOOT_LEVEL : 0.5) * props.seconds;
+  const levelSeconds: number = WALK_FOOT_LEVEL * props.seconds;
+  const departure: IWalkFootTakeoffDeparture | undefined =
     settle > 0 ? walkFootTakeoff(body, side, props.from) : undefined;
   return (share: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
     const u: number = Math.min(1, Math.max(0, share));
@@ -251,7 +251,7 @@ export function prepareWalkFootSwing(
 
     // A leg kept straight cannot carry its heel's rise through the swing: its foot is down at its landing height and pitch by `LEVEL` of the swing, and is lifted by `STIFF` of the gait's lift.
     const level: number = stiff
-      ? AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, u / walkFoot.LEVEL))
+      ? AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, u / WALK_FOOT_LEVEL))
       : s;
     const rising: number = stiff
       ? AutoMovieEngineMotionSampling.carriedRate(levelSeconds, u * props.seconds)
@@ -296,7 +296,7 @@ export function prepareWalkFootSwing(
     // over the floor's contact height from the share the travel is
     // released at (`settle`, where the lift reaches that height), so no
     // sole is on the floor while it travels.
-    const least: number = props.clearance ?? walkFoot.CLEARANCE;
+    const least: number = props.clearance ?? WALK_FOOT_CLEARANCE;
     const clearance: number = Math.max(
       least * bump,
       Math.min(height * bump, least),

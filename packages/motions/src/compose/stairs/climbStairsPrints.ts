@@ -10,86 +10,85 @@ import type {
 
 import { prepareHumanLegPlacement } from "../internal/AutoMovieMotionHumanLeg";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import type { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 
 /*
  * The footprints of a stair climb: each foot's settled flat sole on its tread
  * at the standing lateral place, its leg placement and its sole points about
  * the ankle. `climbStairs` owns the flight and the timing.
  */
-export namespace climbStairsPrints {
-  /*
-   * A footprint: the foot's placement and the tread it is on, 0 for the floor.
-   */
-  export interface IPrint {
-    /*
-     * The ankle and foot rotation, world metres.
-     */
-    placement: IAutoMovieMotionHumanFoot.IPlacement;
 
-    /*
-     * The tread, 1 the first; 0 for the floor before the flight.
-     */
-    level: number;
-  }
+/*
+ * A footprint: the foot's placement and the tread it is on, 0 for the floor.
+ */
+export interface IClimbStairsPrintsPrint {
+  /*
+   * The ankle and foot rotation, world metres.
+   */
+  placement: IAutoMovieMotionHumanFoot.IPlacement;
 
   /*
-   * The prepared footprints and the sole geometry they share.
+   * The tread, 1 the first; 0 for the floor before the flight.
    */
-  export interface IPrints {
-    /*
-     * Each foot's prepared leg placement.
-     */
-    goals: Record<
-      AutoMovieHumanSide,
-      ReturnType<typeof prepareHumanLegPlacement>
-    >;
-
-    /*
-     * Each foot's heel, ball and toe about its ankle: along the flight and in
-     * height, metres.
-     */
-    soles: Record<AutoMovieHumanSide, IAutoMovieMotionHumanClearance.IPoint[]>;
-
-    /*
-     * The footprint of a foot on a tread.
-     */
-    print(side: AutoMovieHumanSide, level: number): IPrint;
-
-    /*
-     * The least ankle height, metres, at a position along the flight that keeps
-     * every sole point of the foot on or above the given surface profile.
-     */
-    required(
-      side: AutoMovieHumanSide,
-      profile: (z: number) => number,
-    ): (z: number) => number;
-  }
-
-  /*
-   * One step of the schedule: the foot and the tread it goes to.
-   */
-  export interface IStep {
-    /*
-     * The stepping foot.
-     */
-    side: AutoMovieHumanSide;
-
-    /*
-     * The tread it goes to, 1 the first.
-     */
-    level: number;
-  }
-
-  /*
-   * Dimensions needed to fit the sole's heel along the flight.
-   */
-  export type IRun = Pick<
-    IAutoMovieMotionHumanClimbStairsFlight.IFlight,
-    "first" | "tread" | "count"
-  >;
+  level: number;
 }
+
+/*
+ * The prepared footprints and the sole geometry they share.
+ */
+export interface IClimbStairsPrintsPrints {
+  /*
+   * Each foot's prepared leg placement.
+   */
+  goals: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof prepareHumanLegPlacement>
+  >;
+
+  /*
+   * Each foot's heel, ball and toe about its ankle: along the flight and in
+   * height, metres.
+   */
+  soles: Record<AutoMovieHumanSide, IAutoMovieMotionHumanClearance.IPoint[]>;
+
+  /*
+   * The footprint of a foot on a tread.
+   */
+  print(side: AutoMovieHumanSide, level: number): IClimbStairsPrintsPrint;
+
+  /*
+   * The least ankle height, metres, at a position along the flight that keeps
+   * every sole point of the foot on or above the given surface profile.
+   */
+  required(
+    side: AutoMovieHumanSide,
+    profile: (z: number) => number,
+  ): (z: number) => number;
+}
+
+/*
+ * One step of the schedule: the foot and the tread it goes to.
+ */
+export interface IClimbStairsPrintsStep {
+  /*
+   * The stepping foot.
+   */
+  side: AutoMovieHumanSide;
+
+  /*
+   * The tread it goes to, 1 the first.
+   */
+  level: number;
+}
+
+/*
+ * Dimensions needed to fit the sole's heel along the flight.
+ */
+export type IClimbStairsPrintsRun = Pick<
+  IAutoMovieMotionHumanClimbStairsFlight.IFlight,
+  "first" | "tread" | "count"
+>;
 
 /*
  * The step schedule: one foot per tread alternating from the lead, then the
@@ -104,9 +103,9 @@ export function climbStairsPrintsSchedule(
   pattern: NonNullable<IAutoMovieMotionHumanClimbStairs.IParams["pattern"]>,
   count: number,
   lead: AutoMovieHumanSide,
-): climbStairsPrints.IStep[] {
+): IClimbStairsPrintsStep[] {
   const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
-  const steps: climbStairsPrints.IStep[] = [];
+  const steps: IClimbStairsPrintsStep[] = [];
   if (pattern === "stepOverStep") {
     for (let i: number = 1; i <= count; i++)
       steps.push({ side: i % 2 === 1 ? lead : trail, level: i });
@@ -121,7 +120,7 @@ export function climbStairsPrintsSchedule(
  * Centre a fitting sole or place its overhang on the permitted nosing.
  */
 export function climbStairsPrintsHeelOnTread(
-  stairs: climbStairsPrints.IRun,
+  stairs: IClimbStairsPrintsRun,
   level: number,
   length: number,
   margin: number,
@@ -151,10 +150,10 @@ export function prepareClimbStairsPrints(
   entered: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
   flats: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
   stairs: IAutoMovieMotionHumanClimbStairsFlight.IFlight,
-  framed: HumanFrame.IPrepared,
+  framed: IHumanFramePrepared,
   sign: number,
   margin: number,
-): climbStairsPrints.IPrints {
+): IClimbStairsPrintsPrints {
   const goals: Record<
     AutoMovieHumanSide,
     ReturnType<typeof prepareHumanLegPlacement>
@@ -192,10 +191,10 @@ export function prepareClimbStairsPrints(
     left: soleOf("left"),
     right: soleOf("right"),
   };
-  const print: climbStairsPrints.IPrints["print"] = (
+  const print: IClimbStairsPrintsPrints["print"] = (
     side: AutoMovieHumanSide,
     level: number,
-  ): climbStairsPrints.IPrint => {
+  ): IClimbStairsPrintsPrint => {
     if (level === 0) return { placement: entered[side], level: 0 };
     const [heel, , toe]: IAutoMovieMotionHumanClearance.IPoint[] =
       soles[side];
@@ -214,7 +213,7 @@ export function prepareClimbStairsPrints(
       level,
     };
   };
-  const required: climbStairsPrints.IPrints["required"] = (
+  const required: IClimbStairsPrintsPrints["required"] = (
     side: AutoMovieHumanSide,
     profile: (z: number) => number,
   ): ((z: number) => number) => {

@@ -9,14 +9,16 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/AutoMovieMotionHumanArmTrajectory";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { walkDescent } from "./walkDescent";
-import { walkLeg } from "./walkLeg";
-import type { walkLocomoteGround } from "./walkLocomoteGround";
-import type { walkLocomoteSwings } from "./walkLocomoteSwings";
-import { walkReach } from "./walkReach";
 import { walkReachGround } from "./walkReachGround";
 import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 import { walkReachPelvis } from "./walkReach";
+import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
+import type { IWalkLocomoteGroundContext } from "./walkLocomoteGround";
+import type { IWalkReachGround } from "./walkReach";
+import type { IWalkReachPelvis } from "./walkReach";
+import { WALK_REACH_SIDES } from "./walkReach";
+import { WALK_DESCENT_START } from "./walkDescent";
+import { WALK_LEG_ROCKER } from "./walkLeg";
 
 /*
  * A stepping gait's root lowering solved in preparation: the lowering that asks
@@ -29,14 +31,13 @@ import { walkReachPelvis } from "./walkReach";
  * than the display's frame grid (`HUMAN_ARM_TRAJECTORY_STEP`). A read
  * then places the stances under the lowered hips with no root search.
  */
-export namespace walkLocomoteLowering {
-  /*
-   * The lowering's tolerance, metres: the limb solver's place tolerance
-   * (`HumanArmTrajectoryTerms.TOLERANCE`, a millimetre) the legs reach their
-   * plants to.
-   */
-  export const TOLERANCE: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
-}
+
+/*
+ * The lowering's tolerance, metres: the limb solver's place tolerance
+ * (`HumanArmTrajectoryTerms.TOLERANCE`, a millimetre) the legs reach their
+ * plants to.
+ */
+export const WALK_LOCOMOTE_LOWERING_TOLERANCE: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
 
 /*
  * Each foot's rocker hand-overs, seconds (`walkStepFoot.rockers`).
@@ -69,7 +70,7 @@ type Resolution = Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2];
  * Returns: The tolerance, degrees.
  */
 export function walkLocomoteLoweringPitchTolerance(foot: number): number {
-  return (walkLocomoteLowering.TOLERANCE / foot) * (180 / Math.PI);
+  return (WALK_LOCOMOTE_LOWERING_TOLERANCE / foot) * (180 / Math.PI);
 }
 
 /*
@@ -78,9 +79,9 @@ export function walkLocomoteLoweringPitchTolerance(foot: number): number {
  * Returns: Their toe-offs and heel strikes.
  */
 export function walkLocomoteLoweringMarks(
-  swings: readonly walkLocomoteSwings.ISwing[],
+  swings: readonly IWalkLocomoteSwingsSwing[],
 ): number[] {
-  return swings.flatMap((s: walkLocomoteSwings.ISwing): number[] => [
+  return swings.flatMap((s: IWalkLocomoteSwingsSwing): number[] => [
     s.off,
     s.on,
   ]);
@@ -99,7 +100,7 @@ export function walkLocomoteLoweringMarks(
  */
 export function prepareWalkLocomoteLowering(
   duration: number,
-  swings: readonly walkLocomoteSwings.ISwing[],
+  swings: readonly IWalkLocomoteSwingsSwing[],
   rockers: IRockers | undefined,
   exact: (t: number) => number,
 ): (seconds: number) => number[] {
@@ -112,7 +113,7 @@ export function prepareWalkLocomoteLowering(
       ...(rockers?.right ?? []),
     ],
     sample: (t: number): number[] => [exact(t)],
-    tolerance: { kind: "absolute", absolute: walkLocomoteLowering.TOLERANCE },
+    tolerance: { kind: "absolute", absolute: WALK_LOCOMOTE_LOWERING_TOLERANCE },
     step: HUMAN_ARM_TRAJECTORY_STEP,
   });
 }
@@ -136,7 +137,7 @@ export function prepareWalkLocomoteLowering(
  */
 export function prepareWalkLocomoteLoweringStances(
   duration: number,
-  swings: readonly walkLocomoteSwings.ISwing[],
+  swings: readonly IWalkLocomoteSwingsSwing[],
   rockers: IRockers | undefined,
   foot: number,
   exact: (t: number) => Readonly<Record<AutoMovieHumanSide, number>>,
@@ -149,7 +150,7 @@ export function prepareWalkLocomoteLoweringStances(
       breaks: [
         ...walkLocomoteLoweringMarks(
           swings.filter(
-            (s: walkLocomoteSwings.ISwing): boolean => s.side === side,
+            (s: IWalkLocomoteSwingsSwing): boolean => s.side === side,
           ),
         ),
         ...(rockers?.[side] ?? []),
@@ -182,7 +183,7 @@ export function prepareWalkLocomoteLoweringStances(
  * Returns: The settled pelvis and feet.
  */
 export function walkLocomoteLoweringPlaced(
-  context: walkLocomoteGround.IContext,
+  context: IWalkLocomoteGroundContext,
   t: number,
   feet: Feet,
   amount: number,
@@ -190,7 +191,7 @@ export function walkLocomoteLoweringPlaced(
   resolution: Resolution,
   drop: number,
   pitches: Readonly<Record<AutoMovieHumanSide, number>>,
-): walkReach.IGround {
+): IWalkReachGround {
   const read:
     | IAutoMoviePoseResolution
     | undefined =
@@ -198,7 +199,7 @@ export function walkLocomoteLoweringPlaced(
       ? undefined
       : readHumanPoseResolution(resolution);
   const root: IAutoMovieVector3 = context.root(t);
-  const frame: walkReach.IPelvis = walkReachPelvis(
+  const frame: IWalkReachPelvis = walkReachPelvis(
     context.body,
     root,
     context.steps.yaw(t),
@@ -210,11 +211,11 @@ export function walkLocomoteLoweringPlaced(
   // A swinging foot bears no stance; its claim's value is not read under a
   // prepared lowering.
   const claims: Partial<Record<AutoMovieHumanSide, number>> = {};
-  for (const side of walkReach.SIDES) {
+  for (const side of WALK_REACH_SIDES) {
     const swing: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] =
       feet[side].swing;
     if (swing === undefined) continue;
-    if (context.gait.swing > 1 || swing.u >= walkDescent.START)
+    if (context.gait.swing > 1 || swing.u >= WALK_DESCENT_START)
       claims[side] = 0;
   }
   return walkReachGround(
@@ -223,7 +224,7 @@ export function walkLocomoteLoweringPlaced(
     frame,
     feet,
     claims,
-    walkLeg.ROCKER * amount,
+    WALK_LEG_ROCKER * amount,
     undefined,
     {},
     undefined,

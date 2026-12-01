@@ -14,6 +14,7 @@ import { vclose } from "../../internal/vclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
 import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
+import { WALK_FOOT_STANCE_STRIKE } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
 
 /** Rounding of a pivot's rotation and its read-back, degrees. */
 const DEGREES: number = 1e-9;
@@ -68,7 +69,7 @@ export async function test_motions_actions_walk_foot_stance(): Promise<void> {
   // 1. The strike.
   TestValidator.predicate(
     "toes-up at the strike",
-    nclose(pitch(1), walkFootStance.STRIKE, DEGREES) && foot(1).toes === 0,
+    nclose(pitch(1), WALK_FOOT_STANCE_STRIKE, DEGREES) && foot(1).toes === 0,
   );
 
   // 2. Flat between the rockers.

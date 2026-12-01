@@ -16,9 +16,9 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
  * Returns: The plan's `hips`.
  */
 export function lieDownHips(
-  prepared: lieDownHips.IPrepared,
+  prepared: ILieDownHipsPrepared,
 ): IAutoMovieVector3 {
-  const { from, body }: lieDownHips.IPrepared = prepared;
+  const { from, body }: ILieDownHipsPrepared = prepared;
   return AutoMovieEngineVector3.add(
     from.root,
     AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(from), body.rest.get("hips")!),
@@ -28,19 +28,18 @@ export function lieDownHips(
 /*
  * The `hips` of `lieDown.plan`, built from what that plan prepared.
  */
-export namespace lieDownHips {
-  /*
-   * What `lieDown.plan` prepared for its `hips`.
-   */
-  export interface IPrepared {
-    /*
-     * The `from` `lieDown.plan` prepared.
-     */
-    from: IAutoMovieMotionHumanPosture;
 
-    /*
-     * The `body` `lieDown.plan` prepared.
-     */
-    body: IAutoMovieMotionHumanBody;
-  }
+/*
+ * What `lieDown.plan` prepared for its `hips`.
+ */
+export interface ILieDownHipsPrepared {
+  /*
+   * The `from` `lieDown.plan` prepared.
+   */
+  from: IAutoMovieMotionHumanPosture;
+
+  /*
+   * The `body` `lieDown.plan` prepared.
+   */
+  body: IAutoMovieMotionHumanBody;
 }

@@ -19,7 +19,6 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
 import { prepareSupportInterval } from "./prepareSupportInterval";
 import { supportBalance } from "./supportBalance";
-import { supportTrajectory } from "./supportTrajectory";
 import { supportHeldSocket } from "./supportHeldSocket";
 import { supportLimbSeed } from "./supportLimbSeed";
 import { supportWindows } from "./supportWindows";
@@ -28,6 +27,11 @@ import { supportTrajectoryBearings } from "./supportTrajectory";
 import { supportTrajectoryApply } from "./supportTrajectory";
 import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
 import { swingHumanArmTrajectory } from "../../posture/internal/HumanArmSwing";
+import type { ISupportTrajectoryTrajectory } from "./supportTrajectory";
+import type { ISupportTrajectoryLeg } from "./supportTrajectory";
+import type { SupportTrajectoryWrite } from "./supportTrajectory";
+import type { ISupportTrajectoryBearings } from "./supportTrajectory";
+import type { SupportTrajectoryPlace } from "./supportTrajectory";
 
 /*
  * Build the plan from solved keys.
@@ -44,11 +48,11 @@ import { swingHumanArmTrajectory } from "../../posture/internal/HumanArmSwing";
  */
 export function supportPlan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
-  keys: readonly supportPlan.IKey[],
+  keys: readonly ISupportPlanKey[],
   duration: number,
   entry: IAutoMovieMotionHumanPosture,
-  trajectory: supportTrajectory.ITrajectory | undefined,
-  routes: ReadonlyMap<number, supportTrajectory.ILeg[]>,
+  trajectory: ISupportTrajectoryTrajectory | undefined,
+  routes: ReadonlyMap<number, ISupportTrajectoryLeg[]>,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   // Each floor foot holds one sole socket through its window, which the
@@ -89,7 +93,7 @@ export function supportPlan(
     .slice(0, Math.max(1, keys.length - 1))
     .map(
       (
-        key: supportPlan.IKey,
+        key: ISupportPlanKey,
         i: number,
       ): ReturnType<typeof prepareSupportInterval> =>
         prepareSupportInterval(
@@ -106,18 +110,18 @@ export function supportPlan(
   // A trajectory's level feet stay flat on their fixture at the keys and
   // through every interval that holds them at both ends.
   // Each stepping foot's stretch, carried by the root between its keys.
-  const swung: Map<number, supportTrajectory.Write[]> = new Map(
+  const swung: Map<number, SupportTrajectoryWrite[]> = new Map(
     [...routes].map(
-      ([index, legs]: [number, supportTrajectory.ILeg[]]): [
+      ([index, legs]: [number, ISupportTrajectoryLeg[]]): [
         number,
-        supportTrajectory.Write[],
+        SupportTrajectoryWrite[],
       ] => [
         index,
-        legs.map((leg: supportTrajectory.ILeg): supportTrajectory.Write => {
+        legs.map((leg: ISupportTrajectoryLeg): SupportTrajectoryWrite => {
           // The foot turns from the rotation its key before solved to the
           // one its key after solves, so the trajectory meets both keys and
           // keeps the swinging ankle where they keep it.
-          const after: supportPlan.IKey =
+          const after: ISupportPlanKey =
             keys[Math.min(index + 1, keys.length - 1)]!;
           const before: IAutoMoviePose = resolveHumanPosture(
             body,
@@ -128,7 +132,7 @@ export function supportPlan(
             after.posture,
           ).pose;
           const foot: SwungFoot = `${leg.side}Foot`;
-          const write: supportTrajectory.Write = supportTrajectoryCarried(
+          const write: SupportTrajectoryWrite = supportTrajectoryCarried(
             body,
             leg,
             keys[index]!.posture.root,
@@ -173,7 +177,7 @@ export function supportPlan(
     ),
   );
 
-  const flat: supportTrajectory.IBearings | undefined = supportTrajectoryBearings(
+  const flat: ISupportTrajectoryBearings | undefined = supportTrajectoryBearings(
     body,
     trajectory,
     keys,
@@ -189,7 +193,7 @@ export function supportPlan(
     ): AutoMovieHumanSide[] =>
       (["left", "right"] as const).filter((side: AutoMovieHumanSide): boolean =>
         [keys[index]!, keys[Math.min(index + 1, keys.length - 1)]!].every(
-          (key: supportPlan.IKey): boolean =>
+          (key: ISupportPlanKey): boolean =>
             !key.contacts.some(
               (contact: IAutoMovieMotionHumanSupport.IContact): boolean =>
                 contact.part === `${side}Hand`,
@@ -245,8 +249,8 @@ export function supportPlan(
     resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
-    const a: supportPlan.IKey = keys[index]!;
-    const b: supportPlan.IKey = keys[Math.min(index + 1, keys.length - 1)]!;
+    const a: ISupportPlanKey = keys[index]!;
+    const b: ISupportPlanKey = keys[Math.min(index + 1, keys.length - 1)]!;
     const span: number = b.seconds - a.seconds;
     const w: number =
       span > 0
@@ -319,7 +323,7 @@ export function supportPlan(
   const unbalanced: IAutoMovieMotionHumanActionPlan = {
     duration,
     events: keys.slice(1).map(
-      (k: supportPlan.IKey): IOfUnbalancedResult => ({
+      (k: ISupportPlanKey): IOfUnbalancedResult => ({
         name: k.name,
         share: k.seconds / duration,
       }),
@@ -352,36 +356,35 @@ export function supportPlan(
  * trajectory's foot writers, the balance request and the prepared playback.
  * `support.plan` solves the keys; this module owns everything after them.
  */
-export namespace supportPlan {
+
+/*
+ * A key posture of the plan.
+ */
+export interface ISupportPlanKey {
   /*
-   * A key posture of the plan.
+   * The posture, by joint angles alone.
    */
-  export interface IKey {
-    /*
-     * The posture, by joint angles alone.
-     */
-    posture: IAutoMovieMotionHumanPosture;
+  posture: IAutoMovieMotionHumanPosture;
 
-    /*
-     * When it is reached, seconds since the action's start.
-     */
-    seconds: number;
+  /*
+   * When it is reached, seconds since the action's start.
+   */
+  seconds: number;
 
-    /*
-     * Its event's name.
-     */
-    name: string;
+  /*
+   * Its event's name.
+   */
+  name: string;
 
-    /*
-     * The contacts it rests on.
-     */
-    contacts: readonly IAutoMovieMotionHumanSupport.IContact[];
+  /*
+   * The contacts it rests on.
+   */
+  contacts: readonly IAutoMovieMotionHumanSupport.IContact[];
 
-    /*
-     * The contact positions used to form this key's goals.
-     */
-    place: supportTrajectory.Place;
-  }
+  /*
+   * The contact positions used to form this key's goals.
+   */
+  place: SupportTrajectoryPlace;
 }
 
 interface IOfUnbalancedResult { name: string; share: number }

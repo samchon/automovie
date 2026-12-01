@@ -44,109 +44,108 @@ import { RunData } from "./RunData";
  * pace rises (Thorstensson et al. 1984): 5, 8 and 12 degrees for a jog, a run
  * and a sprint (provisional).
  */
-export namespace run {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionName = "run";
 
-  /*
-   * Cancel table: as a walk's, any step may be cut into another locomotion, and
-   * a stand once both feet are down. A jump and a dunk take off from the
-   * stride at any footfall, keeping the run's speed, so a run cut at a foot
-   * contact (`leftHeelStrike3`) carries into the take-off instead of stopping
-   * at its target first.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    stand: [
-      {
-        window: { start: "lastFootfall", end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: RunData.BLEND,
-      },
-    ],
-    walk: [
-      {
-        window: { start: 0, end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: RunData.BLEND,
-      },
-    ],
-    run: [
-      {
-        window: { start: 0, end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: RunData.BLEND,
-      },
-    ],
-    jump: [
-      {
-        window: { start: 0, end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: RunData.TAKEOFF_BLEND,
-      },
-    ],
-    dunk: [
-      {
-        window: { start: 0, end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: RunData.TAKEOFF_BLEND,
-      },
-    ],
-  };
+/*
+ * The action's name.
+ */
+export const RUN_NAME: AutoMovieMotionHumanActionName = "run";
 
-  /*
-   * What a run lets an overlay take: the arms it would swing, the hands, the
-   * head, and the trunk a throw, a pass or a shot on the run turns (Wagner et
-   * al. 2011: the trunk's rotation carries an overarm throw's speed), while the
-   * run carries the body by its root and legs; the run's own trunk shows only
-   * where no overlay claims it.
-   */
-  export const yields: IAutoMovieMotionHumanActionLaw["yields"] = [
-    "trunk",
-    "head",
-    "leftHand",
-    "rightHand",
-    "leftArm",
-    "rightArm",
-  ];
+/*
+ * Cancel table: as a walk's, any step may be cut into another locomotion, and
+ * a stand once both feet are down. A jump and a dunk take off from the
+ * stride at any footfall, keeping the run's speed, so a run cut at a foot
+ * contact (`leftHeelStrike3`) carries into the take-off instead of stopping
+ * at its target first.
+ */
+export const RUN_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
+  stand: [
+    {
+      window: { start: "lastFootfall", end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: RunData.BLEND,
+    },
+  ],
+  walk: [
+    {
+      window: { start: 0, end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: RunData.BLEND,
+    },
+  ],
+  run: [
+    {
+      window: { start: 0, end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: RunData.BLEND,
+    },
+  ],
+  jump: [
+    {
+      window: { start: 0, end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: RunData.TAKEOFF_BLEND,
+    },
+  ],
+  dunk: [
+    {
+      window: { start: 0, end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: RunData.TAKEOFF_BLEND,
+    },
+  ],
+};
 
-  /*
-   * The heel's height over the ball at contact and through stance, degrees
-   * about the toes' joint (provisional).
-   */
-  export const FOREFOOT: number = 20;
+/*
+ * What a run lets an overlay take: the arms it would swing, the hands, the
+ * head, and the trunk a throw, a pass or a shot on the run turns (Wagner et
+ * al. 2011: the trunk's rotation carries an overarm throw's speed), while the
+ * run carries the body by its root and legs; the run's own trunk shows only
+ * where no overlay claims it.
+ */
+export const RUN_YIELDS: IAutoMovieMotionHumanActionLaw["yields"] = [
+  "trunk",
+  "head",
+  "leftHand",
+  "rightHand",
+  "leftArm",
+  "rightArm",
+];
 
-  /*
-   * Each pace's running gait: Froude number and duty factor from the sources
-   * above; swing lift (hip heights), shoulder swing (degrees) and trunk lean
-   * (degrees) provisional.
-   */
-  export const GAITS: Readonly<
-    Record<
-      NonNullable<IAutoMovieMotionHumanRun.IParams["pace"]>,
-      IAutoMovieMotionHumanWalkGait
-    >
-  > = {
-    jog: gait(0.6, 0.4, 0.15, 25, 5),
-    run: gait(1.3, 0.35, 0.25, 35, 8),
-    sprint: gait(5, 0.25, 0.35, 50, 12),
-  };
+/*
+ * The heel's height over the ball at contact and through stance, degrees
+ * about the toes' joint (provisional).
+ */
+export const RUN_FOREFOOT: number = 20;
 
+/*
+ * Each pace's running gait: Froude number and duty factor from the sources
+ * above; swing lift (hip heights), shoulder swing (degrees) and trunk lean
+ * (degrees) provisional.
+ */
+export const RUN_GAITS: Readonly<
+  Record<
+    NonNullable<IAutoMovieMotionHumanRun.IParams["pace"]>,
+    IAutoMovieMotionHumanWalkGait
+  >
+> = {
+  jog: gait(0.6, 0.4, 0.15, 25, 5),
+  run: gait(1.3, 0.35, 0.25, 35, 8),
+  sprint: gait(5, 0.25, 0.35, 50, 12),
+};
+
+/*
+ * What a pace's speed reads of a body.
+ */
+export interface IRunBody {
   /*
-   * What a pace's speed reads of a body.
+   * The hip height, metres.
    */
-  export interface IBody {
-    /*
-     * The hip height, metres.
-     */
-    measure: Pick<IAutoMovieBodyMeasure, "hipHeight">;
-  }
+  measure: Pick<IAutoMovieBodyMeasure, "hipHeight">;
 }
 
 /*
@@ -164,7 +163,7 @@ export function planRun(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRun.IParams>,
 ): IAutoMovieMotionHumanActionPlan {
   return AutoMovieMotionHumanStep.gait(context, {
-    gait: run.GAITS[context.params.pace ?? "run"],
+    gait: RUN_GAITS[context.params.pace ?? "run"],
   });
 }
 
@@ -178,11 +177,11 @@ export function planRun(
  * Returns: The speed, m/s.
  */
 export function runSpeed(
-  body: run.IBody,
+  body: IRunBody,
   pace: IAutoMovieMotionHumanRun.IParams["pace"] = "run",
 ): number {
   return Math.sqrt(
-    run.GAITS[pace ?? "run"].froude *
+    RUN_GAITS[pace ?? "run"].froude *
       AutoMovieEngineGravity.STANDARD *
       body.measure.hipHeight,
   );
@@ -205,7 +204,7 @@ function gait(
       Math.sqrt(fr) /
       (RunData.CADENCE_BASE + RunData.CADENCE_PER_FROUDE * fr),
     swing: 2 * (1 - duty),
-    heels: run.FOREFOOT,
+    heels: RUN_FOREFOOT,
     lift,
     arms: { shoulder, elbow: RunData.ELBOW, swing: RunData.ELBOW_SWING },
     lean,

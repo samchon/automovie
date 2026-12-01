@@ -20,57 +20,56 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
  * rate alone would leave. The leg's own claim still holds wherever it exceeds
  * the schedule.
  */
-export namespace walkDescent {
+
+/*
+ * A swing's scheduled descent.
+ */
+export interface IWalkDescentPlan {
   /*
-   * A swing's scheduled descent.
+   * The share of the swing at which the schedule meets the leg's claim.
    */
-  export interface IPlan {
-    /*
-     * The share of the swing at which the schedule meets the leg's claim.
-     */
-    until: number;
-
-    /*
-     * The lowering the leg asks there, metres.
-     */
-    need: number;
-
-    /*
-     * That lowering's rate there, metres per share of the swing.
-     */
-    rate: number;
-
-    /*
-     * That lowering's acceleration there, metres per squared share of the
-     * swing.
-     */
-    bend: number;
-  }
+  until: number;
 
   /*
-   * The share of a swing at which its descent begins: mid-swing, where the
-   * schedule turns from the stance the foot left to the one it lands in.
+   * The lowering the leg asks there, metres.
    */
-  export const START: number = 0.5;
+  need: number;
 
   /*
-   * The shares of a swing's second half sampled for its largest claim
-   * (provisional): the claim is smooth, and the schedule meets it at the
-   * sampled share with its rate and acceleration there, whichever share that
-   * is.
+   * That lowering's rate there, metres per share of the swing.
    */
-  export const SAMPLES: number = 16;
+  rate: number;
 
   /*
-   * The share of a swing over which the claim's rate and acceleration are
-   * differenced: the second difference's rounding error, the reach solve's
-   * nanometre root tolerance over `STEP^2`, stays near 1e-4 m per squared
-   * share, far under the claim's own curvature (centimetres over a tenth of the
-   * swing, about a metre per squared share), while its truncation error, of
-   * order `STEP` times the claim's third derivative, stays as small.
+   * That lowering's acceleration there, metres per squared share of the
+   * swing.
    */
-  export const STEP: number = 4e-3;
+  bend: number;
 }
+
+/*
+ * The share of a swing at which its descent begins: mid-swing, where the
+ * schedule turns from the stance the foot left to the one it lands in.
+ */
+export const WALK_DESCENT_START: number = 0.5;
+
+/*
+ * The shares of a swing's second half sampled for its largest claim
+ * (provisional): the claim is smooth, and the schedule meets it at the
+ * sampled share with its rate and acceleration there, whichever share that
+ * is.
+ */
+export const WALK_DESCENT_SAMPLES: number = 16;
+
+/*
+ * The share of a swing over which the claim's rate and acceleration are
+ * differenced: the second difference's rounding error, the reach solve's
+ * nanometre root tolerance over `STEP^2`, stays near 1e-4 m per squared
+ * share, far under the claim's own curvature (centimetres over a tenth of the
+ * swing, about a metre per squared share), while its truncation error, of
+ * order `STEP` times the claim's third derivative, stays as small.
+ */
+export const WALK_DESCENT_STEP: number = 4e-3;
 
 /*
  * Schedule a swing's descent.
@@ -79,26 +78,26 @@ export namespace walkDescent {
  * Returns: The schedule, meeting the claim at its largest sampled value with
  * the claim's rate and acceleration there, by backward differences.
  */
-export function planWalkDescent(need: (u: number) => number): walkDescent.IPlan {
+export function planWalkDescent(need: (u: number) => number): IWalkDescentPlan {
   // The leg folds through mid-swing and asks nothing there, so the search
   // starts a quarter into the second half and runs to the strike.
   let until: number = 1;
   let most: number = need(1);
-  for (let k: number = walkDescent.SAMPLES / 4; k < walkDescent.SAMPLES; k++) {
-    const u: number = walkDescent.START + ((1 - walkDescent.START) * k) / walkDescent.SAMPLES;
+  for (let k: number = WALK_DESCENT_SAMPLES / 4; k < WALK_DESCENT_SAMPLES; k++) {
+    const u: number = WALK_DESCENT_START + ((1 - WALK_DESCENT_START) * k) / WALK_DESCENT_SAMPLES;
     const value: number = need(u);
     if (value > most) {
       most = value;
       until = u;
     }
   }
-  const before: number = need(until - walkDescent.STEP);
-  const earlier: number = need(until - 2 * walkDescent.STEP);
+  const before: number = need(until - WALK_DESCENT_STEP);
+  const earlier: number = need(until - 2 * WALK_DESCENT_STEP);
   return {
     until,
     need: most,
-    rate: (3 * most - 4 * before + earlier) / (2 * walkDescent.STEP),
-    bend: (most - 2 * before + earlier) / (walkDescent.STEP * walkDescent.STEP),
+    rate: (3 * most - 4 * before + earlier) / (2 * WALK_DESCENT_STEP),
+    bend: (most - 2 * before + earlier) / (WALK_DESCENT_STEP * WALK_DESCENT_STEP),
   };
 }
 
@@ -112,14 +111,14 @@ export function planWalkDescent(need: (u: number) => number): walkDescent.IPlan 
  * Returns: The claim, metres.
  */
 export function walkDescentClaim(
-  schedule: walkDescent.IPlan,
+  schedule: IWalkDescentPlan,
   u: number,
   actual: number,
   from: number,
 ): number {
   if (u >= schedule.until) return actual;
-  const span: number = schedule.until - walkDescent.START;
-  const x: number = Math.max(0, (u - walkDescent.START) / span);
+  const span: number = schedule.until - WALK_DESCENT_START;
+  const x: number = Math.max(0, (u - WALK_DESCENT_START) / span);
   return Math.max(
     actual,
     from +

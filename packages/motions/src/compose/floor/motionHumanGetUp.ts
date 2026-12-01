@@ -21,11 +21,11 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { standQuietKey } from "../locomotion/standQuietKey";
-import { getUpPoses } from "./getUpPoses";
-import { lieDownPoses } from "./lieDownPoses";
 import { floorEntryDisplayed } from "./floorEntry";
 import { getUpPosesHalfKneeling } from "./getUpPoses";
 import { planSupport } from "../locomotion/support";
+import { GET_UP_POSES_POSES } from "./getUpPoses";
+import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
 
 /*
  * The base plan of a rise from the floor (`AutoMovieMotionHumanBase.getUp`):
@@ -153,7 +153,7 @@ export function motionHumanGetUp<Instant extends string>(
             ? stood
             : stage === "halfKneel"
               ? getUpPosesHalfKneeling(lead)
-              : getUpPoses.POSES[stage],
+              : GET_UP_POSES_POSES[stage],
         turn: rolls ? 180 : 0,
         event: s.at,
       };
@@ -199,9 +199,9 @@ const BEARS: Readonly<
  * press.
  */
 const PUSH: IAutoMovieMotionHumanLieDown.IPose = {
-  ...lieDownPoses.POSES.prone,
+  ...LIE_DOWN_POSES_POSES.prone,
   joints: {
-    ...lieDownPoses.POSES.prone.joints,
+    ...LIE_DOWN_POSES_POSES.prone.joints,
     leftLowerArm: [90, 0, 0],
     rightLowerArm: [90, 0, 0],
   },
@@ -242,7 +242,7 @@ function symmetricFeet(
       right: read.get("rightToes")!.worldPosition,
     };
   }
-  const sitting = feet(getUpPoses.POSES.sit);
+  const sitting = feet(GET_UP_POSES_POSES.sit);
   const standing = feet(stood);
   const centre = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.add(sitting.left, sitting.right),

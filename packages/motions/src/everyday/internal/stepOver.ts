@@ -17,9 +17,7 @@ import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { StandData } from "../../compose/locomotion/StandData";
 import { walk } from "../../compose/locomotion/walk";
-import { walkFootStance } from "../../compose/locomotion/walkFootStance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { stepOverPath } from "./stepOverPath";
 import { stepOverSwing } from "./stepOverSwing";
@@ -33,6 +31,9 @@ import { humanTrunkPosePivot } from "../../compose/internal/HumanTrunkPose";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
+import { WALK_FOOT_STANCE_RISE } from "../../compose/locomotion/walkFootStance";
+import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * Stepping over a low obstacle placed in the scene, a kerb or a hurdle
@@ -177,7 +178,7 @@ export namespace stepOver {
       advance,
     }: stepOverPath.IPlan = stepOverPath(context);
     // The pelvis: from over the start to over the end, lowered where a planted leg needs it.
-    const centre: IAutoMovieVector3 = HumanFrame.point(
+    const centre: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       {
         x: (restX("left") + restX("right")) / 2,
@@ -186,7 +187,7 @@ export namespace stepOver {
       },
     );
     const startRoot: IAutoMovieVector3 = context.entry.posture.root;
-    const forward: IAutoMovieVector3 = HumanFrame.point(
+    const forward: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       { x: 0, y: 0, z: 1 },
     );
@@ -244,13 +245,13 @@ export namespace stepOver {
       prepareHumanPostureShort(body, HUMAN_POSTURE_KNEE);
     const knees: Record<
       AutoMovieHumanSide,
-      ReturnType<typeof HumanFrame.preparePoint>
+      ReturnType<typeof humanFramePreparePoint>
     > = {
-      left: HumanFrame.preparePoint(yaw, {
+      left: humanFramePreparePoint(yaw, {
         ...body.rest.get("leftLowerLeg")!,
         z: body.rest.get("leftLowerLeg")!.z + 1,
       }),
-      right: HumanFrame.preparePoint(yaw, {
+      right: humanFramePreparePoint(yaw, {
         ...body.rest.get("rightLowerLeg")!,
         z: body.rest.get("rightLowerLeg")!.z + 1,
       }),
@@ -296,7 +297,7 @@ export namespace stepOver {
     const trailLimb: AutoMovieHumanLimb =
       trail === "left" ? "leftLeg" : "rightLeg";
     const settle: number = Math.min(
-      walkFootStance.RISE,
+      WALK_FOOT_STANCE_RISE,
       duration - windows[trail][1],
     );
     const swing: stepOverSwing.Swing = stepOverSwing({

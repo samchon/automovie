@@ -17,9 +17,9 @@ import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import type { supportContact } from "./supportContact";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { standPosture } from "./stand";
+import type { ISupportContactForm } from "./supportContact";
 
 /*
  * Prepare contact forms for one unchanged body operation. Foot normals come
@@ -37,7 +37,7 @@ export function prepareSupportContactForm(
 ): (
   contact: IAutoMovieMotionHumanSupport.IContact,
   aimed: IAutoMovieVector3 | null,
-) => supportContact.IForm {
+) => ISupportContactForm {
   // The quiet stance's toe frames, read once here when normals are wanted,
   // keeping only world down in each toe's local rotation. A canonical rig
   // may omit a toe bone, which then has no normal.
@@ -68,7 +68,7 @@ export function prepareSupportContactForm(
   return (
     c: IAutoMovieMotionHumanSupport.IContact,
     aimed: IAutoMovieVector3 | null,
-  ): supportContact.IForm => {
+  ): ISupportContactForm => {
     const side: AutoMovieHumanSide = c.part.startsWith("left")
       ? "left"
       : "right";

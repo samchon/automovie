@@ -11,10 +11,10 @@ import type {
 } from "@automovie/interface";
 
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { type prepareSupportHeldFrames } from "./prepareSupportHeldFrames";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
+import type { IPrepareSupportHeldFramesHeldFrames } from "./prepareSupportHeldFrames";
 
 /*
  * A reader of the lowest collider of a support interval's held legs as their
@@ -28,8 +28,8 @@ import { prepareHumanColliderMinima } from "../../posture/internal/HumanCollider
  */
 export function prepareSupportHeldLegs(
   body: IAutoMovieMotionHumanBody,
-  frames: readonly prepareSupportHeldFrames.IHeldFrames[],
-): prepareSupportHeldLegs.IReader | null {
+  frames: readonly IPrepareSupportHeldFramesHeldFrames[],
+): IPrepareSupportHeldLegsReader | null {
   const requested: Set<AutoMovieHumanoidBone> = new Set();
   for (const frame of frames) {
     if (!frame.limb.endsWith("Leg")) continue;
@@ -46,10 +46,10 @@ export function prepareSupportHeldLegs(
   );
   const minimum: ReturnType<typeof prepareHumanColliderMinima> =
     prepareHumanColliderMinima(body, [requested]);
-  const held: prepareSupportHeldLegs.HeldLeg[] = frames.flatMap(
+  const held: PrepareSupportHeldLegsHeldLeg[] = frames.flatMap(
     (
-      frame: prepareSupportHeldFrames.IHeldFrames,
-    ): prepareSupportHeldLegs.HeldLeg[] =>
+      frame: IPrepareSupportHeldFramesHeldFrames,
+    ): PrepareSupportHeldLegsHeldLeg[] =>
       frame.limb === "leftLeg" || frame.limb === "rightLeg" ? [frame.limb] : [],
   );
   return {
@@ -73,7 +73,7 @@ export function prepareSupportHeldLegs(
       const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] =
         resolveHumanPosture(body, posture, undefined, undefined, read, requested).seeds;
       const out: Partial<
-        Record<prepareSupportHeldLegs.HeldLeg, IAutoMovieSwivelNear>
+        Record<PrepareSupportHeldLegsHeldLeg, IAutoMovieSwivelNear>
       > = {};
       for (const limb of held) {
         const seed: IAutoMovieSwivelSeed | null | undefined = seeds[limb];
@@ -94,7 +94,7 @@ export function prepareSupportHeldLegs(
       // The swivel the shorter way round on the ends' common branch; a leg
       // whose ends differ in branch, or lack a seed, is swept as before.
       const out: Partial<
-        Record<prepareSupportHeldLegs.HeldLeg, IAutoMovieSwivelNear>
+        Record<PrepareSupportHeldLegsHeldLeg, IAutoMovieSwivelNear>
       > = {};
       for (const limb of held) {
         const from: IAutoMovieSwivelNear | undefined = a[limb];
@@ -117,43 +117,42 @@ export function prepareSupportHeldLegs(
 /*
  * Companion types of prepareSupportHeldLegs.
  */
-export namespace prepareSupportHeldLegs {
+
+/*
+ * A held leg's limb goal name: the legs are the limbs a floor lift clears.
+ */
+export type PrepareSupportHeldLegsHeldLeg = `${AutoMovieHumanSide}Leg`;
+
+/*
+ * The held legs' readers.
+ */
+export interface IPrepareSupportHeldLegsReader {
   /*
-   * A held leg's limb goal name: the legs are the limbs a floor lift clears.
+   * The lowest collider of the held legs fitted on a posture, world metres.
    */
-  export type HeldLeg = `${AutoMovieHumanSide}Leg`;
+  lowest(
+    posture: IAutoMovieMotionHumanPosture,
+    read: IAutoMoviePoseResolution.Getter,
+    project: IAutoMovieMotionHumanPosture.Projection,
+    near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
+  ): number;
 
   /*
-   * The held legs' readers.
+   * The held legs' seeds as the resolver fits them on a posture.
    */
-  export interface IReader {
-    /*
-     * The lowest collider of the held legs fitted on a posture, world metres.
-     */
-    lowest(
-      posture: IAutoMovieMotionHumanPosture,
-      read: IAutoMoviePoseResolution.Getter,
-      project: IAutoMovieMotionHumanPosture.Projection,
-      near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    ): number;
+  seeds(
+    posture: IAutoMovieMotionHumanPosture,
+    read: IAutoMoviePoseResolution.Getter,
+    project: IAutoMovieMotionHumanPosture.Projection,
+  ): IAutoMovieMotionHumanResolveHumanPosture.INear;
 
-    /*
-     * The held legs' seeds as the resolver fits them on a posture.
-     */
-    seeds(
-      posture: IAutoMovieMotionHumanPosture,
-      read: IAutoMoviePoseResolution.Getter,
-      project: IAutoMovieMotionHumanPosture.Projection,
-    ): IAutoMovieMotionHumanResolveHumanPosture.INear;
-
-    /*
-     * Two seeds' swivels carried at a share, the shorter way round on a common
-     * branch.
-     */
-    between(
-      a: IAutoMovieMotionHumanResolveHumanPosture.INear,
-      b: IAutoMovieMotionHumanResolveHumanPosture.INear,
-      w: number,
-    ): IAutoMovieMotionHumanResolveHumanPosture.INear;
-  }
+  /*
+   * Two seeds' swivels carried at a share, the shorter way round on a common
+   * branch.
+   */
+  between(
+    a: IAutoMovieMotionHumanResolveHumanPosture.INear,
+    b: IAutoMovieMotionHumanResolveHumanPosture.INear,
+    w: number,
+  ): IAutoMovieMotionHumanResolveHumanPosture.INear;
 }

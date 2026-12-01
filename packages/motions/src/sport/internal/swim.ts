@@ -13,13 +13,19 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
-import { surfaceSwimCycle } from "../../compose/swim/surfaceSwimCycle";
 import { SwimStroke } from "./SwimStroke";
 import { planSwimSurfacePaddle } from "./planSwimSurfacePaddle";
 import { prepareSurfaceSwimTransfer } from "./prepareSurfaceSwimTransfer";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { surfaceSwimCycleInstants } from "../../compose/swim/surfaceSwimCycle";
 import { planSurfaceSwimCycle } from "../../compose/swim/surfaceSwimCycle";
+import { SURFACE_SWIM_CYCLE_CYCLE } from "../../compose/swim/surfaceSwimCycle";
+import { SURFACE_SWIM_CYCLE_PULL } from "../../compose/swim/surfaceSwimCycle";
+import { SURFACE_SWIM_CYCLE_PROPULSIVE } from "../../compose/swim/surfaceSwimCycle";
+import { SURFACE_SWIM_CYCLE_COORDINATION } from "../../compose/swim/surfaceSwimCycle";
+import { SURFACE_SWIM_CYCLE_ROLL } from "../../compose/swim/surfaceSwimCycle";
+import { SURFACE_SWIM_CYCLE_TURN } from "../../compose/swim/surfaceSwimCycle";
+import { SURFACE_SWIM_CYCLE_CLEAR } from "../../compose/swim/surfaceSwimCycle";
 
 /*
  * Swimming on a declared water plane: treading water and the front crawl. There
@@ -76,26 +82,26 @@ export namespace swim {
     });
 
   /** Front-crawl cycle time at neutral manner, in seconds. */
-  export const CYCLE: number = surfaceSwimCycle.CYCLE;
+  export const CYCLE: number = SURFACE_SWIM_CYCLE_CYCLE;
 
   /** Pulled share of the crawl cycle, in [0, 1]. */
-  export const PULL: number = surfaceSwimCycle.PULL;
+  export const PULL: number = SURFACE_SWIM_CYCLE_PULL;
 
   /** Propulsive share of the crawl cycle, in [0, 1]. */
-  export const PROPULSIVE: number = surfaceSwimCycle.PROPULSIVE;
+  export const PROPULSIVE: number = SURFACE_SWIM_CYCLE_PROPULSIVE;
 
   /** The index of coordination for the two proficiency endpoints. */
-  export const COORDINATION: typeof surfaceSwimCycle.COORDINATION =
-    surfaceSwimCycle.COORDINATION;
+  export const COORDINATION: typeof SURFACE_SWIM_CYCLE_COORDINATION =
+    SURFACE_SWIM_CYCLE_COORDINATION;
 
   /** Body roll toward the recovering arm, in degrees. */
-  export const ROLL: number = surfaceSwimCycle.ROLL;
+  export const ROLL: number = SURFACE_SWIM_CYCLE_ROLL;
 
   /** Head rotation for a breath, in degrees. */
-  export const TURN: number = surfaceSwimCycle.TURN;
+  export const TURN: number = SURFACE_SWIM_CYCLE_TURN;
 
   /** Mouth clearance at a surface breath, in metres. */
-  export const CLEAR: number = surfaceSwimCycle.CLEAR;
+  export const CLEAR: number = SURFACE_SWIM_CYCLE_CLEAR;
 
   /**
    * Set the cue times of a tread or a front crawl without posing a swimmer.

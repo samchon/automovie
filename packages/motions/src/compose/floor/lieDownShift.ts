@@ -3,9 +3,8 @@ import type {
   IAutoMovieVector3,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { floorEntry } from "./floorEntry";
-import { lieDownPelvis } from "./lieDownPelvis";
+import type { LieDownPelvisFeet } from "./lieDownPelvis";
+import type { IFloorEntryStart } from "./floorEntry";
 
 /*
  * The root's floor shift that keeps a standing entry's feet in place: the stood
@@ -17,21 +16,21 @@ import { lieDownPelvis } from "./lieDownPelvis";
  * Returns: The plan's `shift`.
  */
 export function lieDownShift(
-  prepared: lieDownShift.IPrepared,
+  prepared: ILieDownShiftPrepared,
 ): (
   index: number,
   posed: IAutoMovieMotionHumanPosture,
   read: IAutoMoviePoseResolution.Getter,
   project: IAutoMovieMotionHumanPosture.Projection,
-  current?: lieDownPelvis.Feet,
+  current?: LieDownPelvisFeet,
 ) => IAutoMovieVector3 {
-  const { entered, pelvisOf, landed, stood }: lieDownShift.IPrepared = prepared;
+  const { entered, pelvisOf, landed, stood }: ILieDownShiftPrepared = prepared;
   return (
     index: number,
     posed: IAutoMovieMotionHumanPosture,
     read: IAutoMoviePoseResolution.Getter,
     project: IAutoMovieMotionHumanPosture.Projection,
-    current?: lieDownPelvis.Feet,
+    current?: LieDownPelvisFeet,
   ): IAutoMovieVector3 => {
     if (entered !== null) return { x: 0, y: 0, z: 0 };
     const now: IAutoMovieVector3 =
@@ -43,34 +42,33 @@ export function lieDownShift(
 /*
  * The `shift` of `lieDown.plan`, built from what that plan prepared.
  */
-export namespace lieDownShift {
+
+/*
+ * What `lieDown.plan` prepared for its `shift`.
+ */
+export interface ILieDownShiftPrepared {
   /*
-   * What `lieDown.plan` prepared for its `shift`.
+   * The `entered` `lieDown.plan` prepared.
    */
-  export interface IPrepared {
-    /*
-     * The `entered` `lieDown.plan` prepared.
-     */
-    entered: floorEntry.IStart["entered"];
+  entered: IFloorEntryStart["entered"];
 
-    /*
-     * The `pelvisOf` `lieDown.plan` prepared.
-     */
-    pelvisOf: (
-      posed: IAutoMovieMotionHumanPosture,
-      read: IAutoMoviePoseResolution.Getter,
-      project: IAutoMovieMotionHumanPosture.Projection,
-      current?: lieDownPelvis.Feet,
-    ) => IAutoMovieVector3;
+  /*
+   * The `pelvisOf` `lieDown.plan` prepared.
+   */
+  pelvisOf: (
+    posed: IAutoMovieMotionHumanPosture,
+    read: IAutoMoviePoseResolution.Getter,
+    project: IAutoMovieMotionHumanPosture.Projection,
+    current?: LieDownPelvisFeet,
+  ) => IAutoMovieVector3;
 
-    /*
-     * The `landed` `lieDown.plan` prepared.
-     */
-    landed: IAutoMovieVector3 | undefined;
+  /*
+   * The `landed` `lieDown.plan` prepared.
+   */
+  landed: IAutoMovieVector3 | undefined;
 
-    /*
-     * The `stood` `lieDown.plan` prepared.
-     */
-    stood: IAutoMovieVector3 | undefined;
-  }
+  /*
+   * The `stood` `lieDown.plan` prepared.
+   */
+  stood: IAutoMovieVector3 | undefined;
 }

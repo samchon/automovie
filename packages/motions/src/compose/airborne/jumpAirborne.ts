@@ -15,11 +15,14 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
-import type { jumpState } from "./jumpState";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareWalkLegAnkleRange } from "../locomotion/walkLeg";
+import type { IJumpStateState } from "./jumpState";
+import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
+import { humanFramePrepareLerp } from "../../posture/internal/humanFramePrepareLerp";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*
  * A jump's time in the air: the shape it holds between take-off and touchdown,
@@ -29,66 +32,65 @@ import { prepareWalkLegAnkleRange } from "../locomotion/walkLeg";
  * explicit physical mode instead solves angular momentum on the composed shape.
  * This declaration and handback own neither policy nor a conservation verdict.
  */
-export namespace jumpAirborne {
+
+/*
+ * Clinical coordinates varied by this free-flight law. All others are copied
+ * from the achieved takeoff pose.
+ */
+export const JUMP_AIRBORNE_TRACKS: readonly AutoMovieHumanoidBone[] = Object.freeze([
+  "leftUpperArm",
+  "rightUpperArm",
+  "leftLowerArm",
+  "rightLowerArm",
+  "leftUpperLeg",
+  "rightUpperLeg",
+  "leftLowerLeg",
+  "rightLowerLeg",
+  "leftFoot",
+  "rightFoot",
+  "leftToes",
+  "rightToes",
+] as const);
+
+/*
+ * What the airborne shape is drawn from.
+ */
+export interface IJumpAirborneShape {
   /*
-   * Clinical coordinates varied by this free-flight law. All others are copied
-   * from the achieved takeoff pose.
+   * The body whose hip height scales the existing free-foot arch.
    */
-  export const TRACKS: readonly AutoMovieHumanoidBone[] = Object.freeze([
-    "leftUpperArm",
-    "rightUpperArm",
-    "leftLowerArm",
-    "rightLowerArm",
-    "leftUpperLeg",
-    "rightUpperLeg",
-    "leftLowerLeg",
-    "rightLowerLeg",
-    "leftFoot",
-    "rightFoot",
-    "leftToes",
-    "rightToes",
-  ] as const);
-
-  /*
-   * What the airborne shape is drawn from.
-   */
-  export interface IShape {
-    /*
-     * The body whose hip height scales the existing free-foot arch.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The foot that pushed off.
-     */
-    takeoff: AutoMovieHumanSide;
-
-    /*
-     * The actual achieved push endpoint; its leg geometry is in the root frame.
-     */
-    start: jumpState.IState;
-
-    /*
-     * The actual achieved touchdown endpoint in the same frame.
-     */
-    end: jumpState.IState;
-
-    /*
-     * The jump's heading, degrees about +Y.
-     */
-    heading: number;
-  }
+  body: IAutoMovieMotionHumanBody;
 
   /*
-   * One immutable achieved-endpoint construction's reader of its actual
-   * targets.
+   * The foot that pushed off.
    */
-  export interface IPrepared {
-    /*
-     * Original actual world target at a root and normalized flight share.
-     */
-    (root: IAutoMovieVector3, u: number): IAutoMovieMotionHumanPosture;
-  }
+  takeoff: AutoMovieHumanSide;
+
+  /*
+   * The actual achieved push endpoint; its leg geometry is in the root frame.
+   */
+  start: IJumpStateState;
+
+  /*
+   * The actual achieved touchdown endpoint in the same frame.
+   */
+  end: IJumpStateState;
+
+  /*
+   * The jump's heading, degrees about +Y.
+   */
+  heading: number;
+}
+
+/*
+ * One immutable achieved-endpoint construction's reader of its actual
+ * targets.
+ */
+export interface IJumpAirbornePrepared {
+  /*
+   * Original actual world target at a root and normalized flight share.
+   */
+  (root: IAutoMovieVector3, u: number): IAutoMovieMotionHumanPosture;
 }
 
 /*
@@ -104,8 +106,8 @@ const ARCH: number = 0.1;
 const PASS_GAP: number = 1e-9;
 
 interface IPrepareFixed {
-  start: Pick<jumpState.IState, "root" | "joints" | "legs">;
-  end: Pick<jumpState.IState, "joints" | "legs">;
+  start: Pick<IJumpStateState, "root" | "joints" | "legs">;
+  end: Pick<IJumpStateState, "joints" | "legs">;
 }
 
 /*
@@ -151,20 +153,20 @@ export function jumpAirborneKnee(
 ) => IAutoMovieVector3 {
   const lower: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanFrame.preparePoint>
+    ReturnType<typeof humanFramePreparePoint>
   > = {
-    left: HumanFrame.preparePoint(heading, body.rest.get("leftLowerLeg")!),
-    right: HumanFrame.preparePoint(heading, body.rest.get("rightLowerLeg")!),
+    left: humanFramePreparePoint(heading, body.rest.get("leftLowerLeg")!),
+    right: humanFramePreparePoint(heading, body.rest.get("rightLowerLeg")!),
   };
   const poles: (readonly [
     number,
-    ReturnType<typeof HumanFrame.preparePoint>,
+    ReturnType<typeof humanFramePreparePoint>,
   ])[] = poleHeadings.map(
     (
       yaw: number,
-    ): readonly [number, ReturnType<typeof HumanFrame.preparePoint>] => [
+    ): readonly [number, ReturnType<typeof humanFramePreparePoint>] => [
       yaw,
-      HumanFrame.preparePoint(yaw, { x: 0, y: 0, z: 1 }),
+      humanFramePreparePoint(yaw, { x: 0, y: 0, z: 1 }),
     ],
   );
   return (
@@ -175,7 +177,7 @@ export function jumpAirborneKnee(
     const origin: IAutoMovieVector3 = lower[side](root);
     for (const [fixed, point] of poles)
       if (Object.is(fixed, yaw)) return point(origin);
-    return HumanFrame.point({ origin, yaw }, { x: 0, y: 0, z: 1 });
+    return humanFramePoint({ origin, yaw }, { x: 0, y: 0, z: 1 });
   };
 }
 
@@ -189,8 +191,8 @@ export function jumpAirborneKnee(
  * Parameter shape: Fixed achieved endpoints, body dimensions and flight heading.
  * Returns: A posture reader of a world-metre root and flight share in [0,1].
  */
-export function prepareJumpAirborne(shape: jumpAirborne.IShape): jumpAirborne.IPrepared {
-  const { body, heading }: jumpAirborne.IShape = shape;
+export function prepareJumpAirborne(shape: IJumpAirborneShape): IJumpAirbornePrepared {
+  const { body, heading }: IJumpAirborneShape = shape;
   const fixed: IPrepareFixed = structuredClone({
     start: {
       root: shape.start.root,
@@ -201,7 +203,7 @@ export function prepareJumpAirborne(shape: jumpAirborne.IShape): jumpAirborne.IP
   });
   const archHeight: number = ARCH * body.measure.hipHeight;
   const tracks: IJointTrack[] = [];
-  for (const bone of jumpAirborne.TRACKS) {
+  for (const bone of JUMP_AIRBORNE_TRACKS) {
     const from: readonly [number, number, number] = fixed.start.joints[
       bone
     ] ?? [0, 0, 0];
@@ -214,7 +216,7 @@ export function prepareJumpAirborne(shape: jumpAirborne.IShape): jumpAirborne.IP
       delta: [into[0] - from[0], into[1] - from[1], into[2] - from[2]],
     });
   }
-  const turn: ReturnType<typeof HumanFrame.turn> = HumanFrame.turn(heading);
+  const turn: ReturnType<typeof humanFrameTurn> = humanFrameTurn(heading);
   // The pelvis keeps its takeoff articulation and heading throughout the
   // free shape. Translating its two hip origins preserves the current shanks.
   const hipOffsets: ReturnType<typeof hipJoints> = hipJoints(
@@ -231,14 +233,14 @@ export function prepareJumpAirborne(shape: jumpAirborne.IShape): jumpAirborne.IP
   };
   const points: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanFrame.prepareLerp>
+    ReturnType<typeof humanFramePrepareLerp>
   > = {
-    left: HumanFrame.prepareLerp(
+    left: humanFramePrepareLerp(
       frame,
       fixed.start.legs.left.point,
       fixed.end.legs.left.point,
     ),
-    right: HumanFrame.prepareLerp(
+    right: humanFramePrepareLerp(
       frame,
       fixed.start.legs.right.point,
       fixed.end.legs.right.point,
@@ -246,14 +248,14 @@ export function prepareJumpAirborne(shape: jumpAirborne.IShape): jumpAirborne.IP
   };
   const bends: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanFrame.prepareLerp>
+    ReturnType<typeof humanFramePrepareLerp>
   > = {
-    left: HumanFrame.prepareLerp(
+    left: humanFramePrepareLerp(
       frame,
       fixed.start.legs.left.bend,
       fixed.end.legs.left.bend,
     ),
-    right: HumanFrame.prepareLerp(
+    right: humanFramePrepareLerp(
       frame,
       fixed.start.legs.right.bend,
       fixed.end.legs.right.bend,
@@ -277,7 +279,7 @@ export function prepareJumpAirborne(shape: jumpAirborne.IShape): jumpAirborne.IP
   // gap there under two shank radii (the passing clearance a line walk
   // keeps) is opened half by each foot, outward, by a bump that is the
   // shortfall at s* and zero at both ends, s(1 − s) / (s*(1 − s*)).
-  const along: IAutoMovieVector3 = HumanFrame.point(
+  const along: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw: heading },
     { x: 0, y: 0, z: 1 },
   );

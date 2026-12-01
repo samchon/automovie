@@ -42,16 +42,10 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { crabWalkClock } from "../compose/floor/crabWalkClock";
-import { motionHumanCrabWalk } from "../compose/floor/motionHumanCrabWalk";
 import { motionHumanCrawl } from "../compose/floor/motionHumanCrawl";
 import { motionHumanGetUp } from "../compose/floor/motionHumanGetUp";
 import { motionHumanLieDown } from "../compose/floor/motionHumanLieDown";
 import { motionHumanLieOn } from "../compose/floor/motionHumanLieOn";
-import { motionHumanRoll } from "../compose/floor/motionHumanRoll";
-import { hangBraced } from "../compose/locomotion/hangBraced";
-import { run as runLaw } from "../compose/locomotion/run";
 import { walk as walkLaw } from "../compose/locomotion/walk";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
@@ -74,6 +68,20 @@ import { walkWalking } from "../compose/locomotion/walk";
 import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeading";
 import { prepareStand } from "../compose/locomotion/prepareStand";
 import { prepareStandPart } from "../compose/locomotion/prepareStandPart";
+import { CRAB_WALK_CLOCK_SETTLE } from "../compose/floor/crabWalkClock";
+import { CRAB_WALK_CLOCK_STRIDE } from "../compose/floor/crabWalkClock";
+import { CRAB_WALK_CLOCK_CYCLE } from "../compose/floor/crabWalkClock";
+import { HUMAN_CRAB_WALK_SKIN } from "../compose/floor/motionHumanCrabWalk";
+import { CRAB_WALK_CLOCK_LIFT } from "../compose/floor/crabWalkClock";
+import { HUMAN_CRAB_WALK_SHAPES } from "../compose/floor/motionHumanCrabWalk";
+import { HUMAN_ROLL_TUCK } from "../compose/floor/motionHumanRoll";
+import { HUMAN_ROLL_CROUCH } from "../compose/floor/motionHumanRoll";
+import { HUMAN_ROLL_TURN } from "../compose/floor/motionHumanRoll";
+import { HUMAN_ROLL_SAMPLES } from "../compose/floor/motionHumanRoll";
+import type { IHangBracedStance } from "../compose/locomotion/hangBraced";
+import type { HangBracedLimb } from "../compose/locomotion/hangBraced";
+import type { IHangBracedHold } from "../compose/locomotion/hangBraced";
+import { RUN_GAITS } from "../compose/locomotion/run";
 
 /**
  * What carries the body during an act: the whole-body motion every channel
@@ -126,22 +134,22 @@ export namespace AutoMovieMotionHumanBase {
    */
   export const CRAB: IAutoMovieMotionHumanBase.ICrab = {
     get SETTLE(): number {
-      return crabWalkClock.SETTLE;
+      return CRAB_WALK_CLOCK_SETTLE;
     },
     get STRIDE(): number {
-      return crabWalkClock.STRIDE;
+      return CRAB_WALK_CLOCK_STRIDE;
     },
     get CYCLE(): number {
-      return crabWalkClock.CYCLE;
+      return CRAB_WALK_CLOCK_CYCLE;
     },
     get SKIN(): number {
-      return motionHumanCrabWalk.SKIN;
+      return HUMAN_CRAB_WALK_SKIN;
     },
     get LIFT(): number {
-      return crabWalkClock.LIFT;
+      return CRAB_WALK_CLOCK_LIFT;
     },
     get SHAPES(): IAutoMovieMotionHumanBase.ICrab["SHAPES"] {
-      return motionHumanCrabWalk.SHAPES;
+      return HUMAN_CRAB_WALK_SHAPES;
     },
   };
 
@@ -155,16 +163,16 @@ export namespace AutoMovieMotionHumanBase {
    */
   export const ROLL: IAutoMovieMotionHumanBase.IRollTuck = {
     get TUCK(): IAutoMovieMotionHumanBase.IRollTuck["TUCK"] {
-      return motionHumanRoll.TUCK;
+      return HUMAN_ROLL_TUCK;
     },
     get CROUCH(): number {
-      return motionHumanRoll.CROUCH;
+      return HUMAN_ROLL_CROUCH;
     },
     get TURN(): number {
-      return motionHumanRoll.TURN;
+      return HUMAN_ROLL_TURN;
     },
     get SAMPLES(): number {
-      return motionHumanRoll.SAMPLES;
+      return HUMAN_ROLL_SAMPLES;
     },
   };
 
@@ -1327,7 +1335,7 @@ export namespace AutoMovieMotionHumanBase {
     // A rigid frame braced by both hands and both feet in every stance is
     // planned in closed form; any other hang by the support law's keys.
     if (props.braced === true) {
-      const braced: hangBraced.IStance[] | null = bracedStances(
+      const braced: IHangBracedStance[] | null = bracedStances(
         context,
         props,
         staged,
@@ -2477,14 +2485,14 @@ function bracedStances(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IHang<string>,
   staged: ReadonlyMap<string, IAutoMovieMotionFrameTarget>,
-): hangBraced.IStance[] | null {
-  const out: hangBraced.IStance[] = [];
+): IHangBracedStance[] | null {
+  const out: IHangBracedStance[] = [];
   for (const stance of props.stances) {
-    const holds: Partial<Record<hangBraced.Limb, hangBraced.IHold>> = {};
+    const holds: Partial<Record<HangBracedLimb, IHangBracedHold>> = {};
     for (const hold of stance.holds) {
       if (hold.effector.type !== "hand" && hold.effector.type !== "foot")
         return null;
-      const limb: hangBraced.Limb = `${hold.effector.side}${hold.effector.type === "hand" ? "Hand" : "Foot"}`;
+      const limb: HangBracedLimb = `${hold.effector.side}${hold.effector.type === "hand" ? "Hand" : "Foot"}`;
       const anchor: HoldAnchor = holdAnchor(hold.target);
       const name: string | undefined =
         anchor.type === "site"
@@ -2986,7 +2994,7 @@ function routed(
   };
   const gait: IAutoMovieMotionHumanWalkGait =
     pace !== undefined && running(pace)
-      ? runLaw.GAITS[pace]
+      ? RUN_GAITS[pace]
       : walkWalking(walkLaw.FROUDE[pace ?? "normal"]);
   return AutoMovieMotionHumanStep.gait(
     {

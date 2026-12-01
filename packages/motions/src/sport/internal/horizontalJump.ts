@@ -15,13 +15,13 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { jump } from "../../compose/airborne/jump";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { planJump } from "../../compose/airborne/jump";
+import { JUMP_PHYSICAL } from "../../compose/airborne/jump";
+import { JUMP_INTERRUPTS } from "../../compose/airborne/jump";
 
 /*
  * A long jump out of a run: the run is cut at the take-off foot's footfall on
@@ -54,13 +54,13 @@ export namespace horizontalJump {
   /*
    * A take-off, a flight and a landing, judged as the jump's is.
    */
-  export const physical: boolean = jump.physical;
+  export const physical: boolean = JUMP_PHYSICAL;
 
   /*
    * Cancel table: the jump's, once landed and settled.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    jump.interrupts;
+    JUMP_INTERRUPTS;
 
   /*
    * What may be cut into a long jump: a run, at the take-off foot's footfall

@@ -44,15 +44,15 @@ export function prepareSupportHeldFrames(
   body: IAutoMovieMotionHumanBody,
   a: IAutoMovieMotionHumanPosture,
   b: IAutoMovieMotionHumanPosture,
-  limbs: readonly prepareSupportHeldFrames.IHeld[],
+  limbs: readonly IPrepareSupportHeldFramesHeld[],
   place: (
     contact: IAutoMovieMotionHumanSupport.IContact,
     index: number,
   ) => IAutoMovieVector3 | null,
   read: IAutoMoviePoseResolution.Getter,
   project: IAutoMovieMotionHumanPosture.Projection,
-  socket?: prepareSupportHeldFrames.Socket,
-): prepareSupportHeldFrames.IHeldFrames[] {
+  socket?: PrepareSupportHeldFramesSocket,
+): IPrepareSupportHeldFramesHeldFrames[] {
   if (limbs.length === 0) return [];
   const requested: Set<AutoMovieHumanoidBone> = new Set();
   const form: ReturnType<typeof prepareSupportContactForm> =
@@ -60,7 +60,7 @@ export function prepareSupportHeldFrames(
   const targets: (IAutoMovieMotionHumanBodyFitTypes.ITarget | undefined)[] =
     limbs.map(
       (
-        limb: prepareSupportHeldFrames.IHeld,
+        limb: IPrepareSupportHeldFramesHeld,
         index: number,
       ): IAutoMovieMotionHumanBodyFitTypes.ITarget | undefined => {
         requested.add(limb.end);
@@ -77,7 +77,7 @@ export function prepareSupportHeldFrames(
 
   // A held foot's heel and ball sockets, which ride the foot bone itself.
   function soles(
-    limb: prepareSupportHeldFrames.IHeld,
+    limb: IPrepareSupportHeldFramesHeld,
   ): IAutoMovieHumanoidSurfaces.IFrame[] {
     const side: Capitalize<AutoMovieHumanSide> = limb.end.startsWith("left")
       ? "Left"
@@ -126,12 +126,12 @@ export function prepareSupportHeldFrames(
   }
   return limbs.map(
     (
-      limb: prepareSupportHeldFrames.IHeld,
+      limb: IPrepareSupportHeldFramesHeld,
       index: number,
-    ): prepareSupportHeldFrames.IHeldFrames => {
+    ): IPrepareSupportHeldFramesHeldFrames => {
       const a0: IAutoMovieResolvedBone = before.get(limb.end)!;
       const b0: IAutoMovieResolvedBone = after.get(limb.end)!;
-      const frames: prepareSupportHeldFrames.IHeldFrames = {
+      const frames: IPrepareSupportHeldFramesHeldFrames = {
         limb: limb.limb,
         elevated: targets[index] !== undefined,
         point: [{ ...a0.worldPosition }, { ...b0.worldPosition }],
@@ -161,7 +161,7 @@ export function prepareSupportHeldFrames(
         );
         // The socket the foot holds through its whole window, so every
         // interval of the window turns it about the same point.
-        const named: ReturnType<prepareSupportHeldFrames.Socket> = socket?.(
+        const named: ReturnType<PrepareSupportHeldFramesSocket> = socket?.(
           limb.contact,
         );
         pivot =
@@ -203,105 +203,104 @@ export function prepareSupportHeldFrames(
  * The retained contact selection and the solved frames used by support
  * playback.
  */
-export namespace prepareSupportHeldFrames {
+
+/*
+ * The sole socket a floor foot holds through its window, by its contact; none
+ * for a contact that holds none.
+ */
+export type PrepareSupportHeldFramesSocket = (
+  contact: IAutoMovieMotionHumanSupport.IContact,
+) => "heel" | "ball" | undefined;
+
+/*
+ * A limb retained between two support keys and the bones defining its fit.
+ */
+export interface IPrepareSupportHeldFramesHeld {
   /*
-   * The sole socket a floor foot holds through its window, by its contact; none
-   * for a contact that holds none.
+   * The limb goal's name.
    */
-  export type Socket = (
-    contact: IAutoMovieMotionHumanSupport.IContact,
-  ) => "heel" | "ball" | undefined;
+  limb: AutoMovieHumanLimb;
 
   /*
-   * A limb retained between two support keys and the bones defining its fit.
+   * The wrist's or ankle's bone.
    */
-  export interface IHeld {
-    /*
-     * The limb goal's name.
-     */
-    limb: AutoMovieHumanLimb;
+  end: AutoMovieHumanoidBone;
 
-    /*
-     * The wrist's or ankle's bone.
-     */
-    end: AutoMovieHumanoidBone;
-
-    /*
-     * The elbow's or knee's bone.
-     */
-    middle: AutoMovieHumanoidBone;
-
-    /*
-     * The shared contact supplying the end-effector datum.
-     */
-    contact: IAutoMovieMotionHumanSupport.IContact;
-  }
   /*
-   * The solved frames and held datum for one limb at both support keys.
+   * The elbow's or knee's bone.
    */
-  export interface IHeldFrames {
-    /*
-     * The limb.
-     */
-    limb: IHeld["limb"];
+  middle: AutoMovieHumanoidBone;
 
-    /*
-     * This limb bears on a fitted above-floor contact.
-     */
-    elevated: boolean;
+  /*
+   * The shared contact supplying the end-effector datum.
+   */
+  contact: IAutoMovieMotionHumanSupport.IContact;
+}
+/*
+ * The solved frames and held datum for one limb at both support keys.
+ */
+export interface IPrepareSupportHeldFramesHeldFrames {
+  /*
+   * The limb.
+   */
+  limb: IPrepareSupportHeldFramesHeld["limb"];
 
-    /*
-     * The end joint's position at the key before, then after.
-     */
-    point: readonly [IAutoMovieVector3, IAutoMovieVector3];
+  /*
+   * This limb bears on a fitted above-floor contact.
+   */
+  elevated: boolean;
 
-    /*
-     * The end joint's rotation at the key before, then after.
-     */
-    rotation: readonly [IAutoMovieQuaternion, IAutoMovieQuaternion];
+  /*
+   * The end joint's position at the key before, then after.
+   */
+  point: readonly [IAutoMovieVector3, IAutoMovieVector3];
 
-    /*
-     * The middle joint's position at the key before, then after, the bend's
-     * pole.
-     */
-    bend: readonly [IAutoMovieVector3, IAutoMovieVector3];
+  /*
+   * The end joint's rotation at the key before, then after.
+   */
+  rotation: readonly [IAutoMovieQuaternion, IAutoMovieQuaternion];
 
-    /*
-     * The limb's own upper and lower bone angles at the key before, then after:
-     * the configuration the analytic fit keeps where the end and the pole leave
-     * one free (the upper bone's twist), so the fitted limb is each key's own
-     * at its ends.
-     */
-    reference: readonly [
-      IAutoMovieHumanLimbReference,
-      IAutoMovieHumanLimbReference,
-    ];
+  /*
+   * The middle joint's position at the key before, then after, the bend's
+   * pole.
+   */
+  bend: readonly [IAutoMovieVector3, IAutoMovieVector3];
 
-    /*
-     * The held anatomical point in the wrist or ankle frame and its world place
-     * at both keys.
-     */
-    pivot?: IPrepareSupportHeldFramesHeldFramesPivot;
+  /*
+   * The limb's own upper and lower bone angles at the key before, then after:
+   * the configuration the analytic fit keeps where the end and the pole leave
+   * one free (the upper bone's twist), so the fitted limb is each key's own
+   * at its ends.
+   */
+  reference: readonly [
+    IAutoMovieHumanLimbReference,
+    IAutoMovieHumanLimbReference,
+  ];
 
-    /*
-     * The limb's swivel and bend branch at a share of the interval, from the
-     * key before's to the key after's (`supportLimbSeed`); none for a limb
-     * either key does not place on a hinged chain.
-     */
-    seed: ((share: number) => IAutoMovieSwivelSeed) | undefined;
-  }
+  /*
+   * The held anatomical point in the wrist or ankle frame and its world place
+   * at both keys.
+   */
+  pivot?: IPrepareSupportHeldFramesPrepareSupportHeldFramesHeldFramesPivot;
 
-  interface IPrepareSupportHeldFramesHeldFramesPivot {
-    /*
-     * The offset in the end bone's frame, metres.
-     */
-    local: IAutoMovieVector3;
+  /*
+   * The limb's swivel and bend branch at a share of the interval, from the
+   * key before's to the key after's (`supportLimbSeed`); none for a limb
+   * either key does not place on a hinged chain.
+   */
+  seed: ((share: number) => IAutoMovieSwivelSeed) | undefined;
+}
 
-    /*
-     * The socket's world place at the key before, then after.
-     */
-    at: readonly [IAutoMovieVector3, IAutoMovieVector3];
-  }
+export interface IPrepareSupportHeldFramesPrepareSupportHeldFramesHeldFramesPivot {
+  /*
+   * The offset in the end bone's frame, metres.
+   */
+  local: IAutoMovieVector3;
+
+  /*
+   * The socket's world place at the key before, then after.
+   */
+  at: readonly [IAutoMovieVector3, IAutoMovieVector3];
 }
 
 /*
@@ -309,7 +308,7 @@ export namespace prepareSupportHeldFrames {
  */
 function angles(
   posture: IAutoMovieMotionHumanPosture,
-  limb: prepareSupportHeldFrames.IHeld,
+  limb: IPrepareSupportHeldFramesHeld,
 ): IAutoMovieHumanLimbReference {
   const side: AutoMovieHumanSide = limb.limb.startsWith("left")
     ? "left"

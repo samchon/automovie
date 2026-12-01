@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { WalkPace } from "./WalkPace";
-import type { walkStepFoot } from "./walkStepFoot";
+import type { IWalkStepFootAirborne } from "./walkStepFoot";
 
 /*
  * A gait entered in stride: one entry foot standing and the other in the air (a
@@ -25,41 +25,40 @@ import type { walkStepFoot } from "./walkStepFoot";
  * longer than a cruising stance or a period, by which the foot in the air would
  * have landed.
  */
-export namespace walkStride {
+
+/*
+ * The outgoing flight's next ground plant on the new local clock.
+ */
+export interface IWalkStrideFlight {
   /*
-   * The outgoing flight's next ground plant on the new local clock.
+   * The first side to land.
    */
-  export interface IFlight {
-    /*
-     * The first side to land.
-     */
-    side: AutoMovieHumanSide;
-
-    /*
-     * Seconds from the cut to that landing.
-     */
-    remaining: number;
-
-    /*
-     * The predecessor's next footfall frame and its contact offset.
-     */
-    landing?: IAutoMovieMotionHumanWalkFoot.IFoot & {
-      contact?: IAutoMovieVector3;
-    };
-  }
+  side: AutoMovieHumanSide;
 
   /*
-   * What `airborne` reads of an entry: whether each foot is planted.
+   * Seconds from the cut to that landing.
    */
-  export interface IFeet {
-    /*
-     * The entry's feet.
-     */
-    feet: Record<
-      AutoMovieHumanSide,
-      Pick<IAutoMovieMotionHumanEntryState.IFoot, "planted">
-    >;
-  }
+  remaining: number;
+
+  /*
+   * The predecessor's next footfall frame and its contact offset.
+   */
+  landing?: IAutoMovieMotionHumanWalkFoot.IFoot & {
+    contact?: IAutoMovieVector3;
+  };
+}
+
+/*
+ * What `airborne` reads of an entry: whether each foot is planted.
+ */
+export interface IWalkStrideFeet {
+  /*
+   * The entry's feet.
+   */
+  feet: Record<
+    AutoMovieHumanSide,
+    Pick<IAutoMovieMotionHumanEntryState.IFoot, "planted">
+  >;
 }
 
 /*
@@ -68,7 +67,7 @@ export namespace walkStride {
  */
 export function walkStrideFlight(
   entry: IAutoMovieMotionHumanEntryState,
-): walkStride.IFlight | undefined {
+): IWalkStrideFlight | undefined {
   const from: IAutoMovieMotionHumanEntryState.IFrom | undefined = entry.from;
   if (
     from?.family !== "run" ||
@@ -117,7 +116,7 @@ export function walkStrideFlight(
  * Parameter entry: Whether each entry foot is planted.
  * Returns: The side, or undefined when both feet stand or neither does.
  */
-export function walkStrideAirborne(entry: walkStride.IFeet): AutoMovieHumanSide | undefined {
+export function walkStrideAirborne(entry: IWalkStrideFeet): AutoMovieHumanSide | undefined {
   return entry.feet.left.planted === entry.feet.right.planted
     ? undefined
     : entry.feet.left.planted
@@ -139,7 +138,7 @@ export function walkStridePace(
   longest: number,
   entry: IAutoMovieMotionHumanEntryState,
   way: IAutoMovieVector3 | undefined,
-  flight?: walkStride.IFlight,
+  flight?: IWalkStrideFlight,
 ): WalkPace {
   if (flight !== undefined)
     return WalkPace.fit({ ...props, firstPlant: flight.remaining }, longest);
@@ -173,7 +172,7 @@ export function walkStrideFlying(
   entry: IAutoMovieMotionHumanEntryState,
   side: AutoMovieHumanSide,
   doubleFlight: boolean,
-): walkStepFoot.IAirborne | undefined {
+): IWalkStepFootAirborne | undefined {
   return !doubleFlight && side !== walkStrideAirborne(entry)
     ? undefined
     : {
