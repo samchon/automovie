@@ -1,4 +1,6 @@
 import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanForceSustainedInput,
@@ -14,13 +16,15 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Refuse parts that contradict one another or leave the motion
  * (`AutoMovieMotionHumanAuthoring.prepare`): an input's name read as two
  * frames, a weapon's name repeated, a slot claimed by two parts at once, a
- * force outside the motion or on the performer, and two bases to end on.
+ * force outside the motion or on the performer, limits that leave a joint no
+ * range, and two bases to end on.
  */
 export function admitHumanParts(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanAuthoring.IPrepare,
 ): void {
   admitBases(props.parts);
+  admitLimits([props.base, ...props.parts]);
   [props.base, ...props.parts].forEach(
     (
       part: IAutoMovieMotionHumanPreparedPart,
@@ -188,3 +192,62 @@ function admitBases(parts: readonly IAutoMovieMotionHumanPreparedPart[]): void {
       });
   });
 }
+
+/*
+ * Refuse two limits that overlap in time and leave a joint's axis no range.
+ */
+function admitLimits(
+  parts: readonly IAutoMovieMotionHumanPreparedPart[],
+): void {
+  const limits: readonly IAutoMovieMotionHumanAuthoring.ILimit[] =
+    parts.flatMap(
+      (
+        part: IAutoMovieMotionHumanPreparedPart,
+      ): readonly IAutoMovieMotionHumanAuthoring.ILimit[] => part.limits,
+    );
+  limits.forEach(
+    (limit: IAutoMovieMotionHumanAuthoring.ILimit, i: number): void =>
+      limits
+        .slice(0, i)
+        .filter(
+          (other: IAutoMovieMotionHumanAuthoring.ILimit): boolean =>
+            other.from < limit.to && limit.from < other.to,
+        )
+        .forEach((other: IAutoMovieMotionHumanAuthoring.ILimit): void =>
+          (Object.keys(limit.joints) as AutoMovieHumanoidBone[]).forEach(
+            (bone: AutoMovieHumanoidBone): void =>
+              AXES.forEach((axis: keyof IAutoMovieMotionHumanLimits.IJoint): void => {
+                const mine: IAutoMovieMotionHumanLimits.IRange =
+                  limit.joints[bone]![axis];
+                const theirs: IAutoMovieMotionHumanLimits.IRange =
+                  other.joints[bone]?.[axis] ?? mine;
+                const minimum: number = Math.max(mine.minimum, theirs.minimum);
+                const maximum: number = Math.min(mine.maximum, theirs.maximum);
+                if (minimum > maximum)
+                  throw new AutoMovieMotionHumanRefusal({
+                    kind: "parameter",
+                    axis: `limits[${i}].joints.${bone}.${axis}`,
+                    value: mine,
+                    feasible: {
+                      kind: "range",
+                      minimum: theirs.minimum,
+                      maximum: theirs.maximum,
+                      unit: "degrees",
+                    },
+                    reason: `two limits over one second leave ${bone}'s ${axis} no range`,
+                    fix: "narrow the joint to ranges that overlap, or at times that do not",
+                  });
+              }),
+          ),
+        ),
+  );
+}
+
+/*
+ * A joint's clinical axes.
+ */
+const AXES: readonly (keyof IAutoMovieMotionHumanLimits.IJoint)[] = [
+  "flexion",
+  "abduction",
+  "twist",
+];
