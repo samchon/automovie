@@ -137,7 +137,7 @@ export namespace HumanPropSweep {
             ),
           ];
     const maskedBones:
-      | Map<string, ReturnType<typeof HumanPerformanceRead.prepareBones>>
+      | Map<string, (at: number) => ReturnType<typeof HumanPerformanceRead.bones>>
       | undefined = approaches.length === 0 ? undefined : new Map();
 
     // How each opaque collider's surface moves at its point nearest a flight
@@ -148,8 +148,11 @@ export namespace HumanPropSweep {
       if (subject === launcher || `person:${subject}` === leave) continue;
       const body: typeof person.performer.body = person.performer.body;
       const reach: number = body.measure.stature;
-      const allBones: ReturnType<typeof HumanPerformanceRead.prepareBones> =
-        HumanPerformanceRead.prepareBones(self, subject);
+      function allBones(
+        at: number,
+      ): ReturnType<typeof HumanPerformanceRead.bones> {
+        return HumanPerformanceRead.bones(self, subject, at);
+      }
       const reserved: readonly HumanPropCatchHands.IApproach[] | undefined =
         maskedBones === undefined
           ? undefined

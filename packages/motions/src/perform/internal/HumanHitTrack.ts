@@ -4,18 +4,17 @@ import {
   type IAutoMovieInteractionEvent,
   type IAutoMovieMotionHumanHitTrack,
   type IAutoMovieMotionHumanPerformanceState,
-  type IAutoMovieMotionWeaponPath,
+  type IAutoMovieMotionHumanPreparedWeapon,
   type IAutoMovieResolveContactEvents,
   type IAutoMovieScheduleCue,
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
+import { HumanSegmentClock } from "./HumanSegmentClock";
+import { sweepHumanWeapon } from "./sweepHumanWeapon";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import type { IHumanWeaponAxis } from "../../compose/internal/IHumanWeaponAxis";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
-import { readHumanWeaponSample } from "../../compose/internal/HumanWeaponSample";
 import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 import { humanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
 
@@ -105,93 +104,31 @@ export namespace HumanHitTrack {
     const requested: ReadonlySet<AutoMovieHumanoidBone> = humanColliderBones(
       struck.performer.body,
     );
-    // Nothing is placed during this call, so the struck body's pose at a
-    // second is the same for every weapon swept: read once per exact second.
-    let frames:
-      | ReturnType<typeof HumanPerformanceRead.prepareBones>
-      | undefined;
-    const read: Map<
-      number,
-      ReturnType<typeof HumanPerformanceRead.bones>
-    > = new Map();
     function readBones(
       seconds: number,
     ): ReturnType<typeof HumanPerformanceRead.bones> {
-      let bones: ReturnType<typeof HumanPerformanceRead.bones> | undefined =
-        read.get(seconds);
-      if (bones === undefined) {
-        if (frames === undefined)
-          frames = HumanPerformanceRead.prepareBones(self, on, requested);
-        bones = frames(seconds);
-        read.set(seconds, bones);
-      }
-      return bones;
+      return HumanPerformanceRead.bones(self, on, seconds, requested);
     }
     const out: IAutoMovieInteractionEvent[] = [];
     for (const person of self.people.values()) {
       if (person === struck) continue;
       for (const segment of person.segments) {
-        // The weapons on one limb are the capsules of one striking part,
-        // which stops as a whole at its first contact: one sweep, one hit.
-        const limbs: Map<string, IAutoMovieMotionWeaponPath[]> = new Map();
-        for (const w of segment.motion.weapons) {
-          if (
-            Math.min(w.to, segment.end) <= Math.max(w.from, segment.entryTime)
-          )
-            continue;
-          const group: IAutoMovieMotionWeaponPath[] | undefined = limbs.get(
-            w.limb,
-          );
-          if (group === undefined) limbs.set(w.limb, [w]);
-          else group.push(w);
-        }
-        for (const [limb, group] of limbs) {
-          const from: number = Math.min(
-            ...group.map((w: IAutoMovieMotionWeaponPath): number =>
-              Math.max(w.from, segment.entryTime),
-            ),
-          );
-          const to: number = Math.max(
-            ...group.map((w: IAutoMovieMotionWeaponPath): number =>
-              Math.min(w.to, segment.end),
-            ),
-          );
+        const swept: readonly IAutoMovieResolveContactEvents.IWeapon[] =
+          segment.motion.weapons
+            .map(
+              (
+                weapon: IAutoMovieMotionHumanPreparedWeapon,
+              ): IAutoMovieResolveContactEvents.IWeapon =>
+                sweepHumanWeapon(self, person.performer.subject, segment, weapon),
+            )
+            .filter(
+              (weapon: IAutoMovieResolveContactEvents.IWeapon): boolean =>
+                weapon.to > weapon.from,
+            );
+        if (swept.length !== 0) {
           const events: IAutoMovieResolveContactEvents.IEvent[] =
             AutoMovieEngineCompositionContact.resolveEvents({
-              weapons: group.map(
-                (
-                  w: IAutoMovieMotionWeaponPath,
-                ): IAutoMovieResolveContactEvents.IWeapon => {
-                  const tail = w.tail;
-                  return {
-                    id: w.id,
-                    owner: person.performer.subject,
-                    group: limb,
-                    radius: w.radius,
-                    from: Math.max(w.from, segment.entryTime),
-                    to: Math.min(w.to, segment.end),
-                    position: (t: number): IAutoMovieVector3 => w.path(t),
-                    sample: (
-                      t: number,
-                    ): IAutoMovieResolveContactEvents.IWeaponFrame => {
-                      const [position, end]: IHumanWeaponAxis =
-                        readHumanWeaponSample(w, t);
-                      return {
-                        position,
-                        ...(end === undefined ? {} : { tail: end }),
-                      };
-                    },
-                    ...(tail === undefined
-                      ? {}
-                      : {
-                          tail: (t: number): IAutoMovieVector3 => tail(t),
-                          ...(w.tailRadius === undefined
-                            ? {}
-                            : { tailRadius: w.tailRadius }),
-                        }),
-                  };
-                },
-              ),
+              weapons: [...swept],
               bodies: [
                 {
                   id: on,
@@ -217,13 +154,21 @@ export namespace HumanHitTrack {
                     ).distance,
                 },
               ],
-              from,
-              to,
-              step: HumanPerformanceContacts.STEP,
+              from: Math.min(
+                ...swept.map(
+                  (w: IAutoMovieResolveContactEvents.IWeapon): number => w.from,
+                ),
+              ),
+              to: Math.max(
+                ...swept.map(
+                  (w: IAutoMovieResolveContactEvents.IWeapon): number => w.to,
+                ),
+              ),
+              step: HumanSegmentClock.CONTACT,
             });
           for (const e of events) {
-            const w: IAutoMovieMotionWeaponPath = group.find(
-              (weapon: IAutoMovieMotionWeaponPath): boolean =>
+            const w: IAutoMovieResolveContactEvents.IWeapon = swept.find(
+              (weapon: IAutoMovieResolveContactEvents.IWeapon): boolean =>
                 weapon.id === e.weapon,
             )!;
             out.push({
@@ -234,7 +179,7 @@ export namespace HumanHitTrack {
               actor: person.performer.subject,
               target: on,
               object: null,
-              point: w.path(e.seconds),
+              point: w.position(e.seconds),
               actionIndex: segment.entry,
               reaction: null,
             });

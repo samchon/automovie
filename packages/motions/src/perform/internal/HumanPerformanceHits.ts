@@ -14,19 +14,20 @@ import {
   type IAutoMovieMotionHumanPropFlight,
   type IAutoMovieMotionHumanPropOutcome,
   type IAutoMovieMotionHumanSegment,
+  type IAutoMovieResolveContactEvents,
   type IAutoMovieResolvedBone,
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanBlast } from "./HumanBlast";
-import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
+import { HumanSegmentClock } from "./HumanSegmentClock";
+import { sweepHumanWeapon } from "./sweepHumanWeapon";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
+import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { HumanPropOutcome } from "./HumanPropOutcome";
-import type { IHumanWeaponAxis } from "../../compose/internal/IHumanWeaponAxis";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
-import { readHumanWeaponSample } from "../../compose/internal/HumanWeaponSample";
 import { humanCollidersNearest } from "../../posture/internal/humanCollidersNearest";
 
 /*
@@ -105,27 +106,30 @@ export namespace HumanPerformanceHits {
         strike: IAutoMovieMotionHumanPerformanceState.IStrike,
       ): IAutoMovieInteractionEvent => {
         const t: number = strike.seconds;
-        const [point, tail]: IHumanWeaponAxis = readHumanWeaponSample(
+        const swept: IAutoMovieResolveContactEvents.IWeapon = sweepHumanWeapon(
+          self,
+          strike.subject,
+          strike.segment,
           strike.weapon,
-          t,
         );
-        const end: IAutoMovieVector3 = tail ?? point;
+        const point: IAutoMovieVector3 = swept.position(t);
+        const end: IAutoMovieVector3 = swept.tail?.(t) ?? point;
         const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.subtract(
-            strike.weapon.path(t + HumanPerformanceContacts.STEP),
-            strike.weapon.path(t - HumanPerformanceContacts.STEP),
+            point,
+            swept.position(t - HumanSegmentClock.CONTACT),
           ),
-          1 / (2 * HumanPerformanceContacts.STEP),
+          1 / HumanSegmentClock.CONTACT,
         );
         const struck = person(self, strike.against, t, point, end, read);
         const striker: IAutoMovieMotionHumanBody = HumanPerformanceRead.person(
           self,
           strike.subject,
         ).performer.body;
-        const side: AutoMovieHumanSide = strike.weapon.limb.startsWith("left")
+        const side: AutoMovieHumanSide = motionHumanChannel(strike.weapon.bone).startsWith("left")
           ? "left"
           : "right";
-        const distal: IDistal = strike.weapon.limb.endsWith("Arm")
+        const distal: IDistal = motionHumanChannel(strike.weapon.bone).endsWith("Arm")
           ? `${side}LowerArm`
           : `${side}LowerLeg`;
         const mass: number | undefined = distalMass(striker, distal);
@@ -312,44 +316,17 @@ export namespace HumanPerformanceHits {
    * never their query results.
    */
   function reading(self: IAutoMovieMotionHumanPerformanceState): IReadBones {
-    const readers: Map<
-      IAutoMovieMotionHumanSegment.IPerson,
-      Partial<
-        Record<
-          EntryItemEntry,
-          ReturnType<typeof HumanPerformanceRead.prepareBones>
-        >
-      >
-    > = new Map();
     return (
       who: IAutoMovieMotionHumanSegment.IPerson,
       seconds: number,
       kind: ReadingKind,
     ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
-      let sources:
-        | Partial<
-            Record<
-              SourcesEntryItem,
-              ReturnType<typeof HumanPerformanceRead.prepareBones>
-            >
-          >
-        | undefined = readers.get(who);
-      if (sources === undefined) {
-        sources = {};
-        readers.set(who, sources);
-      }
-      let read:
-        | ReturnType<typeof HumanPerformanceRead.prepareBones>
-        | undefined = sources[kind];
-      if (read === undefined) {
-        read = HumanPerformanceRead.prepareBones(
-          self,
-          who.performer.subject,
-          demand(who.performer.body, kind),
-        );
-        sources[kind] = read;
-      }
-      return read(seconds);
+      return HumanPerformanceRead.bones(
+        self,
+        who.performer.subject,
+        seconds,
+        demand(who.performer.body, kind),
+      );
     };
   }
 
@@ -445,7 +422,6 @@ type DemandKind = "regions" | "contact";
 /*
  * The alternatives of `SourcesEntryItem`'s site.
  */
-type SourcesEntryItem = "regions" | "contact";
 
 /*
  * The alternatives of `ReadingKind`'s site.
@@ -455,7 +431,6 @@ type ReadingKind = "regions" | "contact";
 /*
  * The alternatives of `EntryItemEntry`'s site.
  */
-type EntryItemEntry = "regions" | "contact";
 
 /*
  * The alternatives of `ReadBonesKind`'s site.

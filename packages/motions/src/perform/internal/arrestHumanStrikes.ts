@@ -12,6 +12,7 @@ import type {
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { HumanSegmentClock } from "./HumanSegmentClock";
 import { composeHumanPerson } from "./composeHumanPerson";
 import { humanMotionChannels } from "./humanMotionChannels";
 import { readHumanFrame } from "./readHumanFrame";
@@ -64,7 +65,7 @@ export function arrestHumanStrikes(
       bodies: [...bodies],
       from: Math.min(...strikes.map((s: IStriking): number => s.swept.from)),
       to: Math.max(...strikes.map((s: IStriking): number => s.swept.to)),
-      step: STEP,
+      step: HumanSegmentClock.CONTACT,
     });
   for (const event of events) {
     const strike: IStriking = strikes.find(
@@ -95,11 +96,6 @@ export function arrestHumanStrikes(
   ))
     composeHumanPerson(person);
 }
-
-/*
- * The contact search's grid, seconds.
- */
-const STEP: number = 1 / 120;
 
 /*
  * One weapon of one placed action.

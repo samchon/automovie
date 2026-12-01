@@ -15,4 +15,9 @@ export namespace HumanSegmentClock {
    * The difference interval of every rate read of a shown pose, seconds.
    */
   export const STEP: number = 1e-3;
+
+  /*
+   * The contact search's grid, seconds.
+   */
+  export const CONTACT: number = 1 / 120;
 }
