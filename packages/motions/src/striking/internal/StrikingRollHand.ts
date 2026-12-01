@@ -72,12 +72,8 @@ export function StrikingRollHand(
       ),
     );
   }
-  const fixed: Map<
-    string,
-    ReturnType<typeof StrikingHeld.prepareHand>
-  > = new Map();
   const grid: number[][] = StrikingRollHand.grid(cone);
-  for (const values of grid) fixed.set(key(values), rigid(values));
+  const fixed: ReturnType<typeof StrikingHeld.prepareHand>[] = grid.map(rigid);
   return (
     at: IAutoMovieVector3,
     posture: IAutoMovieMotionHumanStrikingRoll.IChoice["posture"],
@@ -87,10 +83,11 @@ export function StrikingRollHand(
     function frame(
       values: readonly number[],
     ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-      return (fixed.get(key(values)) ?? rigid(values))(at);
+      return rigid(values)(at);
     }
-    function rank(values: readonly number[]): number {
-      const posed: IAutoMovieMotionHumanStrikingHeld.IHandFrame = frame(values);
+    function rank(
+      posed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+    ): number {
       try {
         return strain(
           posed,
@@ -103,9 +100,9 @@ export function StrikingRollHand(
       }
     }
     const candidates: IStrikingRollHandCandidatesResult[] = grid.map(
-      (values: number[]): IStrikingRollHandCandidatesResult => ({
+      (values: number[], index: number): IStrikingRollHandCandidatesResult => ({
         values: [...values],
-        rank: rank(values) + (0.1 * values[0]! * Math.PI) / 180,
+        rank: rank(fixed[index]!(at)) + (0.1 * values[0]! * Math.PI) / 180,
       }),
     );
     candidates.sort(
