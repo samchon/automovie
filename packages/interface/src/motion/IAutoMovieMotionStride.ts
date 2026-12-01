@@ -62,6 +62,14 @@ export namespace IAutoMovieMotionStride {
      */
     range?: IAutoMovieMotionStride.IRange;
 
+    /**
+     * How each plant is moved to a place the sole fits; planted where the
+     * gait puts it when absent.
+     *
+     * @todo Not implemented: plants stay where the gait puts them.
+     */
+    foothold?: IAutoMovieMotionStride.IFootholdSearch;
+
     /** The first film second the plan covers. */
     from: number;
 
@@ -108,6 +116,14 @@ export namespace IAutoMovieMotionStride {
      */
     range?: IAutoMovieMotionStride.IRange;
 
+    /**
+     * How each plant is moved to a place the sole fits; planted where the
+     * gait puts it when absent.
+     *
+     * @todo Not implemented: plants stay where the gait puts them.
+     */
+    foothold?: IAutoMovieMotionStride.IFootholdSearch;
+
     /** The first film second the plan covers. */
     from: number;
 
@@ -130,6 +146,21 @@ export namespace IAutoMovieMotionStride {
      * carrier's frame, metres; nonnegative.
      */
     deviation: IAutoMovieVector3;
+  }
+
+  /** How a plant is moved to a place the sole fits. */
+  export interface IFootholdSearch {
+    /** The sole's points in its frame, metres, +Y up, at least three. */
+    sole: readonly IAutoMovieVector3[];
+
+    /** How far a plant may move, metres, not negative. */
+    radius: number;
+
+    /** The steepest slope planted on, degrees; 45 when absent. */
+    slope?: number;
+
+    /** The greatest gap under a sole point, metres; the film's when absent. */
+    gap?: number;
   }
 
   /** A stance's window of film seconds. */

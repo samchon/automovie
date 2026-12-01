@@ -19,8 +19,10 @@ import {
   type IAutoMovieVector3,
   type IAutoMovieViolationAppendSink,
   type IAutoMovieWearableSoftResult,
+  IAutoMovieProjectSoftClothSelfContact,
 } from "@automovie/interface";
 
+import { pendingKernel } from "../internal/pendingKernel";
 import { applySoftBodyFriction as applySoftBodyFrictionImplementation } from "./internal/applySoftBodyFriction";
 import { gatherSoftBodyCorrections as gatherSoftBodyCorrectionsImplementation } from "./internal/gatherSoftBodyCorrections";
 import { productionSoftBodyUsesMovingBoundary as productionSoftBodyUsesMovingBoundaryImplementation } from "./internal/productionSoftBodyUsesMovingBoundary";
@@ -146,6 +148,43 @@ export namespace AutoMovieEngineSoftBody {
     props: IAutoMovieProjectSoftCordSelfContact.IProps,
   ): number {
     return projectSoftCordSelfContactImplementation(props);
+  }
+
+  /**
+   * Keeps a sheet from passing through itself over one step, in place on
+   * predicted positions (bullet3 d3afe76, `src/BulletSoftBody/btSoftBody.cpp`,
+   * zlib; Bridson, Fedkiw and Anderson 2002, "Robust treatment of collisions,
+   * contact and friction for cloth animation").
+   *
+   * @param props The sheet's particles and contact.
+   * @returns The contacts projected.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function projectSoftClothSelfContact(
+    props: IAutoMovieProjectSoftClothSelfContact.IProps,
+  ): IAutoMovieProjectSoftClothSelfContact.IResult {
+    return pendingKernel("AutoMovieEngineSoftBody.projectSoftClothSelfContact", [
+      props,
+    ]);
+  }
+
+  /**
+   * The volume a closed sheet encloses, cubic metres (JoltPhysics 7f019b7,
+   * `Jolt/Physics/SoftBody/SoftBodyMotionProperties.cpp`, MIT).
+   *
+   * @param domain The domain, with its `pressure`'s closure.
+   * @param position Packed particle positions, world metres.
+   * @returns Cubic metres, negative for an inside-out sheet.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function softBodyVolume(
+    domain: IAutoMovieSoftBodyDomain,
+    position: ArrayLike<number>,
+  ): number {
+    return pendingKernel("AutoMovieEngineSoftBody.softBodyVolume", [
+      domain,
+      position,
+    ]);
   }
 
   /**

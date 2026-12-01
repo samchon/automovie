@@ -76,6 +76,14 @@ export namespace IAutoMovieSecondaryChain {
     colliders?: (seconds: number) => readonly ICollider[];
 
     /**
+     * The air's velocity at a world point and film second, metres per second;
+     * still when absent.
+     *
+     * @todo Not implemented: the chain does not read it yet.
+     */
+    wind?: (point: IAutoMovieVector3, seconds: number) => IAutoMovieVector3;
+
+    /**
      * The first film second the chain responds from, at rest and settled under
      * its gravity alone.
      */

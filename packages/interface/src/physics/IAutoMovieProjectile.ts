@@ -63,6 +63,14 @@ export namespace IAutoMovieProjectile {
 
     /** The fluid's density rho, kg/m³; `AutoMovieEngineAir.DENSITY` when absent. */
     density?: number;
+
+    /**
+     * The air's velocity at a world point and flight second, metres per
+     * second; still when absent.
+     *
+     * @todo Not implemented: the flight does not read it yet.
+     */
+    wind?: (point: IAutoMovieVector3, seconds: number) => IAutoMovieVector3;
   }
 
   /**

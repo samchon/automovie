@@ -89,3 +89,4 @@ export * from "./AutoMovieEngineMotionRotorcraft";
 export * from "./AutoMovieEngineMotionOrbit";
 export * from "./AutoMovieEngineMotionJet";
 export * from "./AutoMovieEngineMotionSail";
+export * from "./AutoMovieEngineMotionFoothold";

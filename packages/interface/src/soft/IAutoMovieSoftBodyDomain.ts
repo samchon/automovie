@@ -1,8 +1,10 @@
+import type { IAutoMovieSoftAerodynamics } from "./IAutoMovieSoftAerodynamics";
 import type { IAutoMovieSoftAnchor } from "./IAutoMovieSoftAnchor";
 import type { IAutoMovieSoftCollider } from "./IAutoMovieSoftCollider";
 import type { IAutoMovieSoftContact } from "./IAutoMovieSoftContact";
 import type { IAutoMovieSoftLattice } from "./IAutoMovieSoftLattice";
 import type { IAutoMovieSoftNamedState } from "./IAutoMovieSoftNamedState";
+import type { IAutoMovieSoftPressure } from "./IAutoMovieSoftPressure";
 import type { IAutoMovieSoftSkin } from "./IAutoMovieSoftSkin";
 import type { IAutoMovieSoftSolver } from "./IAutoMovieSoftSolver";
 import type { IAutoMovieSoftTethers } from "./IAutoMovieSoftTethers";
@@ -91,6 +93,22 @@ export interface IAutoMovieSoftBodyDomain {
 
   /** A deterministic draught, or `null` for still air. */
   wind: IAutoMovieSoftWind | null;
+
+  /**
+   * Wind read per triangle, by its own direction and speed. Absent or null
+   * reads none.
+   *
+   * @todo Not implemented: the solve does not read it yet.
+   */
+  aerodynamics?: IAutoMovieSoftAerodynamics | null;
+
+  /**
+   * An enclosed volume's pressure, as in a balloon. Absent or null encloses
+   * none.
+   *
+   * @todo Not implemented: the solve does not read it yet.
+   */
+  pressure?: IAutoMovieSoftPressure | null;
 
   /**
    * Whether the author is asking for contact of the body with itself.

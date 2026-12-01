@@ -82,3 +82,6 @@ export type * from "./IAutoMovieWearableSoftActorPose";
 export type * from "./IAutoMovieWearableSoftBudget";
 export type * from "./IAutoMovieWearableSoftFrame";
 export type * from "./IAutoMovieWearableSoftResult";
+export type * from "./IAutoMovieSoftAerodynamics";
+export type * from "./IAutoMovieSoftPressure";
+export type * from "./IAutoMovieProjectSoftClothSelfContact";

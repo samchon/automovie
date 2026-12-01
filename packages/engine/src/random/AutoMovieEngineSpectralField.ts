@@ -7,7 +7,7 @@ import { pendingKernel } from "../internal/pendingKernel";
  * wind gusts, sea surfaces and sway.
  *
  * Use it to author another wave-driven field. For wind use
- * `AutoMovieEngineEnvironment.wind`, and for a sea
+ * `AutoMovieEngineWind.prepare`, and for a sea
  * `AutoMovieEngineWaterSurface.prepare`. Skill changes nothing here.
  */
 export namespace AutoMovieEngineSpectralField {

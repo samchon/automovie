@@ -33,6 +33,16 @@ export interface IAutoMovieMotionGround {
   normal?: (x: number, z: number) => IAutoMovieVector3 | null;
 
   /**
+   * The ground's friction under a world plan position, dimensionless, not
+   * negative; unknown when absent, so no foot slips.
+   *
+   * @param x World `x`, metres.
+   * @param z World `z`, metres.
+   * @returns The friction coefficient there.
+   */
+  friction?: (x: number, z: number) => number;
+
+  /**
    * Optional paired plant lookup. A stride reads it once when placing each
    * plant and uses both answers, including a `null` normal. Include fallback
    * values for positions outside known terrain. Body fitting reads `height`.

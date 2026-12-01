@@ -137,3 +137,4 @@ export type * from "./IAutoMovieSuggestCollisionResponse";
 export type * from "./IAutoMovieTrackPhysicalBalanceTargets";
 export type * from "./IAutoMovieWarmPhysicalSupportTargets";
 export type * from "./IAutoMovieWorldWrench";
+export type * from "./IAutoMovieWind";
