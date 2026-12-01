@@ -1,26 +1,24 @@
 import {
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionChain,
-  AutoMovieEngineMotionStack,
+  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionChain,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanLook,
-  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionInfluence,
@@ -30,16 +28,21 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHead } from "../compose/internal/AutoMovieMotionHumanHead";
-import { AutoMovieMotionHumanJoints } from "../compose/internal/AutoMovieMotionHumanJoints";
 import { motionHumanChain } from "../compose/internal/motionHumanChain";
+import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
+import type { IHumanTrackKeys } from "../compose/prepared/IHumanTrackKeys";
+import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { HumanGaze } from "../compose/internal/HumanGaze";
 import { HumanArmSwing } from "../posture/internal/HumanArmSwing";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
-import { planGlances } from "./internal/planGlances";
+import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
+import { planGlances } from "./internal/planGlances";
 
 /**
  * Turns the gaze: the eyes' lines brought onto a target, with the eyes, the
@@ -143,8 +146,9 @@ export namespace AutoMovieMotionHumanLook {
    * a stated `rise` or `fall` times the head and the trunk instead, and the
    * eyes on the shorter of it and their own. A ramp too long for the window is
    * shortened with its pair in proportion. A `live` target, the default, is
-   * read at every second, so the gaze pursues it; a `frozen` one is read once,
-   * at the window's opening. With a `cue`, a target the performer could not
+   * read where each part reaches it and where it starts back, and the gaze is
+   * fitted there, so it follows the target between those keys; a `frozen` one
+   * is read once, at the window's opening. With a `cue`, a target the performer could not
    * foresee, the eyes start at the window's opening and the head and the trunk
    * `gaze.cuedLag` later, as the saccade leads the head by 25 to 40 ms
    * (Zangemeister and Stark 1982); without one the look is willed toward a
@@ -165,13 +169,14 @@ export namespace AutoMovieMotionHumanLook {
    * than its fall after the decisive instant, within the act; the reading is
    * the part's `variations`. Skill reaches the look only there.
    *
-   * The part is one `aim`-stage modifier on the head, on the trunk when the
-   * trunk may join (`auto` or `trunk`), and on the hanging arms, named
-   * `look.at` with its window's instants and its target. Its influence is the
-   * window at `peak`; the parts' ramps weigh them inside it, so the look leaves
-   * and returns to the posture before it continuously. The part's events are
-   * `gazeOn`, when the eyes reach the target, and `settled`, when the last part
-   * ends its turn.
+   * The gaze is fitted on the posture the act was entered in, once per key.
+   * The part is joint tracks, each weighed by its part's ramps at `peak`, so
+   * the look leaves and returns to the posture before it continuously: the
+   * eyes' and, unless `recruit` is `eyes`, the neck's and the head's angles
+   * replace those beneath; when the trunk may join (`auto` or `trunk`), its
+   * twist is added to the chest and the lumbar spine, and the hanging arms'
+   * angles replace theirs. The part's events are `gazeOn`, when the eyes reach
+   * the target, and `settled`, when the last part ends its turn.
    *
    * @param context The occurrence's context.
    * @param props The phases, the window, the target, the recruit, the tracking,
@@ -183,13 +188,11 @@ export namespace AutoMovieMotionHumanLook {
    *   close the window after it opens, with ramps that fit and a peak from 0 to
    *   1); and as `AutoMovieMotionHumanFrame.at` refuses the target (fix: name a
    *   target the act can read).
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function at<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLook.IAt<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const given: IAutoMovieMotionInfluence = props.phases.influence(props);
     const recruit: IAutoMovieMotionHumanGaze.Recruit = props.recruit ?? "auto";
     const live: boolean = (props.track ?? "live") === "live";
@@ -239,7 +242,7 @@ export namespace AutoMovieMotionHumanLook {
         to: window.to,
         rise: rise * scale,
         fall: fall * scale,
-        peak: 1,
+        peak: window.peak,
       };
     }
     const eyes: IAutoMovieMotionInfluence = ramps(turns.eyes, true);
@@ -248,74 +251,100 @@ export namespace AutoMovieMotionHumanLook {
     const turnsTrunk: boolean = TRUNK_RECRUITS.includes(recruit);
     const hanging: readonly AutoMovieHumanSide[] =
       turnsTrunk && opening.split.trunk !== 0 ? (props.hanging ?? []) : [];
-    function point(
-      seconds: number,
-      before?: IAutoMovieMotionHumanPrimitive.Reader,
-    ): IAutoMovieVector3 {
-      return AutoMovieMotionHumanFrame.at(context, {
-        target: props.target,
-        seconds: live ? seconds : window.from,
-        before,
-        delay: props.delay,
-      }).position;
+    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+    // The seconds a part's angles are keyed at: where it reaches the target
+    // and where it starts back for a live target, the opening for a frozen one.
+    function keyed(ramp: IAutoMovieMotionInfluence): number[] {
+      if (!live) return [window.from];
+      const reached: number = ramp.from + ramp.rise;
+      const back: number = ramp.to - ramp.fall;
+      return back > reached ? [reached, back] : [reached];
     }
-    const modifier: IAutoMovieMotionHumanModifier = {
-      name: `look.at ${props.from}-${props.to} ${JSON.stringify(props.target)}`,
-      stage: "aim",
-      channels: [
-        "head",
-        ...(turnsTrunk ? (["trunk"] as const) : []),
-        ...hanging.map(
-          (side: AutoMovieHumanSide): AutoMovieMotionHumanChannel =>
-            `${side}Arm`,
+    // The gaze fitted once at each key, the target read there, the turn kept
+    // on the side the opening's measure took: a target straight behind, whose
+    // yaw crosses from +180 to -180, keeps the turn on that side.
+    const fitted: Map<number, IAutoMovieMotionHumanPosture> = new Map(
+      [...new Set([eyes, head, trunk].flatMap(keyed))].map(
+        (seconds: number): [number, IAutoMovieMotionHumanPosture] => {
+          const target: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(
+            context,
+            { target: props.target, seconds, delay: props.delay },
+          ).position;
+          const now: IAutoMovieMotionHumanGaze.IDirectionResult =
+            HumanGaze.direction(context.body, entry, target);
+          const aimed: IAutoMovieMotionHumanPosture = HumanGaze.aim(
+            context.body,
+            entry,
+            target,
+            recruit,
+            { eyes: 1, head: recruit === "eyes" ? 0 : 1, trunk: 1 },
+            undefined,
+            {
+              pitch: now.pitch,
+              yaw: now.yaw + 360 * Math.round((turns.yaw - now.yaw) / 360),
+            },
+            read.shares,
+          );
+          return [
+            seconds,
+            hanging.length === 0
+              ? aimed
+              : HumanArmSwing(context.body, aimed, hanging),
+          ];
+        },
+      ),
+    );
+    // One joint track per bone over a part's ramps, its angles keyed at the
+    // part's keys: replacing those beneath, or added to them as the change
+    // the fit made to the entry's.
+    function tracks(
+      ramp: IAutoMovieMotionInfluence,
+      bones: readonly AutoMovieHumanoidBone[],
+      blend: "replace" | "add",
+    ): IAutoMovieMotionHumanPreparedJoint[] {
+      const window: IHumanTrackKeys = humanInfluenceKeys(ramp);
+      return bones.map(
+        (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
+          prepareHumanJointTrack({
+            ...window,
+            bone,
+            blend,
+            angles: keyed(ramp).map(
+              (seconds: number): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+                const to: readonly [number, number, number] =
+                  fitted.get(seconds)!.joints[bone] ?? ZERO;
+                const from: readonly [number, number, number] =
+                  blend === "add" ? (entry.joints[bone] ?? ZERO) : ZERO;
+                return {
+                  type: "stop",
+                  time: seconds,
+                  value: {
+                    x: to[0] - from[0],
+                    y: to[1] - from[1],
+                    z: to[2] - from[2],
+                  },
+                };
+              },
+            ),
+          }),
+      );
+    }
+    const arms: AutoMovieHumanoidBone[] = [
+      ...new Set(
+        [...fitted.values()].flatMap(
+          (
+            posture: IAutoMovieMotionHumanPosture,
+          ): AutoMovieHumanoidBone[] =>
+            (Object.keys(posture.joints) as AutoMovieHumanoidBone[]).filter(
+              (bone: AutoMovieHumanoidBone): boolean =>
+                hanging.some(
+                  (side: AutoMovieHumanSide): boolean =>
+                    motionHumanChannel(bone) === `${side}Arm`,
+                ),
+            ),
         ),
-      ],
-      // The parts' own ramps weigh them inside the window, so the influence
-      // only places the window and scales it by the peak.
-      influence: {
-        from: window.from,
-        to: window.to,
-        rise: 0,
-        fall: 0,
-        peak: window.peak,
-      },
-      write: (
-        write: IAutoMovieMotionHumanModifier.IWrite,
-      ): IAutoMovieMotionHumanPosture => {
-        const weights: IAutoMovieMotionHumanGaze.IAimWeights = {
-          eyes: AutoMovieEngineMotionStack.weight(eyes, write.seconds),
-          head:
-            recruit === "eyes"
-              ? 0
-              : AutoMovieEngineMotionStack.weight(head, write.seconds),
-          trunk: AutoMovieEngineMotionStack.weight(trunk, write.seconds),
-        };
-        if (weights.eyes === 0 && weights.head === 0 && weights.trunk === 0)
-          return write.posture;
-        const target: IAutoMovieVector3 = point(write.seconds, write.before);
-        // The target's direction now, kept on the side the shift took at the
-        // opening: a target straight behind, whose yaw crosses from +180 to
-        // -180 as the body sways, keeps the turn on that side.
-        const now: IAutoMovieMotionHumanGaze.IDirectionResult =
-          HumanGaze.direction(context.body, write.posture, target);
-        const aimed: IAutoMovieMotionHumanPosture = HumanGaze.aim(
-          context.body,
-          write.posture,
-          target,
-          recruit,
-          weights,
-          undefined,
-          {
-            pitch: now.pitch,
-            yaw: now.yaw + 360 * Math.round((turns.yaw - now.yaw) / 360),
-          },
-          read.shares,
-        );
-        return hanging.length === 0
-          ? aimed
-          : HumanArmSwing(context.body, aimed, hanging);
-      },
-    };
+      ),
+    ];
     const duration: number = props.phases.duration;
     const events: IAutoMovieMotionEvent[] = [
       {
@@ -334,18 +363,17 @@ export namespace AutoMovieMotionHumanLook {
         ),
       },
     ];
-    return {
-      primitives: [],
-      modifiers: [modifier],
+    return prepareHumanPart({
+      tracks: [
+        ...(turnsTrunk ? tracks(trunk, ["spine", "chest"], "add") : []),
+        ...tracks(trunk, arms, "replace"),
+        ...(recruit === "eyes" ? [] : tracks(head, ["neck", "head"], "replace")),
+        ...tracks(eyes, ["leftEye", "rightEye"], "replace"),
+      ],
       events,
-      claims: [],
       defaults: uses,
-      leans: [],
-      attachments: [],
-      ...(quiet.variations.length === 0
-        ? {}
-        : { variations: quiet.variations }),
-    };
+      variations: quiet.variations,
+    });
   }
 
   /**
@@ -367,10 +395,11 @@ export namespace AutoMovieMotionHumanLook {
    * reads it once, before pose sampling. A number fixes the added roll for
    * every actor.
    *
-   * The part is one `layer`-stage modifier on the head, named `look.tilt` with
-   * its window's instants, so it adds to a look's aim; its influence weighs the
-   * roll. It claims no channel, reads no defaults and emits no events. A
-   * range contributes one variation report with its key and chosen roll.
+   * The part is the neck's and the head's added angles
+   * (`AutoMovieMotionHumanPose.add`), so it adds to a look's aim; the window's
+   * influence weighs the roll. It claims no channel, reads no defaults and
+   * emits no events. A range contributes one variation report with its key
+   * and chosen roll.
    *
    * @param context The occurrence's proficiency and variation streams.
    * @param props The phases, the window and the roll.
@@ -380,13 +409,11 @@ export namespace AutoMovieMotionHumanLook {
    *   `fall` when the ramps exceed the window, on `peak` outside 0 to 1 (fix:
    *   close the window after it opens, with ramps that fit and a peak from 0 to
    *   1).
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function tilt<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLook.ITilt<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const roll: number | IAutoMovieMotionHumanVariation.IQuantified =
       typeof props.roll === "number"
         ? props.roll
@@ -398,36 +425,13 @@ export namespace AutoMovieMotionHumanLook {
       1,
       -(typeof roll === "number" ? roll : roll.value),
     );
-    const modifier: IAutoMovieMotionHumanModifier = {
-      name: `look.tilt ${props.from}-${props.to}`,
-      stage: "layer",
-      channels: HEAD,
-      influence: props.phases.influence(props),
-      write: (
-        write: IAutoMovieMotionHumanModifier.IWrite,
-      ): IAutoMovieMotionHumanPosture => {
-        const joints: IAutoMovieMotionHumanPosture["joints"] = {
-          ...write.posture.joints,
-        };
-        for (const bone of ["neck", "head"] as const) {
-          const was: readonly [number, number, number] = joints[bone] ?? [
-            0, 0, 0,
-          ];
-          const more: readonly [number, number, number] = added[bone]!;
-          joints[bone] = [was[0] + more[0], was[1] + more[1], was[2] + more[2]];
-        }
-        return { ...write.posture, joints };
-      },
-    };
+    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.add(
+      context,
+      { ...props, angles: { neck: added.neck!, head: added.head! } },
+    );
     return {
-      primitives: [],
-      modifiers: [modifier],
-      events: [],
-      claims: [],
-      defaults: [],
-      leans: [],
-      attachments: [],
-      ...(typeof roll === "number" ? {} : { variations: [roll.use] }),
+      ...part,
+      variations: typeof roll === "number" ? [] : [roll.use],
     };
   }
 
@@ -449,18 +453,19 @@ export namespace AutoMovieMotionHumanLook {
    * within its range, so a long chain turns mostly where it is free. A held
    * prop's axis is read in the site's frame through the prop's grip on the
    * hand at the window's opening, so the aim turns the hand with the prop in
-   * it. Each second's solve starts from the posture before it, so the result
-   * depends on nothing but that posture and the target. A `live` target, the
-   * default, is read at every second; a `frozen` one once, at the window's
-   * opening. An axis that points straight away from the target turns about
+   * it. The chain is solved once per key, where the window reaches its full
+   * weight and where it starts back, each from the posture the act was
+   * entered in, so the result depends on nothing but that posture and the
+   * target. A `live` target, the default, is read at each key; a `frozen` one
+   * once, at the window's opening. An axis that points straight away from the target turns about
    * the world's up, or about the body's left when the axis itself is vertical.
    * A limb whose goal the chain crosses is held at its fitted angles instead.
    *
-   * The part is one `aim`-stage modifier on the chain's channels, named
-   * `look.aim` with its window's instants; its influence weighs the turn, so
-   * the axis leaves and returns to the posture before it. It reports the
-   * default `contact.turn` it judges the aim by and emits no events. Skill and
-   * seed change nothing here.
+   * The part is one joint track per chain bone, its keyed angles replacing
+   * those beneath; the window's influence weighs them, so the axis leaves and
+   * returns to the posture before it. It reports the default `contact.turn`
+   * it judges the aim by and emits no events. Skill and seed change nothing
+   * here.
    *
    * @param context The occurrence's context.
    * @param props The phases, the window, the effector and its axis, the
@@ -477,13 +482,11 @@ export namespace AutoMovieMotionHumanLook {
    *   default of the target, with `value` the miss in degrees (fix: start the
    *   chain from a joint nearer the trunk, or turn the body toward the target
    *   first).
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function aim<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLook.IAim<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const influence: IAutoMovieMotionInfluence = props.phases.influence(props);
     const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
     const carrier: AutoMovieHumanoidBone =
@@ -510,125 +513,95 @@ export namespace AutoMovieMotionHumanLook {
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     const tolerance: number = defaulted(context, "contact.turn", uses);
     const live: boolean = (props.track ?? "live") === "live";
+    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     // A held prop's site, in the carrying hand's frame: read once, at the
-    // window's opening, on the posture before it.
-    let offset: IAutoMovieRigidTransform | undefined;
-    function point(
-      seconds: number,
-      before: IAutoMovieMotionHumanPrimitive.Reader | undefined,
-    ): IAutoMovieVector3 {
-      return AutoMovieMotionHumanFrame.at(context, {
-        target: props.target,
-        seconds: live ? seconds : influence.from,
-        before,
-        delay: props.delay,
-      }).position;
-    }
-    function solve(
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      before: IAutoMovieMotionHumanPrimitive.Reader | undefined,
-    ): ISolvedAim {
-      const placed: motionHumanChain.IPlaced = motionHumanChain.place(
-        body,
-        chain,
-        posture,
-      );
-      const tip: IAutoMovieRigidTransform = placed.frames.at(-1)!;
-      const local: IAutoMovieRigidTransform = offset ?? IDENTITY_FRAME;
-      const world: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(tip.rotation, local.rotation),
-        props.axis,
-      );
-      return {
-        placed,
-        result: AutoMovieEngineMotionChain.aim({
-          chain: chain.links,
-          base: placed.base,
-          parent: placed.parent,
-          axis: props.axis,
-          ...(offset === undefined ? {} : { offset }),
-          target: point(seconds, before),
-          // A vertical axis turns about the body's left instead of the up.
-          up:
-            Math.abs(world.y) > VERTICAL
-              ? AutoMovieEngineQuaternion.rotateVector(
-                  humanPostureHeading(posture),
-                  LEFT,
-                )
-              : UP,
-        }),
-      };
-    }
-    const modifier: IAutoMovieMotionHumanModifier = {
-      name: `look.aim ${props.from}-${props.to}`,
-      stage: "aim",
-      channels: AutoMovieMotionHumanJoints.channels(
-        Object.fromEntries(
-          bones.map(
-            (
-              bone: AutoMovieHumanoidBone,
-            ): [AutoMovieHumanoidBone, readonly [number, number, number]] => [
-              bone,
-              [0, 0, 0],
-            ],
-          ),
-        ),
-      ),
-      influence,
-      prepare: (prepare: IAutoMovieMotionHumanModifier.IPrepare): void => {
-        if (props.effector.type === "held")
-          offset = heldSite(
-            context,
-            chain,
-            props.effector,
-            prepare.before(influence.from),
-            influence.from,
-          );
-        const full: number = influence.from + influence.rise;
-        const last: number = influence.to - influence.fall;
-        for (const seconds of last > full ? [full, last] : [full]) {
-          const miss: number = solve(
-            prepare.before(seconds),
-            seconds,
-            prepare.before,
-          ).result.residual;
-          if (miss > tolerance)
-            throw new AutoMovieMotionHumanRefusal({
-              kind: "reach",
-              axis: "target",
-              value: miss,
-              reason: `at ${seconds.toFixed(3)} s the chain from ${props.root} turns the axis no nearer than ${miss.toFixed(1)} degrees of the target`,
-              fix: "start the chain from a joint nearer the trunk, or turn the body toward the target first",
-            });
-        }
-      },
-      write: (
-        write: IAutoMovieMotionHumanModifier.IWrite,
-      ): IAutoMovieMotionHumanPosture => {
-        const solved: ISolvedAim = solve(
-          write.posture,
-          write.seconds,
-          write.before,
+    // window's opening, on the posture the act was entered in.
+    const offset: IAutoMovieRigidTransform | undefined =
+      props.effector.type === "held"
+        ? heldSite(context, chain, props.effector, entry, influence.from)
+        : undefined;
+    const full: number = influence.from + influence.rise;
+    const back: number = influence.to - influence.fall;
+    const seconds: number[] = back > full ? [full, back] : [full];
+    // The chain solved once per key on the entry posture, refused where the
+    // axis cannot come within the tolerance of the target.
+    const fitted: IAutoMovieMotionHumanPosture[] = seconds.map(
+      (at: number): IAutoMovieMotionHumanPosture => {
+        const placed: motionHumanChain.IPlaced = motionHumanChain.place(
+          body,
+          chain,
+          entry,
         );
+        const tip: IAutoMovieRigidTransform = placed.frames.at(-1)!;
+        const local: IAutoMovieRigidTransform = offset ?? IDENTITY_FRAME;
+        const world: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.multiply(tip.rotation, local.rotation),
+          props.axis,
+        );
+        const result: IAutoMovieMotionChain.IAimResult =
+          AutoMovieEngineMotionChain.aim({
+            chain: chain.links,
+            base: placed.base,
+            parent: placed.parent,
+            axis: props.axis,
+            ...(offset === undefined ? {} : { offset }),
+            target: AutoMovieMotionHumanFrame.at(context, {
+              target: props.target,
+              seconds: live ? at : influence.from,
+              delay: props.delay,
+            }).position,
+            // A vertical axis turns about the body's left instead of the up.
+            up:
+              Math.abs(world.y) > VERTICAL
+                ? AutoMovieEngineQuaternion.rotateVector(
+                    humanPostureHeading(entry),
+                    LEFT,
+                  )
+                : UP,
+          });
+        if (result.residual > tolerance)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "reach",
+            axis: "target",
+            value: result.residual,
+            reason: `at ${at.toFixed(3)} s the chain from ${props.root} turns the axis no nearer than ${result.residual.toFixed(1)} degrees of the target`,
+            fix: "start the chain from a joint nearer the trunk, or turn the body toward the target first",
+          });
         return motionHumanChain.write(
           body,
           chain,
-          write.posture,
-          solved.placed,
-          solved.result.rotations,
+          entry,
+          placed,
+          result.rotations,
         );
       },
-    };
-    return {
-      primitives: [],
-      modifiers: [modifier],
-      events: [],
-      claims: [],
+    );
+    const window: IHumanTrackKeys = humanInfluenceKeys(influence);
+    return prepareHumanPart({
+      tracks: bones.map(
+        (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
+          prepareHumanJointTrack({
+            ...window,
+            bone,
+            blend: "replace",
+            angles: fitted.map(
+              (
+                posture: IAutoMovieMotionHumanPosture,
+                k: number,
+              ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+                const angles: readonly [number, number, number] =
+                  posture.joints[bone] ?? ZERO;
+                return {
+                  type: "stop",
+                  time: seconds[k]!,
+                  value: { x: angles[0], y: angles[1], z: angles[2] },
+                };
+              },
+            ),
+          }),
+      ),
       defaults: uses,
-      leans: [],
-      attachments: [],
-    };
+    });
   }
 
   /**
@@ -739,14 +712,6 @@ const IDENTITY_FRAME: IAutoMovieRigidTransform = {
 };
 
 /*
- * An aim solved on a posture: the chain as placed, and the engine's result.
- */
-interface ISolvedAim {
-  placed: motionHumanChain.IPlaced;
-  result: IAutoMovieMotionChain.IAimResult;
-}
-
-/*
  * The hand that holds a prop as the act begins, refused when none does.
  */
 function holdingSide(
@@ -844,9 +809,9 @@ function compose(
 }
 
 /*
- * The head channel alone.
+ * The angles of a bone the posture holds none for.
  */
-const HEAD: readonly AutoMovieMotionHumanChannel[] = ["head"];
+const ZERO: readonly [number, number, number] = [0, 0, 0];
 
 /*
  * The recruits under which the trunk joins a gaze.
