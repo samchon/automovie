@@ -7,78 +7,71 @@ description: Runs discovery rounds and lands their issues in one pull request pe
 
 Audit the target branch to a clean discovery round. When authorized, resolve the accepted issues in one pull request per cycle.
 
-Stay within the phases the user authorized; an audit-only request publishes and pushes nothing. Discover and fix only within the campaign's named topic, and say so at once if the work must reach beyond it.
+Stay within the authorized phases and the campaign's topic:
 
-Finish when the latest baseline has no findings, all accepted issues are closed and the campaign's branches, pull requests and temporary assets are cleared.
+- An audit-only request publishes and pushes nothing.
+- Report at once any work that must reach beyond the topic.
+
+Finish when:
+
+- the latest baseline has no findings;
+- every accepted issue is closed;
+- the campaign's branches, pull requests and temporary assets are gone.
 
 ## Discovery
 
-Discovery runs in this order:
-
 1. Run a complete round over the declared scope under the [review rules](../review/SKILL.md#review-rules).
-2. Check owner, history and duplicates. Accept, merge, split or reject each.
-3. Repeat full rounds on one baseline until one finds nothing meaningful.
+   - Include real workflows and related issues and pull requests.
+   - Check the [contracts](../contracts/SKILL.md) even where tests pass.
+2. Check each finding's owner, history and duplicates.
+3. Accept, merge, split or reject each finding.
+4. Repeat full rounds on one baseline until one finds nothing meaningful.
 
-A round includes real workflows, related issues and pull requests, and the [contracts](../contracts/SKILL.md) even where tests pass. The last round freezes the accepted set, and a target-branch change restarts discovery.
+The last round freezes the accepted set. A target-branch change restarts discovery.
 
 ## Issues
 
-With publication authority, write each accepted issue so a fresh agent can start from it alone:
+With publication authority, publish each accepted issue under the [body](../pull-request/SKILL.md#body) rules, written so a fresh agent can start from it alone:
 
-- the problem;
-- its reproduction and root cause;
-- affected behavior and cases;
-- required behavior;
+- the problem, its reproduction and root cause;
+- the affected behavior and cases;
+- the required behavior;
 - acceptance cases with commands;
 - dependencies.
 
-Publish bodies as the pull-request [body](../pull-request/SKILL.md#body) rules set.
-
 ## Pull request
 
-### 1. Draft pull request
+1. Branch from the baseline and push an empty commit.
+2. Open a draft pull request listing every cycle issue without closing keywords.
+3. Implement every issue in dependency order, with its tests.
+4. After each pushed commit, run an [individual self-review](../review/SKILL.md#individual-self-review).
+5. On the integrated head, run an [overall self-review](../review/SKILL.md#overall-self-review) while CI runs.
+6. Fix every failed check, pre-existing ones too, and repeat on the new head.
+7. Once one head is green and review-clean, [merge](../pull-request/SKILL.md#merging).
+8. Delete the topic branch and only the temporary paths the campaign created.
+9. Start the next cycle.
 
-Branch from the baseline, push an empty commit (`git commit --allow-empty`), and open one draft pull request listing every cycle issue, with no closing keywords.
+Drop an issue only as a duplicate, invalid, out of scope or externally blocked, and say so on the issue.
 
-### 2. Implementation
-
-Implement every issue in dependency order with its tests. Drop an issue only as a duplicate, invalid, out of scope or externally blocked, and say so on the issue.
-
-### 3. Closing lines
-
-End each resolving commit with `Close #n: <title>` per issue. Remove the line when reverting so squash cannot close the issue.
-
-### 4. Individual self-review
-
-After each pushed commit, run [individual self-review](../review/SKILL.md#individual-self-review) and record it as a `COMMENT` review, as the pull-request body rules set.
-
-### 5. Overall self-review
-
-On the integrated head, run [overall self-review](../review/SKILL.md#overall-self-review) while CI runs. Fix every failed check, pre-existing ones included, and repeat on the new head.
-
-### 6. Merge
-
-[Format and merge](../pull-request/SKILL.md#merging) with authority once one head is green and review-clean. First read `git log origin/master..HEAD` to confirm each closed issue keeps its fix, and reopen any that does not.
-
-### 7. Next cycle
-
-After the merge, delete the topic branch, remove only the temporary paths the campaign created, and start the next cycle.
+End each resolving commit with `Close #n: <title>` per issue, and remove the line when reverting so the squash cannot close the issue. Before merging, confirm in `git log origin/master..HEAD` that each named issue keeps its fix, and reopen any the merge closes without it.
 
 ## Handoff
 
-Keep unfinished work and its checks in their current state when the user ends a campaign.
+When the user ends a campaign, hand off unfinished work and its checks as they stand:
 
-1. Stop every worker, keeping only changes that build, and commit them.
-2. Publish one handoff issue containing the context a fresh session needs.
-3. Comment on each open issue with progress and the handoff.
-   - Close only issues whose acceptance criteria are met.
-4. State met and unmet criteria in the PR body. Merge as the user directs.
+1. Stop every worker, and commit only the changes that build.
+2. Publish one handoff issue that holds everything a fresh session needs.
+3. Comment on each open issue with its progress and the handoff.
+4. Close only issues whose acceptance criteria are met.
+5. State met and unmet criteria in the PR body; merge as the user directs.
 
 The handoff issue holds:
 
 - the user's standing rules;
 - where the code, tools and tests are;
 - the baseline results;
-- each open item, in order.
-
-For each open item, include the verified cause, measurements that ruled out other causes, relevant code and next action. Include the findings the successor needs to proceed without local scratch files.
+- each open item, in order, with:
+  - its verified cause and the measurements that ruled out others;
+  - the relevant code;
+  - the next action;
+- every finding a successor needs without local scratch files.
