@@ -7,15 +7,14 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 export namespace IAutoMovieHingedArmSpan {
   /**
    * One chain's prepared segment-length gate and span coefficients. A caller
-   * can share them with sources that use the same four rest records. An empty
-   * record leaves those values for the source to prepare.
+   * can share them with sources that use the same four rest records.
    */
   export interface ISpan {
     /** Segment-length admission for the fixed offsets. */
-    valid?: boolean;
+    valid: boolean;
 
     /** Fixed hinge and span coefficients, or null for degenerate geometry. */
-    geometry?: IGeometry | null;
+    geometry: IGeometry | null;
   }
 
   /** The hinge-only span coefficients, independent of target and range. */

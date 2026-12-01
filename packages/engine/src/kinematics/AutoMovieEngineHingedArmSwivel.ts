@@ -14,7 +14,6 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { aimRotationImplementation } from "./internal/aimRotationImplementation";
 import { prepareHingedArmSpan } from "./internal/prepareHingedArmSpan";
-import { readHingedArmSpan } from "./internal/readHingedArmSpan";
 
 /**
  * The geometry of a two-bone chain whose mid joint bends only about its own
@@ -95,7 +94,7 @@ export namespace AutoMovieEngineHingedArmSwivel {
   export function branches(
     chain: IAutoMovieHingedChainGeometry,
   ): IAutoMovieHingedArmSwivel.IStop[] | null {
-    return branchStops(chain);
+    return branchStops(chain, prepareHingedArmSpan(chain));
   }
 
   /**
@@ -261,7 +260,7 @@ export namespace AutoMovieEngineHingedArmSwivel {
    */
   export function prepare(
     source: Omit<IAutoMovieHingedChainGeometry, "target" | "range">,
-    shared?: IAutoMovieHingedArmSpan.ISpan,
+    shared: IAutoMovieHingedArmSpan.ISpan | null = null,
   ): IAutoMovieHingedArmSwivel.IPrepared {
     const fixed: Omit<IAutoMovieHingedChainGeometry, "target" | "range"> = {
       upper: {
@@ -274,23 +273,16 @@ export namespace AutoMovieEngineHingedArmSwivel {
       hinge: { ...source.hinge },
     };
     const computed: IAutoMovieHingedArmSpan.ISpan =
-      shared?.valid === undefined || shared.geometry === undefined
-        ? prepareHingedArmSpan(fixed)
-        : shared;
-    const coefficients: IAutoMovieHingedArmSpan.IGeometry | null | undefined =
-      shared?.geometry === undefined ? computed.geometry : shared.geometry;
+      shared ?? prepareHingedArmSpan(fixed);
     const span: IAutoMovieHingedArmSpan.ISpan = {
-      valid: shared?.valid ?? computed.valid,
-      geometry:
-        coefficients === undefined || coefficients === null
-          ? coefficients
-          : { ...coefficients },
+      valid: computed.valid,
+      geometry: computed.geometry === null ? null : { ...computed.geometry },
     };
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       fixed.upper.worldRotation,
     );
     const hinge: IAutoMovieVector3 =
-      span.geometry === undefined || span.geometry === null
+      span.geometry === null
         ? AutoMovieEngineVector3.normalize(fixed.hinge)
         : { ...span.geometry.hinge };
     return {
@@ -456,25 +448,18 @@ export namespace AutoMovieEngineHingedArmSwivel {
    */
   function branchStops(
     chain: IAutoMovieHingedChainGeometry,
-    source?: IAutoMovieHingedArmSpan.ISpan,
+    source: IAutoMovieHingedArmSpan.ISpan,
     preparedDistance?: number,
   ): IAutoMovieHingedArmSwivel.IStop[] | null {
     const root: IAutoMovieVector3 = chain.upper.worldPosition;
-    const valid: boolean =
-      source?.valid ??
-      (AutoMovieEngineVector3.length(chain.midOffset) >= 1e-6 &&
-        AutoMovieEngineVector3.length(chain.endOffset) >= 1e-6);
-    if (!valid) return null;
+    if (!source.valid) return null;
     const distance: number =
       preparedDistance ??
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(chain.target, root),
       );
     if (distance < 1e-6) return null;
-    const fixed: IAutoMovieHingedArmSpan.IGeometry | null =
-      source?.geometry === undefined
-        ? readHingedArmSpan(chain)
-        : source.geometry;
+    const fixed: IAutoMovieHingedArmSpan.IGeometry | null = source.geometry;
     if (fixed === null) return null;
     const { k, alpha, beta, span, phase }: IAutoMovieHingedArmSpan.IGeometry = fixed;
     const ratio: number = (distance * distance - k) / span;

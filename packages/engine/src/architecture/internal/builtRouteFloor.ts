@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { closestPointOnSegmentXZ } from "../../math/internal/closestPointOnSegmentXZ";
-import { closestSegmentDistanceSquared } from "../../math/internal/closestPointsBetweenSegments";
+import { closestSegmentDistanceSquared } from "../../math/internal/closestSegmentDistanceSquared";
 import { AutoMovieEngineFootprintEpsilon } from "../../space/AutoMovieEngineFootprintEpsilon";
 import { surfaceHeightAt } from "../../space/internal/surfaceHeightAt";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";

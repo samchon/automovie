@@ -156,10 +156,8 @@ import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCol
 import { AutoMovieEngineRenderTexture } from "../render/AutoMovieEngineRenderTexture";
 import { pushViolation } from "./internal/pushViolation";
 import { indexSkeletonTopology } from "../kinematics/internal/indexSkeletonTopology";
-import {
-  closestPointsBetweenSegments,
-  closestSegmentDistanceSquared,
-} from "../math/internal/closestPointsBetweenSegments";
+import { closestPointsBetweenSegments } from "../math/internal/closestPointsBetweenSegments";
+import { closestSegmentDistanceSquared } from "../math/internal/closestSegmentDistanceSquared";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { roundToThousandths } from "../math/internal/roundToThousandths";
 import { resolvePose } from "../kinematics/internal/resolvePose";

@@ -70,10 +70,8 @@ import { periodicWidth as periodicWidthImplementation } from "./internal/periodi
 import { shortestDegrees as shortestDegreesImplementation } from "./internal/shortestDegrees";
 import { clampUnitInterval as clampUnitIntervalImplementation } from "./internal/clampUnitInterval";
 import { closestPointOnSegmentXZ as closestPointOnSegmentXZImplementation } from "./internal/closestPointOnSegmentXZ";
-import {
-  closestPointsBetweenSegments as closestPointsBetweenSegmentsImplementation,
-  closestSegmentDistanceSquared,
-} from "./internal/closestPointsBetweenSegments";
+import { closestPointsBetweenSegments as closestPointsBetweenSegmentsImplementation } from "./internal/closestPointsBetweenSegments";
+import { closestSegmentDistanceSquared } from "./internal/closestSegmentDistanceSquared";
 import { cofactorJacobian as cofactorJacobianImplementation } from "./internal/cofactorJacobian";
 import { convexHull2D as convexHull2DImplementation } from "./internal/convexHull2D";
 import { createMeshEdgeKey as createMeshEdgeKeyImplementation } from "./internal/createMeshEdgeKey";
