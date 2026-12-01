@@ -1,0 +1,8 @@
+import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
+import type { ICartFigures } from "./ICartFigures";
+
+/** The read model a cart's construction draws first, with its recorded figures. */
+export interface ICartConstructionModel {
+  name: AutoMovieArchetypeCart.Model | undefined;
+  figures: ICartFigures;
+}

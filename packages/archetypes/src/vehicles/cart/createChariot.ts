@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeChariot } from "../AutoMovieArchetypeChariot";
-import { CartConstruction } from "../internal/CartConstruction";
+import { buildCartConstruction } from "../internal/buildCartConstruction";
 import { CartDrawn } from "../internal/CartDrawn";
 
 /*
@@ -22,5 +22,5 @@ export function createChariot(
   AutoMovieArchetypeChariot.Affordance,
   AutoMovieArchetypeChariot.Dimension
 > {
-  return CartConstruction("chariot", params, seed, CartDrawn.chariot);
+  return buildCartConstruction("chariot", params, seed, CartDrawn.chariot);
 }

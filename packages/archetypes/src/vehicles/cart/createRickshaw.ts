@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRickshaw } from "../AutoMovieArchetypeRickshaw";
-import { CartConstruction } from "../internal/CartConstruction";
+import { buildCartConstruction } from "../internal/buildCartConstruction";
 import { CartDrawn } from "../internal/CartDrawn";
 
 /*
@@ -22,5 +22,5 @@ export function createRickshaw(
   AutoMovieArchetypeRickshaw.Affordance,
   AutoMovieArchetypeRickshaw.Dimension
 > {
-  return CartConstruction("rickshaw", params, seed, CartDrawn.rickshaw);
+  return buildCartConstruction("rickshaw", params, seed, CartDrawn.rickshaw);
 }

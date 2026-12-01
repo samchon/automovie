@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeHorseCart } from "../AutoMovieArchetypeHorseCart";
-import { CartConstruction } from "../internal/CartConstruction";
+import { buildCartConstruction } from "../internal/buildCartConstruction";
 import { CartDrawn } from "../internal/CartDrawn";
-import { CartFit } from "../internal/CartFit";
+import { fitCartHarness } from "../internal/fitCartHarness";
 
 /*
  * Horse-drawn two-wheeled cart.
@@ -23,11 +23,11 @@ export function createHorseCart(
   AutoMovieArchetypeHorseCart.Affordance,
   AutoMovieArchetypeHorseCart.Dimension
 > {
-  return CartConstruction(
+  return buildCartConstruction(
     "cart",
     params,
     seed,
     CartDrawn.cart,
-    CartFit.harness,
+    fitCartHarness,
   );
 }

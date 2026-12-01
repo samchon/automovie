@@ -18,8 +18,10 @@ import { AutoMovieArchetypeRickshaw } from "./AutoMovieArchetypeRickshaw";
 import { AutoMovieArchetypeShoppingTrolley } from "./AutoMovieArchetypeShoppingTrolley";
 import { AutoMovieArchetypeWagon } from "./AutoMovieArchetypeWagon";
 import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
-import { CartFit } from "./internal/CartFit";
-import { cartTowed } from "./internal/cartTowed";
+import { AutoMovieArchetypeEquine } from "../animals/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeSpan } from "../core/AutoMovieArchetypeSpan";
+import type { ICartAxleWheels } from "./internal/ICartAxleWheels";
 import type { ICartModels } from "./internal/ICartModels";
 import type { ICartRest } from "./internal/ICartRest";
 import { HORSE_BANDS } from "../animals/equine/HORSE_BANDS";
@@ -77,48 +79,39 @@ export namespace AutoMovieArchetypeCart {
     // The selected producer validates its options from the saved parameter union.
     // The saved input spans every variant, so each variant narrows its own kind
     // and model against the lists it makes before it draws.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeCart.Kind,
-        (
-          params: AutoMovieArchetypeCart.IParams,
-          seed?: number,
-        ) => AutoMovieArchetype<
-          AutoMovieArchetypeCart.Affordance,
-          AutoMovieArchetypeCart.Dimension
-        >
-      >
-    > = {
-      trolley: AutoMovieArchetypeShoppingTrolley.create,
-      wheelbarrow: AutoMovieArchetypeWheelbarrow.create,
-      cart: (p, s) =>
-        AutoMovieArchetypeHorseCart.create(
+    switch (kind) {
+      case "trolley":
+        return AutoMovieArchetypeShoppingTrolley.create(params, seed);
+      case "wheelbarrow":
+        return AutoMovieArchetypeWheelbarrow.create(params, seed);
+      case "cart":
+        return AutoMovieArchetypeHorseCart.create(
           {
-            ...p,
-            model: ArchetypeDraw.admit("cart", "model", p.model, [
+            ...params,
+            model: ArchetypeDraw.admit("cart", "model", params.model, [
               "multiUse",
               "dennettGig",
             ] as const),
           },
-          s,
-        ),
-      rickshaw: (p, s) =>
-        AutoMovieArchetypeRickshaw.create(
+          seed,
+        );
+      case "rickshaw":
+        return AutoMovieArchetypeRickshaw.create(
           {
-            ...p,
-            model: ArchetypeDraw.admit("cart", "model", p.model, [
+            ...params,
+            model: ArchetypeDraw.admit("cart", "model", params.model, [
               "edo89210382",
               "edo90360001",
               "powerhouse245268",
             ] as const),
           },
-          s,
-        ),
-      chariot: (p, s) =>
-        AutoMovieArchetypeChariot.create(
+          seed,
+        );
+      case "chariot":
+        return AutoMovieArchetypeChariot.create(
           {
-            ...p,
-            model: ArchetypeDraw.admit("cart", "model", p.model, [
+            ...params,
+            model: ArchetypeDraw.admit("cart", "model", params.model, [
               "carter120",
               "carter121",
               "carter122",
@@ -127,24 +120,25 @@ export namespace AutoMovieArchetypeCart {
               "carter333",
             ]),
           },
-          s,
-        ),
-      limber: AutoMovieArchetypeLimber.create,
-      wagon: AutoMovieArchetypeWagon.create,
-      carriage: (p, s) =>
-        AutoMovieArchetypeCarriage.create(
+          seed,
+        );
+      case "limber":
+        return AutoMovieArchetypeLimber.create(params, seed);
+      case "wagon":
+        return AutoMovieArchetypeWagon.create(params, seed);
+      case "carriage":
+        return AutoMovieArchetypeCarriage.create(
           {
-            ...p,
-            model: ArchetypeDraw.admit("cart", "model", p.model, [
+            ...params,
+            model: ArchetypeDraw.admit("cart", "model", params.model, [
               "brewster",
               "minerStevens",
               "peters",
             ] as const),
           },
-          s,
-        ),
-    };
-    return variants[kind](params, seed);
+          seed,
+        );
+    }
   }
 
   /** The canonical factories for saved kinds, read after the catalogue loads. */
@@ -1115,7 +1109,47 @@ export namespace AutoMovieArchetypeCart {
   export function towed(
     cart: AutoMovieArchetype<Affordance, Dimension>,
   ): IAutoMovieVehicle.ITowed<Affordance> {
-    return cartTowed(cart);
+    if (cart.archetype !== "cart")
+      throw new RangeError("A towed sheet reads the cart producer's own model");
+    const coupling: IAutoMovieVector3 = {
+      ...cart.affordance("coupling").frame.translation,
+    };
+    function wheels(left: Affordance, right: Affordance): ICartAxleWheels {
+      const axle: IAutoMovieVector3 = towingAxle(
+        cart.affordance(left),
+        cart.affordance(right),
+      );
+      return {
+        axle,
+        wheels: [
+          { spin: left, radius: axle.y },
+          { spin: right, radius: axle.y },
+        ],
+      };
+    }
+    if (
+      cart.affordances.every(
+        (site: { id: string }): boolean => site.id !== "frontAxle",
+      )
+    )
+      return { type: "towed", coupling, ...wheels("leftSpin", "rightSpin") };
+    const rear: ICartAxleWheels = wheels("rearLeftSpin", "rearRightSpin");
+    const front: ICartAxleWheels = wheels("frontLeftSpin", "frontRightSpin");
+    const pitched: boolean = cart.affordances.some(
+      (site: { id: string }): boolean => site.id === "drawbarPitch",
+    );
+    return {
+      type: "towed",
+      coupling,
+      ...rear,
+      front: {
+        pivot: front.axle,
+        turn: "frontAxle",
+        lock: cart.affordance("frontAxle").travel!,
+        ...(pitched ? { pitch: "drawbarPitch" as const } : {}),
+        wheels: front.wheels,
+      },
+    };
   }
 
   /**
@@ -1139,7 +1173,77 @@ export namespace AutoMovieArchetypeCart {
     cart: AutoMovieArchetype<Affordance, Dimension>,
     held?: Held,
   ): AutoMovieArchetypeRide.ILine[] {
-    return CartFit.lines(cart, held);
+    if (
+      !cart.affordances.some(
+        (a: { id: string }): boolean => a.id === "leftLine",
+      )
+    )
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: "cart",
+        axis: "kind",
+        value: cart.name,
+        feasible: { kind: "alternatives", values: ["cart"] },
+        reason: `the ${cart.name} has no single tree and no driving lines`,
+        fix: "draw a cart kind built for a horse in harness",
+      });
+    const spread: number = AutoMovieArchetypeEquine.rig(cart.dimensions).draft
+      .x;
+    function ball(part: string): AutoMovieArchetypeSpan.IEnd {
+      return {
+        type: "part",
+        part,
+        at: { x: 0, y: 0, z: 0 },
+      };
+    }
+    const traces: AutoMovieArchetypeRide.ILine[] = EquineHarness.SIDES.map(
+      ([side, sign]: readonly [
+        "left" | "right",
+        number,
+      ]): AutoMovieArchetypeRide.ILine => ({
+        id: `trace-${side}`,
+        radius: TRACE,
+        points: [
+          { type: "leader", leader: ball(EquineHarness.ENDS.draft[side]) },
+          {
+            type: "trailer",
+            trailer: {
+              type: "part",
+              part: "single-tree",
+              at: { x: 0, y: sign * spread, z: 0 },
+            },
+          },
+        ],
+      }),
+    );
+    const driving: AutoMovieArchetypeRide.ILine[] = EquineHarness.SIDES.map(
+      ([side]: readonly [
+        "left" | "right",
+        number,
+      ]): AutoMovieArchetypeRide.ILine => ({
+        id: `line-${side}`,
+        radius: LINE / 2,
+        points: [
+          { type: "leader", leader: ball(EquineHarness.ENDS.bit[side]) },
+          { type: "leader", leader: ball(EquineHarness.ENDS.ring[side]) },
+          { type: "leader", leader: ball(EquineHarness.ENDS.terret[side]) },
+          held === undefined
+            ? {
+                type: "trailer",
+                trailer: {
+                  type: "affordance",
+                  affordance: `${side}LineEnd`,
+                },
+              }
+            : {
+                type: "held",
+                held: (seconds: number): IAutoMovieVector3 =>
+                  held(side, seconds),
+              },
+        ],
+      }),
+    );
+    return [...traces, ...driving];
   }
 
   /** A driver's hand side. */

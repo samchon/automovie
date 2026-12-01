@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeWheelbarrow } from "../AutoMovieArchetypeWheelbarrow";
-import { CartConstruction } from "../internal/CartConstruction";
+import { buildCartConstruction } from "../internal/buildCartConstruction";
 import { CartPushed } from "../internal/CartPushed";
 
 /*
@@ -22,5 +22,5 @@ export function createWheelbarrow(
   AutoMovieArchetypeWheelbarrow.Affordance,
   AutoMovieArchetypeWheelbarrow.Dimension
 > {
-  return CartConstruction("wheelbarrow", params, seed, CartPushed.wheelbarrow);
+  return buildCartConstruction("wheelbarrow", params, seed, CartPushed.wheelbarrow);
 }
