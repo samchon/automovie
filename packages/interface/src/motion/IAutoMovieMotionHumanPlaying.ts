@@ -1,0 +1,66 @@
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
+import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
+import type { IAutoMovieMotionHumanTemplate } from "./IAutoMovieMotionHumanTemplate";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
+
+/**
+ * One playing of a template in a chain: the template function itself, its
+ * parameters, and what the composition must know before the motion is prepared.
+ * Everything else about the motion is in what the template returns.
+ *
+ * Modeled on three.js `AnimationMixer.clipAction(clip)`, which is handed the
+ * clip it plays.
+ */
+export interface IAutoMovieMotionHumanPlaying<P extends object = object> {
+  /**
+   * The act's name, shown in refusals and keying its draws, such as `walk`.
+   * Give one act the same name wherever it plays.
+   */
+  name: AutoMovieMotionHumanActionKey;
+
+  /** The template function. */
+  template: IAutoMovieMotionHumanTemplate<P>;
+
+  /** Its parameters. */
+  params: P;
+
+  /** A name other acts sync to; none when absent. */
+  anchor?: string;
+
+  /** What it needs of the grasp taken before it; nothing when absent. */
+  demands?: readonly IAutoMovieMotionHumanPlaying.IDemand[];
+
+  /** What it plants on a surface as it is entered; nothing when absent. */
+  plant?: IAutoMovieMotionHumanActionContext.IPlant;
+
+  /** What it takes out of flight; nothing when absent. */
+  catching?: IAutoMovieMotionHumanPlaying.ICatching;
+
+  /** The skill differences its studies measured; none when absent. */
+  discipline?: IAutoMovieMotionHumanVariation.IDiscipline;
+
+  /**
+   * The performers and entities it reads, by id, so each is placed or planned
+   * first; those it meets when absent.
+   */
+  reads?: readonly string[];
+}
+
+/** The parts of a playing. */
+export namespace IAutoMovieMotionHumanPlaying {
+  /** A held prop's point that must reach a target after the grasp. */
+  export interface IDemand extends IAutoMovieMotionHumanActionContext.IDemand {
+    /** The held prop. */
+    prop: string;
+  }
+
+  /** A prop taken out of flight. */
+  export interface ICatching {
+    /** The prop. */
+    prop: string;
+
+    /** The hands that catch. */
+    hands: readonly AutoMovieHumanSide[];
+  }
+}

@@ -39,7 +39,7 @@ export function HumanPerformancePlaceAction(
     return {
       subject: placed.subject,
       name: placed.name,
-      family: placed.descriptor.family ?? placed.name,
+      family: placed.motion.family ?? placed.name,
       params: placed.params,
       motion: placed.motion,
       start: placed.start,

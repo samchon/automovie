@@ -1274,3 +1274,4 @@ export type * from "./IAutoMovieMotionVehicleDriveFailure";
 export type * from "./IAutoMovieMotionVehicleDriveSuccess";
 export type * from "./IAutoMovieMotionFixture";
 export type * from "./IAutoMovieMotionProp";
+export * from "./IAutoMovieMotionHumanPlaying";

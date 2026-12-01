@@ -54,32 +54,43 @@ export function evaluatePreparedTracks(
     joints: { ...beneath.joints },
     limbs: {},
   };
-  // The frames the limbs hang from, placed once below every limb: no track
-  // after the first limb's moves a bone above a limb.
-  let parents: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined;
-  for (const track of props.motion.tracks) {
-    if (props.seconds < track.from || props.seconds > track.to) continue;
-    if (props.channels !== undefined && !reads(props.channels, track))
-      continue;
-    switch (track.type) {
-      case "root":
-        place(props, posture, track);
-        break;
-      case "joint":
-        turn(props, posture, track);
-        break;
-      case "aim":
-        aim(props, posture, track);
-        break;
-      case "limb":
-        parents ??= placed(props.body, posture, PARENTS);
-        close(props, posture, parents, track);
-        break;
-      case "prop":
-        break;
-    }
+  const tracks: readonly IAutoMovieMotionHumanPreparedTrack[] =
+    props.motion.tracks.filter(
+      (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+        track.from <= props.seconds &&
+        props.seconds <= track.to &&
+        (props.channels === undefined || reads(props.channels, track)),
+    );
+  // No track from the first limb's on moves a bone above a limb, so the frames
+  // the limbs hang from are placed once, below them all.
+  const first: number = tracks.findIndex(
+    (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+      track.type === "limb",
+  );
+  if (first === -1) {
+    for (const track of tracks) lay(props, posture, track);
+    return posture;
   }
+  for (const track of tracks.slice(0, first)) lay(props, posture, track);
+  const parents: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    placed(props.body, posture, PARENTS);
+  for (const track of tracks.slice(first))
+    if (track.type === "limb") close(props, posture, parents, track);
+    else lay(props, posture, track);
   return posture;
+}
+
+/*
+ * Lay one track that closes no limb.
+ */
+function lay(
+  props: IAutoMovieMotionHumanEvaluator.ISample,
+  posture: IAutoMovieMotionHumanPosture,
+  track: IAutoMovieMotionHumanPreparedTrack,
+): void {
+  if (track.type === "root") place(props, posture, track);
+  else if (track.type === "joint") turn(props, posture, track);
+  else if (track.type === "aim") aim(props, posture, track);
 }
 
 /*

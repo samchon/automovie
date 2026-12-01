@@ -33,7 +33,6 @@ import { poseBones } from "../posture/internal/poseBones";
 import { HumanBallPlay } from "../sport/internal/HumanBallPlay";
 import { HumanPerformanceAim } from "./internal/HumanPerformanceAim";
 import { HumanPerformanceEntities } from "./internal/HumanPerformanceEntities";
-import { HumanPerformanceFlightMode } from "./internal/HumanPerformanceFlightMode";
 import { HumanPerformanceForces } from "./internal/HumanPerformanceForces";
 import { HumanPerformanceHits } from "./internal/HumanPerformanceHits";
 import { HumanPerformanceLayers } from "./internal/HumanPerformanceLayers";
@@ -119,9 +118,6 @@ export class AutoMovieMotionHumanPerformance
    */
   public constructor(
     input: IAutoMovieMotionHumanPerformance.IInput,
-    observation?: ReturnType<
-      typeof AutoMovieEngineMotionAirborneRotation.observe
-    >,
   ) {
     // Resolved afresh on every construction: a resolution is a pure function
     // of its input, so it owns its plans, schedule and contacts and shares
@@ -142,8 +138,6 @@ export class AutoMovieMotionHumanPerformance
           ): IAutoMovieMotionHumanPerformanceState =>
             new HumanPerformanceState(
               input,
-              HumanPerformanceFlightMode(input),
-              observation,
               entities,
               exerted,
             ),

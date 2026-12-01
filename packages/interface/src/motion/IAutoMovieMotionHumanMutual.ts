@@ -1,9 +1,9 @@
-import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
+import type { IAutoMovieMotionHumanCatchObject } from "./IAutoMovieMotionHumanCatchObject";
+import type { IAutoMovieMotionHumanHandoverAction } from "./IAutoMovieMotionHumanHandoverAction";
 import type { IAutoMovieMotionHumanHandshake } from "./IAutoMovieMotionHumanHandshake";
 import type { IAutoMovieMotionHumanHighFive } from "./IAutoMovieMotionHumanHighFive";
-import type { IAutoMovieMotionHumanHandoverAction } from "./IAutoMovieMotionHumanHandoverAction";
 import type { IAutoMovieMotionHumanKiss } from "./IAutoMovieMotionHumanKiss";
-import type { IAutoMovieMotionHumanCatchObject } from "./IAutoMovieMotionHumanCatchObject";
+import type { IAutoMovieMotionHumanPlaying } from "./IAutoMovieMotionHumanPlaying";
 import type { IAutoMovieMotionHumanThrowObjectParams } from "./IAutoMovieMotionHumanThrowObjectParams";
 
 /**
@@ -11,7 +11,7 @@ import type { IAutoMovieMotionHumanThrowObjectParams } from "./IAutoMovieMotionH
  * handshake, a handover or a lift, stated once for all of them.
  *
  * It names the roles and says which action each role performs for the shared
- * parameters and the cast. The roles' actions are ordinary laws that read one
+ * parameters and the cast. The roles' actions are ordinary templates that read one
  * meeting record, so the contact is planned once from where every role stands
  * and no role chases another. `AutoMovieMotionHumanChain.mutual` joins the cast's chains
  * through it.
@@ -36,14 +36,14 @@ export interface IAutoMovieMotionHumanMutual<
    *   role's action is anchored `${anchor}.${role}`, so a role can name
    *   another's instants (a catch reads its throw). Absent when the author gave
    *   none.
-   * @returns The action's name and its own parameters.
+   * @returns The role's playing, its template function included.
    */
   act(
     role: Role,
     params: Params,
     cast: Readonly<Record<Role, string>>,
     anchor?: string,
-  ): IAutoMovieMotionHumanMutual.IAct;
+  ): IAutoMovieMotionHumanPlaying;
 }
 
 /**
@@ -51,15 +51,6 @@ export interface IAutoMovieMotionHumanMutual<
  * AutoMovieMotionHumanMutual.highFive, AutoMovieMotionHumanMutual.handOver.
  */
 export namespace IAutoMovieMotionHumanMutual {
-  /** One role's action. */
-  export interface IAct {
-    /** The action: a vocabulary name or a registered one. */
-    name: AutoMovieMotionHumanActionKey;
-
-    /** Its parameters. */
-    params: object;
-  }
-
   /** The roles of a handshake: the first partner and the other. */
   export type HandshakeRole = "one" | "other";
 

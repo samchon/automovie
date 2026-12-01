@@ -6,9 +6,8 @@ import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepa
  * a motion once from a bound context and its parameters.
  *
  * It combines commands and computes nothing. Its result is data, so nothing is
- * prepared again while the motion plays. What the grammar reads before it
- * prepares is the template's `IAutoMovieMotionHumanDescriptor`, kept in its
- * domain's table.
+ * prepared again while the motion plays. A chain is handed the function itself
+ * where it plays it (`IAutoMovieMotionHumanPlaying`).
  *
  * Modeled on ozz-animation `744eb9d`, `runtime/animation.h` (the motion as
  * data) and `runtime/sampling_job.h` (one job that samples it).

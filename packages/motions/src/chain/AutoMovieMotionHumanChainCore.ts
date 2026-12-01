@@ -3,10 +3,10 @@ import {
   AutoMovieEngineComposition,
 } from "@automovie/engine";
 import type {
-  AutoMovieMotionHumanActionName,
   IAutoMovieComposition,
   IAutoMovieIntent,
   IAutoMovieMotionHumanChainCore,
+  IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
 import { HumanHitTrack } from "../perform/internal/HumanHitTrack";
@@ -55,47 +55,20 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
   }
 
   /**
-   * Append an action by name. The parameters are the named action's own, so a
-   * misspelt name, a parameter the action does not take and a wrong value are
-   * refused by the type checker; an action whose parameters are all optional
-   * may be appended without any.
+   * Play a template next.
    *
-   * @param name The action.
-   * @param args Its parameters, then an optional anchor: an id, unique in the
-   *   composition, that other chains sync to or cut on.
-   * @returns The chain.
+   * @param playing The template function, its parameters and what the
+   *   composition must know before the motion is prepared.
+   * @returns The chain with the act appended.
    */
-  public act<Name extends AutoMovieMotionHumanActionName>(
-    name: Name,
-    ...args: IAutoMovieMotionHumanChainCore.Arguments<Name>
+  public play<P extends object>(
+    playing: IAutoMovieMotionHumanPlaying<P>,
   ): this {
-    // Both shapes of the argument tuple hold the parameters first and the
-    // anchor second, each possibly absent.
-    const [params, anchor]: readonly [object?, string?] = args;
-    return this.registered(name, params ?? {}, anchor);
-  }
-
-  /**
-   * Append an action a production registered with the performance
-   * (`AutoMovieMotionHumanPerformance.IInput.laws`), by the name its law
-   * carries. The parameters are the registered law's own and are not checked
-   * here; `AutoMovieMotionHumanChain.extend` gives the same action a typed
-   * method, which is the way to call it from code that knows the law.
-   *
-   * @param name The registered law's name.
-   * @param params The registered law's own parameters, passed to it unchanged.
-   *   A name that no vocabulary action and no registered law carries is a
-   *   `parameter` refusal when the performance is constructed.
-   * @param anchor Optional id, unique in the composition, that other chains
-   *   sync to or cut on.
-   * @returns The chain.
-   */
-  public registered(name: string, params: object = {}, anchor?: string): this {
     const intent: IAutoMovieIntent = {
       subject: this.subject,
-      capability: name,
-      parameters: { params },
-      ...(anchor === undefined ? {} : { anchor }),
+      capability: playing.name,
+      parameters: { playing },
+      ...(playing.anchor === undefined ? {} : { anchor: playing.anchor }),
     };
     return this.next(intent);
   }

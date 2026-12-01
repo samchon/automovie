@@ -22,7 +22,6 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanPropFlight } from "./IAutoMovieMotionHumanPropFlight";
 import type { IAutoMovieMotionHumanPropFracture } from "./IAutoMovieMotionHumanPropFracture";
-import type { IAutoMovieMotionHumanRegistration } from "./IAutoMovieMotionHumanRegistration";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "./IAutoMovieMotionHumanSharedCarry";
 import type { IAutoMovieMotionHumanSimulation } from "./IAutoMovieMotionHumanSimulation";
@@ -64,33 +63,12 @@ export namespace IAutoMovieMotionHumanPerformance {
     composition: IAutoMovieComposition;
 
     /**
-     * Authored airborne turns use deterministic staged rotation by default,
-     * preserving the law's centre path and fitted articulation without claiming
-     * angular-momentum conservation. The existing landing pose requires
-     * complete revolutions on each axis; nonclosing fractional turns need a
-     * compatible landing outcome and are refused. Physical solves turns from
-     * the composed body's inertia and take-off limit but does not repair that
-     * legacy landing limitation. A flight with explicitly supplied momentum
-     * always remains physical.
-     */
-    flight?: "staged" | "physical";
-
-    /**
      * The production's legality rules, such as `KickboxingRules.rules`, checked
      * against the placed schedule with the engine's `checkLegality`; any
      * violation refuses the performance with every broken rule in the message.
      * None when absent.
      */
     rules?: readonly IAutoMovieCheckLegality.IRule[];
-
-    /**
-     * Templates of the production's own, performed like the vocabulary's under
-     * the names their descriptors carry. A name the vocabulary already has, or
-     * one given twice, refuses the performance. A registered template draws
-     * from streams keyed by its own name, so registering it changes no other
-     * action's draws. `AutoMovieMotionHumanChain.extend` gives its typed method.
-     */
-    templates?: readonly IAutoMovieMotionHumanRegistration[];
 
     /**
      * Additive layers per subject, applied in order over the person's actions:

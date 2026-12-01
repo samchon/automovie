@@ -1,6 +1,6 @@
 import type {
   AutoMovieMotionHumanActionKey,
-  IAutoMovieMotionHumanDescriptor,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleEntry,
@@ -11,7 +11,7 @@ import { readHumanShare } from "./readHumanShare";
 
 /*
  * Whether one placed action may be cut into the next: the interrupt row that
- * legalises the cut, read from the two descriptors' cancel tables.
+ * legalises the cut, read from the two motions' cancel tables.
  */
 export namespace HumanSegmentCut {
   /*
@@ -44,7 +44,7 @@ export namespace HumanSegmentCut {
                 `[${r.window.start}, ${r.window.end}] (${r.kind})`,
             )
             .join(", ");
-    const next: string[] = Object.keys(previous.descriptor.interrupts);
+    const next: string[] = Object.keys(previous.motion.interrupts);
     throw new AutoMovieMotionHumanRefusal({
       kind: "cut",
       performer: subject,
@@ -108,7 +108,7 @@ export namespace HumanSegmentCut {
     before: IBefore | undefined;
     name: AutoMovieMotionHumanActionKey;
     start: number;
-    accepts: IAutoMovieMotionHumanDescriptor.Cuts;
+    accepts: IAutoMovieMotionHumanPrepared.Cuts;
     family: AutoMovieMotionHumanActionKey;
   }
 
@@ -117,7 +117,7 @@ export namespace HumanSegmentCut {
    */
   export type IPrevious = Pick<
     IAutoMovieMotionHumanSegment,
-    "name" | "start" | "end" | "motion" | "descriptor"
+    "name" | "start" | "end" | "motion"
   >;
 
   /*
@@ -160,11 +160,11 @@ function find(
   // from this source, then either side's rule for every action. A row of
   // an action is read under its own name first and its family's after.
   const rows: readonly IAutoMovieMotionHumanInterruptRow[] =
-    previous.descriptor.interrupts[name] ??
-    previous.descriptor.interrupts[family] ??
+    previous.motion.interrupts[name] ??
+    previous.motion.interrupts[family] ??
     accepts[previous.name] ??
-    accepts[previous.descriptor.family ?? previous.name] ??
-    previous.descriptor.interrupts.any ??
+    accepts[previous.motion.family ?? previous.name] ??
+    previous.motion.interrupts.any ??
     accepts.any ??
     [];
   const row: IAutoMovieMotionHumanInterruptRow | undefined = rows.find(

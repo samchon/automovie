@@ -5,6 +5,8 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanScheduledInstantSource,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleCue,
   IAutoMovieScheduleEntry,
@@ -12,6 +14,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
+import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { prepareHumanRamp } from "./prepareHumanRamp";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 
 /*
@@ -278,6 +282,40 @@ export namespace HumanPerformanceLayers {
         HumanPerformanceLayers.instants(from, to, scheduled.fade),
       );
     }
-    return { layer, from, to, fade };
+    const part: IAutoMovieMotionHumanPreparedPart = layer.prepare(
+      {
+        ...person.layer,
+        actions: (): readonly IAutoMovieMotionHumanLayer.IAction[] =>
+          person.segments.map(HumanPerformanceActionEvents.action),
+        random: (channel: string): ReturnType<typeof HumanSkill.stream> =>
+          HumanSkill.stream(
+            person.skill,
+            person.performer.subject,
+            `layer:${layer.name}`,
+            0,
+            channel,
+          ),
+      },
+      { from, to },
+    );
+    return {
+      layer,
+      from,
+      to,
+      fade,
+      part: {
+        ...part,
+        tracks: part.tracks.map(
+          (
+            track: IAutoMovieMotionHumanPreparedTrack,
+          ): IAutoMovieMotionHumanPreparedTrack => ({
+            ...track,
+            from: Math.max(track.from, from),
+            to: Math.min(track.to, to),
+            mask: prepareHumanRamp(from, to, fade),
+          }),
+        ),
+      },
+    };
   }
 }

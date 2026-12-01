@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRefusal,
-  IAutoMovieMotionHumanRegistration,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
@@ -25,12 +25,13 @@ import { humanPlacedTiming } from "./humanPlacedTiming";
 import { prepareHumanContext } from "./prepareHumanContext";
 import { prepareHumanTransition } from "./prepareHumanTransition";
 import { readHumanEntry } from "./readHumanEntry";
+import { readHumanPlaying } from "./readHumanPlaying";
 import { readHumanShare } from "./readHumanShare";
 import { retimeHumanMotion } from "./retimeHumanMotion";
 
 /*
  * The schedule's timing of one intent: its template prepared once from the
- * state its performer is in, its cut checked against the descriptors and its
+ * state its performer is in, its cut checked against the two motions and its
  * motion added to its performer as data. A trial prepares and returns the
  * timing alone, for an alignment that asks where an event falls; the placement
  * then retimes its own motion to keep that event's lead.
@@ -46,22 +47,16 @@ export function placeHumanIntent(
   const person: IAutoMovieMotionHumanSegment.IPerson =
     HumanPerformanceRead.person(self, intent.subject);
   const name: AutoMovieMotionHumanActionKey = intent.capability;
-  const row: IAutoMovieMotionHumanRegistration = registered(self, name);
-  const family: AutoMovieMotionHumanActionKey = row.descriptor.family ?? name;
+  const playing: IAutoMovieMotionHumanPlaying = readHumanPlaying(intent);
   const params: object = HumanPerformanceStyle.params(
-    family,
-    {
-      ...((intent.parameters?.params as object | undefined) ?? {}),
-      ...row.descriptor.fixed,
-    },
+    name,
+    playing.params,
     person.performer.style,
   );
   const over: boolean = intent.parameters?.over === true;
   const previous: IAutoMovieMotionHumanSegment | undefined = carrier(
-    self,
     person,
     intent,
-    row,
     start,
     over,
   );
@@ -74,17 +69,6 @@ export function placeHumanIntent(
   if (!over && previous !== undefined && before !== undefined)
     previous.end = self.clipped.get(before.index) ?? before.end;
   admitStart(name, previous, start, over);
-  const cut: IAutoMovieMotionHumanInterruptRow | undefined = over
-    ? undefined
-    : (trial ? HumanSegmentCut.provisional : HumanSegmentCut.row)({
-        subject: intent.subject,
-        previous,
-        before,
-        name,
-        start,
-        accepts: row.descriptor.accepts ?? {},
-        family,
-      });
   const entry: IAutoMovieMotionHumanEntryState = readHumanEntry(
     person,
     previous,
@@ -93,7 +77,7 @@ export function placeHumanIntent(
   const context: prepareHumanContext.IResult = prepareHumanContext(self, {
     intent,
     person,
-    row,
+    playing,
     params,
     entry,
     start,
@@ -104,17 +88,39 @@ export function placeHumanIntent(
   const motion: IAutoMovieMotionHumanPrepared = aligned(
     self,
     intent,
-    row.template(context),
+    playing.template(context),
     trial,
   );
   admitHumanEvents(name, motion);
+  if (over && motion.overlay !== true)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "channel",
+      axis: "over",
+      value: name,
+      reason: `${name} moves the whole body, so it cannot be performed over another action`,
+      fix: `perform ${name} as an action of its own`,
+    });
+  const entered: HumanSegmentCut.IEntered = {
+    subject: intent.subject,
+    previous,
+    before,
+    name,
+    start,
+    accepts: motion.accepts ?? {},
+    family: motion.family ?? name,
+  };
+  const cut: IAutoMovieMotionHumanInterruptRow | undefined = over
+    ? undefined
+    : trial
+      ? HumanSegmentCut.provisional(entered)
+      : HumanSegmentCut.row(entered);
   const share: number =
     cut === undefined ? 0 : readHumanShare(cut.entry, motion);
   const timing: IAutoMovieIntentTiming = humanPlacedTiming(motion, share);
   if (trial) return timing;
 
   // An action aligned into its performer's previous one ends that one where
-  // it starts, as the cut the descriptors just allowed.
+  // it starts, as the cut the motions just allowed.
   if (!over && previous !== undefined && start < previous.end - 1e-9) {
     previous.end = start;
     self.clipped.set(previous.entry, start);
@@ -126,7 +132,6 @@ export function placeHumanIntent(
     id: intent.anchor ?? name,
     name,
     params,
-    descriptor: row.descriptor,
     context,
     motion,
     start: start - share * motion.duration,
@@ -161,54 +166,16 @@ export function placeHumanIntent(
 }
 
 /*
- * The template an intent names.
- */
-function registered(
-  self: IAutoMovieMotionHumanPerformanceState,
-  name: AutoMovieMotionHumanActionKey,
-): IAutoMovieMotionHumanRegistration {
-  const row: IAutoMovieMotionHumanRegistration | undefined =
-    self.templates.get(name);
-  if (row === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "act",
-      value: name,
-      feasible: { kind: "alternatives", values: [...self.templates.keys()] },
-      reason: `no action is named ${name}`,
-      fix: "name an action of the vocabulary, or register the template that performs it (the performance's templates)",
-    });
-  return row;
-}
-
-/*
  * The action an intent follows, or rides when it is performed over one.
  */
 function carrier(
-  self: IAutoMovieMotionHumanPerformanceState,
   person: IAutoMovieMotionHumanSegment.IPerson,
   intent: IAutoMovieIntent,
-  row: IAutoMovieMotionHumanRegistration,
   start: number,
   over: boolean,
 ): IAutoMovieMotionHumanSegment | undefined {
   if (!over) return person.segments.at(-1);
   const name: AutoMovieMotionHumanActionKey = intent.capability;
-  if (row.descriptor.overlay !== true)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "channel",
-      axis: "over",
-      value: name,
-      feasible: {
-        kind: "alternatives",
-        values: [...self.templates].flatMap(
-          ([key, each]: [string, IAutoMovieMotionHumanRegistration]): string[] =>
-            each.descriptor.overlay === true ? [key] : [],
-        ),
-      },
-      reason: `${name} moves the whole body, so it cannot be performed over another action`,
-      fix: `perform ${name} as an action of its own, or put one of the listed actions over the carrier`,
-    });
   const found: IAutoMovieMotionHumanSegment | undefined =
     person.segments.findLast(
       (segment: IAutoMovieMotionHumanSegment): boolean =>

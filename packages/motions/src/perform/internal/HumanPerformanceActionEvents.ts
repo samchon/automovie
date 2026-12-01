@@ -120,7 +120,7 @@ export namespace HumanPerformanceActionEvents {
       entry === undefined ? segment.end : Math.min(segment.end, entry.end);
     return {
       name: segment.name,
-      family: segment.descriptor.family ?? segment.name,
+      family: segment.motion.family ?? segment.name,
       from: segment.entryTime,
       to: end,
       events: played(segment, end, entry?.events),

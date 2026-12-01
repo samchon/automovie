@@ -259,7 +259,7 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
 
   /**
    * What the performer's next action on a prop demands of a grasp this action
-   * is choosing (`IAutoMovieMotionHumanDescriptor.demands`), so a grasp is
+   * is choosing (`IAutoMovieMotionHumanPlaying.demands`), so a grasp is
    * chosen for them as well as for its own reach. The action asked is the first
    * later one of the performer that names the prop among its parameters; an
    * action that asks nothing, or none, gives none. Absent on an overlay and on
@@ -401,7 +401,7 @@ export namespace IAutoMovieMotionHumanActionContext {
 
     /**
      * What the next action plants on the floor ahead as it is entered
-     * (`IAutoMovieMotionHumanDescriptor.plants`); absent when it plants
+     * (`IAutoMovieMotionHumanPlaying.plant`); absent when it plants
      * nothing.
      */
     plant?: IAutoMovieMotionHumanActionContext.IPlant;

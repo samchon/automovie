@@ -6,13 +6,12 @@ import type {
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanDescriptor,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanRegistration,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBone,
@@ -45,9 +44,9 @@ export function prepareHumanContext(
   self: IAutoMovieMotionHumanPerformanceState,
   props: prepareHumanContext.IProps,
 ): prepareHumanContext.IResult {
-  const { intent, person, row, params, entry, start, previous, over } = props;
+  const { intent, person, playing, params, entry, start, previous, over } = props;
   const name: AutoMovieMotionHumanActionKey = intent.capability;
-  const family: AutoMovieMotionHumanActionKey = row.descriptor.family ?? name;
+  const family: AutoMovieMotionHumanActionKey = row.motion.family ?? name;
   const body: IAutoMovieMotionHumanBody = person.performer.body;
   const instance: number = [...person.segments, ...person.overlays].filter(
     (segment: IAutoMovieMotionHumanSegment): boolean =>
@@ -74,16 +73,16 @@ export function prepareHumanContext(
     subject: intent.subject,
     body,
     params,
-    skill: HumanPerformanceStyle.skill(person.performer, family, person.skill),
+    skill: HumanPerformanceStyle.skill(person.performer, name, person.skill),
     ...(person.performer.style?.seed === undefined
       ? {}
       : { styleSeed: person.performer.style.seed }),
     ...(person.performer.attributes === undefined
       ? {}
       : { attributes: person.performer.attributes }),
-    ...(row.descriptor.discipline === undefined
+    ...(playing.discipline === undefined
       ? {}
-      : { discipline: row.descriptor.discipline }),
+      : { discipline: playing.discipline }),
     entry,
     start,
     ...(over && previous !== undefined
@@ -136,7 +135,7 @@ export function prepareHumanContext(
       self,
       intent.subject,
       named,
-      catching(row.descriptor, params),
+      playing.catching,
     ),
     meeting: HumanPerformanceMeeting.reader(
       self,
@@ -144,7 +143,7 @@ export function prepareHumanContext(
       body,
       entry,
       start,
-      family,
+      name,
     ),
     timing: HumanPerformanceJoint.reader(self, intent.subject, start),
     action: HumanPerformancePlaceAction(self, named),
@@ -165,7 +164,7 @@ export function prepareHumanContext(
         }),
     ...(cut === undefined ? {} : { cut }),
     entity: (id: string): IAutoMovieMotionEntityReader =>
-      entity(self, row.descriptor, params, own, id),
+      entity(self, playing, own, id),
   };
 }
 
@@ -178,8 +177,8 @@ export namespace prepareHumanContext {
     /* Its performer. */
     person: IAutoMovieMotionHumanSegment.IPerson;
 
-    /* Its template and descriptor. */
-    row: IAutoMovieMotionHumanRegistration;
+    /* Its playing. */
+    playing: IAutoMovieMotionHumanPlaying;
 
     /* Its resolved parameters. */
     params: object;
@@ -246,50 +245,26 @@ function beneath(
 }
 
 /*
- * The prop an action catches and the hands that catch it, by its descriptor.
- */
-function catching(
-  descriptor: IAutoMovieMotionHumanDescriptor,
-  params: object,
-): HumanPerformancePlaceProp.ICatching | undefined {
-  const catches: IAutoMovieMotionHumanDescriptor.ICatch | undefined =
-    descriptor.catches;
-  if (catches === undefined) return undefined;
-  const prop: unknown = Object.entries(params).find(
-    ([key]: [string, unknown]): boolean => key === catches.prop,
-  )?.[1];
-  return typeof prop === "string"
-    ? { prop, hands: catches.hands }
-    : undefined;
-}
-
-/*
- * A planned entity's own reader, which the descriptor must declare it reads; any
+ * A planned entity's own reader, which the playing must declare it reads; any
  * other entity as the engine's frame reader takes it.
  */
 function entity(
   self: IAutoMovieMotionHumanPerformanceState,
-  descriptor: IAutoMovieMotionHumanDescriptor,
-  params: object,
+  playing: IAutoMovieMotionHumanPlaying,
   context: IAutoMovieMotionHumanActionContext,
   id: string,
 ): IAutoMovieMotionEntityReader {
   const planned: IAutoMovieMotionEntityReader | undefined =
     self.entities.get(id);
   if (planned === undefined) return humanFrameScope(context).reader(id);
-  const reads: readonly string[] | undefined = descriptor.reads;
-  const declared: unknown[] = Object.entries(params).flatMap(
-    ([key, value]: [string, unknown]): unknown[] =>
-      reads?.includes(key) === true ? [value] : [],
-  );
-  if (reads !== undefined && !declared.includes(id))
+  if (playing.reads !== undefined && !playing.reads.includes(id))
     throw new AutoMovieMotionHumanRefusal({
       kind: "participant",
       axis: "reads",
       value: id,
-      feasible: { kind: "alternatives", values: declared.map(String) },
+      feasible: { kind: "alternatives", values: [...playing.reads] },
       reason: `the template reads the entity "${id}" without declaring it`,
-      fix: "name the parameter that gives the entity in the descriptor's reads, so the performance plans it first",
+      fix: "name the entity in the playing's reads, so the performance plans it first",
     });
   return planned;
 }

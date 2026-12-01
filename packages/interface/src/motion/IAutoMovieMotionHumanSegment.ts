@@ -3,7 +3,6 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanChannelClaim";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
-import type { IAutoMovieMotionHumanDescriptor } from "./IAutoMovieMotionHumanDescriptor";
 import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
 import type { IAutoMovieMotionHumanInterruptRow } from "./IAutoMovieMotionHumanInterruptRow";
 import type { IAutoMovieMotionHumanLayer } from "./IAutoMovieMotionHumanLayer";
@@ -36,9 +35,6 @@ export interface IAutoMovieMotionHumanSegment {
 
   /** Its parameters. */
   params: object;
-
-  /** Its declared descriptor. */
-  descriptor: IAutoMovieMotionHumanDescriptor;
 
   /** The context it was prepared in. */
   context: IAutoMovieMotionHumanActionContext<never>;

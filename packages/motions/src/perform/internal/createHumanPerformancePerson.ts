@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanLayerSource,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
@@ -39,7 +39,6 @@ export function createHumanPerformancePerson(
   self: IAutoMovieMotionHumanPerformanceState,
   performer: IAutoMovieMotionHumanPerformer,
   seed: string,
-  layers: readonly IAutoMovieMotionHumanLayerSource[],
 ): IAutoMovieMotionHumanSegment.IPerson {
   // The props this performer holds from the film's start, their digits closed
   // on them in the standing posture the first action enters from.
@@ -118,16 +117,7 @@ export function createHumanPerformancePerson(
         until: Infinity,
       }),
     ),
-    stops: new Map(),
-    // A windowed layer waits until the schedule gives its instants.
-    layers: layers.flatMap(
-      (
-        source: IAutoMovieMotionHumanLayerSource,
-      ): IAutoMovieMotionHumanSegment.ILayered[] =>
-        source.type === "wholeFilm"
-          ? [{ layer: source.layer, from: -Infinity, to: Infinity, fade: 0 }]
-          : [],
-    ),
+    layers: [],
     layer: {
       subject: performer.subject,
       body,
@@ -135,7 +125,7 @@ export function createHumanPerformancePerson(
       ...(performer.attributes === undefined
         ? {}
         : { attributes: performer.attributes }),
-      action: () => undefined,
+      actions: (): readonly IAutoMovieMotionHumanLayer.IAction[] => [],
       aim: (target: IAutoMovieMotionTarget, seconds: number) => {
         // Only a self target, the aiming performer named as a person, or
         // a prop they may carry reads their bones, resolved from the

@@ -101,7 +101,7 @@ export function readHumanEntry(
       : {
           from: {
             name: previous.name,
-            family: previous.descriptor.family ?? previous.name,
+            family: previous.motion.family ?? previous.name,
             params: previous.params,
             motion: previous.motion,
             start: previous.start,

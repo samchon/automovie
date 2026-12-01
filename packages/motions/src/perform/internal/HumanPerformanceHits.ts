@@ -26,8 +26,8 @@ import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { HumanPropOutcome } from "./HumanPropOutcome";
 import type { IHumanWeaponAxis } from "../../compose/internal/IHumanWeaponAxis";
-import { readHumanWeapon } from "../../compose/internal/HumanWeapon";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { readHumanWeaponSample } from "../../compose/internal/HumanWeaponSample";
 
 /*
  * The hit record of a performance: every contact that strikes a person or a
@@ -105,7 +105,7 @@ export namespace HumanPerformanceHits {
         strike: IAutoMovieMotionHumanPerformanceState.IStrike,
       ): IAutoMovieInteractionEvent => {
         const t: number = strike.seconds;
-        const [point, tail]: IHumanWeaponAxis = readHumanWeapon(
+        const [point, tail]: IHumanWeaponAxis = readHumanWeaponSample(
           strike.weapon,
           t,
         );

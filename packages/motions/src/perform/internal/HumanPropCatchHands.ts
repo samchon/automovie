@@ -92,13 +92,11 @@ export namespace HumanPropCatchHands {
     grip: IAutoMovieMotionHumanPerformanceState.IGrip,
     frame: IAutoMovieRigidTransform,
   ): boolean {
-    const capture: typeof grip.capture = grip.capture;
-    const sphere: IAutoMovieMotionPropLaunch["sphere"] = capture?.launch.sphere;
-    if (sphere === undefined || capture?.handContactFrom === undefined)
-      return true;
-
-    if (capture.reception !== "palms")
-      return touches(self, grip.subject, grip.side, grip.from, frame, sphere);
+    const sphere: IAutoMovieMotionPropLaunch["sphere"] = grip.caught?.sphere;
+    return (
+      sphere === undefined ||
+      touches(self, grip.subject, grip.side, grip.from, frame, sphere)
+    );
   }
 
   /*

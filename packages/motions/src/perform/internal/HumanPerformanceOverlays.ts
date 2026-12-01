@@ -158,7 +158,7 @@ export namespace HumanPerformanceOverlays {
     channels: readonly AutoMovieMotionHumanChannelClaim[],
   ): void {
     const yielded: readonly AutoMovieMotionHumanChannelClaim[] =
-      carrier.motion.yields ?? carrier.descriptor.yields ?? [];
+      carrier.motion.yields ?? [];
 
     // A yielded hand covers its digits. Yielding one digit does not give
     // up the rest of the hand.

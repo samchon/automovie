@@ -13,7 +13,6 @@ import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerf
 import type { IAutoMovieMotionHumanPreparedWeapon } from "./IAutoMovieMotionHumanPreparedWeapon";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanPropFlight } from "./IAutoMovieMotionHumanPropFlight";
-import type { IAutoMovieMotionHumanRegistration } from "./IAutoMovieMotionHumanRegistration";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "./IAutoMovieMotionHumanSharedCarry";
 import type { IAutoMovieMotionHumanTether } from "./IAutoMovieMotionHumanTether";
@@ -105,12 +104,6 @@ export interface IAutoMovieMotionHumanPerformanceState {
     string,
     IAutoMovieMotionHumanPerformanceState.IMeetingEntry
   >;
-
-  /**
-   * Every template the performance plays, by name: the vocabulary's and the
-   * ones it was given.
-   */
-  readonly templates: ReadonlyMap<string, IAutoMovieMotionHumanRegistration>;
 
   /**
    * The schedule entries that are overlays, by walk-order index: they ride a

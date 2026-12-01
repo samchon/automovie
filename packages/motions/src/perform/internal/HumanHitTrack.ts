@@ -15,8 +15,8 @@ import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import type { IHumanWeaponAxis } from "../../compose/internal/IHumanWeaponAxis";
-import { readHumanWeapon } from "../../compose/internal/HumanWeapon";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { readHumanWeaponSample } from "../../compose/internal/HumanWeaponSample";
 
 /*
  * A struck subject's hits as a track of named instants, so an action is synced
@@ -174,7 +174,7 @@ export namespace HumanHitTrack {
                       t: number,
                     ): IAutoMovieResolveContactEvents.IWeaponFrame => {
                       const [position, end]: IHumanWeaponAxis =
-                        readHumanWeapon(w, t);
+                        readHumanWeaponSample(w, t);
                       return {
                         position,
                         ...(end === undefined ? {} : { tail: end }),

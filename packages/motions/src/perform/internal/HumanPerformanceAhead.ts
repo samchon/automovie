@@ -1,13 +1,15 @@
 import type {
   IAutoMovieIntent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanDescriptor,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
+
+import { readHumanPlaying } from "./readHumanPlaying";
 
 /*
  * What the composition says of a performer's later actions while one is
- * placed, read from their descriptors and parameters alone.
+ * placed, read from their playings alone.
  */
 export namespace HumanPerformanceAhead {
   /*
@@ -21,35 +23,23 @@ export namespace HumanPerformanceAhead {
   ): (prop: string) => readonly IAutoMovieMotionHumanActionContext.IDemand[] {
     return (
       prop: string,
-    ): readonly IAutoMovieMotionHumanActionContext.IDemand[] => {
-      const intent: IAutoMovieIntent | undefined = (
-        self.intended.get(subject) ?? []
-      )
+    ): readonly IAutoMovieMotionHumanActionContext.IDemand[] =>
+      (self.intended.get(subject) ?? [])
         .slice(ordinal + 1)
-        .find((later: IAutoMovieIntent): boolean =>
-          Object.values(given(self, later)).includes(prop),
-        );
-      if (intent === undefined) return [];
-      const params: Readonly<Record<string, unknown>> = given(self, intent);
-      return (
-        self.templates.get(intent.capability)?.descriptor.demands ?? []
-      ).flatMap(
-        (
-          demand: IAutoMovieMotionHumanDescriptor.IDemand,
-        ): IAutoMovieMotionHumanActionContext.IDemand[] =>
-          params[demand.prop] === prop
-            ? [
-                {
-                  point: demand.point,
-                  target: params[
-                    demand.target
-                  ] as IAutoMovieMotionHumanActionContext.IDemand["target"],
-                  bound: demand.bound,
-                },
-              ]
-            : [],
-      );
-    };
+        .map(
+          (
+            later: IAutoMovieIntent,
+          ): readonly IAutoMovieMotionHumanPlaying.IDemand[] =>
+            (readHumanPlaying(later).demands ?? []).filter(
+              (demand: IAutoMovieMotionHumanPlaying.IDemand): boolean =>
+                demand.prop === prop,
+            ),
+        )
+        .find(
+          (
+            demands: readonly IAutoMovieMotionHumanPlaying.IDemand[],
+          ): boolean => demands.length !== 0,
+        ) ?? [];
   }
 
   /*
@@ -70,34 +60,13 @@ export namespace HumanPerformanceAhead {
     const next: IAutoMovieIntent | undefined = (self.intended.get(
       intent.subject,
     ) ?? [])[ordinal + 1];
-    const plants: IAutoMovieMotionHumanDescriptor.IPlant | undefined =
-      next === undefined
-        ? undefined
-        : self.templates.get(next.capability)?.descriptor.plants;
-    const prop: unknown =
-      next === undefined || plants === undefined
-        ? undefined
-        : given(self, next)[plants.prop];
+    const plant: IAutoMovieMotionHumanActionContext.IPlant | undefined =
+      next === undefined ? undefined : readHumanPlaying(next).plant;
     return {
       ...(until.type === "event"
         ? { event: until.event }
         : { share: until.share }),
-      ...(plants === undefined || typeof prop !== "string"
-        ? {}
-        : { plant: { prop, end: plants.end, lean: plants.lean } }),
+      ...(plant === undefined ? {} : { plant }),
     };
   }
-}
-
-/*
- * An intent's parameters under its row's fixed ones.
- */
-function given(
-  self: IAutoMovieMotionHumanPerformanceState,
-  intent: IAutoMovieIntent,
-): Readonly<Record<string, unknown>> {
-  return {
-    ...(intent.parameters?.params as object | undefined),
-    ...self.templates.get(intent.capability)?.descriptor.fixed,
-  };
 }

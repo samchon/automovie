@@ -1,11 +1,10 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
   IAutoMovieResolvedBone,
@@ -20,7 +19,6 @@ import { HumanPerformanceRest } from "./HumanPerformanceRest";
 import { HumanPerformanceSite } from "./HumanPerformanceSite";
 import type { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlight } from "./HumanPropFlight";
-import { HumanSegmentShown } from "./HumanSegmentShown";
 import { placeDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
 
 /*
@@ -31,23 +29,17 @@ import { placeDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
  * material, launch, flight approach, mount, holder and articulation state.
  * Parameter self: The resolving performance.
  * Parameter own: The placed action's performer.
- * Parameter over: Whether the action is laid over a carrier.
- * Parameter person: The performer's placed record.
- * Parameter laid: The overlays the action is laid on.
  * Parameter named: The parameter an id was named through, for a refusal.
  * Parameter catching: The flying prop the action declares it takes and its
- * hands (`IAutoMovieMotionHumanActionLaw.catches`); none when it takes none.
+ * hands (`IAutoMovieMotionHumanPlaying.catching`); none when it takes none.
  * Returns: The reader by prop.
  * When no prop has the subject.
  */
 export function HumanPerformancePlaceProp(
   self: IAutoMovieMotionHumanPerformanceState,
   own: string,
-  over: boolean,
-  person: IAutoMovieMotionHumanSegment.IPerson,
-  laid: number,
   named: (id: string, otherwise: string) => string,
-  catching?: IAutoMovieMotionHumanActionLaw.ICatch,
+  catching?: IAutoMovieMotionHumanPlaying.ICatching,
 ): (subject: string) => IAutoMovieMotionHumanPropReader {
   return (subject: string): IAutoMovieMotionHumanPropReader => {
     const found: IAutoMovieMotionHumanProp | undefined =
@@ -61,29 +53,10 @@ export function HumanPerformancePlaceProp(
       );
     // Bound after narrowing: the hoisted `driven` below reads it.
     const prop: IAutoMovieMotionHumanProp = found;
-    // Read a carried prop on the overlay's base pose for the prop frame and
-    // every named contact on it.
     function frame(seconds: number): IAutoMovieRigidTransform {
-      return HumanPerformanceRead.prop(
-        self,
-        subject,
-        seconds,
-        over
-          ? {
-              subject: own,
-              bones: (
-                requested?: ReadonlySet<AutoMovieHumanoidBone>,
-              ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-                HumanSegmentShown.laid(
-                  person,
-                  laid,
-                  (): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-                    HumanSegmentShown.bones(person, seconds, requested),
-                ),
-            }
-          : undefined,
-      );
+      return HumanPerformanceRead.prop(self, subject, seconds);
     }
+
     function driven(
       seconds: number,
     ): IAutoMovieMotionHumanProp.IPosed | undefined {
