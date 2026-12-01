@@ -179,9 +179,11 @@ const COLLISION_LIMITS: Record<
 
 /**
  * Motion work per placed sample. Interactive playback places a few extra
- * instants and defers a crossing it cannot settle; a capture or delivery
- * subdivides until every moving pair is resolved, within a depth that resolves
- * a frame into about a billion steps.
+ * instants and defers a crossing it cannot settle. A capture or delivery
+ * subdivides each frame interval at most twice, into quarters: a film shows
+ * frames, so a crossing that only a finer subdivision would find is one no
+ * frame of the film shows, and a thin part (a goal net's twine) no longer
+ * holds every nearby pair to a billion steps.
  */
 const MOTION_LIMITS: Record<
   IAutoMovieRenderDrawScene.IPlacedSample["mode"],
@@ -197,8 +199,18 @@ const MOTION_LIMITS: Record<
     surfaceTriangles: 2_000,
     parts: 400,
   },
-  capture: { ...SETTLED, placements: Number.MAX_SAFE_INTEGER, depth: 30 },
-  delivery: { ...SETTLED, placements: Number.MAX_SAFE_INTEGER, depth: 30 },
+  capture: {
+    ...SETTLED,
+    placements: Number.MAX_SAFE_INTEGER,
+    depth: 2,
+    resolved: true,
+  },
+  delivery: {
+    ...SETTLED,
+    placements: Number.MAX_SAFE_INTEGER,
+    depth: 2,
+    resolved: true,
+  },
 };
 
 /**

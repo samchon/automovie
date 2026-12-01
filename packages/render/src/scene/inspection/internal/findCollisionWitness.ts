@@ -393,7 +393,10 @@ function drawnEdges(
 /*
  * The deepest point of a segment inside a convex solid. The Engine reads the
  * segment's least signed distance first; along a segment the signed distance to
- * a convex solid is convex, so a bracketing search locates the point.
+ * a convex solid is convex, so a bracketing search locates the point, to
+ * `DEEPEST` along the segment: the depth there differs from the deepest by at
+ * most that much, since a signed distance changes no faster than the point
+ * moves.
  */
 function convexDeepest(
   distance: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number,
@@ -409,9 +412,10 @@ function convexDeepest(
     const point: THREE.Vector3 = at(t);
     return distance(point, point);
   }
+  const span: number = a.distanceTo(b);
   let low: number = 0;
   let high: number = 1;
-  for (let step: number = 0; step < 48; ++step) {
+  while ((high - low) * span > DEEPEST) {
     const left: number = low + (high - low) / 3;
     const right: number = high - (high - low) / 3;
     if (value(left) <= value(right)) high = right;
@@ -536,6 +540,13 @@ interface ISearchDirection {
   allowance: findCollisionWitness.IProps["allowance"];
   budget: findCollisionWitness.IProps["budget"];
 }
+
+/*
+ * How near the deepest point of a segment inside a convex solid is located,
+ * metres along the segment: a tenth of a millimetre, below any depth a camera
+ * reads, where 48 thirds had located it to nanometres.
+ */
+const DEEPEST: number = 1e-4;
 
 interface IConvexDeepestResult {
   point: THREE.Vector3;

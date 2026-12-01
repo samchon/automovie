@@ -12,17 +12,21 @@ import * as THREE from "three";
 
 /**
  * An articulated rigid model keeps the exemption between its parts that moved
- * together since it was built, and its moved parts are checked against the
- * rest.
+ * together since it was built, and between parts that touched as built
+ * (MoveIt's default-pose rule); its moved parts are checked against every
+ * other part they were apart from as built.
  *
- * A model of three unit boxes built as one rigid assembly, each overlapping the
- * next as built: the shell at the origin, the cockpit 0.5 m along +X and the
- * boom 0.5 m above the shell.
+ * A model of four unit boxes built as one rigid assembly: the shell at the
+ * origin, the cockpit 0.5 m along +X and the boom 0.5 m above the shell, each
+ * overlapping the next as built, and the sheet at (-1.1, 1.2), 0.1 m from the
+ * boom and apart from every part.
  *
  * 1. As built, no pair is a finding.
  * 2. With the boom turned 0.3 rad about Z, the shell and the cockpit, which kept
- *    their relation, are still no finding, and the boom and the shell are one.
- * 3. With the whole model moved 2 m along +X and turned 0.5 rad about Y, all three
+ *    their relation, are still no finding; the boom and the shell, which
+ *    overlapped as built, are no finding; the boom and the sheet, apart as
+ *    built, are one: the boom's corner enters the sheet by 25 mm.
+ * 3. With the whole model moved 2 m along +X and turned 0.5 rad about Y, all four
  *    moved together and no pair is a finding.
  */
 export async function test_render_scene_assembly_groups(): Promise<void> {
@@ -43,6 +47,7 @@ export async function test_render_scene_assembly_groups(): Promise<void> {
   box("shell", 0, 0);
   box("cockpit", 0.5, 0);
   const boom: THREE.Mesh = box("boom", 0, 0.5);
+  box("sheet", -1.1, 1.2);
   const root: THREE.Scene = new THREE.Scene();
   root.add(model);
   root.updateMatrixWorld(true);
@@ -80,8 +85,12 @@ export async function test_render_scene_assembly_groups(): Promise<void> {
     !turned.includes("cockpit | shell"),
   );
   TestValidator.predicate(
-    "with the boom turned, the boom and the shell are a finding",
-    turned.includes("boom | shell"),
+    "with the boom turned, the boom and the shell, touching as built, are no finding",
+    !turned.includes("boom | shell"),
+  );
+  TestValidator.predicate(
+    "with the boom turned, the boom and the sheet, apart as built, are a finding",
+    turned.includes("boom | sheet"),
   );
 
   // 3.

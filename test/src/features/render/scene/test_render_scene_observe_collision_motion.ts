@@ -18,8 +18,10 @@ import * as THREE from "three";
  *    other box between them, gives a finding; contact at an instant itself is
  *    left to the placed-frame observation.
  * 3. A cached sphere-envelope pair needs the exact endpoint pose before its drawn
- *    surface can clear it. The replay may mount another scene with the same
- *    names. A stock skinned mover follows the same boundary.
+ *    surface can clear it. A rigid mover's surface is read from its world
+ *    matrix taken at collection, so no placement replays the endpoint; a stock
+ *    skinned mover's is read from its live pose, so the endpoint is placed
+ *    again first. The replay may mount another scene with the same names.
  * 4. Exhausted replay budget is deferred, and only the drawn pose is restored.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes broad clearance, a crossing, lazy surface replay through a same-name replacement, and budget deferral.
@@ -78,7 +80,10 @@ export async function test_render_scene_observe_collision_motion(): Promise<void
   TestValidator.predicate("motion through the other box", run(-3).count > 0);
   for (const skin of [false, true]) {
     const observed = envelopeEpisode(skin, 64);
-    assert.deepEqual(observed.sought.slice(0, 4), [0, 1, 0.5, 1]);
+    assert.deepEqual(
+      observed.sought.slice(0, 4),
+      skin ? [0, 1, 0.5, 1] : [0, 0.5, 1],
+    );
     assert.equal(observed.finalX, 0.85);
     assert.equal(observed.spent, observed.sought.length - 1);
     assert(

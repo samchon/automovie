@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { AutoMovieRenderCollisionSource } from "../../AutoMovieRenderCollisionSource";
 import { AutoMovieRenderInspectionPath } from "../../AutoMovieRenderInspectionPath";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
+import { readAssemblyContacts } from "./readAssemblyContacts";
 import { readCollisionCord } from "./readCollisionCord";
 import { readCollisionInstances } from "./readCollisionInstances";
 import { readCollisionMesh } from "./readCollisionMesh";
@@ -19,7 +20,9 @@ import { readCollisionMesh } from "./readCollisionMesh";
  * named by its unique entity path, so identities stay the same from frame to
  * frame. A jointed body's record (`AutoMovieRenderCollisionSource.bindJointedBody`)
  * is returned by the identities of its collected parts, read once per
- * declaring root: each part's body and give, and the never-colliding pairs.
+ * declaring root: each part's body and give, and the never-colliding pairs. A
+ * built model whose parts moved apart since build adds the pairs of its rigid
+ * groups that touched as built (`readAssemblyContacts`, read once per model).
  * Parameter layer: The placed layer and its source-owned identities.
  * Parameter budget: Posed-vertex allowance charged when a surface is read, and an
  * optional part allowance charged per collected part; collection stops when
@@ -40,6 +43,7 @@ export function collectCollisionParts(
   > = new Map();
   const meshes: ICollectCollisionPartsMesh[] = [];
   const declarations: ICollectCollisionPartsDeclaration[] = [];
+  const hinged: ICollectCollisionPartsHinged[] = [];
   const pending: ICollectCollisionPartsPendingItem[] = [{ object: layer.root }];
   while (pending.length) {
     const { object, assembly: outer } = pending.pop()!;
@@ -59,6 +63,8 @@ export function collectCollisionParts(
     // rest is one group as it was built.
     const grouped: readonly ReadonlySet<THREE.Object3D>[] | undefined =
       AutoMovieRenderCollisionSource.assemblyGroups(object);
+    if (grouped !== undefined && grouped.length > 1)
+      hinged.push({ root: object, groups: grouped });
     let assembly: ICollectCollisionPartsAssembly | undefined = outer;
     if (grouped !== undefined) {
       const path: string = AutoMovieRenderInspectionPath.entityPathOf({
@@ -175,6 +181,29 @@ export function collectCollisionParts(
       exclude(second, first);
     }
     if (any) bodies.push(body);
+  }
+
+  // A built model some of whose parts moved apart (a turned hinge): a pair of
+  // two groups that touched as built stays exempt, MoveIt's default-pose rule
+  // (`readAssemblyContacts`); every other pair of two groups is checked.
+  for (const { root, groups } of hinged) {
+    const contacts: ReadonlySet<string> = readAssemblyContacts(root);
+    if (contacts.size === 0) continue;
+    const members: Map<string, ICollectCollisionPartsMember> = new Map();
+    groups.forEach((set: ReadonlySet<THREE.Object3D>, group: number): void => {
+      for (const part of set) members.set(part.uuid, { part, group });
+    });
+    for (const pair of contacts) {
+      const [u, v] = pair.split("|");
+      const a: ICollectCollisionPartsMember | undefined = members.get(u!);
+      const b: ICollectCollisionPartsMember | undefined = members.get(v!);
+      if (a === undefined || b === undefined || a.group === b.group) continue;
+      const first: string | undefined = identities.get(a.part);
+      const second: string | undefined = identities.get(b.part);
+      if (first === undefined || second === undefined) continue;
+      exclude(first, second);
+      exclude(second, first);
+    }
   }
   return { parts, surfaces, reasons, truncated, exclusions, owners, bodies };
 }
@@ -293,6 +322,14 @@ export namespace collectCollisionParts {
      * whole surface.
      */
     owns?: (point: THREE.Vector3) => boolean;
+
+    /*
+     * True when `read` poses the surface from the placement taken at
+     * collection (a rigid mesh's world matrix), so a read after the scene has
+     * been placed at another instant reads the collected one. Absent, `read`
+     * reads the live scene, which must stand at the collected instant.
+     */
+    snapshot?: true;
   }
 
   /*
@@ -377,6 +414,23 @@ interface ICollectCollisionPartsDeclaration {
 interface ICollectCollisionPartsMesh {
   mesh: THREE.Mesh;
   group?: Collision.IGroup;
+}
+
+/*
+ * A built model some of whose parts moved apart since build, and its parts'
+ * rigid groups (`AutoMovieRenderCollisionSource.assemblyGroups`).
+ */
+interface ICollectCollisionPartsHinged {
+  root: THREE.Object3D;
+  groups: readonly ReadonlySet<THREE.Object3D>[];
+}
+
+/*
+ * One part of a hinged model and the index of its rigid group.
+ */
+interface ICollectCollisionPartsMember {
+  part: THREE.Object3D;
+  group: number;
 }
 
 interface ICollectCollisionPartsPendingItemAssembly {

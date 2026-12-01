@@ -167,6 +167,14 @@ export namespace AutoMovieRenderInspection {
     surfaceTriangles: number;
     /** Collected parts over every placed instant, when bounded. */
     parts?: number;
+    /**
+     * Whether `depth` is the film's resolution: a pair still moving enough to
+     * hide a crossing after `depth` halvings is then clear, since no frame or
+     * subdivision the film is read at shows one. Absent, such a pair is
+     * deferred as unresolved, as interactive playback defers what it cannot
+     * settle within its limits.
+     */
+    resolved?: boolean;
   }
 
   /** The span, placement, layers and limits of one motion observation. */

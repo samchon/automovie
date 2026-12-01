@@ -17,8 +17,10 @@ import { readDisplayedBox } from "./readDisplayedBox";
  *
  * A box is an exact displayed solid. A closed static mesh and a stock skin are
  * conservative world envelopes whose drawn surface is posed only when a
- * candidate pair needs it. A skin labels each vertex with its dominant joint,
- * so a named allowance can be scoped to bones.
+ * candidate pair needs it. A rigid mesh's surface is posed from its world
+ * matrix copied at collection (a snapshot); a skin's from the live pose. A
+ * skin labels each vertex with its dominant joint, so a named allowance can be
+ * scoped to bones.
  * Parameter mesh: The drawn mesh.
  * Parameter identity: Its collision identity and ownership.
  * Parameter budget: Posed vertices the frame may still spend; charged when a
@@ -53,10 +55,14 @@ export function readCollisionMesh(
     );
   }
   if (mesh.constructor !== THREE.Mesh) return unsupported("custom-mesh");
+  // A rigid mesh's surface is its fixed topology under its world matrix,
+  // copied here, so a lazy read poses it where it stood at collection even
+  // after the scene has been placed at another instant.
+  const world: THREE.Matrix4 = mesh.matrixWorld.clone();
   function placed(vertex: number, target: THREE.Vector3): THREE.Vector3 {
     return target
       .fromBufferAttribute(topology!.positions, vertex)
-      .applyMatrix4(mesh.matrixWorld);
+      .applyMatrix4(world);
   }
   const box: Geometry.ICollider | null = readDisplayedBox(mesh, identity.id);
   if (box !== null)
@@ -69,19 +75,21 @@ export function readCollisionMesh(
         ? undefined
         : {
             read: readCollisionTopology.lazySurface(budget, topology, placed),
+            snapshot: true,
           },
     );
   if (topology === null) return unsupported("no-displayed-geometry");
   if (!topology.closed) return unsupported("open-surface");
   const bounds: IAutoMovieSubjectBox | null = readCollisionTopology.worldBox(
     topology.bounds,
-    mesh.matrixWorld,
+    world,
   );
   if (bounds === null) return unsupported("no-displayed-geometry");
   add(
     { ...identity, geometry: { kind: "envelope", bounds } },
     {
       read: readCollisionTopology.lazySurface(budget, topology, placed),
+      snapshot: true,
     },
   );
 }

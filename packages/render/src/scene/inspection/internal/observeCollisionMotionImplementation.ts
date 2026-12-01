@@ -31,7 +31,8 @@ import { resolveCollisionHit } from "./resolveCollisionHit";
  * every remaining span moves less than that half-thickness or leaves the swept
  * bounds apart, or the placement or depth limit is reached. No interval
  * crossing a cut or a declared break is examined. Cached bounds only select
- * candidates; a requested surface is read with its sample's scene placed.
+ * candidates; a requested surface is read from its snapshot when collection
+ * took one (a rigid mesh), else with its sample's scene placed again.
  * The drawn instant is placed
  * again before returning, so every host keeps drawing it.
  * Parameter props: The span, its continuity, the placement and layer readers, the
@@ -150,7 +151,16 @@ export function observeCollisionMotionImplementation(
             : finish.kind === "limit"
               ? finish
               : bisect(
-                  { id, a, b, at, exact, budget, depth: props.limits.depth },
+                  {
+                    id,
+                    a,
+                    b,
+                    at,
+                    exact,
+                    budget,
+                    depth: props.limits.depth,
+                    resolved: props.limits.resolved === true,
+                  },
                   from,
                   to,
                 );
@@ -226,9 +236,10 @@ interface ILayerState {
 }
 
 /*
- * Every kind of work an observation may spend.
+ * Every kind of work an observation may spend: the limits that count work, not
+ * the `resolved` flag.
  */
-const LIMIT_KINDS: readonly (keyof ILimits)[] = [
+const LIMIT_KINDS: readonly Exclude<keyof ILimits, "resolved">[] = [
   "placements",
   "depth",
   "comparisons",
@@ -368,8 +379,12 @@ function bisect(pair: IBisectPair, from: number, to: number): IOutcome {
     if (begin === "budget" || end === "budget")
       return { kind: "limit", reason: "motion-placement-limit" };
     if (!needsSplit(pair, begin, end)) continue;
-    if (span.depth >= pair.depth)
+    if (span.depth >= pair.depth) {
+      // At the film's resolution a span still moving is one no frame shows a
+      // crossing in.
+      if (pair.resolved) continue;
       return { kind: "limit", reason: "motion-subdivision-limit" };
+    }
     const middle: number = (span.from + span.to) / 2;
     if (middle <= span.from || middle >= span.to) continue;
     const placed: IInstant | "budget" = pair.at(middle);
@@ -473,9 +488,13 @@ function witnessAt(
     0,
   );
   for (const hit of result.findings) {
+    // A drawn surface is read at the state's instant: from its snapshot when
+    // both parts' surfaces were taken at collection, else from the scene
+    // placed there again.
     if (
-      hit.status === "proxy" ||
-      (hit.status === "candidate" && hit.basis !== "displayed")
+      (hit.status === "proxy" ||
+        (hit.status === "candidate" && hit.basis !== "displayed")) &&
+      !(snapshot(state, a) && snapshot(state, b))
     ) {
       const replay: ILayerState | "budget" | undefined = exact(state);
       if (replay === "budget")
@@ -515,6 +534,17 @@ function witnessAt(
     : { kind: "clear" };
 }
 
+/*
+ * Whether a part's drawn surface reads the same at any later placement: it has
+ * none, or its surface was snapshotted at collection
+ * (`collectCollisionParts.IPartSurface.snapshot`).
+ */
+function snapshot(state: ILayerState, part: string): boolean {
+  const surface: collectCollisionParts.IPartSurface | undefined =
+    state.collected.surfaces.get(part);
+  return surface === undefined || surface.snapshot === true;
+}
+
 interface IReadInstantBudget {
   posedVertices: number;
   parts?: number;
@@ -534,6 +564,7 @@ interface IBisectPair {
   exact: (state: ILayerState) => ILayerState | "budget" | undefined;
   budget: ILimits;
   depth: number;
+  resolved: boolean;
 }
 
 interface IBisectSpan {

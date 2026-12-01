@@ -151,6 +151,46 @@ export namespace AutoMovieRenderCollisionSource {
     );
   }
 
+  /**
+   * Read a built assembly's parts with each one's placement relative to the
+   * root as built, whatever the parts have done since.
+   *
+   * @param root A model root.
+   * @returns The record (its identity changes only when the model is bound
+   *   again) and each part with its built placement, or undefined when none was
+   *   built or a part is no longer under the root.
+   */
+  export function assemblyBuilt(
+    root: THREE.Object3D,
+  ): IAssemblyBuilt | undefined {
+    const record: readonly IAssemblyPart[] | undefined =
+      root.userData[ASSEMBLY];
+    if (record === undefined) return undefined;
+    const byUuid: Map<string, THREE.Object3D> = new Map();
+    root.traverse((object: THREE.Object3D): void => {
+      byUuid.set(object.uuid, object);
+    });
+    const parts: IAssemblyBuilt["parts"][number][] = [];
+    for (const entry of record) {
+      const part: THREE.Object3D | undefined = byUuid.get(entry.uuid);
+      if (part === undefined) return undefined;
+      parts.push({ part, built: new THREE.Matrix4().fromArray(entry.built) });
+    }
+    return { record, parts };
+  }
+
+  /** A built assembly's parts at their built placements. */
+  export interface IAssemblyBuilt {
+    /** The record read, an identity a cache may key on. */
+    readonly record: object;
+
+    /** Each part and its placement relative to the root as built. */
+    readonly parts: readonly {
+      readonly part: THREE.Object3D;
+      readonly built: THREE.Matrix4;
+    }[];
+  }
+
   /** A jointed body's own drawn parts, as the placed-scene check reads them. */
   export interface IJointedBody {
     /** Every drawn part of the body. */
