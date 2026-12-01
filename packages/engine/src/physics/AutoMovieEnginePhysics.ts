@@ -35,6 +35,7 @@ import {
   type IAutoMoviePhysicalSegmentState,
   type IAutoMoviePhysicalShape,
   type IAutoMoviePhysicalShapeBounds,
+  type IAutoMoviePhysicalShapeHull,
   type IAutoMoviePhysicalShapeNearest,
   type IAutoMoviePhysicalShapePairContact,
   type IAutoMoviePhysicalShapeSurfaceAnchor,
@@ -508,7 +509,7 @@ export namespace AutoMovieEnginePhysics {
    * @returns Its faces, vertices and bounding radii.
    */
   export function physicalShapeHull(
-    shape: IAutoMoviePhysicalShape.IHull,
+    shape: IAutoMoviePhysicalShapeHull,
   ): IAutoMoviePhysicalHullFaces.IHull {
     return physicalShapeHullImplementation(shape);
   }
