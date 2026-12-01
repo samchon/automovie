@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { humanCustodyDemands } from "../../compose/internal/HumanCustody";
+import { humanCustodyDemands } from "../../compose/internal/humanCustodyDemands";
 import { admitPutDown } from "./admitPutDown";
 import { putDownPlan } from "./putDownPlan";
 

@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/s
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { humanCarriedCouplingPoseStood } from "../../../../../packages/motions/src/compose/internal/HumanCarriedCouplingPose";
+import { humanCarriedCouplingPoseStood } from "../../../../../packages/motions/src/compose/internal/humanCarriedCouplingPoseStood";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";

@@ -7,6 +7,7 @@ import type {
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
   IAutoMovieQuaternion,
   IAutoMovieSkeleton,
   IAutoMovieVector3,
@@ -57,7 +58,7 @@ export function measureAutoMovieHumanoidBody(
     if (!segments.has(part.bone)) segments.set(part.bone, part);
   const extents: Map<
     IAutoMoviePhysicalSegment,
-    ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds>
+    IAutoMoviePhysicalShapeBounds.IResult
   > = new Map();
   const rest: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
   for (const bone of skeleton.bones as IAutoMovieBone[])
@@ -95,20 +96,18 @@ export function measureAutoMovieHumanoidBody(
   }
   function segmentBounds(
     s: IAutoMoviePhysicalSegment,
-  ): ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds> {
+  ): IAutoMoviePhysicalShapeBounds.IResult {
     const known:
-      | ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds>
+      | IAutoMoviePhysicalShapeBounds.IResult
       | undefined = extents.get(s);
     if (known !== undefined) return known;
-    const out: ReturnType<
-      typeof physicalShapeBoundsImplementation.physicalShapeBounds
-    > = AutoMovieHumanoidNeutralBounds.read(profile, s, neutral);
+    const out: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieHumanoidNeutralBounds.read(profile, s, neutral);
     extents.set(s, out);
     return out;
   }
   function bounds(
     name: AutoMovieHumanoidBone,
-  ): ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds> {
+  ): IAutoMoviePhysicalShapeBounds.IResult {
     return segmentBounds(segment(name));
   }
   function radius(name: AutoMovieHumanoidBone): number {
@@ -188,13 +187,13 @@ export function measureAutoMovieHumanoidBody(
   // bounds once rather than rebuilding that fixed union for every measure.
   const feet: Map<
     "left" | "right",
-    ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds>
+    IAutoMoviePhysicalShapeBounds.IResult
   > = new Map();
   function foot(
     side: "left" | "right",
-  ): ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds> {
+  ): IAutoMoviePhysicalShapeBounds.IResult {
     const known:
-      | ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds>
+      | IAutoMoviePhysicalShapeBounds.IResult
       | undefined = feet.get(side);
     if (known !== undefined) return known;
     const rear: IMeasureHumanoidBodyRunRear = bounds(bone(side, "Foot"));
@@ -203,9 +202,7 @@ export function measureAutoMovieHumanoidBody(
       return rear;
     }
     const toes: IMeasureHumanoidBodyRunToes = bounds(bone(side, "Toes"));
-    const extent: ReturnType<
-      typeof physicalShapeBoundsImplementation.physicalShapeBounds
-    > = {
+    const extent: IAutoMoviePhysicalShapeBounds.IResult = {
       min: {
         x: Math.min(rear.min.x, toes.min.x),
         y: Math.min(rear.min.y, toes.min.y),
@@ -272,9 +269,7 @@ export function measureAutoMovieHumanoidBody(
       let max: number = -Infinity;
       for (const part of parts)
         for (const shape of part.shapes) {
-          const turned: ReturnType<
-            typeof physicalShapeBoundsImplementation.physicalShapeBounds
-          > = physicalShapeBoundsImplementation.physicalShapeBounds(
+          const turned: IAutoMoviePhysicalShapeBounds.IResult = physicalShapeBoundsImplementation.physicalShapeBounds(
             {
               position: AutoMovieEngineQuaternion.rotateVector(
                 turn,
@@ -338,9 +333,7 @@ export function measureAutoMovieHumanoidBody(
     let min: number = Infinity;
     let max: number = -Infinity;
     for (const shape of part.shapes) {
-      const turned: ReturnType<
-        typeof physicalShapeBoundsImplementation.physicalShapeBounds
-      > = physicalShapeBoundsImplementation.physicalShapeBounds(
+      const turned: IAutoMoviePhysicalShapeBounds.IResult = physicalShapeBoundsImplementation.physicalShapeBounds(
         {
           position: AutoMovieEngineQuaternion.rotateVector(
             turn,

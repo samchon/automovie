@@ -29,10 +29,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -46,8 +46,9 @@ import { pickUpPosture } from "./pickUpPosture";
 import { workHeldPush } from "./workHeldPush";
 import { writeWith } from "./writeWith";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
-import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
-import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 

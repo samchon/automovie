@@ -5,7 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmBranch } from "./HumanArmBranch";
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { decodeHumanArm } from "./decodeHumanArm";
+import { solveHumanArmShoulder } from "./solveHumanArmShoulder";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 
 /*
@@ -51,8 +52,8 @@ export function HumanArmTrajectoryPlayback(
   // Each knot's shoulder reading, each the nearest the knot before it.
   const known: [number, number, number][] = [];
   rows.forEach((c: readonly number[], i: number): void => {
-    const turned: IAutoMovieQuaternion = HumanArmGeometry.shoulder(setup, c);
-    const alone: readonly [number, number, number] = HumanArmGeometry.arm(
+    const turned: IAutoMovieQuaternion = solveHumanArmShoulder(setup, c);
+    const alone: readonly [number, number, number] = decodeHumanArm(
       setup,
       c,
       turned,
@@ -65,8 +66,8 @@ export function HumanArmTrajectoryPlayback(
   });
   return (seconds: number): IAutoMovieMotionHumanArmClearance.IArm => {
     const { knot, coordinates: c }: ReturnType<typeof curve> = curve(seconds);
-    const turned: IAutoMovieQuaternion = HumanArmGeometry.shoulder(setup, c);
-    const read: IAutoMovieMotionHumanArmClearance.IArm = HumanArmGeometry.arm(
+    const turned: IAutoMovieQuaternion = solveHumanArmShoulder(setup, c);
+    const read: IAutoMovieMotionHumanArmClearance.IArm = decodeHumanArm(
       setup,
       c,
       turned,

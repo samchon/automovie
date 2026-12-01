@@ -15,11 +15,18 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmDifferential } from "../../posture/internal/HumanArmDifferential";
-import { HumanArmGeometry } from "../../posture/internal/HumanArmGeometry";
+import { HUMAN_ARM_DIMENSIONS } from "../../posture/internal/HUMAN_ARM_DIMENSIONS";
+import { HUMAN_ARM_ELBOW_PROBE } from "../../posture/internal/HUMAN_ARM_ELBOW_PROBE";
+import { HUMAN_ARM_TIP_PROBE } from "../../posture/internal/HUMAN_ARM_TIP_PROBE";
+import { HUMAN_ARM_WRIST_PROBE } from "../../posture/internal/HUMAN_ARM_WRIST_PROBE";
+import { decodeHumanArm } from "../../posture/internal/decodeHumanArm";
+import { encodeHumanArm } from "../../posture/internal/encodeHumanArm";
+import { placeHumanArm } from "../../posture/internal/placeHumanArm";
+import { prepareHumanArmSetup } from "../../posture/internal/prepareHumanArmSetup";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { HUMAN_ARM_PLANNED_STEP } from "./AutoMovieMotionHumanArmPlannedData";
-import { motionIntervalProgress } from "./AutoMovieMotionInterval";
+import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
+import { motionIntervalProgress } from "./motionIntervalProgress";
 import { HumanArmTrajectoryInvalid } from "../../posture/internal/HumanArmTrajectoryInvalid";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { humanArmObservationMoved } from "./AutoMovieMotionHumanArmObservation";
@@ -71,10 +78,10 @@ export function humanArmFollowFollower(
   before: IAutoMovieMotionHumanActionPlan["posture"],
 ): (seconds: number) => IAutoMovieMotionHumanArmClearance.IArm {
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
-    HumanArmGeometry.prepare(body, carry.side);
+    prepareHumanArmSetup(body, carry.side);
   const contextOf: (problem: IHumanArmTrajectoryContextProblem, previous?: HumanArmTrajectoryModel.IContext) => HumanArmTrajectoryModel.IContext =
     prepareHumanArmTrajectoryContext(body, [carry.side]);
-  const zero: number[] = new Array(HumanArmGeometry.DIMENSIONS).fill(0);
+  const zero: number[] = new Array(HUMAN_ARM_DIMENSIONS).fill(0);
   const corrections: number[][] = [zero];
   let settled: boolean = false;
   // The plan's own fastest probe travel over a frame, metres, read once;
@@ -142,8 +149,8 @@ export function humanArmFollowFollower(
       resolution,
       project,
     );
-    const here: number[] = HumanArmGeometry.encode(setup, plan(t));
-    const there: number[] = HumanArmGeometry.encode(setup, plan(at(j - 1)));
+    const here: number[] = encodeHumanArm(setup, plan(t));
+    const there: number[] = encodeHumanArm(setup, plan(at(j - 1)));
     const read:
       | IHumanArmObservationMoved
       | undefined =
@@ -187,7 +194,7 @@ export function humanArmFollowFollower(
     function placed(
       q: readonly number[],
     ): IAutoMovieMotionHumanArmGeometry.IPlaced {
-      return HumanArmGeometry.placed(setup, frame, q, false);
+      return placeHumanArm(setup, frame, q, false);
     }
     function contact(
       p: IAutoMovieMotionHumanArmGeometry.IPlaced,
@@ -203,9 +210,9 @@ export function humanArmFollowFollower(
       const q: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(b);
       let most: number = 0;
       for (const i of [
-        HumanArmGeometry.ELBOW,
-        HumanArmGeometry.WRIST,
-        HumanArmGeometry.TIP,
+        HUMAN_ARM_ELBOW_PROBE,
+        HUMAN_ARM_WRIST_PROBE,
+        HUMAN_ARM_TIP_PROBE,
       ])
         most = Math.max(
           most,
@@ -253,13 +260,13 @@ export function humanArmFollowFollower(
     if (pace === undefined)
       pace = ((): number => {
         let most: number = 0;
-        let last: number[] = HumanArmGeometry.encode(setup, plan(span.start));
+        let last: number[] = encodeHumanArm(setup, plan(span.start));
         for (
           let s: number = span.start + STEP;
           s < span.end + STEP / 2;
           s += STEP
         ) {
-          const now: number[] = HumanArmGeometry.encode(
+          const now: number[] = encodeHumanArm(
             setup,
             plan(Math.min(s, span.end)),
           );
@@ -344,9 +351,9 @@ export function humanArmFollowFollower(
           })();
     return still(correction)
       ? plan(seconds)
-      : HumanArmGeometry.arm(
+      : decodeHumanArm(
           setup,
-          add(HumanArmGeometry.encode(setup, plan(seconds)), correction),
+          add(encodeHumanArm(setup, plan(seconds)), correction),
         );
   };
 }

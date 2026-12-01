@@ -11,7 +11,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { humanTouchEffectorPad, humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
+import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { athletics } from "../../sport/internal/athletics";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";

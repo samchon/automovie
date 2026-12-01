@@ -6,11 +6,11 @@ import type {
   IAutoMovieMotionHumanTouchForm,
 } from "@automovie/interface";
 
-import { humanArmCarryCarried } from "./AutoMovieMotionHumanArmCarry";
+import { humanArmCarryCarried } from "./humanArmCarryCarried";
 import { humanDrinkingArmCarried } from "./AutoMovieMotionHumanDrinkingArm";
-import { humanHandForm } from "./AutoMovieMotionHumanHand";
-import { humanTouchContactsWindows } from "./AutoMovieMotionHumanTouchContacts";
-import { HUMAN_TOUCH_FORM_FORMS } from "./AutoMovieMotionHumanTouchForm";
+import { humanHandForm } from "./humanHandForm";
+import { humanTouchContactsWindows } from "./humanTouchContactsWindows";
+import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
 import { TOUCH_TIP } from "./TOUCH_TIP";
 import { touchEnvelope } from "./touchEnvelope";
 import { touchGoal } from "./touchGoal";

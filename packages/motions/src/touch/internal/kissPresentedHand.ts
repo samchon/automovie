@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HUMAN_GAZE_HEAD } from "../../compose/internal/HumanGaze";
+import { HUMAN_GAZE_HEAD } from "../../compose/internal/HUMAN_GAZE_HEAD";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import type { prepareHumanTrunkPoint } from "../../compose/internal/prepareHumanTrunkPoint";
 import { kissCanLower } from "./kissCanLower";

@@ -62,7 +62,7 @@ export function solveResolvedRate(
       )
         return { success: false, type: "unrepresentable" };
   }
-  const solve: ReturnType<typeof AutoMovieEngineMath.prepareLinearSystem> =
+  const solve: ((right: readonly number[]) => number[]) | null =
     AutoMovieEngineMath.prepareLinearSystem(scaled);
   if (solve === null) return { success: false, type: "singular" };
   const velocity: number[] = solve(right);

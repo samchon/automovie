@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
 import { HumanPrehension } from "./HumanPrehension";

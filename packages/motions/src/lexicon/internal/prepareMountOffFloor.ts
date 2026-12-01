@@ -13,7 +13,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

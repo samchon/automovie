@@ -9,7 +9,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";

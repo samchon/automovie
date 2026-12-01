@@ -15,8 +15,7 @@ import type {
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { StandData } from "../../compose/locomotion/StandData";
-import { walk } from "../../compose/locomotion/walk";
+
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { stepOverPath } from "./stepOverPath";
 import { stepOverSwing } from "./stepOverSwing";
@@ -24,8 +23,8 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { humanTrunkPosePivot } from "../../compose/internal/HumanTrunkPose";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
@@ -35,6 +34,8 @@ import { humanFramePreparePoint } from "../../posture/internal/humanFramePrepare
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
+import { WALK_LEAN } from "../../compose/locomotion/WALK_LEAN";
 
 /*
  * Stepping over a low obstacle placed in the scene, a kerb or a hurdle
@@ -194,7 +195,7 @@ export namespace stepOver {
     );
     const endMid: IAutoMovieVector3 = {
       x: (end.left.x + end.right.x) / 2 - centre.x,
-      y: (end.left.y + end.right.y) / 2 - body.measure.ankleHeight - StandData.DROP,
+      y: (end.left.y + end.right.y) / 2 - body.measure.ankleHeight - STAND_DROP,
       z: (end.left.z + end.right.z) / 2 - centre.z,
     };
     // The trail foot's heel rise lifts the pelvis as far as it lifts that
@@ -235,7 +236,7 @@ export namespace stepOver {
 
     const inclined: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
       readUpright(body).joints,
-      walk.LEAN,
+      WALK_LEAN,
     );
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = standRelaxed(body);
     // The lowering a swinging leg needs to reach its landing with the knee

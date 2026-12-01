@@ -10,13 +10,13 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { StandData } from "../../compose/locomotion/StandData";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { JUMP_ABSORB } from "../../compose/airborne/jump";
 import { JUMP_RISE } from "../../compose/airborne/jump";
+import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 
 /*
  * Prepare the planted recovery from a handspring's touchdown posture.
@@ -83,8 +83,8 @@ export function handspringLanding(
     z: Math.cos((yaw * Math.PI) / 180),
   };
   const footRotations: Record<AutoMovieHumanSide, IAutoMovieQuaternion> = {
-    left: HumanFootRotation(yaw + StandData.TOE_OUT, 0),
-    right: HumanFootRotation(yaw - StandData.TOE_OUT, 0),
+    left: HumanFootRotation(yaw + STAND_TOE_OUT, 0),
+    right: HumanFootRotation(yaw - STAND_TOE_OUT, 0),
   };
   const bends: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: AutoMovieEngineVector3.add(landed.left, {

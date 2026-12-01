@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { seated } from "../../everyday/internal/seated";
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { fixedSeatFootSwing } from "./fixedSeatFootSwing";
@@ -51,7 +51,7 @@ export function fixedSeatWorkingPostures(
     );
   const read: IHumanPoseBones = preparePoseBones(
     body,
-    HumanBoneGroups.SHOULDERS,
+    HUMAN_BONES_SHOULDERS,
   );
   return function* alternatives(
     raw: IAutoMovieMotionHumanPosture,

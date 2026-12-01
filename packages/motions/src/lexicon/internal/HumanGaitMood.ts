@@ -5,11 +5,11 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { walk } from "../../compose/locomotion/walk";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanGait } from "./HumanGait";
-import { walkWalking } from "../../compose/locomotion/walk";
 import { MOTION_MANNER_PRESETS } from "../../compose/internal/motionManner";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
  * A mood's gait: the normal walk in the manner preset of the mood's name, a
@@ -25,7 +25,7 @@ export function HumanGaitMood(
     MOTION_MANNER_PRESETS[name],
   );
   const walking: IAutoMovieMotionHumanWalkGait = walkWalking(
-    walk.FROUDE.normal / (manner.tempo * manner.tempo),
+    WALK_FROUDE.normal / (manner.tempo * manner.tempo),
   );
   return {
     ...walking,

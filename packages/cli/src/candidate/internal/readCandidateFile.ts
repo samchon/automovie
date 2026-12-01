@@ -4,7 +4,7 @@ import path from "node:path";
 import { AutoMovieCliFile } from "../../file/AutoMovieCliFile";
 import { isProductionCheckPathWithin } from "../../production/internal/isProductionCheckPathWithin";
 import type { IAutoMovieCliCandidateRecord } from "../IAutoMovieCliCandidateRecord";
-import type { ICandidateCommand } from "./ICandidateCommand";
+import type { ICandidateSource } from "./ICandidateSource";
 
 /*
  * Identify the presented file. A render report binds the file it published
@@ -14,7 +14,7 @@ import type { ICandidateCommand } from "./ICandidateCommand";
 export async function readCandidateFile(
   root: string,
   output: string,
-  source: ICandidateCommand.Source,
+  source: ICandidateSource,
 ): Promise<
   Pick<
     IAutoMovieCliCandidateRecord.ICandidate,

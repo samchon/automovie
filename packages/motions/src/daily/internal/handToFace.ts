@@ -31,11 +31,13 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmObservationReachingGoal } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { humanJointsAdd, humanJointsChannels, humanJointsPulse } from "../../compose/internal/AutoMovieMotionHumanJoints";
-import { humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { HUMAN_TOUCH_FORM_FORMS, humanTouchFormCurled, humanTouchFormPeriod } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
+import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
+import { humanTouchFormCurled } from "../../compose/internal/humanTouchFormCurled";
+import { humanTouchFormPeriod } from "../../compose/internal/humanTouchFormPeriod";
 import { humanVariationDrawUniforms } from "../../compose/internal/AutoMovieMotionHumanVariationDraw";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -58,7 +60,8 @@ import { handToFaceRows } from "./handToFaceRows";
 import { handToFaceSheet } from "./handToFaceSheet";
 import { handToFaceVessel } from "./handToFaceVessel";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
-import { humanTimingSeconds, humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*

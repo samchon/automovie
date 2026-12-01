@@ -24,7 +24,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 
-import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /* The source's allowed deviation from its asked up direction, degrees. */

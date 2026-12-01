@@ -34,8 +34,9 @@ import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieM
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { HumanArmObstacleBones } from "../../posture/internal/HumanArmObstacleBones";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
-import { prepareHumanBendBound } from "./AutoMovieMotionHumanBendBound";
-import type { IHumanBendSearchCandidate, IHumanBendSearchScore } from "./AutoMovieMotionHumanBendSearch";
+import { prepareHumanBendBound } from "./prepareHumanBendBound";
+import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
+import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
 import { motionHumanBendStrain } from "./motionHumanBendStrain";
 import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";

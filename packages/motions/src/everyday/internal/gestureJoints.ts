@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { humanRangeDegrees } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
 import { gestureSignal } from "./gestureSignal";
 
 /*

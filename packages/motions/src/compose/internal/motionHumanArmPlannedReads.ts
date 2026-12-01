@@ -19,7 +19,7 @@ import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajecto
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { humanArmObservationLongest } from "./AutoMovieMotionHumanArmObservation";
-import { HUMAN_ARM_PLANNED_STEP } from "./AutoMovieMotionHumanArmPlannedData";
+import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
 import { humanArmPlayedGrasp, prepareHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
 import { motionHumanArmAimed } from "./motionHumanArmAimed";
 import { motionHumanArmBase } from "./motionHumanArmBase";

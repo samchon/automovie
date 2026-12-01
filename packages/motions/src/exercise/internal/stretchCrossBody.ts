@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPlacedWrist } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";

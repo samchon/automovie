@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";

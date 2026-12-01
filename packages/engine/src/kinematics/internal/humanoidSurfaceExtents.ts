@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { IAutoMovieHumanoidSurfaceExtents } from "../../../../interface/src/production/IAutoMovieHumanoidSurfaceExtents";
 
 /*
  * The extent of every region of a body: the radius of the disc about the
@@ -70,7 +71,7 @@ export function humanoidSurfaceExtents(
   >;
   for (let i: number = 0; i < placed.length; i++) {
     const region: IPlaced = placed[i]!;
-    const box: ReturnType<typeof bounds> = bounds(region.bone);
+    const box: IAutoMovieHumanoidSurfaceExtents.IReadBoundsResult = bounds(region.bone);
     const breadth: number = Math.min(
       box.max.x - box.min.x,
       box.max.y - box.min.y,

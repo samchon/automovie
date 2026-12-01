@@ -1,5 +1,6 @@
 import { HumanArmConnect } from "./HumanArmConnect";
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
+import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 
 /*
@@ -51,7 +52,7 @@ export namespace HumanArmSeedSpace {
     const discs: HumanArmConnect.IDisc[] = [];
     const radii: number[] = c.rest.map((rest: number[], a: number): number =>
       Math.max(
-        HumanArmGeometry.SCALE,
+        HUMAN_ARM_CHART_SCALE,
         Math.hypot(rest[0]!, rest[1]!),
         Math.hypot(c.back[a]![0]!, c.back[a]![1]!),
       ),
@@ -60,8 +61,8 @@ export namespace HumanArmSeedSpace {
       const radius: number = radii[a]!;
       if (c.free[a]!.includes(0) && c.free[a]!.includes(1))
         discs.push({
-          x: a * HumanArmGeometry.DIMENSIONS,
-          y: a * HumanArmGeometry.DIMENSIONS + 1,
+          x: a * HUMAN_ARM_DIMENSIONS,
+          y: a * HUMAN_ARM_DIMENSIONS + 1,
           radius,
         });
       rest.forEach((v: number, d: number): void => {
@@ -88,8 +89,8 @@ export namespace HumanArmSeedSpace {
    */
   export function split(q: readonly number[]): number[][] {
     const out: number[][] = [];
-    for (let i: number = 0; i < q.length; i += HumanArmGeometry.DIMENSIONS)
-      out.push(q.slice(i, i + HumanArmGeometry.DIMENSIONS));
+    for (let i: number = 0; i < q.length; i += HUMAN_ARM_DIMENSIONS)
+      out.push(q.slice(i, i + HUMAN_ARM_DIMENSIONS));
     return out;
   }
 

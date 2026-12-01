@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanLegGoal, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";

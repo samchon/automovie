@@ -4,6 +4,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieHingedArmSwivel,
   IAutoMovieHingedChainGeometry,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -143,13 +144,13 @@ export function test_engine_kinematics_hinged_arm_swivel(): void {
 
   const point: IAutoMovieVector3 = { x: 0, y: -1, z: -1 };
   const source: IAutoMovieHingedChainGeometry = chain(point);
-  const prepared: AutoMovieEngineHingedArmSwivel.IPrepared =
+  const prepared: IAutoMovieHingedArmSwivel.IPrepared =
     AutoMovieEngineHingedArmSwivel.prepare(source);
   source.midOffset.y = 0;
   source.upper.worldPosition.x = 8;
   source.upper.worldRotation.x = 1;
   source.upper.worldRotation.w = 0;
-  const target: AutoMovieEngineHingedArmSwivel.IPreparedTarget =
+  const target: IAutoMovieHingedArmSwivel.IPreparedTarget =
     prepared.target(point);
   point.y = 10;
   const branches: ReturnType<typeof target.branches> = target.branches();

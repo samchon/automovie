@@ -25,8 +25,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { handGoals } from "../../everyday/internal/handGoals";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -34,7 +34,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
-import { humanArmJointTrajectoryCarrier } from "../../compose/internal/motionHumanArmJointTrajectory";
+import { humanArmJointTrajectoryCarrier } from "../../compose/internal/humanArmJointTrajectoryCarrier";
 import { humanFramePrepare } from "../../posture/internal/HumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 

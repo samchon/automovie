@@ -1,44 +1,29 @@
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
-  IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMoviePlantChain,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IPreparedLimbGoal } from "./IPreparedLimbGoal";
+import { findPreparedJoint } from "./findPreparedJoint";
 import { readPreparedLimb } from "./readPreparedLimb";
 
 /*
  * The goal a displayed limb closes to, so it can be held where it stands.
+ * `parent` is the world frame of the bone the limb hangs from in the pose.
  */
 export function readPosedLimb(
   body: IAutoMovieMotionHumanBody,
   limb: AutoMovieHumanLimb,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  parent: IAutoMovieRigidTransform,
   pose: IAutoMoviePose,
 ): IPreparedLimbGoal {
   const chain: IAutoMoviePlantChain = body.chains[limb]!.chain;
-  const parent: IAutoMovieResolvedBone = bones.get(
-    body.bones.get(chain.upper)!.parent!,
-  )!;
-  function joint(bone: AutoMovieHumanoidBone): IAutoMovieJointPose {
-    return (
-      pose.joints.find(
-        (each: IAutoMovieJointPose): boolean => each.bone === bone,
-      ) ?? { bone }
-    );
-  }
-  return readPreparedLimb(
-    body,
-    limb,
-    { position: parent.worldPosition, rotation: parent.worldRotation },
-    {
-      upper: joint(chain.upper),
-      lower: joint(chain.lower),
-      end: joint(chain.end),
-    },
-  );
+  return readPreparedLimb(body, limb, parent, {
+    upper: findPreparedJoint(pose, chain.upper),
+    lower: findPreparedJoint(pose, chain.lower),
+    end: findPreparedJoint(pose, chain.effector),
+  });
 }

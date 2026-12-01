@@ -3,6 +3,16 @@ import type {
   IAutoMovieAngleRange,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
   IAutoMovieQuaternion,
   IAutoMovieScanJointRom,
   IAutoMovieSwingTwistRange,
@@ -60,7 +70,7 @@ export namespace AutoMovieEngineJointRomScan {
       actual: number,
       overshoot: number,
     ) => void,
-    rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+    rig?: IAutoMoviePreparedJointRotationFrame,
   ): void {
     scan(
       joint,
@@ -87,7 +97,7 @@ export namespace AutoMovieEngineJointRomScan {
   export function scanJointRomOvershoot(
     joint: IAutoMovieJointPose,
     constraint: IAutoMovieJointConstraint,
-    rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+    rig?: IAutoMoviePreparedJointRotationFrame,
   ): number {
     return scan(
       joint,
@@ -126,9 +136,9 @@ export namespace AutoMovieEngineJointRomScan {
   export function prepareJointRomScan(
     bone: AutoMovieHumanoidBone,
     constraint: IAutoMovieJointConstraint,
-    rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+    rig?: IAutoMoviePreparedJointRotationFrame,
   ): (joint: IAutoMovieJointPose, rotation?: IAutoMovieQuaternion) => number {
-    const range: AutoMovieEngineSwingTwistRange.IPrepared | undefined =
+    const range: IAutoMoviePreparedJointRotationFrame | undefined =
       gatedRange(bone, constraint, rig);
     const compose:
       | ((joint: IAutoMovieJointPose) => IAutoMovieQuaternion)
@@ -162,13 +172,13 @@ export namespace AutoMovieEngineJointRomScan {
   export function prepareRotatedJointRomScan(
     bone: AutoMovieHumanoidBone,
     constraint: IAutoMovieJointConstraint | null,
-    rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+    rig?: IAutoMoviePreparedJointRotationFrame,
   ): ((rotation: IAutoMovieQuaternion) => number) | null {
     if (constraint === null) return null;
     const swingTwist: IAutoMovieJointConstraint["swingTwist"] =
       constraint.swingTwist;
     if (swingTwist === undefined || swingTwist === null) return null;
-    const range: AutoMovieEngineSwingTwistRange.IPrepared | undefined =
+    const range: IAutoMoviePreparedJointRotationFrame | undefined =
       gatedRange(bone, constraint, rig);
     if (range === undefined) return null;
     return (rotation: IAutoMovieQuaternion): number =>
@@ -183,8 +193,8 @@ export namespace AutoMovieEngineJointRomScan {
   function gatedRange(
     bone: AutoMovieHumanoidBone,
     constraint: IAutoMovieJointConstraint,
-    rig: AutoMovieEngineSwingTwistRange.IPrepared | undefined,
-  ): AutoMovieEngineSwingTwistRange.IPrepared | undefined {
+    rig: IAutoMoviePreparedJointRotationFrame | undefined,
+  ): IAutoMoviePreparedJointRotationFrame | undefined {
     return constraint.swingTwist === undefined || constraint.swingTwist === null
       ? undefined
       : (rig ?? AutoMovieEngineSwingTwistRange.humanoid(bone, constraint));
@@ -200,7 +210,7 @@ export namespace AutoMovieEngineJointRomScan {
     joint: IAutoMovieJointPose,
     constraint: IAutoMovieJointConstraint,
     report: Parameters<typeof scanJointRom>[2] | undefined,
-    range: AutoMovieEngineSwingTwistRange.IPrepared | undefined,
+    range: IAutoMoviePreparedJointRotationFrame | undefined,
     score: boolean,
     compose?: (joint: IAutoMovieJointPose) => IAutoMovieQuaternion,
     rotation?: IAutoMovieQuaternion,
@@ -284,7 +294,7 @@ export namespace AutoMovieEngineJointRomScan {
     total: number,
     rotation: IAutoMovieQuaternion,
     swingTwist: NonNullable<IAutoMovieJointConstraint["swingTwist"]>,
-    range: AutoMovieEngineSwingTwistRange.IPrepared,
+    range: IAutoMoviePreparedJointRotationFrame,
     report: Parameters<typeof scanJointRom>[2] | undefined,
     score: boolean,
   ): number {

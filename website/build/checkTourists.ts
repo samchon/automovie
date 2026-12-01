@@ -97,7 +97,7 @@ function read(played: checkSceneTakes.IPlayed): void {
       performance.bones("ivy", at);
     assert(
       AutoMovieEngineVector3.distance(
-        AutoMovieMotionHumanStrike.StrikingBody.region(
+        AutoMovieMotionHumanStrike.bodyRegion(
           body,
           bones,
           "noseBridge",

@@ -11,14 +11,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmGeometry } from "../../posture/internal/HumanArmGeometry";
+import { encodeHumanArm } from "../../posture/internal/encodeHumanArm";
 import { HumanArmSeed } from "../../posture/internal/HumanArmSeed";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryRetime } from "../../posture/internal/HumanArmTrajectoryRetime";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { humanArmTrajectoryTrajectory } from "./AutoMovieMotionHumanArmTrajectory";
-import { HUMAN_ARM_PLANNED_PEAK, HUMAN_ARM_PLANNED_SPACING, HUMAN_ARM_PLANNED_STEP } from "./AutoMovieMotionHumanArmPlannedData";
+import { humanArmTrajectoryTrajectory } from "./humanArmTrajectoryTrajectory";
+import { HUMAN_ARM_PLANNED_PEAK } from "./HUMAN_ARM_PLANNED_PEAK";
+import { HUMAN_ARM_PLANNED_SPACING } from "./HUMAN_ARM_PLANNED_SPACING";
+import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
 import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
 import { motionHumanArmPlannedProblem } from "./motionHumanArmPlannedProblem";
 import { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
@@ -337,7 +339,7 @@ export function humanArmPlannedPlanned(
           a: number,
         ): number[][] =>
           instants.map((t: number): number[] =>
-            HumanArmGeometry.encode(
+            encodeHumanArm(
               context.setups[a]!,
               t === span.ready ? chosen.reads.fitted(a, t) : c.rest,
             ),

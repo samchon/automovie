@@ -9,9 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanDrinkingPool } from "../../compose/internal/motionHumanDrinkingPool";
-import { humanTouchDrinkDrinking } from "../../compose/internal/AutoMovieMotionHumanTouchDrink";
-import { chooseHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
-import { HUMAN_TOUCH_UPRIGHT_SPAN, HUMAN_TOUCH_UPRIGHT_STEP } from "../../compose/internal/AutoMovieMotionHumanTouchUpright";
+import { humanTouchDrinkDrinking } from "../../compose/internal/humanTouchDrinkDrinking";
+import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
+import { HUMAN_TOUCH_UPRIGHT_SPAN } from "../../compose/internal/HUMAN_TOUCH_UPRIGHT_SPAN";
+import { HUMAN_TOUCH_UPRIGHT_STEP } from "../../compose/internal/HUMAN_TOUCH_UPRIGHT_STEP";
 import type { IHumanDrinkingPool } from "../../compose/internal/IHumanDrinkingPool";
 
 /*

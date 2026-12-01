@@ -3,6 +3,8 @@ import type {
   IAutoMovieAngleRange,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
   IAutoMovieQuaternion,
   IAutoMovieResolvedJointAngles,
   IAutoMovieSwingTwistRange,
@@ -40,13 +42,13 @@ export function clampJointRomValues(
   abduction: number | null,
   twist: number | null,
   constraint: IAutoMovieJointConstraint,
-  rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+  rig?: IAutoMoviePreparedJointRotationFrame,
   input?: IAutoMovieJointPose,
 ): IAutoMovieJointPose {
   // A ball joint gated by swing and twist is brought into its range as a
   // rotation (`AutoMovieEngineSwingTwistRange.project`) and read back in the reading the
   // three-angle box prefers.
-  const range: AutoMovieEngineSwingTwistRange.IPrepared | undefined =
+  const range: IAutoMoviePreparedJointRotationFrame | undefined =
     constraint.swingTwist === undefined || constraint.swingTwist === null
       ? undefined
       : (rig ?? AutoMovieEngineSwingTwistRange.humanoid(bone, constraint));

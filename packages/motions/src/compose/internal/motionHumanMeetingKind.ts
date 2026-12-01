@@ -18,8 +18,8 @@ import type {
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_TARGET_DEFAULTS } from "./AutoMovieMotionHumanTarget";
-import { humanTargetGridHeight } from "./AutoMovieMotionHumanTargetGrid";
+import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
+import { humanTargetGridHeight } from "./humanTargetGridHeight";
 
 /*
  * The meeting a kind's entry (`AutoMovieMotionHumanMeeting.KINDS`) declares,

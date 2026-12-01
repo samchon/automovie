@@ -1,16 +1,12 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
-  AutoMovieMotionHumanActionName,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { WALK_ROOT_REFERENCE_HIP } from "./walkRoot";
-import { WALK_REACH_EXTENSION } from "./walkReach";
+import { WALK_FROUDE } from "./WALK_FROUDE";
+import { walkWalking } from "./walkWalking";
 
 /*
  * Walking to a floor point in whole steps, ending with the feet side by side.
@@ -44,198 +40,20 @@ import { WALK_REACH_EXTENSION } from "./walkReach";
  * The explicit footprints and cut entry pose give the engine's IK their stance
  * targets. The audit reads the same windows through contactMask. Proficiency
  * only varies step timing.
- */
-export namespace walk {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionName = "walk";
-
-  /*
-   * What a gait lets an overlay take: the arms it would swing, the hands and
-   * the head.
-   */
-  export const yields: IAutoMovieMotionHumanActionLaw["yields"] = [
-    "head",
-    "leftHand",
-    "rightHand",
-    "leftArm",
-    "rightArm",
-  ];
-
-  /*
-   * Froude number of each pace. Normal uses the metabolic minimum reported for
-   * ordinary limbs in Optimal walking speed following changes in limb geometry
-   * (2011, PMID 21653821). Slow and fast are the slow and the fast outdoor
-   * paces of healthy adults, 0.82 and 1.72 m/s (Murtagh, Mair, Aguiar,
-   * Tudor-Locke and Murphy 2021, Sports Med 51:125, a meta-analysis of 35
-   * studies; its fast pace includes "walk briskly"), as Froude numbers at the
-   * reference hip (`walkRoot.REFERENCE_HIP`).
-   */
-  export const FROUDE: Readonly<
-    Record<NonNullable<IAutoMovieMotionHumanWalkParams["pace"]>, number>
-  > = {
-    slow:
-      0.82 ** 2 / (AutoMovieEngineGravity.STANDARD * WALK_ROOT_REFERENCE_HIP),
-    normal: 0.25,
-    fast:
-      1.72 ** 2 / (AutoMovieEngineGravity.STANDARD * WALK_ROOT_REFERENCE_HIP),
-  };
-
-  /*
-   * The hip's flexion at initial contact, degrees: about 20° (Perry and
-   * Burnfield's normal sagittal hip kinematics, read through Perry-based
-   * summaries; reported from 20 to 30°, 20 the most consistent).
-   */
-  export const CONTACT_FLEXION: number = 20;
-
-  /*
-   * The ankle's lift above its standing height at the middle of the swing, hip
-   * heights. The swing's middle, 80 % of the gait cycle, is the middle of Perry
-   * and Burnfield's mid-swing (73 to 87 %), between initial swing's end (hip
-   * flexed 15°, knee 60°) and mid-swing's end (hip 25°, knee 25°); read
-   * linearly there, the hip is flexed 20° and the knee 42.5°. A thigh `a` at
-   * hip flexion `h` and a shank `b` at `h - k` from vertical put the ankle `a
-   * (1 - cos h) + b (1 - cos (h - k))` above its standing height. With the
-   * thigh and the shank as shares of the hip height in Winter's segment table
-   * (greater trochanter at 0.530, knee at 0.285 and ankle at 0.039 of stature;
-   * Winter, Biomechanics and Motor Control of Human Movement, after Drillis and
-   * Contini 1966), that is about 0.063 hip heights, some 6 cm at the reference
-   * hip (`walkRoot.REFERENCE_HIP`). The toe's own clearance is bounded
-   * separately (`walkFoot.CLEARANCE`).
-   */
-  export const LIFT: number =
-    ((0.53 - 0.285) * (1 - Math.cos((((15 + 25) / 2) * Math.PI) / 180)) +
-      (0.285 - 0.039) *
-        (1 - Math.cos((((15 + 25) / 2 - (60 + 25) / 2) * Math.PI) / 180))) /
-    0.53;
-
-  /*
-   * The arms' swing about the shoulder, degrees either way (Perry and
-   * Burnfield, normal gait kinematics: about 15°).
-   */
-  export const SHOULDER: number = 15;
-
-  /*
-   * The elbow's mean flexion through the stride, degrees: the middle of Perry
-   * and Burnfield's 15 to 30° elbow range in gait.
-   */
-  export const ELBOW: number = (15 + 30) / 2;
-
-  /*
-   * The elbow's flexion swing about its mean, degrees: half of Perry and
-   * Burnfield's 15 to 30° elbow range in gait.
-   */
-  export const ELBOW_SWING: number = (30 - 15) / 2;
-
-  /*
-   * The admitted step-length scale (`IAutoMovieMotionHumanWalkParams.stride`):
-   * inclusive, dimensionless.
-   */
-  export const STRIDE_RANGE: Readonly<ISTRIDERANGEItem> = {
-    minimum: 0.6,
-    maximum: 1.3,
-  };
-
-  /*
-   * The admitted arm-swing scale (`IAutoMovieMotionHumanWalkParams.armSwing`):
-   * inclusive, dimensionless.
-   */
-  export const ARM_SWING_RANGE: Readonly<IARMSWINGRANGEItem> = {
-    minimum: 0,
-    maximum: 2,
-  };
-
-  /*
-   * The admitted added shoulder abduction
-   * (`IAutoMovieMotionHumanWalkParams.elbows`): inclusive, degrees.
-   */
-  export const ELBOWS_RANGE: Readonly<IELBOWSRANGEItem> = {
-    minimum: 0,
-    maximum: 30,
-  };
-
-  /*
-   * A walk's forward trunk inclination, degrees (provisional: walkers carry the
-   * trunk a few degrees forward of upright, and the inclination grows with
-   * speed, Thorstensson et al. 1984, Acta Physiol Scand 121:179).
-   */
-  export const LEAN: number = 3;
-
-  /**
-   * Prepares a gait over fixed ground, with its feet, posture and events.
-   *
-   * @param context The route and its entering stance.
-   * @param gait The gait's Froude speed, steps, stance and swing.
-   * @returns The prepared gait plan.
-   */
-  export function locomote(
-    context: IAutoMovieMotionHumanActionContext<
-      Omit<IAutoMovieMotionHumanWalkParams, "pace">
-    >,
-    gait: IAutoMovieMotionHumanWalkGait,
-  ): IAutoMovieMotionHumanActionPlan {
-    return AutoMovieMotionHumanStep.gait(context, { gait });
-  }
-}
-
-interface IELBOWSRANGEItem { minimum: number; maximum: number }
-
-interface IARMSWINGRANGEItem { minimum: number; maximum: number }
-
-interface ISTRIDERANGEItem { minimum: number; maximum: number }
-
-/*
- * The walking gait of a Froude number: a step of `1.2 l Fr^0.25`, at most
- * `longestStep()` hip heights, 40 % of the stride in swing, a mid-swing lift
- * of `LIFT` hip heights, and arms swinging `SHOULDER` degrees about the
- * shoulder with the elbow bent `ELBOW` and swinging `ELBOW_SWING` about it.
- */
-export function walkWalking(froude: number): IAutoMovieMotionHumanWalkGait {
-  return {
-    froude,
-    step: (fr: number): number =>
-      Math.min(walkLongestStep(), 1.2 * Math.sqrt(Math.sqrt(fr))),
-    swing: 0.8,
-    lift: walk.LIFT,
-    arms: { shoulder: walk.SHOULDER, elbow: walk.ELBOW, swing: walk.ELBOW_SWING },
-    lean: walk.LEAN,
-  };
-}
-
-/*
- * The longest walking step, hip heights: the trailing leg at the thigh's
- * largest extension (`walkReach.EXTENSION`, the hip's range less its margin)
- * and the leading leg at its flexion at initial contact (`CONTACT_FLEXION`),
- * both straight from one hip over the floor, put the ankles `sin(EXTENSION) +
- * sin(CONTACT_FLEXION)` hip heights apart; a longer step would ask the
- * trailing hip past its range at toe-off.
- * Returns: Hip heights, about 0.81.
- */
-export function walkLongestStep(): number {
-  return (
-    Math.sin((WALK_REACH_EXTENSION * Math.PI) / 180) +
-    Math.sin((walk.CONTACT_FLEXION * Math.PI) / 180)
-  );
-}
-
-/*
- * Prepares a walk to a floor point in whole steps, ending at rest.
  *
  * The default pace is `normal`. The pace sets speed from hip height in metres
  * by Froude similarity. The destination and any passed waypoints are world
  * floor points in metres. A support given by `on` carries the route. Authored
  * stride, facing and arm swing reach the shared gait planner along with the
  * performer's skill and independent timing draws.
- *
- * @param context The occurrence, its entry and the walk parameters.
- * @returns The walk with its foot events, contact windows and posture.
+ * Parameter context: The occurrence, its entry and the walk parameters.
+ * Returns: The walk with its foot events, contact windows and posture.
  */
 export function planWalk(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
 ): IAutoMovieMotionHumanActionPlan {
   return AutoMovieMotionHumanStep.gait(context, {
-    gait: walkWalking(walk.FROUDE[context.params.pace ?? "normal"]),
+    gait: walkWalking(WALK_FROUDE[context.params.pace ?? "normal"]),
     ...(context.params.on === undefined ? {} : { on: context.params.on }),
   });
 }

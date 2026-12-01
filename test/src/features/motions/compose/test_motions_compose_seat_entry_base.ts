@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanBaseUnder } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../../../../packages/motions/src/compose/internal/humanBaseUnder";
 import { HumanSegmentEntry } from "../../../../../packages/motions/src/perform/internal/HumanSegmentEntry";
 import { nclose } from "../../internal/nclose";
 

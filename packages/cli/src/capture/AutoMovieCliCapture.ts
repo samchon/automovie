@@ -29,6 +29,8 @@ import type { IAutoMovieCliChromium } from "./IAutoMovieCliChromium";
 import { AUTOMOVIE_CAPTURE_OPTIONS } from "./internal/AUTOMOVIE_CAPTURE_OPTIONS";
 import { digestCaptureSource } from "./internal/digestCaptureSource";
 import { readVideoPresentation } from "./internal/readVideoPresentation";
+import type { IWorldRootSeal } from "./internal/IWorldRootSeal";
+import type { IWorldRootSealWritten } from "./internal/IWorldRootSealWritten";
 import { sealWorldRoot } from "./internal/sealWorldRoot";
 
 /*
@@ -115,7 +117,7 @@ export namespace AutoMovieCliCapture {
     let record: IAutoMovieCaptureCompleteRecord;
     let backend: string;
     let folder: string;
-    let sealed: sealWorldRoot.IWritten | undefined;
+    let sealed: IWorldRootSealWritten | undefined;
     let reused: number = 0;
     const module: string | null = options.module;
     if (options.file !== null) {
@@ -190,7 +192,7 @@ export namespace AutoMovieCliCapture {
         timeout: options.timeout,
         env: props.env,
       });
-      const seal: sealWorldRoot.ISeal | null =
+      const seal: IWorldRootSeal | null =
         options.worldRoot === null
           ? null
           : await sealWorldRoot(

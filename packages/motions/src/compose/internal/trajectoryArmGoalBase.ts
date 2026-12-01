@@ -1,17 +1,15 @@
 import type {
-  AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-
-import { HUMAN_CHANNEL_ORDER } from "./motionHumanChannel";
+import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
 import type { TrajectoryArmGoalResolution } from "./TrajectoryArmGoalResolution";
 import type { TrajectoryArmGoalProjection } from "./TrajectoryArmGoalProjection";
-import { trajectoryArmGoalBones } from "./trajectoryArmGoal";
 import type { ITrajectoryArmGoalBaseScope } from "./ITrajectoryArmGoalBaseScope";
+import { trajectoryArmGoalBaseEnded } from "./trajectoryArmGoalBaseEnded";
 
 /*
  * The base a traced plan is composed on (`trajectoryArmGoal`): the plan with each
@@ -128,27 +126,4 @@ export function trajectoryArmGoalBase(
     },
   };
   return base;
-}
-
-/*
- * What the base of a traced plan reads.
- */
-/*
- * An arm's angles where its trajectory ended, read off the composition.
- * Parameter composed: The composition.
- * Parameter end: The arm's span end, plan seconds.
- * Parameter side: The arm.
- * Returns: The arm's joints there.
- */
-export function trajectoryArmGoalBaseEnded(
-  composed: IAutoMovieMotionHumanActionPlan,
-  end: number,
-  side: AutoMovieHumanSide,
-): IAutoMovieMotionHumanPosture["joints"] {
-  const joints: IAutoMovieMotionHumanPosture["joints"] =
-    composed.posture(end).joints;
-  const out: IAutoMovieMotionHumanPosture["joints"] = {};
-  for (const bone of trajectoryArmGoalBones(side))
-    if (joints[bone] !== undefined) out[bone] = joints[bone];
-  return out;
 }

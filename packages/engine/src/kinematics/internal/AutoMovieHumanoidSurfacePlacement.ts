@@ -19,7 +19,7 @@ export namespace AutoMovieHumanoidSurfacePlacement {
     frame: IAutoMovieHumanoidSurfaces.IFrame,
     bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
   ): IAutoMovieHumanoidSurfaces.IPlaceResult {
-    const placed: ReturnType<typeof AutoMovieHumanoidSurfacePlacement.run> =
+    const placed: IAutoMovieHumanoidSurfaces.IPlaceResult =
       AutoMovieHumanoidSurfacePlacement.pointNormal(frame, bone);
     if (frame.forward !== undefined)
       placed.forward = AutoMovieEngineQuaternion.rotateVector(

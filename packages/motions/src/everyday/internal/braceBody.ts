@@ -13,12 +13,12 @@ import type {
 } from "@automovie/interface";
 
 import { rangeSteppingFoot } from "../../compose/locomotion/rangeSteppingFoot";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HumanBalance";
+import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
 import type { prepareGroundedBalance } from "./prepareGroundedBalance";
 import { rangeSteppingFootPitch } from "../../compose/locomotion/rangeSteppingFoot";
 import { walkLegDorsal } from "../../compose/locomotion/walkLeg";

@@ -18,8 +18,7 @@ import type {
 
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/AutoMovieMotionHumanArmTrajectory";
-import { PrepareSupportIntervalData } from "./PrepareSupportIntervalData";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareSupportHeldFrames } from "./prepareSupportHeldFrames";
 import { prepareSupportHeldLegs } from "./prepareSupportHeldLegs";
 import { prepareSupportLiftTrajectory } from "./prepareSupportLiftTrajectory";
@@ -34,6 +33,7 @@ import type { IPrepareSupportHeldFramesHeldFrames } from "./prepareSupportHeldFr
 import type { IPrepareSupportHeldLegsReader } from "./prepareSupportHeldLegs";
 import type { PrepareSupportLiftTrajectoryExact } from "./prepareSupportLiftTrajectory";
 import type { IPrepareSupportLiftTrajectoryTrajectory } from "./prepareSupportLiftTrajectory";
+import { SUPPORT_NO_SITES } from "./SUPPORT_NO_SITES";
 
 /*
  * Prepare one support interval: the joint blend between its two keys, the root
@@ -379,7 +379,7 @@ function placed(
       : fused.point;
   const sites: readonly IAutoMovieRigidTransform[] =
     pinned.sites.length === 0
-      ? PrepareSupportIntervalData.NO_SITES
+      ? SUPPORT_NO_SITES
       : pinned.sites.map((site) => site(seconds));
   const at: IAutoMovieVector3 = pinned.fixed.point(s, sites);
   const goals: IAutoMovieMotionHumanPosture["limbs"] = { ...blended.limbs };

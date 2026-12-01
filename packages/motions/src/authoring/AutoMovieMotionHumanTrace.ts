@@ -21,6 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -30,22 +31,18 @@ import { prepareHumanAdaptiveKnots } from "../posture/internal/prepareHumanAdapt
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import type { IHumanTracePathTimed } from "../compose/internal/IHumanTracePathTimed";
-import {
-  humanTracePathLayout,
-  humanTracePathLength,
-  humanTracePathTime,
-} from "../compose/internal/HumanTracePath";
+import { humanTracePathLayout } from "../compose/internal/humanTracePathLayout";
+import { humanTracePathLength } from "../compose/internal/humanTracePathLength";
+import { humanTracePathTime } from "../compose/internal/humanTracePathTime";
 import type { IHumanTraceTimed } from "../compose/internal/IHumanTraceTimed";
 import type { IHumanTraceSize } from "../compose/internal/IHumanTraceSize";
-import {
-  humanTraceContacts,
-  humanTraceDefaulted,
-  humanTraceExtremes,
-  humanTraceLimits,
-  humanTracePlace,
-  humanTraceSurfaces,
-  humanTraceTimed,
-} from "../compose/internal/motionHumanTrace";
+import { humanTraceContacts } from "../compose/internal/humanTraceContacts";
+import { humanTraceDefaulted } from "../compose/internal/humanTraceDefaulted";
+import { humanTraceExtremes } from "../compose/internal/humanTraceExtremes";
+import { humanTraceLimits } from "../compose/internal/humanTraceLimits";
+import { humanTracePlace } from "../compose/internal/humanTracePlace";
+import { humanTraceSurfaces } from "../compose/internal/humanTraceSurfaces";
+import { humanTraceTimed } from "../compose/internal/humanTraceTimed";
 
 /**
  * Moves a hand surface along a path: writing, wiping, sawing, stirring, a
@@ -247,7 +244,7 @@ export namespace AutoMovieMotionHumanTrace {
           limb: `${side}Arm`,
           input,
           keys: times.map(
-            (seconds: number): prepareHumanLimbTrack.IKey => ({
+            (seconds: number): IHumanLimbKey => ({
               type: rests.includes(seconds) ? "stop" : "pass",
               time: seconds,
               goal: {

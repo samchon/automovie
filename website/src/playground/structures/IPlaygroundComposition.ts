@@ -247,7 +247,7 @@ export namespace IPlaygroundComposition {
 
     /**
      * Where a carrier worn on the `hips` hangs at its wearer's own hip, as
-     * `AutoMovieMotionHumanDress.Sheath.hang` sets it on that body: its mouth
+     * `AutoMovieMotionHumanDress.hangSheath` sets it on that body: its mouth
      * on the belt line, beyond the pelvis by the room a hand on the seated
      * blade's handle takes. The offset's position is the hang's on each body
      * and its rotation the carrier's turn; the offset is used as given when

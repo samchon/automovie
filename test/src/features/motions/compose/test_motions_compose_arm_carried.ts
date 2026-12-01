@@ -12,7 +12,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmCarryCarried } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmCarryCarried } from "../../../../../packages/motions/src/compose/internal/humanArmCarryCarried";
 import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";

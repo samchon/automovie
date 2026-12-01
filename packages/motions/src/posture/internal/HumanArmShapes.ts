@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
 import { humanShapeFramingSphere } from "./HumanShapeFraming";
 import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 import type { HumanArmSegment } from "./HumanArmSegment";
@@ -37,8 +37,8 @@ export namespace HumanArmShapes {
     at: IAutoMovieMotionHumanArmGeometry.IFrame,
     probe: number,
   ): HumanArmPart {
-    if (probe >= HumanArmGeometry.SURFACE) {
-      const owner: HumanArmSegment = at.owners[probe - HumanArmGeometry.SURFACE]!;
+    if (probe >= HUMAN_ARM_SURFACE_PROBE) {
+      const owner: HumanArmSegment = at.owners[probe - HUMAN_ARM_SURFACE_PROBE]!;
       return owner === "upper"
         ? "upperArm"
         : owner === "lower"
@@ -72,8 +72,8 @@ export namespace HumanArmShapes {
     gaps?: number[],
   ): number[] {
     const [p, r]: readonly [IAutoMovieVector3, number] = placed.probes[probe]!;
-    if (probe < HumanArmGeometry.SURFACE) return near(at, p, r + reach, gaps);
-    const owner: HumanArmSegment = at.owners[probe - HumanArmGeometry.SURFACE]!;
+    if (probe < HUMAN_ARM_SURFACE_PROBE) return near(at, p, r + reach, gaps);
+    const owner: HumanArmSegment = at.owners[probe - HUMAN_ARM_SURFACE_PROBE]!;
     const among: readonly number[] = (screened ?? screen(at, placed, reach))[
       owner
     ];
@@ -295,8 +295,8 @@ export namespace HumanArmShapes {
     placed.probes.forEach(
       ([p, r]: readonly [IAutoMovieVector3, number], probe: number): void => {
         const owner: HumanArmSegment =
-          probe >= HumanArmGeometry.SURFACE
-            ? at.owners[probe - HumanArmGeometry.SURFACE]!
+          probe >= HUMAN_ARM_SURFACE_PROBE
+            ? at.owners[probe - HUMAN_ARM_SURFACE_PROBE]!
             : probe < 2
               ? "upper"
               : probe < 6

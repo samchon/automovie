@@ -25,7 +25,7 @@ import { operateInsert } from "./operateInsert";
 import { operateState } from "./operateState";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
-import { checkHumanReach } from "../../compose/internal/AutoMovieMotionHumanReach";
+import { checkHumanReach } from "../../compose/internal/checkHumanReach";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 

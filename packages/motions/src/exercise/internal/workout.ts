@@ -25,7 +25,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";

@@ -13,7 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { chooseHumanTouchStance, humanTouchStanceReaches } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
+import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
+import { humanTouchStanceReaches } from "../../compose/internal/humanTouchStanceReaches";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

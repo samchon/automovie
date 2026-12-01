@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmReachAttitude } from "../../compose/internal/AutoMovieMotionHumanArmReach";
+import { humanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";

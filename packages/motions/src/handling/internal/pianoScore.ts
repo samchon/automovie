@@ -24,7 +24,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { typeText } from "../../everyday/internal/typeText";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

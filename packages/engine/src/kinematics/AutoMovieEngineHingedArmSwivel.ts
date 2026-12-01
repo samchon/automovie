@@ -252,15 +252,6 @@ export namespace AutoMovieEngineHingedArmSwivel {
     };
   }
 
-  /** The interface contract (`IAutoMovieHingedArmSwivel.IPrepared`). */
-  export type IPrepared = IAutoMovieHingedArmSwivel.IPrepared;
-
-  /** The interface contract (`IAutoMovieHingedArmSwivel.IPreparedTarget`). */
-  export type IPreparedTarget = IAutoMovieHingedArmSwivel.IPreparedTarget;
-
-  /** The interface contract (`IAutoMovieHingedArmSwivel.IHarmonic`). */
-  export type IHarmonic = IAutoMovieHingedArmSwivel.IHarmonic;
-
   /**
    * Prepare an unchanged root frame, hinge and segment geometry. The optional
    * span supplies geometry already computed from the same offsets, mid rest and
@@ -270,7 +261,7 @@ export namespace AutoMovieEngineHingedArmSwivel {
   export function prepare(
     source: Omit<IAutoMovieHingedChainGeometry, "target" | "range">,
     shared?: IAutoMovieHingedArmSpan.ISpan,
-  ): IPrepared {
+  ): IAutoMovieHingedArmSwivel.IPrepared {
     const fixed: Omit<IAutoMovieHingedChainGeometry, "target" | "range"> = {
       upper: {
         worldPosition: { ...source.upper.worldPosition },
@@ -281,13 +272,13 @@ export namespace AutoMovieEngineHingedArmSwivel {
       endOffset: { ...source.endOffset },
       hinge: { ...source.hinge },
     };
-    const computed: hingedArmSpan.ISpan =
+    const computed: IAutoMovieHingedArmSpan.ISpan =
       shared?.valid === undefined || shared.geometry === undefined
         ? hingedArmSpan.prepare(fixed)
         : shared;
-    const coefficients: IGeometry | null | undefined =
+    const coefficients: IAutoMovieHingedArmSpan.IGeometry | null | undefined =
       shared?.geometry === undefined ? computed.geometry : shared.geometry;
-    const span: hingedArmSpan.ISpan = {
+    const span: IAutoMovieHingedArmSpan.ISpan = {
       valid: shared?.valid ?? computed.valid,
       geometry:
         coefficients === undefined || coefficients === null
@@ -305,7 +296,7 @@ export namespace AutoMovieEngineHingedArmSwivel {
       target: (
         point: IAutoMovieVector3,
         range?: IAutoMovieHingedChainGeometry["range"],
-      ): IPreparedTarget => {
+      ): IAutoMovieHingedArmSwivel.IPreparedTarget => {
         const chain: IAutoMovieHingedChainGeometry = {
           ...fixed,
           target: { ...point },
@@ -325,15 +316,15 @@ export namespace AutoMovieEngineHingedArmSwivel {
             branchStops(chain, span, distance),
           pose: (
             theta: number,
-          ): ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose> =>
+          ): (swivel: number) => IPoseResult =>
             poseBranch(chain, theta, target),
-          harmonic: (theta: number): IHarmonic => {
-            const branch: ReturnType<typeof aimed> = aimed(
+          harmonic: (theta: number): IAutoMovieHingedArmSwivel.IHarmonic => {
+            const branch: IAimedResult = aimed(
               chain,
               theta,
               target,
             );
-            const { lower, line, aim }: ReturnType<typeof aimed> = branch;
+            const { lower, line, aim }: IAimedResult = branch;
             const axis: IAutoMovieQuaternion =
               AutoMovieEngineQuaternion.fromAxisAngle(line, 180);
 
@@ -344,9 +335,7 @@ export namespace AutoMovieEngineHingedArmSwivel {
               lower,
               cosine: aim,
               sine: AutoMovieEngineQuaternion.multiply(aim, axis),
-              pose: (): ReturnType<
-                typeof AutoMovieEngineHingedArmSwivel.pose
-              > => poseBranch(chain, theta, target, branch),
+              pose: (): (swivel: number) => IPoseResult => poseBranch(chain, theta, target, branch),
             };
           },
         };
@@ -368,7 +357,7 @@ export namespace AutoMovieEngineHingedArmSwivel {
     upper: IAutoMovieQuaternion,
     theta: number,
   ): number {
-    const { line, aim }: ReturnType<typeof aimed> = aimed(chain, theta);
+    const { line, aim }: IAimedResult = aimed(chain, theta);
     const rest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.inverse(aim),
       upper,
@@ -398,16 +387,14 @@ export namespace AutoMovieEngineHingedArmSwivel {
     chain: IAutoMovieHingedChainGeometry,
     theta: number,
     target?: ITargetFrame,
-    branch?: ReturnType<typeof aimed>,
-  ): ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose> {
-    const { lower, line, aim }: ReturnType<typeof aimed> =
+    branch?: IAimedResult,
+  ): (swivel: number) => IPoseResult {
+    const { lower, line, aim }: IAimedResult =
       branch ?? aimed(chain, theta, target);
-    const swivelRotation: ReturnType<
-      typeof AutoMovieEngineQuaternion.prepareAxisAngle
-    > = AutoMovieEngineQuaternion.prepareAxisAngle(line);
+    const swivelRotation: (angleDeg: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(line);
     return (
       swivel: number,
-    ): ReturnType<ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>> => ({
+    ): IPoseResult => ({
       upper: AutoMovieEngineQuaternion.multiply(aim, swivelRotation(swivel)),
       lower,
     });
@@ -450,11 +437,6 @@ export namespace AutoMovieEngineHingedArmSwivel {
   }
 
   /*
-   * Source-only hinge span coefficients (`hingedArmSpan.IGeometry`).
-   */
-  type IGeometry = hingedArmSpan.IGeometry;
-
-  /*
    * Root-local geometry shared by one target's branch poses.
    */
   interface ITargetFrame {
@@ -473,7 +455,7 @@ export namespace AutoMovieEngineHingedArmSwivel {
    */
   function branchStops(
     chain: IAutoMovieHingedChainGeometry,
-    source?: hingedArmSpan.ISpan,
+    source?: IAutoMovieHingedArmSpan.ISpan,
     preparedDistance?: number,
   ): IAutoMovieHingedArmSwivel.IStop[] | null {
     const root: IAutoMovieVector3 = chain.upper.worldPosition;
@@ -488,12 +470,12 @@ export namespace AutoMovieEngineHingedArmSwivel {
         AutoMovieEngineVector3.subtract(chain.target, root),
       );
     if (distance < 1e-6) return null;
-    const fixed: IGeometry | null =
+    const fixed: IAutoMovieHingedArmSpan.IGeometry | null =
       source?.geometry === undefined
         ? hingedArmSpan.of(chain)
         : source.geometry;
     if (fixed === null) return null;
-    const { k, alpha, beta, span, phase }: IGeometry = fixed;
+    const { k, alpha, beta, span, phase }: IAutoMovieHingedArmSpan.IGeometry = fixed;
     const ratio: number = (distance * distance - k) / span;
     function squared(theta: number): number {
       return k + alpha * Math.cos(theta) + beta * Math.sin(theta);

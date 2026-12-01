@@ -17,9 +17,7 @@ export function curlColliderGap(
   collider: IAutoMovieCurlChainUntilContact.ICollider,
 ): Gap {
   const { frame, shape, restOverlap } = collider;
-  const distance: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-  > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(frame, shape);
+  const distance: AutoMovieEnginePhysics.ISegmentDistance = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(frame, shape);
   if (restOverlap === undefined || shape.kind !== "capsule")
     return (_bone, from, to, radius): number => distance(from, to) - radius;
 
@@ -31,9 +29,7 @@ export function curlColliderGap(
     AutoMovieEngineVector3.dot(shape.transform.position, axis),
   );
   const after:
-    | ReturnType<
-        typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-      >
+    | AutoMovieEnginePhysics.ISegmentDistance
     | undefined =
     restOverlap.colliderShare >= 1
       ? undefined
@@ -72,7 +68,7 @@ export function curlColliderGap(
 /* Neutral contact remains admissible across equivalent rigid frames. */
 const ROUND_OFF: number = 1e-9;
 
-type Gap = (
+export type Gap = (
   bone: AutoMovieHumanoidBone,
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,

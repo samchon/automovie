@@ -17,7 +17,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HUMAN_TARGET_TRUNK } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { HUMAN_TARGET_TRUNK } from "../../compose/internal/HUMAN_TARGET_TRUNK";
 import { touchRegionFrame } from "../../compose/internal/touchRegionFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";

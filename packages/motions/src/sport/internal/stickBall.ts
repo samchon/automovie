@@ -25,12 +25,13 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanPlacedJoint, humanPlacedShoulders } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
+import { humanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanGripFingers } from "../../compose/internal/HumanGrip";
+import { humanGripFingers } from "../../compose/internal/humanGripFingers";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -40,7 +41,7 @@ import { stickBallClock } from "./stickBallClock";
 import { stickBallModel } from "./stickBallModel";
 import { stickBallPoint } from "./stickBallPoint";
 import { prepareMotionClock } from "../../compose/internal/motionClock";
-import { humanTimingAimed } from "../../compose/internal/motionHumanTiming";
+import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 

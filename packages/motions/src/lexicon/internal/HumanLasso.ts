@@ -22,7 +22,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_RIGHT_SHOULDER } from "../../posture/internal/HUMAN_BONES_RIGHT_SHOULDER";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -102,10 +102,10 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       undefined,
       {},
       undefined,
-      HumanBoneGroups.RIGHT_SHOULDER,
+      HUMAN_BONES_RIGHT_SHOULDER,
     ).pose,
     undefined,
-    HumanBoneGroups.RIGHT_SHOULDER,
+    HUMAN_BONES_RIGHT_SHOULDER,
   ).get("rightUpperArm")!.worldPosition;
   const upper: number = context.body.measure.upperArm;
   const fore: number = context.body.measure.forearm;

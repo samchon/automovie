@@ -14,6 +14,7 @@ import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
 import type { IAutoMovieMotionPropMount } from "./IAutoMovieMotionPropMount";
 import type { IAutoMovieMotionPropWear } from "./IAutoMovieMotionPropWear";
 import type { IAutoMovieMotionSlot } from "./IAutoMovieMotionSlot";
+import type { IAutoMovieMotionWieldedTool } from "./IAutoMovieMotionWieldedTool";
 
 /**
  * What a command returns: its share of a prepared motion, as data. Pass it to
@@ -64,6 +65,9 @@ export interface IAutoMovieMotionHumanPreparedPart {
 
   /** Joint ranges narrowed over windows; overlapping ones intersect. */
   limits: readonly IAutoMovieMotionHumanAuthoring.ILimit[];
+
+  /** The tool the performer wields, one at most; none when absent. */
+  wields?: IAutoMovieMotionWieldedTool;
 
   /** Forces put on other performers. */
   forces: readonly IAutoMovieMotionHumanForceSustainedInput[];

@@ -24,7 +24,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { crutchSitKit } from "./crutchSitKit";
 import { crutchSitPath } from "./crutchSitPath";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
-import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * Rise from a chair with two crutches held in the injured side's hand, in the

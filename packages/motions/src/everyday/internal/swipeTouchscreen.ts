@@ -18,10 +18,10 @@ import type {
 
 import { humanArmPhraseStroke } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
 import { humanArmTargetOrigin, humanArmTargetPoint } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { humanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { humanTargetHand } from "../../compose/internal/humanTargetHand";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanGripFingers } from "../../compose/internal/HumanGrip";
+import { humanGripFingers } from "../../compose/internal/humanGripFingers";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";

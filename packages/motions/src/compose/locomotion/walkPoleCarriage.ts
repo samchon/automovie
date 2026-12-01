@@ -19,7 +19,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { resolveHumanTrunk } from "../internal/resolveHumanTrunk";
-import { humanGripFingers } from "../internal/HumanGrip";
+import { humanGripFingers } from "../internal/humanGripFingers";
 import { walkPoleFrame } from "./walkPoleFrame";
 import { walkPoleFramePlant } from "./walkPoleFrame";
 import { walkPoleFrameNeutral } from "./walkPoleFrame";

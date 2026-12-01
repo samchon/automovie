@@ -7,6 +7,7 @@ import type {
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
@@ -16,7 +17,6 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { physicalShapeBoundsImplementation } from "../physics/internal/physicalShapeBoundsImplementation";
 import { AutoMovieHumanoidNeutralBounds } from "./internal/AutoMovieHumanoidNeutralBounds";
 import { resolvePose } from "./internal/resolvePose";
 import type { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
@@ -45,7 +45,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
       if (!segments.has(part.bone)) segments.set(part.bone, part);
     const extents: Map<
       IAutoMoviePhysicalSegment,
-      ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds>
+      IAutoMoviePhysicalShapeBounds.IResult
     > = new Map();
     const exits: Map<IAutoMoviePhysicalSegment, IShapeReading[]> = new Map();
     for (const s of segments.values()) {
@@ -81,9 +81,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
     }
     function bounds(bone: AutoMovieHumanoidBone): IBounds {
       const s: IAutoMoviePhysicalSegment = segment(bone);
-      const known: ReturnType<
-        typeof physicalShapeBoundsImplementation.physicalShapeBounds
-      > = extents.get(s)!;
+      const known: IAutoMoviePhysicalShapeBounds.IResult = extents.get(s)!;
       return { min: { ...known.min }, max: { ...known.max } };
     }
     function local(
@@ -139,7 +137,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
         return AutoMovieEngineVector3.lerp(from, to, share);
       }
       if (s.toward === "centre") {
-        const b: ReturnType<typeof bounds> = bounds(s.bone);
+        const b: IBounds = bounds(s.bone);
         const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           b.min,
           b.max,

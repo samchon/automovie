@@ -8,7 +8,8 @@ import type {
 import { HUMAN_ATTRIBUTE_EFFECTS } from "../../ensemble/internal/HUMAN_ATTRIBUTE_EFFECTS";
 import { HumanAttribute } from "../../ensemble/internal/HumanAttribute";
 import { HumanSkill } from "./HumanSkill";
-import { HUMAN_REACTION_BANDS, humanReactionDraw } from "../../compose/internal/motionHumanReaction";
+import { HUMAN_REACTION_BANDS } from "../../compose/internal/HUMAN_REACTION_BANDS";
+import { humanReactionDraw } from "../../compose/internal/humanReactionDraw";
 
 /*
  * How long a person takes to answer a cue it was waiting for: a spoken command,

@@ -25,9 +25,8 @@ import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { humanBaseStill } from "../internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../internal/humanBaseStill";
 import { motionClock } from "../internal/motionClock";
-import { walk } from "../locomotion/walk";
 import { climbStairsCarry } from "./climbStairsCarry";
 import { climbStairsFeet } from "./climbStairsFeet";
 import { climbStairsPelvis } from "./climbStairsPelvis";
@@ -59,6 +58,7 @@ import type { IClimbStairsToesFrame } from "./climbStairsToes";
 import { humanFramePrepare } from "../../posture/internal/HumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 import type { IAutoMovieMotionHumanTrunk } from "@automovie/interface";
+import { WALK_LEAN } from "../locomotion/WALK_LEAN";
 
 /*
  * The solver behind `AutoMovieMotionHumanStep.climbing` and `climb`: a flight
@@ -381,7 +381,7 @@ function climb<Instant extends string>(
   const inclined: IAutoMovieMotionHumanTrunk.IInclineResult =
     humanTrunkPoseIncline(
       readUpright(body).joints,
-      p.direction === "down" ? walk.LEAN : values.lean,
+      p.direction === "down" ? WALK_LEAN : values.lean,
     );
   const contact: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: humanFootOffset(body, "left", "mtp"),

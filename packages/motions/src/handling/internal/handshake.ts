@@ -20,14 +20,14 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanClasp } from "./HumanClasp";
 import { humanGraspStanding } from "../../compose/internal/HumanGrasp";
-import { humanGripFingers } from "../../compose/internal/HumanGrip";
+import { humanGripFingers } from "../../compose/internal/humanGripFingers";
 import { HumanPrehension } from "./HumanPrehension";
 import { handshakeMeeting } from "./handshakeMeeting";
 import { handshakeOffer } from "./handshakeOffer";

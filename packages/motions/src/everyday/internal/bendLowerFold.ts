@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_THIGHS } from "../../posture/internal/HUMAN_BONES_THIGHS";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { bendLowerLower } from "../../compose/internal/bendLower";
+import { bendLowerLower } from "../../compose/internal/bendLowerLower";
 
 /*
  * How deep a solved key folds the trunk into the thighs, metres beyond the rest
@@ -47,8 +47,8 @@ export function bendLowerFold(
     poseBones(body, resolveHumanPosture(body, key).pose),
   ))
     if (
-      (TRUNK.has(pair.a) && HumanBoneGroups.THIGHS.has(pair.b)) ||
-      (TRUNK.has(pair.b) && HumanBoneGroups.THIGHS.has(pair.a))
+      (TRUNK.has(pair.a) && HUMAN_BONES_THIGHS.has(pair.b)) ||
+      (TRUNK.has(pair.b) && HUMAN_BONES_THIGHS.has(pair.a))
     )
       deepest = Math.max(deepest, pair.depth);
   return deepest;

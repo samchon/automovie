@@ -14,10 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  humanWeaponGirthArmRadii,
-  humanWeaponGirthLegRadii,
-} from "../../compose/internal/HumanWeaponGirth";
+import { humanWeaponGirthArmRadii } from "../../compose/internal/humanWeaponGirthArmRadii";
+import { humanWeaponGirthLegRadii } from "../../compose/internal/humanWeaponGirthLegRadii";
 import { humanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
 
 /*

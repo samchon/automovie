@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
-
-import { WalkCutsData } from "./WalkCutsData";
+import { WALK_BLEND } from "./WALK_BLEND";
+import { WALK_JUMP_BLEND } from "./WALK_JUMP_BLEND";
+import { WALK_SETTLED } from "./WALK_SETTLED";
 
 /*
  * The walk's cancel table (`walk.interrupts`). Another walk, a run, an
@@ -15,7 +16,7 @@ export const walkCuts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
       window: { start: 0, end: 1 },
       kind: "inertialize",
       entry: 0,
-      blend: WalkCutsData.BLEND,
+      blend: WALK_BLEND,
     },
   ],
   walk: [
@@ -23,7 +24,7 @@ export const walkCuts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
       window: { start: 0, end: 1 },
       kind: "inertialize",
       entry: 0,
-      blend: WalkCutsData.BLEND,
+      blend: WALK_BLEND,
     },
   ],
   jump: [
@@ -31,7 +32,7 @@ export const walkCuts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
       window: { start: 0, end: 1 },
       kind: "inertialize",
       entry: 0,
-      blend: WalkCutsData.JUMP_BLEND,
+      blend: WALK_JUMP_BLEND,
     },
   ],
   run: [
@@ -39,7 +40,7 @@ export const walkCuts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
       window: { start: 0, end: 1 },
       kind: "inertialize",
       entry: 0,
-      blend: WalkCutsData.BLEND,
+      blend: WALK_BLEND,
     },
   ],
   approach: [
@@ -47,11 +48,11 @@ export const walkCuts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
       window: { start: 0, end: 1 },
       kind: "inertialize",
       entry: 0,
-      blend: WalkCutsData.BLEND,
+      blend: WALK_BLEND,
     },
   ],
-  look: WalkCutsData.SETTLED,
-  gesture: WalkCutsData.SETTLED,
-  rest: WalkCutsData.SETTLED,
-  sit: WalkCutsData.SETTLED,
+  look: WALK_SETTLED,
+  gesture: WALK_SETTLED,
+  rest: WALK_SETTLED,
+  sit: WALK_SETTLED,
 };

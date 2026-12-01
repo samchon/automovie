@@ -20,13 +20,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { humanLegArc, humanLegGoal, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { HUMAN_TARGET_GRID_DISTANCES, HUMAN_TARGET_GRID_LATERALS, humanTargetGridHeight } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
+import { humanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
+import { HUMAN_TARGET_GRID_DISTANCES } from "../../compose/internal/HUMAN_TARGET_GRID_DISTANCES";
+import { HUMAN_TARGET_GRID_LATERALS } from "../../compose/internal/HUMAN_TARGET_GRID_LATERALS";
+import { humanTargetGridHeight } from "../../compose/internal/humanTargetGridHeight";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPerformanceTempo } from "../../perform/internal/HumanPerformanceTempo";

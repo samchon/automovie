@@ -4,17 +4,18 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanArmCarry,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { trajectoryArmGoal } from "./trajectoryArmGoal";
+import { FIT_CLEAR_ARM_POSE_STEP } from "./FIT_CLEAR_ARM_POSE_STEP";
+import type { FitClearArmPoseVerdict } from "./FitClearArmPoseVerdict";
+import type { IFitClearArmPoseProps } from "./IFitClearArmPoseProps";
+import type { IFitClearArmPoseReach } from "./IFitClearArmPoseReach";
 
 /*
  * Whether one posture's arm goals have a clear arm pose, judged by the arm
@@ -131,109 +132,3 @@ export function fitClearArmPose(
     throw error;
   }
 }
-
-/*
- * Companion types and constants of `fitClearArmPose`.
- */
-
-/*
- * The hold's span, seconds: one frame of the 120 Hz grid the planner admits
- * on.
- */
-export const FIT_CLEAR_ARM_POSE_STEP: number = 1 / 120;
-
-/*
- * What a clear pose is fitted to.
- */
-export interface IFitClearArmPoseProps {
-  /*
-   * The body.
-   */
-  body: IAutoMovieMotionHumanBody;
-
-  /*
-   * The posture to judge, whose limbs write each traced arm's goal: its
-   * working point, its face and its limits.
-   */
-  posture: IAutoMovieMotionHumanPosture;
-
-  /*
-   * The arm.
-   */
-  side: AutoMovieHumanSide;
-
-  /*
-   * The other arm on the same implement, laid in the same trajectory; none when
-   * absent.
-   */
-  second?: AutoMovieHumanSide;
-
-  /*
-   * The segments of each hand that close on the shared implement, excused
-   * from each other; none when absent.
-   */
-  grasp?: IAutoMovieMotionHumanArmCarry.ICarry["grasp"];
-
-  /*
-   * The action's reach to the hold; a hold from the first instant, seeded
-   * from the posture's own limb fit, when absent.
-   */
-  reach?: IFitClearArmPoseReach;
-}
-
-/*
- * The reach an action comes to the hold by.
- */
-export interface IFitClearArmPoseReach {
-  /*
-   * The pose the arms reach from.
-   */
-  entry: IAutoMoviePose;
-
-  /*
-   * The reach's time, seconds; positive.
-   */
-  seconds: number;
-
-  /*
-   * The return's time from the hold to the pose reached from, seconds;
-   * positive.
-   */
-  back: number;
-}
-
-/*
- * A clear pose: the planner admits the goals.
- */
-export interface IFitClearArmPoseClear {
-  /*
-   * The goals have a clear pose.
-   */
-  success: true;
-
-  /*
-   * The posture with the traced arms at the hold.
-   */
-  posture: IAutoMovieMotionHumanPosture;
-}
-
-/*
- * No clear pose: the planner refuses the goals.
- */
-export interface IFitClearArmPoseRefused {
-  /*
-   * The goals have no clear pose.
-   */
-  success: false;
-
-  /*
-   * The planner's refusal.
-   */
-  refusal: AutoMovieMotionHumanRefusal;
-}
-
-/*
- * The planner's verdict on one posture's arm goals.
- */
-export type FitClearArmPoseVerdict = IFitClearArmPoseClear | IFitClearArmPoseRefused;
-

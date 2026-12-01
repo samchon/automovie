@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBalanceCentre } from "../../compose/internal/HumanBalance";
+import { humanBalanceCentre } from "../../compose/internal/humanBalanceCentre";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import type { StaggerPendulum } from "./StaggerPendulum";
 import { staggerBounds } from "./staggerBounds";

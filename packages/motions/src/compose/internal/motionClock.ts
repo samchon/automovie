@@ -7,8 +7,8 @@ import type {
   IAutoMovieMotionPhraseDurations,
 } from "@automovie/interface";
 
-import { motionIntervalLinear } from "./AutoMovieMotionInterval";
-import type { IMotionIntervalPrepared } from "./AutoMovieMotionInterval";
+import { motionIntervalLinear } from "./motionIntervalLinear";
+import type { IMotionIntervalPrepared } from "./IMotionIntervalPrepared";
 
 /*
  * A clock from a duration and its named instants.

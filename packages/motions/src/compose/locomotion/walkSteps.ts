@@ -20,7 +20,6 @@ import { walkStepsPelvis } from "./walkStepsPelvis";
 import { walkStepsTempo } from "./walkStepsTempo";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { StandData } from "./StandData";
 import { walkStrideAirborne } from "./walkStride";
 import { walkStrideFlight } from "./walkStride";
 import { walkStridePace } from "./walkStride";
@@ -43,6 +42,7 @@ import type { IWalkStepsPelvisPelvis } from "./walkStepsPelvis";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 
 /*
  * The footstep plan of a walk: footprints, their heel-strike and toe-off times,
@@ -302,8 +302,8 @@ export function planWalkSteps(
   // swing first turns about in place, and the pelvis sets off after those
   // footfalls at the same cadence (`walkHeading.opening`).
   const facings: Record<AutoMovieHumanSide, number> = {
-    left: humanFootHeading(start.left.rotation) - StandData.TOE_OUT,
-    right: humanFootHeading(start.right.rotation) + StandData.TOE_OUT,
+    left: humanFootHeading(start.left.rotation) - STAND_TOE_OUT,
+    right: humanFootHeading(start.right.rotation) + STAND_TOE_OUT,
   };
   // The foot behind sets off, unless its first footprint would cross the
   // standing foot (`walkHeading.uncrossed`): then the inside foot steps
@@ -344,7 +344,7 @@ export function planWalkSteps(
   // so a support need not spin to make the next step; a gait that turns by
   // shorter steps takes its share of that.
   const turnStep: number =
-    (WALK_REACH_TWIST - StandData.TOE_OUT) * (input.gait?.turn ?? 1);
+    (WALK_REACH_TWIST - STAND_TOE_OUT) * (input.gait?.turn ?? 1);
   const arrival: number =
     inPlace || facing !== undefined ? 0 : ending - along$(D);
   // A flight gait lands each footprint `front` strides ahead of its

@@ -16,6 +16,8 @@ import type {
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
 import { WalkPath } from "./WalkPath";
+import type { IHumanWalkStep } from "./IHumanWalkStep";
+import type { IHumanWalkPrint } from "./IHumanWalkPrint";
 
 /*
  * A walk's footfalls along a floor path in whole steps, ending with the feet
@@ -72,9 +74,9 @@ export function planHumanWalk(
   const stride: number = path.length / count;
   const lead: AutoMovieHumanSide =
     props.lead ?? trailing(context, facing(context, props, path, 0, full));
-  const steps: readonly IHumanWalkPlan.IStep[] = Array.from(
+  const steps: readonly IHumanWalkStep[] = Array.from(
     { length: count + 1 },
-    (_unused: unknown, i: number): IHumanWalkPlan.IStep => {
+    (_unused: unknown, i: number): IHumanWalkStep => {
       const side: AutoMovieHumanSide = i % 2 === 0 ? lead : OTHER[lead];
       const along: number = Math.min(i + 1, count) * stride;
       const middle: number = (Math.min(i, count) * stride + along) / 2;
@@ -172,7 +174,7 @@ function ankleAt(
 function entered(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-): IHumanWalkPlan.IPrint {
+): IHumanWalkPrint {
   const foot: IAutoMovieMotionHumanEntryState.IFoot = context.entry.feet[side];
   return {
     side,

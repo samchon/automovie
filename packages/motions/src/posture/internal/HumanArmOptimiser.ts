@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { placeHumanArm } from "./placeHumanArm";
 import type { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmSiteStepFeasible } from "./HumanArmSiteStepFeasible";
 import { HumanArmTrajectoryConvex } from "./HumanArmTrajectoryConvex";
@@ -146,7 +146,7 @@ export namespace HumanArmOptimiser {
             ): IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =>
               HumanArmTrajectoryModel.inner(read, k)
                 ? undefined
-                : HumanArmGeometry.placed(read.setups[a]!, read.frames[a]![k]!, q),
+                : placeHumanArm(read.setups[a]!, read.frames[a]![k]!, q),
           ),
         )
       : undefined;

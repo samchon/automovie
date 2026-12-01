@@ -9,8 +9,9 @@ import type {
  * them (ozz-animation 744eb9d, `include/ozz/animation/runtime/blending_job.h`).
  *
  * Inputs are shared by name: parts that read one input name the same frame,
- * which is kept once (`admitHumanParts` refuses two frames under one name). The
- * body ends on the last part's `ends`.
+ * which is kept once, and one tool is wielded (`admitHumanParts` refuses two
+ * frames under one name and two tools). The body ends on the last part's
+ * `ends`.
  */
 export function joinHumanParts(
   parts: readonly IAutoMovieMotionHumanPreparedPart[],
@@ -27,6 +28,10 @@ export function joinHumanParts(
     ): IAutoMovieMotionHumanPreparedPart["ends"] => part.ends ?? last,
     undefined,
   );
+  const wields: IAutoMovieMotionHumanPreparedPart["wields"] = parts.find(
+    (part: IAutoMovieMotionHumanPreparedPart): boolean =>
+      part.wields !== undefined,
+  )?.wields;
   return {
     tracks: parts.flatMap(
       (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["tracks"] =>
@@ -95,6 +100,7 @@ export function joinHumanParts(
       (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["forces"] =>
         part.forces,
     ),
+    ...(wields === undefined ? {} : { wields }),
     ...(ends === undefined ? {} : { ends }),
   };
 }

@@ -31,7 +31,7 @@ import { humanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles"
 import { motionHumanArmJointCarry } from "../internal/motionHumanArmJointCarry";
 import { climbStairsRailLine } from "./climbStairsRailLine";
 import type { IHumanArmJointTrajectoryCarrier } from "../internal/IHumanArmJointTrajectoryCarrier";
-import { humanArmJointTrajectoryCarrier } from "../internal/motionHumanArmJointTrajectory";
+import { humanArmJointTrajectoryCarrier } from "../internal/humanArmJointTrajectoryCarrier";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 import type { IClimbStairsRailLineLine } from "./climbStairsRailLine";
 

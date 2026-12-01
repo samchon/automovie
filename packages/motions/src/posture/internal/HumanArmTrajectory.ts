@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import type { IHumanArmBase } from "./IHumanArmBase";
 import { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryMirror } from "./HumanArmTrajectoryMirror";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
@@ -96,7 +96,7 @@ export namespace HumanArmTrajectory {
      * What every arm is read against at each waypoint, the arms of the problem
      * left out.
      */
-    bases: readonly HumanArmGeometry.IBase[];
+    bases: readonly IHumanArmBase[];
     /*
      * Native body geometry for the authored hand support, when present.
      */

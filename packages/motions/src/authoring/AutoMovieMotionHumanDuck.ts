@@ -23,6 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
@@ -240,9 +241,12 @@ export namespace AutoMovieMotionHumanDuck {
     );
     const ramp: number = Math.min(lead, (closes - opens) / 2);
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const full: readonly IKey[] = [
-      ...new Set([opens + ramp, closes - ramp]),
-    ].map((seconds: number): IKey => {
+    const full: readonly IKey[] = [opens + ramp, closes - ramp]
+      .filter(
+        (seconds: number, i: number, all: readonly number[]): boolean =>
+          all.indexOf(seconds) === i,
+      )
+      .map((seconds: number): IKey => {
       const duck: IAutoMovieMotionHumanDuck.IDuck = depth(context.body, {
         posture: entry,
         edge: AutoMovieMotionHumanFrame.at(context, {
@@ -360,7 +364,7 @@ function sunk(
         command: "AutoMovieMotionHumanDuck.under",
         ...(context.work === undefined ? {} : { work: context.work }),
         keys: keys.map(
-          (key: IKey, i: number): prepareHumanLimbTrack.IKey => {
+          (key: IKey, i: number): IHumanLimbKey => {
             const bones: ReadonlyMap<
               AutoMovieHumanoidBone,
               IAutoMovieResolvedBone

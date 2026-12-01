@@ -1,10 +1,8 @@
 import type {
-  AutoMovieEngineSwingTwistRange,
-} from "@automovie/engine";
-import type {
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
   IAutoMovieJointRotationDomain,
+  IAutoMoviePreparedJointRotationFrame,
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
@@ -35,5 +33,5 @@ export interface IHumanJointBlendFrame {
   /*
    * That range's prepared swing region; absent, the blend is unbounded.
    */
-  readonly range: AutoMovieEngineSwingTwistRange.IPrepared | undefined;
+  readonly range: IAutoMoviePreparedJointRotationFrame | undefined;
 }

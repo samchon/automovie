@@ -38,7 +38,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHeadShare } from "../compose/internal/AutoMovieMotionHumanHead";
-import { placeHumanRoot } from "../compose/internal/AutoMovieMotionHumanRoot";
+import { placeHumanRoot } from "../compose/internal/placeHumanRoot";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { authoredHumanTrunkPose } from "../posture/internal/authoredHumanTrunkPose";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
@@ -87,12 +87,10 @@ import {
 } from "../compose/internal/HumanTrunkPose";
 import type { IHumanChainPrepared } from "../compose/internal/IHumanChainPrepared";
 import type { IHumanChainPlaced } from "../compose/internal/IHumanChainPlaced";
-import {
-  humanChainBetween,
-  humanChainPlace,
-  humanChainWrite,
-  prepareHumanChain,
-} from "../compose/internal/motionHumanChain";
+import { humanChainBetween } from "../compose/internal/humanChainBetween";
+import { humanChainPlace } from "../compose/internal/humanChainPlace";
+import { humanChainWrite } from "../compose/internal/humanChainWrite";
+import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
 import type { HumanReachTrajectoryRead } from "../compose/internal/HumanReachTrajectoryRead";
 import { humanReachTrajectoryArm } from "../compose/internal/motionHumanReachTrajectory";
 import { humanTrunkPoseCrouched } from "../compose/internal/HumanTrunkPose";

@@ -1,28 +1,16 @@
-import {
-  AutoMovieEngineMotionKeyCurve,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedLimb,
-  IAutoMovieMotionHumanWork,
-  IAutoMoviePose,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieSeededChainFit,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanTrackKeys } from "./IHumanTrackKeys";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
+import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
+import { fitHumanLimbKey } from "./fitHumanLimbKey";
+import { keyHumanLimbPoint } from "./keyHumanLimbPoint";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
-import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { radiansHumanCurve } from "./radiansHumanCurve";
 
 /*
  * A hand's or foot's goals at keys as a limb track: its place and rotation in
@@ -37,34 +25,19 @@ import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
  * (`fitHumanLimb`), whose swivel comes from the goal's pole (`bend`). The
  * swivel and twist are its seed's, the swivel about the limb's root-to-end
  * line in the fit's seed frame (`AutoMovieEngineHingedArmSwivel`), radians.
- * A key whose fit refuses refuses the track with the fit's typed
- * `AutoMovieMotionHumanRefusal`, its axis prefixed by the key's index; a fit
- * that yields no seed (a chain that is not hinged) is refused as `reach`.
  *
  * Swivels are unwrapped along the keys the short way round, as angular key
- * curves are, so the limb turns through the smaller arc between keys.
+ * curves are, so the limb turns through the smaller arc between keys. A
+ * velocity key declares the place's rate; the rotation, the swivel and the
+ * twist pass through it.
  */
 export function prepareHumanLimbTrack(
-  props: prepareHumanLimbTrack.IProps,
+  props: IHumanLimbTrackKeys,
 ): IAutoMovieMotionHumanPreparedLimb {
-  const seeds: IAutoMovieSwivelSeed[] = props.keys.map(
-    (key: prepareHumanLimbTrack.IKey, index: number): IAutoMovieSwivelSeed =>
-      fitted(props, key, index),
+  const seeds: readonly IAutoMovieSwivelSeed[] = props.keys.map(
+    (key: IHumanLimbKey, index: number): IAutoMovieSwivelSeed =>
+      fitHumanLimbKey(props, key, index),
   );
-  function scalar(
-    read: (seed: IAutoMovieSwivelSeed) => number,
-  ): AutoMovieEngineMotionKeyCurve.IKey[] {
-    return props.keys.map(
-      (
-        key: prepareHumanLimbTrack.IKey,
-        index: number,
-      ): AutoMovieEngineMotionKeyCurve.IKey => ({
-        type: key.type,
-        time: key.time,
-        value: read(seeds[index]!),
-      }),
-    );
-  }
   return {
     type: "limb",
     ...prepareHumanTrackBase(props),
@@ -72,167 +45,48 @@ export function prepareHumanLimbTrack(
     ...(props.input === undefined ? {} : { input: props.input }),
     position: prepareHumanCurve({
       type: "vector",
-      keys: props.keys.map(
-        (
-          key: prepareHumanLimbTrack.IKey,
-        ): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-          type: key.type,
-          time: key.time,
-          value: key.goal.point,
-        }),
-      ),
+      keys: props.keys.map(keyHumanLimbPoint),
     }),
     rotation: prepareHumanCurve({
       type: "rotation",
       keys: props.keys.map(
-        (
-          key: prepareHumanLimbTrack.IKey,
-        ): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
-          type: key.type,
+        (key: IHumanLimbKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+          type: key.type === "stop" ? "stop" : "pass",
           time: key.time,
           value: key.goal.rotation,
         }),
       ),
     }),
-    swivel: radians(
+    swivel: radiansHumanCurve(
       prepareHumanCurve({
         type: "scalar",
         angle: true,
-        keys: scalar((seed: IAutoMovieSwivelSeed): number => seed.swivel),
+        keys: props.keys.map(
+          (
+            key: IHumanLimbKey,
+            index: number,
+          ): AutoMovieEngineMotionKeyCurve.IKey => ({
+            type: key.type === "stop" ? "stop" : "pass",
+            time: key.time,
+            value: seeds[index]!.swivel,
+          }),
+        ),
       }),
     ),
-    twist: radians(
+    twist: radiansHumanCurve(
       prepareHumanCurve({
         type: "scalar",
-        keys: scalar((seed: IAutoMovieSwivelSeed): number => seed.twist ?? 0),
+        keys: props.keys.map(
+          (
+            key: IHumanLimbKey,
+            index: number,
+          ): AutoMovieEngineMotionKeyCurve.IKey => ({
+            type: key.type === "stop" ? "stop" : "pass",
+            time: key.time,
+            value: seeds[index]!.twist ?? 0,
+          }),
+        ),
       }),
-    ),
-  };
-}
-export namespace prepareHumanLimbTrack {
-  /* A limb's goals at keys. */
-  export interface IProps extends IHumanTrackKeys {
-    /* The performer's body. */
-    body: IAutoMovieMotionHumanBody;
-
-    /* The limb. */
-    limb: AutoMovieHumanLimb;
-
-    /* The live input whose frame the goals are in; the world when absent. */
-    input?: string;
-
-    /* The keys, their times strictly increasing. */
-    keys: readonly IKey[];
-
-    /* Told of each fit, for a test. */
-    work?: (work: IAutoMovieMotionHumanWork) => void;
-
-    /* The command that prepares the track, named in each reported fit. */
-    command: string;
-  }
-
-  /* One key of a limb track. */
-  export interface IKey {
-    /* Whether the hand rests here or passes through. */
-    type: "stop" | "pass";
-
-    /* Action seconds. */
-    time: number;
-
-    /* The goal in the input's frame, its rotation the hand's or foot's. */
-    goal: IAutoMovieHumanLimbGoal & { rotation: IAutoMovieQuaternion };
-
-    /* The body's pose at the key before the limb is fitted: its entry state. */
-    pose: IAutoMoviePose;
-
-    /* The input's world frame at the key; required with an input. */
-    frame?: IAutoMovieRigidTransform;
-
-    /* The arms already placed at the key, whose room the limb keeps. */
-    placed?: readonly AutoMovieHumanSide[];
-  }
-}
-
-/*
- * One key's fit, its goal carried from the input's frame into the world.
- */
-function fitted(
-  props: prepareHumanLimbTrack.IProps,
-  key: prepareHumanLimbTrack.IKey,
-  index: number,
-): IAutoMovieSwivelSeed {
-  if (props.input !== undefined && key.frame === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: `keys[${index}].frame`,
-      value: undefined,
-      reason: `the ${props.limb} goal is in input "${props.input}", whose frame the key lacks`,
-      fix: "give each key the input's world frame at its second",
-    });
-  const goal: IAutoMovieHumanLimbGoal =
-    key.frame === undefined ? key.goal : world(key.frame, key.goal);
-  props.work?.({
-    kind: "fit",
-    operation: "HumanLimbFit.fit",
-    command: props.command,
-  });
-  let fit: IAutoMovieSeededChainFit;
-  try {
-    fit = fitHumanLimb(
-      props.body,
-      key.pose,
-      props.limb,
-      goal,
-      key.placed ?? [],
-    );
-  } catch (error) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-    throw new AutoMovieMotionHumanRefusal({
-      kind: error.kind,
-      axis: `keys[${index}].${error.axis}`,
-      value: error.value,
-      feasible: error.feasible,
-      reason: error.reason,
-      fix: error.fix,
-    });
-  }
-  if (fit.seed === null)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: `keys[${index}].goal`,
-      value: goal.point,
-      reason: `the ${props.limb} took no swivel at its key: its chain is not hinged or is degenerate there`,
-      fix: "move the goal within the limb's reach, off its root",
-    });
-  return fit.seed;
-}
-
-/*
- * A goal given in a frame, in the world: its point and bend placed by the
- * frame, its rotation composed after the frame's.
- */
-function world(
-  frame: IAutoMovieRigidTransform,
-  goal: IAutoMovieHumanLimbGoal & { rotation: IAutoMovieQuaternion },
-): IAutoMovieHumanLimbGoal {
-  return {
-    ...goal,
-    point: AutoMovieEngineRigidTransform.point(frame, goal.point),
-    bend: AutoMovieEngineRigidTransform.point(frame, goal.bend),
-    rotation: AutoMovieEngineQuaternion.multiply(frame.rotation, goal.rotation),
-  };
-}
-
-/*
- * A degree curve's coefficients in radians.
- */
-function radians(
-  curve: IAutoMovieMotionHumanPreparedCurve,
-): IAutoMovieMotionHumanPreparedCurve {
-  return {
-    ...curve,
-    coefficients: curve.coefficients.map(
-      (value: number): number => (value * Math.PI) / 180,
     ),
   };
 }

@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmTrajectoryGrid } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { humanArmTrajectoryGrid } from "../../compose/internal/humanArmTrajectoryGrid";
 import { humanArmObservationSite } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
 import { motionHumanArmBase } from "../../compose/internal/motionHumanArmBase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

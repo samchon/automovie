@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
+import { HUMAN_ARM_CHART_SCALE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_CHART_SCALE";
 import { HumanArmTrajectoryKnots } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryRangeExcess } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryRangeExcess";
 import { HumanArmTrajectoryRateProjection } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryRateProjection";
@@ -42,7 +42,7 @@ const ROUNDING: number = 2 * 5_000 * Number.EPSILON;
  * @evidence contracts/development/testing.md#independent-expectations Position 12 gives weighted excess 200 on [−10, 10]. An outgoing control 13 from position 9 must scale its derivative by 1/4 to reach the bound 10.
  */
 export function test_motions_posture_arm_trajectory_ranges(): void {
-  const scale: number = HumanArmGeometry.SCALE;
+  const scale: number = HUMAN_ARM_CHART_SCALE;
   const c: Parameters<typeof HumanArmTrajectoryRangeExcess>[0] = {
     free: [[0, 1, 2]],
     bounds: [[null, null, [-10, 10]]],

@@ -20,7 +20,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { prepareHumanTrunkPoint } from "../../compose/internal/prepareHumanTrunkPoint";
@@ -33,7 +33,7 @@ import { backToBackLoad } from "./backToBackLoad";
 import { backToBackTogether } from "./backToBackTogether";
 import { kissBody } from "./kissBody";
 import { touchClock } from "./touchClock";
-import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { humanMaterialContactPreparePair } from "../../posture/internal/humanMaterialContactPreparePair";
 
 /*

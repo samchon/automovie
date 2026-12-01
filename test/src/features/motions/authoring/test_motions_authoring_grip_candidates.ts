@@ -12,8 +12,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_GRIP_CANDIDATES_TURNS, humanGripCandidatesOblique, humanGripCandidatesOf, humanGripCandidatesTilts } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanGripCandidates";
-import type { IHumanGripCandidatesClosed, IHumanGripCandidatesFamily } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanGripCandidates";
+import { HUMAN_GRIP_CANDIDATES_TURNS } from "../../../../../packages/motions/src/compose/internal/HUMAN_GRIP_CANDIDATES_TURNS";
+import { humanGripCandidatesOblique } from "../../../../../packages/motions/src/compose/internal/humanGripCandidatesOblique";
+import { humanGripCandidatesOf } from "../../../../../packages/motions/src/compose/internal/humanGripCandidatesOf";
+import { humanGripCandidatesTilts } from "../../../../../packages/motions/src/compose/internal/humanGripCandidatesTilts";
+import type { IHumanGripCandidatesClosed } from "../../../../../packages/motions/src/compose/internal/IHumanGripCandidatesClosed";
+import type { IHumanGripCandidatesFamily } from "../../../../../packages/motions/src/compose/internal/IHumanGripCandidatesFamily";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";

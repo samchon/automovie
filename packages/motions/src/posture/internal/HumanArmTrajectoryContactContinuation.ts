@@ -7,7 +7,9 @@ import type {
 
 import { HumanArmContactConfigurations } from "./HumanArmContactConfigurations";
 import { HumanArmDifferential } from "./HumanArmDifferential";
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { decodeHumanArm } from "./decodeHumanArm";
+import { placeHumanArm } from "./placeHumanArm";
+import { resolveHumanArmChain } from "./resolveHumanArmChain";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import { HumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
@@ -282,8 +284,8 @@ export function HumanArmTrajectoryContactContinuation(
               if (site === undefined || site.on !== undefined)
                 return [q, x[a]![k]!];
               if (site.rotation !== undefined) unpinned = true;
-              const placed: ReturnType<typeof HumanArmGeometry.placed> =
-                HumanArmGeometry.placed(
+              const placed: ReturnType<typeof placeHumanArm> =
+                placeHumanArm(
                   c.setups[a]!,
                   c.frames[a]![k]!,
                   q,
@@ -362,7 +364,7 @@ export function HumanArmTrajectoryContactContinuation(
             k: number,
           ): IAutoMovieMotionHumanArmClearance.IArm | undefined =>
             k >= held[0]! && k <= held[held.length - 1]!
-              ? HumanArmGeometry.arm(c.setups[a]!, q)
+              ? decodeHumanArm(c.setups[a]!, q)
               : undefined,
         ),
       ),
@@ -383,7 +385,7 @@ function turned(
   q: readonly number[],
 ): number {
   return HumanArmTrajectoryPairs.angle(
-    HumanArmGeometry.chain(c.setups[a]!, c.frames[a]![k]!, q).hand,
+    resolveHumanArmChain(c.setups[a]!, c.frames[a]![k]!, q).hand,
     site.rotation!,
   );
 }

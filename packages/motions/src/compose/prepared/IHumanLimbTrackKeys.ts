@@ -1,0 +1,31 @@
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanWork,
+} from "@automovie/interface";
+
+import type { IHumanLimbKey } from "./IHumanLimbKey";
+import type { IHumanTrackKeys } from "./IHumanTrackKeys";
+
+/*
+ * A limb's goals at keys.
+ */
+export interface IHumanLimbTrackKeys extends IHumanTrackKeys {
+  /* The performer's body. */
+  body: IAutoMovieMotionHumanBody;
+
+  /* The limb. */
+  limb: AutoMovieHumanLimb;
+
+  /* The live input whose frame the goals are in; the world when absent. */
+  input?: string;
+
+  /* The keys, their times strictly increasing. */
+  keys: readonly IHumanLimbKey[];
+
+  /* Told of each fit, for a test. */
+  work?: (work: IAutoMovieMotionHumanWork) => void;
+
+  /* The command that prepares the track, named in each reported fit. */
+  command: string;
+}

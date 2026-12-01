@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import type { kneelKeys } from "./kneelKeys";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";

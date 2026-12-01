@@ -14,7 +14,8 @@ import type {
 
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import type { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
-import { BEND_LOWER_REACH } from "../../compose/internal/bendLower";
+import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpAdjustShoulder } from "./pickUpAdjustShoulder";
@@ -87,7 +88,7 @@ export function pickUpAdjustStepped(
   const longest: number =
     (pickUpAdjust.STEP * context.body.measure.stature) / pickUpAdjust.STATURE;
   const clearance: number =
-    walkWalking(walk.FROUDE.normal).lift * context.body.measure.hipHeight;
+    walkWalking(WALK_FROUDE.normal).lift * context.body.measure.hipHeight;
 
   // A target to the side is stepped toward with the foot on its side;
   // nearer the midline either foot is tried, the reaching side's first.

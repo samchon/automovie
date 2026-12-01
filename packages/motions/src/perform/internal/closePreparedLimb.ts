@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHingedArmSwivel,
@@ -9,17 +6,15 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMoviePrepareChainConstants,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IPreparedLimbGoal } from "./IPreparedLimbGoal";
 import type { IPreparedLimbJoints } from "./IPreparedLimbJoints";
 import { clampPreparedJoint } from "./clampPreparedJoint";
-import {
-  preparedLimbGeometry,
-  preparedLimbMiddle,
-} from "./preparedLimbGeometry";
+import { posePreparedLimb } from "./posePreparedLimb";
+import { preparedLimbGeometry } from "./preparedLimbGeometry";
+import { preparedLimbMiddle } from "./preparedLimbMiddle";
 
 /*
  * The joint records that put a limb's end on its goal, in closed form: the mid
@@ -27,11 +22,9 @@ import {
  * by the swivel about the line to it, the end turned to the goal's rotation
  * (Tolani, Goswami and Badler 2000, sections 3.2.3 and 3.2.4), each clamped
  * into the body's range. A target beyond the limb is approached along its
- * line; one on the limb's root leaves the limb straight.
- * Parameter body: The performer's body.
- * Parameter limb: The limb.
- * Parameter parent: The world frame of the bone the limb hangs from.
- * Parameter goal: The goal.
+ * line; one on the limb's root leaves the limb straight. `parent` is the world
+ * frame of the bone the limb hangs from. A left limb's swivel turns as its
+ * mirror image does.
  */
 export function closePreparedLimb(
   body: IAutoMovieMotionHumanBody,
@@ -41,7 +34,8 @@ export function closePreparedLimb(
 ): IPreparedLimbJoints {
   const constants: IAutoMoviePrepareChainConstants.IConstants =
     body.chains[limb]!;
-  const twist: number = goal.twist * DEGREES;
+  const twist: number = (goal.twist * 180) / Math.PI;
+  const swivel: number = (goal.swivel * 180) / Math.PI;
   const chain: IAutoMovieHingedChainGeometry = preparedLimbGeometry(
     body,
     constants,
@@ -49,9 +43,9 @@ export function closePreparedLimb(
     goal.position,
     twist,
   );
-  const posed: IAutoMovieHingedArmSwivel.IPoseResultShape = pose(
+  const posed: IAutoMovieHingedArmSwivel.IPoseResultShape = posePreparedLimb(
     chain,
-    (limb.startsWith("left") ? -goal.swivel : goal.swivel) * DEGREES,
+    limb === "leftArm" || limb === "leftLeg" ? -swivel : swivel,
   );
   const upper: IAutoMovieJointPose = clampPreparedJoint(
     body,
@@ -65,16 +59,6 @@ export function closePreparedLimb(
     twist,
   );
   // The end joint hangs from the mid bone as the clamped records pose it.
-  const rest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    preparedLimbMiddle(
-      body,
-      constants,
-      chain.upper.worldRotation,
-      upper,
-      lower,
-    ),
-    constants.effectorBaseRotation,
-  );
   return {
     upper,
     lower,
@@ -82,40 +66,20 @@ export function closePreparedLimb(
       body,
       constants.chain.effector,
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(rest),
+        AutoMovieEngineQuaternion.inverse(
+          AutoMovieEngineQuaternion.multiply(
+            preparedLimbMiddle(
+              body,
+              constants,
+              chain.upper.worldRotation,
+              upper,
+              lower,
+            ),
+            constants.effectorBaseRotation,
+          ),
+        ),
         goal.rotation,
       ),
     ),
   };
 }
-
-/*
- * The limb's root and mid rotations at a swivel, on the bend branch that comes
- * nearest the target inside the hinge's range; at rest for a target on its
- * root.
- */
-function pose(
-  chain: IAutoMovieHingedChainGeometry,
-  swivel: number,
-): IAutoMovieHingedArmSwivel.IPoseResultShape {
-  const stops: readonly IAutoMovieHingedArmSwivel.IStop[] | null =
-    AutoMovieEngineHingedArmSwivel.branches(chain);
-  if (stops === null)
-    return {
-      upper: AutoMovieEngineQuaternion.identity(),
-      lower: AutoMovieEngineQuaternion.identity(),
-    };
-  const nearest: IAutoMovieHingedArmSwivel.IStop = stops.reduce(
-    (
-      best: IAutoMovieHingedArmSwivel.IStop,
-      next: IAutoMovieHingedArmSwivel.IStop,
-    ): IAutoMovieHingedArmSwivel.IStop =>
-      next.shortfall < best.shortfall ? next : best,
-  );
-  return AutoMovieEngineHingedArmSwivel.pose(chain, nearest.theta)(swivel);
-}
-
-/*
- * Degrees per radian.
- */
-const DEGREES: number = 180 / Math.PI;

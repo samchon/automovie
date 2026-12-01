@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
+import { motionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";

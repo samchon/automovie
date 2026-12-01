@@ -28,11 +28,11 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { humanArmReachAttitude } from "../../compose/internal/AutoMovieMotionHumanArmReach";
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
+import { humanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { motionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -41,8 +41,10 @@ import { heldDigits } from "./heldDigits";
 import { writeAdmission } from "./writeAdmission";
 import { writeWith } from "./writeWith";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
-import { humanHeldGrip, humanHeldHold, humanHeldPoint } from "../../compose/internal/motionHumanHeld";
-import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * Move the working point of a held tool along an authored planar stroke.

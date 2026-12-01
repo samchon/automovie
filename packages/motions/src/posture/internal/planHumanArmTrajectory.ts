@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { placeHumanArm } from "./placeHumanArm";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import { HumanArmRefine } from "./HumanArmRefine";
 import { HumanArmSeed } from "./HumanArmSeed";
@@ -449,7 +449,7 @@ function restInside(
   const at: string = c.times[0]!.toFixed(3);
   const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = c.rest.map(
     (rest: number[], a: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-      HumanArmGeometry.placed(c.setups[a]!, c.frames[a]![0]!, rest, true),
+      placeHumanArm(c.setups[a]!, c.frames[a]![0]!, rest, true),
   );
   function refuse(
     a: number,

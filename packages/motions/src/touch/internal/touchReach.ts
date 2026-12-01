@@ -18,12 +18,12 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmObservationReaching } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
-import { humanTouchLaidRest } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
+import { humanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { touchHold } from "./touchHold";
-import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * How long a touch's reach must take for its arms to keep within the audit's

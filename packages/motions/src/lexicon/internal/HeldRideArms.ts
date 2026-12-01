@@ -14,7 +14,8 @@ import type {
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { poseBones } from "../../posture/internal/poseBones";
-import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 
 /*
  * Keep each hand that holds a prop and takes none of the ride's grips.

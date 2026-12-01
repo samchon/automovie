@@ -1,21 +1,19 @@
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanForceSustainedInput,
-  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedHold,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedTrack,
-  IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionPropLaunch,
   IAutoMovieMotionPropMount,
   IAutoMovieMotionPropWear,
-  IAutoMovieMotionSlot,
 } from "@automovie/interface";
 
+import type { IHumanWindow } from "./IHumanWindow";
+import { clipHumanSpans } from "./clipHumanSpans";
+
 /*
- * A part kept to the action seconds `from` to `to`: each windowed datum, a
- * track, contact, claim, weapon or force, is clipped to them and dropped
+ * A part kept to the seconds `from` to `to` of its motion: each windowed datum, a
+ * track, contact, claim, limit, weapon or force, is clipped to them and dropped
  * where nothing of it is left; each instant, an event, cue or launch, is kept
  * where it falls inside them; each take, a hold, wear or mount, is kept where
  * it begins before `to`, since it lasts until the motion releases it. Curves
@@ -24,96 +22,37 @@ import type {
  */
 export function windowHumanPart(
   part: IAutoMovieMotionHumanPreparedPart,
-  props: windowHumanPart.IProps,
+  { from, to, duration }: IHumanWindow,
 ): IAutoMovieMotionHumanPreparedPart {
-  const { from, to } = props;
-
-  function inside(seconds: number): boolean {
-    return seconds >= from && seconds <= to;
-  }
-
-  function overlaps(span: { from: number; to: number }): boolean {
-    return span.from < to && span.to > from;
-  }
-
-  function clipped<Span extends { from: number; to: number }>(
-    span: Span,
-  ): Span {
-    return {
-      ...span,
-      from: Math.max(span.from, from),
-      to: Math.min(span.to, to),
-    };
-  }
-
   return {
     ...part,
-    tracks: part.tracks
-      .filter(overlaps)
-      .map(
-        (
-          track: IAutoMovieMotionHumanPreparedTrack,
-        ): IAutoMovieMotionHumanPreparedTrack => clipped(track),
-      ),
-    events: part.events.filter((event: IAutoMovieMotionEvent): boolean =>
-      inside(event.share * props.duration),
+    tracks: clipHumanSpans(part.tracks, from, to),
+    events: part.events.filter(
+      (event: IAutoMovieMotionEvent): boolean =>
+        event.share * duration >= from && event.share * duration <= to,
     ),
-    contacts: part.contacts
-      .filter(overlaps)
-      .map(
-        (
-          contact: IAutoMovieMotionHumanPreparedContact,
-        ): IAutoMovieMotionHumanPreparedContact => clipped(contact),
-      ),
-    claims: part.claims
-      .filter(overlaps)
-      .map(
-        (claim: IAutoMovieMotionSlot.IClaim): IAutoMovieMotionSlot.IClaim =>
-          clipped(claim),
-      ),
+    contacts: clipHumanSpans(part.contacts, from / duration, to / duration),
+    claims: clipHumanSpans(part.claims, from, to),
     holds: part.holds.filter(
-      (hold: IAutoMovieMotionHumanPreparedHold): boolean => hold.from < to,
+      (hold: IAutoMovieMotionHumanPreparedHold): boolean =>
+        hold.from * duration < to,
     ),
     wears: part.wears.filter(
-      (wear: IAutoMovieMotionPropWear): boolean => wear.from < to,
+      (wear: IAutoMovieMotionPropWear): boolean => wear.from * duration < to,
     ),
     mounts: part.mounts.filter(
-      (mount: IAutoMovieMotionPropMount): boolean => mount.from < to,
+      (mount: IAutoMovieMotionPropMount): boolean => mount.from * duration < to,
     ),
     launches: part.launches.filter(
-      (launch: IAutoMovieMotionPropLaunch): boolean => inside(launch.seconds),
+      (launch: IAutoMovieMotionPropLaunch): boolean =>
+        launch.seconds >= from && launch.seconds <= to,
     ),
     cues: part.cues.filter(
       (cue: IAutoMovieMotionHumanAuthoring.ICue): boolean =>
-        inside(cue.seconds),
+        cue.seconds >= from && cue.seconds <= to,
     ),
-    limits: part.limits.filter(overlaps).map(clipped),
-    weapons: part.weapons
-      .filter(overlaps)
-      .map(
-        (
-          weapon: IAutoMovieMotionHumanPreparedWeapon,
-        ): IAutoMovieMotionHumanPreparedWeapon => clipped(weapon),
-      ),
-    forces: part.forces
-      .filter(overlaps)
-      .map(
-        (
-          force: IAutoMovieMotionHumanForceSustainedInput,
-        ): IAutoMovieMotionHumanForceSustainedInput => clipped(force),
-      ),
+    limits: clipHumanSpans(part.limits, from, to),
+    weapons: clipHumanSpans(part.weapons, from, to),
+    forces: clipHumanSpans(part.forces, from, to),
   };
-}
-export namespace windowHumanPart {
-  /* The window kept. */
-  export interface IProps {
-    /* The first action second kept. */
-    from: number;
-
-    /* The last action second kept, after `from`. */
-    to: number;
-
-    /* The duration of the motion its event shares are of, seconds. */
-    duration: number;
-  }
 }

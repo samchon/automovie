@@ -5,7 +5,9 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
+import { encodeHumanArm } from "./encodeHumanArm";
+import { resolveHumanArmChain } from "./resolveHumanArmChain";
 import type { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
@@ -67,15 +69,15 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
       (Math.abs(table[i]! - table[(i + 1) % table.length]!) * radians) / ray,
     );
   // For the swing vector r(azimuth) q, |q d(azimuth)| <= |dq|.
-  const swingRate = (radius + steepest) / HumanArmGeometry.SCALE;
+  const swingRate = (radius + steepest) / HUMAN_ARM_CHART_SCALE;
   const resolution = AutoMovieEngineRomTolerance * radians * levers[0]!;
   const tolerance = HumanArmTrajectoryTerms.TOLERANCE / 1000;
   const misses: number[] = [];
   let uncertain: IInspection["uncertain"];
 
   function error(seconds: number): number {
-    const coordinates = HumanArmGeometry.encode(setup, played(seconds));
-    const arm = HumanArmGeometry.chain(setup, frame, coordinates);
+    const coordinates = encodeHumanArm(setup, played(seconds));
+    const arm = resolveHumanArmChain(setup, frame, coordinates);
     return AutoMovieEngineVector3.distance(
       HumanArmTrajectoryPairs.pad(arm, contact),
       target(seconds),
@@ -114,7 +116,7 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
     const closest = Math.hypot(q[i]![0]!, q[i]![1]!) - swing * width;
     if (
       swing !== 0 &&
-      (closest * radius) / HumanArmGeometry.SCALE <=
+      (closest * radius) / HUMAN_ARM_CHART_SCALE <=
         AutoMovieEngineRomTolerance * radians
     )
       return { misses: [], unsupported: true };

@@ -25,6 +25,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -314,7 +315,7 @@ function arm<Instant extends string>(
         command: "AutoMovieMotionHumanRepeat.of",
         ...(context.work === undefined ? {} : { work: context.work }),
         keys: rests(stroked.clock).map(
-          (seconds: number): prepareHumanLimbTrack.IKey => {
+          (seconds: number): IHumanLimbKey => {
             const goal: IAutoMovieHumanLimbGoal = stroked.hold.read(
               entry,
               seconds,

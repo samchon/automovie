@@ -1,7 +1,7 @@
 import type {
   AutoMovieMotionHumanActionKey,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
@@ -108,7 +108,7 @@ export namespace HumanSegmentCut {
     before: IBefore | undefined;
     name: AutoMovieMotionHumanActionKey;
     start: number;
-    accepts: IAutoMovieMotionHumanPrepared.Cuts;
+    accepts: IAutoMovieMotionHumanPreparedCuts;
     family: AutoMovieMotionHumanActionKey;
   }
 

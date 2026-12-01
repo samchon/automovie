@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { JumpData } from "./JumpData";
 import { jumpCapture } from "./jumpCapture";
 import { jumpEndpoints } from "./jumpEndpoints";
 import { jumpLanding } from "./jumpLanding";
@@ -37,6 +36,7 @@ import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { JUMP_BLEND } from "./JUMP_BLEND";
 
 /*
  * A jump's content is a take-off, a flight and a landing, so its balance is
@@ -54,7 +54,7 @@ export const JUMP_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
       window: { start: "settled", end: 1 },
       kind: "inertialize",
       entry: 0,
-      blend: JumpData.BLEND,
+      blend: JUMP_BLEND,
     },
   ],
   walk: [
@@ -62,7 +62,7 @@ export const JUMP_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
       window: { start: "settled", end: 1 },
       kind: "inertialize",
       entry: 0,
-      blend: JumpData.BLEND,
+      blend: JUMP_BLEND,
     },
   ],
 };

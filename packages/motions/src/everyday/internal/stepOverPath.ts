@@ -10,7 +10,6 @@ import type {
 
 import { standFeet } from "../../compose/locomotion/standFeet";
 import { motionManner } from "../../compose/internal/motionManner";
-import { StandData } from "../../compose/locomotion/StandData";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { HumanObstacle } from "./HumanObstacle";
@@ -23,6 +22,7 @@ import { prepareHumanFootRotation } from "../../posture/internal/HumanFootRotati
 import { WALK_ROOT_REFERENCE_HIP } from "../../compose/locomotion/walkRoot";
 import { humanFramePrepare } from "../../posture/internal/HumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 
 /*
  * The footprints, timing and swings of a step over.
@@ -149,7 +149,7 @@ export function stepOverPath(
     }),
   };
   function heading(side: AutoMovieHumanSide): number {
-    return yaw + (side === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT);
+    return yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT);
   }
   const rotations: Record<
     AutoMovieHumanSide,

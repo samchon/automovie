@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRangeDegrees } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
 import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 

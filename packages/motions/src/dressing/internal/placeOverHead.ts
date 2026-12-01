@@ -41,7 +41,8 @@ import { placeOverHeadPartner } from "./placeOverHeadPartner";
 import { placeOverHeadPath } from "./placeOverHeadPath";
 import { placeOverHeadStance } from "./placeOverHeadStance";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
-import { humanTimingSeconds, humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*

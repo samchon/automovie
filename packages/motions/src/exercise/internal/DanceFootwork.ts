@@ -15,16 +15,16 @@ import type {
 
 import { motionClock } from "../../compose/internal/motionClock";
 import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
 import { motionHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
 import { humanLegArc, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { humanToesOnFloorRow } from "../../compose/internal/AutoMovieMotionHumanToesOnFloor";
+import { humanToesOnFloorRow } from "../../compose/internal/humanToesOnFloorRow";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { pelvisReachHeight } from "../../posture/internal/pelvisReachHeight";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanFootRelaxLoad } from "../../compose/internal/motionHumanFootRelax";
+import { humanFootRelaxLoad } from "../../compose/internal/humanFootRelaxLoad";
 
 /*
  * The footwork every keyed dance law shares (tap and ballet, street steps):

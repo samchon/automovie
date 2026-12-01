@@ -6,10 +6,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import {
-  HUMAN_TOES_ON_FLOOR_TOUCH,
-  humanToesOnFloorBend,
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanToesOnFloor";
+import { HUMAN_TOES_ON_FLOOR_TOUCH } from "../../../../../packages/motions/src/compose/internal/HUMAN_TOES_ON_FLOOR_TOUCH";
+import { humanToesOnFloorBend } from "../../../../../packages/motions/src/compose/internal/humanToesOnFloorBend";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";

@@ -11,7 +11,14 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { HUMAN_GAZE_EYES, HUMAN_GAZE_HEAD, HUMAN_GAZE_TRUNK, humanGazeAim, humanGazeDirection, humanGazeSaccade, humanGazeTurn, splitHumanGaze } from "./HumanGaze";
+import { HUMAN_GAZE_EYES } from "./HUMAN_GAZE_EYES";
+import { HUMAN_GAZE_HEAD } from "./HUMAN_GAZE_HEAD";
+import { HUMAN_GAZE_TRUNK } from "./HUMAN_GAZE_TRUNK";
+import { humanGazeAim } from "./humanGazeAim";
+import { humanGazeDirection } from "./humanGazeDirection";
+import { humanGazeSaccade } from "./humanGazeSaccade";
+import { humanGazeTurn } from "./humanGazeTurn";
+import { splitHumanGaze } from "./splitHumanGaze";
 
 /*
  * A gaze layer: from `from` the eyes, head and trunk turn

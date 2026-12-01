@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { kneelPlace } from "./kneelPlace";
 import { kneelTrailingFoot } from "./kneelTrailingFoot";

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
+import { resolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/resolveHumanArmChain";
 import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryContactContinuation } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactContinuation";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
@@ -71,7 +71,7 @@ export async function test_motions_posture_arm_planner_mug_pick_up(): Promise<vo
   const c: HumanArmTrajectoryModel.IContext = laid.read.context;
   function turned(a: number, k: number, q: readonly number[]): number {
     return HumanArmTrajectoryPairs.angle(
-      HumanArmGeometry.chain(c.setups[a]!, c.frames[a]![k]!, q).hand,
+      resolveHumanArmChain(c.setups[a]!, c.frames[a]![k]!, q).hand,
       c.sites[a]![k]!.rotation!,
     );
   }

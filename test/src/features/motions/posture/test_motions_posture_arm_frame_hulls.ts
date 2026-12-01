@@ -10,7 +10,11 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanArmFrame } from "../../../../../packages/motions/src/posture/internal/HumanArmFrame";
-import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
+import { HUMAN_ARM_DIMENSIONS } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_DIMENSIONS";
+import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_SURFACE_PROBE";
+import { decodeHumanArm } from "../../../../../packages/motions/src/posture/internal/decodeHumanArm";
+import { placeHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
+import { prepareHumanArmSetup } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
 import { HumanArmShapes } from "../../../../../packages/motions/src/posture/internal/HumanArmShapes";
 import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
@@ -34,16 +38,16 @@ export async function test_motions_posture_arm_frame_hulls(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const pose: IAutoMoviePose = motionActionContext(body, {}).entry.pose;
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
-    HumanArmGeometry.prepare(body, "left");
+    prepareHumanArmSetup(body, "left");
   const coordinates: number[] = new Array<number>(
-    HumanArmGeometry.DIMENSIONS,
+    HUMAN_ARM_DIMENSIONS,
   ).fill(0);
-  const own: IAutoMovieMotionHumanArmGeometry.IPlaced = HumanArmGeometry.placed(
+  const own: IAutoMovieMotionHumanArmGeometry.IPlaced = placeHumanArm(
     setup,
     HumanArmFrame(setup, { pose, others: [] }, true),
     coordinates,
   );
-  const point: IAutoMovieVector3 = own.probes[HumanArmGeometry.SURFACE]![0];
+  const point: IAutoMovieVector3 = own.probes[HUMAN_ARM_SURFACE_PROBE]![0];
   const h: number = 1 / 16;
   const placed: IAutoMovieRigidTransform = {
     position: { x: point.x + h / 2, y: point.y + h / 2, z: point.z + h / 2 },
@@ -87,7 +91,7 @@ export async function test_motions_posture_arm_frame_hulls(): Promise<void> {
         arms: [
           {
             side: "left",
-            rest: HumanArmGeometry.arm(setup, coordinates),
+            rest: decodeHumanArm(setup, coordinates),
             sites: [undefined],
           },
         ],
@@ -132,7 +136,7 @@ export async function test_motions_posture_arm_frame_hulls(): Promise<void> {
           1e-12,
         ),
     );
-    const arm = HumanArmGeometry.placed(setup, frame, coordinates);
+    const arm = placeHumanArm(setup, frame, coordinates);
     TestValidator.predicate(
       "the trajectory reports the independent obstruction",
       Array.from(

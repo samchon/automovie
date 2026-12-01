@@ -23,10 +23,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -41,7 +41,7 @@ import {
   humanTrunkPoseMoving,
 } from "../../compose/internal/HumanTrunkPose";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
-import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * Draw up a clay wall on a turning wheel with both hands. Register as

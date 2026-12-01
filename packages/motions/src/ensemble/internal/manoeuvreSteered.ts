@@ -8,9 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walk } from "../../compose/locomotion/walk";
+
 import { HumanCrowd } from "./HumanCrowd";
 import { HumanManoeuvre } from "./HumanManoeuvre";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
  * Each member's way to its new slot through the crowd's steering pass
@@ -35,7 +36,7 @@ export function manoeuvreSteered(
     ...ensemble.members.map(
       (m: IAutoMovieMotionHumanEnsemble.IMember): number =>
         Math.sqrt(
-          walk.FROUDE.normal *
+          WALK_FROUDE.normal *
             AutoMovieEngineGravity.STANDARD *
             m.body.measure.hipHeight,
         ),

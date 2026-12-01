@@ -1281,7 +1281,7 @@ export namespace AutoMovieMotionHumanBase {
     // Each hold's place is staged under its own name, read by the frame owner,
     // so a rung, a rail, a branch (an affordance) or a point offset from one is
     // aimed at like a named contact point; its outward normal is +Y.
-    const staged: Map<string, IAutoMovieMotionFrameTarget> = new Map();
+    const staged: Record<string, IAutoMovieMotionFrameTarget> = {};
     let opened: number = 0;
     const stances: IAutoMovieMotionHumanSupport.IStance[] = props.stances.map(
       (
@@ -1362,9 +1362,8 @@ export namespace AutoMovieMotionHumanBase {
             seconds: number,
           ): IAutoMovieMotionHumanPerformanceAim.IResult => {
             if (target.kind !== "prop") return context.aim(target, seconds);
-            const place: IAutoMovieMotionFrameTarget | undefined = staged.get(
-              target.point,
-            );
+            const place: IAutoMovieMotionFrameTarget | undefined =
+              staged[target.point];
             if (place === undefined) return context.aim(target, seconds);
             const frame: IAutoMovieRigidTransform =
               AutoMovieMotionHumanFrame.at(context, {
@@ -2433,7 +2432,7 @@ function held(
   context: IAutoMovieMotionHumanActionContext,
   hold: IAutoMovieMotionHumanBase.IHold,
   axis: string,
-  staged: Map<string, IAutoMovieMotionFrameTarget>,
+  staged: Record<string, IAutoMovieMotionFrameTarget>,
 ): IAutoMovieMotionHumanSupport.IContact {
   const kind: "grip" | "bear" =
     hold.kind ?? (hold.effector.type === "hand" ? "grip" : "bear");
@@ -2467,7 +2466,7 @@ function held(
       fix: "name the entity whose rung, rail, branch or rope the hold takes",
     });
   const name: string = stagedName(anchor.site, target);
-  staged.set(name, target);
+  staged[name] = target;
   return {
     part: holdPart(hold.effector),
     target: { kind: "prop", subject: anchor.entity, point: name },
@@ -2484,7 +2483,7 @@ function held(
 function bracedStances(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IHang<string>,
-  staged: ReadonlyMap<string, IAutoMovieMotionFrameTarget>,
+  staged: Readonly<Record<string, IAutoMovieMotionFrameTarget>>,
 ): IHangBracedStance[] | null {
   const out: IHangBracedStance[] = [];
   for (const stance of props.stances) {
@@ -2504,7 +2503,7 @@ function bracedStances(
           target:
             name === undefined
               ? hold.target
-              : (staged.get(name) ?? hold.target),
+              : (staged[name] ?? hold.target),
           seconds: 0,
         },
       );
@@ -3152,23 +3151,21 @@ function passing<Instant extends string>(
   const early: (share: number) => number = leg(from, one);
   const late: (share: number) => number = leg(at, two);
   const NUMBERED: RegExp = /^(.*?)(\d+)$/;
-  const counts: Map<string, number> = new Map();
+  const counts: Record<string, number> = {};
   for (const event of first.events) {
     const numbered: RegExpExecArray | null = NUMBERED.exec(event.name);
     if (numbered !== null)
-      counts.set(
-        numbered[1]!,
-        Math.max(counts.get(numbered[1]!) ?? 0, Number(numbered[2])),
+      counts[numbered[1]!] = Math.max(
+        counts[numbered[1]!] ?? 0,
+        Number(numbered[2]),
       );
   }
-  const repeated: Set<string> = new Set(
-    second.events
-      .map(
-        (event: IAutoMovieMotionHumanActionPlan["events"][number]) =>
-          event.name,
-      )
-      .filter((name: string): boolean => !NUMBERED.test(name)),
-  );
+  const repeated: readonly string[] = second.events
+    .map(
+      (event: IAutoMovieMotionHumanActionPlan["events"][number]): string =>
+        event.name,
+    )
+    .filter((name: string): boolean => !NUMBERED.test(name));
   const variations: NonNullable<IAutoMovieMotionHumanActionPlan["variations"]> =
     [
       ...(first.variations ?? []),
@@ -3185,7 +3182,7 @@ function passing<Instant extends string>(
       ...first.events
         .filter(
           (event: IAutoMovieMotionHumanActionPlan["events"][number]): boolean =>
-            !repeated.has(event.name),
+            !repeated.includes(event.name),
         )
         .map(
           (
@@ -3205,7 +3202,7 @@ function passing<Instant extends string>(
             name:
               numbered === null
                 ? event.name
-                : `${numbered[1]}${Number(numbered[2]) + (counts.get(numbered[1]!) ?? 0)}`,
+                : `${numbered[1]}${Number(numbered[2]) + (counts[numbered[1]!] ?? 0)}`,
             share: late(event.share),
           };
         },

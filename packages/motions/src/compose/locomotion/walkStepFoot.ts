@@ -9,11 +9,11 @@ import type {
 
 import { walkFootStance } from "./walkFootStance";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { StandData } from "./StandData";
 import { walkFootStanceInstants } from "./walkFootStance";
 import { WALK_REACH_TWIST } from "./walkReach";
 import { WALK_FOOT_STIFF_PUSH } from "./walkFoot";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 
 /*
  * Each foot's schedule in a walk's footstep plan (`walkSteps`): from its
@@ -292,7 +292,7 @@ export function walkStepFootPushed(
       const turned: number = AutoMovieEngineMath.wrapDegrees(
         leaving -
           (yaw(step.toeOff) +
-            (side === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT)),
+            (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT)),
       );
       // The gap along the floor from the footprint the foot leaves to the
       // other foot's footprint at its toe-off.

@@ -2,11 +2,11 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
-import { StandData } from "../locomotion/StandData";
 import { JUMP_JOINTS_SHOULDER_PER_ELBOW } from "./jumpJoints";
 import { JUMP_JOINTS_TAKEOFF } from "./jumpJoints";
 import type { IJumpPushPush } from "./jumpPush";
 import type { IJumpPushPhase } from "./jumpPush";
+import { STAND_ELBOW } from "../locomotion/STAND_ELBOW";
 
 /*
  * A jump push's arm tracks (`jumpPush`): each upper arm from its entered
@@ -24,7 +24,7 @@ export function jumpPushArms(scope: IJumpPushArmsScope): IJumpPushArmsArms {
     // The jump's elbow rule is the relaxed elbow plus a third of the
     // shoulder's flexion (`jumpJoints.SHOULDER_PER_ELBOW`); the entered
     // elbow's gap from it, and that gap's rate, are what the push fades.
-    const ruled: number = StandData.ELBOW + from / JUMP_JOINTS_SHOULDER_PER_ELBOW;
+    const ruled: number = STAND_ELBOW + from / JUMP_JOINTS_SHOULDER_PER_ELBOW;
     const elbow: number | undefined =
       entry.posture.joints[`${side}LowerArm`]?.[0];
     return {

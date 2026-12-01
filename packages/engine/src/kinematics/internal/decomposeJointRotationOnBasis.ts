@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieAxisFrame,
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
   IAutoMovieJointRotationDomain,
@@ -496,7 +497,7 @@ function boxOf(
 type IClinicalReaders = Readonly<
   Record<
     keyof IAutoMovieResolvedJointAngles,
-    ReturnType<typeof AutoMovieEngineClinicalAngle.prepareToClinicalAngle>
+    ( rig: number | null, frame: IAutoMovieAxisFrame | undefined, ) => number | null
   >
 >;
 

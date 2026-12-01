@@ -23,8 +23,11 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { humanBasePlants, humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { humanPlacedArm, humanPlacedGrid, humanPlacedShoulders } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanBasePlants } from "../../compose/internal/humanBasePlants";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { humanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
+import { humanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionManner } from "../../compose/internal/motionManner";

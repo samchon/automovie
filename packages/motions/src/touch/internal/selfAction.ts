@@ -19,27 +19,27 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { humanHandForm } from "../../compose/internal/AutoMovieMotionHumanHand";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { humanHandForm } from "../../compose/internal/humanHandForm";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmObservationReaching } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
 import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { humanJointsAdd, humanJointsChannels } from "../../compose/internal/AutoMovieMotionHumanJoints";
-import { humanRangeDegrees } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { humanTargetFallback, humanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { placeHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
+import { humanJointsAdd } from "../../compose/internal/humanJointsAdd";
+import { humanJointsChannels } from "../../compose/internal/humanJointsChannels";
+import { humanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
+import { humanTargetFallback } from "../../compose/internal/humanTargetFallback";
+import { humanTargetHand } from "../../compose/internal/humanTargetHand";
+import { placeHumanTargetGrid } from "../../compose/internal/placeHumanTargetGrid";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
-import {
-  HUMAN_TIMING_PAUSES,
-  humanTimingSeconds,
-  humanTimingTransport,
-} from "../../compose/internal/motionHumanTiming";
+import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { motionMannerTime } from "../../compose/internal/motionManner";
 
 /*

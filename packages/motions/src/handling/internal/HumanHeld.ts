@@ -12,11 +12,13 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { humanTouchLaidBend } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
-import { humanTouchUprightTilt, solveHumanTouchUpright } from "../../compose/internal/AutoMovieMotionHumanTouchUpright";
+import { humanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
+import { humanTouchUprightTilt } from "../../compose/internal/humanTouchUprightTilt";
+import { solveHumanTouchUpright } from "../../compose/internal/solveHumanTouchUpright";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHeldEffector } from "./HumanHeldEffector";
-import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 
 /*
  * An act performed with the prop the hand already holds: the prop's own point

@@ -21,7 +21,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
-import { walk } from "../../compose/locomotion/walk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentPlant } from "../../perform/internal/HumanSegmentPlant";
 import { hipJoints } from "../../posture/internal/hipJoints";
@@ -29,12 +28,14 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { planProneOpening } from "./planProneOpening";
-import { walkWalking } from "../../compose/locomotion/walk";
+import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { planWalk } from "../../compose/locomotion/walk";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { humanFramePrepare } from "../../posture/internal/HumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
  * Stage a lowered, side-on or prone crossing of a fixed opening whose sill is
@@ -318,10 +319,10 @@ function planReducedWalk(
     };
 
   const gait: IAutoMovieMotionHumanWalkGait = walkWalking(
-    walk.FROUDE[gaitContext.params.pace ?? "slow"],
+    WALK_FROUDE[gaitContext.params.pace ?? "slow"],
   );
   const walked: IAutoMovieMotionHumanActionPlan = sideOn
-    ? walk.locomote(gaitContext, { ...gait, lift: SIDE_LIFT })
+    ? AutoMovieMotionHumanStep.gait(gaitContext, { gait: { ...gait, lift: SIDE_LIFT } })
     : planWalk(gaitContext);
 
   // Marry the walk's actual rooted feet to an eased change in pelvis height

@@ -104,7 +104,7 @@ export namespace PlaygroundObjects {
             `The blade ${object.subject} is sheathed in ${object.sheath.carrier}, which the composition does not place`,
           );
         const staged: IAutoMovieMotionHumanSheath.IStaging =
-          motions.AutoMovieMotionHumanDress.Sheath.stage(
+          motions.AutoMovieMotionHumanDress.stageSheath(
             made[carrier]!,
             made[index]!,
             {
@@ -230,7 +230,7 @@ export namespace PlaygroundObjects {
   /**
    * An object's wear as the performance takes it: a carrier that hangs at its
    * wearer's hip (`IWorn.hip`) placed on that performer's own body
-   * (`AutoMovieMotionHumanDress.Sheath.hang`), any other wear as given.
+   * (`AutoMovieMotionHumanDress.hangSheath`), any other wear as given.
    */
   function wear(
     worn: IPlaygroundComposition.IWorn,
@@ -252,7 +252,7 @@ export namespace PlaygroundObjects {
     return {
       subject: worn.subject,
       bone,
-      offset: motions.AutoMovieMotionHumanDress.Sheath.hang(
+      offset: motions.AutoMovieMotionHumanDress.hangSheath(
         PlaygroundBodies.get(wearer.body).body,
         { ...worn.hip, rotation: worn.offset.rotation },
       ),

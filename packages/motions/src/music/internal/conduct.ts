@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -32,7 +32,9 @@ import { ConductData } from "./ConductData";
 import { conductFigure } from "./conductFigure";
 import { conductTip } from "./conductTip";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
-import { humanHeldGrip, humanHeldHold, humanHeldPoint } from "../../compose/internal/motionHumanHeld";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
  * Beat time with a held baton. Register as `conduct`.

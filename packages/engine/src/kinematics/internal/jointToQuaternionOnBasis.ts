@@ -141,12 +141,12 @@ export namespace jointToQuaternionOnBasis {
     basis: IAutoMovieJointAxes,
     frame?: IAutoMovieRestFrame,
     fixedAngles?: IFixedAngles,
-  ): () => ReturnType<typeof prepare> {
-    const operation: IOperationState = prepareJointRotationFactor.operation(
+  ): () => ( joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>, ) => IAutoMovieQuaternion {
+    const operation: prepareJointRotationFactor.IOperation = prepareJointRotationFactor.operation(
       basis,
       fixedAngles,
     );
-    return (): ReturnType<typeof prepare> =>
+    return (): ( joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>, ) => IAutoMovieQuaternion =>
       preparedComposition(basis, frame, operation);
   }
 
@@ -162,7 +162,7 @@ export namespace jointToQuaternionOnBasis {
     frame?: IAutoMovieRestFrame,
     fixedAngles?: IFixedAngles,
   ): () => IRawReader {
-    const operation: IOperationState = prepareJointRotationFactor.operation(
+    const operation: prepareJointRotationFactor.IOperation = prepareJointRotationFactor.operation(
       basis,
       fixedAngles,
     );
@@ -189,7 +189,7 @@ function readAngle(
 function preparedComposition(
   basis: IAutoMovieJointAxes,
   frame?: IAutoMovieRestFrame,
-  operation?: IOperationState,
+  operation?: prepareJointRotationFactor.IOperation,
   mutable: boolean = false,
 ): IComposition {
   const read: IRawComposition = scalarComposition(
@@ -212,10 +212,10 @@ function preparedComposition(
 function scalarComposition(
   basis: IAutoMovieJointAxes,
   frame?: IAutoMovieRestFrame,
-  operation?: IOperationState,
+  operation?: prepareJointRotationFactor.IOperation,
   mutable: boolean = false,
 ): IRawComposition {
-  const fixedOperation: IOperationState | undefined =
+  const fixedOperation: prepareJointRotationFactor.IOperation | undefined =
     operation?.fixedAngles === undefined ? undefined : operation;
   const flexion: prepareJointRotationFactor.IReader =
     prepareJointRotationFactor("flexion", operation, mutable);
@@ -307,7 +307,7 @@ function scalarComposition(
         ? "abduction"
         : "twist";
     const identities: number = operation?.identityMasks?.[outerAxis] ?? 0;
-    const constants: IFixedReadings | undefined =
+    const constants: prepareJointRotationFactor.IFixedReadings | undefined =
       identities === 0 ? undefined : operation?.fixedFactors?.[outerAxis];
     if (
       constants !== undefined &&
@@ -352,15 +352,15 @@ function scalarComposition(
  * Share the original product only when both actual factors are rig constants.
  */
 function fixedInnerProduct(
-  operation: IOperationState,
+  operation: prepareJointRotationFactor.IOperation,
   leftAxis: AutoMovieClinicalAxis,
   rightAxis: AutoMovieClinicalAxis,
   left: IAutoMovieQuaternion,
   right: IAutoMovieQuaternion,
 ): IAutoMovieQuaternion | undefined {
-  const leftFactors: IFixedReadings | undefined =
+  const leftFactors: prepareJointRotationFactor.IFixedReadings | undefined =
     operation.fixedFactors?.[leftAxis];
-  const rightFactors: IFixedReadings | undefined =
+  const rightFactors: prepareJointRotationFactor.IFixedReadings | undefined =
     operation.fixedFactors?.[rightAxis];
   const leftIndex: number =
     leftFactors === undefined
@@ -399,7 +399,7 @@ type IComposition = (
  * Actual completed raw components; no caller/query input is retained by a
  * reader.
  */
-type IRawReader = <Result, Context>(
+export type IRawReader = <Result, Context>(
   joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
   read: (
     x: number,
@@ -427,13 +427,3 @@ type IRawComposition = <Result, Context>(
   context: Context,
   currentFrame?: IAutoMovieRestFrame,
 ) => Result;
-
-/*
- * Fixed-rig metadata shared with the single scalar factor owner.
- */
-type IOperationState = prepareJointRotationFactor.IOperation;
-
-/*
- * At most two lazy private declared factors for one axis.
- */
-type IFixedReadings = prepareJointRotationFactor.IFixedReadings;

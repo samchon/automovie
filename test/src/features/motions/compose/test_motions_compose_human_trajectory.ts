@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { solveHumanTrajectory } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTrajectory";
-import { humanBalanceCentre } from "../../../../../packages/motions/src/compose/internal/HumanBalance";
+import { solveHumanTrajectory } from "../../../../../packages/motions/src/compose/internal/solveHumanTrajectory";
+import { humanBalanceCentre } from "../../../../../packages/motions/src/compose/internal/humanBalanceCentre";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 

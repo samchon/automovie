@@ -7,7 +7,9 @@ import type {
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "./AutoMovieEngineQuaternionNlerpDotThreshold";
 import { quaternionNormalizationDivisor as normalizationDivisor } from "./internal/quaternionNormalizationDivisor";
 import { readNormalizedQuaternion } from "./internal/readNormalizedQuaternion";
+import { readNormalizedQuaternionScalars } from "./internal/readNormalizedQuaternionScalars";
 import { readQuaternionAngle } from "./internal/readQuaternionAngle";
+import { readQuaternionAngleAfterNormalization } from "./internal/readQuaternionAngleAfterNormalization";
 import { readRotatedVector } from "./internal/readRotatedVector";
 import { AutoMovieEngineVector3 } from "./AutoMovieEngineVector3";
 
@@ -113,7 +115,7 @@ export namespace AutoMovieEngineQuaternion {
    * identity. The result is a fresh quaternion.
    */
   export function inverse(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
-    return readNormalizedQuaternion.fromScalars(
+    return readNormalizedQuaternionScalars(
       -q.x,
       -q.y,
       -q.z,
@@ -306,7 +308,7 @@ export namespace AutoMovieEngineQuaternion {
     a: IAutoMovieQuaternion,
     b: IAutoMovieQuaternion,
   ): number {
-    return readQuaternionAngle.afterNormalization(a, b);
+    return readQuaternionAngleAfterNormalization(a, b);
   }
 
   /*
@@ -438,7 +440,7 @@ export namespace AutoMovieEngineQuaternion {
     bw: number,
     t: number,
   ): IAutoMovieQuaternion {
-    return readNormalizedQuaternion.fromScalars(
+    return readNormalizedQuaternionScalars(
       a.x + (bx - a.x) * t,
       a.y + (by - a.y) * t,
       a.z + (bz - a.z) * t,
@@ -465,7 +467,7 @@ export namespace AutoMovieEngineQuaternion {
     const wb: number = Math.sin(t * theta) / sine;
     // acos loses relative accuracy as cos approaches the switch threshold, so
     // the weights alone leave a norm error near 1e-13; normalize like nlerp.
-    return readNormalizedQuaternion.fromScalars(
+    return readNormalizedQuaternionScalars(
       a.x * wa + bx * wb,
       a.y * wa + by * wb,
       a.z * wa + bz * wb,

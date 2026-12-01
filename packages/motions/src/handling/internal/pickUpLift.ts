@@ -17,7 +17,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
-import { BEND_LOWER_REACH, prepareBendLower } from "../../compose/internal/bendLower";
+import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
+import { prepareBendLower } from "../../compose/internal/prepareBendLower";
 import { bendLowerSolve } from "../../everyday/internal/bendLowerSolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";

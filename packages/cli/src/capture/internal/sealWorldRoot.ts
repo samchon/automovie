@@ -4,6 +4,8 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import type { AutoMovieCliCaptureTypes } from "../AutoMovieCliCaptureTypes";
+import type { IWorldRootSeal } from "./IWorldRootSeal";
+import type { IWorldRootSealWritten } from "./IWorldRootSealWritten";
 
 /*
  * Seal the inputs a drawn capture measures a world root from, so a retained
@@ -25,7 +27,7 @@ export async function sealWorldRoot(
   root: string,
   files: readonly string[],
   query: AutoMovieCliCaptureTypes.IWorldRootQuery,
-): Promise<sealWorldRoot.ISeal> {
+): Promise<IWorldRootSeal> {
   const names: string[] = files.map((file: string): string =>
     path.relative(root, path.resolve(root, file)).split(path.sep).join("/"),
   );
@@ -58,7 +60,7 @@ export async function sealWorldRoot(
     async finish(
       recordFile: string,
       recordText: string,
-    ): Promise<sealWorldRoot.IWritten> {
+    ): Promise<IWorldRootSealWritten> {
       const inputs: IAutoMovieRetainedWorldRootComparison.IInputFile[] = await Promise.all(
         names.map(
           async (name: string, k: number): Promise<IAutoMovieRetainedWorldRootComparison.IInputFile> => ({
@@ -83,25 +85,6 @@ export async function sealWorldRoot(
       return { file, sha256: hashText(text) };
     },
   };
-}
-
-export namespace sealWorldRoot {
-  /* The record section to write and the step that seals it afterwards. */
-  export interface ISeal {
-    section: ISection;
-    finish(recordFile: string, recordText: string): Promise<IWritten>;
-  }
-
-  /* The record section a retained comparison reads its root source from. */
-  export interface ISection {
-    worldRoot: IAutoMovieRetainedWorldRootComparison.ISource;
-  }
-
-  /* The written manifest and the digest a later comparison expects. */
-  export interface IWritten {
-    file: string;
-    sha256: string;
-  }
 }
 
 /* The package field that names the production's world. */

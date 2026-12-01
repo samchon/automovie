@@ -17,7 +17,7 @@ import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
 import { StrikingLimb } from "./StrikingLimb";
 import { StrikingVerdicts } from "./StrikingVerdicts";
 import { strikingScenarios } from "./strikingScenarios";
-import { humanWeaponDefenceClassify } from "../../compose/internal/HumanWeaponDefence";
+import { humanWeaponDefenceClassify } from "../../compose/internal/humanWeaponDefenceClassify";
 
 /*
  * Capture cases of the striking laws on the polygon man, for what the numeric

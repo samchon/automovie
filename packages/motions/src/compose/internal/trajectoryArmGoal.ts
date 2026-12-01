@@ -1,36 +1,35 @@
 import type {
   AutoMovieHumanoidBone,
-  AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
-  IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMoviePose,
 } from "@automovie/interface";
-
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
-import { humanArmCarryCarried } from "./AutoMovieMotionHumanArmCarry";
+import { humanArmCarryCarried } from "./humanArmCarryCarried";
 import { humanArmPlannedDecided, humanArmPlannedTogether } from "./AutoMovieMotionHumanArmPlanned";
-import { motionIntervalProgress } from "./AutoMovieMotionInterval";
+import { motionIntervalProgress } from "./motionIntervalProgress";
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { trajectoryArmGoalBase } from "./trajectoryArmGoalBase";
 import { trajectoryArmGoalShownRests } from "./trajectoryArmGoalShownRests";
 import { motionClock } from "./motionClock";
 import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
-import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
-import type { TrajectoryArmGoalBone } from "./TrajectoryArmGoalBone";
 import type { TrajectoryArmGoalResolution } from "./TrajectoryArmGoalResolution";
 import type { TrajectoryArmGoalProjection } from "./TrajectoryArmGoalProjection";
 import type { TrajectoryArmGoalInstant } from "./TrajectoryArmGoalInstant";
-import type { TrajectoryArmGoalAfter } from "./TrajectoryArmGoalAfter";
+import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
+import type { ITrajectoryArmGoalProps } from "./ITrajectoryArmGoalProps";
+import { trajectoryArmGoalBones } from "./trajectoryArmGoalBones";
+import { trajectoryArmGoalKnotted } from "./trajectoryArmGoalKnotted";
+import { trajectoryArmGoalRest } from "./trajectoryArmGoalRest";
 
 /*
  * A law's arm goal, written afresh at every second of its plan, planned instead
@@ -389,172 +388,3 @@ function lay(props: ITrajectoryArmGoalProps): IAutoMovieMotionHumanActionPlan {
   };
   return traced;
 }
-
-/*
- * One arm a trajectory lays: its side, its rest, its span and the carry's own
- * per-arm members.
- */
-export interface ITrajectoryArmGoalArm extends Partial<
-  Pick<IAutoMovieMotionHumanArmCarry.ICarry, TrajectoryArmGoalArm>
-> {
-  /*
-   * The arm.
-   */
-  side: AutoMovieHumanSide;
-
-  /*
-   * The arm's angles a trajectory starting with the action leaves from, and the
-   * arm from which the display's trajectory of the plan's own goal runs to a
-   * trajectory that starts later, which leaves from where that one shows the arm
-   * (`trajectoryArmGoalShownRests`); the arm as the action is entered when absent
-   * (`humanArmAnglesAngles` of the entry pose), the rest every trajectory takes unless
-   * its law states another.
-   */
-  rest?: IAutoMovieMotionHumanArmAngles.IAngles;
-
-  /*
-   * The arm's own instants, for an arm of `with` whose span differs; the
-   * trajectory's `span` when absent. Arms laid together whose spans differ stay
-   * one trajectory problem, each arm's site read on its own hold
-   * (`humanArmPlannedPlanned`).
-   */
-  span?: IAutoMovieMotionHumanArmPlanned.ISpan;
-}
-
-/*
- * A plan whose arm goals are to be planned as one trajectory.
- */
-export interface ITrajectoryArmGoalProps
-  extends
-    Omit<ITrajectoryArmGoalArm, "span">,
-    Partial<Pick<IAutoMovieMotionHumanArmCarry.ICarry, TrajectoryArmGoalProps>> {
-  /*
-   * The action's context: its body, and the arms it is entered with, every
-   * trajectory's rest where its arm states none (`IArm.rest`).
-   */
-  context: ITrajectoryArmGoalContext;
-
-  /*
-   * The law's plan, whose posture writes every traced arm's goal at every
-   * second the trajectory reads.
-   */
-  plan: IAutoMovieMotionHumanActionPlan;
-
-  /*
-   * The trajectory's instants, seconds since the plan's start: the reach from
-   * `start` to `ready`, the hold on the plan's goal to `relax`, the return to
-   * `end`.
-   */
-  span: IAutoMovieMotionHumanArmPlanned.ISpan;
-
-  /*
-   * The arm's later transports, in order, each starting where the one before
-   * ends: the reach from `start` to the plan's goal at `ready`, the hold on
-   * it to `relax`, the return to `end`. Each is its own trajectory of this arm
-   * alone, leaving from the arm the one before left; the members of the
-   * first span alone (`rest`, `hold`, `with`, `together`, `beside`, `base`,
-   * `perceived`, `tracked`) do not carry over. None when absent.
-   */
-  transports?: readonly IAutoMovieMotionHumanArmPlanned.ISpan[];
-
-  /*
-   * The other arm, laid in the same trajectory as one trajectory problem: a
-   * support hand, or the second hand on one implement (a two-handed blade, a
-   * club, a bat, a putter), whose closing segments name each other in `grasp`
-   * so the hands on the implement are its contact, not a collision. None when
-   * absent.
-   */
-  with?: readonly ITrajectoryArmGoalArm[];
-
-  /*
-   * The law's plan without the traced arms' goals, for a goal that reads
-   * another performer (a punch on a defender, a hand on a partner): the
-   * trajectory is laid on its posture, so laying never evaluates the live goal
-   * and the other performer is read only as each arm's `perceived` gives it,
-   * under the reaction delay. `plan` itself when absent.
-   */
-  base?: IAutoMovieMotionHumanActionPlan;
-
-  /*
-   * What the arm does after its span: the plan's own goal again ("goal", the
-   * default), fitted on the body as it moves on, or the angles its trajectory
-   * ended with ("angles"), carried by the body, for a hand that holds what it
-   * lifted while the body straightens under it.
-   */
-  after?: TrajectoryArmGoalAfter;
-}
-/*
- * A span with the plan's events inside its hold as its knots
- * (`IAutoMovieMotionHumanArmPlanned.ISpan.knots`): each event carries the
- * goal's pose at its instant, so the trajectory has a waypoint there, as trajopt
- * imposes a pose term at a timestep (github.com/joschu/trajopt,
- * `src/trajopt/problem_description.cpp`; Schulman et al. 2014, IJRR 33:1251,
- * section VII-B). The hold's own ends are waypoints already.
- * Parameter span: The span, seconds since the plan's start.
- * Parameter events: The plan's events, seconds since the plan's start.
- * Returns: The span with its knots, ascending and without repeats; the span
- * itself when no event lies inside its hold.
- */
-export function trajectoryArmGoalKnotted(
-  span: IAutoMovieMotionHumanArmPlanned.ISpan,
-  events: readonly number[],
-): IAutoMovieMotionHumanArmPlanned.ISpan {
-  const inside: number[] = events.filter(
-    (t: number): boolean => t > span.ready + 1e-9 && t < span.relax - 1e-9,
-  );
-  if (inside.length === 0) return span;
-  const knots: number[] = [
-    ...new Set<number>([...(span.knots ?? []), ...inside]),
-  ].sort((a: number, b: number): number => a - b);
-  return { ...span, knots };
-}
-
-/*
- * An arm's rest: the one its law states, else the arm as the action is
- * entered (`humanArmAnglesAngles` of the entry pose), so a
- * trajectory plans from the
- * entry state (motion laws, law-design.md "Entry state").
- * Parameter context: The action's context.
- * Parameter arm: The arm.
- * Returns: Its rest angles.
- */
-export function trajectoryArmGoalRest(
-  context: ITrajectoryArmGoalContext,
-  arm: Pick<ITrajectoryArmGoalArm, TrajectoryArmGoalRestArm>,
-): IAutoMovieMotionHumanArmAngles.IAngles {
-  return (
-    arm.rest ??
-    humanArmAnglesAngles(context.entry.pose, arm.side)
-  );
-}
-
-/*
- * The bones of an arm whose angles the trajectory writes, kept after it.
- * Parameter side: The arm.
- * Returns: The upper arm, the forearm and the hand.
- */
-export function trajectoryArmGoalBones(side: AutoMovieHumanSide): readonly TrajectoryArmGoalBone[] {
-  return [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`];
-}
-
-/*
- * The alternatives of `TrajectoryArmGoalArm`'s site.
- */
-type TrajectoryArmGoalArm =
-  | "disc"
-  | "skinDistance"
-  | "grasp"
-  | "perceived"
-  | "tracked"
-  | "on"
-  | "hold";
-
-/*
- * The alternatives of `TrajectoryArmGoalProps`'s site.
- */
-type TrajectoryArmGoalProps = "together" | "beside" | "pace";
-
-/*
- * The alternatives of `TrajectoryArmGoalRestArm`'s site.
- */
-type TrajectoryArmGoalRestArm = "side" | "rest";

@@ -16,14 +16,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { HUMAN_TOUCH_FORM_FORMS, humanTouchFormPeriod } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
+import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
+import { humanTouchFormPeriod } from "../../compose/internal/humanTouchFormPeriod";
 import { motionClock } from "../../compose/internal/motionClock";
 import type { touchCrossedSupport } from "./touchCrossedSupport";
 import type { touchHold } from "./touchHold";
 import { touchReach } from "./touchReach";
 import type { touchRegion } from "./touchRegion";
-import { humanTimingSeconds, humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * A touch's clock (`touch`): the reach takes the free-space transport time of

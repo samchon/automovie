@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { prepareHumanDrinkingArmRead } from "./AutoMovieMotionHumanDrinkingArm";
-import type { IHumanDrinkingSwivelRanged } from "./AutoMovieMotionHumanDrinkingSwivel";
+import type { IHumanDrinkingSwivelRanged } from "./IHumanDrinkingSwivelRanged";
 
 /*
  * One search's shared preparation and its nearest arm so far.

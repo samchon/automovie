@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { humanArmSwingRadius } from "./HumanArmTrajectoryInvalid";
@@ -29,7 +29,7 @@ export function HumanArmTrajectoryRanges(
 ): IAutoMovieMotionHumanQuadraticProgram.IRow[] {
   const rows: IAutoMovieMotionHumanQuadraticProgram.IRow[] = [];
   const xy: number = Math.hypot(v[0]!, v[1]!);
-  if (xy > 0.6 * HumanArmGeometry.SCALE)
+  if (xy > 0.6 * HUMAN_ARM_CHART_SCALE)
     rows.push({
       key: `r|${a}|${k}`,
       index: [index(a, k, 0), index(a, k, 1)],

@@ -13,12 +13,12 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import type { IHumanStandFeet } from "./IHumanStandFeet";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
-import { StandData } from "./StandData";
 import { standClearArms } from "./standClearArms";
 import { standFeet } from "./standFeet";
 import { standRoot } from "./standRoot";
 import { readUpright } from "./standUpright";
 import { standFeetOffset, writeStandFeet } from "./writeStandFeet";
+import { STAND_SWAY } from "./STAND_SWAY";
 
 /*
  * A quiet stance's geometry from its entry, fitted once as data: where each
@@ -39,7 +39,7 @@ export function settleStand(
   );
   const middle: IAutoMovieVector3 = standRoot(context.body, feet.flat, yaw);
   const sway: number =
-    context.params.sway ?? StandData.SWAY * HumanSkill.sway(context.skill);
+    context.params.sway ?? STAND_SWAY * HumanSkill.sway(context.skill);
   AutoMovieMotionHumanRefusal.Bound.least("sway", sway, 0, "m");
   const left: IAutoMovieMotionHumanContactWindow.ISupport =
     HumanSupportFrame.contact(context, "leftFoot");

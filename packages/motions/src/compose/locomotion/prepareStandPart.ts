@@ -22,13 +22,15 @@ import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
+import type { IHumanLimbKey } from "../prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
-import { StandData } from "./StandData";
 import { poseStand, swayStand } from "./poseStand";
 import { requireStandFloor, settleStand } from "./settleStand";
+import { STAND_SETTLE } from "./STAND_SETTLE";
+import { STAND_SWAY_FREQUENCY } from "./STAND_SWAY_FREQUENCY";
 
 /*
  * A quiet stance over a motion, as tracks: the root from the entry over the
@@ -54,7 +56,7 @@ export function prepareStandPart(
       ...(props.on === undefined ? {} : { on: { prop: props.on } }),
     },
   });
-  const settle: number = Math.min(StandData.SETTLE, duration);
+  const settle: number = Math.min(STAND_SETTLE, duration);
   requireStandFloor(context, stand, settle);
   const frame: IAutoMovieRigidTransform | undefined =
     stand.on === undefined
@@ -131,18 +133,18 @@ function root(
     AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
       context.random("swayX"),
       props.duration,
-      StandData.SWAY_FREQUENCY,
+      STAND_SWAY_FREQUENCY,
     );
   const along: (share: number) => number =
     AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
       context.random("swayZ"),
       props.duration,
-      StandData.SWAY_FREQUENCY,
+      STAND_SWAY_FREQUENCY,
     );
   const quarters: number =
     stand.sway === 0
       ? 0
-      : Math.ceil(4 * StandData.SWAY_FREQUENCY * (props.duration - settle));
+      : Math.ceil(4 * STAND_SWAY_FREQUENCY * (props.duration - settle));
   const times: readonly number[] = [
     ...SHARES.map((share: number): number => share * settle),
     ...Array.from(
@@ -213,7 +215,7 @@ function leg(
     limb: `${side}Leg`,
     command: "AutoMovieMotionHumanBase.stand",
     ...(context.work === undefined ? {} : { work: context.work }),
-    keys: keys.map((key: IKey): prepareHumanLimbTrack.IKey => {
+    keys: keys.map((key: IKey): IHumanLimbKey => {
       const goal: IAutoMovieHumanLimbGoal = key.posture.limbs[`${side}Leg`]!;
       const rotation: IAutoMovieRigidTransform["rotation"] = goal.rotation!;
       return {

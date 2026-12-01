@@ -21,12 +21,10 @@ import type {
   IAutoMovieMotionHumanWireFlight,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { StandData } from "../../compose/locomotion/StandData";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { humanJointsAdd } from "../../compose/internal/AutoMovieMotionHumanJoints";
-import { placeHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanJointsAdd } from "../../compose/internal/humanJointsAdd";
+import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -41,6 +39,8 @@ import { readUpright } from "../../compose/locomotion/standUpright";
 import { standRoot } from "../../compose/locomotion/standRoot";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
+import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 
 /*
  * A wire flight along an authored route (`IAutoMovieMotionHumanWireFlight`).
@@ -259,7 +259,7 @@ export namespace wireFlight {
       endYaw,
     ).y;
     const lands: boolean =
-      !hover && Math.abs(params.to.y - standing) <= StandData.DROP;
+      !hover && Math.abs(params.to.y - standing) <= STAND_DROP;
     // The feet stay planted while the wire takes the weight (`LIFT`), the
     // heels rising as the body rises past the straightened legs, then leave
     // the floor. A landing arrives at rest a `LIFT` share early so the
@@ -674,7 +674,7 @@ export namespace wireFlight {
           body.rest.get(`${side}Foot`)!,
         ),
         rotation: HumanFootRotation(
-          yaw + (side === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT),
+          yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT),
           0,
         ),
       };

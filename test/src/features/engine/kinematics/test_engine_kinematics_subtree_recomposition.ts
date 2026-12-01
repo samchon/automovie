@@ -7,6 +7,8 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
+  IAutoMovieSkeletonPoseResolution,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -189,9 +191,9 @@ function full(
  *    composition of the merged pose.
  */
 export function test_engine_kinematics_subtree_recomposition(): void {
-  const rig: AutoMovieEngineSkeletonPose.IRig =
+  const rig: IAutoMovieSkeletonPoseResolution.IRig =
     AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(SKELETON);
-  const reading: AutoMovieEngineSkeletonPose.IReading = rig.read(pose(BASE));
+  const reading: IAutoMovieSkeletonPoseResolution.IReading = rig.read(pose(BASE));
   TestValidator.equals(
     "rows follow depth-first pre-order",
     PRE_ORDER.map((name: AutoMovieHumanoidBone): number => reading.index(name)),
@@ -261,7 +263,7 @@ export function test_engine_kinematics_subtree_recomposition(): void {
       ),
   );
 
-  const overlay: ReturnType<AutoMovieEngineSkeletonPose.IRig["preparePose"]> =
+  const overlay: ReturnType<IAutoMovieSkeletonPoseResolution.IRig["preparePose"]> =
     rig.preparePose(pose(BASE), left);
   const edits: [string, IAutoMovieJointPose[]][] = [
     ["a forearm edit", [joint("leftLowerArm", 30, 0, 10)]],

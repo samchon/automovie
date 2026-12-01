@@ -18,7 +18,7 @@ import type {
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingLimb } from "./StrikingLimb";
 import { StrikingVerdictsGap } from "./StrikingVerdictsGap";
-import { humanContactSeconds } from "../../compose/internal/motionHumanContact";
+import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
 
 /*
  * Every verdict of one strike.

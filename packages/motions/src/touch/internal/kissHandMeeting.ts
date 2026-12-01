@@ -22,10 +22,12 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { HUMAN_REACH_LEAN_LIMIT } from "../../compose/internal/AutoMovieMotionHumanReach";
-import { humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { humanTouchLaidBend, humanTouchLaidLaid, humanTouchLaidRest } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { HUMAN_REACH_LEAN_LIMIT } from "../../compose/internal/HUMAN_REACH_LEAN_LIMIT";
+import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { humanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
+import { humanTouchLaidLaid } from "../../compose/internal/humanTouchLaidLaid";
+import { humanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
@@ -35,8 +37,8 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { kissBody } from "./kissBody";
 import { kissPitch } from "./kissPitch";
 import { touchReach } from "./touchReach";
-import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
-import { motionMeetingPlace } from "../../compose/internal/motionMeeting";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
+import { motionMeetingPlace } from "../../compose/internal/motionMeetingPlace";
 
 /*
  * One meeting for the two roles of a hand kiss. At the required hand attitude

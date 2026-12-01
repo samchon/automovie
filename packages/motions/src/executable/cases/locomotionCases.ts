@@ -5,12 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
-import { walk } from "../../compose/locomotion/walk";
+
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { locomotionCase } from "./locomotionCase";
 import { RUN_GAITS } from "../../compose/locomotion/run";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
  * Capture cases of the walk law on the polygon man (E0): every body of
@@ -78,7 +79,7 @@ export function* locomotionCases(
     const all: ILocomotionCasesAllItem[] = [
       ...(["slow", "normal", "fast"] as const).map((pace) => ({
         gait: { law: "walk", pace } satisfies locomotionCase.IGait,
-        froude: walk.FROUDE[pace],
+        froude: WALK_FROUDE[pace],
         label: pace,
         to: { x: 0, y: 0, z: 4 },
         extra: {},
@@ -97,7 +98,7 @@ export function* locomotionCases(
                 law: "walk",
                 pace: "normal",
               } satisfies locomotionCase.IGait,
-              froude: walk.FROUDE.normal,
+              froude: WALK_FROUDE.normal,
               label: "path",
               to: { x: 1.5, y: 0, z: 4 },
               extra: {

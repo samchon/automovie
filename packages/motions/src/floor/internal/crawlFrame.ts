@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { humanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { humanTargetHand } from "../../compose/internal/humanTargetHand";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";

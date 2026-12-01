@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanBaseStill } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../../../../packages/motions/src/compose/internal/humanBaseStill";
 import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 

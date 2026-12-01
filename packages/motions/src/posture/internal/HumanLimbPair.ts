@@ -21,12 +21,14 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmClearance } from "./HumanArmClearance";
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import type { IHumanArmBase } from "./IHumanArmBase";
+import { decodeHumanArm } from "./decodeHumanArm";
+import { encodeHumanArm } from "./encodeHumanArm";
 import { HumanArmMirror } from "./HumanArmMirror";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanBoneGroups } from "./HumanBoneGroups";
+import { HUMAN_BONES_ARMS } from "./HUMAN_BONES_ARMS";
 import { clearHumanLimbGoal } from "./humanLimbGoalClear";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { applyHumanLimbFit } from "./applyHumanLimbFit";
@@ -289,7 +291,7 @@ function solved(
     body,
     both,
     resolution(),
-    HumanBoneGroups.ARMS,
+    HUMAN_BONES_ARMS,
   );
   function meets(side: AutoMovieHumanSide): boolean {
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
@@ -350,7 +352,7 @@ function solved(
       ...(goals[side].rests ?? []),
     ],
   );
-  const base: HumanArmGeometry.IBase = {
+  const base: IHumanArmBase = {
     pose,
     others,
     ...(rests.length === 0 ? {} : { rests }),
@@ -375,7 +377,7 @@ function solved(
   const start: number[][][] = sides.map(
     (side: AutoMovieHumanSide, a: number): number[][] => [
       [...context.rest[a]!],
-      HumanArmGeometry.encode(context.setups[a]!, fits[side]),
+      encodeHumanArm(context.setups[a]!, fits[side]),
       [...context.back[a]!],
     ],
   );
@@ -416,7 +418,7 @@ function solved(
         sides[a] === side
           ? [
               frames[0]!,
-              HumanArmGeometry.encode(context.setups[a]!, arm(fitted.pose, side)),
+              encodeHumanArm(context.setups[a]!, arm(fitted.pose, side)),
               frames[2]!,
             ]
           : frames,
@@ -451,7 +453,7 @@ function solved(
     out = HumanArmClearance.posed(
       out,
       side,
-      HumanArmGeometry.arm(context.setups[a]!, result.x[a]![1]!),
+      decodeHumanArm(context.setups[a]!, result.x[a]![1]!),
     );
   });
 

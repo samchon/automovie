@@ -8,7 +8,7 @@ import type { StaggerPendulum } from "./StaggerPendulum";
 import { staggerBounds } from "./staggerBounds";
 import { staggerCaptureDistance } from "./staggerCaptureDistance";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 
 /*
  * The N-step capture distance of a pushed body in closed form (Koolen et al.

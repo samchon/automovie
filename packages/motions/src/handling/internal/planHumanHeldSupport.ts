@@ -34,7 +34,7 @@ import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieM
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedPlanned, humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -46,7 +46,8 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { humanGraspAround } from "../../compose/internal/HumanGrasp";
 import { prepareHumanGraspHand } from "../../compose/internal/HumanGraspHand";
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
-import { closeHumanGrip, humanGripFingers } from "../../compose/internal/HumanGrip";
+import { closeHumanGrip } from "../../compose/internal/closeHumanGrip";
+import { humanGripFingers } from "../../compose/internal/humanGripFingers";
 import { heldSupportGrip } from "./heldSupportGrip";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

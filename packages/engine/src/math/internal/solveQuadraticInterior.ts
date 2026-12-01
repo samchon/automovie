@@ -85,7 +85,7 @@ export function solveQuadraticInterior(
   let reading: IAutoMovieMeasureQuadraticState.IResult =
     measureQuadraticState(data, state);
   let previous: IAutoMovieQuadraticState | undefined;
-  let prior: typeof reading | undefined;
+  let prior: IAutoMovieMeasureQuadraticState.IResult | undefined;
   while (status === 0) {
     reading = measureQuadraticState(data, state);
     status = convergence(reading, false);

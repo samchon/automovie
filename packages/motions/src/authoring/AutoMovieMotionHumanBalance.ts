@@ -16,9 +16,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_BALANCE_RANGE } from "../compose/internal/HumanBalance";
-import { humanBalanceReadingPlacement, humanBalanceReadingProjected } from "../compose/internal/HumanBalanceReading";
-import type { IHumanBalanceReadingPlaced } from "../compose/internal/HumanBalanceReading";
+import { HUMAN_BALANCE_RANGE } from "../compose/internal/HUMAN_BALANCE_RANGE";
+import { humanBalanceReadingPlacement } from "../compose/internal/humanBalanceReadingPlacement";
+import { humanBalanceReadingProjected } from "../compose/internal/humanBalanceReadingProjected";
+import type { IHumanBalanceReadingPlaced } from "../compose/internal/IHumanBalanceReadingPlaced";
 import { prepareGroundedBalance } from "../everyday/internal/prepareGroundedBalance";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";

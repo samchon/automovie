@@ -17,12 +17,14 @@ import type {
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
-import { type IHumanLegKey, prepareHumanLegTrack } from "../prepared/prepareHumanLegTrack";
+import type { IHumanLegKey } from "../prepared/IHumanLegKey";
+import { prepareHumanLegTrack } from "../prepared/prepareHumanLegTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
 import type { IHumanWalkFootKey } from "./IHumanWalkFootKey";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
 import { keyHumanWalkFoot } from "./keyHumanWalkFoot";
+import type { IHumanWalkStep } from "./IHumanWalkStep";
 
 /*
  * A planned walk as tracks over a motion: the feet on their prints
@@ -93,15 +95,15 @@ export function prepareHumanWalk(
     ],
     events: plan.steps.map(
       (
-        step: IHumanWalkPlan.IStep,
+        step: IHumanWalkStep,
         i: number,
-        steps: readonly IHumanWalkPlan.IStep[],
+        steps: readonly IHumanWalkStep[],
       ): IAutoMovieMotionEvent => ({
         name: `${step.side}HeelStrike${
           steps
             .slice(0, i + 1)
             .filter(
-              (other: IHumanWalkPlan.IStep): boolean =>
+              (other: IHumanWalkStep): boolean =>
                 other.side === step.side,
             ).length
         }`,
@@ -131,9 +133,9 @@ function root(
   const sway: number = SWAY * context.body.measure.hipHeight;
   const places: IRootKey[] = plan.steps.flatMap(
     (
-      step: IHumanWalkPlan.IStep,
+      step: IHumanWalkStep,
       i: number,
-      steps: readonly IHumanWalkPlan.IStep[],
+      steps: readonly IHumanWalkStep[],
     ): IRootKey[] => {
       const before: IAutoMovieVector3 = steps[i - 1]?.middle ?? start;
       const side: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -283,7 +285,7 @@ function arm(
         context.body.relaxed[`${side}${part}`] ?? [0, 0, 0];
       const [flexion, abduction, twist]: readonly [number, number, number] =
         context.entry.posture.joints[`${side}${part}`] ?? relaxed;
-      const moving: readonly IHumanWalkPlan.IStep[] = plan.steps.slice(0, -1);
+      const moving: readonly IHumanWalkStep[] = plan.steps.slice(0, -1);
       return prepareHumanJointTrack({
         from,
         to,
@@ -297,7 +299,7 @@ function arm(
           },
           ...moving.map(
             (
-              step: IHumanWalkPlan.IStep,
+              step: IHumanWalkStep,
             ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
               const ahead: number =
                 (arms.armSwing ?? 1) * (step.side === side ? -1 : 1);
@@ -339,10 +341,10 @@ function plants(
   to: number,
   duration: number,
 ): IAutoMovieMotionHumanPreparedContact[] {
-  const own: readonly IHumanWalkPlan.IStep[] = plan.steps.filter(
-    (step: IHumanWalkPlan.IStep): boolean => step.side === side,
+  const own: readonly IHumanWalkStep[] = plan.steps.filter(
+    (step: IHumanWalkStep): boolean => step.side === side,
   );
-  return [0, ...own.map((step: IHumanWalkPlan.IStep): number => step.lands)]
+  return [0, ...own.map((step: IHumanWalkStep): number => step.lands)]
     .map(
       (start: number, i: number): IAutoMovieMotionHumanPreparedContact => ({
         part: `${side}Foot`,

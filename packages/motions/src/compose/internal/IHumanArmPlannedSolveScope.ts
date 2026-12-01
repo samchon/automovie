@@ -6,7 +6,7 @@ import type {
   IHumanArmPlannedRefusal,
   humanArmPlannedPlanned,
 } from "./AutoMovieMotionHumanArmPlanned";
-import type { humanArmTrajectoryTrajectory } from "./AutoMovieMotionHumanArmTrajectory";
+import type { humanArmTrajectoryTrajectory } from "./humanArmTrajectoryTrajectory";
 import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
 import type { IHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
 

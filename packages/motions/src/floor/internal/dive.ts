@@ -21,7 +21,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
+import { HUMAN_BONES_HIPS } from "../../posture/internal/HUMAN_BONES_HIPS";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
@@ -275,7 +276,7 @@ export namespace dive {
     const shape: ShapeReader = prepareShape({ ...entry.joints, ...shown });
     const readAnkles: IHumanPoseBones = preparePoseBones(
       body,
-      HumanBoneGroups.FEET,
+      HUMAN_BONES_FEET,
     );
     const ankleMid: (
       posture: IAutoMovieMotionHumanPosture,
@@ -382,7 +383,7 @@ export namespace dive {
       lowest = Math.min(lowest, bone.worldPosition.y);
     const readHips: IHumanPoseBones = preparePoseBones(
       body,
-      HumanBoneGroups.HIPS,
+      HUMAN_BONES_HIPS,
     );
     function hips(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
       const read: IAutoMoviePoseResolution.Getter =
@@ -394,7 +395,7 @@ export namespace dive {
           undefined,
           undefined,
           read,
-          HumanBoneGroups.HIPS,
+          HUMAN_BONES_HIPS,
         ).pose,
         read(),
       ).get("hips")!.worldPosition;

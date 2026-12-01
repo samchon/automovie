@@ -28,7 +28,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TRUNK_POSE_RHYTHM } from "../../compose/internal/HumanTrunkPose";
-import { BEND_LOWER_REACH } from "../../compose/internal/bendLower";
+import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { pickUpPostureShoulder } from "../../handling/internal/pickUpPostureShoulder";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";

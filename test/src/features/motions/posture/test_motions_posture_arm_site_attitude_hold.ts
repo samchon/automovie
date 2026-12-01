@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
+import { placeHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
@@ -71,7 +71,7 @@ export async function test_motions_posture_arm_site_attitude_hold(): Promise<voi
     0,
     [],
   );
-  const hand: IAutoMovieQuaternion = HumanArmGeometry.placed(
+  const hand: IAutoMovieQuaternion = placeHumanArm(
     setup,
     frame,
     fixture.zero(),

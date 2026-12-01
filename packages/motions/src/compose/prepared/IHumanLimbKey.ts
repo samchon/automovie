@@ -1,0 +1,37 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+/*
+ * One key of a limb track.
+ */
+export interface IHumanLimbKey {
+  /* Whether the hand rests here, passes through or arrives at `velocity`. */
+  type: "stop" | "pass" | "velocity";
+
+  /* Action seconds. */
+  time: number;
+
+  /* The goal in the input's frame, its rotation the hand's or foot's. */
+  goal: IAutoMovieHumanLimbGoal & { rotation: IAutoMovieQuaternion };
+
+  /* A velocity key's rate arriving, metres per second in the goal's frame. */
+  velocity?: IAutoMovieVector3;
+
+  /* A velocity key's rate leaving; `velocity` when absent. */
+  after?: IAutoMovieVector3;
+
+  /* The body's pose at the key before the limb is fitted: its entry state. */
+  pose: IAutoMoviePose;
+
+  /* The input's world frame at the key; required with an input. */
+  frame?: IAutoMovieRigidTransform;
+
+  /* The arms already placed at the key, whose room the limb keeps. */
+  placed?: readonly AutoMovieHumanSide[];
+}

@@ -12,7 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_GRIP_CLOSING, humanGripBones, humanGripChain } from "../../compose/internal/HumanGrip";
+import { HUMAN_GRIP_CLOSING } from "../../compose/internal/HUMAN_GRIP_CLOSING";
+import { humanGripBones } from "../../compose/internal/humanGripBones";
+import { humanGripChain } from "../../compose/internal/humanGripChain";
 import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*

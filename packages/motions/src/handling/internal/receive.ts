@@ -32,7 +32,7 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
-import { humanGripFingers } from "../../compose/internal/HumanGrip";
+import { humanGripFingers } from "../../compose/internal/humanGripFingers";
 import { HumanHandover } from "./HumanHandover";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";

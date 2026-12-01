@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionWeaponContact,
 } from "@automovie/interface";
 
-import { humanWeaponFirst } from "./HumanWeapon";
+import { humanWeaponFirst } from "./humanWeaponFirst";
 import type { IHumanWeaponRide } from "./IHumanWeaponRide";
 import type { IHumanWeaponStop } from "./IHumanWeaponStop";
 

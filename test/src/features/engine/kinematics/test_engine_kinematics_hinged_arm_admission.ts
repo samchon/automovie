@@ -2,7 +2,10 @@ import {
   AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineKinematics,
 } from "@automovie/engine";
-import type { IAutoMovieHingedChainGeometry } from "@automovie/interface";
+import type {
+  IAutoMovieHingedArmSwivel,
+  IAutoMovieHingedChainGeometry,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -30,7 +33,7 @@ export function test_engine_kinematics_hinged_arm_admission(): void {
     target: { x: 0, y: -5, z: 0 },
     range: { min: -Math.PI / 2, max: 0 },
   };
-  const prepared: AutoMovieEngineHingedArmSwivel.IPreparedTarget =
+  const prepared: IAutoMovieHingedArmSwivel.IPreparedTarget =
     AutoMovieEngineHingedArmSwivel.prepare(chain).target(
       chain.target,
       chain.range,

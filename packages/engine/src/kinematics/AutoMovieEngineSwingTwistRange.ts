@@ -112,10 +112,10 @@ export namespace AutoMovieEngineSwingTwistRange {
     bone: AutoMovieHumanoidBone,
     joint: IAutoMovieJointRotationFrame,
     constraint: IAutoMovieJointConstraint,
-  ): IPrepared {
+  ): IAutoMoviePreparedJointRotationFrame {
     // The humanoid table's own prepared frame serves its default axes and
     // constraint; any other gets its region built here, once.
-    const shared: IPrepared | undefined = HUMANOID_RANGES.get(bone);
+    const shared: IAutoMoviePreparedJointRotationFrame | undefined = HUMANOID_RANGES.get(bone);
     return shared !== undefined &&
       shared.axes === joint.axes &&
       shared.frame === joint.frame &&
@@ -126,9 +126,6 @@ export namespace AutoMovieEngineSwingTwistRange {
           region: AutoMovieEngineSwingTwistRegion.prepare(constraint, joint),
         };
   }
-
-  /** A joint frame that carries the swing region of its constraint. */
-  export type IPrepared = IAutoMoviePreparedJointRotationFrame;
 
   /**
    * The humanoid tables' frame of a bone, prepared for a constraint: the
@@ -142,8 +139,8 @@ export namespace AutoMovieEngineSwingTwistRange {
   export function humanoid(
     bone: AutoMovieHumanoidBone,
     constraint: IAutoMovieJointConstraint,
-  ): IPrepared | undefined {
-    const shared: IPrepared | undefined = HUMANOID_RANGES.get(bone);
+  ): IAutoMoviePreparedJointRotationFrame | undefined {
+    const shared: IAutoMoviePreparedJointRotationFrame | undefined = HUMANOID_RANGES.get(bone);
     if (shared !== undefined && shared.region.constraint === constraint)
       return shared;
     const frame: IAutoMovieJointRotationFrame | undefined = of(bone);
@@ -213,7 +210,7 @@ export namespace AutoMovieEngineSwingTwistRange {
   export function overshoot(
     q: IAutoMovieQuaternion,
     constraint: IAutoMovieJointConstraint,
-    joint: IPrepared,
+    joint: IAutoMoviePreparedJointRotationFrame,
     reading: IAutoMovieSwingTwistRange.IReading = read(q, joint),
   ): number {
     const twist: IAutoMovieAngleRange = constraint.swingTwist!.twist;
@@ -240,7 +237,7 @@ export namespace AutoMovieEngineSwingTwistRange {
   export function project(
     q: IAutoMovieQuaternion,
     constraint: IAutoMovieJointConstraint,
-    joint: IPrepared,
+    joint: IAutoMoviePreparedJointRotationFrame,
     reading: IAutoMovieSwingTwistRange.IReading = read(q, joint),
   ): IAutoMovieQuaternion {
     const basis: IAutoMovieSwingTwistBasis.IBasis =
@@ -292,7 +289,7 @@ export namespace AutoMovieEngineSwingTwistRange {
   export function chart(
     q: IAutoMovieQuaternion,
     constraint: IAutoMovieJointConstraint,
-    joint: IPrepared,
+    joint: IAutoMoviePreparedJointRotationFrame,
   ): IAutoMovieSwingTwistChartPosition {
     const reading: IAutoMovieSwingTwistRange.IReading = read(q, joint);
     const k: number = reading.swing / radius(joint, reading.azimuth);
@@ -313,7 +310,7 @@ export namespace AutoMovieEngineSwingTwistRange {
    */
   export function placed(
     place: IAutoMovieSwingTwistChartPosition,
-    joint: IPrepared,
+    joint: IAutoMoviePreparedJointRotationFrame,
   ): IAutoMovieQuaternion {
     return placeSwingTwistChart(place, joint, radius);
   }
@@ -344,7 +341,7 @@ export namespace AutoMovieEngineSwingTwistRange {
     b: IAutoMovieQuaternion,
     share: number,
     constraint: IAutoMovieJointConstraint,
-    joint: IPrepared,
+    joint: IAutoMoviePreparedJointRotationFrame,
   ): IAutoMovieQuaternion {
     const from: IBlendFrom = chart(a, constraint, joint);
     const to: { x: number; y: number; twist: number } = chart(
@@ -364,11 +361,11 @@ export namespace AutoMovieEngineSwingTwistRange {
     a: IAutoMovieQuaternion,
     b: IAutoMovieQuaternion,
     constraint: IAutoMovieJointConstraint,
-    joint: IPrepared,
+    joint: IAutoMoviePreparedJointRotationFrame,
   ): (share: number) => IAutoMovieQuaternion {
-    const from: IChart = chart(a, constraint, joint);
-    const to: IChart = chart(b, constraint, joint);
-    const place: (coordinate: IChart) => IAutoMovieQuaternion =
+    const from: IAutoMovieSwingTwistChartPosition = chart(a, constraint, joint);
+    const to: IAutoMovieSwingTwistChartPosition = chart(b, constraint, joint);
+    const place: (coordinate: IAutoMovieSwingTwistChartPosition) => IAutoMovieQuaternion =
       placeSwingTwistChart.prepare(joint, radius);
     return (share: number): IAutoMovieQuaternion =>
       blendCharts(from, to, share, joint, place);
@@ -383,7 +380,7 @@ export namespace AutoMovieEngineSwingTwistRange {
    *   flexion axis.
    * @returns The radius, degrees.
    */
-  export function radius(joint: IPrepared, azimuth: number): number {
+  export function radius(joint: IAutoMoviePreparedJointRotationFrame, azimuth: number): number {
     const table: Float64Array = joint.region.table;
     const at: number = positiveModulo(azimuth, 360) / (360 / AutoMovieEngineSwingTwistBasis.RAYS);
     const before: number = Math.floor(at) % AutoMovieEngineSwingTwistBasis.RAYS;
@@ -396,13 +393,13 @@ export namespace AutoMovieEngineSwingTwistRange {
    * algorithm.
    */
   function blendCharts(
-    from: IChart,
-    to: IChart,
+    from: IAutoMovieSwingTwistChartPosition,
+    to: IAutoMovieSwingTwistChartPosition,
     share: number,
-    joint: IPrepared,
-    read?: (coordinate: IChart) => IAutoMovieQuaternion,
+    joint: IAutoMoviePreparedJointRotationFrame,
+    read?: (coordinate: IAutoMovieSwingTwistChartPosition) => IAutoMovieQuaternion,
   ): IAutoMovieQuaternion {
-    const coordinate: IChart = {
+    const coordinate: IAutoMovieSwingTwistChartPosition = {
       x: from.x + (to.x - from.x) * share,
       y: from.y + (to.y - from.y) * share,
       twist: from.twist + (to.twist - from.twist) * share,
@@ -430,12 +427,12 @@ const IDENTITY_TWIST: IAutoMovieQuaternion =
  */
 const HUMANOID_RANGES: ReadonlyMap<
   string,
-  AutoMovieEngineSwingTwistRange.IPrepared
+  IAutoMoviePreparedJointRotationFrame
 > = new Map(
   Object.entries(AutoMovieEngineDefaultHumanoidRom).flatMap(
     ([bone, constraint]: [string, IAutoMovieJointConstraint | undefined]): [
       string,
-      AutoMovieEngineSwingTwistRange.IPrepared,
+      IAutoMoviePreparedJointRotationFrame,
     ][] => {
       const axes: IAutoMovieJointAxes | undefined = new Map(
         Object.entries(AutoMovieEngineHumanoidJointAxes),
@@ -463,7 +460,3 @@ const HUMANOID_RANGES: ReadonlyMap<
     },
   ),
 );
-/*
- * Original dimensionless disc coordinates and clinical-degree twist.
- */
-type IChart = ReturnType<typeof AutoMovieEngineSwingTwistRange.chart>;

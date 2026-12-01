@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
@@ -37,7 +37,7 @@ export function HumanArmTrajectoryLinks(
   // (`grouped`); a placement reads only the sphere about its probes. A
   // placement without its collider probes has no parts.
   const result: IHumanArmTrajectoryLinksLink[] = (
-    placed.probes.length > HumanArmGeometry.SURFACE
+    placed.probes.length > HUMAN_ARM_SURFACE_PROBE
       ? grouped(frame, c.setups[a]!.body.tangle)
       : []
   ).map((group: IGroup): IHumanArmTrajectoryLinksLink => {
@@ -111,7 +111,7 @@ function grouped(
       };
       groups.set(part, group);
     }
-    group.probes.push(HumanArmGeometry.SURFACE + i);
+    group.probes.push(HUMAN_ARM_SURFACE_PROBE + i);
   });
   return [...groups.values()];
 }

@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
+import { motionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
 import { type resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
 
 /*

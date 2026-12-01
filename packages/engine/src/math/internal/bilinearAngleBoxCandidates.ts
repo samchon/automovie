@@ -52,9 +52,9 @@ export namespace bilinearAngleBoxCandidates {
      * ownership.
      */
     (
-      matrix: Parameters<typeof bilinearAngleBoxCandidates>[0],
-      reference: Parameters<typeof bilinearAngleBoxCandidates>[2],
-    ): ReturnType<typeof bilinearAngleBoxCandidates>;
+      matrix: readonly [number, number, number, number],
+      reference: readonly [number, number],
+    ): [number, number][] | null;
 
     /*
      * Completed [x0,y0,x1,y1,...] list in the same order, without per-pair
@@ -80,7 +80,7 @@ export namespace bilinearAngleBoxCandidates {
       m11: number,
       referenceX: number,
       referenceY: number,
-    ): ReturnType<typeof bilinearAngleBoxCandidates>;
+    ): [number, number][] | null;
   }
 
   /*
@@ -93,7 +93,7 @@ export namespace bilinearAngleBoxCandidates {
    * improvement remains unmeasured.
    */
   export function prepare(
-    ranges: Parameters<typeof bilinearAngleBoxCandidates>[1],
+    ranges: readonly [IAutoMovieAngleRange, IAutoMovieAngleRange],
   ): IPrepared {
     const prepared: IBoxState = {
       admitted: admitRanges(ranges, undefined),
@@ -132,9 +132,9 @@ export namespace bilinearAngleBoxCandidates {
     };
     return Object.assign(
       (
-        matrix: Parameters<typeof bilinearAngleBoxCandidates>[0],
-        reference: Parameters<typeof bilinearAngleBoxCandidates>[2],
-      ): ReturnType<typeof bilinearAngleBoxCandidates> =>
+        matrix: readonly [number, number, number, number],
+        reference: readonly [number, number],
+      ): [number, number][] | null =>
         evaluateBox(matrix, ranges, reference, prepared),
       {
         fromScalars: (
@@ -144,7 +144,7 @@ export namespace bilinearAngleBoxCandidates {
           m11: number,
           referenceX: number,
           referenceY: number,
-        ): ReturnType<typeof bilinearAngleBoxCandidates> =>
+        ): [number, number][] | null =>
           pairsOf(scalar(m00, m01, m10, m11, referenceX, referenceY)),
         fromScalarsFlat: scalar,
       },

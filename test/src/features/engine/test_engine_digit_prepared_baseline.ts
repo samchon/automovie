@@ -8,6 +8,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -56,7 +57,7 @@ export function test_engine_digit_prepared_baseline(): void {
       bone(names[1]!, names[0]!, 1, axes, true),
       bone(names[2]!, names[1]!, 1, axes, true)],
   };
-  const rig: AutoMovieEngineSkeletonPose.IRig =
+  const rig: IAutoMovieSkeletonPoseResolution.IRig =
     AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
       skeleton,
       {},

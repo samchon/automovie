@@ -17,7 +17,7 @@ import type {
 
 import { humanRig } from "../../posture/internal/humanRig";
 import { HumanBase } from "../../law/internal/HumanBase";
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IHumanFrame } from "./IHumanFrame";
@@ -58,7 +58,7 @@ export function readHumanEntry(
     );
   const feet: readonly ReturnType<typeof poseBones>[] = poses.map(
     (pose: IAutoMoviePose): ReturnType<typeof poseBones> =>
-      poseBones(body, pose, undefined, HumanBoneGroups.FEET),
+      poseBones(body, pose, undefined, HUMAN_BONES_FEET),
   );
   const supports: IAutoMovieMotionHumanEntryState.ISupport[] =
     readHumanSupports(previous, seconds);

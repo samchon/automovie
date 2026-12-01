@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanLook } from "../authoring/AutoMovieMotionHumanLook"
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
-import { placeHumanRoot } from "../compose/internal/AutoMovieMotionHumanRoot";
+import { placeHumanRoot } from "../compose/internal/placeHumanRoot";
 import { stand as standGeometry } from "../compose/locomotion/stand";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { STAND_SECONDS } from "../compose/locomotion/stand";

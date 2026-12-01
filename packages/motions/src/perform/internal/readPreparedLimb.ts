@@ -15,19 +15,14 @@ import type {
 
 import type { IPreparedLimbGoal } from "./IPreparedLimbGoal";
 import type { IPreparedLimbJoints } from "./IPreparedLimbJoints";
-import {
-  preparedLimbGeometry,
-  preparedLimbHinge,
-  preparedLimbMiddle,
-} from "./preparedLimbGeometry";
+import { preparedLimbGeometry } from "./preparedLimbGeometry";
+import { preparedLimbHinge } from "./preparedLimbHinge";
+import { preparedLimbMiddle } from "./preparedLimbMiddle";
 
 /*
  * The goal a posed limb closes to: `closePreparedLimb`'s inverse for joints in
- * range, so a limb held where it stands needs no fit.
- * Parameter body: The performer's body.
- * Parameter limb: The limb.
- * Parameter parent: The world frame of the bone the limb hangs from.
- * Parameter joints: The limb's records.
+ * range, so a limb held where it stands needs no fit. `parent` is the world
+ * frame of the bone the limb hangs from.
  */
 export function readPreparedLimb(
   body: IAutoMovieMotionHumanBody,
@@ -77,7 +72,7 @@ export function readPreparedLimb(
       AutoMovieEngineQuaternion.multiply(mid, constants.effectorBaseRotation),
       body.poseResolution.joint(joints.end),
     ),
-    swivel: limb.startsWith("left") ? -swivel : swivel,
+    swivel: limb === "leftArm" || limb === "leftLeg" ? -swivel : swivel,
     twist: (twist * Math.PI) / 180,
   };
 }

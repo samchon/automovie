@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPostureSolved } from "../../posture/internal/IHumanPostureSolved";
-import { humanBalanceCentre } from "../../compose/internal/HumanBalance";
+import { humanBalanceCentre } from "../../compose/internal/humanBalanceCentre";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { deriveHumanPosture } from "../../posture/internal/deriveHumanPosture";
 import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";

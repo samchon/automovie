@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
-import { walk } from "../../compose/locomotion/walk";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanGait } from "../../lexicon/internal/HumanGait";
 import { HUMAN_MANOEUVRES } from "./HUMAN_MANOEUVRES";
@@ -17,6 +17,7 @@ import { manoeuvreCrossings } from "./manoeuvreCrossings";
 import { manoeuvreSteered } from "./manoeuvreSteered";
 import { manoeuvreWheel } from "./manoeuvreWheel";
 import { RUN_GAITS } from "../../compose/locomotion/run";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
  * Manoeuvres planned as each member's own travel, and appended to the members'
@@ -351,7 +352,7 @@ function travelSpeeds(
     const l: number = m.body.measure.hipHeight;
     if (manoeuvre.gait === "walk")
       return Math.sqrt(
-        walk.FROUDE.normal * AutoMovieEngineGravity.STANDARD * l,
+        WALK_FROUDE.normal * AutoMovieEngineGravity.STANDARD * l,
       );
     if (manoeuvre.gait === "run")
       return Math.sqrt(

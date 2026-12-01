@@ -1,0 +1,232 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { minimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
+import type { IMinimizeHumanBrentMinimum } from "../../posture/internal/IMinimizeHumanBrentMinimum";
+import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
+import { humanTrunkPoseHingeRoom } from "./humanTrunkPoseHingeRoom";
+import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
+import { humanTrunkPoseAxis } from "./humanTrunkPoseAxis";
+import { humanTrunkPoseShoulder } from "./humanTrunkPoseShoulder";
+
+/*
+ * The least hinge about the hip joints' axis that brings every wrist within
+ * its reach of its shoulder on a posture, in the closed form `least`
+ * describes.
+ * Parameter body: The body.
+ * Parameter posture: The posture hinged.
+ * Parameter wrists: The wrists, each with its arm and, optionally, the
+ * shoulder-to-wrist distance it may use.
+ * Parameter subject: The performer, for the refusal.
+ * Parameter field: The refused field's axis.
+ * Returns: The hinge, degrees, at least 0.
+ * `reach` on `field` when no hinge within the hip's remaining flexion
+ * reaches every wrist.
+ */
+export function humanTrunkPoseHingeWithin(
+  body: IAutoMovieMotionHumanBody,
+  posture: IAutoMovieMotionHumanPosture,
+  wrists: readonly IHumanTrunkPoseWrist[],
+  subject: string,
+  field: string,
+): number {
+  const hip: IHumanTrunkPoseAxis = humanTrunkPoseAxis(body, posture);
+  const range: number = (Math.PI / 180) * humanTrunkPoseHingeRoom(body, posture);
+  let low: number = 0;
+  let high: number = range;
+  for (const w of wrists) {
+    const arm: number =
+      w.reach ?? body.measure.upperArm + body.measure.forearm;
+    const s: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      w.from ?? humanTrunkPoseShoulder(body, posture, w.side),
+      hip.point,
+    );
+    const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      hip.axis,
+      AutoMovieEngineVector3.dot(s, hip.axis),
+    );
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      s,
+      along,
+    );
+    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      w.point,
+      hip.point,
+    );
+    const a: number = AutoMovieEngineVector3.dot(d, across);
+    const b: number = AutoMovieEngineVector3.dot(
+      d,
+      AutoMovieEngineVector3.cross(hip.axis, across),
+    );
+    const k: number =
+      (AutoMovieEngineVector3.dot(s, s) +
+        AutoMovieEngineVector3.dot(d, d) -
+        arm * arm) /
+        2 -
+      AutoMovieEngineVector3.dot(d, along);
+    const r: number = Math.hypot(a, b);
+
+    // Every pitch reaches when even the farthest turn does.
+    if (k <= -r) continue;
+    const centre: number = Math.atan2(b, a);
+    const half: number = k > r ? -1 : Math.acos(k / r);
+    const admitted: readonly [number, number] = [low, high];
+    low = Math.max(low, centre - half);
+    high = Math.min(high, centre + half);
+    if (low > high) {
+      const nearest: number = Math.min(range, Math.max(0, centre));
+      const gap: number = Math.sqrt(
+        Math.max(
+          0,
+          AutoMovieEngineVector3.dot(s, s) +
+            AutoMovieEngineVector3.dot(d, d) -
+            2 * (a * Math.cos(nearest) + b * Math.sin(nearest)) -
+            2 * AutoMovieEngineVector3.dot(d, along),
+        ),
+      );
+      // The goal moved along its approach by the largest offset any
+      // hinge the other goals admit still reaches: negative when the
+      // goal must come nearer.
+      const offset: number = feasibleOffset(
+        hip,
+        { along, across, s },
+        w,
+        arm,
+        admitted,
+      );
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: field,
+        value: 0,
+        feasible: {
+          kind: "range",
+          minimum: null,
+          maximum: offset,
+          unit: "m",
+        },
+        reason: `${subject}: no hinge at the hips within their range brings the ${w.from === undefined ? `${w.side} wrist within the arm` : "head point onto the goal"}; it stays ${(gap - arm).toFixed(3)} m beyond the ${arm.toFixed(3)} m it may use, and the goal reaches only up to ${offset.toFixed(3)} m along its approach`,
+        fix: "move the goal by the feasible offset along its approach, or step or kneel closer first",
+      });
+    }
+  }
+  return (low * 180) / Math.PI;
+}
+
+/*
+ * The largest offset, metres, by which a refused goal moved along its
+ * approach is reached by some hinge in `admitted` (radians): the carried point
+ * at hinge θ is `H + along + across cos θ + (axis × across) sin θ`, and the
+ * goal `t + s·a` lies within `reach` of it for `s` up to `−c·a + √((c·a)² −
+ * |c|² + reach²)` with `c = t − P(θ)`, a closed form per hinge. The hinges are
+ * read on a grid of `OFFSET_GRID` intervals and the best refined by Brent's
+ * method (Brent 1973). The approach is the goal's, or the line from the
+ * carried point at the nearest hinge toward the goal. Where no hinge's line
+ * meets the reach at all, the offset of the line's closest approach to the
+ * carried point is returned, which still falls short.
+ */
+function feasibleOffset(
+  hip: IHumanTrunkPoseAxis,
+  arm: IArmAbout,
+  goal: IHumanTrunkPoseWrist,
+  reach: number,
+  admitted: readonly [number, number],
+): number {
+  const side: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    hip.axis,
+    arm.across,
+  );
+  function carried(theta: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.add(hip.point, arm.along),
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(arm.across, Math.cos(theta)),
+        AutoMovieEngineVector3.scale(side, Math.sin(theta)),
+      ),
+    );
+  }
+  const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    goal.point,
+    hip.point,
+  );
+  const lo: number = admitted[0];
+  const hi: number = admitted[1];
+  const nearest: number = Math.min(
+    hi,
+    Math.max(
+      lo,
+      Math.atan2(
+        AutoMovieEngineVector3.dot(d, side),
+        AutoMovieEngineVector3.dot(d, arm.across),
+      ),
+    ),
+  );
+  const direction: IAutoMovieVector3 =
+    goal.approach ??
+    AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(goal.point, carried(nearest)),
+    );
+  function largest(theta: number): number {
+    const c: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      goal.point,
+      carried(theta),
+    );
+    const along: number = AutoMovieEngineVector3.dot(c, direction);
+    const disc: number =
+      along * along - AutoMovieEngineVector3.dot(c, c) + reach * reach;
+    return disc < 0 ? -Infinity : -along + Math.sqrt(disc);
+  }
+  const step: number = (hi - lo) / OFFSET_GRID;
+  let best: number = 0;
+  let most: number = -Infinity;
+  for (let i: number = 0; i <= OFFSET_GRID; ++i) {
+    const value: number = largest(lo + i * step);
+    if (value > most) {
+      most = value;
+      best = i;
+    }
+  }
+  if (most === -Infinity) {
+    const c: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      goal.point,
+      carried(nearest),
+    );
+    return -AutoMovieEngineVector3.dot(c, direction);
+  }
+  if (step === 0) return most;
+  const found: IMinimizeHumanBrentMinimum = minimizeHumanBrent(
+    (theta: number): number => {
+      const value: number = largest(theta);
+      return value === -Infinity ? -most : -value;
+    },
+    lo + Math.max(0, best - 1) * step,
+    lo + Math.min(OFFSET_GRID, best + 1) * step,
+    OFFSET_RADIANS,
+  );
+  return Math.max(most, -found.value);
+}
+
+/*
+ * The carried point's place about the hip axis: its part along the axis,
+ * its part across it (both from the axis's point) and their sum.
+ */
+interface IArmAbout {
+  along: IAutoMovieVector3;
+  across: IAutoMovieVector3;
+  s: IAutoMovieVector3;
+}
+
+/*
+ * How many intervals of the admitted hinges `feasibleOffset` reads before
+ * Brent's method refines the best.
+ */
+const OFFSET_GRID: number = 32;
+
+/*
+ * The hinge tolerance of that refinement, radians: a thousandth of a degree.
+ */
+const OFFSET_RADIANS: number = (1e-3 * Math.PI) / 180;

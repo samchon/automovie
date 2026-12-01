@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_TOES } from "../../posture/internal/HUMAN_BONES_TOES";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -235,7 +235,7 @@ function symmetricFeet(
       body,
       resolveHumanPosture(body, { ...entry, ...key, limbs: {} }).pose,
       undefined,
-      HumanBoneGroups.TOES,
+      HUMAN_BONES_TOES,
     );
     return {
       left: read.get("leftToes")!.worldPosition,

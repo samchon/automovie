@@ -18,7 +18,6 @@ import type {
 
 import { standFeet } from "../../compose/locomotion/standFeet";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { StandData } from "../../compose/locomotion/StandData";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -33,6 +32,7 @@ import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
 
 /*
  * Bracing for an expected impact, push or a falling body: the stance widens and
@@ -315,7 +315,7 @@ export namespace brace {
       }
       const at: IAutoMovieVector3 = {
         x: settled.x - centre.x,
-        y: settled.y - m.ankleHeight - StandData.DROP - (leg - bent),
+        y: settled.y - m.ankleHeight - STAND_DROP - (leg - bent),
         z: settled.z - centre.z,
       };
       // The set curve ends on the root the set feet are reachable from, so

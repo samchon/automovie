@@ -11,11 +11,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import {
-  humanRiseFoot,
-  humanRiseLegs,
-  humanRiseLift,
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanRise";
+import { humanRiseFoot } from "../../../../../packages/motions/src/compose/internal/humanRiseFoot";
+import { humanRiseLegs } from "../../../../../packages/motions/src/compose/internal/humanRiseLegs";
+import { humanRiseLift } from "../../../../../packages/motions/src/compose/internal/humanRiseLift";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";

@@ -12,11 +12,11 @@ import type {
 } from "@automovie/interface";
 
 import { motionClock } from "../../compose/internal/motionClock";
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareMotionClockEnvelope } from "../../compose/internal/motionClock";
-import { HUMAN_TIMING_PAUSES } from "../../compose/internal/motionHumanTiming";
+import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
 
 /*
  * Hand the staged arrow or bolt to a scene-authored animation carrier on the

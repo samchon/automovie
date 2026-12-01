@@ -14,14 +14,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HUMAN_GRIP_CANDIDATES_TURNS, humanGripCandidatesTilts } from "../../compose/internal/AutoMovieMotionHumanGripCandidates";
+import { HUMAN_GRIP_CANDIDATES_TURNS } from "../../compose/internal/HUMAN_GRIP_CANDIDATES_TURNS";
+import { humanGripCandidatesTilts } from "../../compose/internal/humanGripCandidatesTilts";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { humanGraspAround, humanGraspHand } from "../../compose/internal/HumanGrasp";
 import type { humanGraspReachable } from "../../compose/internal/HumanGrasp";
 import { HumanGraspDemand } from "./HumanGraspDemand";
 import { HumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
-import { HUMAN_GRIP_PAD, closeHumanGrip } from "../../compose/internal/HumanGrip";
+import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
+import { closeHumanGrip } from "../../compose/internal/closeHumanGrip";
 import { HumanGraspUse } from "./HumanGraspUse";
 import { PickUpSearchData } from "./PickUpSearchData";
 import { pickUpPosture } from "./pickUpPosture";

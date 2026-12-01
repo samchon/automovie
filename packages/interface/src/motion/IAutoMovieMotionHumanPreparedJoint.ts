@@ -1,10 +1,10 @@
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
-import type { IAutoMovieMotionHumanPreparedTrack } from "./IAutoMovieMotionHumanPreparedTrack";
+import type { IAutoMovieMotionHumanPreparedTrackBase } from "./IAutoMovieMotionHumanPreparedTrackBase";
 import type { IAutoMovieMotionHumanPreparedCurve } from "./IAutoMovieMotionHumanPreparedCurve";
 
 /** A joint's clinical angles, written or added. */
 export interface IAutoMovieMotionHumanPreparedJoint
-  extends IAutoMovieMotionHumanPreparedTrack.IBase {
+  extends IAutoMovieMotionHumanPreparedTrackBase {
   /** The variant's tag. */
   type: "joint";
 

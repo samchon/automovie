@@ -2,7 +2,9 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanArmCarry, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanTarget, IAutoMovieMotionTarget, IAutoMovieResolvedBone } from "@automovie/interface";
 
-import { HUMAN_TARGET_DEFAULTS, HUMAN_TARGET_TRUNK, resolveHumanTarget } from "./AutoMovieMotionHumanTarget";
+import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
+import { HUMAN_TARGET_TRUNK } from "./HUMAN_TARGET_TRUNK";
+import { resolveHumanTarget } from "./resolveHumanTarget";
 
 /*
  * A region of a target as a frame: a person's region or a prop's point through

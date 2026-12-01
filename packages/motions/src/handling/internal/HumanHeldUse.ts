@@ -26,8 +26,8 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
-import { humanHandForm } from "../../compose/internal/AutoMovieMotionHumanHand";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanHandForm } from "../../compose/internal/humanHandForm";
 import { motionHumanArmStated } from "../../compose/internal/motionHumanArmStated";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -38,7 +38,7 @@ import type { IHumanGraspFrame } from "../../compose/internal/HumanGrasp";
 import { prepareHumanGraspHand } from "../../compose/internal/HumanGraspHand";
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { HumanGraspUse } from "./HumanGraspUse";
-import { humanGripChain } from "../../compose/internal/HumanGrip";
+import { humanGripChain } from "../../compose/internal/humanGripChain";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 import { humanCollidersReading } from "../../posture/internal/HumanColliders";

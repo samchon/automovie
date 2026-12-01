@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineMotionPlanting,
-  AutoMovieEngineSkeletonPose,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionPlanting } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -9,6 +6,7 @@ import type {
   IAutoMovieBone,
   IAutoMovieMotionHumanLimbReads,
   IAutoMovieSkeleton,
+  IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
 import { HumanArmObstacleBones } from "./HumanArmObstacleBones";
@@ -31,7 +29,7 @@ import { HumanArmObstacleBones } from "./HumanArmObstacleBones";
  */
 export function humanLimbReads(
   skeleton: IAutoMovieSkeleton,
-  resolution: AutoMovieEngineSkeletonPose.IRig,
+  resolution: IAutoMovieSkeletonPoseResolution.IRig,
   chains: Readonly<
     Partial<
       Record<AutoMovieHumanLimb, AutoMovieEngineMotionPlanting.IChainConstants>
@@ -99,11 +97,6 @@ export function humanLimbReads(
   for (const limb of limbs) out[limb] = [read(limb, false), read(limb, true)];
   return out as IAutoMovieMotionHumanLimbReads.IReads;
 }
-
-/*
- * The reads' types.
- */
-export namespace humanLimbReads {}
 
 /*
  * The alternatives of `HumanLimbReadsReadObstacles`'s site.

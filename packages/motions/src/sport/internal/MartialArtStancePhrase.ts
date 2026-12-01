@@ -18,9 +18,9 @@ import type {
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { StrikingFootPoint } from "../../striking/internal/StrikingFootPoint";

@@ -5,7 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { encodeHumanArm } from "./encodeHumanArm";
+import { placeHumanArm } from "./placeHumanArm";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
@@ -54,7 +55,7 @@ export namespace HumanArmTrajectoryPace {
       function place(k: number): IAutoMovieMotionHumanArmGeometry.IPlaced {
         return (
           placed?.[a]?.[k] ??
-          HumanArmGeometry.placed(c.setups[a]!, c.frames[a]![k]!, arm[k]!, false)
+          placeHumanArm(c.setups[a]!, c.frames[a]![k]!, arm[k]!, false)
         );
       }
       if (c.n < 2) return;
@@ -103,7 +104,7 @@ export namespace HumanArmTrajectoryPace {
             ? [...c.rest[a]!]
             : k === c.n - 1 && !c.open
               ? [...c.back[a]!]
-              : HumanArmTrajectoryModel.ranged(c, a, HumanArmGeometry.encode(c.setups[a]!, reader(t))),
+              : HumanArmTrajectoryModel.ranged(c, a, encodeHumanArm(c.setups[a]!, reader(t))),
         ),
     );
   }

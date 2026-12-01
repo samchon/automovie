@@ -23,17 +23,17 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { walk } from "../../compose/locomotion/walk";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { walkLongestStep } from "../../compose/locomotion/walkLongestStep";
 import { walkPaced } from "../../compose/locomotion/walkPaced";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { humanTravelLeafHolds } from "./humanTravelLeafHolds";
-import { walkWalking } from "../../compose/locomotion/walk";
-import { walkLongestStep } from "../../compose/locomotion/walk";
 import type { IWalkStationPlan } from "../../compose/locomotion/walkStation";
 import type { WalkStationHorizontalRoot } from "../../compose/locomotion/walkStation";
 import type { WalkStationHorizontalPoint } from "../../compose/locomotion/walkStation";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
  * The walk a person takes with a door they pull open, the hand on its handle:
@@ -130,7 +130,7 @@ export namespace humanTravelLeafWalk {
    * root of the Froude number; the footprints are the walk's own, so only the
    * cadence can rise. A slower gait's is its own (`gaitFor`).
    */
-  export const HURRY: number = (RUN / walk.FROUDE.normal) ** 0.25;
+  export const HURRY: number = (RUN / WALK_FROUDE.normal) ** 0.25;
 
   /*
    * How a step's length grows with the walk's speed, a power of it, down to a
@@ -470,7 +470,7 @@ export namespace humanTravelLeafWalk {
    */
   function gaitFor(body: IAutoMovieMotionHumanBody, speed: number): IPaced {
     const normal: IAutoMovieMotionHumanWalkGait = walkWalking(
-      walk.FROUDE.normal,
+      WALK_FROUDE.normal,
     );
     const l: number = body.measure.hipHeight;
     const g: number = AutoMovieEngineGravity.STANDARD;

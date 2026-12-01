@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { resolveHumanArmChain } from "./resolveHumanArmChain";
 import { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
@@ -66,7 +66,7 @@ export namespace HumanArmMotionBound {
   }
 
   /*
-   * An arm's chain: its joints and segment rotations (`HumanArmGeometry.chain`).
+   * An arm's chain: its joints and segment rotations (`resolveHumanArmChain`).
    */
   export type IChain = Omit<IAutoMovieMotionHumanArmGeometry.IPlaced, "probes">;
 
@@ -307,7 +307,7 @@ export namespace HumanArmMotionBound {
   function chains(c: HumanArmTrajectoryModel.IContext, state: IState): IChain[] {
     state.chains ??= state.q.map(
       (v: readonly number[], a: number): IChain =>
-        HumanArmGeometry.chain(c.setups[a]!, c.frames[a]![state.k]!, v),
+        resolveHumanArmChain(c.setups[a]!, c.frames[a]![state.k]!, v),
     );
     return state.chains;
   }

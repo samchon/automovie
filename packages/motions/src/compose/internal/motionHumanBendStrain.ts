@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import type { IHumanBendSearchAngles } from "./AutoMovieMotionHumanBendSearch";
+import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
 import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
 import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";

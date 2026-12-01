@@ -35,14 +35,12 @@ import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import type { IHumanChainPrepared } from "../compose/internal/IHumanChainPrepared";
 import type { IHumanChainPlaced } from "../compose/internal/IHumanChainPlaced";
-import {
-  humanChainBetween,
-  humanChainPlace,
-  humanChainWrite,
-  prepareHumanChain,
-} from "../compose/internal/motionHumanChain";
-import { humanClearanceSubjectsFramed } from "../compose/internal/motionHumanClearanceSubjects";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { humanChainBetween } from "../compose/internal/humanChainBetween";
+import { humanChainPlace } from "../compose/internal/humanChainPlace";
+import { humanChainWrite } from "../compose/internal/humanChainWrite";
+import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
+import { humanClearanceSubjectsFramed } from "../compose/internal/humanClearanceSubjectsFramed";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";

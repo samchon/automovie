@@ -46,11 +46,12 @@ import type {
 
 import { humanArmAnglesAngles } from "../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../compose/internal/trajectoryArmGoal";
-import { HUMAN_ARM_PLANNED_PEAK } from "../compose/internal/AutoMovieMotionHumanArmPlannedData";
-import { checkHumanReach } from "../compose/internal/AutoMovieMotionHumanReach";
+import { HUMAN_ARM_PLANNED_PEAK } from "../compose/internal/HUMAN_ARM_PLANNED_PEAK";
+import { checkHumanReach } from "../compose/internal/checkHumanReach";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanAimTrack } from "../compose/prepared/prepareHumanAimTrack";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -73,7 +74,7 @@ import { humanNaturalBend } from "./internal/humanNaturalBend";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { humanTrunkPoseTip } from "../compose/internal/HumanTrunkPose";
 import { humanTrunkReachLower } from "../compose/internal/HumanTrunkReach";
-import { humanClearanceSubjectsKeeper } from "../compose/internal/motionHumanClearanceSubjects";
+import { humanClearanceSubjectsKeeper } from "../compose/internal/humanClearanceSubjectsKeeper";
 import type { HumanReachTrajectoryRead } from "../compose/internal/HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "../compose/internal/IHumanReachTrajectoryGoal";
 import type { IHumanReachTrajectoryHold } from "../compose/internal/IHumanReachTrajectoryHold";
@@ -93,13 +94,11 @@ import {
 import type { IHumanStrokeStroked } from "../compose/internal/IHumanStrokeStroked";
 import { humanStrokeArm } from "../compose/internal/motionHumanStroke";
 import type { IHumanTraceTimed } from "../compose/internal/IHumanTraceTimed";
-import {
-  humanTraceContacts,
-  humanTraceExtremes,
-  humanTracePlace,
-  humanTraceSurfaces,
-  humanTraceTimed,
-} from "../compose/internal/motionHumanTrace";
+import { humanTraceContacts } from "../compose/internal/humanTraceContacts";
+import { humanTraceExtremes } from "../compose/internal/humanTraceExtremes";
+import { humanTracePlace } from "../compose/internal/humanTracePlace";
+import { humanTraceSurfaces } from "../compose/internal/humanTraceSurfaces";
+import { humanTraceTimed } from "../compose/internal/humanTraceTimed";
 import { humanFrameLocal } from "../posture/internal/HumanFrame";
 
 /**
@@ -551,12 +550,12 @@ export namespace AutoMovieMotionHumanReach {
         fix: "turn the body toward the target first",
       });
     const entry: IAutoMovieResolvedBone = bones.get(hand)!;
-    const rest: prepareHumanLimbTrack.IKey["goal"] = {
+    const rest: IHumanLimbKey["goal"] = {
       point: entry.worldPosition,
       rotation: entry.worldRotation,
       bend: bones.get(`${side}LowerArm`)!.worldPosition,
     };
-    const aimed: prepareHumanLimbTrack.IKey["goal"] = {
+    const aimed: IHumanLimbKey["goal"] = {
       point: wrist,
       // The hand turned so the index finger's rest line, wrist to knuckle,
       // runs along the line to the target.
@@ -579,7 +578,7 @@ export namespace AutoMovieMotionHumanReach {
     const fall: number | undefined =
       relax === undefined ? undefined : Math.max(at, relax - lead);
     const end: number = relax ?? props.phases.duration;
-    const keys: prepareHumanLimbTrack.IKey[] = [
+    const keys: IHumanLimbKey[] = [
       ...(rise < at ? [{ time: rise, goal: rest }] : []),
       { time: at, goal: aimed },
       ...(fall !== undefined && fall > at ? [{ time: fall, goal: aimed }] : []),
@@ -587,8 +586,8 @@ export namespace AutoMovieMotionHumanReach {
     ].map(
       (key: {
         time: number;
-        goal: prepareHumanLimbTrack.IKey["goal"];
-      }): prepareHumanLimbTrack.IKey => ({ type: "stop", pose, ...key }),
+        goal: IHumanLimbKey["goal"];
+      }): IHumanLimbKey => ({ type: "stop", pose, ...key }),
     );
     // The aim and the finger shape fade in over the rise and out over the
     // fall, each between two stops (a minimum-jerk ramp).
@@ -1336,7 +1335,7 @@ export namespace AutoMovieMotionHumanReach {
       props.limb,
       at,
     );
-    const entry: prepareHumanLimbTrack.IKey["goal"] = goalAtEntry(
+    const entry: IHumanLimbKey["goal"] = goalAtEntry(
       context,
       props.limb,
       props.side,
@@ -1366,7 +1365,7 @@ export namespace AutoMovieMotionHumanReach {
     function key([seconds, share]: readonly [
       number,
       number,
-    ]): prepareHumanLimbTrack.IKey {
+    ]): IHumanLimbKey {
       const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(step, share);
       const held: IHumanLimbBeneathGoal | undefined =
         beneath === undefined
@@ -2459,7 +2458,7 @@ function goalAtEntry(
   context: IAutoMovieMotionHumanActionContext,
   limb: IAutoMovieMotionHumanReach.Limb,
   side: AutoMovieHumanSide,
-): prepareHumanLimbTrack.IKey["goal"] {
+): IHumanLimbKey["goal"] {
   const arm: boolean = limb.endsWith("Arm");
   const end: AutoMovieHumanoidBone = arm ? `${side}Hand` : `${side}Foot`;
   const middle: AutoMovieHumanoidBone = arm
@@ -2506,16 +2505,16 @@ function keyedLimb(
     ) => IAutoMovieHumanLimbGoal;
   },
 ): IKeyedLimb {
-  const entry: prepareHumanLimbTrack.IKey["goal"] = goalAtEntry(
+  const entry: IHumanLimbKey["goal"] = goalAtEntry(
     context,
     props.limb,
     props.side,
   );
   const trajectory: ITrajectory = props.trajectory;
-  const keys: Omit<prepareHumanLimbTrack.IKey, "pose">[] = [
+  const keys: Omit<IHumanLimbKey, "pose">[] = [
     { time: trajectory.start, type: "stop" as const, goal: entry },
     ...trajectory.keys.map(
-      (key: ITrajectoryKey): Omit<prepareHumanLimbTrack.IKey, "pose"> => {
+      (key: ITrajectoryKey): Omit<IHumanLimbKey, "pose"> => {
         const read: IAutoMovieHumanLimbGoal = trajectory.read(
           context.entry.posture,
           key.time,
@@ -2533,9 +2532,9 @@ function keyedLimb(
       : [{ time: trajectory.end, type: "stop" as const, goal: entry }]),
   ].filter(
     (
-      key: Omit<prepareHumanLimbTrack.IKey, "pose">,
+      key: Omit<IHumanLimbKey, "pose">,
       i: number,
-      all: Omit<prepareHumanLimbTrack.IKey, "pose">[],
+      all: Omit<IHumanLimbKey, "pose">[],
     ): boolean => i === 0 || key.time > all[i - 1]!.time,
   );
   const input: IAutoMovieMotionHumanPreparedInput | undefined =
@@ -2554,8 +2553,8 @@ function keyedLimb(
       ...(input === undefined ? {} : { input: input.name }),
       keys: keys.map(
         (
-          key: Omit<prepareHumanLimbTrack.IKey, "pose">,
-        ): prepareHumanLimbTrack.IKey =>
+          key: Omit<IHumanLimbKey, "pose">,
+        ): IHumanLimbKey =>
           input === undefined
             ? { ...key, pose: context.entry.pose }
             : ridden(context, input, { ...key, pose: context.entry.pose }),
@@ -2574,8 +2573,8 @@ function keyedLimb(
 function ridden(
   context: IAutoMovieMotionHumanActionContext,
   input: IAutoMovieMotionHumanPreparedInput,
-  key: prepareHumanLimbTrack.IKey,
-): prepareHumanLimbTrack.IKey {
+  key: IHumanLimbKey,
+): IHumanLimbKey {
   const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
     context,
     { target: input.target, seconds: key.time },

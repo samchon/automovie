@@ -27,7 +27,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanGraspHand } from "../../compose/internal/HumanGrasp";
@@ -40,7 +40,8 @@ import { operateLongInsertTrajectory } from "./operateLongInsertTrajectory";
 import { operateLongInsertStaff } from "./operateLongInsertStaff";
 import { operateLongInsertStep } from "./operateLongInsertStep";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
-import { HUMAN_TIMING_PAUSES, humanTimingAimed } from "../../compose/internal/motionHumanTiming";
+import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
+import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*

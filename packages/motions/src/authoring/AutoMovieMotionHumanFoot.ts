@@ -24,6 +24,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanLegGoal } from "../compose/internal/AutoMovieMotionHumanLeg";
+import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -283,7 +284,7 @@ export namespace AutoMovieMotionHumanFoot {
     const input: string = `foot.plant ${props.side} ${props.from}-${props.to}`;
     // A live goal is the same goal read in the target's frame at `from`: the
     // ankle at minus the bearing offset, the foot turned as the frame.
-    const held: prepareHumanLimbTrack.IKey["goal"] = live
+    const held: IHumanLimbKey["goal"] = live
       ? {
           ...goal,
           point: AutoMovieEngineRigidTransform.localPoint(opening, goal.point),
@@ -305,7 +306,7 @@ export namespace AutoMovieMotionHumanFoot {
           command: "AutoMovieMotionHumanFoot.plant",
           ...(context.work === undefined ? {} : { work: context.work }),
           keys: [from, to].map(
-            (seconds: number): prepareHumanLimbTrack.IKey => ({
+            (seconds: number): IHumanLimbKey => ({
               type: "stop",
               time: seconds,
               goal: held,
@@ -389,7 +390,7 @@ export namespace AutoMovieMotionHumanFoot {
           command: "AutoMovieMotionHumanFoot.keep",
           ...(context.work === undefined ? {} : { work: context.work }),
           keys: [from, to].map(
-            (seconds: number): prepareHumanLimbTrack.IKey => ({
+            (seconds: number): IHumanLimbKey => ({
               type: "stop",
               time: seconds,
               goal: { ...goal, rotation: foot.rotation },
@@ -737,7 +738,7 @@ function turned<Instant extends string>(
           (at: {
             type: "stop" | "pass";
             time: number;
-          }): prepareHumanLimbTrack.IKey => {
+          }): IHumanLimbKey => {
             const added: number = turning.turn(at.time);
             const rotation: IAutoMovieQuaternion = HumanFootRotation(
               attitude.heading + (turning.axis === "heading" ? added : 0),

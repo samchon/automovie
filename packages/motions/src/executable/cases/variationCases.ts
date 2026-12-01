@@ -12,7 +12,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HUMAN_TARGET_DEFAULTS, humanTargetFallback } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
+import { humanTargetFallback } from "../../compose/internal/humanTargetFallback";
 import { varyHumanVariationPlace } from "../../compose/internal/AutoMovieMotionHumanVariationPlace";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -24,7 +25,7 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { MotionPlaceVerdicts } from "./MotionPlaceVerdicts";
 import { VariationSeries } from "./VariationSeries";
 import { VariationStrikes } from "./VariationStrikes";
-import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 
 /*

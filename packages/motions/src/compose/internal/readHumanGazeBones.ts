@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineSkeletonPose,
-  AutoMovieEngineTransform,
-} from "@automovie/engine";
+import { AutoMovieEngineTransform } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -9,6 +6,7 @@ import type {
   IAutoMovieMotionHumanTurnHumanPosture,
   IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
+  IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
@@ -36,7 +34,7 @@ export function readHumanGazeBones(
   joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints,
   resolution?: IAutoMoviePoseResolution.ISource,
 ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-  const read: AutoMovieEngineSkeletonPose.ITupleReader =
+  const read: IAutoMovieSkeletonPoseResolution.ITupleReader =
     body.poseResolution.prepareTuples(NAMES[mode]);
   const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
     turnHumanPosture({ ...posture, limbs: {} });

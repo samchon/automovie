@@ -12,7 +12,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import type { FitClearArmPoseVerdict } from "../../compose/internal/fitClearArmPose";
+import type { FitClearArmPoseVerdict } from "../../compose/internal/FitClearArmPoseVerdict";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";

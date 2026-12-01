@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * The hand targets that carry a wearable along a planned path of its own frame:
@@ -108,8 +108,8 @@ export namespace HumanWornItem {
       side,
       "grip",
     );
-    const align: ReturnType<typeof alignHumanHandSurface.prepare> =
-      alignHumanHandSurface.prepare(rest);
+    const align: ReturnType<typeof prepareHumanHandAlignment> =
+      prepareHumanHandAlignment(rest);
     return (
       frame: IAutoMovieRigidTransform,
     ): IAutoMovieMotionHumanArmTarget.ITarget => {

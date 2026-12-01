@@ -22,12 +22,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  humanBendSearchStrainOf,
-  humanBendSearchStrained,
-  searchHumanBendSearch,
-} from "../compose/internal/AutoMovieMotionHumanBendSearch";
-import type { IHumanBendSearchCandidate, IHumanBendSearchScore } from "../compose/internal/AutoMovieMotionHumanBendSearch";
+import { humanBendSearchStrainOf } from "../compose/internal/humanBendSearchStrainOf";
+import { humanBendSearchStrained } from "../compose/internal/humanBendSearchStrained";
+import { searchHumanBendSearch } from "../compose/internal/searchHumanBendSearch";
+import type { IHumanBendSearchCandidate } from "../compose/internal/IHumanBendSearchCandidate";
+import type { IHumanBendSearchScore } from "../compose/internal/IHumanBendSearchScore";
 import { motionHumanBendChain } from "../compose/internal/motionHumanBendChain";
 import { prepareHumanBendSide } from "../compose/internal/motionHumanBendSide";
 import { motionHumanBendSweep } from "../compose/internal/motionHumanBendSweep";

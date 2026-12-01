@@ -1,6 +1,11 @@
 import type {
+  IAutoMovieAxisFrame,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
   IAutoMovieQuaternion,
   IAutoMovieSwingTwistBasis,
+  IAutoMovieSwingTwistChartPosition,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -8,7 +13,6 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineRigAngle } from "../../rom/internal/AutoMovieEngineRigAngle";
 import { AutoMovieEngineSwingTwistBasis } from "../AutoMovieEngineSwingTwistBasis";
-import type { AutoMovieEngineSwingTwistRange } from "../AutoMovieEngineSwingTwistRange";
 
 /*
  * Invert a swing-twist disc coordinate through the original placed arithmetic.
@@ -17,8 +21,8 @@ import type { AutoMovieEngineSwingTwistRange } from "../AutoMovieEngineSwingTwis
  * no state and keeps every original admission and ordinary numerical entry.
  */
 export function placeSwingTwistChart(
-  place: IPlace,
-  joint: AutoMovieEngineSwingTwistRange.IPrepared,
+  place: IAutoMovieSwingTwistChartPosition,
+  joint: IAutoMoviePreparedJointRotationFrame,
   radius: IRadius,
   state?: IState,
 ): IAutoMovieQuaternion {
@@ -59,9 +63,9 @@ export namespace placeSwingTwistChart {
    * Release this reader with its fixed endpoint pair and unchanged rig.
    */
   export function prepare(
-    joint: AutoMovieEngineSwingTwistRange.IPrepared,
+    joint: IAutoMoviePreparedJointRotationFrame,
     radius: IRadius,
-  ): (place: IPlace) => IAutoMovieQuaternion {
+  ): (place: IAutoMovieSwingTwistChartPosition) => IAutoMovieQuaternion {
     const basis: IAutoMovieSwingTwistBasis.IBasis =
       AutoMovieEngineSwingTwistBasis.of(joint.axes);
     const state: IState = {
@@ -70,20 +74,18 @@ export namespace placeSwingTwistChart {
       turn: AutoMovieEngineQuaternion.prepareAxisAngle(basis.u),
       rig: AutoMovieEngineRigAngle.prepareToRigAngle(),
     };
-    return (place: IPlace): IAutoMovieQuaternion =>
+    return (place: IAutoMovieSwingTwistChartPosition): IAutoMovieQuaternion =>
       placeSwingTwistChart(place, joint, radius, state);
   }
 }
 
 /*
- * A disc coordinate pair and clinical-degree twist, as the chart produces.
- */
-type IPlace = ReturnType<typeof AutoMovieEngineSwingTwistRange.chart>;
-
-/*
  * Existing region-radius owner, passed without constructing a per-read closure.
  */
-type IRadius = typeof AutoMovieEngineSwingTwistRange.radius;
+type IRadius = (
+  joint: IAutoMoviePreparedJointRotationFrame,
+  azimuth: number,
+) => number;
 
 /*
  * One fixed chart inversion's prepared scalar metadata.
@@ -97,15 +99,15 @@ interface IState {
   /*
    * Source normalization of the swing axis.
    */
-  aim: ReturnType<typeof AutoMovieEngineMath.prepareRotationBetween>;
+  aim: (target: IAutoMovieVector3) => IAutoMovieQuaternion;
 
   /*
    * Fixed twist axis.
    */
-  turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>;
+  turn: (angleDeg: number) => IAutoMovieQuaternion;
 
   /*
    * Fixed affine operands of the twist conversion.
    */
-  rig: ReturnType<typeof AutoMovieEngineRigAngle.prepareToRigAngle>;
+  rig: ( clinical: number | null, frame: IAutoMovieAxisFrame | undefined, ) => number | null;
 }

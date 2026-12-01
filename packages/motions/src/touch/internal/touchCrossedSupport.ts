@@ -19,12 +19,12 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { chooseHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
+import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanArmTrajectoryPace } from "../../posture/internal/HumanArmTrajectoryPace";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * Shoulder assistance and transport timing for hands holding distinct body

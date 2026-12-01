@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
+import { placeHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
 import { TestValidator } from "@nestia/e2e";
@@ -95,7 +95,7 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
     },
   ];
   const placed: IAutoMovieMotionHumanArmGeometry.IPlaced =
-    HumanArmGeometry.placed(left, first, fixture.zero());
+    placeHumanArm(left, first, fixture.zero());
   const context: HumanArmTrajectoryModel.IContext = {
     ...fixture.context([left], [[first]], [0], true),
     allowed: () => -1 / 128,
@@ -162,7 +162,7 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
     1 / 32,
   );
   const partner: IAutoMovieMotionHumanArmGeometry.IPlaced =
-    HumanArmGeometry.placed(right, second, fixture.zero());
+    placeHumanArm(right, second, fixture.zero());
   const crossing: HumanArmTrajectoryModel.IContext = {
     ...fixture.context([left, right], [[first], [second]], [0], true),
     between: (a) => (a === 0 ? -1 / 256 : 0),

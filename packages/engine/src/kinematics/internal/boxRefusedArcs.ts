@@ -120,7 +120,7 @@ type IRefused = IAutoMovieSwivelArcs.IArc[] | "all";
 /*
  * A joint's three angles as the swivel reads them (`AutoMovieEngineSwivelJointReadings.of`).
  */
-type IReading = ReturnType<typeof AutoMovieEngineSwivelJointReadings.of>;
+type IReading = Record<AutoMovieEngineSwivelJointReadings.Axis, AutoMovieEngineSwivelJointReadings.IRead>;
 
 /*
  * The piece of swivels, degrees, a cone's refusal is read over: the sweep's

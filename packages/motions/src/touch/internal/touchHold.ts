@@ -26,9 +26,10 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanTouchEffectorGoal } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { HUMAN_TOUCH_FORM_FORMS, humanTouchFormTangent } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
-import { layHumanTouchPath } from "../../compose/internal/AutoMovieMotionHumanTouchPath";
+import { humanTouchEffectorGoal } from "../../compose/internal/humanTouchEffectorGoal";
+import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
+import { humanTouchFormTangent } from "../../compose/internal/humanTouchFormTangent";
+import { layHumanTouchPath } from "../../compose/internal/layHumanTouchPath";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import { StrikingBody } from "../../striking/internal/StrikingBody";

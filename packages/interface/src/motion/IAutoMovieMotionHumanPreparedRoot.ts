@@ -1,9 +1,9 @@
-import type { IAutoMovieMotionHumanPreparedTrack } from "./IAutoMovieMotionHumanPreparedTrack";
+import type { IAutoMovieMotionHumanPreparedTrackBase } from "./IAutoMovieMotionHumanPreparedTrackBase";
 import type { IAutoMovieMotionHumanPreparedCurve } from "./IAutoMovieMotionHumanPreparedCurve";
 
 /** The body's place and rotation, in the world or in a live input's frame. */
 export interface IAutoMovieMotionHumanPreparedRoot
-  extends IAutoMovieMotionHumanPreparedTrack.IBase {
+  extends IAutoMovieMotionHumanPreparedTrackBase {
   /** The variant's tag. */
   type: "root";
 

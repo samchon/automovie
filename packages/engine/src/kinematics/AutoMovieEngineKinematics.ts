@@ -1,67 +1,74 @@
-import {
-  type AutoMovieBodyRegion,
-  type AutoMovieClinicalAxis,
-  type AutoMovieHumanDigit,
-  type AutoMovieHumanoidBone,
-  type AutoMovieHumanoidRegion,
-  type AutoMovieJointTwistPlacement,
-  type IAutoMovieActionCall,
-  type IAutoMovieActionTarget,
-  type IAutoMovieActorContext,
-  type IAutoMovieActorWorldFrame,
-  type IAutoMovieAngleRange,
-  type IAutoMovieArmChainFault,
-  type IAutoMovieArticulatedRig,
-  type IAutoMovieArticulatedRigReader,
-  type IAutoMovieAxisFrame,
-  type IAutoMovieBodyMeasure,
-  type IAutoMovieBodyMomentum,
-  type IAutoMovieBone,
-  type IAutoMovieBoxExcludedSwivels,
-  type IAutoMovieClampPose,
-  type IAutoMovieCombinePhysicalMassProperties,
-  type IAutoMovieFitDigitDescent,
-  type IAutoMovieFitDigitToTarget,
-  type IAutoMovieGazeChainJoints,
-  type IAutoMovieHingedArticulation,
-  type IAutoMovieHumanoidSurfaceExtents,
-  type IAutoMovieHumanoidSurfaceReader,
-  type IAutoMovieHumanoidSurfaces,
-  type IAutoMovieJointAxes,
-  type IAutoMovieJointAxesIssue,
-  type IAutoMovieJointConstraint,
-  type IAutoMovieJointPose,
-  type IAutoMovieJointRotationDomain,
-  type IAutoMovieJointRotationFrame,
-  type IAutoMovieLookAt,
-  type IAutoMovieMark,
-  type IAutoMovieMarkBalance,
-  type IAutoMovieMarkRomOvershoot,
-  type IAutoMovieMotion,
-  type IAutoMovieMotionSample,
-  type IAutoMoviePhysicalProfile,
-  type IAutoMoviePhysicalSegment,
-  type IAutoMoviePose,
-  type IAutoMoviePoseJointCodec,
-  type IAutoMoviePoseResolution,
-  type IAutoMoviePoseRig,
-  type IAutoMoviePrincipalTensorFrame,
-  type IAutoMovieQuaternion,
-  type IAutoMovieResolveBalanceOutcome,
-  type IAutoMovieResolveCenterOfMass,
-  type IAutoMovieResolvedBone,
-  type IAutoMovieResolvedJointAngles,
-  type IAutoMovieResolveHumanoidRingModules,
-  type IAutoMovieRestFrame,
-  type IAutoMovieScanJointRom,
-  type IAutoMovieSkeleton,
-  type IAutoMovieSkeletonPoseResolution,
-  type IAutoMovieSkeletonTopology,
-  type IAutoMovieSwivelArcs,
-  type IAutoMovieTwoBoneIK,
-  type IAutoMovieValidateJointRom,
-  type IAutoMovieVector3,
-  type IAutoMovieYawPitch,
+import type {
+  AutoMovieBodyRegion,
+  AutoMovieClinicalAxis,
+  AutoMovieHumanDigit,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  AutoMovieJointTwistPlacement,
+  IAutoMovieActionCall,
+  IAutoMovieActionTarget,
+  IAutoMovieActorContext,
+  IAutoMovieActorWorldFrame,
+  IAutoMovieAngleRange,
+  IAutoMovieArmChainFault,
+  IAutoMovieArticulatedRig,
+  IAutoMovieArticulatedRigReader,
+  IAutoMovieAxisFrame,
+  IAutoMovieBodyMeasure,
+  IAutoMovieBodyMomentum,
+  IAutoMovieBone,
+  IAutoMovieBoxExcludedSwivels,
+  IAutoMovieClampPose,
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieFitDigitDescent,
+  IAutoMovieFitDigitToTarget,
+  IAutoMovieGazeChainJoints,
+  IAutoMovieHingedArticulation,
+  IAutoMovieHumanoidSurfaceExtents,
+  IAutoMovieHumanoidSurfaceReader,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieJointAxes,
+  IAutoMovieJointAxesIssue,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointPose,
+  IAutoMovieJointRotationDomain,
+  IAutoMovieJointRotationFrame,
+  IAutoMovieLookAt,
+  IAutoMovieMark,
+  IAutoMovieMarkBalance,
+  IAutoMovieMarkRomOvershoot,
+  IAutoMovieMotion,
+  IAutoMovieMotionSample,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePose,
+  IAutoMoviePoseJointCodec,
+  IAutoMoviePoseResolution,
+  IAutoMoviePoseRig,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMoviePrincipalTensorFrame,
+  IAutoMovieQuaternion,
+  IAutoMovieResolveBalanceOutcome,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedJointAngles,
+  IAutoMovieRestFrame,
+  IAutoMovieScanJointRom,
+  IAutoMovieSkeleton,
+  IAutoMovieSkeletonPoseResolution,
+  IAutoMovieSkeletonTopology,
+  IAutoMovieSwivelArcs,
+  IAutoMovieTwoBoneIK,
+  IAutoMovieValidateJointRom,
+  IAutoMovieVector3,
+  IAutoMovieYawPitch,
 } from "@automovie/interface";
 
 import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
@@ -84,7 +91,6 @@ import { validateJointRom as validateJointRomImplementation } from "../rom/inter
 import { type AutoMovieEngineDistalEndSwivelReadings } from "./AutoMovieEngineDistalEndSwivelReadings";
 import { type AutoMovieEngineDistalTwistSwivelRange } from "./AutoMovieEngineDistalTwistSwivelRange";
 import type { AutoMovieEngineKinematicsTypes } from "./AutoMovieEngineKinematicsTypes";
-import { type AutoMovieEngineSwingTwistRange } from "./AutoMovieEngineSwingTwistRange";
 import { AutoMovieHumanoidSurfacePlacement } from "./internal/AutoMovieHumanoidSurfacePlacement";
 import { aimRotationImplementation } from "./internal/aimRotationImplementation";
 import { aimYawPitch as aimYawPitchImplementation } from "./internal/aimYawPitch";
@@ -1585,7 +1591,7 @@ export namespace AutoMovieEngineKinematics {
   export function jointRomOvershoot(
     joint: IAutoMovieJointPose,
     constraint: IAutoMovieJointConstraint | null,
-    rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+    rig?: IAutoMoviePreparedJointRotationFrame,
   ): number {
     return jointRomOvershootImplementation(joint, constraint, rig);
   }
@@ -1612,7 +1618,7 @@ export namespace AutoMovieEngineKinematics {
   export function prepareJointRomOvershoot(
     bone: AutoMovieHumanoidBone,
     constraint: IAutoMovieJointConstraint | null,
-    rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+    rig?: IAutoMoviePreparedJointRotationFrame,
   ): (joint: IAutoMovieJointPose, rotation?: IAutoMovieQuaternion) => number {
     return prepareJointRomOvershootImplementation(bone, constraint, rig);
   }
@@ -1659,7 +1665,7 @@ export namespace AutoMovieEngineKinematics {
   export function clampJointRom(
     joint: IAutoMovieJointPose,
     constraint: IAutoMovieJointConstraint,
-    rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+    rig?: IAutoMoviePreparedJointRotationFrame,
   ): IAutoMovieJointPose {
     return clampJointRomImplementation(joint, constraint, rig);
   }
@@ -1911,7 +1917,7 @@ export namespace AutoMovieEngineKinematics {
       actual: number,
       overshoot: number,
     ) => void,
-    rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+    rig?: IAutoMoviePreparedJointRotationFrame,
   ): void {
     return AutoMovieEngineJointRomScan.scanJointRom(
       joint,
@@ -1934,7 +1940,7 @@ export namespace AutoMovieEngineKinematics {
   export function scanJointRomOvershoot(
     joint: IAutoMovieJointPose,
     constraint: IAutoMovieJointConstraint,
-    rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+    rig?: IAutoMoviePreparedJointRotationFrame,
   ): number {
     return AutoMovieEngineJointRomScan.scanJointRomOvershoot(
       joint,
@@ -1972,7 +1978,7 @@ export namespace AutoMovieEngineKinematics {
   export function prepareJointRomScan(
     bone: AutoMovieHumanoidBone,
     constraint: IAutoMovieJointConstraint,
-    rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+    rig?: IAutoMoviePreparedJointRotationFrame,
   ): (joint: IAutoMovieJointPose, rotation?: IAutoMovieQuaternion) => number {
     return AutoMovieEngineJointRomScan.prepareJointRomScan(
       bone,
@@ -1998,7 +2004,7 @@ export namespace AutoMovieEngineKinematics {
   export function prepareRotatedJointRomScan(
     bone: AutoMovieHumanoidBone,
     constraint: IAutoMovieJointConstraint | null,
-    rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+    rig?: IAutoMoviePreparedJointRotationFrame,
   ): ((rotation: IAutoMovieQuaternion) => number) | null {
     return AutoMovieEngineJointRomScan.prepareRotatedJointRomScan(
       bone,
@@ -2251,7 +2257,7 @@ export namespace AutoMovieEngineKinematics {
     skeleton: IAutoMovieSkeleton,
     profile: IAutoMoviePhysicalProfile,
     neutral?: IPreparedHumanoidNeutralBounds,
-  ): IHumanoidSurfaces {
+  ): IAutoMovieHumanoidSurfaces.ISurfaces {
     return resolveAutoMovieHumanoidSurfacesImplementation(
       skeleton,
       profile,
@@ -2383,7 +2389,7 @@ export namespace AutoMovieEngineKinematics {
 
   /** Prepare a mass-model snapshot for a synchronous physical operation. */
   export function prepareAutoMovieMassModel(
-    source: IMassModel,
+    source: IAutoMovieResolveCenterOfMass.IModel,
   ): IPreparedMassModel {
     return prepareAutoMovieMassModelImplementation(source);
   }
@@ -2437,10 +2443,6 @@ export namespace AutoMovieEngineKinematics {
      */
     max: IAutoMovieVector3;
   }
-  /** Resolved surface frames and contact sockets of a humanoid. */
-  export type IHumanoidSurfaces = IAutoMovieHumanoidSurfaces.ISurfaces;
-  /** Segmental mass model for a humanoid rig and physical profile. */
-  export type IMassModel = IAutoMovieResolveCenterOfMass.IModel;
   /**
    * Read the bones represented by a prepared mass model.
    */
@@ -2524,7 +2526,7 @@ export namespace AutoMovieEngineKinematics {
   export function resolveAutoMovieCenterOfMass(
     skeleton: IAutoMovieSkeleton,
     profile: IAutoMoviePhysicalProfile,
-  ): IMassModel {
+  ): IAutoMovieResolveCenterOfMass.IModel {
     return resolveAutoMovieCenterOfMassImplementation(skeleton, profile);
   }
   /** Pendulum length as a share of hip height. */
@@ -2642,7 +2644,7 @@ export namespace AutoMovieEngineKinematics {
 
   /** Resolve linear and angular momentum over a positive pose interval. */
   export function resolveAutoMovieMomentum(
-    model: IMassModel,
+    model: IAutoMovieResolveCenterOfMass.IModel,
     before: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     after: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     seconds: number,

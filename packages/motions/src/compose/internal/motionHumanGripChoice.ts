@@ -29,9 +29,9 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { humanContactFreedom } from "./AutoMovieMotionHumanContact";
-import { humanGripCandidatesOf } from "./AutoMovieMotionHumanGripCandidates";
-import type { IHumanGripCandidatesFamily } from "./AutoMovieMotionHumanGripCandidates";
+import { humanContactFreedom } from "./humanContactFreedom";
+import { humanGripCandidatesOf } from "./humanGripCandidatesOf";
+import type { IHumanGripCandidatesFamily } from "./IHumanGripCandidatesFamily";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

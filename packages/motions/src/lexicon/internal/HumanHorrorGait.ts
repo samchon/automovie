@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 import { HumanGaitStyled } from "./HumanGaitStyled";
-import { walkWalking } from "../../compose/locomotion/walk";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
 
 /*
  * Horror and fantasy gaits as screen exaggerations of pathological walks (Perry

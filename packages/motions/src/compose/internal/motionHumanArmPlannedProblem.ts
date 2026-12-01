@@ -14,8 +14,9 @@ import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTra
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { humanArmObservationSite } from "./AutoMovieMotionHumanArmObservation";
-import { HUMAN_ARM_PLANNED_STEP } from "./AutoMovieMotionHumanArmPlannedData";
-import { humanArmRideGripped, humanArmRideRiding } from "./AutoMovieMotionHumanArmRide";
+import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
+import { humanArmRideGripped } from "./humanArmRideGripped";
+import { humanArmRideRiding } from "./humanArmRideRiding";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import type { IHumanArmPlannedProblemScope } from "./IHumanArmPlannedProblemScope";
 import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";

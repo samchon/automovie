@@ -10,14 +10,12 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { operateState } from "./operateState";
-import {
-  HUMAN_OPERATE_PACE,
-  HUMAN_OPERATE_REACH,
-  HUMAN_OPERATE_STOOP,
-  HUMAN_OPERATE_UPRIGHT,
-  HUMAN_OPERATE_WIDTH,
-  humanOperateBalance,
-} from "../../compose/internal/motionHumanOperate";
+import { HUMAN_OPERATE_PACE } from "../../compose/internal/HUMAN_OPERATE_PACE";
+import { HUMAN_OPERATE_REACH } from "../../compose/internal/HUMAN_OPERATE_REACH";
+import { HUMAN_OPERATE_STOOP } from "../../compose/internal/HUMAN_OPERATE_STOOP";
+import { HUMAN_OPERATE_UPRIGHT } from "../../compose/internal/HUMAN_OPERATE_UPRIGHT";
+import { HUMAN_OPERATE_WIDTH } from "../../compose/internal/HUMAN_OPERATE_WIDTH";
+import { humanOperateBalance } from "../../compose/internal/humanOperateBalance";
 
 /* Register the shared mechanism operation with the stock cuts. */
 export namespace operate {

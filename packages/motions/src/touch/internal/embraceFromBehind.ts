@@ -36,8 +36,8 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 
 import { humanArmTargetOrigin, prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { humanRiseLegs } from "../../compose/internal/AutoMovieMotionHumanRise";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { humanRiseLegs } from "../../compose/internal/humanRiseLegs";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
@@ -53,7 +53,7 @@ import { kissBody } from "./kissBody";
 import { requireOtherPerformer } from "./requireOtherPerformer";
 import { touchClock } from "./touchClock";
 import { touchHoldRests } from "./touchHoldRests";
-import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";

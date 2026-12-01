@@ -1,0 +1,21 @@
+import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
+
+import type { IHumanGripCandidatesClosed } from "./IHumanGripCandidatesClosed";
+
+/* The family a search ranks. */
+export interface IHumanGripCandidatesFamily {
+  /* Turns about the wrapped axis, degrees, the untilted first. */
+  turns: readonly number[];
+  /* Tilts about the approach, degrees, the untilted first: the declared end's. */
+  tilts: readonly number[];
+  /*
+   * A straight bar's other end's tilts, degrees, searched only where none of
+   * `tilts` is admitted; none for any other part.
+   */
+  other: readonly number[];
+  /*
+   * The hand closed at a candidate's wrist, or `null` where it ends inside
+   * the object.
+   */
+  closed(wrist: IAutoMovieMotionHumanHand.IWrist): IHumanGripCandidatesClosed | null;
+}

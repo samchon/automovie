@@ -208,7 +208,12 @@ function layer(
       const pose: IAutoMoviePose = HumanPerformanceRead.pose(self, wearer, from);
       const goals: readonly IPreparedLimbGoal[] = limbs.map(
         (bound: IBound): IPreparedLimbGoal =>
-          readPosedLimb(context.body, bound.limb, bones, pose),
+          readPosedLimb(
+            context.body,
+            bound.limb,
+            bone(bones.get(context.body.chains[bound.limb]!.parent!)!),
+            pose,
+          ),
       );
       const frame: IAutoMovieRigidTransform =
         link.type === "target"

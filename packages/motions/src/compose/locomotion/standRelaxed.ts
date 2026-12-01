@@ -21,12 +21,12 @@ import { HumanDigitFit } from "../../posture/internal/HumanDigitFit";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { StandData } from "./StandData";
 import { standStance } from "./standStance";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
+import { STAND_ELBOW } from "./STAND_ELBOW";
 
 /*
  * The relaxed hanging arms of a body, the body's own quiet-stance property
@@ -121,7 +121,7 @@ export function standRelaxedSolve(
     for (const side of ["left", "right"] as const) {
       Object.assign(out, fingers[side]);
       out[`${side}UpperArm`] = [0, abduction, 0];
-      out[`${side}LowerArm`] = [StandData.ELBOW, 0, 0];
+      out[`${side}LowerArm`] = [STAND_ELBOW, 0, 0];
     }
     return out;
   }

@@ -10,11 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTouchEffectorAxis, humanTouchEffectorDirection } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
+import { humanTouchEffectorDirection } from "../../compose/internal/humanTouchEffectorDirection";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
+import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
  * Prepare the effector of a held prop's point (`HumanHeld.effector`): the point

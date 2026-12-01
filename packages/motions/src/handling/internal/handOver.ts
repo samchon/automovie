@@ -34,7 +34,8 @@ import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace"
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
-import { humanGripAperture, humanGripFingers } from "../../compose/internal/HumanGrip";
+import { humanGripAperture } from "../../compose/internal/humanGripAperture";
+import { humanGripFingers } from "../../compose/internal/humanGripFingers";
 import { HumanHandover } from "./HumanHandover";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";

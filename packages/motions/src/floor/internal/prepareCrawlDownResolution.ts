@@ -9,7 +9,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -32,7 +32,7 @@ export function prepareCrawlDownResolution(
     body.projection;
   const shoulders: IHumanPoseBones = preparePoseBones(
     body,
-    HumanBoneGroups.SHOULDERS,
+    HUMAN_BONES_SHOULDERS,
   );
   const knees: IHumanPoseBones = preparePoseBones(
     body,

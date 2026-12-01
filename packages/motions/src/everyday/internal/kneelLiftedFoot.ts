@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*

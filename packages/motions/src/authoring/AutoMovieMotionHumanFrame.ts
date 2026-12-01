@@ -39,7 +39,9 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../body/internal/readHumanBone";
-import { HUMAN_TARGET_DEFAULTS, humanTargetFallback, resolveHumanTarget } from "../compose/internal/AutoMovieMotionHumanTarget";
+import { HUMAN_TARGET_DEFAULTS } from "../compose/internal/HUMAN_TARGET_DEFAULTS";
+import { humanTargetFallback } from "../compose/internal/humanTargetFallback";
+import { resolveHumanTarget } from "../compose/internal/resolveHumanTarget";
 import { humanTrunkRegion } from "../compose/internal/humanTrunkRegion";
 import { handReach } from "../everyday/internal/handReach";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -1247,7 +1249,7 @@ function carryAbduction(
     for (const arm of placed)
       if (arm.bone === forearm)
         for (const trunk of placed)
-          if (TRUNK.has(trunk.bone))
+          if (TRUNK.includes(trunk.bone))
             for (const a of arm.shapes)
               for (const b of trunk.shapes)
                 least = Math.min(
@@ -1723,14 +1725,13 @@ const OUTSIDE: number = 0.5;
 /*
  * The trunk's bones, which a carrying forearm keeps clear of.
  */
-const TRUNK: ReadonlySet<AutoMovieHumanoidBone> =
-  new Set<AutoMovieHumanoidBone>([
-    "hips",
-    "spine",
-    "chest",
-    "upperChest",
-    "neck",
-  ]);
+const TRUNK: readonly AutoMovieHumanoidBone[] = [
+  "hips",
+  "spine",
+  "chest",
+  "upperChest",
+  "neck",
+];
 
 /*
  * How far up a palm behind the head points its fingers, against one unit

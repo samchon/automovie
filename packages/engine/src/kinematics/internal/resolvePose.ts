@@ -3,6 +3,7 @@ import type {
   IAutoMovieBone,
   IAutoMovieJointAxes,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
@@ -13,7 +14,6 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import { AutoMovieEngineSkeletonRootParent } from "../AutoMovieEngineSkeletonRootParent";
 import { indexSkeletonTopologyChildren } from "./indexSkeletonTopologyChildren";
 import { jointToQuaternion } from "./jointToQuaternion";
@@ -68,7 +68,7 @@ export function resolvePose(
     | Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
     | undefined,
   topology?: IAutoMovieSkeletonTopology,
-  prepared?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+  prepared?: IAutoMoviePoseResolution,
   requested?: ReadonlySet<string>,
 ): IAutoMovieResolvedBone[] {
   const childrenByParent: IAutoMovieSkeletonTopology["childrenByParent"] =

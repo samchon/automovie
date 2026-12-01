@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { attemptHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
-import { BEND_LOWER_REACH } from "../../compose/internal/bendLower";
+import { attemptHumanTouchStance } from "../../compose/internal/attemptHumanTouchStance";
+import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpPosture } from "./pickUpPosture";
 import { pickUpPostureShoulder } from "./pickUpPostureShoulder";

@@ -17,7 +17,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { StrikingStance } from "./StrikingStance";

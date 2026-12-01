@@ -2,11 +2,11 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
+  IAutoMoviePreparedJointRotationFrame,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
 import { AutoMovieEngineJointRomScan } from "../../rom/internal/AutoMovieEngineJointRomScan";
-import type { AutoMovieEngineSwingTwistRange } from "../AutoMovieEngineSwingTwistRange";
 
 /*
  * Prepare the gate's exact overshoot sum for joints of one fixed bone. The
@@ -30,7 +30,7 @@ import type { AutoMovieEngineSwingTwistRange } from "../AutoMovieEngineSwingTwis
 export function prepareJointRomOvershoot(
   bone: AutoMovieHumanoidBone,
   constraint: IAutoMovieJointConstraint | null,
-  rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+  rig?: IAutoMoviePreparedJointRotationFrame,
 ): (joint: IAutoMovieJointPose, rotation?: IAutoMovieQuaternion) => number {
   if (constraint === null)
     return (

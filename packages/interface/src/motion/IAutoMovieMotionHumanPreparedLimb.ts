@@ -1,6 +1,6 @@
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanLimb } from "./AutoMovieHumanLimb";
-import type { IAutoMovieMotionHumanPreparedTrack } from "./IAutoMovieMotionHumanPreparedTrack";
+import type { IAutoMovieMotionHumanPreparedTrackBase } from "./IAutoMovieMotionHumanPreparedTrackBase";
 import type { IAutoMovieMotionHumanPreparedCurve } from "./IAutoMovieMotionHumanPreparedCurve";
 
 /**
@@ -8,7 +8,7 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "./IAutoMovieMotionHuman
  * The evaluator closes the limb on it in closed form.
  */
 export interface IAutoMovieMotionHumanPreparedLimb
-  extends IAutoMovieMotionHumanPreparedTrack.IBase {
+  extends IAutoMovieMotionHumanPreparedTrackBase {
   /** The variant's tag. */
   type: "limb";
 

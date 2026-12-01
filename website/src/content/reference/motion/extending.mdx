@@ -23,8 +23,8 @@ Before writing a row, check the lexicon. It holds named rows over the shipped ac
 ```ts
 import { AutoMovieMotionHumanGesture, AutoMovieMotionHumanStageFight, AutoMovieMotionHumanChain, AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
-const { salute } = AutoMovieMotionHumanGesture.Emblem;
-const { slap } = AutoMovieMotionHumanStageFight.Lexicon;
+const salute = AutoMovieMotionHumanGesture.salute;
+const slap = AutoMovieMotionHumanStageFight.slap;
 const Chain = AutoMovieMotionHumanChain.extend({ salute, slap });
 
 new AutoMovieMotionHumanPerformance({

@@ -6,7 +6,8 @@ import type {
 
 import { HUMAN_ARM_COORDINATE_ACCELERATIONS } from "./HUMAN_ARM_COORDINATE_ACCELERATIONS";
 import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
+import { placeHumanArm } from "./placeHumanArm";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryPace } from "./HumanArmTrajectoryPace";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
@@ -67,7 +68,7 @@ export namespace HumanArmTrajectoryRetime {
       const local: number[][][] = HumanArmTrajectoryTerms.SPEED.map((): number[][] => []);
       s.forEach((_: number, k: number): void => {
         const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-        const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = HumanArmGeometry.placed(
+        const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = placeHumanArm(
           c.setups[a]!,
           frame,
           arm[k]!,
@@ -118,10 +119,10 @@ export namespace HumanArmTrajectoryRetime {
       accelerations: [
         {
           lower: coordinates[0]!.map(
-            (_: number, i: number): number => -HUMAN_ARM_COORDINATE_ACCELERATIONS[i % HumanArmGeometry.DIMENSIONS]!,
+            (_: number, i: number): number => -HUMAN_ARM_COORDINATE_ACCELERATIONS[i % HUMAN_ARM_DIMENSIONS]!,
           ),
           upper: coordinates[0]!.map(
-            (_: number, i: number): number => HUMAN_ARM_COORDINATE_ACCELERATIONS[i % HumanArmGeometry.DIMENSIONS]!,
+            (_: number, i: number): number => HUMAN_ARM_COORDINATE_ACCELERATIONS[i % HUMAN_ARM_DIMENSIONS]!,
           ),
         },
       ],
@@ -325,5 +326,5 @@ function pinned(c: Pick<HumanArmTrajectoryModel.IContext, "sites">, k: number): 
  * A coordinate's velocity limit, the arm's table read by coordinate.
  */
 function rate(i: number): number {
-  return HUMAN_ARM_COORDINATE_RATES[i % HumanArmGeometry.DIMENSIONS]!;
+  return HUMAN_ARM_COORDINATE_RATES[i % HUMAN_ARM_DIMENSIONS]!;
 }

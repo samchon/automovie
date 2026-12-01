@@ -7,8 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTargetFallback } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { humanTargetGridNearest, placeHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
+import { humanTargetFallback } from "../../compose/internal/humanTargetFallback";
+import { humanTargetGridNearest } from "../../compose/internal/humanTargetGridNearest";
+import { placeHumanTargetGrid } from "../../compose/internal/placeHumanTargetGrid";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 

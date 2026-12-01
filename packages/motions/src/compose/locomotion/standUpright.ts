@@ -13,7 +13,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_HEAD } from "../../posture/internal/HUMAN_BONES_HEAD";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -172,7 +172,7 @@ export function standUprightAlign(
   function fit(f: number): number {
     function off(n: number): number {
       return (
-        ear(bones({ spine: f, chest: f, neck: n }, HumanBoneGroups.HEAD)) -
+        ear(bones({ spine: f, chest: f, neck: n }, HUMAN_BONES_HEAD)) -
         hips
       );
     }
@@ -194,7 +194,7 @@ export function standUprightAlign(
       AutoMovieEngineQuaternion.rotateVector(
         bones(
           { spine: trunk, chest: trunk, neck, head: h },
-          HumanBoneGroups.HEAD,
+          HUMAN_BONES_HEAD,
         ).get("head")!.worldRotation,
         { x: 0, y: 0, z: 1 },
       ).y,

@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { placeHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
+import { placeHumanTargetGrid } from "../../compose/internal/placeHumanTargetGrid";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { gestureSignal } from "./gestureSignal";
 import { gestureStroke } from "./gestureStroke";

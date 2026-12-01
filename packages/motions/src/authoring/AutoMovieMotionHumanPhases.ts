@@ -29,7 +29,7 @@ import {
   motionClockPhrase,
   motionClockSequence,
 } from "../compose/internal/motionClock";
-import { HUMAN_TIMING_PAUSES } from "../compose/internal/motionHumanTiming";
+import { HUMAN_TIMING_PAUSES } from "../compose/internal/HUMAN_TIMING_PAUSES";
 import { motionMannerTime } from "../compose/internal/motionManner";
 
 /**

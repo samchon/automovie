@@ -29,14 +29,12 @@ import { isHumanArmAlone } from "../../posture/internal/isHumanArmAlone";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanTouchEffectorLocal } from "./AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorLocal } from "./humanTouchEffectorLocal";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
-import {
-  HUMAN_TOUCH_ARM_REFERENCE_MARGIN,
-  humanTouchArmReference,
-  humanTouchArmReferenceBoundedReference,
-} from "./HumanTouchArmReference";
+import { HUMAN_TOUCH_ARM_REFERENCE_MARGIN } from "./HUMAN_TOUCH_ARM_REFERENCE_MARGIN";
+import { humanTouchArmReference } from "./humanTouchArmReference";
+import { humanTouchArmReferenceBoundedReference } from "./humanTouchArmReferenceBoundedReference";
 
 /*
  * The arm a held vessel is brought to the lips with, read as a person drinks:

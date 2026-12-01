@@ -6,6 +6,7 @@ import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMovieJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
@@ -305,7 +306,7 @@ function prepareConstraintPair(
       ): IAutoMovieJointPose => ({ bone, flexion, abduction, twist }),
     };
   const source: IAutoMovieJointRotationFrame | undefined = readRig();
-  const rig: AutoMovieEngineSwingTwistRange.IPrepared | undefined =
+  const rig: IAutoMoviePreparedJointRotationFrame | undefined =
     source === undefined ||
     constraint.swingTwist === undefined ||
     constraint.swingTwist === null

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 
 /*
@@ -24,8 +24,8 @@ export function nameArmTrajectoryPair(
 ): string {
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
   const owner: string =
-    probe >= HumanArmGeometry.SURFACE
-      ? (frame.owners[probe - HumanArmGeometry.SURFACE] ?? "arm")
+    probe >= HUMAN_ARM_SURFACE_PROBE
+      ? (frame.owners[probe - HUMAN_ARM_SURFACE_PROBE] ?? "arm")
       : probe < 2
         ? "upper"
         : probe < 6
@@ -34,7 +34,7 @@ export function nameArmTrajectoryPair(
   // A probe on a digit names the digit's own bone (`rightThumbDistal`):
   // the hand's probes carry its fingers too.
   const part: number | undefined =
-    probe >= HumanArmGeometry.SURFACE ? frame.segments[probe - HumanArmGeometry.SURFACE] : undefined;
+    probe >= HUMAN_ARM_SURFACE_PROBE ? frame.segments[probe - HUMAN_ARM_SURFACE_PROBE] : undefined;
   const bone: string | undefined =
     part === undefined
       ? undefined

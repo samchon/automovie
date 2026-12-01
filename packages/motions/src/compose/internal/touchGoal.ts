@@ -10,10 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTouchEffectorGoal, humanTouchEffectorPad } from "./AutoMovieMotionHumanTouchEffector";
-import { HUMAN_TOUCH_FORM_FORMS, humanTouchFormTangent } from "./AutoMovieMotionHumanTouchForm";
-import { humanTouchLaidLie } from "./AutoMovieMotionHumanTouchLaid";
-import { humanTouchUprightTip } from "./AutoMovieMotionHumanTouchUpright";
+import { humanTouchEffectorGoal } from "./humanTouchEffectorGoal";
+import { humanTouchEffectorPad } from "./humanTouchEffectorPad";
+import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
+import { humanTouchFormTangent } from "./humanTouchFormTangent";
+import { humanTouchLaidLie } from "./humanTouchLaidLie";
+import { humanTouchUprightTip } from "./humanTouchUprightTip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareMotionClockWave } from "./motionClock";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";

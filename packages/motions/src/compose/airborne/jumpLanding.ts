@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { StandData } from "../locomotion/StandData";
 import { standRoot } from "../locomotion/standRoot";
 import { humanFramePrepare } from "../../posture/internal/HumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import { STAND_TOE_OUT } from "../locomotion/STAND_TOE_OUT";
 
 /*
  * The landing's places at a destination.
@@ -52,7 +52,7 @@ export function jumpLanding(
         z: 0,
       }),
       rotation: HumanFootRotation(
-        heading + (s === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT),
+        heading + (s === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT),
         0,
       ),
     };

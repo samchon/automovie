@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { prepareHumanGripAperture } from "../../compose/internal/HumanGrip";
+import { prepareHumanGripAperture } from "../../compose/internal/prepareHumanGripAperture";
 import { HumanPrehension } from "./HumanPrehension";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 

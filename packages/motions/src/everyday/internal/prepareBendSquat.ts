@@ -24,7 +24,9 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { BEND_LOWER_ANKLE, BEND_LOWER_HEEL, BEND_LOWER_KNEE } from "../../compose/internal/bendLower";
+import { BEND_LOWER_ANKLE } from "../../compose/internal/BEND_LOWER_ANKLE";
+import { BEND_LOWER_HEEL } from "../../compose/internal/BEND_LOWER_HEEL";
+import { BEND_LOWER_KNEE } from "../../compose/internal/BEND_LOWER_KNEE";
 import { braceOnThigh } from "./braceOnThigh";
 import { seatedPairDepth } from "./seatedPairDepth";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";

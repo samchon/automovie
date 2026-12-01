@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanClearancePath } from "../../compose/internal/AutoMovieMotionHumanClearance";
+import { humanClearancePath } from "../../compose/internal/humanClearancePath";
 import type { HumanObstacle } from "./HumanObstacle";
 import { stepOver } from "./stepOver";
 import type { stepOverPath } from "./stepOverPath";

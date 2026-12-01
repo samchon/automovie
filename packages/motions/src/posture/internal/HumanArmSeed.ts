@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
 import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
 import { HumanArmConnect } from "./HumanArmConnect";
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import { HumanArmMotionBound } from "./HumanArmMotionBound";
 import { HumanArmSeedHold } from "./HumanArmSeedHold";
 import { HumanArmSeedSpace } from "./HumanArmSeedSpace";
@@ -194,7 +194,7 @@ function path(
   end: number,
   hold: boolean,
 ): number[][] {
-  const dims: number = from.length * HumanArmGeometry.DIMENSIONS;
+  const dims: number = from.length * HUMAN_ARM_DIMENSIONS;
   const start: number[] = [...from.flat(), 0];
   const goal: number[] = [...to.flat(), 1];
   const configuration = (q: readonly number[]): HumanArmMotionBound.IState => ({

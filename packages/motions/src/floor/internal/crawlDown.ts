@@ -13,7 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { HUMAN_BALANCE_TOLERANCE, humanBalanceShift } from "../../compose/internal/HumanBalance";
+import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
+import { humanBalanceShift } from "../../compose/internal/humanBalanceShift";
 import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
 import { kneelKeys } from "../../everyday/internal/kneelKeys";
 import { hipJoints } from "../../posture/internal/hipJoints";

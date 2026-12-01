@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { walkPosture } from "./walkPosture";
 import { walkSwing } from "./walkSwing";
 import { walkReachPrepareSwing } from "./walkReach";

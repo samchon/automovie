@@ -22,7 +22,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { ClimbStairsCarryData } from "./internal/ClimbStairsCarryData";
+import { stillStairsCarry } from "./internal/stillStairsCarry";
+import { STAIRS_CARRY_LIMBS } from "./internal/STAIRS_CARRY_LIMBS";
 
 /*
  * A flight climbed onto a moving prop, carried footprint by footprint: the
@@ -88,7 +89,7 @@ export function climbStairsCarry(
   ): IAutoMovieMotionHumanSupportCarry.ICarry {
     return onProp(w)
       ? carried(at, w.from * duration)
-      : ClimbStairsCarryData.STILL;
+      : stillStairsCarry();
   }
   function footCarry(
     side: AutoMovieHumanSide,
@@ -96,7 +97,7 @@ export function climbStairsCarry(
     anchor: IAutoMovieVector3,
   ): IAutoMovieMotionHumanSupportCarry.ICarry {
     const list: IAutoMovieMotionHumanContactWindow[] = plants[side];
-    if (list.length === 0) return ClimbStairsCarryData.STILL;
+    if (list.length === 0) return stillStairsCarry();
     const share: number = at / duration;
     const end: number[] = endings[side];
     const k: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
@@ -188,14 +189,14 @@ export function climbStairsCarry(
       const now: IAutoMovieMotionHumanSupportCarry.ICarry = carried(at, 0);
       const moved: IAutoMovieMotionHumanSupportCarry.ICarry =
         HumanSupportCarry.blend(
-          ClimbStairsCarryData.STILL,
+          stillStairsCarry(),
           now,
           made.root,
           weight,
         );
       const turned: IAutoMovieMotionHumanSupportCarry.ICarry =
         HumanSupportCarry.blend(
-          ClimbStairsCarryData.STILL,
+          stillStairsCarry(),
           now,
           made.root,
           turning,
@@ -214,7 +215,7 @@ export function climbStairsCarry(
         yaw: turned.yaw,
       };
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-      for (const limb of ClimbStairsCarryData.LIMBS) {
+      for (const limb of STAIRS_CARRY_LIMBS) {
         const goal: IAutoMovieHumanLimbGoal | undefined = made.limbs[limb];
         if (goal === undefined) continue;
         limbs[limb] =

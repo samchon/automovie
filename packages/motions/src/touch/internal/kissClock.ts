@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { touchClock } from "./touchClock";
-import { motionMeetingLocal } from "../../compose/internal/motionMeeting";
+import { motionMeetingLocal } from "../../compose/internal/motionMeetingLocal";
 
 /*
  * The fixed phrase both roles of a hand kiss share, with the same contact

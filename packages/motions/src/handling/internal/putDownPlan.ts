@@ -24,7 +24,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
+import { motionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -32,7 +32,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanCarriedHand } from "./HumanCarriedHand";
-import { humanGripFingers } from "../../compose/internal/HumanGrip";
+import { humanGripFingers } from "../../compose/internal/humanGripFingers";
 import { HumanPrehension } from "./HumanPrehension";
 import { admitPutDown } from "./admitPutDown";
 import { humanReachStance } from "./humanReachStance";
@@ -42,11 +42,9 @@ import { putDown } from "./putDown";
 import { putDownTravel } from "./putDownTravel";
 import { putDownWrist } from "./putDownWrist";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
-import {
-  putDownTargetCheckContact,
-  putDownTargetSeated,
-  putDownTargetTranslation,
-} from "../../compose/internal/putDownTarget";
+import { putDownTargetCheckContact } from "../../compose/internal/putDownTargetCheckContact";
+import { putDownTargetSeated } from "../../compose/internal/putDownTargetSeated";
+import { putDownTargetTranslation } from "../../compose/internal/putDownTargetTranslation";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*

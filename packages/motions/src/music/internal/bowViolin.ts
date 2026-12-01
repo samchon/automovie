@@ -41,8 +41,8 @@ import { BowViolinData } from "./BowViolinData";
 import { bowViolinGrip } from "./bowViolinGrip";
 import { bowViolinHairAxis } from "./bowViolinHairAxis";
 import { bowViolinStroke } from "./bowViolinStroke";
-import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
-import { humanTimingAimed } from "../../compose/internal/motionHumanTiming";
+import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
+import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { prepareHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 

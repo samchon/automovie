@@ -27,6 +27,22 @@ export function multiplyQuaternionInto(
 }
 
 /*
+ * A raw Hamilton product read without an output record.
+ */
+export type IQuaternionProductReader = <Result, Context>(
+  a: IAutoMovieQuaternion,
+  b: IAutoMovieQuaternion,
+  visit: (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    context: Context,
+  ) => Result,
+  context: Context,
+) => Result;
+
+/*
  * Fixed support metadata for actual OnBasis private inner/outer products.
  */
 export namespace multiplyQuaternionInto {
@@ -58,7 +74,9 @@ export namespace multiplyQuaternionInto {
    * nonzero finite result is unchanged by omitted signed zeros; zero results
    * retain the complete original expression. Dense/nonfinite cases use read.
    */
-  export function prepareCardinalLeft(axis: IAutoMovieVector3): typeof read {
+  export function prepareCardinalLeft(
+    axis: IAutoMovieVector3,
+  ): IQuaternionProductReader {
     const index: number | undefined = cardinal(axis);
     if (index === undefined) return read;
     const active: Component = COMPONENTS[index]!;

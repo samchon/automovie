@@ -8,6 +8,7 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieJointRotationFrame,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieSkeletonTopology,
   IAutoMovieVector3,
@@ -100,7 +101,7 @@ export function fitDigitToTarget(
     throw new Error("A digit fit's rate must be positive");
   const topology: IAutoMovieSkeletonTopology =
     input.topology ?? indexSkeletonTopology(input.skeleton);
-  const prepared: ReturnType<typeof preparePoseResolution> =
+  const prepared: IAutoMoviePoseResolution =
     input.prepared ?? preparePoseResolution();
   let fixedPose:
     | ReturnType<prepareSkeletonPoseResolution.IRig["preparePose"]>

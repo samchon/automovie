@@ -8,6 +8,8 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
+  IAutoMovieSkeletonPoseResolution,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -180,7 +182,7 @@ export function test_engine_kinematics_resolve_pose(): void {
       ),
   );
 
-  const rig: AutoMovieEngineSkeletonPose.IRig =
+  const rig: IAutoMovieSkeletonPoseResolution.IRig =
     AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(SKELETON);
   const nested: IAutoMovieResolvedBone[][] = [];
   const enclosing: IAutoMoviePose = {
@@ -201,13 +203,13 @@ export function test_engine_kinematics_resolve_pose(): void {
       vclose(position(outer, "hips"), { x: 3, y: 1, z: 0 }, ROUNDING),
   );
 
-  const demand: AutoMovieEngineSkeletonPose.IBoneDemand = rig.prepareBones(
+  const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand = rig.prepareBones(
     new Set<IAutoMovieBone["bone"]>(["hips"]),
   );
-  const reading: AutoMovieEngineSkeletonPose.IReading = rig.read(
+  const reading: IAutoMovieSkeletonPoseResolution.IReading = rig.read(
     pose(null, []),
   );
-  const other: AutoMovieEngineSkeletonPose.IRig =
+  const other: IAutoMovieSkeletonPoseResolution.IRig =
     AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(SKELETON);
   TestValidator.predicate(
     "a demand reads its original rig's captured root",

@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
+import { placeHumanArm } from "./placeHumanArm";
 import type { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
 import { HumanArmTrajectoryLimits } from "./HumanArmTrajectoryLimits";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
@@ -44,7 +45,7 @@ export function HumanArmTrajectoryInvalid(
       v: readonly number[],
       a: number,
     ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-      HumanArmGeometry.placed(c.setups[a]!, c.frames[a]![k]!, v),
+      placeHumanArm(c.setups[a]!, c.frames[a]![k]!, v),
   );
   let worst: IHumanArmViolation = { value: -Infinity, what: "" };
   function note(value: number, what: () => string): void {
@@ -160,7 +161,7 @@ export function humanArmSwingRadius(
   a: number,
 ): number {
   return Math.max(
-    HumanArmGeometry.SCALE,
+    HUMAN_ARM_CHART_SCALE,
     Math.hypot(c.rest[a]![0]!, c.rest[a]![1]!),
     Math.hypot(c.back[a]![0]!, c.back[a]![1]!),
   );

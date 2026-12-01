@@ -1,7 +1,7 @@
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanChannelClaim";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
-import type { IAutoMovieMotionHumanInterruptRow } from "./IAutoMovieMotionHumanInterruptRow";
+import type { IAutoMovieMotionHumanPreparedCuts } from "./IAutoMovieMotionHumanPreparedCuts";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 
 /**
@@ -21,10 +21,10 @@ export interface IAutoMovieMotionHumanPrepared
   family?: AutoMovieMotionHumanActionKey;
 
   /** The cuts it may be cut into, by the next act's name or family. */
-  interrupts: IAutoMovieMotionHumanPrepared.Cuts;
+  interrupts: IAutoMovieMotionHumanPreparedCuts;
 
   /** The cuts it accepts, by the act it follows; the source's when absent. */
-  accepts?: IAutoMovieMotionHumanPrepared.Cuts;
+  accepts?: IAutoMovieMotionHumanPreparedCuts;
 
   /** Whether it may be played over another act; false when absent. */
   overlay?: boolean;
@@ -37,17 +37,4 @@ export interface IAutoMovieMotionHumanPrepared
 
   /** Channels an overlay may take, and when; none when absent. */
   yields?: readonly AutoMovieMotionHumanChannelClaim[];
-}
-
-/** A prepared motion's parts. */
-export namespace IAutoMovieMotionHumanPrepared {
-  /** Cuts by the other act's name or family, or by `any`. */
-  export type Cuts = Readonly<
-    Partial<
-      Record<
-        AutoMovieMotionHumanActionKey | "any",
-        readonly IAutoMovieMotionHumanInterruptRow[]
-      >
-    >
-  >;
 }

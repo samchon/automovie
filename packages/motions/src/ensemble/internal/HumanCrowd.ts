@@ -15,13 +15,14 @@ import type {
   IAutoMovieSteerCrowd,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { walk } from "../../compose/locomotion/walk";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanResponse } from "../../skill/internal/HumanResponse";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HUMAN_ATTRIBUTE_EFFECTS } from "./HUMAN_ATTRIBUTE_EFFECTS";
 import { HumanAttribute } from "./HumanAttribute";
 import { RUN_GAITS } from "../../compose/locomotion/run";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
  * A crowd that keeps no formation, steered: each member (or each walking group,
@@ -123,7 +124,7 @@ export namespace HumanCrowd {
       "crowd",
     );
     const froude: number =
-      request.gait === "walk" ? walk.FROUDE.normal : RUN_GAITS.run.froude;
+      request.gait === "walk" ? WALK_FROUDE.normal : RUN_GAITS.run.froude;
     const speed: number =
       Math.sqrt(
         froude * AutoMovieEngineGravity.STANDARD * m.body.measure.hipHeight,

@@ -6,7 +6,9 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { humanRangeDegrees, humanRangeLean, humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
+import { humanRangeLean } from "../../compose/internal/humanRangeLean";
+import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { StrikingBody } from "../../striking/internal/StrikingBody";

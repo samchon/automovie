@@ -22,12 +22,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { HUMAN_TARGET_DEFAULTS, resolveHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
+import { resolveHumanTarget } from "../../compose/internal/resolveHumanTarget";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { prepareSupportCorrection } from "../../compose/locomotion/prepareSupportCorrection";
-import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HumanBalance";
+import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
 import { prepareGroundedBalance } from "../../everyday/internal/prepareGroundedBalance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
@@ -38,7 +39,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { touchClock } from "./touchClock";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * A touch with the leg while standing (effectors below the hip): the toes, the

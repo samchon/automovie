@@ -43,8 +43,11 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HUMAN_GRIP_PAD, humanGripBones, humanGripFingers, prepareHumanGripClearance } from "../../compose/internal/HumanGrip";
-import type { IHumanGripPressed } from "../../compose/internal/HumanGrip";
+import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
+import { humanGripBones } from "../../compose/internal/humanGripBones";
+import { humanGripFingers } from "../../compose/internal/humanGripFingers";
+import { prepareHumanGripClearance } from "../../compose/internal/prepareHumanGripClearance";
+import type { IHumanGripPressed } from "../../compose/internal/IHumanGripPressed";
 import { HumanPrehension } from "./HumanPrehension";
 import { HumanPreshape } from "./HumanPreshape";
 import { pickUpAdjust } from "./pickUpAdjust";

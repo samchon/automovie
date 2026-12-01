@@ -1,5 +1,6 @@
-import { motionIntervalLinear, motionIntervalProgress } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionInterval";
-import type { IMotionIntervalPrepared } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionInterval";
+import { motionIntervalLinear } from "../../../../../packages/motions/src/compose/internal/motionIntervalLinear";
+import { motionIntervalProgress } from "../../../../../packages/motions/src/compose/internal/motionIntervalProgress";
+import type { IMotionIntervalPrepared } from "../../../../../packages/motions/src/compose/internal/IMotionIntervalPrepared";
 import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { TestValidator } from "@nestia/e2e";
 

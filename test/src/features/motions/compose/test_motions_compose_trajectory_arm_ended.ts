@@ -1,7 +1,5 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import {
-  trajectoryArmGoalBase
-} from "../../../../../packages/motions/src/compose/internal/trajectoryArmGoalBase";
+import { trajectoryArmGoalBase } from "../../../../../packages/motions/src/compose/internal/trajectoryArmGoalBase";
 import { TestValidator } from "@nestia/e2e";
 
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";

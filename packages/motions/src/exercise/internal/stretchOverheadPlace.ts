@@ -7,7 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPlacedCarried, humanPlacedCarryFrom, humanPlacedGrid } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanPlacedCarried } from "../../compose/internal/humanPlacedCarried";
+import { humanPlacedCarryFrom } from "../../compose/internal/humanPlacedCarryFrom";
+import { humanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*

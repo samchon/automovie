@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPreparedTrackBase } from "@automovie/interface";
 
 import type { IHumanTrackKeys } from "./IHumanTrackKeys";
 import { prepareHumanCurve } from "./prepareHumanCurve";
@@ -8,7 +8,7 @@ import { prepareHumanCurve } from "./prepareHumanCurve";
  */
 export function prepareHumanTrackBase(
   keys: IHumanTrackKeys,
-): IAutoMovieMotionHumanPreparedTrack.IBase {
+): IAutoMovieMotionHumanPreparedTrackBase {
   return {
     from: keys.from,
     to: keys.to,

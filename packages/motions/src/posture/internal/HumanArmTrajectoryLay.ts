@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { placeHumanArm } from "./placeHumanArm";
 import { HumanArmTrajectoryBridge } from "./HumanArmTrajectoryBridge";
 import { HumanArmTrajectoryClear } from "./HumanArmTrajectoryClear";
 import { HumanArmTrajectoryEffector } from "./HumanArmTrajectoryEffector";
@@ -65,7 +65,7 @@ export function HumanArmTrajectoryLay(
         _: [readonly number[], readonly number[]],
         a: number,
       ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-        HumanArmGeometry.placed(
+        placeHumanArm(
           context.setups[a]!,
           context.frames[a]![from]!,
           HumanArmTrajectoryModel.ranged(context, a, path(a, share)),

@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHingedArmArticulation,
+  IAutoMovieHingedArmSwivel,
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
   IAutoMovieQuaternion,
@@ -74,7 +75,7 @@ export namespace AutoMovieEngineKinematicsTypes {
       upper: IAutoMovieQuaternion,
       lower: IAutoMovieQuaternion,
       swivel: number,
-      posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
     ) => IAutoMovieEngineKinematicsHingedArmArticulationPropsScoreResult;
 
     /**
@@ -89,7 +90,7 @@ export namespace AutoMovieEngineKinematicsTypes {
      */
     bound?: (
       upper: (swivel: number) => IAutoMovieQuaternion,
-      posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
     ) => (low: number, high: number) => number;
 
     /**
@@ -100,7 +101,7 @@ export namespace AutoMovieEngineKinematicsTypes {
      * decides.
      */
     pole?: (
-      posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
     ) => number | null;
 
     /**
@@ -112,7 +113,7 @@ export namespace AutoMovieEngineKinematicsTypes {
      * the sweep decide as without it.
      */
     closed?: (
-      posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
     ) => readonly number[] | null;
 
     /**
@@ -123,7 +124,7 @@ export namespace AutoMovieEngineKinematicsTypes {
      * vanished. A continued fit centres its search there (`hingedSwivelNear`).
      */
     nearest?: (
-      posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
       swivel: number,
     ) => number | null;
 
@@ -141,7 +142,7 @@ export namespace AutoMovieEngineKinematicsTypes {
      * sweep decides at once; omitted, nothing is certified.
      */
     unmet?: (
-      posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
     ) => boolean;
 
     /**
@@ -165,7 +166,7 @@ export namespace AutoMovieEngineKinematicsTypes {
      * them there. Never called for a degenerate chain.
      */
     chosen?: (
-      posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
       swivel: number,
     ) => void;
 
@@ -206,7 +207,7 @@ export namespace AutoMovieEngineKinematicsTypes {
      * Exact source/target geometry of this same unchanged chain, point and
      * hinge range.
      */
-    prepared?: AutoMovieEngineHingedArmSwivel.IPreparedTarget;
+    prepared?: IAutoMovieHingedArmSwivel.IPreparedTarget;
   }
 
   /**

@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { humanHandShape } from "../../compose/internal/AutoMovieMotionHumanHand";
+import { humanHandShape } from "../../compose/internal/humanHandShape";
 
 /*
  * A seated hand laid flat by a share: the flat shape with its thumb's

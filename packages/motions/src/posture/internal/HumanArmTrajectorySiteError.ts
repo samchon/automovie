@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { placeHumanArm } from "./placeHumanArm";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 
@@ -224,7 +224,7 @@ export namespace HumanArmTrajectorySiteError {
       q[coordinate] = q[coordinate]! + step;
       // The site uses the chain frames. Its finite difference needs no
       // surface probe positions or copies of the other waypoints.
-      moved = HumanArmGeometry.placed(c.setups[arm]!, c.frames[arm]![k]!, q, false);
+      moved = placeHumanArm(c.setups[arm]!, c.frames[arm]![k]!, q, false);
     }
     function read(b: number): IAutoMovieMotionHumanArmGeometry.IPlaced {
       return b === arm && moved !== undefined ? moved : placed[b]![k]!;

@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { ExerciseKey } from "./ExerciseKey";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
@@ -185,7 +185,7 @@ export namespace groupDanceConga {
     function shoulder(t: number, side: AutoMovieHumanSide): IAutoMovieVector3 {
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = context
         .performer(ahead!)
-        .bones(context.start + t, HumanBoneGroups.SHOULDERS);
+        .bones(context.start + t, HUMAN_BONES_SHOULDERS);
       return AutoMovieEngineVector3.add(
         bones.get(side === "left" ? "leftUpperArm" : "rightUpperArm")!
           .worldPosition,

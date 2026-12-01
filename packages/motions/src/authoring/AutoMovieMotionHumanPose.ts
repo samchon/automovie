@@ -36,10 +36,8 @@ import type {
 import { readHumanBone } from "../body/internal/readHumanBone";
 import type { IHumanTrackKeys } from "../compose/prepared/IHumanTrackKeys";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
-import {
-  type IHumanGoalKey,
-  prepareHumanGoalTracks,
-} from "../compose/prepared/prepareHumanGoalTracks";
+import type { IHumanGoalKey } from "../compose/prepared/IHumanGoalKey";
+import { prepareHumanGoalTracks } from "../compose/prepared/prepareHumanGoalTracks";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { turnHumanPosture } from "../posture/internal/turnHumanPosture";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
@@ -60,7 +58,7 @@ import { humanFootOffset } from "../posture/internal/humanFootOffset";
 import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeading";
 import { humanFloorRestHeight } from "../posture/internal/humanFloorRestHeight";
 import type { IPrepareHumanFloorRestRest } from "../posture/internal/IPrepareHumanFloorRestRest";
-import { HUMAN_CHANNEL_ORDER } from "../compose/internal/motionHumanChannel";
+import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
 import { GET_UP_POSES_POSES } from "../compose/floor/getUpPoses";
 import { LIE_DOWN_POSES_POSES } from "../compose/floor/lieDownPoses";

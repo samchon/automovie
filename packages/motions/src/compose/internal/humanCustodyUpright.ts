@@ -1,0 +1,67 @@
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { HumanHand } from "../../posture/internal/HumanHand";
+import { HUMAN_CUSTODY_UP } from "./HUMAN_CUSTODY_UP";
+
+/*
+ * The arm goal that keeps a held prop upright: the least turn of the hand
+ * about its grip socket that brings the prop's own +Y onto the world's up,
+ * which leaves the prop's yaw where the hand put it (the swing of a
+ * swing-twist split). The grip socket stays where the goal puts it, so the
+ * prop does not move, only turns. A goal attached to a bone, or one with no
+ * rotation, is returned unchanged: there is no world rotation to correct.
+ *
+ * Parameter offset: The prop's frame in the hand's grip frame.
+ */
+export function humanCustodyUpright(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  goal: IAutoMovieHumanLimbGoal,
+  offset: IAutoMovieRigidTransform,
+): IAutoMovieHumanLimbGoal {
+  if (goal.on !== undefined || goal.rotation === undefined) return goal;
+  const socket: IAutoMovieVector3 = HumanHand.offset(
+    body,
+    side,
+    "grip",
+  ).point;
+  const hand: IAutoMovieQuaternion = goal.rotation;
+  const grip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    goal.point,
+    AutoMovieEngineQuaternion.rotateVector(hand, socket),
+  );
+  const prop: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    hand,
+    offset.rotation,
+  );
+  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    prop,
+    HUMAN_CUSTODY_UP,
+  );
+  const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+    AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineMath.rotationBetween(up, HUMAN_CUSTODY_UP),
+      hand,
+    ),
+  );
+  return {
+    ...goal,
+    point: AutoMovieEngineVector3.subtract(
+      grip,
+      AutoMovieEngineQuaternion.rotateVector(turned, socket),
+    ),
+    rotation: turned,
+  };
+}

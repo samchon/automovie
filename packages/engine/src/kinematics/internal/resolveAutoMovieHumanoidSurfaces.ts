@@ -77,7 +77,7 @@ export function resolveAutoMovieHumanoidSurfaces(
   profile: IAutoMoviePhysicalProfile,
   neutral?: AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds,
 ): IAutoMovieHumanoidSurfaces.ISurfaces {
-  const rays: ReturnType<typeof AutoMovieEngineHumanoidSurfaceRays.tools> =
+  const rays: AutoMovieEngineHumanoidSurfaceRays.ITools =
     AutoMovieEngineHumanoidSurfaceRays.tools(skeleton, profile, neutral);
   const { at, bounds, local, exit, surface } = rays;
 
@@ -322,7 +322,7 @@ export namespace resolveAutoMovieHumanoidSurfaces {
       return mirrored(
         offset(skeleton, profile, right, { up: tangent.up, out: -tangent.out }),
       );
-    const rays: ReturnType<typeof AutoMovieEngineHumanoidSurfaceRays.tools> =
+    const rays: AutoMovieEngineHumanoidSurfaceRays.ITools =
       AutoMovieEngineHumanoidSurfaceRays.tools(skeleton, profile);
     const { local, exit, surface } = rays;
     const origin: IAutoMovieVector3 = regionRayOrigin(
@@ -479,7 +479,7 @@ const BOUNDARY: number = 1e-9;
  */
 function regionRayOrigin(
   profile: IAutoMoviePhysicalProfile,
-  rays: ReturnType<typeof AutoMovieEngineHumanoidSurfaceRays.tools>,
+  rays: AutoMovieEngineHumanoidSurfaceRays.ITools,
   region: AutoMovieHumanoidRegion,
   station: IAutoMovieHumanoidSurfaceRegions.IDefinition["station"],
 ): IAutoMovieVector3 {

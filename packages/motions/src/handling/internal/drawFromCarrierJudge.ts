@@ -48,7 +48,7 @@ export function drawFromCarrierJudge(
       context.body,
       plan.posture(t),
       context.entry.pose,
-    );
+    ).pose;
     const hands: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       context.body,
       pose,

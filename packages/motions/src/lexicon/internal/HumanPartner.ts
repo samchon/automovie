@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { approach } from "../../everyday/internal/approach";
-import { walk } from "../../compose/locomotion/walk";
+
 import { clinch } from "../../grappling/internal/clinch";
 import { kuzushi } from "../../grappling/internal/kuzushi";
 import { relayPass } from "../../handling/internal/relayPass";

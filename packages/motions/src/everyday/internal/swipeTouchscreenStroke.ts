@@ -7,7 +7,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { SwipeTouchscreenStrokeData } from "./SwipeTouchscreenStrokeData";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
-import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * Prepare the touchscreen stroke's clock and its straight path. The hand

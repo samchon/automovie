@@ -14,18 +14,18 @@ import type {
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { unloadedFoot } from "../../carrier/internal/unloadedFoot";
-import { StandData } from "../../compose/locomotion/StandData";
-import { walk } from "../../compose/locomotion/walk";
+import { walkLongestStep } from "../../compose/locomotion/walkLongestStep";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { seated } from "./seated";
 import { sitPlace } from "./sitPlace";
-import { walkLongestStep } from "../../compose/locomotion/walk";
-import { walkWalking } from "../../compose/locomotion/walk";
 import { prepareWalkFootSwing } from "../../compose/locomotion/walkFoot";
-import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { standRoot } from "../../compose/locomotion/standRoot";
+import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
  * A fixed work seat may need a short stance adjustment before lowering. Find
@@ -106,7 +106,7 @@ export function prepareSitWorkingFeet(
 
     // Keep the stance inside the reach band by the standing allowance,
     // reduced only when the interval or step limit leaves less room.
-    const room: number = Math.min(StandData.DROP, (upper - lower) / 2);
+    const room: number = Math.min(STAND_DROP, (upper - lower) / 2);
     const nearest: number =
       lower > 0
         ? Math.min(lower + room, stepLimit)
@@ -138,7 +138,7 @@ export function prepareSitWorkingFeet(
     joints,
     limbs: legs(toRoot, feet),
   };
-  const gait = walkWalking(walk.FROUDE.slow);
+  const gait = walkWalking(WALK_FROUDE.slow);
   const speed: number = Math.sqrt(
     gait.froude * AutoMovieEngineGravity.STANDARD * hipHeight,
   );

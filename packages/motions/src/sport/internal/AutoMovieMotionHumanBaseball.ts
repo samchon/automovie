@@ -22,13 +22,15 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { humanBasePlants, humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { humanHandShape } from "../../compose/internal/AutoMovieMotionHumanHand";
+import { humanBasePlants } from "../../compose/internal/humanBasePlants";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanHandShape } from "../../compose/internal/humanHandShape";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanLegArc, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { humanPlacedArm, humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { humanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { exercise } from "../../exercise/internal/exercise";

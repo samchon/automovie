@@ -12,9 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { chooseHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
+import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import { bend } from "../../everyday/internal/bend";
-import { bendLowerLateralTilt, prepareBendLower } from "../../compose/internal/bendLower";
+import { bendLowerLateralTilt } from "../../compose/internal/bendLowerLateralTilt";
+import { prepareBendLower } from "../../compose/internal/prepareBendLower";
 import { bendLowerFold } from "../../everyday/internal/bendLowerFold";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { pickUpPostureLeaned } from "./pickUpPostureLeaned";

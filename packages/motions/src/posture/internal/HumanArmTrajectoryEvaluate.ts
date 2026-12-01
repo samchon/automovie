@@ -4,7 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
+import { placeHumanArm } from "./placeHumanArm";
 import { HumanArmSurfaceLift } from "./HumanArmSurfaceLift";
 import type { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import { HumanArmTrajectoryLimits } from "./HumanArmTrajectoryLimits";
@@ -110,9 +111,9 @@ export function HumanArmTrajectoryEvaluate(
         ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
           // An earlier placement serves where it holds the collider probes.
           fixed?.[a]?.[k] ??
-          (same(k) && kept!.reading.placed[a]![k]!.probes.length > HumanArmGeometry.SURFACE
+          (same(k) && kept!.reading.placed[a]![k]!.probes.length > HUMAN_ARM_SURFACE_PROBE
             ? kept!.reading.placed[a]![k]!
-            : HumanArmGeometry.placed(c.setups[a]!, c.frames[a]![k]!, v, true)),
+            : placeHumanArm(c.setups[a]!, c.frames[a]![k]!, v, true)),
       ),
   );
   // A native material encounter can change when a remote knot changes the

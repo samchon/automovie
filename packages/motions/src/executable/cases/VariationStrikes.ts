@@ -24,8 +24,8 @@ import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
 import { StrikingLimb } from "./StrikingLimb";
 import { VariationSeries } from "./VariationSeries";
 import { strikingScenarios } from "./strikingScenarios";
-import { humanContactSeconds } from "../../compose/internal/motionHumanContact";
-import { humanVariationStrike } from "../../compose/internal/motionHumanVariation";
+import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
+import { humanVariationStrike } from "../../compose/internal/humanVariationStrike";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*

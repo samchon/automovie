@@ -25,7 +25,6 @@ import type {
 import { standFeet } from "../../compose/locomotion/standFeet";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import { motionManner } from "../../compose/internal/motionManner";
-import { StandData } from "../../compose/locomotion/StandData";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../everyday/internal/seated";
 import { sitCarried } from "../../everyday/internal/sitCarried";
@@ -51,6 +50,7 @@ import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/Trajector
 import { humanTrunkPosePelvisPitch } from "../../compose/internal/HumanTrunkPose";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 
 /*
  * Plan getting onto a seat.
@@ -430,7 +430,7 @@ export function HumanMountOnPlan(
           push,
           legged(frameAt(t).root, floor)[`${push}Leg`]!,
           hipsAt(t)[push],
-          yaw0 + (push === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT),
+          yaw0 + (push === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT),
         )
       : {
           goal: pushGround,

@@ -5,9 +5,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HUMAN_ELBOW_POLE_FLEX } from "./HUMAN_ELBOW_POLE_FLEX";
+import { HUMAN_ELBOW_POLE_POLE } from "./HUMAN_ELBOW_POLE_POLE";
 
 /*
  * The pole of an arm.
@@ -53,23 +54,3 @@ export function motionHumanElbowPole(
     ),
   );
 }
-
-/*
- * The bend pole of an arm laid on a goal: its elbow pushed out along the
- * olecranon. A nearly straight arm's elbow lies on the line from the shoulder
- * to the hand, so as a bend hint it names no side and the arm's solve may take
- * either branch from one sample to the next, flipping the arm about that line.
- * The olecranon is the way the elbow goes as the arm bends: opposite to where
- * an elbow flexion carries the hand, read by flexing the posture's elbow `FLEX`
- * degrees.
- */
-/*
- * How far the pole stands out along the olecranon, a share of the forearm
- * (provisional).
- */
-export const HUMAN_ELBOW_POLE_POLE: number = 0.5;
-
-/*
- * The elbow flexion read for the olecranon's direction, degrees.
- */
-export const HUMAN_ELBOW_POLE_FLEX: number = 10;

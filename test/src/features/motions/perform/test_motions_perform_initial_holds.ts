@@ -18,7 +18,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { humanGraspAt, humanGraspHand } from "../../../../../packages/motions/src/compose/internal/HumanGrasp";
-import { closeHumanGrip } from "../../../../../packages/motions/src/compose/internal/HumanGrip";
+import { closeHumanGrip } from "../../../../../packages/motions/src/compose/internal/closeHumanGrip";
 import { prepareInitialPropHolds } from "../../../../../packages/motions/src/perform/internal/prepareInitialPropHolds";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { captureRefusal } from "../../internal/captureRefusal";

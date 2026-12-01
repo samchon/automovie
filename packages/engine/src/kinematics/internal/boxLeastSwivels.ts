@@ -80,7 +80,7 @@ export function boxLeastSwivels(
 /*
  * A joint's three angles as the swivel reads them (`AutoMovieEngineSwivelJointReadings.of`).
  */
-type IReading = ReturnType<typeof AutoMovieEngineSwivelJointReadings.of>;
+type IReading = Record<AutoMovieEngineSwivelJointReadings.Axis, AutoMovieEngineSwivelJointReadings.IRead>;
 
 /*
  * Whether some swivel lies past the bound: the sinusoid's greatest value is

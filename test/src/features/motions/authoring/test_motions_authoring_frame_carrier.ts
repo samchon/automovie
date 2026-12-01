@@ -14,7 +14,8 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
-import { HUMAN_TARGET_DEFAULTS, humanTargetFallback } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTarget";
+import { HUMAN_TARGET_DEFAULTS } from "../../../../../packages/motions/src/compose/internal/HUMAN_TARGET_DEFAULTS";
+import { humanTargetFallback } from "../../../../../packages/motions/src/compose/internal/humanTargetFallback";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";

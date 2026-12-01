@@ -13,12 +13,14 @@ import type {
   IAutoMovieProficiency,
 } from "@automovie/interface";
 
-import { HUMAN_VARIATION_DRAW_TRUNCATE, humanVariationDrawNormals } from "../compose/internal/AutoMovieMotionHumanVariationDraw";
+import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../compose/internal/HUMAN_VARIATION_DRAW_TRUNCATE";
+import { humanVariationDrawNormals } from "../compose/internal/humanVariationDrawNormals";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../skill/internal/HumanSkill";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import { HUMAN_REACTION_BANDS, humanReactionSeconds } from "../compose/internal/motionHumanReaction";
+import { HUMAN_REACTION_BANDS } from "../compose/internal/HUMAN_REACTION_BANDS";
+import { humanReactionSeconds } from "../compose/internal/humanReactionSeconds";
 
 /**
  * How skill, style and chance shape a performer's movements: every measured

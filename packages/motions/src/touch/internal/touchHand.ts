@@ -21,13 +21,15 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import type { humanTouchContactsSided } from "../../compose/internal/AutoMovieMotionHumanTouchContacts";
-import { humanTouchLaidBend, humanTouchLaidLaid, humanTouchLaidSettled } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
+import type { humanTouchContactsSided } from "../../compose/internal/humanTouchContactsSided";
+import { humanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
+import { humanTouchLaidLaid } from "../../compose/internal/humanTouchLaidLaid";
+import { humanTouchLaidSettled } from "../../compose/internal/humanTouchLaidSettled";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import type { touchCrossedSupport } from "./touchCrossedSupport";
 import { touchHold } from "./touchHold";
 import { touchRegion } from "./touchRegion";
-import { humanTouchArmReference } from "../../compose/internal/HumanTouchArmReference";
+import { humanTouchArmReference } from "../../compose/internal/humanTouchArmReference";
 
 /*
  * One touching hand's primitives (`touch`): the hand laid on its region the way

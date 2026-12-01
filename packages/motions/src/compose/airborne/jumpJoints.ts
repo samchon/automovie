@@ -2,9 +2,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { StandData } from "../locomotion/StandData";
 import { standAbduction } from "../locomotion/stand";
 import { standRelaxed } from "../locomotion/standRelaxed";
+import { STAND_ELBOW } from "../locomotion/STAND_ELBOW";
 
 /*
  * The jump's relaxed hands, upright trunk and arm swing at their authored
@@ -63,12 +63,12 @@ function write(
   joints.leftUpperArm = [left, abduction, 0];
   joints.rightUpperArm = [right, abduction, 0];
   joints.leftLowerArm = [
-    StandData.ELBOW + left / JUMP_JOINTS_SHOULDER_PER_ELBOW,
+    STAND_ELBOW + left / JUMP_JOINTS_SHOULDER_PER_ELBOW,
     0,
     0,
   ];
   joints.rightLowerArm = [
-    StandData.ELBOW + right / JUMP_JOINTS_SHOULDER_PER_ELBOW,
+    STAND_ELBOW + right / JUMP_JOINTS_SHOULDER_PER_ELBOW,
     0,
     0,
   ];

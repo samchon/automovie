@@ -285,12 +285,8 @@ export namespace prepareAutoMovieMassModel {
 interface IPreparedMassState {
   readonly model: IAutoMovieResolveCenterOfMass.IModel;
   active: boolean;
-  readonly tensor: ReturnType<
-    typeof AutoMovieEnginePhysicalInertiaTensor.prepare
-  >;
-  readonly interval: ReturnType<
-    typeof resolveAutoMovieMomentum.prepareIntervals
-  >;
+  readonly tensor: AutoMovieEnginePhysicalInertiaTensor.IPrepared;
+  readonly interval: ( model: IAutoMovieResolveCenterOfMass.IModel, before: AutoMovieEngineKinematics.IPosedBody, after: AutoMovieEngineKinematics.IPosedBody, seconds: number, ) => AutoMovieEngineKinematics.IMomentumMeasure;
 }
 
 class PreparedMassModel

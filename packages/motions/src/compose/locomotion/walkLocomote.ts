@@ -13,7 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import { motionManner } from "../internal/motionManner";
-import { walk } from "./walk";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { walkCarriage } from "./walkCarriage";
@@ -49,6 +48,9 @@ import type { IWalkPoleCarriageHold } from "./walkPoleCarriage";
 import type { IWalkStationPlan } from "./walkStation";
 import { WALK_REACH_SIDES } from "./walkReach";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import { WALK_STRIDE_RANGE } from "./WALK_STRIDE_RANGE";
+import { WALK_ARM_SWING_RANGE } from "./WALK_ARM_SWING_RANGE";
+import { WALK_ELBOWS_RANGE } from "./WALK_ELBOWS_RANGE";
 
 /*
  * Plan stepping locomotion in a gait: footprints, their timing, the pelvis and
@@ -90,20 +92,20 @@ export function walkLocomote(
   AutoMovieMotionHumanRefusal.Bound.within(
     "stride",
     authored.stride,
-    walk.STRIDE_RANGE.minimum,
-    walk.STRIDE_RANGE.maximum,
+    WALK_STRIDE_RANGE.minimum,
+    WALK_STRIDE_RANGE.maximum,
   );
   AutoMovieMotionHumanRefusal.Bound.within(
     "armSwing",
     authored.arms,
-    walk.ARM_SWING_RANGE.minimum,
-    walk.ARM_SWING_RANGE.maximum,
+    WALK_ARM_SWING_RANGE.minimum,
+    WALK_ARM_SWING_RANGE.maximum,
   );
   AutoMovieMotionHumanRefusal.Bound.within(
     "elbows",
     elbows,
-    walk.ELBOWS_RANGE.minimum,
-    walk.ELBOWS_RANGE.maximum,
+    WALK_ELBOWS_RANGE.minimum,
+    WALK_ELBOWS_RANGE.maximum,
     "degrees",
   );
   const stride: number = authored.stride * manner.step;

@@ -28,7 +28,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanGripBones, humanGripChain } from "../../compose/internal/HumanGrip";
+import { humanGripBones } from "../../compose/internal/humanGripBones";
+import { humanGripChain } from "../../compose/internal/humanGripChain";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanDigitFit } from "./HumanDigitFit";

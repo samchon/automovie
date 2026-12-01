@@ -27,17 +27,16 @@ import type {
 } from "@automovie/interface";
 
 import { humanLegGoal } from "../compose/internal/AutoMovieMotionHumanLeg";
-import { prepareHumanGuard } from "../compose/internal/motionHumanGuard";
-import {
-  HUMAN_STANCE_BOUNCE,
-  HUMAN_STANCE_RATE,
-  HUMAN_STANCE_STAY,
-  HUMAN_STANCE_TUCK,
-  HUMAN_STANCE_TURN,
-  humanStanceFeet,
-  humanStanceSink,
-} from "../compose/internal/motionHumanStance";
+import { prepareHumanGuard } from "../compose/internal/prepareHumanGuard";
+import { HUMAN_STANCE_BOUNCE } from "../compose/internal/HUMAN_STANCE_BOUNCE";
+import { HUMAN_STANCE_RATE } from "../compose/internal/HUMAN_STANCE_RATE";
+import { HUMAN_STANCE_STAY } from "../compose/internal/HUMAN_STANCE_STAY";
+import { HUMAN_STANCE_TUCK } from "../compose/internal/HUMAN_STANCE_TUCK";
+import { HUMAN_STANCE_TURN } from "../compose/internal/HUMAN_STANCE_TURN";
+import { humanStanceFeet } from "../compose/internal/humanStanceFeet";
+import { humanStanceSink } from "../compose/internal/humanStanceSink";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
@@ -373,7 +372,7 @@ export namespace AutoMovieMotionHumanGuard {
             command: "AutoMovieMotionHumanGuard.hold",
             ...(context.work === undefined ? {} : { work: context.work }),
             keys: [from, to].map(
-              (seconds: number): prepareHumanLimbTrack.IKey => ({
+              (seconds: number): IHumanLimbKey => ({
                 type: "stop",
                 time: seconds,
                 pose,
@@ -722,7 +721,7 @@ function stepped(
     limb: `${props.side}Leg`,
     command: "AutoMovieMotionHumanGuard.take",
     ...(context.work === undefined ? {} : { work: context.work }),
-    keys: keys.map((key: IStepKey): prepareHumanLimbTrack.IKey => {
+    keys: keys.map((key: IStepKey): IHumanLimbKey => {
       const posture: IAutoMovieMotionHumanPosture = stoodAt(props.stood, key.time);
       return {
         type: key.type,

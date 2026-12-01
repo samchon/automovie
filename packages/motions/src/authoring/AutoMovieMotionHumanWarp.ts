@@ -25,6 +25,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
@@ -228,7 +229,7 @@ export namespace AutoMovieMotionHumanWarp {
             body: context.body,
             limb: track.limb,
             keys: window.map(
-              (seconds: number, i: number): prepareHumanLimbTrack.IKey => {
+              (seconds: number, i: number): IHumanLimbKey => {
                 const moved: ICarry = carried[times.indexOf(seconds)]!;
                 const point: IAutoMovieVector3 = carriedPoint(
                   moved,
@@ -446,7 +447,7 @@ export namespace AutoMovieMotionHumanWarp {
           limb,
           ...(input === undefined ? {} : { input: input.name }),
           keys: times.map(
-            (seconds: number, i: number): prepareHumanLimbTrack.IKey => {
+            (seconds: number, i: number): IHumanLimbKey => {
               const goal: IHumanLimbBeneathGoal = authored(seconds);
               const moved: IAutoMovieVector3 = shift(seconds);
               const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.add(

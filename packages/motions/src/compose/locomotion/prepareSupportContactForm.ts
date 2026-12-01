@@ -13,7 +13,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_TOES } from "../../posture/internal/HUMAN_BONES_TOES";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -47,7 +47,7 @@ export function prepareSupportContactForm(
       body,
       resolveHumanPosture(body, standPosture(body, { x: 0, y: 0, z: 0 }, 0)).pose,
       undefined,
-      HumanBoneGroups.TOES,
+      HUMAN_BONES_TOES,
     );
     for (const side of ["left", "right"] as const)
       if (bones.has(`${side}Toes`))

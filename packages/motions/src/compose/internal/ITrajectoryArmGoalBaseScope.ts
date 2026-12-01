@@ -3,10 +3,8 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import type {
-  ITrajectoryArmGoalArm,
-  ITrajectoryArmGoalProps,
-} from "./trajectoryArmGoal";
+import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
+import type { ITrajectoryArmGoalProps } from "./ITrajectoryArmGoalProps";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
 import type { TrajectoryArmGoalProjection } from "./TrajectoryArmGoalProjection";
 import type { TrajectoryArmGoalResolution } from "./TrajectoryArmGoalResolution";

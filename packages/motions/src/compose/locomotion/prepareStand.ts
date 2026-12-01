@@ -13,9 +13,10 @@ import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
-import { StandData } from "./StandData";
 import { poseStand, swayStand } from "./poseStand";
 import { requireStandFloor, settleStand } from "./settleStand";
+import { STAND_SETTLE } from "./STAND_SETTLE";
+import { STAND_SWAY_FREQUENCY } from "./STAND_SWAY_FREQUENCY";
 
 /*
  * Prepare a quiet standing entry once when its owning action discovers its
@@ -34,19 +35,19 @@ export function prepareStand(
   const { on }: IHumanStandSettle = stand;
   return (duration: number): IAutoMovieMotionHumanActionPlan => {
     AutoMovieMotionHumanRefusal.Bound.above("hold", duration, 0, "s");
-    const settle: number = Math.min(StandData.SETTLE, duration);
+    const settle: number = Math.min(STAND_SETTLE, duration);
     requireStandFloor(context, stand, settle);
     const across: (share: number) => number =
       AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
         context.random("swayX"),
         duration,
-        StandData.SWAY_FREQUENCY,
+        STAND_SWAY_FREQUENCY,
       );
     const along: (share: number) => number =
       AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
         context.random("swayZ"),
         duration,
-        StandData.SWAY_FREQUENCY,
+        STAND_SWAY_FREQUENCY,
       );
     function write(seconds: number): IAutoMovieMotionHumanPosture {
       const t: number = Math.min(duration, Math.max(0, seconds));

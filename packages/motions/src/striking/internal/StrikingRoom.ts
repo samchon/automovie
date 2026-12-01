@@ -16,8 +16,9 @@ import { HumanObstacle } from "../../perform/internal/HumanObstacle";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanWeaponPosed } from "../../compose/internal/HumanWeapon";
-import { humanWeaponGirth, humanWeaponGirthArmRadii } from "../../compose/internal/HumanWeaponGirth";
+import { humanWeaponPosed } from "../../compose/internal/humanWeaponPosed";
+import { humanWeaponGirth } from "../../compose/internal/HumanWeaponGirth";
+import { humanWeaponGirthArmRadii } from "../../compose/internal/humanWeaponGirthArmRadii";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 

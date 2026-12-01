@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import * as path from "node:path";
 
 import { readErrorCode } from "../../file/internal/readErrorCode";
+import type { IDigestCaptureSourceProps } from "./IDigestCaptureSourceProps";
 
 /*
  * The source digest of a drawn capture's resume identity: what the draw reads
@@ -29,7 +30,7 @@ import { readErrorCode } from "../../file/internal/readErrorCode";
  * returns null.
  */
 export async function digestCaptureSource(
-  props: digestCaptureSource.IProps,
+  props: IDigestCaptureSourceProps,
 ): Promise<string | null> {
   const { root } = props;
   let changed: string[];
@@ -73,23 +74,6 @@ export async function digestCaptureSource(
       await readInstalledPackages(root),
     ]),
   );
-}
-
-export namespace digestCaptureSource {
-  /* What a drawn capture reads besides its plan and revision. */
-  export interface IProps {
-    /* The production's root folder. */
-    root: string;
-
-    /* The subject module, relative to `root` or absolute. */
-    module: string;
-
-    /* The props JSON file, or null. */
-    props: string | null;
-
-    /* The host's backend and Chromium version. */
-    backend: string;
-  }
 }
 
 /* An installed package as the digest states it. */

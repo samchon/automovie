@@ -28,11 +28,11 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 
-import { checkHumanReach } from "../../compose/internal/AutoMovieMotionHumanReach";
+import { checkHumanReach } from "../../compose/internal/checkHumanReach";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_HIPS } from "../../posture/internal/HUMAN_BONES_HIPS";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AquaticProp } from "../../sport/internal/AquaticProp";
@@ -533,7 +533,7 @@ function planHumanBikeGuide(
       body,
       resolveHumanPosture(body, posture).pose,
       undefined,
-      HumanBoneGroups.HIPS,
+      HUMAN_BONES_HIPS,
     );
   }
 

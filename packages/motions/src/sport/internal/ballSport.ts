@@ -26,9 +26,12 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { humanBasePlants, humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { humanPlacedGrid, humanPlacedJoint, humanPlacedShoulders } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { humanTouchEffectorLocal } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanBasePlants } from "../../compose/internal/humanBasePlants";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
+import { humanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
+import { humanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
+import { humanTouchEffectorLocal } from "../../compose/internal/humanTouchEffectorLocal";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { ballCourt } from "./ballCourt";

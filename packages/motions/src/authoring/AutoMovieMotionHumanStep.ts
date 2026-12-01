@@ -44,10 +44,11 @@ import { type IPlannedWalk, planHumanWalk } from "../compose/locomotion/planHuma
 import { prepareHumanWalk } from "../compose/locomotion/prepareHumanWalk";
 import { prepareHumanShuffle } from "../compose/prepared/prepareHumanShuffle";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
-import { humanBalanceReadingPlacement } from "../compose/internal/HumanBalanceReading";
-import type { IHumanBalanceReadingPlaced } from "../compose/internal/HumanBalanceReading";
+import { humanBalanceReadingPlacement } from "../compose/internal/humanBalanceReadingPlacement";
+import type { IHumanBalanceReadingPlaced } from "../compose/internal/IHumanBalanceReadingPlaced";
 import { humanLegArc } from "../compose/internal/AutoMovieMotionHumanLeg";
-import { type IHumanLegKey, prepareHumanLegTrack } from "../compose/prepared/prepareHumanLegTrack";
+import type { IHumanLegKey } from "../compose/prepared/IHumanLegKey";
+import { prepareHumanLegTrack } from "../compose/prepared/prepareHumanLegTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { humanFootOffset } from "../posture/internal/humanFootOffset";

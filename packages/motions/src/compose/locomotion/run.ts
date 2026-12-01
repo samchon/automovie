@@ -10,7 +10,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { RunData } from "./RunData";
+import { RUN_BLEND } from "./RUN_BLEND";
+import { RUN_TAKEOFF_BLEND } from "./RUN_TAKEOFF_BLEND";
+import { RUN_CADENCE_BASE } from "./RUN_CADENCE_BASE";
+import { RUN_CADENCE_PER_FROUDE } from "./RUN_CADENCE_PER_FROUDE";
+import { RUN_ELBOW } from "./RUN_ELBOW";
+import { RUN_ELBOW_SWING } from "./RUN_ELBOW_SWING";
 
 /*
  * Running to a floor point, at a jog, a run or a sprint: the walk's footprint
@@ -63,7 +68,7 @@ export const RUN_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
       window: { start: "lastFootfall", end: 1 },
       kind: "inertialize",
       entry: 0,
-      blend: RunData.BLEND,
+      blend: RUN_BLEND,
     },
   ],
   walk: [
@@ -71,7 +76,7 @@ export const RUN_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
       window: { start: 0, end: 1 },
       kind: "inertialize",
       entry: 0,
-      blend: RunData.BLEND,
+      blend: RUN_BLEND,
     },
   ],
   run: [
@@ -79,7 +84,7 @@ export const RUN_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
       window: { start: 0, end: 1 },
       kind: "inertialize",
       entry: 0,
-      blend: RunData.BLEND,
+      blend: RUN_BLEND,
     },
   ],
   jump: [
@@ -87,7 +92,7 @@ export const RUN_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
       window: { start: 0, end: 1 },
       kind: "inertialize",
       entry: 0,
-      blend: RunData.TAKEOFF_BLEND,
+      blend: RUN_TAKEOFF_BLEND,
     },
   ],
   dunk: [
@@ -95,7 +100,7 @@ export const RUN_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
       window: { start: 0, end: 1 },
       kind: "inertialize",
       entry: 0,
-      blend: RunData.TAKEOFF_BLEND,
+      blend: RUN_TAKEOFF_BLEND,
     },
   ],
 };
@@ -202,11 +207,11 @@ function gait(
     froude,
     step: (fr: number): number =>
       Math.sqrt(fr) /
-      (RunData.CADENCE_BASE + RunData.CADENCE_PER_FROUDE * fr),
+      (RUN_CADENCE_BASE + RUN_CADENCE_PER_FROUDE * fr),
     swing: 2 * (1 - duty),
     heels: RUN_FOREFOOT,
     lift,
-    arms: { shoulder, elbow: RunData.ELBOW, swing: RunData.ELBOW_SWING },
+    arms: { shoulder, elbow: RUN_ELBOW, swing: RUN_ELBOW_SWING },
     lean,
   };
 }

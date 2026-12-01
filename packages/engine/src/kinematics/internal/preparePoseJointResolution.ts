@@ -9,7 +9,11 @@ import type {
 
 import { AutoMovieEngineRigAngle } from "../../rom/internal/AutoMovieEngineRigAngle";
 import { PreparePoseJointResolutionData } from "./PreparePoseJointResolutionData";
-import { jointToQuaternionOnBasis } from "./jointToQuaternionOnBasis";
+import {
+  type IRawReader,
+  type IRawReader,
+  jointToQuaternionOnBasis,
+} from "./jointToQuaternionOnBasis";
 import { normalizeJointAxes } from "./normalizeJointAxes";
 import type { preparePoseResolutionChanges } from "./preparePoseResolutionChanges";
 
@@ -376,14 +380,14 @@ export namespace preparePoseJointResolution {
      * Fixed scalar/affine preparation; each produced composer has independent
      * dynamic factors.
      */
-    queries: ReturnType<typeof jointToQuaternionOnBasis.prepareScalarQueries>;
+    queries: () => IRawReader;
 
     /*
      * The affine prechecks, one reader per axis.
      */
     prechecks: Record<
       "flexion" | "abduction" | "twist",
-      ReturnType<typeof AutoMovieEngineRigAngle.prepareToRigAngle>
+      ( clinical: number | null, frame: IAutoMovieAxisFrame | undefined, ) => number | null
     >;
   }
 
@@ -534,7 +538,7 @@ function stagedBone(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone {
  * (`jointToQuaternionOnBasis.prepareScalarQueries`).
  */
 type IComposer = ReturnType<
-  ReturnType<typeof jointToQuaternionOnBasis.prepareScalarQueries>
+  () => IRawReader
 >;
 
 /*

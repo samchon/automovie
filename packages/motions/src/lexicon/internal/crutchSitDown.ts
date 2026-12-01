@@ -28,7 +28,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { seated } from "../../everyday/internal/seated";
 import { sit } from "../../everyday/internal/sit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmGeometry } from "../../posture/internal/HumanArmGeometry";
+import { prepareHumanArmSetup } from "../../posture/internal/prepareHumanArmSetup";
 import { HumanArmWristShell } from "../../posture/internal/HumanArmWristShell";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -36,7 +36,7 @@ import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { crutchSitKit } from "./crutchSitKit";
 import { crutchSitPath } from "./crutchSitPath";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
-import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * Sit down onto a chair with two crutches, in the prescribed order (Cornell
@@ -214,7 +214,7 @@ export function crutchSitDown(
   const descent: number = kit.at(plan, "seated");
   const reach: number = kit.at(plan, "seatContact");
   const duration: number = lower + plan.duration;
-  const arm: IAutoMovieMotionHumanArmGeometry.ISetup = HumanArmGeometry.prepare(
+  const arm: IAutoMovieMotionHumanArmGeometry.ISetup = prepareHumanArmSetup(
     body,
     injured,
   );

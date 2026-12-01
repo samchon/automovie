@@ -13,6 +13,8 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import type { IHumanWalkFootKey } from "./IHumanWalkFootKey";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
+import type { IHumanWalkStep } from "./IHumanWalkStep";
+import type { IHumanWalkPrint } from "./IHumanWalkPrint";
 
 /*
  * One foot's keys over a walk: each stance on the three rockers, heel, ankle
@@ -29,17 +31,17 @@ export function keyHumanWalkFoot(
   plan: IHumanWalkPlan,
   side: AutoMovieHumanSide,
 ): IHumanWalkFootKey[] {
-  const own: readonly IHumanWalkPlan.IStep[] = plan.steps.filter(
-    (step: IHumanWalkPlan.IStep): boolean => step.side === side,
+  const own: readonly IHumanWalkStep[] = plan.steps.filter(
+    (step: IHumanWalkStep): boolean => step.side === side,
   );
-  const first: IHumanWalkPlan.IPrint = plan.entered.find(
-    (print: IHumanWalkPlan.IPrint): boolean => print.side === side,
+  const first: IHumanWalkPrint = plan.entered.find(
+    (print: IHumanWalkPrint): boolean => print.side === side,
   )!;
   return [
     { ...flat(first, 0) },
     ...own.flatMap(
-      (step: IHumanWalkPlan.IStep, i: number): IHumanWalkFootKey[] => {
-        const from: IHumanWalkPlan.IPrint = own[i - 1] ?? first;
+      (step: IHumanWalkStep, i: number): IHumanWalkFootKey[] => {
+        const from: IHumanWalkPrint = own[i - 1] ?? first;
         const closing: boolean = step === plan.steps[plan.steps.length - 1];
         const last: boolean = i === own.length - 1;
         return [
@@ -79,7 +81,7 @@ export function keyHumanWalkFoot(
 /*
  * The foot flat on its print, at rest.
  */
-function flat(print: IHumanWalkPlan.IPrint, time: number): IHumanWalkFootKey {
+function flat(print: IHumanWalkPrint, time: number): IHumanWalkFootKey {
   return {
     type: "stop",
     time,
@@ -95,7 +97,7 @@ function flat(print: IHumanWalkPlan.IPrint, time: number): IHumanWalkFootKey {
  */
 function rocked(
   body: IAutoMovieMotionHumanBody,
-  print: IHumanWalkPlan.IPrint,
+  print: IHumanWalkPrint,
   time: number,
   point: "heel" | "ball",
   pitch: number,
@@ -122,8 +124,8 @@ function rocked(
  */
 function swung(
   body: IAutoMovieMotionHumanBody,
-  from: IHumanWalkPlan.IPrint,
-  to: IHumanWalkPlan.IStep,
+  from: IHumanWalkPrint,
+  to: IHumanWalkStep,
 ): IHumanWalkFootKey {
   return {
     type: "pass",

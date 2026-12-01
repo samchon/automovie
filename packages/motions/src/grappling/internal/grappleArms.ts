@@ -19,8 +19,8 @@ import type {
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { humanHandForm } from "../../compose/internal/AutoMovieMotionHumanHand";
-import { humanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { humanHandForm } from "../../compose/internal/humanHandForm";
+import { humanTargetHand } from "../../compose/internal/humanTargetHand";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionPrepared } from "../../compose/internal/motionPrepared";

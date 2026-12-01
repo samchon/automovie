@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { readPreparedScalar } from "./readPreparedCurve";
+import { readPreparedScalar } from "./readPreparedScalar";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 
 /*

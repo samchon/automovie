@@ -27,7 +27,7 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanArmPhraseVisit } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
 import { humanArmTargetOrigin } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { humanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { humanTargetHand } from "../../compose/internal/humanTargetHand";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
@@ -36,7 +36,8 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planStand } from "../../compose/locomotion/stand";
 import { MOTION_CLOCK_START, motionClockPhrase } from "../../compose/internal/motionClock";
-import { HUMAN_TIMING_PAUSES, humanTimingAimed } from "../../compose/internal/motionHumanTiming";
+import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
+import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { motionMannerTime } from "../../compose/internal/motionManner";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 

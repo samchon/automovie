@@ -12,7 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTouchEffectorAxis, humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
+import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";

@@ -17,7 +17,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanGripBones, humanGripChain, prepareHumanGripAperture } from "../../compose/internal/HumanGrip";
+import { humanGripBones } from "../../compose/internal/humanGripBones";
+import { humanGripChain } from "../../compose/internal/humanGripChain";
+import { prepareHumanGripAperture } from "../../compose/internal/prepareHumanGripAperture";
 import { pickUpDigitProjection } from "./pickUpDigitProjection";
 
 /*

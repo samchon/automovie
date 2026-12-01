@@ -35,8 +35,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanCustodyAngled, humanCustodyDemands, humanCustodyFrame, humanCustodyGrip, humanCustodyPlaced, humanCustodyPlacement, humanCustodyRebound } from "../compose/internal/HumanCustody";
-import type { IHumanCustodyReboundBall } from "../compose/internal/HumanCustody";
+import { humanCustodyAngled } from "../compose/internal/humanCustodyAngled";
+import { humanCustodyDemands } from "../compose/internal/humanCustodyDemands";
+import { humanCustodyFrame } from "../compose/internal/humanCustodyFrame";
+import { humanCustodyGrip } from "../compose/internal/humanCustodyGrip";
+import { humanCustodyPlaced } from "../compose/internal/humanCustodyPlaced";
+import { humanCustodyPlacement } from "../compose/internal/humanCustodyPlacement";
+import { humanCustodyRebound } from "../compose/internal/humanCustodyRebound";
+import type { IHumanCustodyReboundBall } from "../compose/internal/IHumanCustodyReboundBall";
 import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
@@ -48,7 +54,8 @@ import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import { humanHeldHold, humanHeldPoint } from "../compose/internal/motionHumanHeld";
+import { humanHeldHold } from "../compose/internal/humanHeldHold";
+import { humanHeldPoint } from "../compose/internal/humanHeldPoint";
 
 /**
  * Who holds a prop and where it goes next: carried, set to rest, worn, mounted

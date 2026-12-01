@@ -15,7 +15,6 @@ import type {
   IAutoMovieVector3,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
-import { JumpPushData } from "./JumpPushData";
 import { jumpPushArms } from "./jumpPushArms";
 import { jumpPushEnd } from "./jumpPushEnd";
 import { jumpPushPassing } from "./jumpPushPassing";
@@ -27,6 +26,8 @@ import type { IJumpPushArmsArms } from "./jumpPushArms";
 import type { IJumpPushRockerRocker } from "./jumpPushRocker";
 import type { JumpPushPassingPassing } from "./jumpPushPassing";
 import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
+import { JUMP_PIVOTING } from "./JUMP_PIVOTING";
+import { JUMP_CARRY } from "./JUMP_CARRY";
 
 /*
  * Build a jump's push-off.
@@ -94,7 +95,7 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
       humanFootOffset(body, reaching, point),
     );
     const falling: number = -(stride.y + spin.z * arm.x - spin.x * arm.z);
-    if (falling > JumpPushData.PIVOTING)
+    if (falling > JUMP_PIVOTING)
       reachingCarry = Math.min(
         reachingCarry,
         Math.max(0, entry.feet[reaching].ankle.y + arm.y) /
@@ -105,7 +106,7 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
   // the leg continues what the root's carried acceleration asks of it.
   const surge: IAutoMovieVector3 = entry.feet[reaching].acceleration;
   function reachBend(t: number): number {
-    return reachingCarry > JumpPushData.CARRY
+    return reachingCarry > JUMP_CARRY
       ? AutoMovieEngineMotionSampling.carriedAcceleration(reachingCarry, t)
       : 0;
   }
@@ -191,7 +192,7 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
     P,
     rolling,
     sample,
-    CARRY: JumpPushData.CARRY,
+    CARRY: JUMP_CARRY,
   });
 
   const passing: JumpPushPassingPassing = jumpPushPassing({
@@ -240,7 +241,7 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
       // the velocity and the spin it was entered with.
       const s: number = phase.progress;
       const k: number =
-        reachingCarry > JumpPushData.CARRY
+        reachingCarry > JUMP_CARRY
           ? reachingCarry === P
             ? phase.carry
             : AutoMovieEngineMotionSampling.carriedRate(reachingCarry, t)

@@ -12,8 +12,10 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { humanTouchEffectorAxis, humanTouchEffectorPad, humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
+import { humanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
+import { humanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
+import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
 import { handToFace } from "../../daily/internal/handToFace";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";

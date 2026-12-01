@@ -12,7 +12,7 @@ import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHuma
 import { motionHumanArmJointCarry } from "../../compose/internal/motionHumanArmJointCarry";
 import { staggerBounds } from "./staggerBounds";
 import { staggerRecover } from "./staggerRecover";
-import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 
 /*
  * A stagger's arms: both abduct from the entry's angles as balance reactions,

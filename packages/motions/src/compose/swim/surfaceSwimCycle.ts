@@ -27,7 +27,7 @@ import { humanTrunkRegion } from "../internal/humanTrunkRegion";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanArmPhraseSwing } from "../internal/AutoMovieMotionHumanArmPhrase";
 import { humanHeadShare } from "../internal/AutoMovieMotionHumanHead";
-import { humanJointsAdd } from "../internal/AutoMovieMotionHumanJoints";
+import { humanJointsAdd } from "../internal/humanJointsAdd";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /* The repeated body motion of surface crawl and treading. */

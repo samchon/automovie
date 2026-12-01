@@ -3,7 +3,13 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { evaluatePreparedTracks } from "./internal/evaluatePreparedTracks";
+import { layPreparedAim } from "./internal/layPreparedAim";
+import { layPreparedCompression } from "./internal/layPreparedCompression";
+import { layPreparedJoint } from "./internal/layPreparedJoint";
+import { layPreparedLevel } from "./internal/layPreparedLevel";
+import { layPreparedLimb } from "./internal/layPreparedLimb";
+import { layPreparedRoot } from "./internal/layPreparedRoot";
+import { readsPreparedTrack } from "./internal/readsPreparedTrack";
 
 /**
  * Reads prepared motions. It is the one place a motion is evaluated, so no
@@ -25,6 +31,8 @@ export namespace AutoMovieMotionHumanEvaluator {
    *   bone, each bone by its weight of the turn that remains.
    * - A limb track closes its limb on its wrist's or ankle's frame, by the law of
    *   cosines at its swivel and twist.
+   * - A level track turns its bone so that its axis keeps a world direction.
+   * - A compression track presses the chest wall.
    * - A prop track writes no joint, so this read passes over it.
    *
    * A track writes from its `from` to its `to`, both included. A track whose
@@ -34,7 +42,11 @@ export namespace AutoMovieMotionHumanEvaluator {
    * narrow then. The posture's `limbs` is empty, since every limb's
    * joints are written.
    *
-   * Nothing is solved, fitted or searched, and nothing is kept between reads.
+   * Nothing is solved, fitted or searched, and nothing is kept between reads. The
+   * tracks write the returned posture in place.
+   *
+   * Use `AutoMovieMotionHumanPerformance` instead to read a whole film, which
+   * gathers the live inputs of each second itself.
    *
    * Follows ozz-animation `744eb9d`, MIT: `src/animation/runtime/sampling_job.cc`
    * samples the tracks, `local_to_model_job.cc` places the bones once below them,
@@ -49,13 +61,41 @@ export namespace AutoMovieMotionHumanEvaluator {
   export function sample(
     props: IAutoMovieMotionHumanEvaluator.ISample,
   ): IAutoMovieMotionHumanPosture {
-    return evaluatePreparedTracks(props, {
-      root: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      pitch: 0,
-      roll: 0,
-      joints: {},
+    const posture: IAutoMovieMotionHumanPosture = {
+      ...(props.beneath ?? {
+        root: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        pitch: 0,
+        roll: 0,
+      }),
+      joints: { ...props.beneath?.joints },
       limbs: {},
-    });
+    };
+    for (const track of props.motion.tracks) {
+      if (!readsPreparedTrack(props, track)) continue;
+      switch (track.type) {
+        case "root":
+          layPreparedRoot(props, posture, track);
+          break;
+        case "joint":
+          layPreparedJoint(props, posture, track);
+          break;
+        case "aim":
+          layPreparedAim(props, posture, track);
+          break;
+        case "level":
+          layPreparedLevel(props, posture, track);
+          break;
+        case "limb":
+          layPreparedLimb(props, posture, track);
+          break;
+        case "compression":
+          layPreparedCompression(props, posture, track);
+          break;
+        case "prop":
+          break;
+      }
+    }
+    return posture;
   }
 }

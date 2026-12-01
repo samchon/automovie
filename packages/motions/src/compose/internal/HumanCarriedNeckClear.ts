@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanCarriedCouplingFitRead } from "./HumanCarriedCouplingFit";
+import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 

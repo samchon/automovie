@@ -16,7 +16,6 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import { SupportData } from "./SupportData";
 import { prepareSupportFloor } from "./prepareSupportFloor";
 import { prepareSupportPreference } from "./prepareSupportPreference";
 import { standQuietKey } from "./standQuietKey";

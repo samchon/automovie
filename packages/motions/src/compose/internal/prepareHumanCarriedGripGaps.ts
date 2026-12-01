@@ -1,0 +1,86 @@
+import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion } from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCarried,
+  IAutoMovieMotionHumanCarriedCouplingPose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
+import { humanCarriedCouplingPoseRegion } from "./humanCarriedCouplingPoseRegion";
+import type { IHumanCarriedGripGapsPlantedContact } from "./IHumanCarriedGripGapsPlantedContact";
+import { humanCarriedGripGapsPrepareGap } from "./humanCarriedGripGapsPrepareGap";
+import type { HumanCarriedGripGapsGap } from "./HumanCarriedGripGapsGap";
+
+/*
+ * Prepare the fixed palm geometry once for every active hand in the key-pose
+ * fit.
+ */
+export function prepareHumanCarriedGripGaps(
+  bearer: IAutoMovieMotionHumanBody,
+  borne: IAutoMovieMotionHumanBody,
+  row: IAutoMovieMotionHumanCarried.IRow,
+  grips: Grip,
+  sides: readonly AutoMovieHumanSide[],
+  planted?: IHumanCarriedGripGapsPlantedContact,
+): Gaps {
+  const reach: HumanCarriedGripGapsGap[] = sides.map(
+    (side: AutoMovieHumanSide): HumanCarriedGripGapsGap =>
+      humanCarriedGripGapsPrepareGap(bearer, side, row.holds[side === "left" ? 0 : 1]?.shape),
+  );
+
+  return (reading: IHumanCarriedCouplingFitRead): number[] => {
+    const { fit, mine, theirs }: IHumanCarriedCouplingFitRead = reading;
+    const gaps: number[] = sides.map(
+      (side: AutoMovieHumanSide, index: number): number => {
+        const k: number = side === "left" ? 0 : 1;
+        const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
+          borne.surfaces.regions[grips[k]!];
+        const local: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
+          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+            surface,
+            mine.get(surface.bone)!,
+          );
+        const fingers: IAutoMovieVector3 | undefined = row.holds[k]?.fingers;
+        return reach[index]!(theirs, {
+          point: fit.place(local.point),
+          normal: AutoMovieEngineQuaternion.rotateVector(
+            fit.turn,
+            local.normal,
+          ),
+          ...(fingers === undefined
+            ? {}
+            : {
+                forward: AutoMovieEngineQuaternion.rotateVector(
+                  fit.turn,
+                  AutoMovieEngineQuaternion.rotateVector(
+                    mine.get(surface.bone)!.worldRotation,
+                    fingers,
+                  ),
+                ),
+              }),
+        });
+      },
+    );
+    if (planted !== undefined) {
+      const local: IAutoMovieVector3 = humanCarriedCouplingPoseRegion(
+        borne,
+        mine,
+        planted.region,
+      );
+      const height: number = fit.place(local).y - planted.height;
+      gaps.push(height, -height);
+    }
+    return row.straddles === true
+      ? [...gaps, ...HumanCarriedStraddle(bearer, borne, reading)]
+      : gaps;
+  };
+}
+
+type HeldRegion = AutoMovieHumanoidRegion | null;
+
+type Grip = readonly [HeldRegion, HeldRegion];
+
+type Gaps = (reading: IHumanCarriedCouplingFitRead) => number[];

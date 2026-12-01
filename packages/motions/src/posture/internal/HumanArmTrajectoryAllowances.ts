@@ -2,7 +2,9 @@ import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
+import { encodeHumanArm } from "./encodeHumanArm";
+import { placeHumanArm } from "./placeHumanArm";
 import { HumanArmShapes } from "./HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
@@ -119,9 +121,9 @@ export function HumanArmTrajectoryAllowances(
   ): number {
     return AutoMovieMotionHumanAuditTangleModel.reference(
       model,
-      frame.segments[probe - HumanArmGeometry.SURFACE]!,
+      frame.segments[probe - HUMAN_ARM_SURFACE_PROBE]!,
       part,
-    )[frame.corners[probe - HumanArmGeometry.SURFACE]!]!;
+    )[frame.corners[probe - HUMAN_ARM_SURFACE_PROBE]!]!;
   }
 
   // A probe belongs to the same arm segment against every collider at this
@@ -131,7 +133,7 @@ export function HumanArmTrajectoryAllowances(
       point.frames.map(
         (frame: IAutoMovieMotionHumanArmGeometry.IFrame): Uint8Array => {
           const segments: Uint8Array = new Uint8Array(
-            HumanArmGeometry.SURFACE + frame.segments.length,
+            HUMAN_ARM_SURFACE_PROBE + frame.segments.length,
           );
           for (let probe: number = 0; probe < segments.length; ++probe)
             segments[probe] = SEGMENT[HumanArmShapes.segment(frame, probe)];
@@ -179,7 +181,7 @@ export function HumanArmTrajectoryAllowances(
               // their collider probes keep the initial skin.
               if (!body && kept === allSkin) return;
               for (
-                let probe: number = HumanArmGeometry.SURFACE;
+                let probe: number = HUMAN_ARM_SURFACE_PROBE;
                 probe < segments.length;
                 ++probe
               )
@@ -229,7 +231,7 @@ export function HumanArmTrajectoryAllowances(
               // Only the collider probes are read against the other arm
               // (`HumanArmTrajectoryOverlap.crossing`).
               for (
-                let probe: number = HumanArmGeometry.SURFACE;
+                let probe: number = HUMAN_ARM_SURFACE_PROBE;
                 probe < segments.length;
                 ++probe
               ) {
@@ -406,7 +408,7 @@ export function HumanArmTrajectoryAllowances(
     joining &&
     problem.arms.every((arm: Arm): boolean => arm.guess !== undefined)
       ? problem.arms.map((arm: Arm, a: number): number[] =>
-          HumanArmGeometry.encode(setups[a]!, arm.guess!),
+          encodeHumanArm(setups[a]!, arm.guess!),
         )
       : undefined;
   const depths: (Float64Array | undefined)[][][] = problem.times.map(
@@ -421,7 +423,7 @@ export function HumanArmTrajectoryAllowances(
           setup: IAutoMovieMotionHumanArmGeometry.ISetup,
           b: number,
         ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-          HumanArmGeometry.placed(setup, frames[b]![k]!, guessed[b]!),
+          placeHumanArm(setup, frames[b]![k]!, guessed[b]!),
       );
       return held.map(
         (
@@ -444,7 +446,7 @@ export function HumanArmTrajectoryAllowances(
                         probe: number,
                       ): void => {
                         if (
-                          probe >= HumanArmGeometry.SURFACE &&
+                          probe >= HUMAN_ARM_SURFACE_PROBE &&
                           HumanArmShapes.segment(frames[a]![k]!, probe) === own
                         )
                           deepest = Math.max(

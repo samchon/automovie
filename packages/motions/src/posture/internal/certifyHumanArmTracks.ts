@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanArmTrajectory } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { encodeHumanArm } from "./encodeHumanArm";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
@@ -32,7 +32,7 @@ export function certifyHumanArmTracks(
             : HumanArmTrajectoryModel.ranged(
                 context,
                 arm,
-                HumanArmGeometry.encode(context.setups[arm]!, track(seconds)),
+                encodeHumanArm(context.setups[arm]!, track(seconds)),
               ),
       ),
   );

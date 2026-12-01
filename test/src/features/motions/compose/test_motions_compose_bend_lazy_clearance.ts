@@ -6,8 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { humanBendSearchStrained, searchHumanBendSearch } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBendSearch";
-import type { IHumanBendSearchCandidate, IHumanBendSearchScore } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBendSearch";
+import { humanBendSearchStrained } from "../../../../../packages/motions/src/compose/internal/humanBendSearchStrained";
+import { searchHumanBendSearch } from "../../../../../packages/motions/src/compose/internal/searchHumanBendSearch";
+import type { IHumanBendSearchCandidate } from "../../../../../packages/motions/src/compose/internal/IHumanBendSearchCandidate";
+import type { IHumanBendSearchScore } from "../../../../../packages/motions/src/compose/internal/IHumanBendSearchScore";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

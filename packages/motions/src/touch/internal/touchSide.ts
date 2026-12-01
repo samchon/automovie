@@ -21,7 +21,7 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanTouchLaidRest } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
+import { humanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
 import { poseBones } from "../../posture/internal/poseBones";
 import { touchHold } from "./touchHold";
 import { touchRegion } from "./touchRegion";

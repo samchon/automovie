@@ -6,7 +6,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { poseBones } from "../../posture/internal/poseBones";
 
 /*
@@ -30,7 +30,7 @@ export function jumpTakeoff(
     body,
     { ...entry.pose, root: null },
     undefined,
-    HumanBoneGroups.FEET,
+    HUMAN_BONES_FEET,
   );
   return bones.get("leftFoot")!.worldPosition.z >=
     bones.get("rightFoot")!.worldPosition.z

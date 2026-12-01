@@ -5,6 +5,7 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -16,7 +17,7 @@ import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { segmentBoxBound } from "../../physics/internal/segmentBoxBound";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
-import { curlColliderGap } from "./curlColliderGap";
+import { type Gap, curlColliderGap } from "./curlColliderGap";
 import type { prepareSkeletonPoseResolution } from "./prepareSkeletonPoseResolution";
 import { resolvePose } from "./resolvePose";
 
@@ -91,7 +92,7 @@ export namespace curlChainUntilContact {
     const step: number = input.step ?? 1;
     if (step <= 0) throw new Error("A curl step must be positive");
     for (const collider of input.colliders) validate(collider.shape);
-    const distances: ReturnType<typeof curlColliderGap>[] =
+    const distances: Gap[] =
       input.colliders.map(curlColliderGap);
 
     // FCL's distance broad phase (`segmentBoxBound`): a collider whose box
@@ -115,9 +116,7 @@ export namespace curlChainUntilContact {
             : null,
       );
     const bounds: Float64Array = new Float64Array(count);
-    const operation: ReturnType<
-      typeof AutoMovieEngineKinematics.preparePoseResolution
-    > = AutoMovieEngineKinematics.preparePoseResolution();
+    const operation: IAutoMoviePoseResolution = AutoMovieEngineKinematics.preparePoseResolution();
     const joints: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map(
       input.pose.joints.map(
         (

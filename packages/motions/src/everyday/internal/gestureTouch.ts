@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTouchEffectorPad } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";

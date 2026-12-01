@@ -45,23 +45,19 @@ import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import type { HumanWeaponTrajectory } from "../compose/internal/HumanWeaponTrajectory";
-import {
-  humanWeaponArm,
-  humanWeaponAxis,
-  humanWeaponCapsules,
-  humanWeaponFrames,
-  humanWeaponLeg,
-} from "../compose/internal/HumanWeapon";
-import type { IHumanWeaponChain } from "../compose/internal/HumanWeapon";
-import { humanWeaponDefenceDecide } from "../compose/internal/HumanWeaponDefence";
-import {
-  humanWeaponGirthArmRadii,
-  humanWeaponGirthLegRadii,
-} from "../compose/internal/HumanWeaponGirth";
+import { humanWeaponArm } from "../compose/internal/humanWeaponArm";
+import { humanWeaponAxis } from "../compose/internal/humanWeaponAxis";
+import { humanWeaponCapsules } from "../compose/internal/humanWeaponCapsules";
+import { humanWeaponFrames } from "../compose/internal/humanWeaponFrames";
+import { humanWeaponLeg } from "../compose/internal/humanWeaponLeg";
+import type { IHumanWeaponChain } from "../compose/internal/IHumanWeaponChain";
+import { humanWeaponDefenceDecide } from "../compose/internal/humanWeaponDefenceDecide";
+import { humanWeaponGirthArmRadii } from "../compose/internal/humanWeaponGirthArmRadii";
+import { humanWeaponGirthLegRadii } from "../compose/internal/humanWeaponGirthLegRadii";
 import type { IHumanWeaponRide } from "../compose/internal/IHumanWeaponRide";
-import { humanWeaponRideCreate } from "../compose/internal/HumanWeaponRide";
+import { humanWeaponRideCreate } from "../compose/internal/humanWeaponRideCreate";
 import type { IHumanWeaponStop } from "../compose/internal/IHumanWeaponStop";
-import { humanWeaponTableReader } from "../compose/internal/HumanWeaponTable";
+import { humanWeaponTableReader } from "../compose/internal/humanWeaponTableReader";
 import type { IHumanPoseBones } from "../posture/internal/IHumanPoseBones";
 
 /**

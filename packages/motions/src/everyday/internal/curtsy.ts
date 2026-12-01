@@ -21,9 +21,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanLegArc, humanLegGoal, humanLegPlant, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { placeHumanRoot, travelHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
+import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
+import { travelHumanRoot } from "../../compose/internal/travelHumanRoot";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

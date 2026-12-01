@@ -7,13 +7,14 @@ import type {
   IAutoMovieAngleRange,
   IAutoMovieHingedChainGeometry,
   IAutoMovieJointAxes,
-  IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMoviePrepareChainConstants,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { preparedLimbHinge } from "./preparedLimbHinge";
 
 /*
  * A limb as a hinged chain toward a target, its mid joint's twist laid on the
@@ -48,14 +49,7 @@ export function preparedLimbGeometry(
   );
   const flexion: IAutoMovieAngleRange | null | undefined =
     constants.lowerDomain.constraint?.flexion;
-  const ends: readonly number[] =
-    flexion === null || flexion === undefined
-      ? []
-      : [
-          preparedLimbHinge(body, constants, flexion.min),
-          preparedLimbHinge(body, constants, flexion.max),
-        ];
-  return {
+  const chain: IAutoMovieHingedChainGeometry = {
     upper: { worldPosition: root.position, worldRotation: root.rotation },
     midOffset: constants.lowerOffset,
     midRest: distal
@@ -66,56 +60,12 @@ export function preparedLimbGeometry(
       : constants.effectorOffset,
     hinge: constants.hinge,
     target,
-    ...(ends.length === 0
-      ? {}
-      : { range: { min: Math.min(...ends), max: Math.max(...ends) } }),
   };
-}
-
-/*
- * The turn about a limb's hinge that a clinical flexion makes, radians.
- */
-export function preparedLimbHinge(
-  body: IAutoMovieMotionHumanBody,
-  constants: IAutoMoviePrepareChainConstants.IConstants,
-  flexion: number,
-): number {
-  const q: IAutoMovieQuaternion = body.poseResolution.joint({
-    bone: constants.chain.lower,
-    flexion,
-    abduction: null,
-    twist: null,
-  });
-  return (
-    2 *
-    Math.atan2(
-      q.x * constants.hinge.x +
-        q.y * constants.hinge.y +
-        q.z * constants.hinge.z,
-      q.w,
-    )
-  );
-}
-
-/*
- * The mid bone's world rotation below the limb's root, whose own rotation is
- * left out of `root`.
- */
-export function preparedLimbMiddle(
-  body: IAutoMovieMotionHumanBody,
-  constants: IAutoMoviePrepareChainConstants.IConstants,
-  root: IAutoMovieQuaternion,
-  upper: IAutoMovieJointPose,
-  lower: IAutoMovieJointPose,
-): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(
-        root,
-        body.poseResolution.joint(upper),
-      ),
-      constants.lowerRotation,
-    ),
-    body.poseResolution.joint(lower),
-  );
+  if (flexion === null || flexion === undefined) return chain;
+  const least: number = preparedLimbHinge(body, constants, flexion.min);
+  const most: number = preparedLimbHinge(body, constants, flexion.max);
+  return {
+    ...chain,
+    range: { min: Math.min(least, most), max: Math.max(least, most) },
+  };
 }

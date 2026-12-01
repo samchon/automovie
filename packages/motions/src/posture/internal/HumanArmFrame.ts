@@ -14,9 +14,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { humanGripChain } from "../../compose/internal/HumanGrip";
+import { humanGripChain } from "../../compose/internal/humanGripChain";
 import { humanShapeFramingSphere } from "./HumanShapeFraming";
 import { HumanArmGeometry } from "./HumanArmGeometry";
+import type { IHumanArmBase } from "./IHumanArmBase";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanColliderCorners } from "./HumanColliderCorners";
@@ -44,7 +45,7 @@ import type { HumanArmSegment } from "./HumanArmSegment";
  */
 export function HumanArmFrame(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
-  base: HumanArmGeometry.IBase,
+  base: IHumanArmBase,
   alone: boolean,
   prepared?: IAutoMoviePoseResolution,
 ): IAutoMovieMotionHumanArmGeometry.IFrame {

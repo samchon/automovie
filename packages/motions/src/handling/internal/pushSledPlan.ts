@@ -24,7 +24,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { walkDelayed } from "../../compose/locomotion/walkDelayed";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
@@ -46,7 +46,7 @@ import { planWalk } from "../../compose/locomotion/walk";
 import { planStand } from "../../compose/locomotion/stand";
 import { humanTrunkPoseSunk } from "../../compose/internal/HumanTrunkPose";
 import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
-import { humanArmJointTrajectoryCarrier } from "../../compose/internal/motionHumanArmJointTrajectory";
+import { humanArmJointTrajectoryCarrier } from "../../compose/internal/humanArmJointTrajectoryCarrier";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFreedomChoiceChosen } from "../../posture/internal/HumanFreedomChoice";

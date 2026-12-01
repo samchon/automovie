@@ -28,7 +28,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPropHold } from "../../perform/internal/HumanPropHold";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
-import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
+import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 

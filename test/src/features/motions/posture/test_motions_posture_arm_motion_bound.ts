@@ -12,7 +12,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanArmConnect } from "../../../../../packages/motions/src/posture/internal/HumanArmConnect";
-import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
+import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_SURFACE_PROBE";
+import { placeHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
 import { HumanArmMotionBound } from "../../../../../packages/motions/src/posture/internal/HumanArmMotionBound";
 import { HumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/HumanArmSeedSpace";
 import { HumanArmShapes } from "../../../../../packages/motions/src/posture/internal/HumanArmShapes";
@@ -87,9 +88,9 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
     c.rest.forEach((arm: readonly number[], a: number): void => {
       const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![0]!;
       const p: IAutoMovieMotionHumanArmGeometry.IPlaced =
-        HumanArmGeometry.placed(c.setups[a]!, frame, near(arm, 60));
+        placeHumanArm(c.setups[a]!, frame, near(arm, 60));
       const q: IAutoMovieMotionHumanArmGeometry.IPlaced =
-        HumanArmGeometry.placed(c.setups[a]!, frame, near(arm, 60));
+        placeHumanArm(c.setups[a]!, frame, near(arm, 60));
       const motions: HumanArmMotionBound.IMotion[] =
         HumanArmMotionBound.motions(p, q);
       const bound: number = HumanArmMotionBound.displacement(
@@ -251,7 +252,7 @@ function points(
 ): IPoint[] {
   const segment = (owner: "upper" | "lower" | "hand"): number =>
     owner === "upper" ? 0 : owner === "lower" ? 1 : 2;
-  const out: IPoint[] = placed.probes.slice(HumanArmGeometry.SURFACE).map(
+  const out: IPoint[] = placed.probes.slice(HUMAN_ARM_SURFACE_PROBE).map(
     (probe: readonly [IAutoMovieVector3, number], i: number): IPoint => ({
       point: probe[0],
       segment: segment(frame.owners[i]!),

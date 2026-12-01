@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
@@ -38,7 +38,7 @@ import { sprintStartSet } from "./sprintStartSet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
 import { prepareMotionClock } from "../../compose/internal/motionClock";
-import { humanFootRelaxLoad } from "../../compose/internal/motionHumanFootRelax";
+import { humanFootRelaxLoad } from "../../compose/internal/humanFootRelaxLoad";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*

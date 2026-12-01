@@ -190,7 +190,7 @@ export namespace SceneBuildTypes {
     | "toastOfFour"
   > &
     Pick<
-      typeof AutoMovieMotionHumanCarryPerson.Coupled,
+      typeof AutoMovieMotionHumanCarryPerson,
       "grappling" | "carry" | "helpUp" | "supportWalk"
     > & {
       hug: typeof AutoMovieMotionHumanTouch.hug;

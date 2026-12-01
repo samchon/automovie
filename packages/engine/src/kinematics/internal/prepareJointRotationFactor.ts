@@ -30,8 +30,8 @@ export function prepareJointRotationFactor(
   let initial: IAutoMovieQuaternion | undefined;
   let previousAngle: number | undefined;
   let previous: IAutoMovieQuaternion | undefined;
-  let reader: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> | undefined;
-  let rigAngle: ReturnType<typeof AutoMovieEngineRigAngle.prepareToRigAngle> | undefined;
+  let reader: ((angleDeg: number) => IAutoMovieQuaternion) | undefined;
+  let rigAngle: (( clinical: number | null, frame: IAutoMovieAxisFrame | undefined, ) => number | null) | undefined;
   return (
     axis: IAutoMovieVector3,
     frame: IAutoMovieAxisFrame | undefined,
@@ -42,7 +42,7 @@ export function prepareJointRotationFactor(
     else if (clinical === null) angle = 0;
     else if (frame === undefined) angle = clinical;
     else {
-      const read: ReturnType<typeof AutoMovieEngineRigAngle.prepareToRigAngle> =
+      const read: ( clinical: number | null, frame: IAutoMovieAxisFrame | undefined, ) => number | null =
         rigAngle ?? operation?.rigAngles[key] ?? AutoMovieEngineRigAngle.prepareToRigAngle();
       angle = read(clinical, frame) ?? 0;
       rigAngle = read;
@@ -61,7 +61,7 @@ export function prepareJointRotationFactor(
       current = reused;
       return reused;
     }
-    const axisAngle: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    const axisAngle: (angleDeg: number) => IAutoMovieQuaternion =
       reader ??
       operation?.axisReaders[key] ??
       AutoMovieEngineQuaternion.prepareAxisAngle(axis);
@@ -109,14 +109,14 @@ export namespace prepareJointRotationFactor {
      */
     readonly axisReaders: Record<
       ClinicalAxis,
-      ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>
+      (angleDeg: number) => IAutoMovieQuaternion
     >;
     /*
      * The three immutable affine readers.
      */
     readonly rigAngles: Record<
       ClinicalAxis,
-      ReturnType<typeof AutoMovieEngineRigAngle.prepareToRigAngle>
+      ( clinical: number | null, frame: IAutoMovieAxisFrame | undefined, ) => number | null
     >;
     /*
      * Borrowed immutable rig coordinates, at most two per axis.
@@ -208,7 +208,7 @@ function fixedFactor(
   operation: prepareJointRotationFactor.IOperation,
   key: ClinicalAxis,
   angle: number,
-  read: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>,
+  read: (angleDeg: number) => IAutoMovieQuaternion,
 ): IAutoMovieQuaternion {
   const declared: jointToQuaternionOnBasis.IFixedAngles[ClinicalAxis] =
     operation.fixedAngles?.[key];

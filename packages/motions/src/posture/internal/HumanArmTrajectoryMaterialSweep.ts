@@ -7,7 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
+import { placeHumanArm } from "./placeHumanArm";
 import { HumanArmRefine } from "./HumanArmRefine";
 import { HumanArmShapeBox } from "./HumanArmShapeBox";
 import { HumanArmShapes } from "./HumanArmShapes";
@@ -59,7 +60,7 @@ export function HumanArmTrajectoryMaterialSweep(
       if (
         frame.shapes[pair.shape]!.part !== support ||
         pair.short < -HumanArmTrajectoryTerms.CHECK ||
-        frame.owners[pair.probe - HumanArmGeometry.SURFACE] !== "hand"
+        frame.owners[pair.probe - HUMAN_ARM_SURFACE_PROBE] !== "hand"
       )
         continue;
       if (
@@ -72,7 +73,7 @@ export function HumanArmTrajectoryMaterialSweep(
   if (active.size === 0) return [];
   const encounters: IEncounter[] = [];
   for (const [key, pair] of active) {
-    const part: number = frame.segments[pair.probe - HumanArmGeometry.SURFACE]!;
+    const part: number = frame.segments[pair.probe - HUMAN_ARM_SURFACE_PROBE]!;
     const shape = frame.shapes[pair.shape]!;
     const first: number = contacts[k]?.deepest.get(key)?.short ?? Infinity;
     const last: number = contacts[n]?.deepest.get(key)?.short ?? Infinity;
@@ -84,10 +85,10 @@ export function HumanArmTrajectoryMaterialSweep(
       pair.shape,
     );
     // HumanArmFrame appends all material corners of each collider together.
-    let start: number = pair.probe - HumanArmGeometry.SURFACE;
+    let start: number = pair.probe - HUMAN_ARM_SURFACE_PROBE;
     while (start > 0 && frame.segments[start - 1] === part) --start;
     for (let index: number = start; frame.segments[index] === part; ++index) {
-      const probe: number = HumanArmGeometry.SURFACE + index;
+      const probe: number = HUMAN_ARM_SURFACE_PROBE + index;
       const [point, radius] = from.probes[probe]!;
       const moved: ReturnType<typeof HumanArmTrajectoryHalfStep.carry> =
         HumanArmTrajectoryHalfStep.carry(
@@ -182,7 +183,7 @@ export function HumanArmTrajectoryMaterialSweep(
     const obstacle: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
       actual.shapes[sweep.shape];
     if (obstacle?.part !== shape.part || obstacle.bone !== shape.bone) continue;
-    const arm: IAutoMovieMotionHumanArmGeometry.IPlaced = HumanArmGeometry.placed(
+    const arm: IAutoMovieMotionHumanArmGeometry.IPlaced = placeHumanArm(
       c.setups[a]!,
       actual,
       curve(seconds).coordinates,

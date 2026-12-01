@@ -4,7 +4,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
+import { encodeHumanArm } from "../../../../../packages/motions/src/posture/internal/encodeHumanArm";
+import { prepareHumanArmSetup } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
 import { HumanArmSeed } from "../../../../../packages/motions/src/posture/internal/HumanArmSeed";
 import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
@@ -68,8 +69,8 @@ export async function test_motions_posture_arm_planner_end_hold(): Promise<void>
     [fixed.open, fixed.back[0]],
     [
       false,
-      HumanArmGeometry.encode(
-        HumanArmGeometry.prepare(ended.body, ended.arms[0]!.side),
+      encodeHumanArm(
+        prepareHumanArmSetup(ended.body, ended.arms[0]!.side),
         end,
       ),
     ],

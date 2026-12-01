@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { humanPartnerClearOnto } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanPartnerClear";
+import { humanPartnerClearOnto } from "../../../../../packages/motions/src/compose/internal/humanPartnerClearOnto";
 import { TestValidator } from "@nestia/e2e";
 
 /** A placed segment, by its bone only (the merge reads nothing else). */

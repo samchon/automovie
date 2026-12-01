@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { placeHumanArm } from "./placeHumanArm";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { humanContactFreedomHeld } from "./HumanContactFreedom";
@@ -43,7 +43,7 @@ export function HumanArmSeedContinuation(
   const starts: (IStart | undefined)[] = goals.map(
     (site: HumanArmTrajectoryModel.ISite | undefined, a: number): IStart | undefined => {
       if (site === undefined) return undefined;
-      const placed: ReturnType<typeof HumanArmGeometry.placed> = HumanArmGeometry.placed(
+      const placed: ReturnType<typeof placeHumanArm> = placeHumanArm(
         context.setups[a]!,
         context.frames[a]![1]!,
         rest[a]!,

@@ -47,27 +47,17 @@ export namespace hingedArmSpan {
   }
 
   /*
-   * The interface contract (`IAutoMovieHingedArmSpan.IGeometry`).
-   */
-  export type IGeometry = IAutoMovieHingedArmSpan.IGeometry;
-
-  /*
-   * The interface contract (`IAutoMovieHingedArmSpan.ISpan`).
-   */
-  export type ISpan = IAutoMovieHingedArmSpan.ISpan;
-
-  /*
    * Make an empty holder.
    * Returns: An empty record for a caller without shared span geometry.
    */
-  export function empty(): ISpan {
+  export function empty(): IAutoMovieHingedArmSpan.ISpan {
     return {};
   }
 
   /*
    * Prepare the segment-length gate and the admitted chain's fixed span.
    */
-  export function prepare(chain: IChain): ISpan {
+  export function prepare(chain: IChain): IAutoMovieHingedArmSpan.ISpan {
     const valid: boolean =
       AutoMovieEngineVector3.length(chain.midOffset) >= 1e-6 &&
       AutoMovieEngineVector3.length(chain.endOffset) >= 1e-6;
@@ -80,7 +70,7 @@ export namespace hingedArmSpan {
    * Returns: The coefficients; null for a hinge shorter than 1e-6 or one that
    * cannot change the span (amplitude below `SPAN_EPSILON`).
    */
-  export function of(chain: IChain): IGeometry | null {
+  export function of(chain: IChain): IAutoMovieHingedArmSpan.IGeometry | null {
     if (AutoMovieEngineVector3.length(chain.hinge) < 1e-6) return null;
     const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       chain.hinge,

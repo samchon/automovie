@@ -31,7 +31,7 @@ import type {
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -47,7 +47,7 @@ import { staggerBounds } from "./staggerBounds";
 import { staggerRecovery } from "./staggerRecovery";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 import { humanTrunkPoseSway } from "../../compose/internal/HumanTrunkPose";
-import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 

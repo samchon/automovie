@@ -4,6 +4,17 @@ import type {
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
+  IAutoMoviePoseResolution,
+  IAutoMoviePoseResolution,
+  IAutoMoviePoseResolution,
+  IAutoMoviePoseResolution,
+  IAutoMoviePoseResolution,
+  IAutoMoviePoseResolution,
+  IAutoMoviePoseResolution,
+  IAutoMoviePoseResolution,
+  IAutoMoviePoseResolution,
+  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
@@ -14,7 +25,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineDefaultJointAxes } from "../AutoMovieEngineDefaultJointAxes";
-import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import { AutoMovieEngineSkeletonRootParent } from "../AutoMovieEngineSkeletonRootParent";
 import { PoseResolutionSnapshot } from "./PoseResolutionSnapshot";
 import { composePoseFrames } from "./composePoseFrames";
@@ -99,9 +109,7 @@ export namespace prepareSkeletonPoseResolution {
   export function admitSource(
     rig: IRig,
     pose: IAutoMoviePose,
-    operation?: ReturnType<
-      typeof AutoMovieEngineKinematics.preparePoseResolution
-    >,
+    operation?: IAutoMoviePoseResolution,
   ): boolean {
     return PreparedSkeletonRig.admit(rig, pose, operation);
   }
@@ -159,7 +167,7 @@ type INode = preparePoseResolutionState.INode;
 /*
  * Raw immutable clinical inputs with one shared successful basis admission.
  */
-type IConvention = preparePoseResolutionState.IConvention;
+type IConvention = preparePoseJointResolution.IConvention;
 
 /*
  * Owned static values cross into runtime binding without their source scope.
@@ -303,9 +311,7 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolution.IRig {
   public static admit(
     rig: prepareSkeletonPoseResolution.IRig,
     pose: IAutoMoviePose,
-    operation?: ReturnType<
-      typeof AutoMovieEngineKinematics.preparePoseResolution
-    >,
+    operation?: IAutoMoviePoseResolution,
   ): boolean {
     if (
       !PreparedSkeletonRig.owns(rig) ||
@@ -339,9 +345,7 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolution.IRig {
 
   public readonly joint = (
     joint: IAutoMovieJointPose,
-    operation?: ReturnType<
-      typeof AutoMovieEngineKinematics.preparePoseResolution
-    >,
+    operation?: IAutoMoviePoseResolution,
   ): IAutoMovieQuaternion =>
     this.lend(
       operation,
@@ -360,7 +364,7 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolution.IRig {
     const ancestors: ReadonlySet<AutoMovieHumanoidBone> | undefined =
       demand === undefined ? undefined : tupleAncestors(nodes, demand);
     return (
-      joints: preparePoseTupleScan.IJoints,
+      joints: IAutoMovieSkeletonPoseResolution.IJoints,
     ): prepareSkeletonPoseResolution.ITupleRead => {
       const scan: preparePoseTupleScan.IScan = preparePoseTupleScan(
         joints,
@@ -368,9 +372,7 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolution.IRig {
       );
       return (
         pose: Omit<IAutoMoviePose, "joints">,
-        operation?: ReturnType<
-          typeof AutoMovieEngineKinematics.preparePoseResolution
-        >,
+        operation?: IAutoMoviePoseResolution,
       ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
         this.lend(
           operation,
@@ -385,15 +387,13 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolution.IRig {
   public readonly preparePose = (
     pose: IAutoMoviePose,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    operation?: ReturnType<
-      typeof AutoMovieEngineKinematics.preparePoseResolution
-    >,
-  ): preparePoseResolutionState.IOverlayReader =>
+    operation?: IAutoMoviePoseResolution,
+  ): IAutoMovieSkeletonPoseResolution.IOverlayReader =>
     this.lend(
       operation,
       (
         reader: preparePoseResolutionState.IReader,
-      ): preparePoseResolutionState.IOverlayReader =>
+      ): IAutoMovieSkeletonPoseResolution.IOverlayReader =>
         reader.preparePose(pose, requested),
     );
 
@@ -410,9 +410,7 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolution.IRig {
     return {
       resolve: (
         pose: IAutoMoviePose,
-        operation?: ReturnType<
-          typeof AutoMovieEngineKinematics.preparePoseResolution
-        >,
+        operation?: IAutoMoviePoseResolution,
       ): IAutoMovieResolvedBone[] =>
         this.lend(
           operation,
@@ -423,9 +421,7 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolution.IRig {
         ),
       map: (
         pose: IAutoMoviePose,
-        operation?: ReturnType<
-          typeof AutoMovieEngineKinematics.preparePoseResolution
-        >,
+        operation?: IAutoMoviePoseResolution,
       ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
         this.lend(
           operation,
@@ -448,9 +444,7 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolution.IRig {
 
   public readonly read = (
     pose: IAutoMoviePose,
-    operation?: ReturnType<
-      typeof AutoMovieEngineKinematics.preparePoseResolution
-    >,
+    operation?: IAutoMoviePoseResolution,
   ): prepareSkeletonPoseResolution.IReading => {
     const read: preparePoseReading.IReading = this.lend(
       operation,
@@ -500,9 +494,7 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolution.IRig {
 
   public readonly resolveMap = (
     pose: IAutoMoviePose,
-    operation?: ReturnType<
-      typeof AutoMovieEngineKinematics.preparePoseResolution
-    >,
+    operation?: IAutoMoviePoseResolution,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
     this.lend(
@@ -515,9 +507,7 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolution.IRig {
 
   public readonly resolve = (
     pose: IAutoMoviePose,
-    operation?: ReturnType<
-      typeof AutoMovieEngineKinematics.preparePoseResolution
-    >,
+    operation?: IAutoMoviePoseResolution,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
   ): IAutoMovieResolvedBone[] => {
     return this.lend(
@@ -531,7 +521,7 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolution.IRig {
   // returned even when admission or a caller-supplied getter throws.
   private lend<T>(
     _operation:
-      | ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>
+      | IAutoMoviePoseResolution
       | undefined,
     run: (reader: preparePoseResolutionState.IReader) => T,
   ): T {

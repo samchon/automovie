@@ -19,7 +19,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmFrame } from "./HumanArmFrame";
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
+import { encodeHumanArm } from "./encodeHumanArm";
+import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
+import { readHumanArmJointRotation } from "./readHumanArmJointRotation";
+import { resolveHumanArmChain } from "./resolveHumanArmChain";
+import { solveHumanArmShoulder } from "./solveHumanArmShoulder";
 import { readHumanJacobian } from "./HumanJacobian";
 import { humanJacobianTwist } from "./HumanJacobian";
 
@@ -31,9 +36,9 @@ import { humanJacobianTwist } from "./HumanJacobian";
  * The elbow's and the wrist's coordinates are their joints' clinical angles,
  * whose motions are the rig's own joint axes (`HumanJacobian.of`) read on the
  * planner's placed chain; an angle past the skeleton's range, which forward
- * kinematics clamps (`HumanArmGeometry.rotation`), moves nothing, so its column
+ * kinematics clamps (`readHumanArmJointRotation`), moves nothing, so its column
  * is zero. The shoulder's three are the swing-twist chart's
- * (`HumanArmGeometry.shoulder`), whose turn per coordinate is the chart's own
+ * (`solveHumanArmShoulder`), whose turn per coordinate is the chart's own
  * derivative: the world rotation of the upper arm read at the coordinate a hair
  * either side, the shoulder's point fixed, the forearm and the hand carried
  * with it.
@@ -45,7 +50,7 @@ export namespace HumanArmJacobian {
    * Parameter at: The frame.
    * Parameter c: The coordinates.
    * Parameter placed: The arm's actual chain placed at them
-   * (`HumanArmGeometry.chain`, also included in placed).
+   * (`resolveHumanArmChain`, also included in placed).
    * Parameter free: The free coordinates, in order.
    * Returns: One column per free coordinate.
    */
@@ -118,7 +123,7 @@ export namespace HumanArmJacobian {
         at.parent.rotation,
         AutoMovieEngineQuaternion.multiply(
           setup.rest.upper.rotation,
-          HumanArmGeometry.shoulder(setup, moved),
+          solveHumanArmShoulder(setup, moved),
         ),
       );
     }
@@ -171,7 +176,7 @@ export namespace HumanArmJacobian {
    * Parameter side: The arm.
    * Parameter pose: The pose the arm is read on.
    * Parameter arm: The arm's clinical triples, encoded clamped
-   * (`HumanArmGeometry.encode`).
+   * (`encodeHumanArm`).
    * Parameter offset: Added to each of the nine coordinates, so a coordinate may
    * lie past its range; none when absent.
    * Returns: The coordinates read at, the free ones (a hinge's fixed angle is
@@ -184,7 +189,7 @@ export namespace HumanArmJacobian {
     arm: IAutoMovieMotionHumanArmClearance.IArm,
     offset: readonly number[] = [],
   ): IAutoMovieMotionHumanArmJacobian.IReadResult {
-    const setup: IAutoMovieMotionHumanArmGeometry.ISetup = HumanArmGeometry.prepare(
+    const setup: IAutoMovieMotionHumanArmGeometry.ISetup = prepareHumanArmSetup(
       body,
       side,
     );
@@ -193,18 +198,18 @@ export namespace HumanArmJacobian {
       { pose, others: [] },
       true,
     );
-    const c: number[] = HumanArmGeometry.encode(setup, arm).map(
+    const c: number[] = encodeHumanArm(setup, arm).map(
       (v: number, d: number): number => v + (offset[d] ?? 0),
     );
     const free: number[] = [];
-    for (let d: number = 0; d < HumanArmGeometry.DIMENSIONS; ++d)
+    for (let d: number = 0; d < HUMAN_ARM_DIMENSIONS; ++d)
       if (setup.free[d]!) free.push(d);
     return {
       c,
       free,
-      columns: columns(setup, at, c, HumanArmGeometry.chain(setup, at, c), free),
+      columns: columns(setup, at, c, resolveHumanArmChain(setup, at, c), free),
       chain: (q: readonly number[]): IAutoMovieMotionHumanArmJacobian.IChain =>
-        HumanArmGeometry.chain(setup, at, q),
+        resolveHumanArmChain(setup, at, q),
     };
   }
 

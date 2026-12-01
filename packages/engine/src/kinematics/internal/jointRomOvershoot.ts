@@ -1,10 +1,10 @@
 import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
+  IAutoMoviePreparedJointRotationFrame,
 } from "@automovie/interface";
 
 import { AutoMovieEngineJointRomScan } from "../../rom/internal/AutoMovieEngineJointRomScan";
-import type { AutoMovieEngineSwingTwistRange } from "../AutoMovieEngineSwingTwistRange";
 
 /*
  * The total range-of-motion overshoot of one joint's clinical angles, in
@@ -23,7 +23,7 @@ import type { AutoMovieEngineSwingTwistRange } from "../AutoMovieEngineSwingTwis
 export function jointRomOvershoot(
   joint: IAutoMovieJointPose,
   constraint: IAutoMovieJointConstraint | null,
-  rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+  rig?: IAutoMoviePreparedJointRotationFrame,
 ): number {
   return constraint === null
     ? 0

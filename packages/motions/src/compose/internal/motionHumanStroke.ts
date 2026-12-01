@@ -30,18 +30,17 @@ import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
-import {
-  humanTracePathLayout,
-  humanTracePathLength,
-  humanTracePathTime,
-} from "./HumanTracePath";
+import { humanTracePathLayout } from "./humanTracePathLayout";
+import { humanTracePathLength } from "./humanTracePathLength";
+import { humanTracePathTime } from "./humanTracePathTime";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import { humanReachTrajectoryBlend } from "./motionHumanReachTrajectory";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 import type { IHumanStrokeAt } from "./IHumanStrokeAt";
 import type { IHumanStrokeArm } from "./IHumanStrokeArm";
 import type { IHumanStrokeStroked } from "./IHumanStrokeStroked";
-import { humanTraceDefaulted, humanTraceLimits } from "./motionHumanTrace";
+import { humanTraceDefaulted } from "./humanTraceDefaulted";
+import { humanTraceLimits } from "./humanTraceLimits";
 
 /*
  * A repeated stroke, the one generator behind `AutoMovieMotionHumanRepeat.of`

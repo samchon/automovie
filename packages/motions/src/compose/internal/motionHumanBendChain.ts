@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineTransform,
   AutoMovieEngineVector3,
   AutoMovieEngineMotionPlanting,
 } from "@automovie/engine";
@@ -17,13 +16,12 @@ import type {
   IAutoMoviePreparedChainPlant,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanBendChainPrepared } from "./IHumanBendChainPrepared";
 import type { IHumanBendChain } from "./IHumanBendChain";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { humanBendChainTrunkPose } from "./humanBendChainTrunkPose";
 
 /*
  * An arm chain on a posture's trunk, or null when the rig has no such chain.
@@ -44,7 +42,7 @@ export function motionHumanBendChain(
   const shared: IHumanBendChainPrepared | undefined = source;
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     body.poseResolution.jointAxes;
-  const pose: IAutoMoviePose = shared?.pose ?? trunkPose(body, posture);
+  const pose: IAutoMoviePose = shared?.pose ?? humanBendChainTrunkPose(body, posture);
   const resolution: IAutoMoviePoseResolution.Getter =
     shared?.resolution ?? prepareHumanPoseResolution();
   if (shared !== undefined) shared.resolution = resolution;
@@ -95,60 +93,4 @@ export function motionHumanBendChain(
       if (shared.sides.size === 2) shared.resolution = undefined;
     }
   }
-}
-
-/*
- * An arm chain prepared on a posture's trunk for the elbow search of
- * `AutoMovieMotionHumanBend`: the engine's two-bone preparation, the shoulder,
- * the arm's span, the rig's clinical axes and the pose's placed colliders the
- * arm must clear.
- */
-
-/*
- * The source both arms of one trunk are prepared on: the posture's trunk as
- * a pose (`trunkPose`), and a workspace for its forward kinematics. The
- * caller passes it to `of` for each side, on the same body and posture.
- */
-export function prepareHumanBendChain(
-  body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanBend.ISolve["posture"],
-  resolution?: IAutoMoviePoseResolution.ISource,
-): IHumanBendChainPrepared {
-  return {
-    pose: trunkPose(body, posture),
-    resolution: prepareHumanPoseResolution(resolution),
-    sides: new Set(),
-  };
-}
-
-/*
- * The trunk an arm chain stands on: the posture's root and heading, and the
- * joints it sets resolved as the arm's fit resolves them (`resolveHumanPosture`
- * with no limb goal), so the shoulder the search reads and the trunk it clears
- * are the fitted posture's. A posture that sets no joints stands the trunk at
- * the rig's rest.
- */
-function trunkPose(
-  body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanBend.ISolve["posture"],
-): IAutoMoviePose {
-  const pitch: number = posture.pitch ?? 0;
-  const roll: number = posture.roll ?? 0;
-  if (posture.joints !== undefined)
-    return resolveHumanPosture(body, {
-      root: { ...posture.root },
-      yaw: posture.yaw,
-      pitch,
-      roll,
-      joints: posture.joints,
-      limbs: {},
-    }).pose;
-  return {
-    skeleton: body.skeleton.id,
-    root: AutoMovieEngineTransform.of(
-      { ...posture.root },
-      humanPostureHeading({ yaw: posture.yaw, pitch, roll }),
-    ),
-    joints: [],
-  };
 }

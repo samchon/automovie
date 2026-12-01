@@ -1,0 +1,35 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+
+/*
+ * Where the elbow is read for a hand's lay: hanging under the shoulder, or out
+ * to the side at the shoulder's height for an arm held level.
+ */
+export function humanTouchPathElbowOf(
+  body: IAutoMovieMotionHumanBody,
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+  side: AutoMovieHumanSide,
+  elbow: "natural" | "level",
+): IAutoMovieVector3 {
+  const outward: number = side === "left" ? 1 : -1;
+  return humanFramePoint(
+    { origin: posture.root, yaw: posture.yaw },
+    elbow === "level"
+      ? {
+          x: outward * (body.measure.shoulderHalfWidth + body.measure.upperArm),
+          y: body.measure.shoulderHeight,
+          z: 0,
+        }
+      : {
+          x: outward * body.measure.shoulderHalfWidth,
+          y: body.measure.shoulderHeight - body.measure.upperArm,
+          z: 0,
+        },
+  );
+}

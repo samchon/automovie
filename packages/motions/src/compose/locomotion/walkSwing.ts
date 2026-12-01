@@ -9,8 +9,6 @@ import type {
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { walk } from "./walk";
 import { WALK_TICK } from "./WALK_TICK";
 import { prepareWalkFootSwing } from "./walkFoot";
 import type { IWalkFootEnd } from "./walkFoot";
@@ -18,6 +16,7 @@ import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
 import { WALK_STEPS_WIDTH } from "./walkSteps";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { WALK_LIFT } from "./WALK_LIFT";
 
 /*
  * Prepare every swing of a plan from the stance reader that owns its endpoints:
@@ -167,7 +166,7 @@ function prepare(
     to,
     ...(bow === undefined ? {} : { bow }),
     seconds: swing.on - swing.off,
-    lift: walking ? Math.min(gait.lift, walk.LIFT) : gait.lift,
+    lift: walking ? Math.min(gait.lift, WALK_LIFT) : gait.lift,
     ...(gait.toeClearance === undefined
       ? {}
       : { clearance: gait.toeClearance }),

@@ -1,0 +1,19 @@
+import type { IAutoMovieMotionHumanPreparedCurve } from "./IAutoMovieMotionHumanPreparedCurve";
+
+/** What every prepared track holds: its window and its weights. */
+export interface IAutoMovieMotionHumanPreparedTrackBase {
+  /** The action second it starts to write. */
+  from: number;
+
+  /** The action second it stops. */
+  to: number;
+
+  /** Its weight over the motion beneath, width 1; 1 when absent. */
+  weight?: IAutoMovieMotionHumanPreparedCurve;
+
+  /**
+   * A second weight, multiplied with the first: how the performance lays a
+   * whole action or layer over another, width 1; 1 when absent.
+   */
+  mask?: IAutoMovieMotionHumanPreparedCurve;
+}

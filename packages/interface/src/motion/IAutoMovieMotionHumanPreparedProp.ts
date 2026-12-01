@@ -1,12 +1,12 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "./IAutoMovieMotionHumanPreparedCurve";
-import type { IAutoMovieMotionHumanPreparedTrack } from "./IAutoMovieMotionHumanPreparedTrack";
+import type { IAutoMovieMotionHumanPreparedTrackBase } from "./IAutoMovieMotionHumanPreparedTrackBase";
 
 /**
  * A prop's place and rotation as the motion moves it, in the world or in a live
  * input's frame: a pushed carrier, or a load several hands hold.
  */
 export interface IAutoMovieMotionHumanPreparedProp
-  extends IAutoMovieMotionHumanPreparedTrack.IBase {
+  extends IAutoMovieMotionHumanPreparedTrackBase {
   /** The variant's tag. */
   type: "prop";
 

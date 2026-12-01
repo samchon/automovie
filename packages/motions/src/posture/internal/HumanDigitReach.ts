@@ -14,7 +14,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { humanGripChain } from "../../compose/internal/HumanGrip";
+import { humanGripChain } from "../../compose/internal/humanGripChain";
 import { poseBones } from "./poseBones";
 import { humanShapeFramingSphere } from "./HumanShapeFraming";
 

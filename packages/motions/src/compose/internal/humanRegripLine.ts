@@ -1,0 +1,68 @@
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanProp,
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { humanRegripSite } from "./humanRegripSite";
+import type { IHumanRegripLine } from "./IHumanRegripLine";
+
+/*
+ * The site's +X line in the world. Any point on the line gives the same turn;
+ * the pivot is the midpoint of the prop's extent projected on the line, so an
+ * orientation error has the shortest largest lever to either end.
+ */
+export function humanRegripLine(
+  prop: IAutoMovieMotionHumanProp,
+  frame: IAutoMovieRigidTransform,
+  id: string,
+): IHumanRegripLine {
+  const affordance: IAutoMovieAffordance = humanRegripSite(prop, id);
+  const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.multiply(
+      frame.rotation,
+      affordance.frame.rotation,
+    ),
+    { x: 1, y: 0, z: 0 },
+  );
+  let low: number = 0;
+  let high: number = 0;
+  if (prop.shapes !== undefined && prop.shapes.length !== 0) {
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      affordance.frame.rotation,
+    );
+    const relative: IAutoMovieRigidTransform = {
+      position: AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.scale(affordance.frame.translation, -1),
+      ),
+      rotation: inverse,
+    };
+    for (const shape of prop.shapes) {
+      const bounds: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieEnginePhysics.physicalShapeBounds(relative, shape);
+      low = Math.min(low, bounds.min.x);
+      high = Math.max(high, bounds.max.x);
+    }
+  }
+  return {
+    pivot: AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.add(
+        frame.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          affordance.frame.translation,
+        ),
+      ),
+      AutoMovieEngineVector3.scale(direction, (low + high) / 2),
+    ),
+    direction,
+  };
+}

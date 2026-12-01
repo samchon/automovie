@@ -13,9 +13,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { chooseHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
-import { BEND_LOWER_REACH } from "../../compose/internal/bendLower";
-import type { BendLowerWristAt } from "../../compose/internal/bendLower";
+import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
+import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
+import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
 import { bendLowerSolve } from "./bendLowerSolve";
 import { planBendStrategy } from "./planBendStrategy";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";

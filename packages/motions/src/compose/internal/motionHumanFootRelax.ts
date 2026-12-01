@@ -10,12 +10,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { HUMAN_FOOT_RELAX_ROLL_LEAST, HUMAN_FOOT_RELAX_ROLL_MOST } from "./AutoMovieMotionHumanFootRelaxData";
+import { HUMAN_FOOT_RELAX_ROLL_LEAST } from "./HUMAN_FOOT_RELAX_ROLL_LEAST";
+import { HUMAN_FOOT_RELAX_ROLL_MOST } from "./HUMAN_FOOT_RELAX_ROLL_MOST";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { walkLegDorsal } from "../locomotion/walkLeg";
@@ -24,6 +24,7 @@ import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHe
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
+import { HUMAN_FOOT_RELAX_PASSES } from "./HUMAN_FOOT_RELAX_PASSES";
 
 /*
  * The placement a foot bearing a share of the weight can hold.
@@ -123,46 +124,6 @@ export function motionHumanFootRelax(
     );
   }
   return foot;
-}
-
-/*
- * A foot kept within the ankle's dorsal range for its contact state. A foot
- * bearing any of the body's weight dorsiflexes as far as the loaded limit, one
- * bearing nothing only to the passive one (`AutoMovieEngineAnkleDorsiflexion`; the binary
- * limit of `walkLeg.dorsal`, as the range audit reads it). A law that carries a
- * foot at a placement of its own (held flat, or turned as it was set down)
- * would ask the ankle past that limit whenever the shank leans over it, so the
- * placement's heel is raised about the toes' joint (about the ball, for a
- * support held under it) as the forefoot rocker raises a walking foot's, read
- * in closed form from the shank's lean (`prepareWalkLegLean`): the forefoot
- * stays where the law put it, so a foot on the floor rises onto its ball rather
- * than driving its toes into the floor; a foot in the air turns toes down about
- * its ankle, a pointed foot left pointed. A planted foot bears from its landing
- * to its lift (`load`), the contact state the limit is read by.
- */
-/*
- * How many times the heel's rise is corrected for the lean it changes; the
- * lean moves by a fraction of the rise, so the residual shrinks
- * geometrically.
- */
-export const HUMAN_FOOT_RELAX_PASSES: number = 3;
-
-/*
- * Whether a planted foot bears at an action second, as the share the limit
- * reads (`walkLeg.dorsal`): it bears strictly between its landing and its
- * lift, the contact window's own state, with no ramp of its own between the
- * two limits, which no study relates to a partial load.
- * Parameter seconds: The action second.
- * Parameter leave: The second the foot lifts.
- * Parameter at: The second the plant began.
- * Returns: 1 between the landing and the lift, 0 at and outside them.
- */
-export function humanFootRelaxLoad(
-  seconds: number,
-  leave: number,
-  at: number = -Infinity,
-): number {
-  return at < seconds && seconds < leave ? 1 : 0;
 }
 
 /*

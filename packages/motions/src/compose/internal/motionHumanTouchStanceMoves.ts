@@ -1,4 +1,4 @@
-import { checkHumanReach } from "./AutoMovieMotionHumanReach";
+import { checkHumanReach } from "./checkHumanReach";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -11,14 +11,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanLegGoal } from "./AutoMovieMotionHumanLeg";
-import { humanRangeDegrees } from "./AutoMovieMotionHumanRange";
-import { humanRiseFoot, humanRiseLift } from "./AutoMovieMotionHumanRise";
+import { humanRangeDegrees } from "./humanRangeDegrees";
+import { humanRiseFoot } from "./humanRiseFoot";
+import { humanRiseLift } from "./humanRiseLift";
 import type { IHumanTouchStanceMovesScope } from "./IHumanTouchStanceMovesScope";
 import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 
@@ -150,7 +151,7 @@ export function motionHumanTouchStanceMoves(
       body,
       resolveHumanPosture(body, posture).pose,
       undefined,
-      HumanBoneGroups.SHOULDERS,
+      HUMAN_BONES_SHOULDERS,
     );
     return AutoMovieEngineVector3.lerp(
       bones.get("leftUpperArm")!.worldPosition,

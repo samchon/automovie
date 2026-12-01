@@ -24,7 +24,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
-import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { prepareHumanTrunkPoint } from "../../compose/internal/prepareHumanTrunkPoint";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";

@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { resolveHumanTrunk } from "./HumanTrunk";
+import { resolveHumanTrunk } from "./resolveHumanTrunk";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";

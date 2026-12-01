@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { placeHumanArm } from "./placeHumanArm";
 import { HumanArmShapes } from "./HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
@@ -41,7 +41,7 @@ export function HumanArmTrajectoryWaypoint(
       setup: IAutoMovieMotionHumanArmGeometry.ISetup,
       a: number,
     ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-      HumanArmGeometry.placed(setup, frames[a]!, resting[a]!),
+      placeHumanArm(setup, frames[a]!, resting[a]!),
   );
   const colliders: IAutoMovieMotionHumanArmGeometry.IShape[][] = frames.map(
     (

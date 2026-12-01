@@ -10,7 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmFrame } from "./HumanArmFrame";
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
+import { encodeHumanArm } from "./encodeHumanArm";
+import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
 import { HumanArmTrajectoryAllowances } from "./HumanArmTrajectoryAllowances";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryWaypoint } from "./HumanArmTrajectoryWaypoint";
@@ -31,7 +33,7 @@ export function prepareHumanArmTrajectoryContext(
   const names: readonly AutoMovieHumanSide[] = [...sides];
   const setups: IAutoMovieMotionHumanArmGeometry.ISetup[] = names.map(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanArmGeometry.ISetup =>
-      HumanArmGeometry.prepare(body, side),
+      prepareHumanArmSetup(body, side),
   );
   return (problem: IHumanArmTrajectoryContextProblem, previous?: HumanArmTrajectoryModel.IContext): HumanArmTrajectoryModel.IContext =>
     HumanArmTrajectoryContext(
@@ -148,24 +150,24 @@ export function HumanArmTrajectoryContext(
       (
         arm: IHumanArmTrajectoryContextProblem["arms"][number],
       ): IAutoMovieMotionHumanArmGeometry.ISetup =>
-        HumanArmGeometry.prepare(problem.body, arm.side),
+        prepareHumanArmSetup(problem.body, arm.side),
     );
   const rest: number[][] = problem.arms.map(
     (
       arm: IHumanArmTrajectoryContextProblem["arms"][number],
       a: number,
-    ): number[] => HumanArmGeometry.encode(setups[a]!, arm.rest),
+    ): number[] => encodeHumanArm(setups[a]!, arm.rest),
   );
   const back: number[][] = problem.arms.map(
     (
       arm: IHumanArmTrajectoryContextProblem["arms"][number],
       a: number,
-    ): number[] => HumanArmGeometry.encode(setups[a]!, arm.end ?? arm.back ?? arm.rest),
+    ): number[] => encodeHumanArm(setups[a]!, arm.end ?? arm.back ?? arm.rest),
   );
   const free: number[][] = setups.map(
     (setup: IAutoMovieMotionHumanArmGeometry.ISetup): number[] => {
       const out: number[] = [];
-      for (let d: number = 0; d < HumanArmGeometry.DIMENSIONS; ++d)
+      for (let d: number = 0; d < HUMAN_ARM_DIMENSIONS; ++d)
         if (setup.free[d]!) out.push(d);
       return out;
     },
@@ -292,7 +294,7 @@ export function HumanArmTrajectoryContext(
             ): number[] | undefined =>
               arm.anchor === undefined
                 ? undefined
-                : HumanArmGeometry.encode(setups[a]!, arm.anchor),
+                : encodeHumanArm(setups[a]!, arm.anchor),
           ),
         }
       : {}),
@@ -355,7 +357,7 @@ export function HumanArmTrajectoryContext(
  * Each coordinate's hard bounds, every QP's box constraints as in TrajOpt: the
  * twist interval and the elbow's and wrist's ranges of the skeleton, not
  * widened, so no iterate leaves the range forward kinematics clamps to; the
- * rest and the back arm enter clamped (`HumanArmGeometry.encode`). The
+ * rest and the back arm enter clamped (`encodeHumanArm`). The
  * shoulder's twist stays widened to the rest and the back arm's chart reading,
  * which a clamped clinical triple meets only to its rounding. None for the
  * chart's two, which the chart's disc bounds.
@@ -365,7 +367,7 @@ function boxes(
   rest: readonly number[],
   back: readonly number[],
 ): ([number, number] | null)[] {
-  const out: ([number, number] | null)[] = new Array(HumanArmGeometry.DIMENSIONS).fill(null);
+  const out: ([number, number] | null)[] = new Array(HUMAN_ARM_DIMENSIONS).fill(null);
   const twist: IHumanAngleRange = setup.constraint.upper.swingTwist!.twist;
   out[2] = [
     Math.min(twist.min, rest[2]!, back[2]!),

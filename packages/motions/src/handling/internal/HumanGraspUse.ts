@@ -27,7 +27,7 @@ import { HumanGraspDemand } from "./HumanGraspDemand";
 import { HumanGraspUsePreparation } from "./HumanGraspUsePreparation";
 import { HumanGraspWorn } from "./HumanGraspWorn";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
-import { humanHeldGrasped } from "../../compose/internal/motionHumanHeld";
+import { humanHeldGrasped } from "../../compose/internal/humanHeldGrasped";
 import { humanFreedomChoiceTurns } from "../../posture/internal/humanFreedomChoiceTurns";
 import { humanFreedomChoiceChosen } from "../../posture/internal/HumanFreedomChoice";
 

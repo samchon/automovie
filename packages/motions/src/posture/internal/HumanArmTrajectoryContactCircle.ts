@@ -17,7 +17,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { decodeHumanArm } from "./decodeHumanArm";
+import { encodeHumanArm } from "./encodeHumanArm";
+import { placeHumanArm } from "./placeHumanArm";
+import { resolveHumanArmChain } from "./resolveHumanArmChain";
+import { solveHumanArmShoulder } from "./solveHumanArmShoulder";
 import {
   HumanArmTrajectoryDistal,
   type IHumanArmDistal,
@@ -67,10 +71,10 @@ export function HumanArmTrajectoryContactCircle(
   const prior: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
     from === undefined
       ? undefined
-      : HumanArmGeometry.placed(setup, c.frames[a]![from]!, reference);
+      : placeHumanArm(setup, c.frames[a]![from]!, reference);
   const interval: number = from === undefined ? k : Math.min(from, k);
   const distal: IHumanArmDistal = prepareHumanArmDistal(setup);
-  const before: ReturnType<typeof HumanArmGeometry.chain> = HumanArmGeometry.chain(setup, frame, reference);
+  const before: ReturnType<typeof resolveHumanArmChain> = resolveHumanArmChain(setup, frame, reference);
   const contact: IAutoMovieVector3 = HumanArmTrajectoryPairs.pad(before, site.contact);
   const hinge: IAutoMovieVector3 = setup.basis(
     setup.bones.lower,
@@ -123,7 +127,7 @@ export function HumanArmTrajectoryContactCircle(
     low === null || high === null
       ? undefined
       : { min: Math.min(low, high) * rad, max: Math.max(low, high) * rad };
-  const wanted: IAutoMovieQuaternion = HumanArmGeometry.shoulder(setup, reference);
+  const wanted: IAutoMovieQuaternion = solveHumanArmShoulder(setup, reference);
   // The contact is on its site within the region's disc and the model's own
   // tolerance, metres: what the trajectory's admission accepts (a site
   // missed only past `HumanArmTrajectoryModel.TOLERANCE` beyond its disc), so a zero disc is not
@@ -192,12 +196,12 @@ export function HumanArmTrajectoryContactCircle(
     prior === undefined ? Infinity : HumanArmTrajectoryModel.stepLimit(c, interval) + HumanArmTrajectoryTerms.TOLERANCE;
   // The arm's coordinates at a swivel of a branch, before its ranges.
   function raw(branch: IBranch, swivel: number): number[] {
-    const arm: IAutoMovieMotionHumanArmClearance.IArm = HumanArmGeometry.arm(
+    const arm: IAutoMovieMotionHumanArmClearance.IArm = decodeHumanArm(
       setup,
       reference,
       branch.pose(swivel).upper,
     );
-    return HumanArmGeometry.encode(setup, {
+    return encodeHumanArm(setup, {
       ...arm,
       lower: [branch.angle, arm.lower[1], arm.lower[2]],
     });
@@ -239,12 +243,12 @@ export function HumanArmTrajectoryContactCircle(
     prior === undefined
       ? branches
       : branches.map((branch: IBranch): IBranch => {
-          const centre: IAutoMovieVector3 = HumanArmGeometry.chain(
+          const centre: IAutoMovieVector3 = resolveHumanArmChain(
             setup,
             frame,
             raw(branch, branch.center),
           ).elbow;
-          const opposite: IAutoMovieVector3 = HumanArmGeometry.chain(
+          const opposite: IAutoMovieVector3 = resolveHumanArmChain(
             setup,
             frame,
             raw(branch, branch.center + 180),
@@ -283,11 +287,11 @@ export function HumanArmTrajectoryContactCircle(
       HumanArmTrajectoryDistal(
         distal,
         setup,
-        HumanArmGeometry.chain(setup, frame, q).upper,
+        resolveHumanArmChain(setup, frame, q).upper,
         branch.hand,
         q,
       );
-    const chain: ReturnType<typeof HumanArmGeometry.chain> = HumanArmGeometry.chain(setup, frame, q);
+    const chain: ReturnType<typeof resolveHumanArmChain> = resolveHumanArmChain(setup, frame, q);
     const palm: IAutoMovieVector3 = HumanArmTrajectoryPairs.pad(chain, site.contact);
     if (
       AutoMovieEngineVector3.distance(
@@ -452,7 +456,7 @@ export function pinnedHumanArmContact(
     site.freedom === undefined
   )
     return true;
-  const hand: IAutoMovieQuaternion = HumanArmGeometry.chain(
+  const hand: IAutoMovieQuaternion = resolveHumanArmChain(
     c.setups[a]!,
     c.frames[a]![k]!,
     q,

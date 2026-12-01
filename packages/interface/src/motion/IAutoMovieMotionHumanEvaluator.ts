@@ -1,6 +1,7 @@
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionFrameSample } from "./IAutoMovieMotionFrameSample";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";
 import type { IAutoMovieMotionHumanWork } from "./IAutoMovieMotionHumanWork";
 
@@ -19,6 +20,9 @@ export namespace IAutoMovieMotionHumanEvaluator {
 
     /** The channels read; all when absent. */
     channels?: readonly AutoMovieMotionHumanChannel[];
+
+    /** The posture the tracks lie over; the rest pose at the origin when absent. */
+    beneath?: IAutoMovieMotionHumanPosture;
 
     /** Each live input's frame at this second, by name. */
     inputs: Readonly<Record<string, IAutoMovieMotionFrameSample>>;

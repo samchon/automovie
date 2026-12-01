@@ -6,7 +6,9 @@ import type {
 import {
   motionClock
 } from "../../../../../packages/motions/src/compose/internal/motionClock";
-import { humanHandFingers, humanHandForm, humanHandShape } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanHand";
+import { humanHandFingers } from "../../../../../packages/motions/src/compose/internal/humanHandFingers";
+import { humanHandForm } from "../../../../../packages/motions/src/compose/internal/humanHandForm";
+import { humanHandShape } from "../../../../../packages/motions/src/compose/internal/humanHandShape";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 import { HumanGait } from "./HumanGait";
-import { walkWalking } from "../../compose/locomotion/walk";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
 
 /*
  * The limp's slow walk on shortened steps, the spared leg stood on briefly

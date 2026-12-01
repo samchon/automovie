@@ -2,7 +2,6 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionCoupling,
   IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionJointTiming,
   IAutoMovieMotionMeeting,
@@ -13,11 +12,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanTargetFallback } from "./AutoMovieMotionHumanTarget";
-import { motionMeetingMean } from "./AutoMovieMotionMeetingData";
+import { humanTargetFallback } from "./humanTargetFallback";
+import { motionMeetingMean } from "./motionMeetingMean";
 import { agreeMotionJointTiming } from "./agreeMotionJointTiming";
-import type { IAgreeMotionJointTimingRole } from "./agreeMotionJointTiming";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import type { IAgreeMotionJointTimingRole } from "./IAgreeMotionJointTimingRole";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
@@ -223,92 +221,5 @@ export function motionMeeting(
     ),
     solid,
     ...(coupling === undefined ? {} : { coupling }),
-  };
-}
-
-/*
- * The meeting of an action two or more performers do together: one frame with
- * the place of each shared contact, and the film seconds all arrive at, hold
- * and leave.
- *
- * A meeting is computed once, by a pure function of where and when each role
- * sets out, and every role's law reads the same record, so no law derives its
- * partner's side of a contact. The roles are put in one order (by role name,
- * then by subject) before anything is computed, so the record is the same
- * whichever role asks first. A role with no performer is left out: the contacts
- * are then the present role's default places and the meeting is not solid, so
- * each role's law performs alone in the air.
- */
-/*
- * A contact of a meeting as the place one performer directs a movement at:
- * the contact's world point, facing back at that performer along the floor.
- * Parameter meeting: The meeting.
- * Parameter contact: The contact's name.
- * Parameter posture: Where the performer stands.
- * Returns: The place, solid when the meeting is.
- * A `parameter` refusal on `contact` that lists the
- * meeting's contacts, on a contact the meeting lacks.
- */
-export function motionMeetingPlace(
-  meeting: IAutoMovieMotionMeeting,
-  contact: string,
-  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
-): IAutoMovieMotionHumanTarget.IPlace {
-  const local: IAutoMovieVector3 | undefined = meeting.contacts[contact];
-  if (local === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "contact",
-      value: contact,
-      feasible: {
-        kind: "alternatives",
-        values: Object.keys(meeting.contacts),
-      },
-      reason: `the ${meeting.kind} has no contact "${contact}"; its contacts are ${Object.keys(meeting.contacts).join(", ")}`,
-      fix: "name one of the meeting's contacts",
-    });
-  const point: IAutoMovieVector3 = humanFramePoint(meeting.frame, local);
-  const surface: IAutoMovieVector3 | undefined = meeting.normals?.[contact];
-  if (surface !== undefined)
-    return {
-      point,
-      solid: meeting.solid,
-      normal: humanFramePoint(
-        { origin: { x: 0, y: 0, z: 0 }, yaw: meeting.frame.yaw },
-        surface,
-      ),
-    };
-  const back: IAutoMovieVector3 = {
-    x: posture.root.x - point.x,
-    y: 0,
-    z: posture.root.z - point.z,
-  };
-  return {
-    point,
-    normal:
-      AutoMovieEngineVector3.length(back) < 1e-9
-        ? humanFramePoint(
-            { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-            { x: 0, y: 0, z: -1 },
-          )
-        : AutoMovieEngineVector3.normalize(back),
-    solid: meeting.solid,
-  };
-}
-
-/*
- * A meeting's shared instants on one action's own time.
- * Parameter meeting: The meeting.
- * Parameter start: The film second of the action's time zero.
- * Returns: The instants, seconds since the action's start.
- */
-export function motionMeetingLocal(
-  meeting: IAutoMovieMotionMeeting,
-  start: number,
-): IAutoMovieMotionMeetingTiming {
-  return {
-    ready: meeting.instants.ready - start,
-    stroke: meeting.instants.stroke - start,
-    relax: meeting.instants.relax - start,
   };
 }

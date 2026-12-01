@@ -13,7 +13,7 @@ import { staggerCapture } from "./staggerCapture";
 import { staggerClose } from "./staggerClose";
 import { staggerPendulumEntry } from "./staggerPendulumEntry";
 import { staggerStep } from "./staggerStep";
-import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 
 /*
  * A stagger's recovery from a push (`stagger`): the steps the capture-point

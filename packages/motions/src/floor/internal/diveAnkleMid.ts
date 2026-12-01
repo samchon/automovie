@@ -7,7 +7,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -36,7 +36,7 @@ export function diveAnkleMid(
     const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(resolution);
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readAnkles(
-      resolveHumanPosture(body, posture, undefined, undefined, read, HumanBoneGroups.FEET).pose,
+      resolveHumanPosture(body, posture, undefined, undefined, read, HUMAN_BONES_FEET).pose,
       read(),
     );
     const l: IAutoMovieVector3 = bones.get("leftFoot")!.worldPosition;

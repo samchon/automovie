@@ -3,6 +3,7 @@ import type {
   IAutoMovieAttachment,
   IAutoMovieJointAxes,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
@@ -11,7 +12,6 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import type { prepareSkeletonPoseResolution } from "./prepareSkeletonPoseResolution";
 import { resolvePose } from "./resolvePose";
 
@@ -56,9 +56,7 @@ export function resolveAttachment(
     | Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
     | undefined,
   prepared?: prepareSkeletonPoseResolution.IBoneDemand,
-  resolution?: ReturnType<
-    typeof AutoMovieEngineKinematics.preparePoseResolution
-  >,
+  resolution?: IAutoMoviePoseResolution,
 ): IAutoMovieTransform {
   const frames: IAutoMovieResolvedBone[] =
     prepared === undefined

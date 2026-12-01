@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
 import { HumanArmShapes } from "./HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { HumanArmSegment } from "./HumanArmSegment";
@@ -89,7 +89,7 @@ export namespace HumanArmTrajectoryHalfStep {
     const known: readonly [IAutoMovieVector3, number] | undefined =
       placed.probes[probe];
     if (known !== undefined) return known[0];
-    const i: number = probe - HumanArmGeometry.SURFACE;
+    const i: number = probe - HUMAN_ARM_SURFACE_PROBE;
     const owner: HumanArmSegment = frame.owners[i]!;
     return AutoMovieEngineVector3.add(
       owner === "upper"

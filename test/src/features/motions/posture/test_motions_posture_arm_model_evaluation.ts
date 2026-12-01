@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
+import { placeHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -226,7 +226,7 @@ function readMaterialAfterRemoteKnot(
     basis.abduction,
     1 / 8,
   );
-  const at: IAutoMovieMotionHumanArmGeometry.IPlaced = HumanArmGeometry.placed(
+  const at: IAutoMovieMotionHumanArmGeometry.IPlaced = placeHumanArm(
     setup,
     base,
     fixture.zero(),

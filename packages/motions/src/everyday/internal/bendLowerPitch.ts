@@ -15,8 +15,9 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "../../compose/internal/HumanTrunkPose";
-import { BEND_LOWER_REACH, prepareBendLower } from "../../compose/internal/bendLower";
-import type { BendLowerWristAt } from "../../compose/internal/bendLower";
+import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
+import { prepareBendLower } from "../../compose/internal/prepareBendLower";
+import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
 
 /*
  * The least trunk pitch that brings the shoulder within reach of the target

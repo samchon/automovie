@@ -18,15 +18,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_TARGET_DEFAULTS } from "../internal/AutoMovieMotionHumanTarget";
+import { HUMAN_TARGET_DEFAULTS } from "../internal/HUMAN_TARGET_DEFAULTS";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { SupportAssistData } from "./SupportAssistData";
 import { supportKeyPreferred } from "./supportKey";
 import { supportContactOnFloors } from "./supportContact";
-import { motionMeetingPlace } from "../internal/motionMeeting";
+import { motionMeetingPlace } from "../internal/motionMeetingPlace";
 import { GET_UP_POSES_POSES } from "../floor/getUpPoses";
 import { GET_UP_POSES_SECONDS } from "../floor/getUpPoses";
+import { SUPPORT_ASSIST_CONTACTS } from "./SUPPORT_ASSIST_CONTACTS";
+import { SUPPORT_ASSIST_ROLES } from "./SUPPORT_ASSIST_ROLES";
 
 /*
  * The synchronized grip's point at the current support key.
@@ -48,7 +49,7 @@ export function supportAssist(
     },
   );
   const hand: IAutoMovieMotionHumanSupport.Part = `${assist.hand}Hand`;
-  const keys: readonly IAutoMovieVector3[] = SupportAssistData.CONTACTS.map(
+  const keys: readonly IAutoMovieVector3[] = SUPPORT_ASSIST_CONTACTS.map(
     (phase: Phase): IAutoMovieVector3 =>
       motionMeetingPlace(meeting, phase, context.entry.posture).point,
   );
@@ -88,7 +89,7 @@ function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
   const seconds: number = supportAssistStep();
   return {
     name: `support-assist:${side}`,
-    roles: SupportAssistData.ROLES,
+    roles: SUPPORT_ASSIST_ROLES,
     contacts: {
       take: HUMAN_TARGET_DEFAULTS.ahead,
       seat: HUMAN_TARGET_DEFAULTS.ahead,
@@ -97,7 +98,7 @@ function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
     timing: (): IAutoMovieMotionMeetingTiming => ({
       ready: seconds,
       stroke: 2 * seconds,
-      relax: SupportAssistData.CONTACTS.length * seconds,
+      relax: SUPPORT_ASSIST_CONTACTS.length * seconds,
     }),
     place: (
       roles: readonly IAutoMovieMotionMeetingRole[],
@@ -255,5 +256,5 @@ type Phase = "take" | "seat" | "lift";
  * Returns: A stance's share in seconds.
  */
 export function supportAssistStep(): number {
-  return GET_UP_POSES_SECONDS / (SupportAssistData.CONTACTS.length + 1);
+  return GET_UP_POSES_SECONDS / (SUPPORT_ASSIST_CONTACTS.length + 1);
 }

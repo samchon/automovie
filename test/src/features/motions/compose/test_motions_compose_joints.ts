@@ -6,7 +6,8 @@ import type {
 import {
   motionClock
 } from "../../../../../packages/motions/src/compose/internal/motionClock";
-import { humanJointsAdd, humanJointsPulse } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanJoints";
+import { humanJointsAdd } from "../../../../../packages/motions/src/compose/internal/humanJointsAdd";
+import { humanJointsPulse } from "../../../../../packages/motions/src/compose/internal/humanJointsPulse";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";

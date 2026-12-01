@@ -28,6 +28,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -273,7 +274,7 @@ export namespace AutoMovieMotionHumanIntercept {
               ? {}
               : { input: hand.beneath.input.name }),
             keys: times.map(
-              (seconds: number): prepareHumanLimbTrack.IKey =>
+              (seconds: number): IHumanLimbKey =>
                 given(context, hand, {
                   seconds,
                   first: seconds === from,
@@ -389,7 +390,7 @@ function given(
   context: IAutoMovieMotionHumanActionContext,
   hand: IHeld,
   props: { seconds: number; first: boolean; shift: IAutoMovieVector3 },
-): prepareHumanLimbTrack.IKey {
+): IHumanLimbKey {
   const held: IHumanLimbBeneathGoal = humanLimbBeneathGoal(
     context,
     hand.beneath,

@@ -23,13 +23,15 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanBasePlants, humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBasePlants } from "../../compose/internal/humanBasePlants";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanHeadTilt } from "../../compose/internal/AutoMovieMotionHumanHead";
-import { humanJointsPulse } from "../../compose/internal/AutoMovieMotionHumanJoints";
+import { humanJointsPulse } from "../../compose/internal/humanJointsPulse";
 import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { humanPlacedGrid, humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { humanRangeDegrees } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { humanTouchEffectorPad } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
+import { humanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
+import { humanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
+import { humanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -41,7 +43,7 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionClockPhrase, prepareMotionClockEnvelope } from "../../compose/internal/motionClock";
 import { motionMannerTime } from "../../compose/internal/motionManner";
-import { humanLegPhraseBetween } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
+import { humanLegPhraseBetween } from "../../compose/internal/humanLegPhraseBetween";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*

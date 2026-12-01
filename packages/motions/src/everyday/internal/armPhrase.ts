@@ -24,11 +24,11 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmPhraseOscillate, humanArmPhraseStroke, humanArmPhraseVisit } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
-import { humanArmReachAttitude } from "../../compose/internal/AutoMovieMotionHumanArmReach";
+import { humanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
 import { humanArmTargetOrigin, humanArmTargetPoint, prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanTouchEffectorAxis } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -39,8 +39,9 @@ import { poseBones } from "../../posture/internal/poseBones";
 import type { IArmPhraseArm } from "./IArmPhraseArm";
 import { armPhraseFacing } from "./armPhraseFacing";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
-import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
-import { humanTimingSeconds, humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { prepareHumanHandDirection } from "../../posture/internal/HumanHandDirection";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 

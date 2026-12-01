@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IRawReader } from "../../kinematics/internal/jointToQuaternionOnBasis";
-import { readNormalizedQuaternion } from "../../math/internal/readNormalizedQuaternion";
+import { readNormalizedQuaternionScalars } from "../../math/internal/readNormalizedQuaternionScalars";
 import type { AutoMovieEngineMotionJointProjection } from "../AutoMovieEngineMotionJointProjection";
 import type { IJointProjectionClamp } from "./prepareJointProjectionClamp";
 
@@ -106,7 +106,7 @@ export function prepareJointProjectionScores(
       w: number,
       joint: IAutoMovieJointPose,
     ): number {
-      const index: number = readNormalizedQuaternion.fromScalars(
+      const index: number = readNormalizedQuaternionScalars(
         x,
         y,
         z,

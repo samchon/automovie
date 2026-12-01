@@ -6,12 +6,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walk } from "../../compose/locomotion/walk";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { planWalk } from "../../compose/locomotion/walk";
 import { humanTravelDoorWay } from "./humanTravelDoorWay";
 import { planReducedOpening } from "./planReducedOpening";
-import { walkWalking } from "../../compose/locomotion/walk";
-import { planWalk } from "../../compose/locomotion/walk";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
+import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
  * Going through a doorway: travel that squares up before a named opening of one
@@ -40,7 +41,7 @@ export namespace HumanTravelDoor {
     {
       name: "passThrough",
       interrupts: walkCuts,
-      yields: walk.yields,
+      yields: WALK_YIELDS,
       plan: (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelDoor.IParams>,
       ): IAutoMovieMotionHumanActionPlan => {
@@ -57,7 +58,7 @@ export namespace HumanTravelDoor {
           return planReducedOpening(context, obstacle, opening, out);
 
         // One step of the walk at its pace, metres, before and beyond the sill.
-        const froude: number = walk.FROUDE[context.params.pace ?? "normal"];
+        const froude: number = WALK_FROUDE[context.params.pace ?? "normal"];
         const step: number =
           walkWalking(froude).step(froude) * context.body.measure.hipHeight;
         const along: (metres: number) => IAutoMovieVector3 = way.along;

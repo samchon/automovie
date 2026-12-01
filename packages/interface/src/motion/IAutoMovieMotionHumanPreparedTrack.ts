@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanPreparedAim } from "./IAutoMovieMotionHumanPreparedAim";
-import type { IAutoMovieMotionHumanPreparedCurve } from "./IAutoMovieMotionHumanPreparedCurve";
+import type { IAutoMovieMotionHumanPreparedCompression } from "./IAutoMovieMotionHumanPreparedCompression";
 import type { IAutoMovieMotionHumanPreparedJoint } from "./IAutoMovieMotionHumanPreparedJoint";
+import type { IAutoMovieMotionHumanPreparedLevel } from "./IAutoMovieMotionHumanPreparedLevel";
 import type { IAutoMovieMotionHumanPreparedLimb } from "./IAutoMovieMotionHumanPreparedLimb";
 import type { IAutoMovieMotionHumanPreparedProp } from "./IAutoMovieMotionHumanPreparedProp";
 import type { IAutoMovieMotionHumanPreparedRoot } from "./IAutoMovieMotionHumanPreparedRoot";
@@ -11,25 +12,6 @@ export type IAutoMovieMotionHumanPreparedTrack =
   | IAutoMovieMotionHumanPreparedJoint
   | IAutoMovieMotionHumanPreparedLimb
   | IAutoMovieMotionHumanPreparedAim
+  | IAutoMovieMotionHumanPreparedLevel
+  | IAutoMovieMotionHumanPreparedCompression
   | IAutoMovieMotionHumanPreparedProp;
-
-/** What every prepared track holds. */
-export namespace IAutoMovieMotionHumanPreparedTrack {
-  /** A track's window and weight. */
-  export interface IBase {
-    /** The action second it starts to write. */
-    from: number;
-
-    /** The action second it stops. */
-    to: number;
-
-    /** Its weight over the motion beneath, width 1; 1 when absent. */
-    weight?: IAutoMovieMotionHumanPreparedCurve;
-
-    /**
-     * A second weight, multiplied with the first: how the performance lays a
-     * whole action or layer over another, width 1; 1 when absent.
-     */
-    mask?: IAutoMovieMotionHumanPreparedCurve;
-  }
-}

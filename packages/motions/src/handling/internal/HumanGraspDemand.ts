@@ -19,7 +19,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
-import { humanHeldGrasped } from "../../compose/internal/motionHumanHeld";
+import { humanHeldGrasped } from "../../compose/internal/humanHeldGrasped";
 
 /*
  * A grip judged by what the performer's next action on the prop will do with it

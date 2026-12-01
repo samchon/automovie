@@ -8,8 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanTouchDrinkDrinking, humanTouchDrinkHeld } from "../../compose/internal/AutoMovieMotionHumanTouchDrink";
-import { humanTouchLaidBend, humanTouchLaidRest } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
+import { humanTouchDrinkDrinking } from "../../compose/internal/humanTouchDrinkDrinking";
+import { humanTouchDrinkHeld } from "../../compose/internal/humanTouchDrinkHeld";
+import { humanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
+import { humanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
 import { humanTouchArmReference } from "../../compose/internal/HumanTouchArmReference";
 
 /*

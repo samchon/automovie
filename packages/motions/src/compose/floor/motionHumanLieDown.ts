@@ -51,7 +51,7 @@ import type { LieDownPelvisFeet } from "./lieDownPelvis";
 import type { LieDownPinsPins } from "./lieDownPins";
 import type { LieDownReleaseRelease } from "./lieDownRelease";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
-import type { IMotionIntervalPrepared } from "../internal/AutoMovieMotionInterval";
+import type { IMotionIntervalPrepared } from "../internal/IMotionIntervalPrepared";
 import type { IPrepareHumanFloorRestRest } from "../../posture/internal/IPrepareHumanFloorRestRest";
 
 /*

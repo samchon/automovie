@@ -1,0 +1,33 @@
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCarriedCouplingPose,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
+import { bendLowerLower } from "./bendLowerLower";
+import { standPosture } from "../locomotion/stand";
+
+/*
+ * A bearer at the origin in the performer's actual standing posture
+ * (`stand.posture`), lowered as a squat by the stance's depth with the trunk
+ * inclined by its angle (`bendLowerLower`). The standing alignment, planted
+ * feet and minimum knee bend are the same at zero and at every nonzero
+ * inclination or depth, so the stance has no finite jump at zero.
+ * Parameter body: The bearer's body.
+ * Parameter bent: The stance: the trunk's forward inclination, degrees, and the
+ * lowering, a share of a squat's drop.
+ * Returns: The posture.
+ */
+export function humanCarriedCouplingPoseStance(
+  body: IAutoMovieMotionHumanBody,
+  bent: IAutoMovieMotionHumanCarriedCouplingPose.IStanceBent,
+): IAutoMovieMotionHumanPosture {
+  return bendLowerLower(
+    body,
+    standPosture(body, { x: 0, y: 0, z: 0 }, 0),
+    "squat",
+    bent.incline,
+    bent.depth,
+    0,
+  );
+}

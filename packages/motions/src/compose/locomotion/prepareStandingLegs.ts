@@ -5,12 +5,11 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { StandData } from "./StandData";
 import { standingLegs } from "./standingLegs";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 
 /*
  * Prepare a standing body's two toe-out headings and metatarsophalangeal
@@ -31,7 +30,7 @@ export function prepareStandingLegs(
    * Fixed heading rotation and body-local contact of one side.
    */
   function foot(side: AutoMovieHumanSide): IFootResult {
-    const heading: number = yaw + (side === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT);
+    const heading: number = yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT);
     const rest: ReturnType<typeof humanFramePreparePoint> =
       humanFramePreparePoint(yaw, body.rest.get(`${side}LowerLeg`)!);
     const ahead: ReturnType<typeof humanFramePreparePoint> =
@@ -51,7 +50,7 @@ export function prepareStandingLegs(
     root: IAutoMovieVector3,
     feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
   ): IAutoMovieMotionHumanPosture["limbs"] =>
-    standingLegs(body, root, yaw, feet, StandData.TOE_OUT, fixed);
+    standingLegs(body, root, yaw, feet, STAND_TOE_OUT, fixed);
 }
 
 interface IFootResult {

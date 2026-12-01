@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IMotionIntervalPrepared } from "../../compose/internal/AutoMovieMotionInterval";
+import type { IMotionIntervalPrepared } from "../../compose/internal/IMotionIntervalPrepared";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { StrikingStance } from "../../striking/internal/StrikingStance";
 import { stageBladeFootworkSchedule } from "./stageBladeFootworkSchedule";

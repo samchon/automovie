@@ -29,10 +29,8 @@ import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionH
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import { motionManner } from "../../compose/internal/motionManner";
-import { StandData } from "../../compose/locomotion/StandData";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../everyday/internal/seated";
-import { walk } from "../../compose/locomotion/walk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   HUMAN_ARM_SWING_PHASES,
@@ -59,6 +57,8 @@ import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
+import { WALK_LIFT } from "../../compose/locomotion/WALK_LIFT";
 
 /*
  * Getting off a high seat onto the floor: what `rise` plans where a foot is off
@@ -550,10 +550,10 @@ export namespace HumanMountOff {
               {
                 ankle: landing[side],
                 bend: down.bend,
-                yaw: yaw + (side === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT),
+                yaw: yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT),
               },
               share,
-              walk.LIFT * m.hipHeight,
+              WALK_LIFT * m.hipHeight,
               sideways && side === leader ? over : undefined,
             ),
             false,

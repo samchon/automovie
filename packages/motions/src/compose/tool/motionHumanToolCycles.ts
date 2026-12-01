@@ -24,12 +24,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
-import { humanGripFingers } from "../internal/HumanGrip";
+import { humanGripFingers } from "../internal/humanGripFingers";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
@@ -46,7 +46,9 @@ import { humanArmMoveMove } from "../internal/AutoMovieMotionHumanArmMove";
 import { humanArmTargetOrigin, humanArmTargetPoint } from "../internal/AutoMovieMotionHumanArmTarget";
 import { ToolCycleData } from "./ToolCycleData";
 import { toolWorkPhase } from "./toolWorkPhase";
-import { humanHeldGrip, humanHeldHold, humanHeldPoint } from "../internal/motionHumanHeld";
+import { humanHeldGrip } from "../internal/humanHeldGrip";
+import { humanHeldHold } from "../internal/humanHeldHold";
+import { humanHeldPoint } from "../internal/humanHeldPoint";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";

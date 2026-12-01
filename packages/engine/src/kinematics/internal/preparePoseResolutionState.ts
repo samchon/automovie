@@ -33,10 +33,10 @@ import type { preparePoseTupleScan } from "./preparePoseTupleScan";
  * rows for each bone a read demands, and for no other.
  */
 export function preparePoseResolutionState(
-  nodes: readonly INode[],
+  nodes: readonly preparePoseResolutionState.INode[],
   indices: ReadonlyMap<AutoMovieHumanoidBone, number>,
-  conventions: ReadonlyMap<string, IConvention>,
-  fallback: IConvention,
+  conventions: ReadonlyMap<string, preparePoseJointResolution.IConvention>,
+  fallback: preparePoseJointResolution.IConvention,
 ): preparePoseResolutionState.IReader {
   const tables: composePoseFrames.ITables = composePoseFrames.tables(nodes);
   const state: IState = createState(tables, indices, conventions, fallback);
@@ -48,7 +48,7 @@ export function preparePoseResolutionState(
     preparePose: (
       source: IAutoMoviePose,
       requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    ): preparePoseResolutionState.IOverlayReader =>
+    ): IAutoMovieSkeletonPoseResolution.IOverlayReader =>
       preparePoseResolutionState.preparePose(
         nodes,
         indices,
@@ -162,15 +162,6 @@ export namespace preparePoseResolutionState {
   }
 
   /*
-   * Immutable clinical inputs and their lazy successful basis admission.
-   *
-   * Fixed raw axes and optional affine degree frames define clinical reading.
-   * The first actual authored use admits the basis; an unused malformed mapping
-   * stays unadmitted. No external record or source pose is certified here.
-   */
-  export type IConvention = preparePoseJointResolution.IConvention;
-
-  /*
    * Fresh-output FK of complete changing poses on the same immutable rig.
    *
    * The pose supplies clinical degrees/root placement and optional demand
@@ -196,7 +187,7 @@ export namespace preparePoseResolutionState {
     preparePose(
       source: IAutoMoviePose,
       requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    ): IOverlayReader;
+    ): IAutoMovieSkeletonPoseResolution.IOverlayReader;
 
     /*
      * Admit every complete-pose record in order, then return the requested
@@ -238,12 +229,6 @@ export namespace preparePoseResolutionState {
   }
 
   /*
-   * A fixed source answering edits
-   * (`IAutoMovieSkeletonPoseResolution.IOverlayReader`).
-   */
-  export type IOverlayReader = IAutoMovieSkeletonPoseResolution.IOverlayReader;
-
-  /*
    * Admit one fixed source and own the frames of its appended query edits.
    *
    * Ordinary ordered admission produces the last source articulation per bone;
@@ -257,12 +242,12 @@ export namespace preparePoseResolutionState {
   export function preparePose(
     nodes: readonly INode[],
     indices: ReadonlyMap<AutoMovieHumanoidBone, number>,
-    conventions: ReadonlyMap<string, IConvention>,
-    fallback: IConvention,
+    conventions: ReadonlyMap<string, preparePoseJointResolution.IConvention>,
+    fallback: preparePoseJointResolution.IConvention,
     source: IAutoMoviePose,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
     admission?: object,
-  ): IOverlayReader {
+  ): IAutoMovieSkeletonPoseResolution.IOverlayReader {
     const tables: composePoseFrames.ITables = composePoseFrames.tables(nodes);
     const baseline: IState =
       (admission as IState | undefined) ??
@@ -329,8 +314,8 @@ export namespace preparePoseResolutionState {
 function createState(
   tables: composePoseFrames.ITables,
   indices: ReadonlyMap<AutoMovieHumanoidBone, number>,
-  conventions: ReadonlyMap<string, IConvention>,
-  fallback: IConvention,
+  conventions: ReadonlyMap<string, preparePoseJointResolution.IConvention>,
+  fallback: preparePoseJointResolution.IConvention,
   baseline?: Float64Array,
 ): IState {
   const changes: preparePoseResolutionChanges.ITracker =
@@ -548,15 +533,6 @@ function appendMap(
 ): void {
   result.set(frame.bone, frame);
 }
-
-/*
- * The immutable rooted node representation owned by this state producer.
- */
-type INode = preparePoseResolutionState.INode;
-/*
- * The static clinical convention shared by this rig's operation states.
- */
-type IConvention = preparePoseResolutionState.IConvention;
 
 /*
  * The dynamic rows of one live operation reader, never of a pose's identity.

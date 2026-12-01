@@ -19,7 +19,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { humanGripAperture, humanGripFingers } from "../../compose/internal/HumanGrip";
+import { humanGripAperture } from "../../compose/internal/humanGripAperture";
+import { humanGripFingers } from "../../compose/internal/humanGripFingers";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";

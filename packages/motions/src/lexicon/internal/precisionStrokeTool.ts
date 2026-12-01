@@ -16,7 +16,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingQuality } from "../../striking/internal/StrikingQuality";
 import type { PrecisionStrokeForms } from "./PrecisionStrokeForms";
-import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
+import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
  * What a precision stroke strikes with, read from the implement as the hand

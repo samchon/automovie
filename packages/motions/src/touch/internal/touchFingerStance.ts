@@ -13,7 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTouchEffectorAxis, humanTouchEffectorLocal } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
+import { humanTouchEffectorLocal } from "../../compose/internal/humanTouchEffectorLocal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 

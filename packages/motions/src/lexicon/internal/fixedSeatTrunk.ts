@@ -16,7 +16,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { fixedSeatHarmonic } from "./fixedSeatHarmonic";
 
@@ -59,7 +59,7 @@ export function fixedSeatTrunk(
   // Shoulder origins read only their direct ancestors. Finger, wrist and leg
   // records never enter this planning workspace; all remain on the raw action.
   const entry: Joints = {};
-  for (const shoulder of HumanBoneGroups.SHOULDERS) {
+  for (const shoulder of HUMAN_BONES_SHOULDERS) {
     let ancestor: AutoMovieHumanoidBone | null | undefined =
       body.bones.get(shoulder)?.parent;
     while (ancestor) {
@@ -69,7 +69,7 @@ export function fixedSeatTrunk(
     }
   }
   const read: IAutoMovieSkeletonPoseResolution.ITupleReader =
-    body.poseResolution.prepareTuples(HumanBoneGroups.SHOULDERS);
+    body.poseResolution.prepareTuples(HUMAN_BONES_SHOULDERS);
   const root: IAutoMoviePose = resolveHumanPosture(body, {
     ...posture,
     limbs: {},

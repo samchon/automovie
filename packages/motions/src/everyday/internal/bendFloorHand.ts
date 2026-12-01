@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { humanHandShape } from "../../compose/internal/AutoMovieMotionHumanHand";
+import { humanHandShape } from "../../compose/internal/humanHandShape";
 import { bendFloorThumb } from "./bendFloorThumb";
 
 /*

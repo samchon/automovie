@@ -12,7 +12,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { humanBalanceAlong, humanBalanceSupport } from "../../compose/internal/HumanBalance";
+import { humanBalanceAlong } from "../../compose/internal/humanBalanceAlong";
+import { humanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
 import { HUMAN_GAPS } from "../../authoring/internal/humanGap";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";

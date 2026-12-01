@@ -1,4 +1,4 @@
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import { HumanArmSeedSpace } from "./HumanArmSeedSpace";
 
 /*
@@ -35,24 +35,24 @@ export function* HumanArmSeedRestarts(
   for (let i: number = 1; i <= HUMAN_ARM_SEED_RESTARTS_RESTARTS; ++i) {
       const q: number[] = [...space.low];
       for (let a: number = 0; a < arms; ++a)
-        for (let d: number = 0; d < HumanArmGeometry.DIMENSIONS; ++d) {
-          const at: number = a * HumanArmGeometry.DIMENSIONS + d;
+        for (let d: number = 0; d < HUMAN_ARM_DIMENSIONS; ++d) {
+          const at: number = a * HUMAN_ARM_DIMENSIONS + d;
           q[at] =
             space.low[at]! +
-            radical(i, PRIMES[a * (HumanArmGeometry.DIMENSIONS + 2) + d]!) *
+            radical(i, PRIMES[a * (HUMAN_ARM_DIMENSIONS + 2) + d]!) *
               (space.high[at]! - space.low[at]!);
         }
       for (const disc of space.discs) {
-        const a: number = Math.floor(disc.x / HumanArmGeometry.DIMENSIONS);
+        const a: number = Math.floor(disc.x / HUMAN_ARM_DIMENSIONS);
         const r: number =
           disc.radius *
           Math.sqrt(
-            radical(i, PRIMES[a * (HumanArmGeometry.DIMENSIONS + 2) + HumanArmGeometry.DIMENSIONS]!),
+            radical(i, PRIMES[a * (HUMAN_ARM_DIMENSIONS + 2) + HUMAN_ARM_DIMENSIONS]!),
           );
         const theta: number =
           2 *
           Math.PI *
-          radical(i, PRIMES[a * (HumanArmGeometry.DIMENSIONS + 2) + HumanArmGeometry.DIMENSIONS + 1]!);
+          radical(i, PRIMES[a * (HUMAN_ARM_DIMENSIONS + 2) + HUMAN_ARM_DIMENSIONS + 1]!);
         q[disc.x] = r * Math.cos(theta);
         q[disc.y] = r * Math.sin(theta);
       }

@@ -8,12 +8,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { walk } from "../../compose/locomotion/walk";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { walkWalking } from "../../compose/locomotion/walk";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
 import { WALK_STEPS_WIDTH } from "../../compose/locomotion/walkSteps";
 import { WALK_FOOT_CLEARANCE } from "../../compose/locomotion/walkFoot";
+import { WALK_STRIDE_RANGE } from "../../compose/locomotion/WALK_STRIDE_RANGE";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { WALK_LEAN } from "../../compose/locomotion/WALK_LEAN";
 
 /*
  * The walk of a frail older person, graded by `severity` from the ordinary walk
@@ -54,7 +56,7 @@ export namespace HumanFrailWalk {
    * The step at the shuffle's end, as a share of the ordinary step: the walk's
    * shortest admitted (`walk.STRIDE_RANGE`).
    */
-  export const STEP: number = walk.STRIDE_RANGE.minimum;
+  export const STEP: number = WALK_STRIDE_RANGE.minimum;
 
   /*
    * The swing's lift at the shuffle's end, as a share of the ordinary lift
@@ -125,7 +127,7 @@ export namespace HumanFrailWalk {
           return ordinary + (frail - ordinary) * s;
         }
         const base: IAutoMovieMotionHumanWalkGait = walkWalking(
-          toward(walk.FROUDE.normal, FROUDE),
+          toward(WALK_FROUDE.normal, FROUDE),
         );
         const step: number = toward(1, STEP);
         const gait: IAutoMovieMotionHumanWalkGait = {
@@ -137,7 +139,7 @@ export namespace HumanFrailWalk {
             shoulder: base.arms.shoulder * toward(1, ARMS),
             swing: base.arms.swing * toward(1, ARMS),
           },
-          lean: toward(walk.LEAN, LEAN),
+          lean: toward(WALK_LEAN, LEAN),
           width: toward(WALK_STEPS_WIDTH, WIDTH),
           swing: toward(base.swing, SWING),
           toeClearance: toward(WALK_FOOT_CLEARANCE, CLEARANCE),

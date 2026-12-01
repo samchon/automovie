@@ -28,7 +28,9 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { HumanClaspCandidateFrames } from "./HumanClaspCandidateFrames";
 import { HumanClaspClearance } from "./HumanClaspClearance";
 import { HumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
-import { HUMAN_GRIP_CLOSING, closeHumanGrip, humanGripBones } from "../../compose/internal/HumanGrip";
+import { HUMAN_GRIP_CLOSING } from "../../compose/internal/HUMAN_GRIP_CLOSING";
+import { closeHumanGrip } from "../../compose/internal/closeHumanGrip";
+import { humanGripBones } from "../../compose/internal/humanGripBones";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 

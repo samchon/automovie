@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { resolveHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { resolveHumanTarget } from "../../compose/internal/resolveHumanTarget";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 
 /*

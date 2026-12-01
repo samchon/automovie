@@ -16,7 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanGraspHand } from "./HumanGraspHand";
-import { humanGraspReachAround, humanGraspReachStanding } from "./HumanGraspReach";
+import { humanGraspReachAround } from "./humanGraspReachAround";
+import { humanGraspReachStanding } from "./humanGraspReachStanding";
 import { HumanGraspSearch } from "./HumanGraspSearch";
 import { HumanGraspTarget } from "./HumanGraspTarget";
 

@@ -1,13 +1,13 @@
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanPreparedTrack } from "./IAutoMovieMotionHumanPreparedTrack";
+import type { IAutoMovieMotionHumanPreparedTrackBase } from "./IAutoMovieMotionHumanPreparedTrackBase";
 
 /**
  * A chain turned toward a live input, in one closed-form pass over its bones:
  * a gaze or an aimed limb.
  */
 export interface IAutoMovieMotionHumanPreparedAim
-  extends IAutoMovieMotionHumanPreparedTrack.IBase {
+  extends IAutoMovieMotionHumanPreparedTrackBase {
   /** The variant's tag. */
   type: "aim";
 

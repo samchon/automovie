@@ -1,12 +1,12 @@
 import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanStand, IAutoMovieVector3 } from "@automovie/interface";
-
-import { StandData } from "./StandData";
 import { prepareStand } from "./prepareStand";
 import { standRelaxed } from "./standRelaxed";
 import { standStance } from "./standStance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { STAND_RELAXED_ABDUCTION } from "./STAND_RELAXED_ABDUCTION";
+import { STAND_ELBOW } from "./STAND_ELBOW";
 
 /*
  * Quiet standing: both feet planted where they are (or under the hips when
@@ -78,8 +78,8 @@ export const STAND_RELAXED: Partial<
   > = {};
   for (const side of ["left", "right"] as const) {
     Object.assign(out, HumanHandShape(side, "relaxed"));
-    out[`${side}UpperArm`] = [0, StandData.RELAXED_ABDUCTION, 0];
-    out[`${side}LowerArm`] = [StandData.ELBOW, 0, 0];
+    out[`${side}UpperArm`] = [0, STAND_RELAXED_ABDUCTION, 0];
+    out[`${side}LowerArm`] = [STAND_ELBOW, 0, 0];
   }
   return out;
 })();

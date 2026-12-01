@@ -7,9 +7,9 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanPostureCorrection } from "../internal/prepareHumanPostureCorrection";
-import { HUMAN_BALANCE_TOLERANCE } from "../internal/HumanBalance";
+import { HUMAN_BALANCE_TOLERANCE } from "../internal/HUMAN_BALANCE_TOLERANCE";
 import { prepareBearingTrunkBalance } from "../../everyday/internal/prepareBearingTrunkBalance";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareSupportCorrection } from "./prepareSupportCorrection";

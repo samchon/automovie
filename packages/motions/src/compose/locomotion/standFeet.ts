@@ -10,7 +10,6 @@ import type {
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
-import { StandData } from "./StandData";
 import type { IHumanStandFeet } from "./IHumanStandFeet";
 import type { IHumanStandFoot } from "./IHumanStandFoot";
 import { placeStandFoot } from "./placeStandFoot";
@@ -21,6 +20,7 @@ import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 
 /*
  * A quiet stance's feet from the displayed entry, flattened by rolling about the
@@ -79,7 +79,7 @@ export function standFeet(
             body.rest.get(`${side}Foot`)!,
           ),
           rotation: HumanFootRotation(
-            yaw + (side === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT),
+            yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT),
             0,
           ),
         },

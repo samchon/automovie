@@ -16,13 +16,11 @@ import type {
 
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import {
-  HUMAN_TIMING_AMPLITUDE,
-  HUMAN_TIMING_INTERCEPT,
-  HUMAN_TIMING_SHORTEST,
-  HUMAN_TIMING_WIDTH,
-  humanTimingAimed,
-} from "../../compose/internal/motionHumanTiming";
+import { HUMAN_TIMING_AMPLITUDE } from "../../compose/internal/HUMAN_TIMING_AMPLITUDE";
+import { HUMAN_TIMING_INTERCEPT } from "../../compose/internal/HUMAN_TIMING_INTERCEPT";
+import { HUMAN_TIMING_SHORTEST } from "../../compose/internal/HUMAN_TIMING_SHORTEST";
+import { HUMAN_TIMING_WIDTH } from "../../compose/internal/HUMAN_TIMING_WIDTH";
+import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
 
 /*
  * Reach to grasp as two coupled components, the model of prehension since

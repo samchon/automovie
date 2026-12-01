@@ -22,8 +22,8 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HUMAN_ARM_PLANNED_STEP } from "../../compose/internal/AutoMovieMotionHumanArmPlannedData";
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_ARM_PLANNED_STEP } from "../../compose/internal/HUMAN_ARM_PLANNED_STEP";
+import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { writtenHumanSeeds } from "../../posture/internal/writtenHumanSeeds";
@@ -376,7 +376,7 @@ export namespace HumanSwungLeg {
           axis,
         );
         const high: number =
-          axis === 0 && HumanBoneGroups.FEET.has(bone)
+          axis === 0 && HUMAN_BONES_FEET.has(bone)
             ? Math.min(
                 bound,
                 Math.max(HumanMountPush.DORSAL, first[0], last[0]),

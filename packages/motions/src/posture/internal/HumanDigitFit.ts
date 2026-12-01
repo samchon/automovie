@@ -28,7 +28,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { humanGripChain } from "../../compose/internal/HumanGrip";
+import { humanGripChain } from "../../compose/internal/humanGripChain";
 import { HumanDigitReach } from "./HumanDigitReach";
 import { HUMAN_POSTURE_DIGITS } from "./HUMAN_POSTURE_DIGITS";
 import { poseBones } from "./poseBones";

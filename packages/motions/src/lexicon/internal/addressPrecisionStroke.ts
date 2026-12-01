@@ -10,7 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPlacedJoint, humanPlacedShoulders } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
+import { humanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";

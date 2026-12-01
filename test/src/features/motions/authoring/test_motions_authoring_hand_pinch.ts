@@ -20,7 +20,8 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanHand } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanHand";
-import { humanGripBones, humanGripChain } from "../../../../../packages/motions/src/compose/internal/HumanGrip";
+import { humanGripBones } from "../../../../../packages/motions/src/compose/internal/humanGripBones";
+import { humanGripChain } from "../../../../../packages/motions/src/compose/internal/humanGripChain";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

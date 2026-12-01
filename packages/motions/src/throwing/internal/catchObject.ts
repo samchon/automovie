@@ -36,8 +36,8 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import { humanArmMoveMove } from "../../compose/internal/AutoMovieMotionHumanArmMove";
 import { humanArmTargetOrigin, prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { prepareHumanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { prepareHumanTargetHand } from "../../compose/internal/prepareHumanTargetHand";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -56,12 +56,10 @@ import { catchObjectSphereHands } from "./catchObjectSphereHands";
 import { planStand } from "../../compose/locomotion/stand";
 import type { IHumanPalmOnSpherePlace } from "../../compose/internal/IHumanPalmOnSpherePlace";
 import type { IHumanPalmOnSphereAxes } from "../../compose/internal/IHumanPalmOnSphereAxes";
-import {
-  humanPalmOnSphereAxes,
-  humanPalmOnSpherePlace,
-  humanPalmOnSphereResolutionOf,
-} from "../../compose/internal/HumanPalmOnSphere";
-import { humanTimingAimed } from "../../compose/internal/motionHumanTiming";
+import { humanPalmOnSphereAxes } from "../../compose/internal/humanPalmOnSphereAxes";
+import { humanPalmOnSpherePlace } from "../../compose/internal/humanPalmOnSpherePlace";
+import { humanPalmOnSphereResolutionOf } from "../../compose/internal/humanPalmOnSphereResolutionOf";
+import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*

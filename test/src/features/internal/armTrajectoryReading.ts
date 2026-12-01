@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry } from "../../../../packages/motions/src/posture/internal/HumanArmGeometry";
+import { prepareHumanArmSetup } from "../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
 import type { HumanArmTrajectoryModel } from "../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 
 /** Straight, axis-aligned arms and spherical colliders with dyadic lengths. */
@@ -37,7 +37,7 @@ export namespace armTrajectoryReading {
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanArmGeometry.ISetup {
     const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
-      HumanArmGeometry.prepare(body, side);
+      prepareHumanArmSetup(body, side);
     function rest(
       x: number,
     ): IAutoMovieMotionHumanArmGeometry.ISetup["rest"]["upper"] {

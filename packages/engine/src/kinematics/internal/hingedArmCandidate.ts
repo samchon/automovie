@@ -27,7 +27,7 @@ export namespace hingedArmCandidate {
     /*
      * This branch's unchanged degree-valued swivel poser.
      */
-    posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>;
+    posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult;
 
     /*
      * The actual scorer under that poser and this solve's unchanged policy.

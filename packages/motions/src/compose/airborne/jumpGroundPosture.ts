@@ -2,10 +2,10 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovi
 
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { JumpGroundPostureData } from "./JumpGroundPostureData";
 import { rangeSteppingFoot } from "../locomotion/rangeSteppingFoot";
 import type { HumanArmSwingAngles } from "../../posture/internal/HumanArmSwingAngles";
 import { swingHumanArmTrajectory } from "../../posture/internal/HumanArmSwing";
+import { JUMP_ARMS } from "./JUMP_ARMS";
 
 /*
  * Fit the reaching foot during push-off and clear the arms against the bent
@@ -33,7 +33,7 @@ export function jumpGroundPosture(
   return HumanArmSwing(
     body,
     lowered,
-    JumpGroundPostureData.ARMS,
+    JUMP_ARMS,
     read,
     undefined,
     undefined,
@@ -72,6 +72,6 @@ export function jumpGroundPostureTrajectory(
             pitch?.(seconds),
           );
     },
-    JumpGroundPostureData.ARMS,
+    JUMP_ARMS,
   );
 }

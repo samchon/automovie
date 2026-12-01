@@ -11,7 +11,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
+import { placeHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
+import { resolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/resolveHumanArmChain";
 import { HumanArmSeedContinuation } from "../../../../../packages/motions/src/posture/internal/HumanArmSeedContinuation";
 import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
@@ -62,7 +63,7 @@ export async function test_motions_posture_arm_seed_continuation(): Promise<void
     arms: [{ side: "right", rest, sites: [] }],
     still: true,
   });
-  const wrist: IAutoMovieVector3 = HumanArmGeometry.chain(
+  const wrist: IAutoMovieVector3 = resolveHumanArmChain(
     c.setups[0]!,
     c.frames[0]![1]!,
     c.rest[0]!,
@@ -120,7 +121,7 @@ export async function test_motions_posture_arm_seed_continuation(): Promise<void
     [2, undefined],
   );
 
-  const hand: IAutoMovieQuaternion = HumanArmGeometry.placed(
+  const hand: IAutoMovieQuaternion = placeHumanArm(
     c.setups[0]!,
     c.frames[0]![1]!,
     c.rest[0]!,

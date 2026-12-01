@@ -209,7 +209,7 @@ function checkHipHold(
     const distance: number = HumanColliders.distance(
       body,
       new Map([["rightHand", bones.get("rightHand")!]]),
-      AutoMovieMotionHumanStrike.StrikingBody.region(body, bones, "hipRight")
+      AutoMovieMotionHumanStrike.bodyRegion(body, bones, "hipRight")
         .point,
     ).distance;
     assert(

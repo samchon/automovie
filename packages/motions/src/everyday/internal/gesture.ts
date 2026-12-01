@@ -28,7 +28,7 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { varyHumanVariationPlace } from "../../compose/internal/AutoMovieMotionHumanVariationPlace";
+import { varyHumanVariationPlace } from "../../compose/internal/varyHumanVariationPlace";
 import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -43,8 +43,9 @@ import { gestureStroke } from "./gestureStroke";
 import { gestureStrokeTables } from "./gestureStrokeTables";
 import { gestureTouch } from "./gestureTouch";
 import { prepareGestureTransport } from "./prepareGestureTransport";
-import { humanTimingSeconds, humanTimingTransport } from "../../compose/internal/motionHumanTiming";
-import { humanVariationDuration } from "../../compose/internal/motionHumanVariation";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
+import { humanVariationDuration } from "../../compose/internal/humanVariationDuration";
 import { humanHandDigit } from "../../posture/internal/HumanHandShape";
 import { humanHandEmblem } from "../../posture/internal/HumanHandShape";
 

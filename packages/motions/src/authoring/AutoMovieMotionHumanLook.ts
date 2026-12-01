@@ -35,8 +35,13 @@ import { prepareHumanAimTrack } from "../compose/prepared/prepareHumanAimTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { humanGazeAim, humanGazeDirection, humanGazeSaccade, humanGazeTurn, splitHumanGaze } from "../compose/internal/HumanGaze";
-import type { IHumanGazeShares, IHumanGazeTiming } from "../compose/internal/HumanGaze";
+import { humanGazeAim } from "../compose/internal/humanGazeAim";
+import { humanGazeDirection } from "../compose/internal/humanGazeDirection";
+import { humanGazeSaccade } from "../compose/internal/humanGazeSaccade";
+import { humanGazeTurn } from "../compose/internal/humanGazeTurn";
+import { splitHumanGaze } from "../compose/internal/splitHumanGaze";
+import type { IHumanGazeShares } from "../compose/internal/IHumanGazeShares";
+import type { IHumanGazeTiming } from "../compose/internal/IHumanGazeTiming";
 import { HumanArmSwing } from "../posture/internal/HumanArmSwing";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
@@ -46,12 +51,10 @@ import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { planGlances } from "./internal/planGlances";
 import type { IHumanChainPrepared } from "../compose/internal/IHumanChainPrepared";
 import type { IHumanChainPlaced } from "../compose/internal/IHumanChainPlaced";
-import {
-  humanChainBetween,
-  humanChainPlace,
-  humanChainWrite,
-  prepareHumanChain,
-} from "../compose/internal/motionHumanChain";
+import { humanChainBetween } from "../compose/internal/humanChainBetween";
+import { humanChainPlace } from "../compose/internal/humanChainPlace";
+import { humanChainWrite } from "../compose/internal/humanChainWrite";
+import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
 
 /**
  * Turns the gaze: the eyes' lines brought onto a target, with the eyes, the
@@ -351,9 +354,11 @@ export namespace AutoMovieMotionHumanLook {
                     motionHumanChannel(bone) === `${side}Arm`,
                 ),
             ),
-        ),
-      ),
-    ];
+        )
+      .filter(
+        (bone: AutoMovieHumanoidBone, i: number, all: readonly AutoMovieHumanoidBone[]): boolean =>
+          all.indexOf(bone) === i,
+      );
     const duration: number = props.phases.duration;
     const events: IAutoMovieMotionEvent[] = [
       {

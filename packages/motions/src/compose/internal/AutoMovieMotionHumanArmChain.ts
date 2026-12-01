@@ -15,15 +15,13 @@ import type {
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "./AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
 import { humanArmPlayedWritten, prepareHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
-import {
-  trajectoryHumanElbowPathLaid,
-  trajectoryHumanElbowPathSeed,
-  trajectoryHumanElbowPathSide,
-} from "./trajectoryHumanElbowPath";
+import { trajectoryHumanElbowPathLaid } from "./trajectoryHumanElbowPathLaid";
+import { trajectoryHumanElbowPathSeed } from "./trajectoryHumanElbowPathSeed";
+import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";
 
 /*
  * A law's arm goals fitted along the action's trajectory, each instant's fit

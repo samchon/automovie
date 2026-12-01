@@ -9,7 +9,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanBoneGroups } from "./HumanBoneGroups";
+import { HUMAN_BONES_THIGHS } from "./HUMAN_BONES_THIGHS";
 import { poseBones } from "./poseBones";
 
 /*
@@ -49,7 +49,7 @@ export function hipJoints(
             ],
     },
     prepared,
-    HumanBoneGroups.THIGHS,
+    HUMAN_BONES_THIGHS,
   );
   return { left: hipOf(bones, "left"), right: hipOf(bones, "right") };
 }

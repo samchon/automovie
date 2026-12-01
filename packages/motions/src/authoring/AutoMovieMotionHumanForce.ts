@@ -19,8 +19,16 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { humanForceExchangeAnswer, humanForceExchangeDrawn, humanForceExchangeEdge, humanForceExchangeEntry, humanForceExchangePartner, humanForceExchangeSustained, humanForceExchangeThrown } from "../compose/internal/HumanForceExchange";
-import type { IHumanForceExchangeAnswer, IHumanForceExchangeStance, IHumanForceExchangeThrow } from "../compose/internal/HumanForceExchange";
+import { humanForceExchangeAnswer } from "../compose/internal/humanForceExchangeAnswer";
+import { humanForceExchangeDrawn } from "../compose/internal/humanForceExchangeDrawn";
+import { humanForceExchangeEdge } from "../compose/internal/humanForceExchangeEdge";
+import { humanForceExchangeEntry } from "../compose/internal/humanForceExchangeEntry";
+import { humanForceExchangePartner } from "../compose/internal/humanForceExchangePartner";
+import { humanForceExchangeSustained } from "../compose/internal/humanForceExchangeSustained";
+import { humanForceExchangeThrown } from "../compose/internal/humanForceExchangeThrown";
+import type { IHumanForceExchangeAnswer } from "../compose/internal/IHumanForceExchangeAnswer";
+import type { IHumanForceExchangeStance } from "../compose/internal/IHumanForceExchangeStance";
+import type { IHumanForceExchangeThrow } from "../compose/internal/IHumanForceExchangeThrow";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";

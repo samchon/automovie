@@ -34,7 +34,7 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
-import { humanTimingAimed } from "./motionHumanTiming";
+import { humanTimingAimed } from "./humanTimingAimed";
 
 /*
  * Physical observations used by arm planning and target feedback: travel

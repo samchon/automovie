@@ -7,8 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { walk } from "../../compose/locomotion/walk";
+
 import { walkCuts } from "../../compose/locomotion/walkCuts";
+import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
 
 /*
  * A walk in a gait of its own, under a name: the walk's cuts and yields,
@@ -22,9 +23,9 @@ export function HumanGaitStyled<P extends IAutoMovieMotionHumanGait.IParams>(
 ): IAutoMovieMotionHumanActionLaw<P> {
   return {
     name,
-    family: walk.name,
+    family: "walk",
     interrupts: walkCuts,
-    yields: walk.yields,
+    yields: WALK_YIELDS,
     plan: (
       context: IAutoMovieMotionHumanActionContext<P>,
     ): IAutoMovieMotionHumanActionPlan =>

@@ -70,10 +70,10 @@ export function determinantMatrix3(matrix: readonly number[]): number {
   }
   if (!exact.length) return 0;
   const exponent: number = Math.min(
-    ...exact.map((term: (typeof exact)[number]): number => term.exponent),
+    ...exact.map((term: IDeterminantMatrix3ExactItem): number => term.exponent),
   );
   const sum: bigint = exact.reduce(
-    (total: bigint, term: (typeof exact)[number]): bigint =>
+    (total: bigint, term: IDeterminantMatrix3ExactItem): bigint =>
       total + (term.integer << BigInt(term.exponent - exponent)),
     0n,
   );

@@ -28,7 +28,10 @@ function written(
       return [];
     case "limb":
       return [track.limb];
+    case "compression":
+      return ["trunk"];
     case "joint":
+    case "level":
       return [motionHumanChannel(track.bone)];
     case "aim":
       return track.bones.map(motionHumanChannel);

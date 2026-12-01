@@ -21,8 +21,6 @@ import type { IWalkLegCapsulesReadable } from "./walkLegCapsules";
  * two legs that cross, as a sideways recovery's do, clear of each other where
  * the audit would find them run through each other.
  */
-export namespace walkLegClearance {
-}
 
 /*
  * How far two legs pass into each other beyond what the body's reference

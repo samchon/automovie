@@ -16,10 +16,10 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { humanLegPhraseBetween } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
-import { humanPlacedGrid } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanLegPhraseBetween } from "../../compose/internal/humanLegPhraseBetween";
+import { humanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";

@@ -14,7 +14,6 @@ import type { WalkPath } from "./WalkPath";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { StandData } from "./StandData";
 import { walkHeadingAround } from "./walkHeading";
 import { walkHeadingSeparated } from "./walkHeading";
 import { walkHeadingLeaned } from "./walkHeading";
@@ -27,6 +26,7 @@ import { WALK_STEP_FOOT_PUSH } from "./walkStepFoot";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 
 /*
  * A walk's footprints (`walkSteps.plan`): each footfall's side, heel strike,
@@ -86,7 +86,7 @@ export function walkStepsFootprints(
     const side: AutoMovieHumanSide =
       j % 2 === 1 ? lead : lead === "left" ? "right" : "left";
     const heelStrike: number = first + swing + (j - 1) * T;
-    const toeOut: number = side === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT;
+    const toeOut: number = side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT;
     const distance: number = place(j);
     const along: number = facing === undefined ? 0 : along$(distance);
     // Going aside, the feet keep their rest separation and never cross.

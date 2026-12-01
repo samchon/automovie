@@ -19,6 +19,9 @@ import { humanTrunkRegion } from "../internal/humanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { approachAbeam } from "./approachAbeam";
 import { planWalk } from "./walk";
+import { WALK_ARM_SWING_RANGE } from "./WALK_ARM_SWING_RANGE";
+import { WALK_ELBOWS_RANGE } from "./WALK_ELBOWS_RANGE";
+import { WALK_STRIDE_RANGE } from "./WALK_STRIDE_RANGE";
 import { walkDelayed } from "./walkDelayed";
 import { walkStation } from "./walkStation";
 import { standPosture } from "./stand";
@@ -354,21 +357,21 @@ function to(
           ? {}
           : {
               stride: Math.min(
-                walk.STRIDE_RANGE.maximum,
-                Math.max(walk.STRIDE_RANGE.minimum, mods.step),
+                WALK_STRIDE_RANGE.maximum,
+                Math.max(WALK_STRIDE_RANGE.minimum, mods.step),
               ),
               armSwing: Math.min(
-                walk.ARM_SWING_RANGE.maximum,
-                Math.max(walk.ARM_SWING_RANGE.minimum, mods.swing),
+                WALK_ARM_SWING_RANGE.maximum,
+                Math.max(WALK_ARM_SWING_RANGE.minimum, mods.swing),
               ),
               // The elbow modifier is an outward offset in upper-arm
               // lengths, and an upper arm abducted by an angle carries the
               // elbow out by its length times the angle's sine, so the
               // offset over the upper arm is that sine.
               elbows: Math.min(
-                walk.ELBOWS_RANGE.maximum,
+                WALK_ELBOWS_RANGE.maximum,
                 Math.max(
-                  walk.ELBOWS_RANGE.minimum,
+                  WALK_ELBOWS_RANGE.minimum,
                   (Math.asin(Math.min(1, Math.max(-1, mods.elbow))) * 180) /
                     Math.PI,
                 ),

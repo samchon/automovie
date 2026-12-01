@@ -266,7 +266,7 @@ export function formatSceneChain(
         const staged: string = `${identifier(o.subject)}Sheath`;
         imports.add("AutoMovieMotionHumanDress");
         body.push(
-          `const ${staged} = AutoMovieMotionHumanDress.Sheath.stage(props[${carrier}]!, props[${index}]!, ${literal(params, imports)});`,
+          `const ${staged} = AutoMovieMotionHumanDress.stageSheath(props[${carrier}]!, props[${index}]!, ${literal(params, imports)});`,
           `props[${carrier}] = ${staged}.carrier;`,
           `props[${index}] = ${staged}.blade;`,
         );

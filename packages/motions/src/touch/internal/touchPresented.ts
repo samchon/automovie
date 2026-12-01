@@ -16,8 +16,8 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
-import { humanTouchEffectorGoal } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanTouchEffectorGoal } from "../../compose/internal/humanTouchEffectorGoal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";

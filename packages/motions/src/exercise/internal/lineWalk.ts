@@ -26,10 +26,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { humanToesOnFloorRow } from "../../compose/internal/AutoMovieMotionHumanToesOnFloor";
+import { humanToesOnFloorRow } from "../../compose/internal/humanToesOnFloorRow";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
@@ -41,7 +41,7 @@ import type { ILineWalkFall } from "./ILineWalkFall";
 import { lineWalkFootprints } from "./lineWalkFootprints";
 import { lineWalkPole } from "./lineWalkPole";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanFootRelaxLoad } from "../../compose/internal/motionHumanFootRelax";
+import { humanFootRelaxLoad } from "../../compose/internal/humanFootRelaxLoad";
 
 /*
  * A walk along a line too narrow for a normal gait (balance beam, tightrope).

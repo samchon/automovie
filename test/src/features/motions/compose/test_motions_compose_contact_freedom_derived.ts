@@ -9,7 +9,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_CONTACT_HOOK_DIAGONAL, humanContactFreedom } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanContact";
+import { HUMAN_CONTACT_HOOK_DIAGONAL } from "../../../../../packages/motions/src/compose/internal/HUMAN_CONTACT_HOOK_DIAGONAL";
+import { humanContactFreedom } from "../../../../../packages/motions/src/compose/internal/humanContactFreedom";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";

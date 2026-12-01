@@ -7,7 +7,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { readHumanArmJointRotation } from "./readHumanArmJointRotation";
 
 /*
  * A shoulder's clinical triple on the reading nearest another triple.
@@ -20,7 +20,7 @@ import { HumanArmGeometry } from "./HumanArmGeometry";
  * over a held object, the shoulder read (60.4, -42.1, -75.8) and then (119.7,
  * 135.2, 102.8) degrees one sample later, the same rotation within three
  * degrees, and the elbow jumped 104.78 mm. Of the readings that show the
- * rotation itself (`HumanArmGeometry.rotation`, which clamps as the display
+ * rotation itself (`readHumanArmJointRotation`, which clamps as the display
  * does), this takes the one nearest the given triple.
  * Parameter setup: The arm.
  * Parameter shoulder: The shoulder's rotation from its rest.
@@ -46,7 +46,7 @@ export function HumanArmBranch(
       other[k] = wrap(k === middle ? 180 - read[k]! : read[k]! + 180);
     const distance: number = apart(other, near);
     if (distance >= least) continue;
-    const made: IAutoMovieQuaternion = HumanArmGeometry.rotation(
+    const made: IAutoMovieQuaternion = readHumanArmJointRotation(
       setup,
       setup.bones.upper,
       other,

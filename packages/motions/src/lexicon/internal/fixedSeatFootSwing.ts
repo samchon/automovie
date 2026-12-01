@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -42,7 +42,7 @@ export function fixedSeatFootSwing(
   }
   const read: IHumanPoseBones = preparePoseBones(
     body,
-    HumanBoneGroups.FEET,
+    HUMAN_BONES_FEET,
   );
   const leg: number = body.measure.thigh + body.measure.shank;
   function supported(degrees: number): boolean {

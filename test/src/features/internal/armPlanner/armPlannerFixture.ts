@@ -17,7 +17,9 @@ import {
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
+import { clampHumanArmJoint } from "../../../../../packages/motions/src/posture/internal/clampHumanArmJoint";
+import { encodeHumanArm } from "../../../../../packages/motions/src/posture/internal/encodeHumanArm";
+import { placeHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
 import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryContactContinuation } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactContinuation";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
@@ -302,7 +304,7 @@ export namespace armPlannerFixture {
     const x: number[][][] = stored.problem.arms.map(
       (_: IStoredArm, a: number): number[][] =>
         stored.grid.map((t: number): number[] =>
-          HumanArmGeometry.encode(c.setups[a]!, played(a, t)),
+          encodeHumanArm(c.setups[a]!, played(a, t)),
         ),
     );
 
@@ -314,7 +316,7 @@ export namespace armPlannerFixture {
       ): IAutoMovieMotionHumanArmGeometry.IPlaced[] =>
         arm.map(
           (q: number[], g: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-            HumanArmGeometry.placed(c.setups[a]!, c.frames[a]![g]!, q, true),
+            placeHumanArm(c.setups[a]!, c.frames[a]![g]!, q, true),
         ),
     );
     x.forEach((arm: number[][], a: number): void =>
@@ -348,12 +350,12 @@ export namespace armPlannerFixture {
       const setup: IAutoMovieMotionHumanArmGeometry.ISetup = c.setups[a]!;
       for (let s: number = stored.grid[0]!; s <= end + 1e-9; s += 0.005) {
         const shown: IAutoMovieMotionHumanArmClearance.IArm = played(a, s);
-        const lower: number[] = HumanArmGeometry.clamped(
+        const lower: number[] = clampHumanArmJoint(
           setup,
           setup.bones.lower,
           shown.lower,
         );
-        const hand: number[] = HumanArmGeometry.clamped(
+        const hand: number[] = clampHumanArmJoint(
           setup,
           setup.bones.hand,
           shown.hand,

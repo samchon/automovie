@@ -1,0 +1,22 @@
+import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanPreparedTrack,
+} from "@automovie/interface";
+
+import { motionHumanChannel } from "../internal/motionHumanChannel";
+
+/*
+ * When a track is read: the root's first, then the trunk's and the head's, then
+ * the limbs' and what hangs from them.
+ */
+export function rankHumanTrack(
+  track: IAutoMovieMotionHumanPreparedTrack,
+): 0 | 1 | 2 {
+  if (track.type === "root") return 0;
+  if (track.type === "compression") return 1;
+  if (track.type === "limb" || track.type === "prop") return 2;
+  const channel: AutoMovieMotionHumanChannel = motionHumanChannel(
+    track.type === "aim" ? track.bones[track.bones.length - 1]! : track.bone,
+  );
+  return channel === "trunk" || channel === "head" ? 1 : 2;
+}

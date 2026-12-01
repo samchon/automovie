@@ -26,7 +26,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { LongToolStroke } from "../../tasks/internal/LongToolStroke";
 import { humanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles";
 import { toolWorkPhase } from "./toolWorkPhase";
-import { humanHeldPoint } from "../internal/motionHumanHeld";
+import { humanHeldPoint } from "../internal/humanHeldPoint";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { humanLegGoal } from "../internal/AutoMovieMotionHumanLeg";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";

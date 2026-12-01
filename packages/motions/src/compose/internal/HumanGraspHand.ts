@@ -18,7 +18,7 @@ import type {
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import type { IHumanGraspFrame } from "./HumanGrasp";
-import { humanGraspReachAround } from "./HumanGraspReach";
+import { humanGraspReachAround } from "./humanGraspReachAround";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 
 /*

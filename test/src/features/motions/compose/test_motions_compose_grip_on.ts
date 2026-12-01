@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanContactFreedom } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanContact";
-import { humanGripOnAt } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanGripOn";
-import type { IHumanGripOnHeld } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanGripOn";
+import { humanContactFreedom } from "../../../../../packages/motions/src/compose/internal/humanContactFreedom";
+import { humanGripOnAt } from "../../../../../packages/motions/src/compose/internal/humanGripOnAt";
+import type { IHumanGripOnHeld } from "../../../../../packages/motions/src/compose/internal/IHumanGripOnHeld";
 import { humanGraspAt } from "../../../../../packages/motions/src/compose/internal/HumanGrasp";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../internal/fixtures/testAffordance";

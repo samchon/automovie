@@ -1,6 +1,6 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieAngleRange, IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
-import { HumanFitVariablesData } from "./HumanFitVariablesData";
+import { HUMAN_FIT_ANGLES } from "./HUMAN_FIT_ANGLES";
 
 /*
  * The whole body's variables, the set a fit moves when none is given: the
@@ -13,7 +13,7 @@ export const HUMAN_FIT_VARIABLES_BODY: readonly IAutoMovieMotionHumanJacobian.IV
   { kind: "place", axis: "z" },
   { kind: "heading", axis: "pitch" },
   { kind: "heading", axis: "roll" },
-  ...HumanFitVariablesData.ANGLES.map(
+  ...HUMAN_FIT_ANGLES.map(
     ([bone, axis]: readonly [
       AutoMovieHumanoidBone,
       BODY2,

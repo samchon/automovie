@@ -7,7 +7,9 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmContactConfigurations } from "./HumanArmContactConfigurations";
 import { HumanArmDifferential } from "./HumanArmDifferential";
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { encodeHumanArm } from "./encodeHumanArm";
+import { placeHumanArm } from "./placeHumanArm";
+import { resolveHumanArmChain } from "./resolveHumanArmChain";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import type { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmSeedContinuation } from "./HumanArmSeedContinuation";
@@ -83,7 +85,7 @@ export function HumanArmSeedHold(
       const site: HumanArmTrajectoryModel.ISite | undefined = sites[1];
       if (site === undefined || site.on !== undefined) return;
       const setup: IAutoMovieMotionHumanArmGeometry.ISetup = point.setups[a]!;
-      const shoulder: IAutoMovieVector3 = HumanArmGeometry.chain(
+      const shoulder: IAutoMovieVector3 = resolveHumanArmChain(
         setup,
         point.frames[a]![1]!,
         point.rest[a]!,
@@ -168,7 +170,7 @@ export function HumanArmSeedHold(
     )
       ? problem.arms.map(
           (arm: HumanArmSeed.IProblem["arms"][number], a: number): number[] =>
-            HumanArmGeometry.encode(context.setups[a]!, arm.guess!),
+            encodeHumanArm(context.setups[a]!, arm.guess!),
         )
       : undefined,
     context.rest,
@@ -330,7 +332,7 @@ function follow(
       q: readonly number[],
       a: number,
     ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-      HumanArmGeometry.placed(c.setups[a]!, c.frames[a]![1]!, q, false),
+      placeHumanArm(c.setups[a]!, c.frames[a]![1]!, q, false),
   );
   return previous.map((q: readonly number[], a: number): number[] => {
     const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![1];

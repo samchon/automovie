@@ -22,10 +22,10 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { humanJointsPulse } from "../../compose/internal/AutoMovieMotionHumanJoints";
-import { humanLegPhraseSwing } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
+import { humanJointsPulse } from "../../compose/internal/humanJointsPulse";
+import { humanLegPhraseSwing } from "../../compose/internal/humanLegPhraseSwing";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

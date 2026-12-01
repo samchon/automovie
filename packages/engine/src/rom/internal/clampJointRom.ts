@@ -1,9 +1,9 @@
 import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
+  IAutoMoviePreparedJointRotationFrame,
 } from "@automovie/interface";
 
-import type { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
 import { clampJointRomValues } from "./clampJointRomValues";
 
 /*
@@ -28,7 +28,7 @@ import { clampJointRomValues } from "./clampJointRomValues";
 export function clampJointRom(
   joint: IAutoMovieJointPose,
   constraint: IAutoMovieJointConstraint,
-  rig?: AutoMovieEngineSwingTwistRange.IPrepared,
+  rig?: IAutoMoviePreparedJointRotationFrame,
 ): IAutoMovieJointPose {
   return clampJointRomValues(
     joint.bone,

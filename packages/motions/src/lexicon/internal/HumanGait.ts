@@ -16,7 +16,7 @@ import { HUMAN_GAIT_STROLL } from "../../compose/locomotion/HUMAN_GAIT_STROLL";
 import { HUMAN_GAIT_SWAGGER } from "../../compose/locomotion/HUMAN_GAIT_SWAGGER";
 import { HUMAN_GAIT_TRUDGE } from "../../compose/locomotion/HUMAN_GAIT_TRUDGE";
 import { run } from "../../compose/locomotion/run";
-import { walk } from "../../compose/locomotion/walk";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HumanGaitCounted } from "./HumanGaitCounted";
 import { HumanGaitDistance } from "./HumanGaitDistance";
@@ -30,9 +30,9 @@ import { walkCadenceBeats } from "../../compose/locomotion/walkCadence";
 import { walkCadencePeriod } from "../../compose/locomotion/walkCadence";
 import { walkStationResolve } from "../../compose/locomotion/walkStation";
 import { walkStationRests } from "../../compose/locomotion/walkStation";
-import { walkWalking } from "../../compose/locomotion/walk";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
 import { RUN_GAITS } from "../../compose/locomotion/run";
+import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
 
 /*
  * Named ways of going somewhere on foot; the composition gives the destination.
@@ -373,9 +373,9 @@ export namespace HumanGait {
   export const drunk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
     {
       name: "drunk",
-      family: walk.name,
+      family: "walk",
       interrupts: walkCuts,
-      yields: walk.yields,
+      yields: WALK_YIELDS,
       plan: (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.IParams>,
       ): IAutoMovieMotionHumanActionPlan => {

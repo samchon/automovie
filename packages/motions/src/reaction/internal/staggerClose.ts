@@ -13,7 +13,7 @@ import { StaggerPendulum } from "./StaggerPendulum";
 import { staggerBounds } from "./staggerBounds";
 import { staggerNearest } from "./staggerNearest";
 import type { staggerRecover } from "./staggerRecover";
-import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 
 /*
  * Close and settle a caught order.

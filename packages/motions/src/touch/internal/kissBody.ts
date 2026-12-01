@@ -9,7 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { humanRiseFoot, humanRiseLift } from "../../compose/internal/AutoMovieMotionHumanRise";
+import { humanRiseFoot } from "../../compose/internal/humanRiseFoot";
+import { humanRiseLift } from "../../compose/internal/humanRiseLift";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { humanTrunkPosePivot } from "../../compose/internal/HumanTrunkPose";
 

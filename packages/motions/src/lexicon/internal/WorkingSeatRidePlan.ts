@@ -19,7 +19,7 @@ import type {
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { poseBones } from "../../posture/internal/poseBones";
 import { WorkingSeatRidePlanData } from "./WorkingSeatRidePlanData";
 import type { fixedSeatWorkingPostures } from "./fixedSeatWorkingPostures";
@@ -193,7 +193,7 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
       this.#body,
       solved.pose,
       undefined,
-      HumanBoneGroups.FEET,
+      HUMAN_BONES_FEET,
     );
     for (const side of WorkingSeatRidePlanData.SIDES) {
       const goal: IAutoMovieHumanLimbGoal | undefined = raw.limbs[`${side}Leg`];

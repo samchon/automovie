@@ -28,7 +28,7 @@ import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { prepareSkateboardPhrase } from "./prepareSkateboardPhrase";
 import { prepareSurfboardPhrase } from "./prepareSurfboardPhrase";
 import { standingLegs } from "../../compose/locomotion/standingLegs";
-import type { ITrajectoryArmGoalArm } from "../../compose/internal/trajectoryArmGoal";
+import type { ITrajectoryArmGoalArm } from "../../compose/internal/ITrajectoryArmGoalArm";
 
 /*
  * Carry a two-foot stance on the actual board's film-clock trajectory. Either

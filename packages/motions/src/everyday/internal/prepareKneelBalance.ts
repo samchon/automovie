@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { solveHumanTrajectory } from "../../compose/internal/AutoMovieMotionHumanTrajectory";
-import { humanBalanceCentre } from "../../compose/internal/HumanBalance";
+import { solveHumanTrajectory } from "../../compose/internal/solveHumanTrajectory";
+import { humanBalanceCentre } from "../../compose/internal/humanBalanceCentre";
 import type { kneelKeys } from "./kneelKeys";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";

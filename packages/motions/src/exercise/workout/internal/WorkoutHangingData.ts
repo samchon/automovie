@@ -88,7 +88,7 @@ export namespace WorkoutHangingData {
               ExerciseKey.from(body, {}, { shoulder, raise, elbow: ELBOW }),
               0,
             ),
-          ),
+          ).pose,
         );
       const hands: number = AutoMovieEngineVector3.distance(
         ExerciseKey.at(body, bones, "gripLeft"),

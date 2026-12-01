@@ -9,14 +9,14 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { StandData } from "../../compose/locomotion/StandData";
-import { walk } from "../../compose/locomotion/walk";
 import { HumanMount } from "./HumanMount";
 import { HumanMountOnFrame } from "./HumanMountOnFrame";
 import { HumanMountPlace } from "./HumanMountPlace";
 import { HumanMountPush } from "./HumanMountPush";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
+import { WALK_LIFT } from "../../compose/locomotion/WALK_LIFT";
 
 /*
  * The flight's reader.
@@ -62,14 +62,14 @@ export function HumanMountFlight(
           ankle: side === push ? props.left().goal.point : props.floor[side],
           bend: props.legged(props.frameAt(t).root, props.floor)[`${side}Leg`]!
             .bend,
-          yaw: props.yaw + (side === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT),
+          yaw: props.yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT),
         }
       : props.starts[side];
     const trajectory: HumanMount.IFoot = HumanMount.between(
       from,
       places[side].foot,
       share,
-      walk.LIFT * m.hipHeight,
+      WALK_LIFT * m.hipHeight,
       props.astride && side === push ? props.over : undefined,
     );
     // The swinging ankle keeps within the leg's reach of its hip, a

@@ -14,12 +14,12 @@ import type {
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "./AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
 import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
-import { trajectoryArmGoalRest } from "./trajectoryArmGoal";
-import type { ITrajectoryArmGoalArm } from "./trajectoryArmGoal";
+import { trajectoryArmGoalRest } from "./trajectoryArmGoalRest";
+import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import { trajectoryLimbSwivelsSwivels } from "./trajectoryLimbSwivels";
 
 /*

@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { humanPartnerClearOnto } from "../../compose/internal/AutoMovieMotionHumanPartnerClear";
+import { humanPartnerClearOnto } from "../../compose/internal/humanPartnerClearOnto";
 import { touchHoldRests } from "../../touch/internal/touchHoldRests";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";

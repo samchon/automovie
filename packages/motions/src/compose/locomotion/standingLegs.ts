@@ -5,11 +5,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { StandData } from "./StandData";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 
 /*
  * Write the standing law's planted leg goals, either directly for one query or
@@ -27,7 +26,7 @@ export function standingLegs(
   root: IAutoMovieVector3,
   yaw: number,
   feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
-  toeOut: number = StandData.TOE_OUT,
+  toeOut: number = STAND_TOE_OUT,
   fixed?: Readonly<Record<AutoMovieHumanSide, IFixedEntryItem>>,
 ): IAutoMovieMotionHumanPosture["limbs"] {
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};

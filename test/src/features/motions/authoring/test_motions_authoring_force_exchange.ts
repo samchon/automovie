@@ -8,8 +8,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanForceExchangeEdge, humanForceExchangeSite, humanForceExchangeSustained, humanForceExchangeSwing } from "../../../../../packages/motions/src/compose/internal/HumanForceExchange";
-import type { IHumanForceExchangeSwing, IHumanForceExchangeSwingState } from "../../../../../packages/motions/src/compose/internal/HumanForceExchange";
+import { humanForceExchangeEdge } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeEdge";
+import { humanForceExchangeSite } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeSite";
+import { humanForceExchangeSustained } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeSustained";
+import { humanForceExchangeSwing } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeSwing";
+import type { IHumanForceExchangeSwing } from "../../../../../packages/motions/src/compose/internal/IHumanForceExchangeSwing";
+import type { IHumanForceExchangeSwingState } from "../../../../../packages/motions/src/compose/internal/IHumanForceExchangeSwingState";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";

@@ -1,7 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IHumanBendSearchCandidate, IHumanBendSearchScore } from "./AutoMovieMotionHumanBendSearch";
+import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
+import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
 
 /*
  * Rank actual elbow candidates on the original bend point's radial side. Cold

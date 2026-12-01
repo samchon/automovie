@@ -6,7 +6,8 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
 } from "@automovie/interface";
 
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { encodeHumanArm } from "./encodeHumanArm";
+import { placeHumanArm } from "./placeHumanArm";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import { HumanArmTrajectoryClear } from "./HumanArmTrajectoryClear";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
@@ -61,7 +62,7 @@ export namespace HumanArmTrajectoryLaid {
    * A trajectory laid without optimisation, admitted when it meets what a solved
    * trajectory must meet. The caller gives each arm on the hold, where its
    * goal's fit puts it; the reach and the return are laid here, in the model's
-   * own coordinates (`HumanArmGeometry.encode`: the upper arm on its swing-twist chart, so no
+   * own coordinates (`encodeHumanArm`: the upper arm on its swing-twist chart, so no
    * clinical alias turns a continuous arm into a jump): every arm of the group
    * blended on one share from its rest to its arm at the hold's first waypoint,
    * and from the hold's last to its return. The share is timed along the arc of
@@ -238,7 +239,7 @@ export namespace HumanArmTrajectoryLaid {
                 ? [...context.back[a]!]
                 : arm === undefined || k < first || k > last
                   ? []
-                  : HumanArmTrajectoryModel.ranged(context, a, HumanArmGeometry.encode(context.setups[a]!, arm)),
+                  : HumanArmTrajectoryModel.ranged(context, a, encodeHumanArm(context.setups[a]!, arm)),
         ),
     );
     const scope: IHumanArmTrajectoryLayScope = { context, read, x, times };
@@ -305,7 +306,7 @@ export namespace HumanArmTrajectoryLaid {
                 previous =
                   arm[k]!.length === 0
                     ? undefined
-                    : HumanArmGeometry.placed(
+                    : placeHumanArm(
                         context.setups[a]!,
                         context.frames[a]![k]!,
                         arm[k]!,

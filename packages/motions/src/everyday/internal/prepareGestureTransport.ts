@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanGestureStroke,
   IAutoMoviePose,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -31,7 +32,7 @@ export function prepareGestureTransport(
   ) => IAutoMovieMotionHumanGestureStroke.IHand,
 ) => number {
   const requested: Set<AutoMovieHumanoidBone> = new Set();
-  let reference: ReturnType<typeof poseBones> | undefined;
+  let reference: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined;
   return (
     stroke: (
       side: AutoMovieHumanSide,

@@ -303,12 +303,12 @@ interface ISource {
   /*
    * Actual aim from the unchanged source upper direction.
    */
-  aimUpper: ReturnType<typeof aimRotationImplementation.prepare>;
+  aimUpper: (to: IAutoMovieVector3) => IAutoMovieQuaternion;
 
   /*
    * Actual aim from the unchanged lowered fore direction.
    */
-  aimLower: ReturnType<typeof aimRotationImplementation.prepare>;
+  aimLower: (to: IAutoMovieVector3) => IAutoMovieQuaternion;
 }
 
 /*

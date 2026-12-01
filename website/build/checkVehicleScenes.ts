@@ -163,7 +163,7 @@ function checkRide(
       AutoMovieEngineQuaternion.inverse(support.pose.rotation),
       AutoMovieEngineVector3.subtract(seatPoint, support.pose.translation),
     );
-    const lift: number = AutoMovieMotionHumanSeat.seated.point(actor.body, {
+    const lift: number = AutoMovieMotionHumanSeat.seatedPoint(actor.body, {
       at: { x: 0, y: 0, z: 0 },
       yaw: 0,
       depth: support.site.depth,

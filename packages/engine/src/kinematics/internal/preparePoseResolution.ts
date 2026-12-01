@@ -26,7 +26,7 @@ export function preparePoseResolution(): IAutoMoviePoseResolution {
 /*
  * The factory's reader: its two methods as own data properties.
  */
-const READER: IReader = {
+const READER: IAutoMoviePoseResolution = {
   joint: (
     joint: IAutoMovieJointPose,
     axes: IAutoMovieJointAxes | undefined,
@@ -42,9 +42,3 @@ const READER: IReader = {
     ),
   bone: resolvePoseBone,
 };
-
-/*
- * Raw ordered FK operations and the identity lent to immutable prepared rigs:
- * the interface contract.
- */
-type IReader = IAutoMoviePoseResolution;

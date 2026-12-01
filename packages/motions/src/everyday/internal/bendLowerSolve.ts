@@ -10,9 +10,10 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { humanBalanceSupport } from "../../compose/internal/HumanBalance";
-import { BEND_LOWER_STOOP_BACK, bendLowerLower } from "../../compose/internal/bendLower";
-import type { BendLowerWristAt } from "../../compose/internal/bendLower";
+import { humanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
+import { BEND_LOWER_STOOP_BACK } from "../../compose/internal/BEND_LOWER_STOOP_BACK";
+import { bendLowerLower } from "../../compose/internal/bendLowerLower";
+import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
 import { bendLowerPitch } from "./bendLowerPitch";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 

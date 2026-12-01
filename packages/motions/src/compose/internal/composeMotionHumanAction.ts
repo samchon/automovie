@@ -19,8 +19,9 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
-import { HUMAN_CHANNEL_ORDER, prepareHumanChannelMerge } from "./motionHumanChannel";
-import { humanContactShare } from "./motionHumanContact";
+import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
+import { prepareHumanChannelMerge } from "./prepareHumanChannelMerge";
+import { humanContactShare } from "./humanContactShare";
 
 /*
  * An action composed of part primitives over a base.

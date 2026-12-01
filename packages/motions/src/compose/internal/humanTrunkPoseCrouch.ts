@@ -1,0 +1,69 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+} from "@automovie/interface";
+
+import { HumanPhysics } from "../../law/internal/HumanPhysics";
+import type { IHumanTrunkPoseCrouch } from "./IHumanTrunkPoseCrouch";
+import { prepareHumanTrunkPoseCrouch } from "./prepareHumanTrunkPoseCrouch";
+
+/*
+ * A crouch: the hips sink and the trunk inclines forward over them (`sunk`),
+ * the hips moved so the centre of mass stays over the feet where they bear,
+ * back over flat feet and forward over a forefoot whose heel the ankle's
+ * range lifts, and the body stands again (a duck, the dip before a jump, a
+ * load taken into the legs). The crouch plants its legs itself on the feet
+ * the standing posture shows (`footing`, `planted`), so the knees bend under
+ * the sinking hips whatever the action before it left: a stance with leg
+ * goals, or an exercise whose legs are joint angles alone, under which a root
+ * lowered without goals would carry straight legs through the floor.
+ * Parameter props: The body, the standing posture, the windows, the depth, the
+ * pitch and the legs planted.
+ * Returns: The primitive, on the root, the trunk and the planted legs.
+ * When the depth or the pitch is negative.
+ */
+export function humanTrunkPoseCrouch(
+  props: IHumanTrunkPoseCrouch,
+  window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.fromClock(
+    props,
+    { balance: { by: "hips" } },
+    0,
+    props.clock,
+  ),
+): IAutoMovieMotionHumanPrimitive {
+  if (window?.by === "trunk")
+    HumanPhysics.unsupported(
+      window.by,
+      "the crouch prescribes the trunk pitch and moves the hips under it",
+    );
+  const lower: (posture: IAutoMovieMotionHumanPosture, share: number, weight?: number) => IAutoMovieMotionHumanPosture = prepareHumanTrunkPoseCrouch(
+    props,
+    window,
+  );
+  const legs: readonly AutoMovieHumanSide[] = props.legs ?? ["left", "right"];
+  return {
+    channels: [
+      "root",
+      "trunk",
+      ...legs.map((side: AutoMovieHumanSide): LegChannel => `${side}Leg`),
+    ],
+    from: props.clock.at(props.rise[0]),
+    to: props.clock.at(props.fall[1]),
+    write: (
+      posture: IAutoMovieMotionHumanPosture,
+      seconds: number,
+    ): IAutoMovieMotionHumanPosture =>
+      lower(
+        posture,
+        props.clock.envelope(props.rise, props.fall, seconds),
+        HumanPhysics.weightAt(window, seconds),
+      ),
+  };
+}
+
+/*
+ * The leg channels a crouch may plant.
+ */
+type LegChannel = "leftLeg" | "rightLeg";

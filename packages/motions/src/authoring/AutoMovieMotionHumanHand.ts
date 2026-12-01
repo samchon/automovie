@@ -45,7 +45,7 @@ import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import { closeHumanGrip } from "../compose/internal/HumanGrip";
+import { closeHumanGrip } from "../compose/internal/closeHumanGrip";
 import { heldDigits } from "../handling/internal/heldDigits";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";

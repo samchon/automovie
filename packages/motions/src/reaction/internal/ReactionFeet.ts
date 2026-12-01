@@ -18,7 +18,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
+import { HUMAN_BONES_THIGHS } from "../../posture/internal/HUMAN_BONES_THIGHS";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -105,7 +106,7 @@ export namespace ReactionFeet {
     // be stated from its rest as a goal states it.
     const readFeet: IHumanPoseBones = preparePoseBones(
       body,
-      HumanBoneGroups.FEET,
+      HUMAN_BONES_FEET,
     );
     const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readFeet(
       assembleHumanPosture(body, {
@@ -127,7 +128,7 @@ export namespace ReactionFeet {
     ): HeelReader {
       const readHips: IHumanPoseBones = preparePoseBones(
         body,
-        HumanBoneGroups.THIGHS,
+        HUMAN_BONES_THIGHS,
       );
       return (posture: IAutoMovieMotionHumanPosture): FeetRaised => {
         const hips: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
@@ -265,7 +266,7 @@ export namespace ReactionFeet {
     };
     const readFeet: IHumanPoseBones = preparePoseBones(
       body,
-      HumanBoneGroups.FEET,
+      HUMAN_BONES_FEET,
     );
     const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readFeet(
       assembleHumanPosture(body, {
