@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineCurveMath64 as M } from "./AutoMovieEngineCurveMath64";
+import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 
 /** Continuous closest-segment slit construction for declared contour walks. */
 export namespace AutoMovieEngineContourSlit64 {
@@ -32,7 +33,7 @@ export namespace AutoMovieEngineContourSlit64 {
         b[j],
         mul(sub(b[(j + 1) % b.length], b[j]), v),
       );
-      const d: number = dist(p, q);
+      const d: number = AutoMovieEngineSolidVector.distance(p, q);
       if (d < best) {
         best = d;
         ai = i;
@@ -52,11 +53,11 @@ export namespace AutoMovieEngineContourSlit64 {
         const x: AutoMovieVector3Tuple = sub(an, a[i]),
           y: AutoMovieVector3Tuple = sub(bn, b[j]),
           z: AutoMovieVector3Tuple = sub(b[j], a[i]);
-        const xx: number = dot(x, x),
-          yy: number = dot(y, y),
-          xy: number = dot(x, y);
-        const xz: number = dot(x, z),
-          yz: number = dot(y, z),
+        const xx: number = AutoMovieEngineSolidVector.dot(x, x),
+          yy: number = AutoMovieEngineSolidVector.dot(y, y),
+          xy: number = AutoMovieEngineSolidVector.dot(x, y);
+        const xz: number = AutoMovieEngineSolidVector.dot(x, z),
+          yz: number = AutoMovieEngineSolidVector.dot(y, z),
           den: number = xx * yy - xy * xy;
         if (den > 0) {
           const u: number = (xz * yy - yz * xy) / den,
@@ -97,20 +98,17 @@ export namespace AutoMovieEngineContourSlit64 {
     const ab: AutoMovieVector3Tuple = sub(b, a);
     const t: number = Math.max(
       0,
-      Math.min(1, dot(sub(p, a), ab) / (dot(ab, ab) || 1)),
+      Math.min(
+        1,
+        AutoMovieEngineSolidVector.dot(sub(p, a), ab) /
+          (AutoMovieEngineSolidVector.dot(ab, ab) || 1),
+      ),
     );
     const q: AutoMovieVector3Tuple = add(a, mul(ab, t));
-    return { p: q, t, distance: dist(p, q) };
+    return { p: q, t, distance: AutoMovieEngineSolidVector.distance(p, q) };
   }
 }
 
 const add: typeof M.add = M.add,
   sub: typeof M.sub = M.sub,
   mul: typeof M.scale = M.scale;
-function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-function dist(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-}

@@ -4,6 +4,7 @@ import { proceduralCellsImplementation } from "./proceduralCellsImplementation";
 import { proceduralFractalImplementation } from "./proceduralFractalImplementation";
 import { proceduralFrameImplementation } from "./proceduralFrameImplementation";
 import { proceduralHashImplementation } from "./proceduralHashImplementation";
+import { clampUnitInterval } from "../../math/internal/clampUnitInterval";
 
 /*
  * A procedural surface's pattern value within [0, 1] at a point of its sampling
@@ -62,7 +63,7 @@ export function proceduralPatternImplementation(
   switch (surface.kind) {
     case "plaster":
     case "clay":
-      return clamp01(noise(x / s, y / s, z / s));
+      return clampUnitInterval(noise(x / s, y / s, z / s));
     case "stone": {
       const [f1, f2]: [number, number] = proceduralCellsImplementation(
         seed,
@@ -70,8 +71,8 @@ export function proceduralPatternImplementation(
         y / s,
         z / s,
       );
-      return clamp01(
-        0.75 * clamp01(f2 - f1) + 0.25 * noise(x / s, y / s, z / s),
+      return clampUnitInterval(
+        0.75 * clampUnitInterval(f2 - f1) + 0.25 * noise(x / s, y / s, z / s),
       );
     }
     case "wood": {
@@ -86,7 +87,9 @@ export function proceduralPatternImplementation(
             y / (4 * s),
             z / (4 * s),
           );
-      return clamp01(0.5 - 0.5 * Math.cos((2 * Math.PI * radius) / s));
+      return clampUnitInterval(
+        0.5 - 0.5 * Math.cos((2 * Math.PI * radius) / s),
+      );
     }
     case "fabric": {
       const [along, across]: [number, number, number] = axes();
@@ -108,17 +111,13 @@ export function proceduralPatternImplementation(
         (0.8 +
           (0.2 * proceduralHashImplementation(seed, 33, j, 0, 0)[0]) /
             4294967296);
-      return clamp01(Math.max(warp, weft));
+      return clampUnitInterval(Math.max(warp, weft));
     }
     case "brushedMetal": {
       const [along, across, normal]: [number, number, number] = axes();
-      return clamp01(noise(along / s, (100 * across) / s, (100 * normal) / s));
+      return clampUnitInterval(
+        noise(along / s, (100 * across) / s, (100 * normal) / s),
+      );
     }
   }
-}
-/*
- * The value clamped to [0, 1].
- */
-function clamp01(value: number): number {
-  return Math.max(0, Math.min(1, value));
 }

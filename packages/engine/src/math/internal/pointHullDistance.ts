@@ -2,6 +2,7 @@ import { IAutoMovieVector3 } from "@automovie/interface";
 
 import { nearestHullEdge } from "./nearestHullEdge";
 import { pointInHull } from "./pointInHull";
+import { AutoMovieEngineVector3 } from "../AutoMovieEngineVector3";
 
 /*
  * Distance from `point` to a convex hull on the XZ plane: `0` when inside,
@@ -13,11 +14,8 @@ export function pointHullDistance(
   hull: readonly IAutoMovieVector3[],
 ): number {
   if (hull.length === 0) return Infinity;
-  if (hull.length === 1) return distanceXZ(point, hull[0]!);
+  if (hull.length === 1)
+    return AutoMovieEngineVector3.horizontalDistance(point, hull[0]!);
   if (pointInHull(point, hull)) return 0;
   return nearestHullEdge(point, hull).distance;
-}
-
-function distanceXZ(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  return Math.hypot(a.x - b.x, a.z - b.z);
 }

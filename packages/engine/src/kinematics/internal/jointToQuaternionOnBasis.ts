@@ -202,19 +202,7 @@ function preparedComposition(
     joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
     currentFrame?: IAutoMovieRestFrame,
   ): IAutoMovieQuaternion =>
-    read(joint, quaternionRecord, undefined, currentFrame);
-}
-
-/*
- * Fresh public output after every original raw scalar expression has completed.
- */
-function quaternionRecord(
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-): IAutoMovieQuaternion {
-  return { x, y, z, w };
+    read(joint, AutoMovieEngineQuaternion.create, undefined, currentFrame);
 }
 
 /*

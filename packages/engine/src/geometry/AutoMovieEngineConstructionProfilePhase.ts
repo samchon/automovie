@@ -61,7 +61,9 @@ export namespace AutoMovieEngineConstructionProfilePhase {
         coordinate < 0 ||
         coordinate > 1
       )
-        fail("Original phase query is outside its actual piece chart.");
+        AutoMovieEngineLoftAdmissionError.refuse(
+          "Original phase query is outside its actual piece chart.",
+        );
       const original: IAutoMovieConstructionProfilePiece = chart!.piece;
       const factor: number =
         original.direction * (original.clock[1] - original.clock[0]);
@@ -72,7 +74,9 @@ export namespace AutoMovieEngineConstructionProfilePhase {
           ? chart!.curve.jet(station, clock)
           : chart!.curve.phase(station, clock);
       if (local === null)
-        fail("Original profile phase derivatives are unavailable.");
+        AutoMovieEngineLoftAdmissionError.refuse(
+          "Original profile phase derivatives are unavailable.",
+        );
       const frame: IAutoMovieLoftSectionFrame = source.plane.axis.at(station);
 
       /*
@@ -102,7 +106,9 @@ export namespace AutoMovieEngineConstructionProfilePhase {
         result.t.some(overflowsBinary64) ||
         (result.tt !== null && result.tt.some(overflowsBinary64))
       )
-        fail("Original phase query has an unrepresentable world result.");
+        AutoMovieEngineLoftAdmissionError.refuse(
+          "Original phase query has an unrepresentable world result.",
+        );
       return result;
     };
   }
@@ -125,11 +131,3 @@ type Chart = {
    */
   curve: IAutoMovieConstructionProfileSource.ICurve;
 };
-
-/*
- * Numeric/unavailable admission remains separate from original callback
- * exceptions.
- */
-function fail(message: string): never {
-  throw new AutoMovieEngineLoftAdmissionError(message);
-}

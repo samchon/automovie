@@ -242,7 +242,7 @@ function turningSweep(
 ): Sweep | null {
   if (!similarity(base)) return null;
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    linear(base, motion.axis),
+    AutoMovieEngineMatrix4.transformDirection(base, motion.axis),
   );
   if (Math.hypot(axis.x, axis.z) > AXIS_TOLERANCE) return null;
   const sense: number = Math.sign(axis.y) * Math.sign(determinant(base));
@@ -300,7 +300,7 @@ function slidingSweep(
   panel: IAutoMovieMovablePanel,
   motion: IAutoMovieTravelMotionPrismatic,
 ): Sweep | null {
-  const step: IAutoMovieVector3 = linear(
+  const step: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformDirection(
     base,
     AutoMovieEngineVector3.normalize(motion.axis),
   );
@@ -532,20 +532,6 @@ function determinant(matrix: readonly number[]): number {
       { x: matrix[8]!, y: matrix[9]!, z: matrix[10]! },
     ),
   );
-}
-
-/*
- * Apply a column-major matrix's linear part to a direction.
- */
-function linear(
-  matrix: readonly number[],
-  vector: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return {
-    x: matrix[0]! * vector.x + matrix[4]! * vector.y + matrix[8]! * vector.z,
-    y: matrix[1]! * vector.x + matrix[5]! * vector.y + matrix[9]! * vector.z,
-    z: matrix[2]! * vector.x + matrix[6]! * vector.y + matrix[10]! * vector.z,
-  };
 }
 
 /*

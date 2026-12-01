@@ -255,7 +255,8 @@ function correctFrame(props: ICorrectFrameProps): IAutoMovieKeyframe {
   );
   for (const [effector, target] of props.pins) {
     const current: IAutoMovieVector3 = resolved.get(effector)!.worldPosition;
-    if (drift(current, target) <= NOOP_EPSILON) continue;
+    if (AutoMovieEngineVector3.distance(current, target) <= NOOP_EPSILON)
+      continue;
     const chain: IAutoMoviePlantChain = props.chains.get(effector)!;
     const fitted: IAutoMoviePose = fitSeededChainToTarget
       .prepare(
@@ -278,7 +279,7 @@ function correctFrame(props: ICorrectFrameProps): IAutoMovieKeyframe {
   }
 
   for (const [effector, target] of props.pins) {
-    const residual: number = drift(
+    const residual: number = AutoMovieEngineVector3.distance(
       resolved.get(effector)!.worldPosition,
       target,
     );
@@ -339,13 +340,6 @@ function resolveEffectors(
     if (requested.has(bone.bone))
       map.set(bone.bone, { worldPosition: bone.worldPosition });
   return map;
-}
-
-/*
- * Distance between a resolved effector and the contact it must hold.
- */
-function drift(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  return AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b));
 }
 
 /*

@@ -13,6 +13,7 @@ import { AutoMovieEngineCanonicalBoundary64 as Q } from "../../AutoMovieEngineCa
 import { AutoMovieEngineCurveMath64 as V } from "../../AutoMovieEngineCurveMath64";
 import { boundBicubicSecondDerivatives64 } from "./boundBicubicSecondDerivatives64";
 import { prepareBicubicAtlasBoundary64 } from "./prepareBicubicAtlasBoundary64";
+import { AutoMovieEngineSolidVector } from "../../AutoMovieEngineSolidVector";
 
 /*
  * Admit canonical atlas coefficients and plan adaptive leaves under the
@@ -65,16 +66,6 @@ export function bicubicAtlasPlan64(
     string,
     Map<string, IAutoMovieBicubicAtlas64.IVertex>
   > = new Map();
-  function cross(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple {
-    return [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-    ];
-  }
   let allocated: number = Math.min(input.maxCells, input.patches.length);
   const plans: IAutoMovieBicubicAtlas64.IPlan[] = input.patches.map(
     (patch: Patch, p: number): IAutoMovieBicubicAtlas64.IPlan => {
@@ -251,7 +242,13 @@ export function bicubicAtlasPlan64(
     },
   );
 
-  return { boundary, fanVertices, norm, cross, plans };
+  return {
+    boundary,
+    fanVertices,
+    norm,
+    cross: AutoMovieEngineSolidVector.cross,
+    plans,
+  };
 }
 
 function norm(point: AutoMovieVector3Tuple): number {

@@ -2,6 +2,7 @@ import type { IAutoMovieProductionSoundRaster } from "@automovie/interface";
 
 import { AutoMovieEngineProductionSoundEvidenceRasters } from "../AutoMovieEngineProductionSoundEvidenceRasters";
 import { assertProductionSoundRasterInput } from "./assertProductionSoundRasterInput";
+import { setPixel } from "./setPixel";
 
 /*
  * Draw stereo peak bars on a bounded opaque RGBA viewport.
@@ -56,24 +57,4 @@ function rasterBackground(
     rgba[index + 3] = 255;
   }
   return rgba;
-}
-
-/*
- * Write one admitted in-viewport row-major pixel with the drawer's bounded byte
- * palette; this private writer performs no independent coordinate admission.
- */
-function setPixel(
-  rgba: Uint8Array<ArrayBufferLike>,
-  width: number,
-  x: number,
-  y: number,
-  red: number,
-  green: number,
-  blue: number,
-): void {
-  const index: number = (y * width + x) * 4;
-  rgba[index] = red;
-  rgba[index + 1] = green;
-  rgba[index + 2] = blue;
-  rgba[index + 3] = 255;
 }

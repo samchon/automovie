@@ -11,6 +11,7 @@ import { AutoMovieEngineConstructionPortField as Field } from "./AutoMovieEngine
 import { AutoMovieEngineSolidCycle } from "./AutoMovieEngineSolidCycle";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { constructionPortAddress } from "./construction/internal/constructionPortAddress";
+import { AutoMovieEngineConstructionSplitBand } from "./AutoMovieEngineConstructionSplitBand";
 
 /** The existing radial port chart and angle/length clock correspondence. */
 export namespace AutoMovieEngineConstructionPortCurve {
@@ -146,16 +147,6 @@ export namespace AutoMovieEngineConstructionPortCurve {
   ): IAutoMovieResult<number[]> {
     return kind === "length" ? lengths(child, loop) : phases(child, loop);
   }
-
-  /*
-   * The same caller-owned rail callback, without clamping or a new source.
-   */
-  function railAt(
-    side: IAutoMovieConstructionSplitBand.ISide,
-    psi: number,
-  ): number {
-    return side.along === undefined ? side.station : side.along(psi);
-  }
   /*
    * The child's rail phase at each loop point by arclength, for a split's child
    * and a port's alike: the ring is the child's rail read at its station at
@@ -174,8 +165,14 @@ export namespace AutoMovieEngineConstructionPortCurve {
     const samples: number = 8 * loop.length;
     function at(psi: number): AutoMovieVector3Tuple {
       const p: readonly number[] =
-        child.surface.point?.(railAt(child, psi), psi) ??
-        child.surface.jet(railAt(child, psi), psi).p;
+        child.surface.point?.(
+          AutoMovieEngineConstructionSplitBand.railAt(child, psi),
+          psi,
+        ) ??
+        child.surface.jet(
+          AutoMovieEngineConstructionSplitBand.railAt(child, psi),
+          psi,
+        ).p;
       return [p[0]!, p[1]!, p[2]!];
     }
     const ring: AutoMovieVector3Tuple[] = Array.from(
@@ -303,8 +300,14 @@ export namespace AutoMovieEngineConstructionPortCurve {
     const samples: number = 8 * loop.length;
     function at(psi: number): AutoMovieVector3Tuple {
       return [
-        ...(child.surface.point?.(railAt(child, psi), psi) ??
-          child.surface.jet(railAt(child, psi), psi).p),
+        ...(child.surface.point?.(
+          AutoMovieEngineConstructionSplitBand.railAt(child, psi),
+          psi,
+        ) ??
+          child.surface.jet(
+            AutoMovieEngineConstructionSplitBand.railAt(child, psi),
+            psi,
+          ).p),
       ];
     }
     const ring: AutoMovieVector3Tuple[] = Array.from(

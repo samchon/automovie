@@ -1,6 +1,5 @@
 import {
   AutoMovieServiceNodeKind,
-  IAutoMovieServiceNetwork,
   type IAutoMovieServiceNetworkSchematic,
   IAutoMovieServiceNode,
   IAutoMovieServicePort,
@@ -14,6 +13,7 @@ import { portOwners } from "./portOwners";
 import { routeLength } from "./routeLength";
 import { serviceSystemLoad } from "./serviceSystemLoad";
 import { serviceSystemReach } from "./serviceSystemReach";
+import { requireSystem } from "./requireSystem";
 
 /*
  * Project one system to a plan schematic with its totals.
@@ -110,18 +110,6 @@ export function serviceNetworkSchematic(
       .filter((node: IAutoMovieServiceNode): boolean => !reached.has(node.id))
       .map((node: IAutoMovieServiceNode): string => node.id),
   };
-}
-
-function requireSystem(
-  network: IAutoMovieServiceNetwork,
-  id: string,
-): IAutoMovieServiceSystem {
-  const system: IAutoMovieServiceSystem | undefined = network.systems.find(
-    (candidate: IAutoMovieServiceSystem): boolean => candidate.id === id,
-  );
-  if (system === undefined)
-    throw new Error(`service network "${network.id}" has no system "${id}"`);
-  return system;
 }
 
 interface IServiceNetworkSchematicEdgePoint {

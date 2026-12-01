@@ -2,6 +2,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieEngineVector3 } from "../AutoMovieEngineVector3";
 
 /*
  * Read the original quaternion-vector rotation's completed X/Y/Z values. A unit
@@ -63,9 +64,7 @@ function recoverRotation(
   // their rescaled direct computation is finite, so the recovery recurses at
   // most once more; a declined input keeps the direct formula's result.
   if (
-    !(
-      Math.max(Math.abs(q.x), Math.abs(q.y), Math.abs(q.z), Math.abs(q.w)) <= 1
-    )
+    !(Math.max(Math.abs(q.x), Math.abs(q.y), Math.abs(q.z), Math.abs(q.w)) <= 1)
   )
     return null;
 
@@ -93,7 +92,7 @@ function recoverRotation(
   const wide: IAutoMovieVector3 = readRotatedVector(
     q,
     scaled,
-    rotationRecord,
+    AutoMovieEngineVector3.create,
     undefined,
   );
   if (remainder === 0)
@@ -106,7 +105,7 @@ function recoverRotation(
   const narrow: IAutoMovieVector3 = readRotatedVector(
     q,
     lost,
-    rotationRecord,
+    AutoMovieEngineVector3.create,
     undefined,
   );
   return {
@@ -114,11 +113,4 @@ function recoverRotation(
     y: wide.y * RESCALE + narrow.y,
     z: wide.z * RESCALE + narrow.z,
   };
-}
-
-/*
- * Keep a completed partial rotation for the extreme-range recovery.
- */
-function rotationRecord(x: number, y: number, z: number): IAutoMovieVector3 {
-  return { x, y, z };
 }

@@ -21,6 +21,7 @@ import { windowSampleTimes } from "../../motion/internal/windowSampleTimes";
 import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
 import { admitMotionSampleRate } from "./admitMotionSampleRate";
 import { fkReachableBones } from "./fkReachableBones";
+import { roundToThousandths } from "../../math/internal/roundToThousandths";
 
 /*
  * Sample admitted contact windows, resolve FK and warn when adjacent foot XZ
@@ -122,7 +123,7 @@ export function validateFootSkate(
           collector.warn(
             "physics",
             `${cp}.samples[${index}].${contact.bone}.horizontalSpeed`,
-            `${contact.bone} planted horizontal speed must stay <= ${maxHorizontalSpeed}m/s between t=${round(previous.time)}s and t=${round(current.time)}s (a planted foot usually should not skate; mark physicsIntent if the slide is deliberate)`,
+            `${contact.bone} planted horizontal speed must stay <= ${maxHorizontalSpeed}m/s between t=${roundToThousandths(previous.time)}s and t=${roundToThousandths(current.time)}s (a planted foot usually should not skate; mark physicsIntent if the slide is deliberate)`,
             speed,
             speed - maxHorizontalSpeed,
           );
@@ -208,30 +209,6 @@ function horizontalSpeed(
   const dx: number = current.position.x - previous.position.x;
   const dz: number = current.position.z - previous.position.z;
   return Math.hypot(dx, dz) / (current.time - previous.time);
-}
-
-/*
- * Round a diagnostic quantity to three decimals with
- * Math.round(value*1000)/1000.
- *
- * The validateFootSkate owner applies presentation rounding after its actual
- * predicate.
- *
- * Binary64 rounding is not an exact decimal serialization or decision
- * tolerance.
- *
- * Only displayed metre/second quantities are rounded, leaving comparison
- * arithmetic unchanged.
- *
- * Fixed scalar arithmetic takes constant work.
- *
- * Diagnostics reuse the same presentation rule within validateFootSkate, not
- * cached measurements.
- *
- * Only a number returns and no sampled state is retained.
- */
-function round(value: number): number {
-  return Math.round(value * 1_000) / 1_000;
 }
 
 interface IValidateFootSkateSample {

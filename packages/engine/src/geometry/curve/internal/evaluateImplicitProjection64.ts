@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineCurveMath64 as M } from "../../AutoMovieEngineCurveMath64";
+import { AutoMovieEngineSolidVector } from "../../AutoMovieEngineSolidVector";
 
 /*
  * Continue an implicit level along one declared constant physical direction.
@@ -69,7 +70,10 @@ export function evaluateImplicitProjection64(
         converged = true;
         break;
       }
-      const denominator: number = dot(jet.gradient, direction);
+      const denominator: number = AutoMovieEngineSolidVector.dot(
+        jet.gradient,
+        direction,
+      );
       if (Math.abs(denominator) <= 1e-12)
         fail("singular-continuation-direction");
       const step: number = residual / denominator;
@@ -94,7 +98,10 @@ export function evaluateImplicitProjection64(
           offsetMm: candidate,
           insideDomain: true,
           level: value.value,
-          directionalDerivative: dot(value.gradient, direction),
+          directionalDerivative: AutoMovieEngineSolidVector.dot(
+            value.gradient,
+            direction,
+          ),
         });
         if (Math.abs(value.value - target) < Math.abs(residual)) {
           offset = candidate;
@@ -109,7 +116,10 @@ export function evaluateImplicitProjection64(
     if (!converged && Math.abs(jet.value - target) > tolerance)
       fail("bounded-iterations-exhausted");
   }
-  const denominator: number = dot(jet.gradient, direction);
+  const denominator: number = AutoMovieEngineSolidVector.dot(
+    jet.gradient,
+    direction,
+  );
   if (Math.abs(denominator) <= 1e-12) fail("singular-final-jet-direction");
   const partials: AutoMovieVector3Tuple[] = props.partials.map(
     (p: AutoMovieVector3Tuple, axis: number): AutoMovieVector3Tuple =>
@@ -117,7 +127,9 @@ export function evaluateImplicitProjection64(
         p,
         M.scale(
           direction,
-          (props.target.partials[axis]! - dot(jet.gradient, p)) / denominator,
+          (props.target.partials[axis]! -
+            AutoMovieEngineSolidVector.dot(jet.gradient, p)) /
+            denominator,
         ),
       ),
   );
@@ -132,14 +144,14 @@ export function evaluateImplicitProjection64(
             row.map(
               (p: AutoMovieVector3Tuple, j: number): AutoMovieVector3Tuple => {
                 const h: AutoMovieVector3Tuple = [
-                  dot(jet.hessian[0]!, partials[j]!),
-                  dot(jet.hessian[1]!, partials[j]!),
-                  dot(jet.hessian[2]!, partials[j]!),
+                  AutoMovieEngineSolidVector.dot(jet.hessian[0]!, partials[j]!),
+                  AutoMovieEngineSolidVector.dot(jet.hessian[1]!, partials[j]!),
+                  AutoMovieEngineSolidVector.dot(jet.hessian[2]!, partials[j]!),
                 ];
                 const value: number =
                   (props.target.seconds![i]![j]! -
-                    dot(jet.gradient, p) -
-                    dot(partials[i]!, h)) /
+                    AutoMovieEngineSolidVector.dot(jet.gradient, p) -
+                    AutoMovieEngineSolidVector.dot(partials[i]!, h)) /
                   denominator;
                 return M.add(p, M.scale(direction, value));
               },
@@ -169,7 +181,10 @@ export function evaluateImplicitProjection64(
       raySamples.push({
         offsetMm: distance,
         level: value.value,
-        directionalDerivative: dot(value.gradient, direction),
+        directionalDerivative: AutoMovieEngineSolidVector.dot(
+          value.gradient,
+          direction,
+        ),
       });
     }
     throw new Error(
@@ -190,7 +205,10 @@ export function evaluateImplicitProjection64(
         offsetMm: offset,
         level: jet.value,
         gradientPerMm: jet.gradient,
-        directionalDerivative: dot(jet.gradient, direction),
+        directionalDerivative: AutoMovieEngineSolidVector.dot(
+          jet.gradient,
+          direction,
+        ),
         stageResidual: jet.value - currentTarget,
         finalResidual: jet.value - props.target.value,
         trials,
@@ -199,13 +217,6 @@ export function evaluateImplicitProjection64(
           "Bounded samples and one failed local continuation; no global root existence or absence certificate",
       })}`,
     );
-  }
-
-  /*
-   * Physical dot products keep field and parameter dimensions explicit.
-   */
-  function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   }
 }
 

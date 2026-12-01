@@ -13,6 +13,7 @@ import { convexHull2D } from "../../math/internal/convexHull2D";
 import { nearestHullEdge } from "../../math/internal/nearestHullEdge";
 import { pointHullDistance } from "../../math/internal/pointHullDistance";
 import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
+import { roundToThousandths } from "../../math/internal/roundToThousandths";
 
 /*
  * Advise a topple when an XZ center lies beyond a support hull and margin.
@@ -86,7 +87,7 @@ export function detectSupportToppling(
   collector.warn(
     "physics",
     `${path}.support.overshoot`,
-    `object${node === null ? "" : ` "${node}"`} center of mass overhangs its support by ${round(overshoot)}m and would topple`,
+    `object${node === null ? "" : ` "${node}"`} center of mass overhangs its support by ${roundToThousandths(overshoot)}m and would topple`,
     overshoot,
     overshoot,
   );
@@ -103,7 +104,3 @@ export function detectSupportToppling(
 }
 
 const DEFAULT_MARGIN: number = 0.02;
-
-function round(value: number): number {
-  return Math.round(value * 1_000) / 1_000;
-}

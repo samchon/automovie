@@ -13,13 +13,14 @@ import {
 
 import { AutoMovieEngineKinematics } from "../../kinematics/index";
 import { indexSkeletonTopology } from "../../kinematics/internal/indexSkeletonTopology";
-import { segmentSegmentDistance } from "../../math/internal/segmentSegmentDistance";
+import { closestSegmentDistanceSquared } from "../../math/internal/closestPointsBetweenSegments";
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { sampleTimes } from "../../motion/internal/sampleTimes";
 import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
 import { admitMotionSampleRate } from "./admitMotionSampleRate";
 import { fkReachableBones } from "./fkReachableBones";
 import { validateCapsule } from "./validateCapsule";
+import { roundToThousandths } from "../../math/internal/roundToThousandths";
 
 /*
  * Sample valid capsule pairs through FK and warn when segment distance is less
@@ -97,21 +98,23 @@ export function validateSelfIntersection(
               pair.second,
               resolved,
             );
-            const distance: number = segmentSegmentDistance(
+            const squared: number = closestSegmentDistanceSquared(
               first.from,
               first.to,
               second.from,
               second.to,
             );
             const minimum: number = pair.first.radius + pair.second.radius;
-            if (distance < minimum && !suppressed)
+            if (squared < minimum * minimum && !suppressed) {
+              const distance: number = Math.sqrt(squared);
               collector.warn(
                 "physics",
                 `${pp}.samples[${sampleIndex}].distance`,
-                `capsule centerline distance must stay >= ${round(minimum)}m at t=${round(time)}s (body parts may legitimately near-contact in close choreography; mark physicsIntent if it is deliberate)`,
+                `capsule centerline distance must stay >= ${roundToThousandths(minimum)}m at t=${roundToThousandths(time)}s (body parts may legitimately near-contact in close choreography; mark physicsIntent if it is deliberate)`,
                 distance,
                 minimum - distance,
               );
+            }
           },
         );
       }
@@ -146,30 +149,6 @@ function resolveCapsule(
     from: resolved.get(capsule.from)!,
     to: resolved.get(capsule.to)!,
   };
-}
-
-/*
- * Round a diagnostic quantity to three decimals with
- * Math.round(value*1000)/1000.
- *
- * The validateSelfIntersection owner applies presentation rounding after its
- * actual predicate.
- *
- * Binary64 rounding is not an exact decimal serialization or decision
- * tolerance.
- *
- * Only displayed metre/second quantities are rounded, leaving comparison
- * arithmetic unchanged.
- *
- * Fixed scalar arithmetic takes constant work.
- *
- * Diagnostics reuse the same presentation rule within validateSelfIntersection,
- * not cached measurements.
- *
- * Only a number returns and no sampled state is retained.
- */
-function round(value: number): number {
-  return Math.round(value * 1_000) / 1_000;
 }
 
 interface IValidateSelfIntersectionFirst {

@@ -7,6 +7,7 @@ import {
 import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { clipPlanarPolygonEdge } from "./clipPlanarPolygonEdge";
 import { triangleIndicesOf } from "./triangleIndicesOf";
+import { orient2d } from "../../math/internal/orient2d";
 
 /*
  * Measure front-minus-back depth along one axis over the complete projected
@@ -219,7 +220,7 @@ function triangles(
     const a: number[] = points[0]!;
     const b: number[] = points[1]!;
     const c: number[] = points[2]!;
-    const area: number = side(a, b, c);
+    const area: number = orient2d(a, b, c);
     if (overflowsBinary64(area))
       throw new Error("Mesh clearance projected area must remain finite.");
     result.push({
@@ -239,21 +240,14 @@ function triangles(
 }
 
 /*
- * Twice the signed area of `(a, b, p)` in the projection plane.
- */
-function side(a: number[], b: number[], p: number[]): number {
-  return (b[0]! - a[0]!) * (p[1]! - a[1]!) - (b[1]! - a[1]!) * (p[0]! - a[0]!);
-}
-
-/*
  * Barycentric weights of a projected point in a projected triangle.
  */
 function barycentric(triangle: IProjectedTriangle, p: number[]): number[] {
   const a: number[] = triangle.points[0]!;
   const b: number[] = triangle.points[1]!;
   const c: number[] = triangle.points[2]!;
-  const beta: number = side(a, p, c) / triangle.area;
-  const gamma: number = side(a, b, p) / triangle.area;
+  const beta: number = orient2d(a, p, c) / triangle.area;
+  const gamma: number = orient2d(a, b, p) / triangle.area;
   return [1 - beta - gamma, beta, gamma];
 }
 
@@ -281,7 +275,7 @@ function clip(points: number[][], triangle: IProjectedTriangle): number[][] {
     polygon = clipPlanarPolygonEdge(
       polygon,
       (point: number[]): number => {
-        const distance: number = sign * side(a, b, point);
+        const distance: number = sign * orient2d(a, b, point);
         if (overflowsBinary64(distance))
           throw new Error("Mesh clearance clipping must remain finite.");
         return distance;

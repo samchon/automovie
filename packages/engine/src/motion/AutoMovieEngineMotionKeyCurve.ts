@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { shortestDegrees } from "../math/internal/shortestDegrees";
 
 /**
  * A curve through a channel's key values, read in closed form at any time: the
@@ -163,7 +164,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
       values.push(
         k === 0 || options.angle !== true
           ? key.value
-          : values[k - 1]! + shortest(key.value - keys[k - 1]!.value),
+          : values[k - 1]! + shortestDegrees(key.value - keys[k - 1]!.value),
       );
     }
     const n: number = keys.length;
@@ -474,7 +475,9 @@ export namespace AutoMovieEngineMotionKeyCurve {
       );
       const before: IAutoMovieQuaternion | undefined = values[k - 1];
       values.push(
-        before !== undefined && quaternionDot(before, q) < 0 ? negated(q) : q,
+        before !== undefined && AutoMovieEngineQuaternion.dot(before, q) < 0
+          ? negated(q)
+          : q,
       );
     }
     return (time: number): IAutoMovieQuaternion => {
@@ -596,16 +599,6 @@ export namespace AutoMovieEngineMotionKeyCurve {
   }
 
   /*
-   * Two quaternions' four-dimensional dot product.
-   */
-  function quaternionDot(
-    a: IAutoMovieQuaternion,
-    b: IAutoMovieQuaternion,
-  ): number {
-    return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
-  }
-
-  /*
    * A quaternion's negation, the same rotation.
    */
   function negated(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
@@ -714,13 +707,5 @@ export namespace AutoMovieEngineMotionKeyCurve {
    */
   function extrapolate(edge: number, next: number): number {
     return 2 * edge - next;
-  }
-
-  /*
-   * An angle difference taken the short way round, degrees in (-180, 180].
-   */
-  function shortest(degrees: number): number {
-    const wrapped: number = degrees - 360 * Math.round(degrees / 360);
-    return wrapped === -180 ? 180 : wrapped;
   }
 }

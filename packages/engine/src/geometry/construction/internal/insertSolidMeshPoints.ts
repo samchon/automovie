@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { orientSolidChart } from "./orientSolidChart";
+import { AutoMovieEngineSolidMeshConstraints } from "../../AutoMovieEngineSolidMeshConstraints";
 
 /*
  * Insert admitted residual grid points by splitting the triangles that contain
@@ -78,7 +79,7 @@ export function insertSolidMeshPoints(
   );
   const sourceEdges: Set<string> = new Set(
     constraints.map((edge: IAutoMovieSolidMeshConstraints.ISegment): string =>
-      key(edge.a, edge.b, edge.turn),
+      AutoMovieEngineSolidMeshConstraints.turnKey(edge.a, edge.b, edge.turn),
     ),
   );
   let result: IAutoMovieSolidMeshPlan.ITriangle[] = triangles.map(
@@ -440,18 +441,7 @@ function edgeKey(
   const a: number = triangle.vertices[at]!;
   const b: number = triangle.vertices[next]!;
   const turn: number = triangle.lifts[next]! - triangle.lifts[at]!;
-  return key(a, b, turn);
-}
-
-/*
- * Canonical indexed edge identity retains the relative period turn.
- */
-function key(a: number, b: number, turn: number): string {
-  return a === b
-    ? `${a}/${b}/${Math.abs(turn)}`
-    : a < b
-      ? `${a}/${b}/${turn}`
-      : `${b}/${a}/${-turn}`;
+  return AutoMovieEngineSolidMeshConstraints.turnKey(a, b, turn);
 }
 
 /*
@@ -505,7 +495,11 @@ function cavity(
         first: triangle.lifts[k]! - hit.lift,
         last: triangle.lifts[next]! - hit.lift,
       };
-      const identity: string = key(edge.a, edge.b, edge.last - edge.first);
+      const identity: string = AutoMovieEngineSolidMeshConstraints.turnKey(
+        edge.a,
+        edge.b,
+        edge.last - edge.first,
+      );
       const previous: Boundary | undefined = boundary.get(identity);
       if (previous !== undefined) {
         if (constraints.has(identity))
@@ -537,7 +531,11 @@ function cavity(
   }
   for (let cursor: number = 0; cursor < pending.length; cursor++) {
     const edge: Boundary = pending[cursor]!;
-    const identity: string = key(edge.a, edge.b, edge.last - edge.first);
+    const identity: string = AutoMovieEngineSolidMeshConstraints.turnKey(
+      edge.a,
+      edge.b,
+      edge.last - edge.first,
+    );
     if (
       boundary.get(identity) !== edge ||
       admitted(vertices, edge, point, period, indexed)

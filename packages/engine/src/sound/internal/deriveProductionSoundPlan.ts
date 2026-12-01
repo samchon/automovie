@@ -34,6 +34,7 @@ import { deriveSoundPropagation } from "./deriveSoundPropagation";
 import { productionCaptionDialogueLine } from "./productionCaptionDialogueLine";
 import { resolveProductionSoundEventCues } from "./resolveProductionSoundEventCues";
 import { sampleSoundSubject } from "./sampleSoundSubject";
+import { clamp } from "../../math/internal/clamp";
 
 /*
  * Lower semantic shot events, the shots' recorded footfalls and authored
@@ -441,13 +442,4 @@ function soundSeed(value: string): number {
     hash = Math.imul(hash, 0x01000193);
   }
   return hash >>> 0;
-}
-
-/*
- * Clip the calculated pan to the declared scalar interval; NaN remains NaN for
- * malformed spatial arithmetic rather than being replaced by a plausible
- * direction.
- */
-function clamp(value: number, minimum: number, maximum: number): number {
-  return Math.min(maximum, Math.max(minimum, value));
 }

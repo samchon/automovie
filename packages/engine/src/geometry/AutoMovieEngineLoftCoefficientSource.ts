@@ -9,6 +9,7 @@ import type {
 import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
 import { AutoMovieEngineViewParameter } from "./AutoMovieEngineViewParameter";
 import { loftSeamSpline } from "./internal/loftSeamSpline";
+import { AutoMovieEngineLoftChain } from "./AutoMovieEngineLoftChain";
 
 /**
  * New principal-coefficient interpolation in the part's selected common
@@ -37,8 +38,9 @@ export namespace AutoMovieEngineLoftCoefficientSource {
     const bottom: number | undefined = poleStation(admitted, "bottom");
     const top: number | undefined = poleStation(admitted, "top");
     if (
-      (bottom !== undefined) !== closed(chain, "bottom") ||
-      (top !== undefined) !== closed(chain, "top")
+      (bottom !== undefined) !==
+        AutoMovieEngineLoftChain.closed(chain, "bottom") ||
+      (top !== undefined) !== AutoMovieEngineLoftChain.closed(chain, "top")
     )
       return {
         success: false,
@@ -173,7 +175,8 @@ export namespace AutoMovieEngineLoftCoefficientSource {
       const which: "bottom" | "top" = low ? "bottom" : "top";
       const pole: IAutoMovieLoftCoefficientSource.IEnd | undefined =
         source.ends[which];
-      if (pole === undefined || !closed(chain, which)) return null;
+      if (pole === undefined || !AutoMovieEngineLoftChain.closed(chain, which))
+        return null;
       if (pole.station !== poleStation(source.parameter, which))
         throw new Error("coefficient pole endpoint differs from its parameter");
       if (low ? station < pole.station : station > pole.station) return null;
@@ -290,14 +293,6 @@ function validate(layer: Layer): void {
     throw new Error(
       `coefficient source at station ${layer.y} has invalid parameter data`,
     );
-}
-
-/*
- * Actual closing endpoint membership, independent of the first/last surviving
- * section.
- */
-function closed(chain: IAutoMovieLoftChain, end: "bottom" | "top"): boolean {
-  return chain.pole?.end === end || chain.opposite?.end === end;
 }
 
 /*

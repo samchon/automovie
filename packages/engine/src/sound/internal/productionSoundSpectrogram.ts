@@ -2,6 +2,8 @@ import type { IAutoMovieProductionSoundRaster } from "@automovie/interface";
 
 import { AutoMovieEngineProductionSoundEvidenceRasters } from "../AutoMovieEngineProductionSoundEvidenceRasters";
 import { assertProductionSoundRasterInput } from "./assertProductionSoundRasterInput";
+import { clamp } from "../../math/internal/clamp";
+import { setPixel } from "./setPixel";
 
 /*
  * Draw a fixed 256-sample Hann-window log-magnitude stereo spectrum.
@@ -51,32 +53,4 @@ export function productionSoundSpectrogram(
     }
   }
   return { width, height, rgba };
-}
-
-/*
- * Write one row-major opaque RGBA pixel at the loop's admitted coordinates
- * using the bounded level palette.
- */
-function setPixel(
-  rgba: Uint8Array<ArrayBufferLike>,
-  width: number,
-  x: number,
-  y: number,
-  red: number,
-  green: number,
-  blue: number,
-): void {
-  const index: number = (y * width + x) * 4;
-  rgba[index] = red;
-  rgba[index + 1] = green;
-  rgba[index + 2] = blue;
-  rgba[index + 3] = 255;
-}
-
-/*
- * Bound the fixed-window logarithmic display level to [0,1]; this maps display
- * contrast without changing the supplied PCM.
- */
-function clamp(value: number, minimum: number, maximum: number): number {
-  return Math.min(maximum, Math.max(minimum, value));
 }

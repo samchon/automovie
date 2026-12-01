@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
 /**
  * A joint's sequential chart: the relative rotation as an intrinsic Tait-Bryan
@@ -212,33 +213,18 @@ export namespace AutoMovieEnginePhysicalJointChart {
         rotation,
         UNIT[k],
       );
-      const side: IAutoMovieVector3 = cross(UNIT[j], UNIT[k]);
-      out[1] = Math.atan2(dot(aimed, side), dot(aimed, UNIT[k]));
+      const side: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+        UNIT[j],
+        UNIT[k],
+      );
+      out[1] = Math.atan2(
+        AutoMovieEngineVector3.dot(aimed, side),
+        AutoMovieEngineVector3.dot(aimed, UNIT[k]),
+      );
       rest = AutoMovieEngineQuaternion.multiply(turn(j, -out[1]!), rotation);
     }
     out[2] = wrap(2 * Math.atan2(rest[k], rest.w));
     return out;
-  }
-
-  /*
-   * The dot product of two vectors.
-   */
-  function dot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-  }
-
-  /*
-   * The cross product of two vectors.
-   */
-  function cross(
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return {
-      x: a.y * b.z - a.z * b.y,
-      y: a.z * b.x - a.x * b.z,
-      z: a.x * b.y - a.y * b.x,
-    };
   }
 
   /*

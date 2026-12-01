@@ -1,3 +1,5 @@
+import { orient2d } from "../../../math/internal/orient2d";
+
 /*
  * Scan a join's host rail, as an ordered chart polygon, for a strict proper
  * crossing between two of its nonadjacent edges.
@@ -13,17 +15,6 @@ export function solidJoinCrossing(
 ): string | null {
   const n: number = points.length;
   const edges: number = closed ? n : n - 1;
-
-  /*
-   * Oriented chart cross product used by the strict crossing test.
-   */
-  function turn(
-    a: readonly [number, number],
-    b: readonly [number, number],
-    c: readonly [number, number],
-  ): number {
-    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-  }
   for (let i: number = 0; i < edges; i++) {
     const a: [number, number] = points[i]!;
     const b: [number, number] = points[(i + 1) % n]!;
@@ -32,8 +23,8 @@ export function solidJoinCrossing(
       const c: [number, number] = points[j]!;
       const d: [number, number] = points[(j + 1) % n]!;
       if (
-        turn(a, b, c) * turn(a, b, d) < 0 &&
-        turn(c, d, a) * turn(c, d, b) < 0
+        orient2d(a, b, c) * orient2d(a, b, d) < 0 &&
+        orient2d(c, d, a) * orient2d(c, d, b) < 0
       )
         return `between edges ${i} and ${j}`;
     }

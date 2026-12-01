@@ -43,7 +43,6 @@ import type {
   IAutoMovieVector3,
   IAutoMovieWeldMeshVertices,
 } from "@automovie/interface";
-import { pendingKernel } from "../internal/pendingKernel";
 
 import { AutoMovieEngineMathDelaunay } from "./internal/AutoMovieEngineMathDelaunay";
 import { AutoMovieEngineMathLinearSystem } from "./internal/AutoMovieEngineMathLinearSystem";
@@ -61,9 +60,17 @@ import { bracketedCrossing as bracketedCrossingImplementation } from "./internal
 import { bracketedMinimum as bracketedMinimumImplementation } from "./internal/bracketedMinimum";
 import { bracketedRoot as bracketedRootImplementation } from "./internal/bracketedRoot";
 import { bracketedRootSearch as bracketedRootSearchImplementation } from "./internal/bracketedRootSearch";
+import { clamp as clampImplementation } from "./internal/clamp";
+import { fitsBinary64Product as fitsBinary64ProductImplementation } from "./internal/fitsBinary64Product";
+import { orient2d as orient2dImplementation } from "./internal/orient2d";
+import { periodicWidth as periodicWidthImplementation } from "./internal/periodicWidth";
+import { shortestDegrees as shortestDegreesImplementation } from "./internal/shortestDegrees";
 import { clampUnitInterval as clampUnitIntervalImplementation } from "./internal/clampUnitInterval";
 import { closestPointOnSegmentXZ as closestPointOnSegmentXZImplementation } from "./internal/closestPointOnSegmentXZ";
-import { closestPointsBetweenSegments as closestPointsBetweenSegmentsImplementation } from "./internal/closestPointsBetweenSegments";
+import {
+  closestPointsBetweenSegments as closestPointsBetweenSegmentsImplementation,
+  closestSegmentDistanceSquared,
+} from "./internal/closestPointsBetweenSegments";
 import { cofactorJacobian as cofactorJacobianImplementation } from "./internal/cofactorJacobian";
 import { convexHull2D as convexHull2DImplementation } from "./internal/convexHull2D";
 import { createMeshEdgeKey as createMeshEdgeKeyImplementation } from "./internal/createMeshEdgeKey";
@@ -91,7 +98,10 @@ import { orderQuadraticMatrix as orderQuadraticMatrixImplementation } from "./in
 import { overflowsBinary64 as overflowsBinary64Implementation } from "./internal/overflowsBinary64";
 import { pointHullDistance as pointHullDistanceImplementation } from "./internal/pointHullDistance";
 import { pointInHull as pointInHullImplementation } from "./internal/pointInHull";
-import { pointSegmentDistance as pointSegmentDistanceImplementation } from "./internal/pointSegmentDistance";
+import {
+  pointSegmentDistance as pointSegmentDistanceImplementation,
+  pointSegmentDistanceSquared as pointSegmentDistanceSquaredImplementation,
+} from "./internal/pointSegmentDistance";
 import { polishQuadraticProgram as polishQuadraticProgramImplementation } from "./internal/polishQuadraticProgram";
 import { polynomialUnitRoots as polynomialUnitRootsImplementation } from "./internal/polynomialUnitRoots";
 import { positiveModulo as positiveModuloImplementation } from "./internal/positiveModulo";
@@ -1349,7 +1359,6 @@ export namespace AutoMovieEngineMath {
    * @param c The second segment's start, metres.
    * @param d Its end.
    * @returns Square metres.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function segmentSegmentDistanceSquared(
     a: IAutoMovieVector3,
@@ -1357,12 +1366,7 @@ export namespace AutoMovieEngineMath {
     c: IAutoMovieVector3,
     d: IAutoMovieVector3,
   ): number {
-    return pendingKernel("AutoMovieEngineMath.segmentSegmentDistanceSquared", [
-      a,
-      b,
-      c,
-      d,
-    ]);
+    return closestSegmentDistanceSquared(a, b, c, d);
   }
 
   /**
@@ -1378,18 +1382,13 @@ export namespace AutoMovieEngineMath {
    * @param start The segment's start.
    * @param end Its end.
    * @returns Square metres.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function pointSegmentDistanceSquared(
     point: IAutoMovieVector3,
     start: IAutoMovieVector3,
     end: IAutoMovieVector3,
   ): number {
-    return pendingKernel("AutoMovieEngineMath.pointSegmentDistanceSquared", [
-      point,
-      start,
-      end,
-    ]);
+    return pointSegmentDistanceSquaredImplementation(point, start, end);
   }
 
   /**
@@ -1664,6 +1663,80 @@ export namespace AutoMovieEngineMath {
   export function wrapDegrees(degrees: number): number {
     return wrapDegreesImplementation(degrees);
   }
+
+  /**
+   * An angle in degrees wrapped to the half-open interval (-180, 180], so a
+   * half turn keeps the positive sense. Use {@link wrapDegrees} for [-180, 180).
+   *
+   * @param degrees The angle, degrees.
+   * @returns The equivalent angle in (-180, 180].
+   */
+  export function shortestDegrees(degrees: number): number {
+    return shortestDegreesImplementation(degrees);
+  }
+
+  /**
+   * Bound a scalar to a closed interval. Use {@link clampUnitInterval} for [0,
+   * 1].
+   *
+   * @param value The scalar; NaN stays NaN.
+   * @param low The interval's lower end.
+   * @param high The interval's upper end, at least `low`.
+   * @returns `low` below it, `high` above it, else `value`.
+   */
+  export function clamp(value: number, low: number, high: number): number {
+    return clampImplementation(value, low, high);
+  }
+
+  /**
+   * Twice the signed area of a planar triangle, in ordinary binary64: positive
+   * when `a`, `b`, `c` turn counterclockwise, zero when they are collinear to
+   * rounding.
+   *
+   * @param a The first point, `[x, y]`.
+   * @param b The second point, `[x, y]`.
+   * @param c The third point, `[x, y]`.
+   * @returns `(b - a) x (c - a)`.
+   */
+  export function orient2d(
+    a: readonly number[],
+    b: readonly number[],
+    c: readonly number[],
+  ): number {
+    return orient2dImplementation(a, b, c);
+  }
+
+  /**
+   * Whether a product's magnitude stays within binary64, tested before the
+   * product is formed.
+   *
+   * @param x The first factor.
+   * @param y The second factor.
+   * @returns Whether `x y` does not overflow.
+   */
+  export function fitsBinary64Product(x: number, y: number): boolean {
+    return fitsBinary64ProductImplementation(x, y);
+  }
+
+  /**
+   * The width of one segment of a knot sequence, its last segment wrapping to
+   * the first knot of the next period.
+   *
+   * @param xs Strictly increasing knots, at least `n`.
+   * @param n Number of knots used.
+   * @param period Repeat length.
+   * @param k The segment's index, below `n`.
+   * @returns The distance from knot `k` to the next knot.
+   */
+  export function periodicWidth(
+    xs: ArrayLike<number>,
+    n: number,
+    period: number,
+    k: number,
+  ): number {
+    return periodicWidthImplementation(xs, n, period, k);
+  }
+
   /** The chord-to-arc ratio for a pinned elastica parameter. */
   export function pinnedElasticaChord(m: number): number {
     return AutoMovieEngineMathPinnedElastica.pinnedElasticaChord(m);

@@ -6,6 +6,7 @@ import type {
 import { AutoMovieEngineNaturalSpline } from "./AutoMovieEngineNaturalSpline";
 import { AutoMovieEngineViewHermite } from "./AutoMovieEngineViewHermite";
 import { AutoMovieEngineViewParameter } from "./AutoMovieEngineViewParameter";
+import { fitsBinary64Product } from "../math/internal/fitsBinary64Product";
 
 /** Value and qualified scalar jets of an already admitted original outline. */
 export namespace AutoMovieEngineViewOutlineRead {
@@ -66,20 +67,15 @@ export namespace AutoMovieEngineViewOutlineRead {
     let stationJetStatus: IAutoMovieViewOutline.IReading["stationJetStatus"] =
       pole ? "singular-pole" : "singular-parameter";
     if (change !== null && !pole) {
-      // The chain rule's products overflow binary64 before they are formed
-      // where the parameter's change does near a pole.
-      function fits(x: number, y: number): boolean {
-        return y === 0 || Math.abs(x) <= Number.MAX_VALUE / Math.abs(y);
-      }
       const representable: boolean =
         AutoMovieEngineViewParameter.jetRepresentable(
           outline.parameter,
           station,
         ) &&
-        fits(jet[0], change[0]) &&
-        fits(change[0], change[0]) &&
-        fits(jet[1], change[0] * change[0]) &&
-        fits(jet[0], change[1]) &&
+        fitsBinary64Product(jet[0], change[0]) &&
+        fitsBinary64Product(change[0], change[0]) &&
+        fitsBinary64Product(jet[1], change[0] * change[0]) &&
+        fitsBinary64Product(jet[0], change[1]) &&
         Math.abs(jet[1] * change[0] * change[0]) <=
           Number.MAX_VALUE - Math.abs(jet[0] * change[1]);
       if (representable) {

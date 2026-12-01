@@ -1,11 +1,11 @@
 import {
-  IAutoMovieServiceNetwork,
   IAutoMovieServiceNode,
   IAutoMovieServiceSystem,
   type IAutoMovieServiceSystemReach,
 } from "@automovie/interface";
 
 import { portOwners } from "./portOwners";
+import { requireSystem } from "./requireSystem";
 
 /*
  * Which nodes one system's root actually reaches.
@@ -78,18 +78,6 @@ export function serviceSystemReach(
   return props.network.nodes
     .filter((node: IAutoMovieServiceNode): boolean => reached.has(node.id))
     .map((node: IAutoMovieServiceNode): string => node.id);
-}
-
-function requireSystem(
-  network: IAutoMovieServiceNetwork,
-  id: string,
-): IAutoMovieServiceSystem {
-  const system: IAutoMovieServiceSystem | undefined = network.systems.find(
-    (candidate: IAutoMovieServiceSystem): boolean => candidate.id === id,
-  );
-  if (system === undefined)
-    throw new Error(`service network "${network.id}" has no system "${id}"`);
-  return system;
 }
 
 function push(map: Map<string, string[]>, key: string, value: string): void {

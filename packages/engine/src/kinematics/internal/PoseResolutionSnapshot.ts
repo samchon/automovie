@@ -6,6 +6,7 @@ import type {
   IAutoMovieRestFrame,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
 /*
  * Own-data copies and exact numerical comparisons used by prepared FK. These
@@ -61,9 +62,9 @@ export namespace PoseResolutionSnapshot {
    */
   export function axes(input: IAutoMovieJointAxes): IAutoMovieJointAxes {
     return {
-      flexion: vector(input.flexion),
-      abduction: vector(input.abduction),
-      twist: vector(input.twist),
+      flexion: AutoMovieEngineVector3.copy(input.flexion),
+      abduction: AutoMovieEngineVector3.copy(input.abduction),
+      twist: AutoMovieEngineVector3.copy(input.twist),
       ...(input.twistPlacement === undefined
         ? {}
         : { twistPlacement: input.twistPlacement }),
@@ -71,22 +72,6 @@ export namespace PoseResolutionSnapshot {
         ? {}
         : { rotationOrder: input.rotationOrder }),
     };
-  }
-
-  /*
-   * Copy three numerical properties in their existing frame and units.
-   */
-  export function vector(input: IAutoMovieVector3): IAutoMovieVector3 {
-    return { x: input.x, y: input.y, z: input.z };
-  }
-
-  /*
-   * Copy exact quaternion components without normalization.
-   */
-  export function quaternion(
-    input: IAutoMovieQuaternion,
-  ): IAutoMovieQuaternion {
-    return { x: input.x, y: input.y, z: input.z, w: input.w };
   }
 
   /*

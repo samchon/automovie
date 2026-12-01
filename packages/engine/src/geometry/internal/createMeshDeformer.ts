@@ -54,10 +54,12 @@ export function createMeshDeformer(
 ) => IAutoMovieMesh {
   const packed: IPackedField[] = fields.map(
     (field: IAutoMovieMeshDeformationField): IPackedField => {
-      const center: number[] = components(field.center);
-      const radius: number[] = components(field.radius);
-      const displacement: number[] = components(field.displacement);
-      const stretch: number[] = components(field.stretch);
+      const center: number[] = AutoMovieEngineVector3.toTuple(field.center);
+      const radius: number[] = AutoMovieEngineVector3.toTuple(field.radius);
+      const displacement: number[] = AutoMovieEngineVector3.toTuple(
+        field.displacement,
+      );
+      const stretch: number[] = AutoMovieEngineVector3.toTuple(field.stretch);
       if (radius.some((value: number): boolean => value <= 0))
         throw new Error(
           "Mesh deformation fields need vectors and strictly positive radii.",
@@ -141,7 +143,9 @@ export function createMeshDeformer(
       if (influence !== undefined) {
         const sample: IAutoMovieMeshDeformationInfluence =
           influence[vertex / 3]!;
-        const gradient: number[] = components(sample.gradient);
+        const gradient: number[] = AutoMovieEngineVector3.toTuple(
+          sample.gradient,
+        );
         for (let row: number = 0; row < 3; row++) {
           const displacement: number = target[row]! - point[row]!;
           target[row] = point[row]! + sample.weight * displacement;
@@ -236,11 +240,4 @@ interface IPackedField {
    * Dimensionless per-axis stretch of the offset from the centre.
    */
   stretch: number[];
-}
-
-/*
- * A vector's three components in XYZ order.
- */
-function components(value: IAutoMovieVector3): number[] {
-  return [value.x, value.y, value.z];
 }

@@ -15,6 +15,40 @@ export function pointSegmentDistance(
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
 ): number {
+  const along: number = parameter(point, a, b);
+  const distance: number = Math.hypot(
+    a.x + (b.x - a.x) * along - point.x,
+    a.y + (b.y - a.y) * along - point.y,
+    a.z + (b.z - a.z) * along - point.z,
+  );
+  if (overflowsBinary64(distance))
+    throw new Error("Segment proximity cannot represent its witness distance.");
+  return distance;
+}
+
+/*
+ * The square of the same distance, without its square root.
+ */
+export function pointSegmentDistanceSquared(
+  point: IAutoMovieVector3,
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+): number {
+  const along: number = parameter(point, a, b);
+  const x: number = a.x + (b.x - a.x) * along - point.x;
+  const y: number = a.y + (b.y - a.y) * along - point.y;
+  const z: number = a.z + (b.z - a.z) * along - point.z;
+  return x * x + y * y + z * z;
+}
+
+/*
+ * The closest point's parameter along the segment, the start's 0 on a tie.
+ */
+function parameter(
+  point: IAutoMovieVector3,
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+): number {
   const ax: number = a.x;
   const ay: number = a.y;
   const az: number = a.z;
@@ -67,12 +101,5 @@ export function pointSegmentDistance(
     )
       along = projected;
   }
-  const distance: number = Math.hypot(
-    ax + dx * along - px,
-    ay + dy * along - py,
-    az + dz * along - pz,
-  );
-  if (overflowsBinary64(distance))
-    throw new Error("Segment proximity cannot represent its witness distance.");
-  return distance;
+  return along;
 }

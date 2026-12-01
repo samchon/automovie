@@ -25,6 +25,8 @@ import type { preparePoseReading } from "./preparePoseReading";
 import { preparePoseResolutionState } from "./preparePoseResolutionState";
 import { preparePoseTupleScan } from "./preparePoseTupleScan";
 import { skeletonJointAxes } from "./skeletonJointAxes";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
 /*
  * Snapshot a rig's static FK prerequisites once, then resolve changing poses
@@ -240,8 +242,8 @@ function snapshotRig(
       name: bone.bone,
       parent,
       span: 1,
-      translation: PoseResolutionSnapshot.vector(bone.rest.translation),
-      rotation: PoseResolutionSnapshot.quaternion(bone.rest.rotation),
+      translation: AutoMovieEngineVector3.copy(bone.rest.translation),
+      rotation: AutoMovieEngineQuaternion.copy(bone.rest.rotation),
     });
     const children: readonly IAutoMovieBone[] | undefined =
       topology.childrenByParent.get(bone.bone);

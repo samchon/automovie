@@ -6,7 +6,6 @@ import type {
   IAutoMoviePhysicalShapeNearest,
   IAutoMoviePhysicalShapePairContact,
   IAutoMoviePhysicalShapeSphere,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,6 +19,7 @@ import { physicalShapeNearest } from "./physicalShapeNearest";
 import { physicalShapePairDistanceWires } from "./physicalShapePairDistanceWires";
 import { physicalShapePenetration } from "./physicalShapePenetration";
 import { segmentBoxBound } from "./segmentBoxBound";
+import { physicalShapeFrame } from "./physicalShapeFrame";
 
 /*
  * The contact between two convex colliders: their signed distance, the unit
@@ -69,7 +69,10 @@ export function physicalShapePairContact(
     [poseA, shapeA, poseB, shapeB, true],
     [poseB, shapeB, poseA, shapeA, false],
   ] as const) {
-    const { centre, rotation }: IFrame = frame(pose, shape);
+    const { centre, rotation }: physicalShapeFrame.IFrame = physicalShapeFrame(
+      pose,
+      shape,
+    );
     const wires: AutoMovieEnginePhysicsPairDistanceTypes.IWires =
       physicalShapePairDistanceWires(shape);
     let bounds: IAutoMoviePhysicalShapeBounds.IResult | undefined;
@@ -153,43 +156,6 @@ export function physicalShapePairContact(
 }
 
 /*
- * A shape's world frame: its parent pose composed with its own transform.
- */
-interface IFrame {
-  /*
-   * The shape's world centre, metres.
-   */
-  centre: IAutoMovieVector3;
-
-  /*
-   * The shape's world rotation.
-   */
-  rotation: IAutoMovieQuaternion;
-}
-
-/*
- * A shape's world frame, as `physicalShapeBounds` composes it.
- */
-function frame(
-  pose: IAutoMovieRigidTransform,
-  shape: IAutoMoviePhysicalShape,
-): IFrame {
-  return {
-    centre: AutoMovieEngineVector3.add(
-      pose.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        pose.rotation,
-        shape.transform.position,
-      ),
-    ),
-    rotation: AutoMovieEngineQuaternion.multiply(
-      pose.rotation,
-      shape.transform.rotation,
-    ),
-  };
-}
-
-/*
  * Whether a shape is a core swept by a ball: a sphere or a capsule.
  */
 function round(
@@ -226,8 +192,8 @@ function roundPair(
   poseB: IAutoMovieRigidTransform,
   shapeB: IAutoMoviePhysicalShapeSphere | IAutoMoviePhysicalShapeCapsule,
 ): IAutoMoviePhysicalShapePairContact {
-  const a: IFrame = frame(poseA, shapeA);
-  const b: IFrame = frame(poseB, shapeB);
+  const a: physicalShapeFrame.IFrame = physicalShapeFrame(poseA, shapeA);
+  const b: physicalShapeFrame.IFrame = physicalShapeFrame(poseB, shapeB);
   const [a0, a1]: [IAutoMovieVector3, IAutoMovieVector3] = axis(a, shapeA);
   const [b0, b1]: [IAutoMovieVector3, IAutoMovieVector3] = axis(b, shapeB);
   const closest: IAutoMovieClosestSegmentPoints = closestPointsBetweenSegments(
@@ -293,7 +259,7 @@ function roundPair(
  * capsule's axis ends along its local Y.
  */
 function axis(
-  at: IFrame,
+  at: physicalShapeFrame.IFrame,
   shape: IAutoMoviePhysicalShapeSphere | IAutoMoviePhysicalShapeCapsule,
 ): [IAutoMovieVector3, IAutoMovieVector3] {
   if (shape.kind === "sphere") return [at.centre, at.centre];

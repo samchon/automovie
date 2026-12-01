@@ -10,6 +10,7 @@ import { AutoMovieEngineLoftSection } from "../../AutoMovieEngineLoftSection";
 import { AutoMovieEngineLoftSectionConnect } from "../../AutoMovieEngineLoftSectionConnect";
 import { AutoMovieEngineLoftSectionNative } from "../../AutoMovieEngineLoftSectionNative";
 import { AutoMovieEngineLoftSectionSource } from "../../AutoMovieEngineLoftSectionSource";
+import { AutoMovieEngineSolidVector } from "../../AutoMovieEngineSolidVector";
 
 /*
  * Admit already matching native ends without rewriting either chain.
@@ -254,7 +255,7 @@ function regular(
   displacement: readonly number[],
 ): string | null {
   const normal: Vector = cross(frame[0].v, frame[0].u);
-  const normalFirst: Vector = add(
+  const normalFirst: Vector = AutoMovieEngineSolidVector.add(
     cross(frame[1].v, frame[0].u),
     cross(frame[0].v, frame[1].u),
   );
@@ -293,13 +294,6 @@ function cross(a: Vector, b: Vector): Vector {
     a[2] * b[0] - a[0] * b[2],
     a[0] * b[1] - a[1] * b[0],
   ];
-}
-
-/*
- * Sum the two product-rule terms of the frame normal derivative.
- */
-function add(a: Vector, b: Vector): Vector {
-  return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 }
 
 /*

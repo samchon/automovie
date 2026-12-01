@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineNaturalSpline,
   AutoMovieEngineSeamStation,
+  AutoMovieEngineStationHermite,
 } from "@automovie/engine";
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -171,7 +172,9 @@ export function test_engine_geometry_seam_station(): void {
   // 4.
   TestValidator.equals(
     "flat",
-    AutoMovieEngineSeamStation.unflat(AutoMovieEngineSeamStation.flat(frame)),
+    AutoMovieEngineStationHermite.unflat(
+      AutoMovieEngineStationHermite.flat(frame),
+    ),
     frame,
   );
 }

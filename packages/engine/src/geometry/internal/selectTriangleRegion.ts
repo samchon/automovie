@@ -1,4 +1,5 @@
 import type { IAutoMovieSelectTriangleRegion } from "@automovie/interface";
+import { AutoMovieEngineSolidMeshConstraints } from "../AutoMovieEngineSolidMeshConstraints";
 
 /*
  * Select the connected triangle patch on the inward side of an oriented mesh
@@ -39,12 +40,12 @@ export function selectTriangleRegion(
     throw new Error(
       "A triangle region needs complete triangles and distinct boundary vertices with nonnegative indices.",
     );
-  function key(a: number, b: number): string {
-    return Math.min(a, b) + "/" + Math.max(a, b);
-  }
   const barriers: Set<string> = new Set(
     boundary.map((a: number, i: number): string =>
-      key(a, boundary[(i + 1) % boundary.length]!),
+      AutoMovieEngineSolidMeshConstraints.pairKey(
+        a,
+        boundary[(i + 1) % boundary.length]!,
+      ),
     ),
   );
   const edges: Map<string, IEdgeUse[]> = new Map();
@@ -63,7 +64,10 @@ export function selectTriangleRegion(
     for (let j: number = 0; j < 3; j++) {
       const a: number = face[j]!;
       const b: number = face[(j + 1) % 3]!;
-      const identity: string = key(a, b);
+      const identity: string = AutoMovieEngineSolidMeshConstraints.pairKey(
+        a,
+        b,
+      );
       identities.push(identity);
       const incident: IEdgeUse[] = edges.get(identity) ?? [];
       if (
@@ -83,7 +87,7 @@ export function selectTriangleRegion(
     const a: number = boundary[i]!;
     const b: number = boundary[(i + 1) % boundary.length]!;
     const inward: IEdgeUse | undefined = edges
-      .get(key(a, b))
+      .get(AutoMovieEngineSolidMeshConstraints.pairKey(a, b))
       ?.find((edge: IEdgeUse): boolean => edge.a === a && edge.b === b);
     if (inward === undefined)
       throw new Error(

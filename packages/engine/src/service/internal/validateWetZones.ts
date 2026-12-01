@@ -3,7 +3,6 @@ import {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltSpace,
   IAutoMovieServiceNode,
-  IAutoMovieServicePort,
   IAutoMovieServiceSystem,
   type IAutoMovieValidateWetZones,
   IAutoMovieValidation,
@@ -12,6 +11,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
+import { WASTE_MEDIUM, wastePortsOf } from "./wastePortsOf";
 
 /*
  * Validate the wet and waterproofed regions a network declares.
@@ -260,31 +260,6 @@ const GRADE_ORDER: Map<string, number> = new Map<string, number>([
  * Grades whose full waterproofing obligations apply.
  */
 const TANKED: readonly AutoMovieWetGrade[] = ["wet", "immersed"];
-
-/*
- * Media a floor drain is allowed to discharge into.
- */
-const WASTE_MEDIUM: string = "waste-water";
-
-/*
- * The outgoing waste-water ports a node carries, in declaration order.
- */
-function wastePortsOf(
-  node: IAutoMovieServiceNode,
-  systems: ReadonlyMap<string, IAutoMovieServiceSystem>,
-): IAutoMovieServicePort[] {
-  return node.ports.filter((port: IAutoMovieServicePort): boolean => {
-    const system: IAutoMovieServiceSystem | undefined = systems.get(
-      port.system,
-    );
-    return (
-      port.direction === "out" &&
-      system !== undefined &&
-      system.discipline === "drainage" &&
-      system.medium === WASTE_MEDIUM
-    );
-  });
-}
 
 /*
  * Resolve cited boundary ids, reporting unknown, duplicated and foreign ones.

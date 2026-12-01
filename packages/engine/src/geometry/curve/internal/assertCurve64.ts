@@ -4,6 +4,7 @@ import type {
   IAutoMovieBernsteinCurvePiece64,
   IAutoMovieCurvePrimitive64,
 } from "@automovie/interface";
+import { AutoMovieEngineSolidVector } from "../../AutoMovieEngineSolidVector";
 
 /*
  * Reject coefficient fields whose domain conditions fail before evaluation or
@@ -21,9 +22,12 @@ export function assertCurve64(curve: IAutoMovieCurvePrimitive64): void {
     if (curve.radiusU <= 0 || curve.radiusV <= 0)
       throw new Error("Invalid analytic oval");
     if (
-      Math.abs(dot(curve.u, curve.u) - 1) > 64 * Number.EPSILON ||
-      Math.abs(dot(curve.v, curve.v) - 1) > 64 * Number.EPSILON ||
-      Math.abs(dot(curve.u, curve.v)) > 64 * Number.EPSILON
+      Math.abs(AutoMovieEngineSolidVector.dot(curve.u, curve.u) - 1) >
+        64 * Number.EPSILON ||
+      Math.abs(AutoMovieEngineSolidVector.dot(curve.v, curve.v) - 1) >
+        64 * Number.EPSILON ||
+      Math.abs(AutoMovieEngineSolidVector.dot(curve.u, curve.v)) >
+        64 * Number.EPSILON
     )
       throw new Error("Orthonormal oval axes required");
     return;
@@ -98,14 +102,4 @@ export function assertCurve64(curve: IAutoMovieCurvePrimitive64): void {
 function count(row: readonly unknown[], expected?: number): void {
   if (row.length === 0 || (expected !== undefined && row.length !== expected))
     throw new Error("Complete dense coefficients required");
-}
-
-/*
- * Euclidean dot product of two Cartesian tuples.
- */
-function dot(
-  a: Readonly<AutoMovieVector3Tuple>,
-  b: Readonly<AutoMovieVector3Tuple>,
-): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }

@@ -4,6 +4,7 @@ import {
 } from "@automovie/interface";
 
 import { closestPointOnSegmentXZ } from "./closestPointOnSegmentXZ";
+import { AutoMovieEngineVector3 } from "../AutoMovieEngineVector3";
 
 /*
  * The hull boundary edge nearest to `point`, the tip-over axis when an object
@@ -22,7 +23,7 @@ export function nearestHullEdge(
     return {
       start: hull[0]!,
       end: hull[0]!,
-      distance: distanceXZ(point, hull[0]!),
+      distance: AutoMovieEngineVector3.horizontalDistance(point, hull[0]!),
     };
   const edgeCount: number = hull.length === 2 ? 1 : hull.length;
   let best: IAutoMovieHullEdge = {
@@ -33,15 +34,11 @@ export function nearestHullEdge(
   for (let i: number = 0; i < edgeCount; i++) {
     const start: IAutoMovieVector3 = hull[i]!;
     const end: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
-    const distance: number = distanceXZ(
+    const distance: number = AutoMovieEngineVector3.horizontalDistance(
       point,
       closestPointOnSegmentXZ(point, start, end),
     );
     if (distance < best.distance) best = { start, end, distance };
   }
   return best;
-}
-
-function distanceXZ(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  return Math.hypot(a.x - b.x, a.z - b.z);
 }

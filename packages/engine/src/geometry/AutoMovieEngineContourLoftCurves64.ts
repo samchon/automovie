@@ -12,6 +12,7 @@ import { AutoMovieEngineContourSlit64 as Slit } from "./AutoMovieEngineContourSl
 import { AutoMovieEngineCurveMath64 as M } from "./AutoMovieEngineCurveMath64";
 import { assertCurve64 } from "./curve/internal/assertCurve64";
 import { AutoMovieContourLoftCurves64Data } from "./internal/AutoMovieContourLoftCurves64Data";
+import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 
 /**
  * Curve sampling and oriented slit construction for a generic closed-section
@@ -29,7 +30,11 @@ export namespace AutoMovieEngineContourLoftCurves64 {
     const cumulative: number[] = [0];
     for (let i: number = 0; i < points.length; i++)
       cumulative.push(
-        cumulative[i] + dist(points[i], points[(i + 1) % points.length]),
+        cumulative[i] +
+          AutoMovieEngineSolidVector.distance(
+            points[i],
+            points[(i + 1) % points.length],
+          ),
       );
     return { points, cumulative, length: cumulative[cumulative.length - 1] };
   }
@@ -174,7 +179,10 @@ export namespace AutoMovieEngineContourLoftCurves64 {
       const constant: boolean = p.every((q: AutoMovieVector3Tuple): boolean =>
         q.every((x: number, k: number): boolean => x === p[0][k]),
       );
-      if (error <= toleranceMm && (dist(p[0], p[3]) > 0 || constant)) {
+      if (
+        error <= toleranceMm &&
+        (AutoMovieEngineSolidVector.distance(p[0], p[3]) > 0 || constant)
+      ) {
         result.push(current);
         return;
       }
@@ -414,7 +422,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
     let offset: number = 0,
       farthest: number = -Infinity;
     points.forEach((p: AutoMovieVector3Tuple, i: number): void => {
-      const d: number = dist(p, centre);
+      const d: number = AutoMovieEngineSolidVector.distance(p, centre);
       if (d > farthest) {
         farthest = d;
         offset = i;
@@ -422,8 +430,4 @@ export namespace AutoMovieEngineContourLoftCurves64 {
     });
     return [...points.slice(offset), ...points.slice(0, offset)];
   }
-}
-
-function dist(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }

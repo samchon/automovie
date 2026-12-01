@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { PoseResolutionSnapshot } from "./PoseResolutionSnapshot";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
 /*
  * Snapshot current root placement into one private prepared-FK operation.
@@ -33,12 +35,12 @@ export function preparePosePlacement(
     ? state.rootRotation
     : PoseResolutionSnapshot.sameQuaternion(identity, rotation)
       ? identity
-      : copyQuaternion(rotation);
+      : AutoMovieEngineQuaternion.copy(rotation);
   const nextTranslation: IAutoMovieVector3 = sameTranslation
     ? state.rootTranslation
     : PoseResolutionSnapshot.sameVector(origin, translation)
       ? origin
-      : copyVector(translation);
+      : AutoMovieEngineVector3.copy(translation);
   state.rootRotation = nextRotation;
   state.rootTranslation = nextTranslation;
   ++state.rootRevision;
@@ -62,19 +64,4 @@ interface IPlacement {
    * Revision advanced only after an actual exact placement change.
    */
   rootRevision: number;
-}
-
-/*
- * Copy exact changed root components; only the owning operation can reach the
- * result.
- */
-function copyQuaternion(input: IAutoMovieQuaternion): IAutoMovieQuaternion {
-  return { x: input.x, y: input.y, z: input.z, w: input.w };
-}
-
-/*
- * Copy exact changed root metres in the original property order.
- */
-function copyVector(input: IAutoMovieVector3): IAutoMovieVector3 {
-  return { x: input.x, y: input.y, z: input.z };
 }

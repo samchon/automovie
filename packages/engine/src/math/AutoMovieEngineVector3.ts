@@ -31,6 +31,115 @@ export namespace AutoMovieEngineVector3 {
   }
 
   /**
+   * Copy a vector's components into a fresh record, so a later edit of the
+   * source leaves the copy unchanged.
+   *
+   * @param a The vector.
+   * @returns The copy, without the source's further members.
+   */
+  export function copy(a: IAutoMovieVector3): IAutoMovieVector3 {
+    return { x: a.x, y: a.y, z: a.z };
+  }
+
+  /**
+   * List a vector's components in X, Y, Z order.
+   *
+   * @param a The vector.
+   * @returns A fresh tuple.
+   */
+  export function toTuple(a: IAutoMovieVector3): AutoMovieVector3Tuple {
+    return [a.x, a.y, a.z];
+  }
+
+  /**
+   * Read one component by its axis index.
+   *
+   * @param a The vector.
+   * @param axis 0 for X, 1 for Y; any other index reads Z.
+   * @returns The component.
+   */
+  export function component(a: IAutoMovieVector3, axis: number): number {
+    return axis === 0 ? a.x : axis === 1 ? a.y : a.z;
+  }
+
+  /**
+   * Whether two vectors hold the same components, compared exactly; use
+   * {@link distance} for a tolerance.
+   *
+   * @param a The first vector.
+   * @param b The second vector.
+   * @returns Whether every component equals its counterpart.
+   */
+  export function equals(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
+    return a.x === b.x && a.y === b.y && a.z === b.z;
+  }
+
+  /**
+   * Average points with equal weights.
+   *
+   * @param points At least one point, in one frame and unit.
+   * @returns Their centroid.
+   */
+  export function mean(
+    points: readonly IAutoMovieVector3[],
+  ): IAutoMovieVector3 {
+    let x: number = 0;
+    let y: number = 0;
+    let z: number = 0;
+    for (const point of points) {
+      x += point.x;
+      y += point.y;
+      z += point.z;
+    }
+    const share: number = 1 / points.length;
+    return { x: x * share, y: y * share, z: z * share };
+  }
+
+  /**
+   * Project a vector onto the ground plane, keeping X and Z.
+   *
+   * @param a The vector, Y up.
+   * @returns The vector with a zero Y.
+   */
+  export function horizontal(a: IAutoMovieVector3): IAutoMovieVector3 {
+    return { x: a.x, y: 0, z: a.z };
+  }
+
+  /**
+   * Measure the distance between two positions in plan, ignoring their
+   * heights.
+   *
+   * @param a The first position, Y up.
+   * @param b The second position, in the same frame and unit.
+   * @returns The distance in the XZ plane.
+   */
+  export function horizontalDistance(
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+  ): number {
+    return Math.hypot(a.x - b.x, a.z - b.z);
+  }
+
+  /**
+   * List the eight corners of an axis-aligned box, X outermost and Z
+   * innermost.
+   *
+   * @param min The box's least corner.
+   * @param max The box's greatest corner.
+   * @returns The corners, from `min` to `max`.
+   */
+  export function boxCorners(
+    min: IAutoMovieVector3,
+    max: IAutoMovieVector3,
+  ): IAutoMovieVector3[] {
+    const corners: IAutoMovieVector3[] = [];
+    for (const x of [min.x, max.x])
+      for (const y of [min.y, max.y])
+        for (const z of [min.z, max.z]) corners.push({ x, y, z });
+    return corners;
+  }
+
+  /**
    * Add two Cartesian vectors component by component.
    *
    * Use the same coordinate frame and units for both operands. The operation

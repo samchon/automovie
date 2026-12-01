@@ -16,6 +16,7 @@ import { formationSlotPosition } from "../../populationRuntime/formation/interna
 import { placeFormationSlot } from "../../populationRuntime/formation/internal/placeFormationSlot";
 import { heightAt } from "../../space/internal/heightAt";
 import { engineDiagnostic } from "./engineDiagnostic";
+import { roundToThousandths } from "../../math/internal/roundToThousandths";
 
 /*
  * Sample actual placed members against authored space coverage and height,
@@ -194,11 +195,11 @@ export function validateFormationGround(
         `must stand on the space this shot staged, but ${
           escape.time === null
             ? "a member of it stands at"
-            : `at ${round(escape.time)}s its cue takes a member of it to`
-        } (${round(escape.place.x)}, ${round(escape.place.z)}) ${
+            : `at ${roundToThousandths(escape.time)}s its cue takes a member of it to`
+        } (${roundToThousandths(escape.place.x)}, ${roundToThousandths(escape.place.z)}) ${
           escape.carried === null
             ? "where no walkable surface carries it"
-            : `at ${round(escape.place.y)}m, below the ${round(escape.carried)}m the surface there stands at`
+            : `at ${roundToThousandths(escape.place.y)}m, below the ${roundToThousandths(escape.carried)}m the surface there stands at`
         }`,
       ),
     );
@@ -315,30 +316,6 @@ function formationGroundMembers(
  * times and the cap coarsens resolution.
  */
 const FORMATION_GROUND_SAMPLE_LIMIT: number = 360;
-
-/*
- * Round a diagnostic quantity to three decimals with
- * Math.round(value*1000)/1000.
- *
- * The validateFormationGround owner applies presentation rounding
- * after its actual predicate.
- *
- * Binary64 rounding is not an exact decimal serialization or decision
- * tolerance.
- *
- * Only displayed metre/second quantities are rounded, leaving comparison
- * arithmetic unchanged.
- *
- * Fixed scalar arithmetic takes constant work.
- *
- * Diagnostics reuse the same presentation rule within
- * validateFormationGround, not cached measurements.
- *
- * Only a number returns and no sampled state is retained.
- */
-function round(value: number): number {
-  return Math.round(value * 1_000) / 1_000;
-}
 
 /*
  * Estimate translation, turn, spacing and reform reach, then choose

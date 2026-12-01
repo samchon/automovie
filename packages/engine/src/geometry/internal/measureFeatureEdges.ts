@@ -5,6 +5,7 @@ import type {
 
 import { pointSegmentDistance } from "../../math/internal/pointSegmentDistance";
 import { segmentSegmentDistance } from "../../math/internal/segmentSegmentDistance";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
 /*
  * Find a triangle mesh's convex and concave feature edges and, for each
@@ -91,9 +92,14 @@ export function measureFeatureEdges(
         IAutoMovieVector3,
       ];
     corners.push([a, b, c]);
-    const n: IAutoMovieVector3 = cross(sub(b, a), sub(c, a));
+    const n: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      AutoMovieEngineVector3.subtract(b, a),
+      AutoMovieEngineVector3.subtract(c, a),
+    );
     const length: number = Math.hypot(n.x, n.y, n.z);
-    normals.push(length > 0 ? scale(n, 1 / length) : null);
+    normals.push(
+      length > 0 ? AutoMovieEngineVector3.scale(n, 1 / length) : null,
+    );
   }
 
   // 2. Edges by welded endpoint pair, with the triangles sharing them.
@@ -121,13 +127,20 @@ export function measureFeatureEdges(
     ];
     const n1: IAutoMovieVector3 = normals[first]!;
     const n2: IAutoMovieVector3 = normals[second]!;
-    if (dot(n1, n2) >= FEATURE_COSINE) continue;
+    if (AutoMovieEngineVector3.dot(n1, n2) >= FEATURE_COSINE) continue;
     const [p, q, r]: IAutoMovieVector3[] = corners[second]!;
-    const centroid: IAutoMovieVector3 = scale(add(add(p!, q!), r!), 1 / 3);
+    const centroid: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.add(AutoMovieEngineVector3.add(p!, q!), r!),
+      1 / 3,
+    );
     edges.push({
       a: point(side.a),
       b: point(side.b),
-      convex: dot(sub(centroid, corners[first]![0]!), n1) < 0,
+      convex:
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(centroid, corners[first]![0]!),
+          n1,
+        ) < 0,
     });
   }
 
@@ -176,13 +189,28 @@ function segmentTriangleDistance(
 ): number {
   const [p, q, r]: [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] =
     triangle as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
-  const n: IAutoMovieVector3 = cross(sub(q, p), sub(r, p));
-  const da: number = dot(sub(a, p), n);
-  const db: number = dot(sub(b, p), n);
+  const n: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    AutoMovieEngineVector3.subtract(q, p),
+    AutoMovieEngineVector3.subtract(r, p),
+  );
+  const da: number = AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.subtract(a, p),
+    n,
+  );
+  const db: number = AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.subtract(b, p),
+    n,
+  );
 
   // The segment pierces the triangle's plane inside the triangle.
-  if (dot(n, n) > 0 && da * db <= 0 && da !== db) {
-    const hit: IAutoMovieVector3 = add(a, scale(sub(b, a), da / (da - db)));
+  if (AutoMovieEngineVector3.dot(n, n) > 0 && da * db <= 0 && da !== db) {
+    const hit: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      a,
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(b, a),
+        da / (da - db),
+      ),
+    );
     if (inside(hit, p, q, r, n)) return 0;
   }
   return Math.min(
@@ -204,11 +232,19 @@ function pointTriangleDistance(
   q: IAutoMovieVector3,
   r: IAutoMovieVector3,
 ): number {
-  const n: IAutoMovieVector3 = cross(sub(q, p), sub(r, p));
-  const area: number = dot(n, n);
+  const n: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    AutoMovieEngineVector3.subtract(q, p),
+    AutoMovieEngineVector3.subtract(r, p),
+  );
+  const area: number = AutoMovieEngineVector3.dot(n, n);
   if (area > 0) {
-    const height: number = dot(sub(x, p), n) / area;
-    const foot: IAutoMovieVector3 = sub(x, scale(n, height));
+    const height: number =
+      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(x, p), n) /
+      area;
+    const foot: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      x,
+      AutoMovieEngineVector3.scale(n, height),
+    );
     if (inside(foot, p, q, r, n)) return Math.abs(height) * Math.sqrt(area);
   }
   return Math.min(
@@ -229,49 +265,28 @@ function inside(
   n: IAutoMovieVector3,
 ): boolean {
   return (
-    dot(cross(sub(q, p), sub(x, p)), n) >= 0 &&
-    dot(cross(sub(r, q), sub(x, q)), n) >= 0 &&
-    dot(cross(sub(p, r), sub(x, r)), n) >= 0
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.cross(
+        AutoMovieEngineVector3.subtract(q, p),
+        AutoMovieEngineVector3.subtract(x, p),
+      ),
+      n,
+    ) >= 0 &&
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.cross(
+        AutoMovieEngineVector3.subtract(r, q),
+        AutoMovieEngineVector3.subtract(x, q),
+      ),
+      n,
+    ) >= 0 &&
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.cross(
+        AutoMovieEngineVector3.subtract(p, r),
+        AutoMovieEngineVector3.subtract(x, r),
+      ),
+      n,
+    ) >= 0
   );
-}
-
-/*
- * `a + b`.
- */
-function add(a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 {
-  return { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z };
-}
-
-/*
- * `a − b`.
- */
-function sub(a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 {
-  return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
-}
-
-/*
- * `a × s`.
- */
-function scale(a: IAutoMovieVector3, s: number): IAutoMovieVector3 {
-  return { x: a.x * s, y: a.y * s, z: a.z * s };
-}
-
-/*
- * `a · b`.
- */
-function dot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-
-/*
- * `a × b`.
- */
-function cross(a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 {
-  return {
-    x: a.y * b.z - a.z * b.y,
-    y: a.z * b.x - a.x * b.z,
-    z: a.x * b.y - a.y * b.x,
-  };
 }
 
 interface IMeasureFeatureEdgesSidesEntry {

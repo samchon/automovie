@@ -40,6 +40,58 @@ export function closestPointsBetweenSegments(
   c: IAutoMovieVector3,
   d: IAutoMovieVector3,
 ): IAutoMovieClosestSegmentPoints {
+  if (!solve(a, b, c, d))
+    return { pointA: { ...a }, pointB: { ...c }, distance: 0 };
+  const s: number = bestS;
+  const t: number = bestT;
+  const pointA: IAutoMovieVector3 = {
+    x: a.x + (b.x - a.x) * s,
+    y: a.y + (b.y - a.y) * s,
+    z: a.z + (b.z - a.z) * s,
+  };
+  const pointB: IAutoMovieVector3 = {
+    x: c.x + (d.x - c.x) * t,
+    y: c.y + (d.y - c.y) * t,
+    z: c.z + (d.z - c.z) * t,
+  };
+  const distance: number = Math.hypot(
+    pointA.x - pointB.x,
+    pointA.y - pointB.y,
+    pointA.z - pointB.z,
+  );
+  if (overflowsBinary64(distance))
+    throw new Error("Segment proximity cannot represent its witness distance.");
+  return { pointA, pointB, distance };
+}
+
+/*
+ * The square of the distance between the same witnesses, without their points
+ * or the square root: FCL's `closestPtSegmentSegment` returns the squared
+ * distance too (FCL ae86ecd, `capsule_capsule-inl.h`).
+ */
+export function closestSegmentDistanceSquared(
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+  c: IAutoMovieVector3,
+  d: IAutoMovieVector3,
+): number {
+  if (!solve(a, b, c, d)) return 0;
+  const x: number = a.x + (b.x - a.x) * bestS - (c.x + (d.x - c.x) * bestT);
+  const y: number = a.y + (b.y - a.y) * bestS - (c.y + (d.y - c.y) * bestT);
+  const z: number = a.z + (b.z - a.z) * bestS - (c.z + (d.z - c.z) * bestT);
+  return x * x + y * y + z * z;
+}
+
+/*
+ * Leave the closest pair's parameters in `bestS` and `bestT`. False when every
+ * difference is zero, so the segments are one point.
+ */
+function solve(
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+  c: IAutoMovieVector3,
+  d: IAutoMovieVector3,
+): boolean {
   const rawUx: number = b.x - a.x;
   const rawUy: number = b.y - a.y;
   const rawUz: number = b.z - a.z;
@@ -70,7 +122,11 @@ export function closestPointsBetweenSegments(
       ))
   )
     throw new Error("Segment proximity coordinates or differences overflow.");
-  if (scale === 0) return { pointA: { ...a }, pointB: { ...c }, distance: 0 };
+  if (scale === 0) {
+    bestS = 0;
+    bestT = 0;
+    return false;
+  }
   // Scalars throughout, as FCL's `closestPtSegmentSegment` keeps them (FCL
   // ae86ecd, `capsule_capsule-inl.h`): one call allocates only its result.
   ux = rawUx / scale;
@@ -138,26 +194,7 @@ export function closestPointsBetweenSegments(
       }
     }
   }
-  const s: number = bestS;
-  const t: number = bestT;
-  const pointA: IAutoMovieVector3 = {
-    x: a.x + rawUx * s,
-    y: a.y + rawUy * s,
-    z: a.z + rawUz * s,
-  };
-  const pointB: IAutoMovieVector3 = {
-    x: c.x + rawVx * t,
-    y: c.y + rawVy * t,
-    z: c.z + rawVz * t,
-  };
-  const distance: number = Math.hypot(
-    pointA.x - pointB.x,
-    pointA.y - pointB.y,
-    pointA.z - pointB.z,
-  );
-  if (overflowsBinary64(distance))
-    throw new Error("Segment proximity cannot represent its witness distance.");
-  return { pointA, pointB, distance };
+  return true;
 }
 
 /*

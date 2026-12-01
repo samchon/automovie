@@ -10,9 +10,9 @@ import {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { decomposeFiniteBinary64 } from "../../math/internal/decomposeFiniteBinary64";
-import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { resolveMeshPhysicalVertices } from "../../math/internal/resolveMeshPhysicalVertices";
 import { triangleIndicesOf } from "./triangleIndicesOf";
+import { representableVector } from "./representableVector";
 
 /*
  * Place a rigid mesh by translation, unit quaternion, and per-axis scale.
@@ -104,7 +104,7 @@ export function transformMesh(
     };
     // Detects overflow of this code's own scaling before the rotation's zero
     // terms would turn it into an unreadable coordinate.
-    if (!representable(scaled))
+    if (!representableVector(scaled))
       throw new Error("mesh transform positions must remain finite");
     const placed: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       rotation,
@@ -114,7 +114,7 @@ export function transformMesh(
       y: number = placed.y + translation.y,
       z: number = placed.z + translation.z;
     // Detects overflow of this code's own placement, not an invalid input.
-    if (!representable({ x, y, z }))
+    if (!representableVector({ x, y, z }))
       throw new Error("mesh transform positions must remain finite");
     positions.push(x, y, z);
   }
@@ -134,7 +134,7 @@ export function transformMesh(
     // The first condition detects overflow of this code's own inverse scale,
     // not an invalid input; the rest select the underflow recovery.
     if (
-      !representable(inverse) ||
+      !representableVector(inverse) ||
       (normal.x !== 0 && Math.abs(inverse.x) < MINIMUM_NORMAL) ||
       (normal.y !== 0 && Math.abs(inverse.y) < MINIMUM_NORMAL) ||
       (normal.z !== 0 && Math.abs(inverse.z) < MINIMUM_NORMAL)
@@ -145,14 +145,14 @@ export function transformMesh(
     );
     // Both checks detect overflow of this code's own rotation, not an invalid
     // input; the first retries from the prenormalized direction.
-    if (!representable(turned))
+    if (!representableVector(turned))
       turned = AutoMovieEngineVector3.normalize(
         AutoMovieEngineQuaternion.rotateVector(
           rotation,
           AutoMovieEngineVector3.normalize(inverse),
         ),
       );
-    if (!representable(turned))
+    if (!representableVector(turned))
       throw new Error("mesh transform normals must remain finite");
     normals.push(turned.x, turned.y, turned.z);
   }
@@ -239,17 +239,6 @@ function inverseScaleDirection(
 interface IScaledRatio {
   value: number;
   exponent: number;
-}
-
-/*
- * Whether a vector this code computed is still representable binary64.
- */
-function representable(vector: IAutoMovieVector3): boolean {
-  return !(
-    overflowsBinary64(vector.x) ||
-    overflowsBinary64(vector.y) ||
-    overflowsBinary64(vector.z)
-  );
 }
 
 const MINIMUM_NORMAL: number = 2 ** -1022;

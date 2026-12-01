@@ -5,7 +5,6 @@ import type {
   IAutoMovieLoftChain,
   IAutoMovieResult,
   IAutoMovieSolidBody,
-  IAutoMovieSolidCycle,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstructionContinuation } from "../../AutoMovieEngineConstructionContinuation";
@@ -13,6 +12,8 @@ import { AutoMovieEngineConstructionRing } from "../../AutoMovieEngineConstructi
 import { AutoMovieEngineConstructionState } from "../../AutoMovieEngineConstructionState";
 import { AutoMovieEngineLoftAdmissionError } from "../../AutoMovieEngineLoftAdmissionError";
 import { constructionBridgeRealize } from "./constructionBridgeRealize";
+import { AutoMovieEngineSolidBody } from "../../AutoMovieEngineSolidBody";
+import { AutoMovieEngineLoftChain } from "../../AutoMovieEngineLoftChain";
 
 /*
  * Retain a continuation only while both actual open ends survive its subtree.
@@ -59,7 +60,7 @@ export function constructionContinuationRealize(
       `the host face ${node.hostFace} was not realized`,
     );
   const hostKind: "start" | "end" = node.hostEnd === "bottom" ? "start" : "end";
-  if (cut(body, hostIndex, hostKind))
+  if (AutoMovieEngineSolidBody.ended(body, hostIndex, hostKind))
     return report(
       node.name,
       "shared end",
@@ -114,7 +115,7 @@ export function constructionContinuationRealize(
       );
     const partKind: "start" | "end" =
       node.partEnd === "bottom" ? "start" : "end";
-    if (cut(body, partIndex, partKind))
+    if (AutoMovieEngineSolidBody.ended(body, partIndex, partKind))
       return fail(
         `the part face's ${node.partEnd} end was cut away or shared by its subtree`,
       );
@@ -123,10 +124,10 @@ export function constructionContinuationRealize(
     const partChain: IAutoMovieLoftChain = state.chains.get(node.partFace)!;
     AutoMovieEngineConstructionRing.create(body, {
       host: hostIndex,
-      hostStation: end(hostChain, node.hostEnd),
+      hostStation: AutoMovieEngineLoftChain.station(hostChain, node.hostEnd),
       hostKind,
       part: partIndex,
-      partStation: end(partChain, node.partEnd),
+      partStation: AutoMovieEngineLoftChain.station(partChain, node.partEnd),
       partKind,
       count: hostChain.samples,
       sign: AutoMovieEngineConstructionContinuation.sign(
@@ -142,24 +143,4 @@ export function constructionContinuationRealize(
     if (previous === undefined) state.overrides.delete(node.partFace);
     else state.overrides.set(node.partFace, previous);
   }
-}
-
-/*
- * Both a trimmed end and an existing shared end have consumed that boundary.
- */
-function cut(
-  body: IAutoMovieSolidBody.IBody,
-  index: number,
-  kind: "start" | "end",
-): boolean {
-  return body.faces[index]!.cycles.some(
-    (cycle: IAutoMovieSolidCycle.ICycle): boolean => cycle.kind === kind,
-  );
-}
-
-/*
- * The principal endpoint is already admitted as a regular open source station.
- */
-function end(chain: IAutoMovieLoftChain, side: "bottom" | "top"): number {
-  return chain.layers[side === "bottom" ? 0 : chain.layers.length - 1]!.y;
 }

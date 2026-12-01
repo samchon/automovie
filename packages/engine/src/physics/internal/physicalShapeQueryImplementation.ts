@@ -15,6 +15,7 @@ import { closestPointsBetweenSegments } from "../../math/internal/closestPointsB
 import { physicalHullFacesSegment } from "./physicalHullFacesSegment";
 import { physicalShapeHull } from "./physicalShapeHull";
 import { readPhysicalHullFacesPoint } from "./readPhysicalHullFacesPoint";
+import { physicalShapeFrame } from "./physicalShapeFrame";
 
 /*
  * Internal typed entry points for full, scalar and prepared shape proximity.
@@ -24,28 +25,6 @@ export const physicalShapeQueryImplementation: IPhysicalShapeQueryImplementation
     physicalShapeQueryDirect,
     prepare: physicalShapeQueryPrepare,
   };
-
-/*
- * Compose the world frame from the parent and shape-local transforms.
- */
-function frameOf(
-  pose: IAutoMovieRigidTransform,
-  shape: IAutoMoviePhysicalShape,
-): IFrame {
-  return {
-    centre: AutoMovieEngineVector3.add(
-      pose.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        pose.rotation,
-        shape.transform.position,
-      ),
-    ),
-    rotation: AutoMovieEngineQuaternion.multiply(
-      pose.rotation,
-      shape.transform.rotation,
-    ),
-  };
-}
 
 /*
  * Form the untapered round shape's two axis endpoints.
@@ -119,7 +98,7 @@ function physicalShapeQueryDirect(
   taper: readonly [number, number] | undefined,
   details: boolean,
 ): IAutoMoviePhysicalShapeNearest.IResult | number {
-  return query(frameOf(pose, shape), shape, a, b, taper, details);
+  return query(physicalShapeFrame(pose, shape), shape, a, b, taper, details);
 }
 
 /*
@@ -135,7 +114,7 @@ function physicalShapeQueryPrepare(
   pose: IAutoMovieRigidTransform,
   shape: IAutoMoviePhysicalShape,
 ): AutoMovieEnginePhysics.ISegmentDistance {
-  const fixed: IFrame = frameOf(pose, shape);
+  const fixed: IFrame = physicalShapeFrame(pose, shape);
   const prepared: IFrame = {
     ...fixed,
     inverse: AutoMovieEngineQuaternion.inverse(fixed.rotation),

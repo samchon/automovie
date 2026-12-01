@@ -3,10 +3,10 @@ import type {
   IAutoMovieJointAxes,
   IAutoMovieJointRotationFrame,
   IAutoMovieRestFrame,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { normalizeJointAxes } from "./normalizeJointAxes";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
 /*
  * Whether a caller's basis and rest frame are a swing-twist range's own, so
@@ -31,9 +31,6 @@ export function readsSwingTwistFrame(
     joint.axes,
     "swingTwistExcludedSwivels axes",
   );
-  function vector(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-    return a.x === b.x && a.y === b.y && a.z === b.z;
-  }
   function axis(
     a: IAutoMovieAxisFrame | undefined,
     b: IAutoMovieAxisFrame | undefined,
@@ -47,9 +44,9 @@ export function readsSwingTwistFrame(
     );
   }
   return (
-    vector(basis.flexion, own.flexion) &&
-    vector(basis.abduction, own.abduction) &&
-    vector(basis.twist, own.twist) &&
+    AutoMovieEngineVector3.equals(basis.flexion, own.flexion) &&
+    AutoMovieEngineVector3.equals(basis.abduction, own.abduction) &&
+    AutoMovieEngineVector3.equals(basis.twist, own.twist) &&
     basis.twistPlacement === own.twistPlacement &&
     basis.rotationOrder === own.rotationOrder &&
     axis(frame?.flexion, joint.frame?.flexion) &&

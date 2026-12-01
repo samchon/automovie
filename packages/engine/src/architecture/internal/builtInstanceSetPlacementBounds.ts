@@ -168,21 +168,7 @@ function scaled(
 function prototypeBoxCorners(
   bounds: IAutoMovieBuiltPopulation["prototypeBounds"],
 ): IAutoMovieVector3[] {
-  return boxCorners(bounds.min, bounds.max);
-}
-
-/*
- * Every combination of per-axis extremes between two corners.
- */
-function boxCorners(
-  min: IAutoMovieVector3,
-  max: IAutoMovieVector3,
-): IAutoMovieVector3[] {
-  return [min.x, max.x].flatMap((x: number): IAutoMovieVector3[] =>
-    [min.y, max.y].flatMap((y: number): IAutoMovieVector3[] =>
-      [min.z, max.z].map((z: number): IAutoMovieVector3 => ({ x, y, z })),
-    ),
-  );
+  return AutoMovieEngineVector3.boxCorners(bounds.min, bounds.max);
 }
 
 /*
@@ -203,7 +189,7 @@ function prototypeOffsetBounds(
             z: scale,
           }),
         )
-      : boxCorners(scaleRange.min, scaleRange.max);
+      : AutoMovieEngineVector3.boxCorners(scaleRange.min, scaleRange.max);
   const rotationRange: IAutoMovieInstanceSetDesign["variation"]["rotationDeg"] =
     set.variation.rotationDeg;
   const rotationVaries: boolean =

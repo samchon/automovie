@@ -6,6 +6,7 @@ import type {
 
 import { AutoMovieEngineSolidBody } from "../../AutoMovieEngineSolidBody";
 import { AutoMovieEngineSolidMesh } from "../../AutoMovieEngineSolidMesh";
+import { AutoMovieEngineSolidMeshConstraints } from "../../AutoMovieEngineSolidMeshConstraints";
 
 /*
  * Close actual collapsed profile tips through the drawn source boundary.
@@ -29,7 +30,7 @@ export function constructionProfileSkin(
       for (const boundary of list)
         for (let k: number = 0; k < boundary.vertices.length; k++)
           edges.add(
-            pair(
+            AutoMovieEngineSolidMeshConstraints.pairKey(
               boundary.vertices[k]!,
               boundary.vertices[(k + 1) % boundary.vertices.length]!,
             ),
@@ -66,14 +67,20 @@ export function constructionProfileSkin(
     }
     const kept: boolean[] = end.checks.map(
       (arc: (typeof end.checks)[number]): boolean =>
-        AutoMovieEngineSolidBody.kept(body.faces[arc.face]!, end.station, arc.phase),
+        AutoMovieEngineSolidBody.kept(
+          body.faces[arc.face]!,
+          end.station,
+          arc.phase,
+        ),
     );
     if (kept.every((value: boolean): boolean => !value)) continue;
     if (
       !kept.every(Boolean) ||
       end.checks.some(
         (arc: (typeof end.checks)[number]): boolean =>
-          !pairs[arc.face]?.has(pair(arc.from, arc.to)),
+          !pairs[arc.face]?.has(
+            AutoMovieEngineSolidMeshConstraints.pairKey(arc.from, arc.to),
+          ),
       )
     ) {
       report(
@@ -83,7 +90,10 @@ export function constructionProfileSkin(
       );
       continue;
     }
-    const owner: number = AutoMovieEngineSolidMesh.owner(body.mesh, end.surface);
+    const owner: number = AutoMovieEngineSolidMesh.owner(
+      body.mesh,
+      end.surface,
+    );
     const apex: number = AutoMovieEngineSolidMesh.vertex(
       body.mesh,
       end.surface.point!(end.station, 0),
@@ -100,11 +110,4 @@ export function constructionProfileSkin(
     );
     AutoMovieEngineSolidMesh.close(body.mesh, triangles, end.surface, false);
   }
-}
-
-/*
- * Shared IDs, never positional coincidence, define a consumed boundary arc.
- */
-function pair(a: number, b: number): string {
-  return Math.min(a, b) + "/" + Math.max(a, b);
 }

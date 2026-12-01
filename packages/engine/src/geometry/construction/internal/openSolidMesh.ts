@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidMeshIncidence } from "../../AutoMovieEngineSolidMeshIncidence";
+import { AutoMovieEngineSolidMeshConstraints } from "../../AutoMovieEngineSolidMeshConstraints";
 
 /*
  * Read exposed source-domain cycles from the complete positive index plan.
@@ -26,7 +27,10 @@ export function openSolidMesh(
     constraints.map(
       (
         edge: IAutoMovieSolidMeshConstraints.IEdge,
-      ): [string, IAutoMovieSolidMeshConstraints.IEdge] => [key(edge), edge],
+      ): [string, IAutoMovieSolidMeshConstraints.IEdge] => [
+        AutoMovieEngineSolidMeshConstraints.key(edge),
+        edge,
+      ],
     ),
   );
   const uses: Map<string, Edge> = new Map();
@@ -40,7 +44,7 @@ export function openSolidMesh(
         turn: triangle.lifts[next]! - triangle.lifts[k]!,
         domain: false,
       };
-      const identity: string = key(edge);
+      const identity: string = AutoMovieEngineSolidMeshConstraints.key(edge);
       const count: number = (counts.get(identity) ?? 0) + 1;
       counts.set(identity, count);
       const previous: Edge | undefined = uses.get(identity);
@@ -100,7 +104,9 @@ export function openSolidMesh(
       }),
     );
     const selected: boolean[] = boundary.map((edge: Edge): boolean => {
-      const actual: Edge | undefined = uses.get(key(edge));
+      const actual: Edge | undefined = uses.get(
+        AutoMovieEngineSolidMeshConstraints.key(edge),
+      );
       return (
         actual !== undefined &&
         actual.a === edge.a &&
@@ -114,8 +120,14 @@ export function openSolidMesh(
         success: false,
         reason: "exposed boundary has incompatible directed incidences",
       };
-    for (const edge of boundary) claimed.add(key(edge));
-    if (!boundary.some((edge: Edge): boolean => uses.get(key(edge))!.domain))
+    for (const edge of boundary)
+      claimed.add(AutoMovieEngineSolidMeshConstraints.key(edge));
+    if (
+      !boundary.some(
+        (edge: Edge): boolean =>
+          uses.get(AutoMovieEngineSolidMeshConstraints.key(edge))!.domain,
+      )
+    )
       continue;
     const points: [number, number][] = [];
     for (let k: number = 0; k < walk.vertices.length; k++) {
@@ -154,7 +166,12 @@ export function openSolidMesh(
       end,
     });
   }
-  if (edges.some((edge: Edge): boolean => !claimed.has(key(edge))))
+  if (
+    edges.some(
+      (edge: Edge): boolean =>
+        !claimed.has(AutoMovieEngineSolidMeshConstraints.key(edge)),
+    )
+  )
     return {
       success: false,
       reason:
@@ -170,13 +187,4 @@ interface Edge extends IAutoMovieSolidMeshConstraints.ISegment {
   /*
    * Whether this exposed edge belongs only to the sampling domain.
    */ domain: boolean;
-}
-
-/*
- * Unoriented original-ID edge identity includes its relative cover turn.
- */
-function key(edge: IAutoMovieSolidMeshConstraints.ISegment): string {
-  return edge.a < edge.b || (edge.a === edge.b && edge.turn > 0)
-    ? `${edge.a}/${edge.b}/${edge.turn}`
-    : `${edge.b}/${edge.a}/${-edge.turn}`;
 }

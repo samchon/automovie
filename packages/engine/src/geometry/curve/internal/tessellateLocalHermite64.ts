@@ -11,6 +11,8 @@ import { AutoMovieEngineBernsteinGrid64 as G } from "../../AutoMovieEngineBernst
 import { AutoMovieEngineCurveMath64 as V } from "../../AutoMovieEngineCurveMath64";
 import { planLocalHermite64 } from "./planLocalHermite64";
 import { triangulateParameterCell64 } from "./triangulateParameterCell64";
+import { addLineStation } from "./addLineStation";
+import { AutoMovieEngineSolidVector } from "../../AutoMovieEngineSolidVector";
 
 /*
  * Stream a conforming open mesh of the local linear physical Hermite field.
@@ -54,16 +56,6 @@ export function* tessellateLocalHermite64(
   const plan: (interval: number) => Plan = prepared.plan;
   function norm(p: AutoMovieVector3Tuple): number {
     return Math.hypot(...p);
-  }
-  function cross(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple {
-    return [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-    ];
   }
   function edgeParameters(p: Plan, end: boolean): number[] {
     return p.leaves
@@ -142,22 +134,14 @@ export function* tessellateLocalHermite64(
     try {
       const horizontal: Map<number, Set<number>> = new Map(),
         vertical: Map<number, Set<number>> = new Map();
-      function add(
-        map: Map<number, Set<number>>,
-        line: number,
-        value: number,
-      ): void {
-        if (!map.has(line)) map.set(line, new Set());
-        map.get(line)!.add(value);
-      }
       for (const cell of current.leaves)
         for (const u of [cell.u0, cell.u1])
           for (const t of [cell.t0, cell.t1]) {
-            add(horizontal, t, u);
-            add(vertical, u, t);
+            addLineStation(horizontal, t, u);
+            addLineStation(vertical, u, t);
           }
-      for (const u of incoming.keys()) add(horizontal, 0, u);
-      for (const u of endParameters) add(horizontal, 1, u);
+      for (const u of incoming.keys()) addLineStation(horizontal, 0, u);
+      for (const u of endParameters) addLineStation(horizontal, 1, u);
       const hs: Map<number, number[]> = new Map(
         [...horizontal].map(
           ([k, v]: [number, Set<number>]): [number, number[]] => [
@@ -222,7 +206,7 @@ export function* tessellateLocalHermite64(
           (t === 0 ? incoming.get(u) : t === 1 ? outgoing.get(u) : undefined);
         if (existing) return existing;
         const value: IAutoMovieLocalHermiteField64.IJet = jet(u, t),
-          n: AutoMovieVector3Tuple = cross(
+          n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
             value.pathPartial,
             value.stationPartial,
           ),
@@ -307,7 +291,10 @@ export function* tessellateLocalHermite64(
             );
           }
           const area: number = norm(
-            cross(V.sub(b.position, a.position), V.sub(c.position, a.position)),
+            AutoMovieEngineSolidVector.cross(
+              V.sub(b.position, a.position),
+              V.sub(c.position, a.position),
+            ),
           );
           if (area === 0) {
             range.omittedZeroAreaTriangles++;

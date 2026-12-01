@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { pointSegmentDistance } from "../../math/internal/pointSegmentDistance";
+import { pointSegmentDistanceSquared } from "../../math/internal/pointSegmentDistance";
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEnginePhysicsPairDistanceTypes";
 import "../internal/physicalHullEdges";
 import { PhysicalShapePairDistanceImplementationData } from "./PhysicalShapePairDistanceImplementationData";
@@ -127,9 +127,10 @@ function physicalShapePairDistance(
     for (const [a, b] of frame.segments) {
       const from: IAutoMovieVector3 = world(a);
       const to: IAutoMovieVector3 = a === b ? from : world(b);
+      const bound: number = least + around + frame.radius;
       if (
-        pointSegmentDistance(middle, from, to) - around - frame.radius >=
-        least
+        bound <= 0 ||
+        pointSegmentDistanceSquared(middle, from, to) >= bound * bound
       )
         continue;
       distance ??= physicalShapeQueryImplementation.prepare(

@@ -1,4 +1,5 @@
 import type { IAutoMovieMonotone } from "@automovie/interface";
+import { periodicWidth } from "../math/internal/periodicWidth";
 
 /**
  * The Fritsch-Carlson monotone cubic on caller-owned arrays: slopes computed in
@@ -117,7 +118,7 @@ export namespace AutoMovieEngineMonotone {
       }
     const k: number = low;
     const l: number = (k + 1) % n;
-    const h: number = width(xs, n, period, k);
+    const h: number = periodicWidth(xs, n, period, k);
     const t: number = (x - xs[k]!) / h;
     const t2: number = t * t;
     const t3: number = t2 * t;
@@ -130,18 +131,6 @@ export namespace AutoMovieEngineMonotone {
   }
 
   /*
-   * Width of segment `k`, the wrap segment's taken across the period.
-   */
-  function width(
-    xs: ArrayLike<number>,
-    n: number,
-    period: number,
-    k: number,
-  ): number {
-    return k < n - 1 ? xs[k + 1]! - xs[k]! : xs[0]! + period - xs[n - 1]!;
-  }
-
-  /*
    * Secant of segment `k`.
    */
   function secant(
@@ -151,6 +140,6 @@ export namespace AutoMovieEngineMonotone {
     period: number,
     k: number,
   ): number {
-    return (ys[(k + 1) % n]! - ys[k]!) / width(xs, n, period, k);
+    return (ys[(k + 1) % n]! - ys[k]!) / periodicWidth(xs, n, period, k);
   }
 }

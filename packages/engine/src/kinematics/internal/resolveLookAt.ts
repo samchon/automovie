@@ -11,6 +11,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineGazePresetChannels } from "../AutoMovieEngineGazePresetChannels";
+import { clampUnitInterval } from "../../math/internal/clampUnitInterval";
 
 /*
  * Turn the gaze channels of a sampled expression into eye-bone rotations, for a
@@ -67,14 +68,17 @@ export function resolveLookAt(
   if (preset === null && listed.length === 0) return sample;
 
   const weights: Map<AutoMovieArkitChannel, number> = new Map();
-  const intensity: number = unit(expression.intensity);
+  const intensity: number = clampUnitInterval(expression.intensity);
   for (const [channel, factor] of preset ?? [])
     weights.set(
       channel,
-      Math.max(weights.get(channel) ?? 0, unit(intensity * factor)),
+      Math.max(
+        weights.get(channel) ?? 0,
+        clampUnitInterval(intensity * factor),
+      ),
     );
   for (const channel of listed)
-    weights.set(channel.channel, unit(channel.weight));
+    weights.set(channel.channel, clampUnitInterval(channel.weight));
   function weight(channel: AutoMovieArkitChannel): number {
     return weights.get(channel) ?? 0;
   }
@@ -196,13 +200,6 @@ const GAZE_CHANNELS: ReadonlySet<AutoMovieArkitChannel> = new Set([
  */
 function add(angle: number | null, turn: number): number | null {
   return angle === null && turn === 0 ? null : (angle ?? 0) + turn;
-}
-
-/*
- * Clamp a weight to `[0, 1]`.
- */
-function unit(value: number): number {
-  return Math.max(0, Math.min(1, value));
 }
 
 /*

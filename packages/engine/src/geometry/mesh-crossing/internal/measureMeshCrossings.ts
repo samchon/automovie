@@ -8,6 +8,7 @@ import type {
 import { collectSpatialQueryCandidates } from "../../internal/collectSpatialQueryCandidates";
 import { AutoMovieMeshCrossingGeometry } from "./AutoMovieMeshCrossingGeometry";
 import type { IAutoMovieMeshCrossingTriangle } from "./IAutoMovieMeshCrossingTriangle";
+import { orient2d } from "../../../math/internal/orient2d";
 
 /*
  * Walk the same candidates and predicates for a full census or one witness.
@@ -232,18 +233,11 @@ function flatten(point: number[], drop: number): number[] {
 }
 
 /*
- * Twice the signed area of `(a, b, p)` in a flattened plane.
- */
-function side(a: number[], b: number[], p: number[]): number {
-  return (b[0]! - a[0]!) * (p[1]! - a[1]!) - (b[1]! - a[1]!) * (p[0]! - a[0]!);
-}
-
-/*
  * Whether a flattened point lies strictly inside a flattened triangle.
  */
 function within(triangle: number[][], point: number[]): boolean {
   const signs: number[] = [0, 1, 2].map((corner: number): number =>
-    side(triangle[corner]!, triangle[(corner + 1) % 3]!, point),
+    orient2d(triangle[corner]!, triangle[(corner + 1) % 3]!, point),
   );
   return (
     signs.every((value: number): boolean => value > 0) ||
@@ -260,7 +254,10 @@ function segmentsMeet(
   c: number[],
   d: number[],
 ): boolean {
-  return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+  return (
+    orient2d(a, b, c) * orient2d(a, b, d) < 0 &&
+    orient2d(c, d, a) * orient2d(c, d, b) < 0
+  );
 }
 
 /*

@@ -192,13 +192,13 @@ export namespace solveXpbdContacts {
       if (pressed <= 0) continue;
       const first: AutoMovieEngineXpbdBody = head.a.body;
       const second: AutoMovieEngineXpbdBody = head.b.body;
-      const localA: IAutoMovieVector3 = centroid(
+      const localA: IAutoMovieVector3 = AutoMovieEngineVector3.mean(
         patch.map(
           (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
             contact.localA,
         ),
       );
-      const localB: IAutoMovieVector3 = centroid(
+      const localB: IAutoMovieVector3 = AutoMovieEngineVector3.mean(
         patch.map(
           (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
             contact.localB,
@@ -306,24 +306,6 @@ export namespace solveXpbdContacts {
       else result.push([contact]);
     }
     return result;
-  }
-
-  /*
-   * The mean of body-frame offsets.
-   * Parameter points: The offsets, at least one.
-   * Returns: Their mean.
-   */
-  export function centroid(
-    points: readonly IAutoMovieVector3[],
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.scale(
-      points.reduce(
-        (sum: IAutoMovieVector3, p: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(sum, p),
-        { x: 0, y: 0, z: 0 },
-      ),
-      1 / points.length,
-    );
   }
   /*
    * A body-frame offset from the centre as a world arm.

@@ -50,7 +50,10 @@ export function intersectsPerspectiveFrustumBox(
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     props.camera.rotation,
   );
-  const corners: IAutoMovieVector3[] = boxCorners(props.min, props.max).map(
+  const corners: IAutoMovieVector3[] = AutoMovieEngineVector3.boxCorners(
+    props.min,
+    props.max,
+  ).map(
     (corner: IAutoMovieVector3): IAutoMovieVector3 =>
       AutoMovieEngineQuaternion.rotateVector(
         inverse,
@@ -99,20 +102,6 @@ const BOX_EDGES: ReadonlyArray<readonly [number, number]> = [
   [5, 7],
   [6, 7],
 ];
-
-/*
- * The eight corners of a box, indexed by the x, y, z choice bits.
- */
-function boxCorners(
-  min: IAutoMovieVector3,
-  max: IAutoMovieVector3,
-): IAutoMovieVector3[] {
-  return [min.x, max.x].flatMap((x: number): IAutoMovieVector3[] =>
-    [min.y, max.y].flatMap((y: number): IAutoMovieVector3[] =>
-      [min.z, max.z].map((z: number): IAutoMovieVector3 => ({ x, y, z })),
-    ),
-  );
-}
 
 /*
  * The eight world corners of a perspective frustum, near plane first.

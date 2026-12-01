@@ -44,7 +44,9 @@ export function constructionProfileSurface(
   // The upper bound detects overflow of this code's own period quotient, not
   // an invalid input.
   if (period !== undefined && (period <= 0 || period === Infinity))
-    fail("Original profile period is not representable in this piece clock.");
+    AutoMovieEngineLoftAdmissionError.refuse(
+      "Original profile period is not representable in this piece clock.",
+    );
   const factor: number = piece.direction * (piece.clock[1] - piece.clock[0]);
   function clock(station: number, phase: number): number {
     const value: number =
@@ -55,7 +57,9 @@ export function constructionProfileSurface(
         : curve.period === undefined &&
           (value < curve.clock[0] || value > curve.clock[1]);
     if (station < domain[0] || station > domain[1] || outside)
-      fail(`Original piece ${piece.id} query is outside its actual chart.`);
+      AutoMovieEngineLoftAdmissionError.refuse(
+        `Original piece ${piece.id} query is outside its actual chart.`,
+      );
     return value;
   }
   return {
@@ -75,7 +79,7 @@ export function constructionProfileSurface(
       ) as [number, number, number];
       // Detects overflow of this code's own placement, not an invalid input.
       if (point.some(overflowsBinary64))
-        fail(
+        AutoMovieEngineLoftAdmissionError.refuse(
           `Original piece ${piece.id} point is not representable in world millimetres.`,
         );
       return point;
@@ -86,11 +90,15 @@ export function constructionProfileSurface(
         clock(station, phase),
       );
       if (local === null)
-        fail(`Original piece ${piece.id} has unavailable physical total2.`);
+        AutoMovieEngineLoftAdmissionError.refuse(
+          `Original piece ${piece.id} has unavailable physical total2.`,
+        );
       const frame: ReturnType<NonNullable<typeof source.plane.axis.jet>> =
         source.plane.axis.jet?.(station) ?? null;
       if (frame === null)
-        fail("Original profile requires actual complete plane2.");
+        AutoMovieEngineLoftAdmissionError.refuse(
+          "Original profile requires actual complete plane2.",
+        );
       const rows: number[][] = [frame!.value, frame!.first, frame!.second].map(
         frameRow,
       );
@@ -108,7 +116,7 @@ export function constructionProfileSurface(
       ];
       const size: number = Math.hypot(...normal);
       if (size === 0)
-        fail(
+        AutoMovieEngineLoftAdmissionError.refuse(
           `Original piece ${piece.id} has no regular world chart at this query.`,
         );
       return {
@@ -140,12 +148,4 @@ function scale(
   factor: number,
 ): AutoMovieVector2Tuple {
   return [factor * value[0], factor * value[1]];
-}
-
-/*
- * Numerical/unavailable admission leaves exceptions from original owners
- * unchanged.
- */
-function fail(message: string): never {
-  throw new AutoMovieEngineLoftAdmissionError(message);
 }

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { filmResponseMatrix } from "./filmResponseMatrix";
+import { clampUnitInterval } from "../../../math/internal/clampUnitInterval";
 
 /*
  * The CPU reference of a film's camera response for one pixel whose glare is
@@ -39,13 +40,18 @@ export function respondFilmColor(
     m[3]! * r + m[4]! * g + m[5]! * b,
     m[6]! * r + m[7]! * g + m[8]! * b,
   ]);
-  c = [encode(clamp(c[0])), encode(clamp(c[1])), encode(clamp(c[2]))];
+  c = [
+    encode(clampUnitInterval(c[0])),
+    encode(clampUnitInterval(c[1])),
+    encode(clampUnitInterval(c[2])),
+  ];
   const grade: IAutoMovieFilmOptics.IGrade | undefined = props.optics.grade;
   if (grade === undefined) return c;
   const graded: number[] = c.map(
     (value: number, k: number): number =>
-      clamp(value * channel(grade.slope, k) + channel(grade.offset, k)) **
-      channel(grade.power, k),
+      clampUnitInterval(
+        value * channel(grade.slope, k) + channel(grade.offset, k),
+      ) ** channel(grade.power, k),
   );
   const luma: number =
     0.2126 * graded[0]! + 0.7152 * graded[1]! + 0.0722 * graded[2]!;
@@ -102,7 +108,7 @@ function acesFilmic(
       (x * (x + 0.0245786) - 0.000090537) /
       (x * (0.983729 * x + 0.432951) + 0.238081),
   );
-  return map(transform(ACES_OUTPUT, fitted), clamp);
+  return map(transform(ACES_OUTPUT, fitted), clampUnitInterval);
 }
 
 /*
@@ -120,7 +126,7 @@ function agx(
   );
   // The floor keeps log2 off zero and negative values, as the shader does.
   const encoded: [number, number, number] = map(inset, (x: number): number =>
-    clamp(
+    clampUnitInterval(
       (Math.log2(Math.max(x, 1e-10)) - AGX_MIN_EV) / (AGX_MAX_EV - AGX_MIN_EV),
     ),
   );
@@ -144,7 +150,7 @@ function agx(
     transform(AGX_OUTSET, contrasted),
     (x: number): number => Math.max(0, x) ** 2.2,
   );
-  return map(transform(REC2020_TO_REC709, linear), clamp);
+  return map(transform(REC2020_TO_REC709, linear), clampUnitInterval);
 }
 
 /*
@@ -209,13 +215,6 @@ function channel(
   index: number,
 ): number {
   return index === 0 ? values.r : index === 1 ? values.g : values.b;
-}
-
-/*
- * Clamp to [0, 1].
- */
-function clamp(value: number): number {
-  return Math.min(1, Math.max(0, value));
 }
 
 /*

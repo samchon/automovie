@@ -212,6 +212,24 @@ export namespace AutoMovieEngineSolidBody {
   }
 
   /**
+   * Whether a face's end is already trimmed or shared.
+   *
+   * @param body The body.
+   * @param index The face's index.
+   * @param kind The end.
+   * @returns Whether one of the face's cycles bounds that end.
+   */
+  export function ended(
+    body: IAutoMovieSolidBody.IBody,
+    index: number,
+    kind: "start" | "end",
+  ): boolean {
+    return body.faces[index]!.cycles.some(
+      (cycle: IAutoMovieSolidCycle.ICycle): boolean => cycle.kind === kind,
+    );
+  }
+
+  /**
    * Whether a chart point lies in a face's kept region: on the kept side of
    * every cycle.
    *

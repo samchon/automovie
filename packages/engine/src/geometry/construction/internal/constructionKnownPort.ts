@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftAdmissionError } from "../../AutoMovieEngineLoftAdmissionError";
+import { AutoMovieEngineSolidVector } from "../../AutoMovieEngineSolidVector";
 
 /*
  * Actual-field C2 band using a quintic partition of unity, without contact
@@ -39,14 +40,16 @@ export function constructionKnownPort(
     (definition.orientation !== 1 && definition.orientation !== -1) ||
     (definition.period !== undefined && definition.period <= 0)
   )
-    fail(
+    AutoMovieEngineLoftAdmissionError.refuse(
       "A known port needs increasing clock bounds, identity and outward sign.",
     );
   if (
     definition.period !== undefined &&
     definition.domain[1] !== definition.domain[0] + definition.period
   )
-    fail("A periodic known port must own one complete original clock period.");
+    AutoMovieEngineLoftAdmissionError.refuse(
+      "A periodic known port must own one complete original clock period.",
+    );
   const parent: IAutoMovieConstructionKnownPortSide = side(
     source,
     definition.parent,
@@ -64,7 +67,9 @@ export function constructionKnownPort(
       current.map.transverse[0] > 0 ||
       current.map.transverse[1] < 1
     )
-      fail("A known port map does not own the complete band rectangle.");
+      AutoMovieEngineLoftAdmissionError.refuse(
+        "A known port map does not own the complete band rectangle.",
+      );
 
   /*
    * Preserve actual open limits; a period is metadata, not permission to change
@@ -72,7 +77,9 @@ export function constructionKnownPort(
    */
   function admit(u: number, v: number): void {
     if (u < definition.domain[0] || u > definition.domain[1] || v < 0 || v > 1)
-      fail("A known port query is outside its actual band domain.");
+      AutoMovieEngineLoftAdmissionError.refuse(
+        "A known port query is outside its actual band domain.",
+      );
   }
   return {
     name: definition.name,
@@ -112,11 +119,20 @@ export function constructionKnownPort(
       const out: IAutoMovieSolidSurface.IJet = {
         p: combine(a.p, b.p, h),
         u: combine(a.u, b.u, h),
-        v: add(combine(a.v, b.v, h), difference(a.p, b.p, d)),
+        v: AutoMovieEngineSolidVector.add(
+          combine(a.v, b.v, h),
+          difference(a.p, b.p, d),
+        ),
         uu: combine(a.uu, b.uu, h),
-        uv: add(combine(a.uv, b.uv, h), difference(a.u, b.u, d)),
-        vv: add(
-          add(combine(a.vv, b.vv, h), difference(a.v, b.v, 2 * d)),
+        uv: AutoMovieEngineSolidVector.add(
+          combine(a.uv, b.uv, h),
+          difference(a.u, b.u, d),
+        ),
+        vv: AutoMovieEngineSolidVector.add(
+          AutoMovieEngineSolidVector.add(
+            combine(a.vv, b.vv, h),
+            difference(a.v, b.v, 2 * d),
+          ),
           difference(a.p, b.p, dd),
         ),
       };
@@ -167,7 +183,7 @@ function side(
     !input.material ||
     !input.binding
   )
-    fail(
+    AutoMovieEngineLoftAdmissionError.refuse(
       "A known port has a missing original field/map/boundary/material/binding owner.",
     );
   return { field: field!, map: map! };
@@ -204,10 +220,15 @@ function pullback(
     u,
     v,
   );
-  if (map === null) fail("A known port has unavailable actual chart total2.");
+  if (map === null)
+    AutoMovieEngineLoftAdmissionError.refuse(
+      "A known port has unavailable actual chart total2.",
+    );
   for (const key of ["p", "u", "v", "uu", "uv", "vv"] as const)
     if (map![key].length !== 2)
-      fail("A known port has incomplete or overflowed actual chart total2.");
+      AutoMovieEngineLoftAdmissionError.refuse(
+        "A known port has incomplete or overflowed actual chart total2.",
+      );
   chartPoint(side.field, map!.p);
   const field: IAutoMovieSolidSurface.IJet = side.field.jet(
     map!.p[0],
@@ -263,7 +284,9 @@ function chartPoint(
     (field.domain !== undefined &&
       (point[0]! < field.domain[0] || point[0]! > field.domain[1]))
   )
-    fail("A known port map leaves its actual neighboring field domain.");
+    AutoMovieEngineLoftAdmissionError.refuse(
+      "A known port map leaves its actual neighboring field domain.",
+    );
 }
 
 /*
@@ -282,7 +305,9 @@ function regular(
   ];
   const size: number = Math.hypot(...normal);
   if (size <= 0)
-    fail("The actual known-port query has no regular tangent plane.");
+    AutoMovieEngineLoftAdmissionError.refuse(
+      "The actual known-port query has no regular tangent plane.",
+    );
   return jet;
 }
 
@@ -292,7 +317,9 @@ function regular(
  */
 function vector(value: readonly number[]): void {
   if (value.length !== 3)
-    fail("A known port requires complete actual world vectors.");
+    AutoMovieEngineLoftAdmissionError.refuse(
+      "A known port requires complete actual world vectors.",
+    );
 }
 
 /*
@@ -328,22 +355,8 @@ function difference(a: Vector, b: Vector, factor: number): Vector {
 }
 
 /*
- * Add product-rule contributions without retaining either input.
- */
-function add(a: Vector, b: Vector): Vector {
-  return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-}
-
-/*
  * A finite positive interval must also have a representable span.
  */
 function interval(domain: readonly [number, number]): boolean {
   return domain[1] > domain[0];
-}
-
-/*
- * Keep numeric admission separate from original callback exception identity.
- */
-function fail(message: string): never {
-  throw new AutoMovieEngineLoftAdmissionError(message);
 }

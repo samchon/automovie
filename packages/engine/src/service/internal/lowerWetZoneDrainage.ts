@@ -4,10 +4,10 @@ import {
   IAutoMovieFluidSource,
   type IAutoMovieLowerWetZoneDrainage,
   IAutoMovieServiceNode,
-  IAutoMovieServicePort,
   IAutoMovieServiceSystem,
   IAutoMovieWetZone,
 } from "@automovie/interface";
+import { wastePortsOf } from "./wastePortsOf";
 
 /*
  * Compose a wet zone's plumbing into an independent fluid domain.
@@ -122,31 +122,6 @@ export function lowerWetZoneDrainage(
     sources: [...domain.sources, ...sources],
     drains: [...domain.drains, ...drains],
   };
-}
-
-/*
- * Media a floor drain is allowed to discharge into.
- */
-const WASTE_MEDIUM: string = "waste-water";
-
-/*
- * The outgoing waste-water ports a node carries, in declaration order.
- */
-function wastePortsOf(
-  node: IAutoMovieServiceNode,
-  systems: ReadonlyMap<string, IAutoMovieServiceSystem>,
-): IAutoMovieServicePort[] {
-  return node.ports.filter((port: IAutoMovieServicePort): boolean => {
-    const system: IAutoMovieServiceSystem | undefined = systems.get(
-      port.system,
-    );
-    return (
-      port.direction === "out" &&
-      system !== undefined &&
-      system.discipline === "drainage" &&
-      system.medium === WASTE_MEDIUM
-    );
-  });
 }
 
 /*

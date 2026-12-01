@@ -18,6 +18,7 @@ import { windowSampleTimes } from "../../motion/internal/windowSampleTimes";
 import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
 import { admitMotionSampleRate } from "./admitMotionSampleRate";
 import { fkReachableBones } from "./fkReachableBones";
+import { roundToThousandths } from "../../math/internal/roundToThousandths";
 
 /*
  * Sample FK within valid support windows, project a single-bone or weighted
@@ -178,8 +179,8 @@ export function validateBalanceSupport(
       );
       const distance: number = pointHullDistance(centerPosition, hull);
       if (distance > margin && !suppressed) {
-        const roundedMargin: number = round(margin);
-        const roundedTime: number = round(time);
+        const roundedMargin: number = roundToThousandths(margin);
+        const roundedTime: number = roundToThousandths(time);
         const overshoot: number = distance - margin;
         const expected: string = `center-of-mass projection must stay within support hull margin ${roundedMargin}m at t=${roundedTime}s (a pose may be deliberately off-balance; mark physicsIntent if it is intended)`;
         const violationPath: string = `${sp}.samples[${sampleIndex}].centerOfMass.supportDistance`;
@@ -278,28 +279,4 @@ function weightedCenterOfMass(
     z += weight * position.z;
   }
   return { x: x / mass, y: y / mass, z: z / mass };
-}
-
-/*
- * Round a diagnostic quantity to three decimals with
- * Math.round(value*1000)/1000.
- *
- * The validateBalanceSupport owner applies presentation rounding after its
- * actual predicate.
- *
- * Binary64 rounding is not an exact decimal serialization or decision
- * tolerance.
- *
- * Only displayed metre/second quantities are rounded, leaving comparison
- * arithmetic unchanged.
- *
- * Fixed scalar arithmetic takes constant work.
- *
- * Diagnostics reuse the same presentation rule within validateBalanceSupport,
- * not cached measurements.
- *
- * Only a number returns and no sampled state is retained.
- */
-function round(value: number): number {
-  return Math.round(value * 1_000) / 1_000;
 }

@@ -15,6 +15,8 @@ import { AutoMovieEngineConstructionState } from "../../AutoMovieEngineConstruct
 import { AutoMovieEngineConstructionViews } from "../../AutoMovieEngineConstructionViews";
 import { AutoMovieEngineLoftAdmissionError } from "../../AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineSolidMesh } from "../../AutoMovieEngineSolidMesh";
+import { AutoMovieEngineLoftChain } from "../../AutoMovieEngineLoftChain";
+import { AutoMovieEngineSolidBody } from "../../AutoMovieEngineSolidBody";
 
 /*
  * Realize a continuation with a band
@@ -65,13 +67,13 @@ export function constructionBridgeRealize(
       `the host face ${node.hostFace} was not realized`,
     );
   const hostKind: "start" | "end" = node.hostEnd === "bottom" ? "start" : "end";
-  if (closed(hostChain, node.hostEnd))
+  if (AutoMovieEngineLoftChain.closed(hostChain, node.hostEnd))
     return report(
       node.name,
       "shared end",
       `the host face's ${node.hostEnd} end closes in a pole`,
     );
-  if (cut(body, hostIndex, hostKind))
+  if (AutoMovieEngineSolidBody.ended(body, hostIndex, hostKind))
     return report(
       node.name,
       "shared end",
@@ -97,7 +99,7 @@ export function constructionBridgeRealize(
       return fail(`the part face ${node.partFace} was not realized`);
     const partKind: "start" | "end" =
       node.partEnd === "bottom" ? "start" : "end";
-    if (cut(body, partIndex, partKind))
+    if (AutoMovieEngineSolidBody.ended(body, partIndex, partKind))
       return fail(
         `the part face ${node.partFace}'s ${node.partEnd} side is already cut away`,
       );
@@ -107,12 +109,15 @@ export function constructionBridgeRealize(
       return (turn * k) / n;
     }
     const host: IAutoMovieSolidSurface = body.faces[hostIndex]!.surface;
-    const hostStation: number = end(hostChain, node.hostEnd);
+    const hostStation: number = AutoMovieEngineLoftChain.station(
+      hostChain,
+      node.hostEnd,
+    );
     const hostInto: 1 | -1 = node.hostEnd === "bottom" ? -1 : 1;
     const part: IAutoMovieSolidSurface = body.faces[partIndex]!.surface;
     const into: 1 | -1 = node.partEnd === "bottom" ? 1 : -1;
     const rail: number =
-      end(partChain, node.partEnd) +
+      AutoMovieEngineLoftChain.station(partChain, node.partEnd) +
       into * node.band.rail * AutoMovieEngineConstructionViews.SCALE;
     const [first, last]: [number, number] = part.domain ?? [
       partChain.layers[0]!.y,
@@ -269,31 +274,4 @@ export function constructionBridgeRealize(
     if (!(error instanceof AutoMovieEngineLoftAdmissionError)) throw error;
     report(node.name, "band", error.message);
   }
-}
-
-/*
- * Whether a chain closes in a pole at that end.
- */
-function closed(chain: IAutoMovieLoftChain, side: "bottom" | "top"): boolean {
-  return chain.pole?.end === side || chain.opposite?.end === side;
-}
-
-/*
- * Whether a face's end is already trimmed or shared.
- */
-function cut(
-  body: IAutoMovieSolidBody.IBody,
-  index: number,
-  kind: "start" | "end",
-): boolean {
-  return body.faces[index]!.cycles.some(
-    (cycle: IAutoMovieSolidCycle.ICycle): boolean => cycle.kind === kind,
-  );
-}
-
-/*
- * The end station of a chain, mm.
- */
-function end(chain: IAutoMovieLoftChain, side: "bottom" | "top"): number {
-  return chain.layers[side === "bottom" ? 0 : chain.layers.length - 1]!.y;
 }

@@ -25,6 +25,7 @@ import { suggestCollisionResponse } from "../../physics/internal/suggestCollisio
 import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
 import { fkReachableBones } from "./fkReachableBones";
 import { validateCapsule } from "./validateCapsule";
+import { roundToThousandths } from "../../math/internal/roundToThousandths";
 
 /*
  * Sample two capsule-proxy actors and return overlap advice, contact events and
@@ -153,7 +154,7 @@ export function detectBodyCollision(
     collector.warn(
       "physics",
       `${path}.contacts[${i}].distance`,
-      `bodies "${props.a.node}" and "${props.b.node}" overlap by ${round(pen.depth)}m at t=${round(pen.time)}s`,
+      `bodies "${props.a.node}" and "${props.b.node}" overlap by ${roundToThousandths(pen.depth)}m at t=${roundToThousandths(pen.time)}s`,
       pen.depth,
       pen.depth,
     );
@@ -378,10 +379,6 @@ function resolveMap(
       ],
     ),
   );
-}
-
-function round(value: number): number {
-  return Math.round(value * 1_000) / 1_000;
 }
 
 interface ISuggestResponseProps {

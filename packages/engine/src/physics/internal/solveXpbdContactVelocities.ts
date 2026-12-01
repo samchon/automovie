@@ -39,13 +39,13 @@ export function solveXpbdContactVelocities(
     // Dynamic friction on the patch: an impulse against the centroid's
     // slip, at most what the cone mu * sum(lambda_n) leaves after the
     // positional friction, over h, and at most what stops the slip.
-    const localA: IAutoMovieVector3 = solveXpbdContacts.centroid(
+    const localA: IAutoMovieVector3 = AutoMovieEngineVector3.mean(
       pressedPoints.map(
         (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
           contact.localA,
       ),
     );
-    const localB: IAutoMovieVector3 = solveXpbdContacts.centroid(
+    const localB: IAutoMovieVector3 = AutoMovieEngineVector3.mean(
       pressedPoints.map(
         (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
           contact.localB,

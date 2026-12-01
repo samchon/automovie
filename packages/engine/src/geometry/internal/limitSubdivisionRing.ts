@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { subdivisionRingEigenbasis } from "./subdivisionRingEigenbasis";
+import { AutoMovieEngineCurveMath64 } from "../AutoMovieEngineCurveMath64";
 
 /*
  * The limit position of a ring's vertex and one limit normal per sector of
@@ -119,13 +120,13 @@ export function limitSubdivisionRing(
       if (sharp.length === 2)
         return unit(
           cross(
-            subtract(edge(lead), edge(trail)),
+            AutoMovieEngineCurveMath64.sub(edge(lead), edge(trail)),
             crossTangent(ring, lead, trail),
           ),
           vertex,
         );
-      const a: number[] = subtract(edge(lead), centre);
-      const b: number[] = subtract(edge(trail), centre);
+      const a: number[] = AutoMovieEngineCurveMath64.sub(edge(lead), centre);
+      const b: number[] = AutoMovieEngineCurveMath64.sub(edge(trail), centre);
       const normal: number[] = cross(a, b);
       if (length(normal) <= 1e-9 * length(a) * length(b))
         return unit(turn, vertex);
@@ -233,8 +234,8 @@ function winding(
     add(
       turn,
       cross(
-        subtract(point(ring.edges, i), ring.centre),
-        subtract(point(ring.edges, i + 1), ring.centre),
+        AutoMovieEngineCurveMath64.sub(point(ring.edges, i), ring.centre),
+        AutoMovieEngineCurveMath64.sub(point(ring.edges, i + 1), ring.centre),
       ),
     );
   return turn;
@@ -280,13 +281,6 @@ function side(
  */
 function add(a: number[], b: readonly number[]): void {
   for (let axis: number = 0; axis < 3; ++axis) a[axis]! += b[axis]!;
-}
-
-/*
- * The difference `a - b`.
- */
-function subtract(a: readonly number[], b: readonly number[]): number[] {
-  return [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
 }
 
 /*

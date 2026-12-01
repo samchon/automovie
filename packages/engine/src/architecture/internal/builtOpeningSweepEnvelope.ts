@@ -157,25 +157,14 @@ function applyMatrix(
   matrix: readonly number[],
   point: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  const moved: IAutoMovieVector3 = applyDirection(matrix, point);
+  const moved: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformDirection(
+    matrix,
+    point,
+  );
   return {
     x: moved.x + matrix[12]!,
     y: moved.y + matrix[13]!,
     z: moved.z + matrix[14]!,
-  };
-}
-
-/*
- * Apply a column-major matrix's linear part to a direction.
- */
-function applyDirection(
-  matrix: readonly number[],
-  vector: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return {
-    x: matrix[0]! * vector.x + matrix[4]! * vector.y + matrix[8]! * vector.z,
-    y: matrix[1]! * vector.x + matrix[5]! * vector.y + matrix[9]! * vector.z,
-    z: matrix[2]! * vector.x + matrix[6]! * vector.y + matrix[10]! * vector.z,
   };
 }
 
@@ -213,11 +202,11 @@ function sweptCornerBounds(
     base,
     AutoMovieEngineVector3.add(motion.pivot, along),
   );
-  const cosine: IAutoMovieVector3 = applyDirection(
+  const cosine: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformDirection(
     base,
     AutoMovieEngineVector3.subtract(offset, along),
   );
-  const sine: IAutoMovieVector3 = applyDirection(
+  const sine: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformDirection(
     base,
     AutoMovieEngineVector3.cross(axis, offset),
   );

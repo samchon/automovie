@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { closestPointOnSegmentXZ } from "../../math/internal/closestPointOnSegmentXZ";
-import { segmentSegmentDistance } from "../../math/internal/segmentSegmentDistance";
+import { closestSegmentDistanceSquared } from "../../math/internal/closestPointsBetweenSegments";
 import { AutoMovieEngineFootprintEpsilon } from "../../space/AutoMovieEngineFootprintEpsilon";
 import { footprintRing } from "../../space/internal/footprintRing";
 import { footprintRingPlacement } from "../../space/internal/footprintRingPlacement";
@@ -332,7 +332,8 @@ export namespace builtRouteFloor {
       a,
       b,
       (edge: IEdge): boolean =>
-        segmentSegmentDistance(a, b, edge.from, edge.to) >= least,
+        closestSegmentDistanceSquared(a, b, edge.from, edge.to) >=
+        least * least,
     );
   }
 

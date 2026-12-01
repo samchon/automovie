@@ -19,6 +19,7 @@ import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCo
 import { admitMotionSampleRate } from "./admitMotionSampleRate";
 import { fkReachableBones } from "./fkReachableBones";
 import { validateCapsule } from "./validateCapsule";
+import { roundToThousandths } from "../../math/internal/roundToThousandths";
 
 /*
  * Sample FK and compare configured foot points and valid capsule endpoints to
@@ -102,7 +103,7 @@ export function validateGroundContact(
           collector.warn(
             "physics",
             `${path}.samples[${index}].${bone}.worldPosition.y`,
-            `${bone} world y must stay >= ${minY} at t=${round(time)}s (ground ${ground}, tolerance ${tolerance}; a foot usually should not pass through the ground; mark physicsIntent if it is deliberate)`,
+            `${bone} world y must stay >= ${minY} at t=${roundToThousandths(time)}s (ground ${ground}, tolerance ${tolerance}; a foot usually should not pass through the ground; mark physicsIntent if it is deliberate)`,
             y,
             minY - y,
           );
@@ -139,7 +140,7 @@ export function validateGroundContact(
             collector.warn(
               "physics",
               `${path}.samples[${index}].capsules[${capsuleIndex}].lowestY`,
-              `capsule (${capsule.from} to ${capsule.to}) lowest surface y must stay >= ${round(worst.minY)} at t=${round(time)}s (radius ${capsule.radius}, tolerance ${tolerance}; a body part usually should not pass through the ground; mark physicsIntent if it is deliberate)`,
+              `capsule (${capsule.from} to ${capsule.to}) lowest surface y must stay >= ${roundToThousandths(worst.minY)} at t=${roundToThousandths(time)}s (radius ${capsule.radius}, tolerance ${tolerance}; a body part usually should not pass through the ground; mark physicsIntent if it is deliberate)`,
               worst.surfaceY,
               worst.depth,
             );
@@ -179,28 +180,4 @@ interface IPenetration {
   surfaceY: number;
   minY: number;
   depth: number;
-}
-
-/*
- * Round a diagnostic quantity to three decimals with
- * Math.round(value*1000)/1000.
- *
- * The validateGroundContact owner applies presentation rounding after its
- * actual predicate.
- *
- * Binary64 rounding is not an exact decimal serialization or decision
- * tolerance.
- *
- * Only displayed metre/second quantities are rounded, leaving comparison
- * arithmetic unchanged.
- *
- * Fixed scalar arithmetic takes constant work.
- *
- * Diagnostics reuse the same presentation rule within validateGroundContact,
- * not cached measurements.
- *
- * Only a number returns and no sampled state is retained.
- */
-function round(value: number): number {
-  return Math.round(value * 1_000) / 1_000;
 }

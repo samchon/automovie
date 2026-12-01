@@ -109,6 +109,38 @@ export namespace AutoMovieEngineSolidVector {
   }
 
   /**
+   * The sum of any number of vectors.
+   *
+   * @param vectors The vectors.
+   * @returns Their sum; the zero vector for none.
+   */
+  export function sum(
+    ...vectors: readonly Readonly<AutoMovieVector3Tuple>[]
+  ): AutoMovieVector3Tuple {
+    const out: AutoMovieVector3Tuple = [0, 0, 0];
+    for (const v of vectors) {
+      out[0] += v[0];
+      out[1] += v[1];
+      out[2] += v[2];
+    }
+    return out;
+  }
+
+  /**
+   * The distance between two points.
+   *
+   * @param a First point.
+   * @param b Second point.
+   * @returns `|a - b|`.
+   */
+  export function distance(
+    a: Readonly<AutoMovieVector3Tuple>,
+    b: Readonly<AutoMovieVector3Tuple>,
+  ): number {
+    return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  }
+
+  /**
    * The Euclidean length.
    *
    * @param a The vector.

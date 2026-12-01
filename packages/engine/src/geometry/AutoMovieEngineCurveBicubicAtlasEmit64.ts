@@ -16,6 +16,7 @@ import { AutoMovieEngineCanonicalBoundary64 as Q } from "./AutoMovieEngineCanoni
 import { AutoMovieEngineCurveMath64 as V } from "./AutoMovieEngineCurveMath64";
 import { bicubicAtlasVertex64 } from "./curve/internal/bicubicAtlasVertex64";
 import { triangulateParameterCell64 } from "./curve/internal/triangulateParameterCell64";
+import { addLineStation } from "./curve/internal/addLineStation";
 
 /**
  * Emit planned atlas patches with unchanged yield, allocation and cleanup
@@ -173,19 +174,11 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
       try {
         const horizontal: Map<number, Set<number>> = new Map(),
           vertical: Map<number, Set<number>> = new Map();
-        function add(
-          map: Map<number, Set<number>>,
-          line: number,
-          value: number,
-        ): void {
-          if (!map.has(line)) map.set(line, new Set());
-          map.get(line)!.add(value);
-        }
         for (const cell of plan.cells)
           for (const u of [cell.u0, cell.u1])
             for (const v of [cell.v0, cell.v1]) {
-              add(horizontal, v, u);
-              add(vertical, u, v);
+              addLineStation(horizontal, v, u);
+              addLineStation(vertical, u, v);
             }
         const phaseMaps: Map<number, Phase[]>[] = [
           new Map(),
@@ -236,8 +229,9 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
             const phases: Phase[] = phaseMaps[side]!.get(t) ?? [];
             phases.push(phase);
             phaseMaps[side]!.set(t, phases);
-            if (side % 2 === 0) add(horizontal, side === 0 ? 0 : 1, t);
-            else add(vertical, side === 1 ? 1 : 0, t);
+            if (side % 2 === 0)
+              addLineStation(horizontal, side === 0 ? 0 : 1, t);
+            else addLineStation(vertical, side === 1 ? 1 : 0, t);
           }
           for (const phases of phaseMaps[side]!.values())
             phases.sort(

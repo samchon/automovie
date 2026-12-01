@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMeshExtract } from "./AutoMovieEngineMeshExtract";
+import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 
 /**
  * Sections of a dense mesh on the planes of a path: one exact plane cut per
@@ -51,7 +52,10 @@ export namespace AutoMovieEngineMeshPath {
   ): IAutoMovieMeshPath.ISection[] {
     const sections: IAutoMovieMeshPath.ISection[] = planes.map(
       (plane: IAutoMovieMeshPath.IPlane): IAutoMovieMeshPath.ISection => {
-        const n: AutoMovieVector3Tuple = cross(plane.v, plane.u);
+        const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+          plane.v,
+          plane.u,
+        );
         const cut: IAutoMovieMeshSectionCut =
           AutoMovieEngineMeshExtract.outline(
             mesh,
@@ -79,7 +83,13 @@ export namespace AutoMovieEngineMeshPath {
           };
         const world: AutoMovieVector3Tuple[] = held.points.map(
           ([a, b]: [number, number]): AutoMovieVector3Tuple =>
-            add(plane.origin, add(scale(plane.u, a), scale(plane.v, b))),
+            AutoMovieEngineSolidVector.add(
+              plane.origin,
+              AutoMovieEngineSolidVector.add(
+                AutoMovieEngineSolidVector.scale(plane.u, a),
+                AutoMovieEngineSolidVector.scale(plane.v, b),
+              ),
+            ),
         );
         const vector: AutoMovieVector3Tuple = newell(world);
         const length: number = Math.hypot(...vector);
@@ -88,7 +98,10 @@ export namespace AutoMovieEngineMeshPath {
           pieces: cut.outer.length,
           loop: held.points,
           reading: read(held.points, tolerance),
-          normal: length === 0 ? null : scale(vector, 1 / length),
+          normal:
+            length === 0
+              ? null
+              : AutoMovieEngineSolidVector.scale(vector, 1 / length),
           centroid: centroid(world),
           area: length / 2,
           reach: Math.max(
@@ -413,18 +426,37 @@ export namespace AutoMovieEngineMeshPath {
     const n: AutoMovieVector3Tuple = newell(points);
     const length: number = Math.hypot(...n);
     if (length === 0 || points.length < 3) return null;
-    const unit: AutoMovieVector3Tuple = scale(n, 1 / length);
+    const unit: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+      n,
+      1 / length,
+    );
     const o: AutoMovieVector3Tuple = points[0]!;
     let weight: number = 0;
     let sum: AutoMovieVector3Tuple = [0, 0, 0];
     for (let i: number = 1; i + 1 < points.length; ++i) {
       const a: AutoMovieVector3Tuple = points[i]!;
       const b: AutoMovieVector3Tuple = points[i + 1]!;
-      const w: number = dot(cross(sub(a, o), sub(b, o)), unit) / 2;
+      const w: number =
+        AutoMovieEngineSolidVector.dot(
+          AutoMovieEngineSolidVector.cross(
+            AutoMovieEngineSolidVector.sub(a, o),
+            AutoMovieEngineSolidVector.sub(b, o),
+          ),
+          unit,
+        ) / 2;
       weight += w;
-      sum = add(sum, scale(add(o, add(a, b)), w / 3));
+      sum = AutoMovieEngineSolidVector.add(
+        sum,
+        AutoMovieEngineSolidVector.scale(
+          AutoMovieEngineSolidVector.add(
+            o,
+            AutoMovieEngineSolidVector.add(a, b),
+          ),
+          w / 3,
+        ),
+      );
     }
-    return scale(sum, 1 / weight);
+    return AutoMovieEngineSolidVector.scale(sum, 1 / weight);
   }
 
   /*
@@ -578,54 +610,6 @@ export namespace AutoMovieEngineMeshPath {
         c = !c;
     }
     return c;
-  }
-
-  /*
-   * A + b.
-   */
-  function add(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple {
-    return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-  }
-
-  /*
-   * A - b.
-   */
-  function sub(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple {
-    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  }
-
-  /*
-   * A s.
-   */
-  function scale(a: AutoMovieVector3Tuple, s: number): AutoMovieVector3Tuple {
-    return [a[0] * s, a[1] * s, a[2] * s];
-  }
-
-  /*
-   * A . b.
-   */
-  function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  }
-
-  /*
-   * A x b.
-   */
-  function cross(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple {
-    return [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-    ];
   }
 
   interface IPiecesHit {

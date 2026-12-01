@@ -7,6 +7,7 @@ import type {
 
 import { orientSolidChart } from "./orientSolidChart";
 import { witnessSolidChartTriangle } from "./witnessSolidChartTriangle";
+import { AutoMovieEngineSolidMeshConstraints } from "../../AutoMovieEngineSolidMeshConstraints";
 
 /*
  * Select a represented left-side probe with an independently checked corridor.
@@ -74,21 +75,22 @@ function corridor(
     stored[0],
     stored[1] + edge.turn * (period ?? 0),
   ];
-  const middle: Readonly<AutoMovieVector2Tuple> = midpoint(first, end);
+  const middle: Readonly<AutoMovieVector2Tuple> =
+    AutoMovieEngineSolidMeshConstraints.midpoint(first, end);
   const dx: number = end[0] - first[0];
   const dy: number = end[1] - first[1];
   const length: number = Math.hypot(dx, dy);
   let clearance: number = length / 2;
-  const own: string = key(edge);
+  const own: string = AutoMovieEngineSolidMeshConstraints.key(edge);
   for (const other of edges) {
     const a: Readonly<AutoMovieVector2Tuple> = vertices.get(other.a)!;
     const b: Readonly<AutoMovieVector2Tuple> = vertices.get(other.b)!;
-    const shifts: number[] | null = images(a[1], first, end, period);
-    if (shifts === null)
-      return {
-        success: false,
-        reason: "visibility probe cover image is not representable",
-      };
+    const shifts: number[] = AutoMovieEngineSolidMeshConstraints.images(
+      a[1],
+      first[1],
+      end[1],
+      period,
+    );
     for (const image of shifts) {
       const c: Readonly<AutoMovieVector2Tuple> = [
         a[0],
@@ -99,7 +101,7 @@ function corridor(
         b[1] + (image + other.turn) * (period ?? 0),
       ];
       if (
-        key(other) === own &&
+        AutoMovieEngineSolidMeshConstraints.key(other) === own &&
         ((c[0] === first[0] &&
           c[1] === first[1] &&
           d[0] === end[0] &&
@@ -156,41 +158,4 @@ function distance(
     Math.min(length, x * (dx / length) + y * (dy / length)),
   );
   return Math.hypot(x - at * (dx / length), y - at * (dy / length));
-}
-
-/*
- * Same finite midpoint formula used by the visibility owner.
- */
-function midpoint(
-  a: Readonly<AutoMovieVector2Tuple>,
-  b: Readonly<AutoMovieVector2Tuple>,
-): Readonly<AutoMovieVector2Tuple> {
-  return [
-    a[0] === b[0] ? a[0] : a[0] / 2 + b[0] / 2,
-    a[1] === b[1] ? a[1] : a[1] / 2 + b[1] / 2,
-  ];
-}
-
-/*
- * Local cover images for one-period source primitives.
- */
-function images(
-  value: number,
-  a: Readonly<AutoMovieVector2Tuple>,
-  b: Readonly<AutoMovieVector2Tuple>,
-  period: number | undefined,
-): number[] | null {
-  if (period === undefined) return [0];
-  const middle: Readonly<AutoMovieVector2Tuple> = midpoint(a, b);
-  const nearest: number = Math.round((middle[1] - value) / period);
-  return [nearest - 1, nearest, nearest + 1];
-}
-
-/*
- * Unoriented segment identity includes the relative cover turn.
- */
-function key(edge: IAutoMovieSolidMeshConstraints.ISegment): string {
-  return edge.a < edge.b || (edge.a === edge.b && edge.turn > 0)
-    ? `${edge.a}/${edge.b}/${edge.turn}`
-    : `${edge.b}/${edge.a}/${-edge.turn}`;
 }

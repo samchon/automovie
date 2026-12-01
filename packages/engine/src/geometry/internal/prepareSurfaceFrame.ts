@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { normalizeSurfaceFrame } from "./normalizeSurfaceFrame";
+import { representableVector } from "./representableVector";
 
 /*
  * Prepare exactly three finite, noncollinear metre points for rigid placement.
@@ -36,7 +36,7 @@ export function prepareSurfaceFrame(
 
   // Detects overflow of this code's own point differences, not an invalid
   // input.
-  if (!representable(first) || !representable(second))
+  if (!representableVector(first) || !representableVector(second))
     throw new Error("Surface point differences overflow.");
 
   let normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
@@ -79,7 +79,8 @@ export function prepareSurfaceFrame(
         z: AutoMovieEngineVector3.dot(delta, basis.normal),
       };
       // Detects overflow of this code's own projection, not an invalid input.
-      if (!representable(offset)) throw new Error("Surface offsets overflow.");
+      if (!representableVector(offset))
+        throw new Error("Surface offsets overflow.");
       return offset;
     },
   );
@@ -92,15 +93,4 @@ export function prepareSurfaceFrame(
     frame,
     offsets: [offsets[0], offsets[1], offsets[2]] as const,
   };
-}
-
-/*
- * Whether a vector this code computed is still representable binary64.
- */
-function representable(vector: IAutoMovieVector3): boolean {
-  return !(
-    overflowsBinary64(vector.x) ||
-    overflowsBinary64(vector.y) ||
-    overflowsBinary64(vector.z)
-  );
 }

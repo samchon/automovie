@@ -1,4 +1,5 @@
 import { hashPcg3d } from "./hashPcg3d";
+import { fadeGradientNoise } from "../../random/internal/fadeGradientNoise";
 
 /*
  * Seeded three-dimensional gradient noise of procedural surfaces, in lattice
@@ -51,22 +52,15 @@ export function proceduralNoiseImplementation(
     const b: number = h < 4 ? py : h === 12 || h === 14 ? px : pz;
     return ((h & 1) === 0 ? a : -a) + ((h & 2) === 0 ? b : -b);
   }
-  const fu: number = fade(u);
-  const fv: number = fade(v);
-  const fw: number = fade(w);
+  const fu: number = fadeGradientNoise(u);
+  const fv: number = fadeGradientNoise(v);
+  const fw: number = fadeGradientNoise(w);
   const x00: number = lerp(corner(0, 0, 0), corner(1, 0, 0), fu);
   const x10: number = lerp(corner(0, 1, 0), corner(1, 1, 0), fu);
   const x01: number = lerp(corner(0, 0, 1), corner(1, 0, 1), fu);
   const x11: number = lerp(corner(0, 1, 1), corner(1, 1, 1), fu);
   const value: number = lerp(lerp(x00, x10, fv), lerp(x01, x11, fv), fw);
   return Math.max(-1, Math.min(1, value));
-}
-
-/*
- * Perlin's 2002 quintic fade.
- */
-function fade(t: number): number {
-  return t * t * t * (t * (t * 6 - 15) + 10);
 }
 
 /*

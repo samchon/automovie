@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstructionRelativeTolerance } from "./AutoMovieEngineConstructionRelativeTolerance";
+import { fitsBinary64Product } from "../math/internal/fitsBinary64Product";
 
 /**
  * Source parameter arithmetic shared by radial outlines and nonzero
@@ -263,10 +264,10 @@ export namespace AutoMovieEngineViewParameter {
       inverse === null ||
       forward === null ||
       !jetRepresentable(source, station) ||
-      !fits(forward[0], inverse[0]) ||
-      !fits(inverse[0], inverse[0]) ||
-      !fits(forward[1], inverse[0] * inverse[0]) ||
-      !fits(forward[0], inverse[1]) ||
+      !fitsBinary64Product(forward[0], inverse[0]) ||
+      !fitsBinary64Product(inverse[0], inverse[0]) ||
+      !fitsBinary64Product(forward[1], inverse[0] * inverse[0]) ||
+      !fitsBinary64Product(forward[0], inverse[1]) ||
       Math.abs(forward[1] * inverse[0] * inverse[0]) >
         Number.MAX_VALUE - Math.abs(forward[0] * inverse[1])
     )
@@ -299,7 +300,7 @@ function shared(
   if (!divides(shift, other) || !divides(Math.sqrt(common), root)) return null;
   const ratio: number = shift / other / 2;
   const roots: number = Math.sqrt(common) / root;
-  if (!fits(ratio, roots)) return null;
+  if (!fitsBinary64Product(ratio, roots)) return null;
   return [Math.sqrt(reach) / root, ratio * roots];
 }
 
@@ -325,13 +326,6 @@ function divides(numerator: number, denominator: number): boolean {
     denominator !== 0 &&
     Math.abs(numerator) <= Math.abs(denominator) * Number.MAX_VALUE
   );
-}
-
-/*
- * Whether a product's magnitude stays within binary64, before it is formed.
- */
-function fits(x: number, y: number): boolean {
-  return y === 0 || Math.abs(x) <= Number.MAX_VALUE / Math.abs(y);
 }
 
 /*

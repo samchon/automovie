@@ -3,13 +3,13 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { pendingKernel } from "../internal/pendingKernel";
 
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "./AutoMovieEngineQuaternionNlerpDotThreshold";
 import { quaternionNormalizationDivisor as normalizationDivisor } from "./internal/quaternionNormalizationDivisor";
 import { readNormalizedQuaternion } from "./internal/readNormalizedQuaternion";
 import { readQuaternionAngle } from "./internal/readQuaternionAngle";
 import { readRotatedVector } from "./internal/readRotatedVector";
+import { AutoMovieEngineVector3 } from "./AutoMovieEngineVector3";
 
 /**
  * Pure quaternion math over {@link IAutoMovieQuaternion}, components `(x, y, z,
@@ -32,6 +32,52 @@ export namespace AutoMovieEngineQuaternion {
 
   /** Radians per degree, `π / 180`. */
   export const DEG2RAD: number = Math.PI / 180;
+
+  /**
+   * Create a quaternion from its components, stored as given without
+   * normalization.
+   *
+   * @param x The X component of the vector part.
+   * @param y The Y component of the vector part.
+   * @param z The Z component of the vector part.
+   * @param w The scalar part.
+   * @returns A fresh record.
+   */
+  export function create(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+  ): IAutoMovieQuaternion {
+    return { x, y, z, w };
+  }
+
+  /**
+   * Copy a quaternion's components into a fresh record, so a later edit of the
+   * source leaves the copy unchanged.
+   *
+   * @param q The quaternion.
+   * @returns The copy, without the source's further members.
+   */
+  export function copy(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
+    return { x: q.x, y: q.y, z: q.z, w: q.w };
+  }
+
+  /**
+   * Return the four-component dot product. For unit quaternions it is the
+   * cosine of half the rotation between them, negative when they lie on
+   * opposite hemispheres.
+   *
+   * @param a The first quaternion.
+   * @param b The second quaternion.
+   * @returns The sum of the component products.
+   */
+  export function dot(
+    a: IAutoMovieQuaternion,
+    b: IAutoMovieQuaternion,
+  ): number {
+    return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+  }
 
   /**
    * Return the Hamilton product of two quaternions.
@@ -58,7 +104,7 @@ export namespace AutoMovieEngineQuaternion {
    * components can propagate.
    */
   export function normalize(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
-    return readNormalizedQuaternion(q, normalizedRecord, undefined);
+    return readNormalizedQuaternion(q, create, undefined);
   }
   /**
    * Return the conjugate normalized to a unit quaternion.
@@ -72,7 +118,7 @@ export namespace AutoMovieEngineQuaternion {
       -q.y,
       -q.z,
       q.w,
-      normalizedRecord,
+      create,
       undefined,
     );
   }
@@ -148,7 +194,7 @@ export namespace AutoMovieEngineQuaternion {
     q: IAutoMovieQuaternion,
     v: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return readRotatedVector(q, v, rotatedRecord, undefined);
+    return readRotatedVector(q, v, AutoMovieEngineVector3.create, undefined);
   }
 
   /**
@@ -166,18 +212,13 @@ export namespace AutoMovieEngineQuaternion {
    * @param v The vector.
    * @param out The record written; it may be `v`.
    * @returns `out`, equal bit for bit to `rotateVector`.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function rotateVectorInto(
     q: IAutoMovieQuaternion,
     v: IAutoMovieVector3,
     out: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return pendingKernel("AutoMovieEngineQuaternion.rotateVectorInto", [
-      q,
-      v,
-      out,
-    ]);
+    return readRotatedVector(q, v, writeRotated, out);
   }
 
   /** Read only the Y coordinate of a vector rotated by a unit quaternion. */
@@ -293,18 +334,6 @@ export namespace AutoMovieEngineQuaternion {
   );
 
   /*
-   * Fresh public normalization output from the completed scalar computation.
-   */
-  function normalizedRecord(
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-  ): IAutoMovieQuaternion {
-    return { x, y, z, w };
-  }
-
-  /*
    * Scale before squaring so finite extreme coordinates retain their direction.
    */
   function axisAngle(
@@ -350,10 +379,18 @@ export namespace AutoMovieEngineQuaternion {
   }
 
   /*
-   * Fresh public vector after the original completed rotation expressions.
+   * Write a completed rotation into the caller's record.
    */
-  function rotatedRecord(x: number, y: number, z: number): IAutoMovieVector3 {
-    return { x, y, z };
+  function writeRotated(
+    x: number,
+    y: number,
+    z: number,
+    out: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    out.x = x;
+    out.y = y;
+    out.z = z;
+    return out;
   }
 
   /*
@@ -406,7 +443,7 @@ export namespace AutoMovieEngineQuaternion {
       a.y + (by - a.y) * t,
       a.z + (bz - a.z) * t,
       a.w + (bw - a.w) * t,
-      normalizedRecord,
+      create,
       undefined,
     );
   }
@@ -433,7 +470,7 @@ export namespace AutoMovieEngineQuaternion {
       a.y * wa + by * wb,
       a.z * wa + bz * wb,
       a.w * wa + bw * wb,
-      normalizedRecord,
+      create,
       undefined,
     );
   }

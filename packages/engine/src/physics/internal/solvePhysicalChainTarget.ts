@@ -150,7 +150,9 @@ export function solvePhysicalChainTarget(
       [0, 1, 2].map((j: number): number =>
         columns.reduce(
           (sum: number, entry): number =>
-            sum + component(entry.column, i) * component(entry.column, j),
+            sum +
+            AutoMovieEngineVector3.component(entry.column, i) *
+              AutoMovieEngineVector3.component(entry.column, j),
           0,
         ),
       ),
@@ -249,13 +251,6 @@ const DAMPING_MAXIMUM: number = 0.05;
  * step far from the goal, Section 5.
  */
 const MAXIMUM_STEP: number = 0.5;
-
-/*
- * A vector's component by index.
- */
-function component(v: IAutoMovieVector3, i: number): number {
-  return i === 0 ? v.x : i === 1 ? v.y : v.z;
-}
 
 /*
  * The smallest eigenvalue of a symmetric 3 x 3 matrix in closed form (Smith

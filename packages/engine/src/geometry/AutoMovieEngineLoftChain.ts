@@ -24,6 +24,34 @@ import { loftChainSampling } from "./internal/loftChainSampling";
  */
 export namespace AutoMovieEngineLoftChain {
   /**
+   * Whether an end of a chain closes in a pole.
+   *
+   * @param chain The chain.
+   * @param end The end.
+   * @returns Whether its own or its opposite pole stands at that end.
+   */
+  export function closed(
+    chain: IAutoMovieLoftChain,
+    end: "bottom" | "top",
+  ): boolean {
+    return chain.pole?.end === end || chain.opposite?.end === end;
+  }
+
+  /**
+   * The station of a chain's end layer, mm.
+   *
+   * @param chain The chain.
+   * @param end The end.
+   * @returns The first layer's station at the bottom, the last's at the top.
+   */
+  export function station(
+    chain: IAutoMovieLoftChain,
+    end: "bottom" | "top",
+  ): number {
+    return chain.layers[end === "bottom" ? 0 : chain.layers.length - 1]!.y;
+  }
+
+  /**
    * Section coefficients at height y by the Hermite rule above.
    *
    * Heights outside the chain are refused rather than extrapolated, because a
@@ -96,7 +124,7 @@ export namespace AutoMovieEngineLoftChain {
     if (l === null) return p;
     const h: number =
       l.reduce((sum: number, v: number): number => sum + v, 0) / l.length;
-    const n: [number, number, number] = normal(f);
+    const n: [number, number, number] = AutoMovieEngineLoftFrame.normal(f);
     return [p[0] + h * n[0], p[1] + h * n[1], p[2] + h * n[2]];
   }
 
@@ -211,16 +239,5 @@ export namespace AutoMovieEngineLoftChain {
     t: number,
   ): [number, number, number] {
     return AutoMovieEngineLoftPoint.point(chain, s, t);
-  }
-
-  /*
-   * Unit normal `v x u` of a section frame: up for a horizontal frame.
-   */
-  function normal(f: IAutoMovieLoftSectionFrame): [number, number, number] {
-    return [
-      f.v[1] * f.u[2] - f.v[2] * f.u[1],
-      f.v[2] * f.u[0] - f.v[0] * f.u[2],
-      f.v[0] * f.u[1] - f.v[1] * f.u[0],
-    ];
   }
 }

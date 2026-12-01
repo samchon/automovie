@@ -11,6 +11,7 @@ import { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
 /**
  * The complete state of an extended position-based dynamics world
@@ -154,19 +155,19 @@ export namespace AutoMovieEngineXpbdSnapshot {
           handle: body.handle,
           dynamic: body.dynamic,
           values: [
-            ...vector(body.center),
+            ...AutoMovieEngineVector3.toTuple(body.center),
             ...quaternion(body.orientation),
-            ...vector(body.previousCenter),
+            ...AutoMovieEngineVector3.toTuple(body.previousCenter),
             ...quaternion(body.previousOrientation),
-            ...vector(body.velocity),
-            ...vector(body.angularVelocity),
+            ...AutoMovieEngineVector3.toTuple(body.velocity),
+            ...AutoMovieEngineVector3.toTuple(body.angularVelocity),
             body.bodyMass,
-            ...vector(body.centerOfMass),
-            ...vector(body.inertia),
+            ...AutoMovieEngineVector3.toTuple(body.centerOfMass),
+            ...AutoMovieEngineVector3.toTuple(body.inertia),
             ...quaternion(body.inertiaRotation),
             body.gravityScale,
-            ...vector(body.force),
-            ...vector(body.torque),
+            ...AutoMovieEngineVector3.toTuple(body.force),
+            ...AutoMovieEngineVector3.toTuple(body.torque),
           ],
           next: body.next === undefined ? null : structuredClone(body.next),
         }),
@@ -315,13 +316,6 @@ export namespace AutoMovieEngineXpbdSnapshot {
   export function revive(_key: string, value: unknown): unknown {
     return value === NEGATIVE_ZERO ? -0 : value;
   }
-}
-
-/*
- * A vector's components.
- */
-function vector(v: IAutoMovieVector3): [number, number, number] {
-  return [v.x, v.y, v.z];
 }
 
 /*

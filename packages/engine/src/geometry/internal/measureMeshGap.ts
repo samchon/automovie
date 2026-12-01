@@ -5,6 +5,7 @@ import type {
 
 import { buildMeshQueryHierarchy } from "./buildMeshQueryHierarchy";
 import { triangleIndicesOf } from "./triangleIndicesOf";
+import { clampUnitInterval } from "../../math/internal/clampUnitInterval";
 
 /*
  * The least Euclidean distance between two triangle surfaces in one metre
@@ -283,21 +284,22 @@ function segmentDistance2(
   if (a === 0 && e === 0) {
     s = 0;
     t = 0;
-  } else if (a === 0) t = clamp(f / e);
+  } else if (a === 0) t = clampUnitInterval(f / e);
   else {
     const c: number = d1x * rx + d1y * ry + d1z * rz;
-    if (e === 0) s = clamp(-c / a);
+    if (e === 0) s = clampUnitInterval(-c / a);
     else {
       const b: number = d1x * d2x + d1y * d2y + d1z * d2z;
       const denominator: number = a * e - b * b;
-      s = denominator > 0 ? clamp((b * f - c * e) / denominator) : 0;
+      s =
+        denominator > 0 ? clampUnitInterval((b * f - c * e) / denominator) : 0;
       t = (b * s + f) / e;
       if (t < 0) {
         t = 0;
-        s = clamp(-c / a);
+        s = clampUnitInterval(-c / a);
       } else if (t > 1) {
         t = 1;
-        s = clamp((b - c) / a);
+        s = clampUnitInterval((b - c) / a);
       }
     }
   }
@@ -305,13 +307,6 @@ function segmentDistance2(
   const y: number = ry + d1y * s - d2y * t;
   const z: number = rz + d1z * s - d2z * t;
   return x * x + y * y + z * z;
-}
-
-/*
- * A parameter held to the segment, [0, 1].
- */
-function clamp(value: number): number {
-  return Math.min(1, Math.max(0, value));
 }
 
 interface IMeasureMeshGapBest {

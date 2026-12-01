@@ -1,7 +1,6 @@
 import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftContract,
-  IAutoMovieLoftSectionFrame,
   IAutoMovieSeamStation,
 } from "@automovie/interface";
 
@@ -10,6 +9,8 @@ import { AutoMovieEngineLoftFrameSource } from "./AutoMovieEngineLoftFrameSource
 import { AutoMovieEngineLoftSectionConnect } from "./AutoMovieEngineLoftSectionConnect";
 import { AutoMovieEngineLoftSectionSource } from "./AutoMovieEngineLoftSectionSource";
 import { loftSeamSpline } from "./internal/loftSeamSpline";
+import { AutoMovieEngineLoftFrame } from "./AutoMovieEngineLoftFrame";
+import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
 
 /**
  * The station rule along a chain and the copy of a shared layer (rule J3).
@@ -88,17 +89,19 @@ export namespace AutoMovieEngineSeamStation {
       throw new Error("A shared layer's owner carries no jets");
     return {
       coefficients: [...owner.coefficients],
-      plane: flat(owner.frame ?? horizontal(owner.y)),
+      plane: AutoMovieEngineStationHermite.flat(
+        owner.frame ?? AutoMovieEngineLoftFrame.horizontal(owner.y),
+      ),
       slopes: owner.slopes.map((v: number): number => v * factor),
       curvatures: owner.curvatures.map(
         (v: number): number => v * factor * factor,
       ),
-      frameSlopes: flat(owner.frameSlopes).map(
+      frameSlopes: AutoMovieEngineStationHermite.flat(owner.frameSlopes).map(
         (v: number): number => v * factor,
       ),
-      frameCurvatures: flat(owner.frameCurvatures!).map(
-        (v: number): number => v * factor * factor,
-      ),
+      frameCurvatures: AutoMovieEngineStationHermite.flat(
+        owner.frameCurvatures!,
+      ).map((v: number): number => v * factor * factor),
     };
   }
 
@@ -170,7 +173,9 @@ export namespace AutoMovieEngineSeamStation {
         (l: IAutoMovieLoftChain.ILayer): boolean => l.frameSource === undefined,
       );
     const planes: number[][] = planeSpline
-      ? rows.map((l: IAutoMovieLoftChain.ILayer): number[] => flat(l.frame!))
+      ? rows.map((l: IAutoMovieLoftChain.ILayer): number[] =>
+          AutoMovieEngineStationHermite.flat(l.frame!),
+        )
       : [];
     const pM: number[][] = planeSpline ? curvatures(t, planes) : [];
     const pS: number[][] = planeSpline ? slopes(t, planes, pM) : [];
@@ -217,35 +222,14 @@ export namespace AutoMovieEngineSeamStation {
             curvatures: coefficientCurvatures,
             ...(lifted ? { lift: lifts[k]!, liftSlopes: lS[k]! } : {}),
             ...(planeSpline && l.frameSource === undefined
-              ? { frameSlopes: unflat(pS[k]!), frameCurvatures: unflat(pM[k]!) }
+              ? {
+                  frameSlopes: AutoMovieEngineStationHermite.unflat(pS[k]!),
+                  frameCurvatures: AutoMovieEngineStationHermite.unflat(pM[k]!),
+                }
               : {}),
           };
         },
       ),
     });
   }
-
-  /** Copy a plane or plane-derivative record to nine numbers `[origin, u, v]`. */
-  export function flat(f: IAutoMovieLoftSectionFrame): number[] {
-    return [...f.origin, ...f.u, ...f.v];
-  }
-
-  /**
-   * Copy nine `[origin, u, v]` components into a frame-shaped record,
-   * preserving axes as given.
-   */
-  export function unflat(x: readonly number[]): IAutoMovieLoftSectionFrame {
-    return {
-      origin: [x[0]!, x[1]!, x[2]!],
-      u: [x[3]!, x[4]!, x[5]!],
-      v: [x[6]!, x[7]!, x[8]!],
-    };
-  }
-}
-
-/*
- * Horizontal plane at a station, the default of an unframed layer.
- */
-function horizontal(y: number): IAutoMovieLoftSectionFrame {
-  return { origin: [0, y, 0], u: [1, 0, 0], v: [0, 0, 1] };
 }

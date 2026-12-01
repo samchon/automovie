@@ -437,7 +437,8 @@ function bridge(
       );
       if (!visible.success) return visible;
       if (!visible.value) continue;
-      const middle: Readonly<AutoMovieVector2Tuple> = midpoint(first, end);
+      const middle: Readonly<AutoMovieVector2Tuple> =
+        AutoMovieEngineSolidMeshConstraints.midpoint(first, end);
       if (
         (middle[0] === first[0] && middle[1] === first[1]) ||
         (middle[0] === end[0] && middle[1] === end[1])
@@ -520,44 +521,6 @@ function centroid(
 }
 
 /*
- * Identity of an unoriented edge, including its relative cover turn.
- */
-function key(edge: IAutoMovieSolidMeshConstraints.ISegment): string {
-  return edge.a < edge.b || (edge.a === edge.b && edge.turn > 0)
-    ? `${edge.a}/${edge.b}/${edge.turn}`
-    : `${edge.b}/${edge.a}/${-edge.turn}`;
-}
-
-/*
- * A finite midpoint without adding two potentially large coordinates.
- */
-function midpoint(
-  a: Readonly<AutoMovieVector2Tuple>,
-  b: Readonly<AutoMovieVector2Tuple>,
-): Readonly<AutoMovieVector2Tuple> {
-  return [
-    a[0] === b[0] ? a[0] : a[0] / 2 + b[0] / 2,
-    a[1] === b[1] ? a[1] : a[1] / 2 + b[1] / 2,
-  ];
-}
-
-/*
- * Neighbour images cover comparisons with shortest-image visibility edges and
- * one-period primitives.
- */
-function images(
-  value: number,
-  a: Readonly<AutoMovieVector2Tuple>,
-  b: Readonly<AutoMovieVector2Tuple>,
-  period: number | undefined,
-): number[] | null {
-  if (period === undefined) return [0];
-  const middle: Readonly<AutoMovieVector2Tuple> = midpoint(a, b);
-  const nearest: number = Math.round((middle[1] - value) / period);
-  return [nearest - 1, nearest, nearest + 1];
-}
-
-/*
  * Refuse third vertices, edge intersections and coincident existing diagonals.
  */
 function clear(
@@ -575,12 +538,12 @@ function clear(
   if (a[0] === b[0] && a[1] === b[1]) return { success: true, value: false };
   for (const entry of vertices) {
     const [id, point]: [number, Readonly<AutoMovieVector2Tuple>] = entry;
-    const shifts: number[] | null = images(point[1], a, b, period);
-    if (shifts === null)
-      return {
-        success: false,
-        reason: "visibility vertex cover image is not representable",
-      };
+    const shifts: number[] = AutoMovieEngineSolidMeshConstraints.images(
+      point[1],
+      a[1],
+      b[1],
+      period,
+    );
     for (const turn of shifts) {
       if (
         (id === candidate.a && turn === 0) ||
@@ -596,15 +559,19 @@ function clear(
     }
   }
   for (const edge of edges) {
-    if (key(edge) === key(candidate)) return { success: true, value: false };
+    if (
+      AutoMovieEngineSolidMeshConstraints.key(edge) ===
+      AutoMovieEngineSolidMeshConstraints.key(candidate)
+    )
+      return { success: true, value: false };
     const first: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.a)!;
     const last: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.b)!;
-    const shifts: number[] | null = images(first[1], a, b, period);
-    if (shifts === null)
-      return {
-        success: false,
-        reason: "visibility edge cover image is not representable",
-      };
+    const shifts: number[] = AutoMovieEngineSolidMeshConstraints.images(
+      first[1],
+      a[1],
+      b[1],
+      period,
+    );
     for (const turn of shifts) {
       const c: Readonly<AutoMovieVector2Tuple> = [
         first[0],

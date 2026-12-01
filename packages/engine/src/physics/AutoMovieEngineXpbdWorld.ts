@@ -792,7 +792,7 @@ export namespace AutoMovieEngineXpbdWorld {
   export function centroid(
     points: readonly IAutoMovieVector3[],
   ): IAutoMovieVector3 {
-    return solveXpbdContacts.centroid(points);
+    return AutoMovieEngineVector3.mean(points);
   }
 
   /**

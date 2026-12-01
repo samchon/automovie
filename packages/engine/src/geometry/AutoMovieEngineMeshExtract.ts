@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineNaturalSpline } from "./AutoMovieEngineNaturalSpline";
+import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 
 /**
  * Reverse extraction of sparse 2D lines from a dense triangle mesh: exact plane
@@ -92,7 +93,10 @@ export namespace AutoMovieEngineMeshExtract {
     const n: AutoMovieVector3Tuple = frame.axes[axis];
     const height: Float64Array = new Float64Array(mesh.positions.length / 3);
     for (let v: number = 0; v < height.length; ++v)
-      height[v] = dot(sub(at(mesh, v), frame.origin), n);
+      height[v] = AutoMovieEngineSolidVector.dot(
+        AutoMovieEngineSolidVector.sub(at(mesh, v), frame.origin),
+        n,
+      );
     return (
       stations: readonly number[],
       tolerance: number = 0.5,
@@ -132,10 +136,10 @@ export namespace AutoMovieEngineMeshExtract {
       ["-a", scale(a, -1)],
       ["+b", b],
       ["-b", scale(b, -1)],
-      ["+a+b", scale(add(a, b), r2)],
-      ["+a-b", scale(sub(a, b), r2)],
-      ["-a+b", scale(sub(b, a), r2)],
-      ["-a-b", scale(add(a, b), -r2)],
+      ["+a+b", scale(AutoMovieEngineSolidVector.add(a, b), r2)],
+      ["+a-b", scale(AutoMovieEngineSolidVector.sub(a, b), r2)],
+      ["-a+b", scale(AutoMovieEngineSolidVector.sub(b, a), r2)],
+      ["-a-b", scale(AutoMovieEngineSolidVector.add(a, b), -r2)],
     ];
     const sections: IAutoMovieMeshSectionCut[] = stations.map(
       (station: number): IAutoMovieMeshSectionCut => {
@@ -177,13 +181,23 @@ export namespace AutoMovieEngineMeshExtract {
           // consistently wound closed surface every piece of the cut turns the
           // same way round the solid and its ends meet tail to head.
           if (nodes.length === 2) {
-            const winding: AutoMovieVector3Tuple = cross(
-              sub(at(mesh, ids[1]!), at(mesh, ids[0]!)),
-              sub(at(mesh, ids[2]!), at(mesh, ids[0]!)),
-            );
-            const along: number = dot(
-              sub(point.get(nodes[1]!)!, point.get(nodes[0]!)!),
-              cross(n, winding),
+            const winding: AutoMovieVector3Tuple =
+              AutoMovieEngineSolidVector.cross(
+                AutoMovieEngineSolidVector.sub(
+                  at(mesh, ids[1]!),
+                  at(mesh, ids[0]!),
+                ),
+                AutoMovieEngineSolidVector.sub(
+                  at(mesh, ids[2]!),
+                  at(mesh, ids[0]!),
+                ),
+              );
+            const along: number = AutoMovieEngineSolidVector.dot(
+              AutoMovieEngineSolidVector.sub(
+                point.get(nodes[1]!)!,
+                point.get(nodes[0]!)!,
+              ),
+              AutoMovieEngineSolidVector.cross(n, winding),
             );
             segments.push(
               along >= 0 ? [nodes[0]!, nodes[1]!] : [nodes[1]!, nodes[0]!],
@@ -199,7 +213,7 @@ export namespace AutoMovieEngineMeshExtract {
             extremes: null,
             flags: [],
           };
-        const centre: AutoMovieVector3Tuple = add(
+        const centre: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
           frame.origin,
           scale(n, station),
         );
@@ -209,7 +223,10 @@ export namespace AutoMovieEngineMeshExtract {
         for (const [name, d] of directions) {
           let best: IAutoMovieMeshExtract.IExtreme | null = null;
           for (const p of point.values()) {
-            const reach: number = dot(sub(p, centre), d);
+            const reach: number = AutoMovieEngineSolidVector.dot(
+              AutoMovieEngineSolidVector.sub(p, centre),
+              d,
+            );
             if (best === null || reach > best.reach) best = { point: p, reach };
           }
           extremes[name] = best!;
@@ -217,8 +234,14 @@ export namespace AutoMovieEngineMeshExtract {
         const { loops, dangling } = chain(
           segments,
           (key: string): [number, number] => {
-            const p: AutoMovieVector3Tuple = sub(point.get(key)!, centre);
-            return [dot(p, a), dot(p, b)];
+            const p: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+              point.get(key)!,
+              centre,
+            );
+            return [
+              AutoMovieEngineSolidVector.dot(p, a),
+              AutoMovieEngineSolidVector.dot(p, b),
+            ];
           },
         );
         const broken: number = loops.filter(
@@ -1475,37 +1498,8 @@ export namespace AutoMovieEngineMeshExtract {
     ];
   }
 
-  function add(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple {
-    return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-  }
-
-  function sub(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple {
-    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  }
-
   function scale(a: AutoMovieVector3Tuple, k: number): AutoMovieVector3Tuple {
     return [a[0] * k, a[1] * k, a[2] * k];
-  }
-
-  function cross(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple {
-    return [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-    ];
-  }
-
-  function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   }
 
   interface IOutlineEnvelope {

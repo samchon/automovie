@@ -28,6 +28,8 @@ import { AutoMovieEngineLoftAdmissionError } from "../../AutoMovieEngineLoftAdmi
 import { AutoMovieEngineLoftFrame } from "../../AutoMovieEngineLoftFrame";
 import { AutoMovieEngineSolidMesh } from "../../AutoMovieEngineSolidMesh";
 import { AutoMovieEngineSolidVector } from "../../AutoMovieEngineSolidVector";
+import { AutoMovieEngineLoftChain } from "../../AutoMovieEngineLoftChain";
+import { AutoMovieEngineSolidBody } from "../../AutoMovieEngineSolidBody";
 
 /*
  * Realize a split (`IAutoMovieConstructionSplit`): the host's open end divided
@@ -75,13 +77,16 @@ export function constructionSplitRealize(
       `the host face ${node.hostFace} was not realized`,
     );
   const hostKind: "start" | "end" = node.hostEnd === "bottom" ? "start" : "end";
-  if (node.hostCut === undefined && closed(hostChain, node.hostEnd))
+  if (
+    node.hostCut === undefined &&
+    AutoMovieEngineLoftChain.closed(hostChain, node.hostEnd)
+  )
     return report(
       node.name,
       "split end",
       `the host face's ${node.hostEnd} end closes in a pole`,
     );
-  if (cut(body, hostIndex, hostKind))
+  if (AutoMovieEngineSolidBody.ended(body, hostIndex, hostKind))
     return report(
       node.name,
       "split end",
@@ -143,7 +148,9 @@ export function constructionSplitRealize(
     if (normal === null) return fail("the host's end section has no plane");
     const host: IAutoMovieSolidSurface = cut?.surface ?? nativeHost;
     const hostStation: number =
-      cut === undefined ? end(hostChain, node.hostEnd) : 0;
+      cut === undefined
+        ? AutoMovieEngineLoftChain.station(hostChain, node.hostEnd)
+        : 0;
     const hostAt: (phi: number) => number =
       cut?.at ?? ((): number => hostStation);
 
@@ -504,13 +511,16 @@ function fan(
       `the host face ${node.hostFace} was not realized`,
     );
   const hostKind: "start" | "end" = node.hostEnd === "bottom" ? "start" : "end";
-  if (node.hostCut === undefined && closed(hostChain, node.hostEnd))
+  if (
+    node.hostCut === undefined &&
+    AutoMovieEngineLoftChain.closed(hostChain, node.hostEnd)
+  )
     return report(
       node.name,
       "split end",
       `the host face's ${node.hostEnd} end closes in a pole`,
     );
-  if (cut(body, hostIndex, hostKind))
+  if (AutoMovieEngineSolidBody.ended(body, hostIndex, hostKind))
     return report(
       node.name,
       "split end",
@@ -565,7 +575,9 @@ function fan(
     if (normal === null) return fail("the host's end section has no plane");
     const host: IAutoMovieSolidSurface = cut?.surface ?? nativeHost;
     const hostStation: number =
-      cut === undefined ? end(hostChain, node.hostEnd) : 0;
+      cut === undefined
+        ? AutoMovieEngineLoftChain.station(hostChain, node.hostEnd)
+        : 0;
     const hostAt: (phi: number) => number =
       cut?.at ?? ((): number => hostStation);
 
@@ -1236,7 +1248,7 @@ function admit(
         reason: `the child face ${child.partFace} was not realized`,
       };
     const kind: "start" | "end" = child.partEnd === "bottom" ? "start" : "end";
-    if (cut(body, index, kind))
+    if (AutoMovieEngineSolidBody.ended(body, index, kind))
       return {
         success: false,
         reason: `the child face ${child.partFace}'s ${child.partEnd} side is already cut away`,
@@ -1295,7 +1307,7 @@ function railOf(
   const [first, last]: [number, number] = face.domain;
   if (child.cut === undefined && derived === undefined) {
     const station: number =
-      end(face.chain, child.partEnd) +
+      AutoMovieEngineLoftChain.station(face.chain, child.partEnd) +
       face.into * child.rail * AutoMovieEngineConstructionViews.SCALE;
     if (station <= first || station >= last)
       return {
@@ -1633,33 +1645,6 @@ function chordLoop(
       (reversed ? -1 : 1) / Math.PI,
     );
   };
-}
-
-/*
- * A real pole cannot be split.
- */
-function closed(chain: IAutoMovieLoftChain, side: "bottom" | "top"): boolean {
-  return chain.pole?.end === side || chain.opposite?.end === side;
-}
-
-/*
- * A trimmed or shared end has consumed that boundary.
- */
-function cut(
-  body: IAutoMovieSolidBody.IBody,
-  index: number,
-  kind: "start" | "end",
-): boolean {
-  return body.faces[index]!.cycles.some(
-    (cycle: IAutoMovieSolidCycle.ICycle): boolean => cycle.kind === kind,
-  );
-}
-
-/*
- * The principal end station, mm.
- */
-function end(chain: IAutoMovieLoftChain, side: "bottom" | "top"): number {
-  return chain.layers[side === "bottom" ? 0 : chain.layers.length - 1]!.y;
 }
 
 interface IConstructionSplitRealizeSeam {

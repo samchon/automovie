@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { pointSegmentDistance } from "../../math/internal/pointSegmentDistance";
+import { pointSegmentDistanceSquared } from "../../math/internal/pointSegmentDistance";
 
 /*
  * Ramer–Douglas–Peucker simplification of a route polyline.
@@ -47,15 +47,15 @@ function simplifySpan(
   const a: IAutoMovieVector3 = points[start]!;
   const b: IAutoMovieVector3 = points[end]!;
   let farthest: number = start;
-  let distance: number = 0;
+  let squared: number = 0;
   for (let index: number = start + 1; index < end; ++index) {
-    const offset: number = pointSegmentDistance(points[index]!, a, b);
-    if (offset > distance) {
+    const offset: number = pointSegmentDistanceSquared(points[index]!, a, b);
+    if (offset > squared) {
       farthest = index;
-      distance = offset;
+      squared = offset;
     }
   }
-  if (distance <= epsilon && shortcut(a, b)) return;
+  if (squared <= epsilon * epsilon && shortcut(a, b)) return;
   const split: number = farthest === start ? start + 1 : farthest;
   simplifySpan(points, start, split, epsilon, shortcut, kept);
   kept.push(split);

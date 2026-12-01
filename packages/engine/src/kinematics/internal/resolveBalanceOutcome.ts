@@ -87,22 +87,17 @@ export function resolveBalanceOutcome(
       gravity,
     );
   const hull: IAutoMovieVector3[] = convexHull2D(props.support);
-
-  // The push's horizontal direction.
-  function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
-    return {
-      x: v.x,
-      y: 0,
-      z: v.z,
-    };
-  }
-  const push: IAutoMovieVector3 = flat(props.impulse);
+  const push: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
+    props.impulse,
+  );
   const pushed: number = AutoMovieEngineVector3.length(push);
   const direction: IAutoMovieVector3 =
     pushed > 0
       ? AutoMovieEngineVector3.scale(push, 1 / pushed)
       : { x: 0, y: 0, z: 0 };
-  const centre: IAutoMovieVector3 = flat(props.centre);
+  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
+    props.centre,
+  );
 
   // The capture point beyond the base's edge diverges with the centre of
   // pressure held at that edge, `d(t) = d0 exp(ω0 t)`, until the first foot
@@ -123,7 +118,9 @@ export function resolveBalanceOutcome(
     gravity,
   );
   const lead: number = AutoMovieEngineVector3.dot(
-    flat(AutoMovieEngineVector3.subtract(before, props.centre)),
+    AutoMovieEngineVector3.horizontal(
+      AutoMovieEngineVector3.subtract(before, props.centre),
+    ),
     direction,
   );
   const edge: number = exit(hull, centre, direction);
@@ -154,7 +151,7 @@ export function resolveBalanceOutcome(
 
   // Steps along the capture point's lead from the centre, from the base's
   // edge that way.
-  const away: IAutoMovieVector3 = flat(
+  const away: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
     AutoMovieEngineVector3.subtract(extrapolated, props.centre),
   );
   const distance: number = AutoMovieEngineVector3.length(away);

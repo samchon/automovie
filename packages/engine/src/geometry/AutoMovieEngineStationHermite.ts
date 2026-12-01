@@ -121,14 +121,31 @@ export namespace AutoMovieEngineStationHermite {
     b: IAutoMovieStationHermite.IEnd,
     w: readonly number[],
   ): number[] {
-    return a.value.map(
-      (v: number, k: number): number =>
-        w[0]! * v +
-        w[1]! * a.slope[k]! +
-        (a.curvature === undefined ? 0 : w[2]! * a.curvature[k]!) +
-        (b.curvature === undefined ? 0 : w[3]! * b.curvature[k]!) +
-        w[4]! * b.slope[k]! +
-        w[5]! * b.value[k]!,
+    return a.value.map((_: number, k: number): number => component(a, b, w, k));
+  }
+
+  /**
+   * One component of {@link combine}, without its array.
+   *
+   * @param a Lower layer's end.
+   * @param b Upper layer's end.
+   * @param w Weights from {@link weights}.
+   * @param k The component's index.
+   * @returns The interpolated component.
+   */
+  export function component(
+    a: IAutoMovieStationHermite.IEnd,
+    b: IAutoMovieStationHermite.IEnd,
+    w: readonly number[],
+    k: number,
+  ): number {
+    return (
+      w[0]! * a.value[k]! +
+      w[1]! * a.slope[k]! +
+      (a.curvature === undefined ? 0 : w[2]! * a.curvature[k]!) +
+      (b.curvature === undefined ? 0 : w[3]! * b.curvature[k]!) +
+      w[4]! * b.slope[k]! +
+      w[5]! * b.value[k]!
     );
   }
 
@@ -147,9 +164,6 @@ export namespace AutoMovieEngineStationHermite {
   export function frameEnd(
     layer: IAutoMovieLoftChain.ILayer,
   ): IAutoMovieStationHermite.IEnd {
-    function flat(f: IAutoMovieLoftSectionFrame): number[] {
-      return [...f.origin, ...f.u, ...f.v];
-    }
     return {
       value: flat(layer.frame!),
       slope: flat(layer.frameSlopes!),
@@ -157,6 +171,16 @@ export namespace AutoMovieEngineStationHermite {
         ? {}
         : { curvature: flat(layer.frameCurvatures) }),
     };
+  }
+
+  /**
+   * A plane, or a plane derivative, as nine `[origin, u, v]` numbers.
+   *
+   * @param frame The plane.
+   * @returns The fresh array, the inverse of {@link unflat}.
+   */
+  export function flat(frame: IAutoMovieLoftSectionFrame): number[] {
+    return [...frame.origin, ...frame.u, ...frame.v];
   }
 
   /**

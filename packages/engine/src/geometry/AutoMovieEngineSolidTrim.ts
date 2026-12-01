@@ -14,6 +14,7 @@ import { AutoMovieEngineSolidIntersection } from "./AutoMovieEngineSolidIntersec
 import { AutoMovieEngineSolidRibbon } from "./AutoMovieEngineSolidRibbon";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
+import { orient2d } from "../math/internal/orient2d";
 
 /**
  * A through-cut: an opening in the skin (the palpebral fissure, the oral
@@ -231,13 +232,6 @@ export namespace AutoMovieEngineSolidTrim {
    */
   function selfCrossing(points: readonly [number, number][]): number {
     const n: number = points.length;
-    function turn(
-      a: readonly [number, number],
-      b: readonly [number, number],
-      c: readonly [number, number],
-    ): number {
-      return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-    }
     for (let i: number = 0; i < n; i++)
       for (let j: number = i + 2; j < n; j++) {
         if (i === 0 && j === n - 1) continue;
@@ -246,8 +240,8 @@ export namespace AutoMovieEngineSolidTrim {
         const c: [number, number] = points[j]!;
         const d: [number, number] = points[(j + 1) % n]!;
         if (
-          turn(a, b, c) * turn(a, b, d) < 0 &&
-          turn(c, d, a) * turn(c, d, b) < 0
+          orient2d(a, b, c) * orient2d(a, b, d) < 0 &&
+          orient2d(c, d, a) * orient2d(c, d, b) < 0
         )
           return i;
       }

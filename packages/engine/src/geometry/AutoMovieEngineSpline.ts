@@ -1,4 +1,5 @@
 import type { IAutoMovieSpline } from "@automovie/interface";
+import { periodicWidth } from "../math/internal/periodicWidth";
 
 /**
  * The interpolating spline under tension on caller-owned arrays: one shared
@@ -123,7 +124,7 @@ export namespace AutoMovieEngineSpline {
       period,
       tension,
       low,
-      (x - xs[low]!) / width(xs, n, period, low),
+      (x - xs[low]!) / periodicWidth(xs, n, period, low),
     );
   }
 
@@ -158,7 +159,7 @@ export namespace AutoMovieEngineSpline {
     t: number,
   ): number {
     const l: number = (k + 1) % n;
-    const h: number = width(xs, n, period, k);
+    const h: number = periodicWidth(xs, n, period, k);
     const y0: number = ys[k]!;
     const y1: number = ys[l]!;
     const m0: number = m[k]!;
@@ -179,18 +180,6 @@ export namespace AutoMovieEngineSpline {
       (y0 - m0 * scale) * (1 - t) +
       (y1 - m1 * scale) * t
     );
-  }
-
-  /*
-   * Width of segment `k`, the wrap segment's taken across the period.
-   */
-  function width(
-    xs: ArrayLike<number>,
-    n: number,
-    period: number,
-    k: number,
-  ): number {
-    return k < n - 1 ? xs[k + 1]! - xs[k]! : xs[0]! + period - xs[n - 1]!;
   }
 
   /*
@@ -234,8 +223,8 @@ export namespace AutoMovieEngineSpline {
       const i: number = first + r;
       const before: number = (i + segments - 1) % segments;
       const after: number = i % segments;
-      const hb: number = width(xs, n, period, before);
-      const ha: number = width(xs, n, period, after);
+      const hb: number = periodicWidth(xs, n, period, before);
+      const ha: number = periodicWidth(xs, n, period, after);
       scratch[r] = across(hb, tension);
       scratch[n + r] = own(hb, tension) + own(ha, tension);
       scratch[2 * n + r] = across(ha, tension);
@@ -337,7 +326,7 @@ export namespace AutoMovieEngineSpline {
       for (let j: number = k - 2; j <= k + 2; ++j)
         variation = Math.max(variation, rise(ys, n, segments, period, j));
       const allowed: number = BOUND * variation;
-      const h: number = width(xs, n, period, k);
+      const h: number = periodicWidth(xs, n, period, k);
       const scale: number =
         tension < CUBIC ? (h * h) / 6 : (h * h) / (tension * tension);
       for (let j: number = 1; j < SAMPLES; ++j) {

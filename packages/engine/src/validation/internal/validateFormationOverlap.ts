@@ -19,6 +19,7 @@ import { formationSlotPosition } from "../../populationRuntime/formation/interna
 import { placeFormationSlot } from "../../populationRuntime/formation/internal/placeFormationSlot";
 import { engineDiagnostic } from "./engineDiagnostic";
 import { modelColumns } from "./modelColumns";
+import { roundToThousandths } from "../../math/internal/roundToThousandths";
 
 /*
  * Place sampled members in a spatial grid and compare both same-unit and
@@ -202,43 +203,19 @@ export function validateFormationOverlap(
         // Reported to the millimetre and the millisecond, the same as every other
         // reading a shot's author reads to find a place on a field. Only the
         // reading is rounded; the comparison above is not.
-        `must not stand a member where another body already is, but at ${round(
+        `must not stand a member where another body already is, but at ${roundToThousandths(
           overlap.time,
         )}s ${
           overlap.left.unit === overlap.right.unit
             ? `its slots ${overlap.left.slot} and ${overlap.right.slot}`
             : `its slot ${overlap.left.slot} and slot ${overlap.right.slot} of "${overlap.right.unit.formation.id}"`
-        } stand ${round(overlap.apart)}m apart at (${round(
+        } stand ${roundToThousandths(overlap.apart)}m apart at (${roundToThousandths(
           (overlap.left.point.x + overlap.right.point.x) / 2,
-        )}, ${round(
+        )}, ${roundToThousandths(
           (overlap.left.point.z + overlap.right.point.z) / 2,
-        )}), inside the ${round(overlap.clearance)}m their bodies fill`,
+        )}), inside the ${roundToThousandths(overlap.clearance)}m their bodies fill`,
       ),
   );
-}
-
-/*
- * Round a diagnostic quantity to three decimals with
- * Math.round(value*1000)/1000.
- *
- * The validateFormationOverlap owner applies presentation rounding
- * after its actual predicate.
- *
- * Binary64 rounding is not an exact decimal serialization or decision
- * tolerance.
- *
- * Only displayed metre/second quantities are rounded, leaving comparison
- * arithmetic unchanged.
- *
- * Fixed scalar arithmetic takes constant work.
- *
- * Diagnostics reuse the same presentation rule within
- * validateFormationOverlap, not cached measurements.
- *
- * Only a number returns and no sampled state is retained.
- */
-function round(value: number): number {
-  return Math.round(value * 1_000) / 1_000;
 }
 
 /*

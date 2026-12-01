@@ -7,6 +7,7 @@ import type {
 
 import { incircleSolidChart } from "./incircleSolidChart";
 import { orientSolidChart } from "./orientSolidChart";
+import { AutoMovieEngineSolidMeshConstraints } from "../../AutoMovieEngineSolidMeshConstraints";
 
 /*
  * Flip a triangulation's free diagonals until each is locally Delaunay in the
@@ -107,18 +108,22 @@ export function legalizeSolidMesh(
   );
   const fixed: Set<string> = new Set(
     constraints.map((edge: IAutoMovieSolidMeshConstraints.ISegment): string =>
-      key(edge.a, edge.b, edge.turn),
+      AutoMovieEngineSolidMeshConstraints.turnKey(edge.a, edge.b, edge.turn),
     ),
   );
   const pairs: Map<string, number> = new Map();
   function count(a: number, b: number, change: number): void {
-    const name: string = pair(a, b);
+    const name: string = AutoMovieEngineSolidMeshConstraints.pairKey(a, b);
     pairs.set(name, (pairs.get(name) ?? 0) + change);
   }
   // Every distinct edge identity, constraint or triangle side, counts once against its vertex pair.
   const counted: Set<string> = new Set();
   for (const segment of constraints) {
-    const name: string = key(segment.a, segment.b, segment.turn);
+    const name: string = AutoMovieEngineSolidMeshConstraints.turnKey(
+      segment.a,
+      segment.b,
+      segment.turn,
+    );
     if (counted.has(name)) continue;
     counted.add(name);
     count(segment.a, segment.b, 1);
@@ -197,7 +202,10 @@ export function legalizeSolidMesh(
       local,
     );
     if (made === null) continue;
-    const apart: string = pair(made[0].vertices[1], made[0].vertices[2]);
+    const apart: string = AutoMovieEngineSolidMeshConstraints.pairKey(
+      made[0].vertices[1],
+      made[0].vertices[2],
+    );
     if (occupied?.has(apart) === true || (pairs.get(apart) ?? 0) !== 0)
       continue;
     if (++flips > limit)
@@ -367,28 +375,9 @@ function edge(
   corner: number,
 ): string {
   const next: number = (corner + 1) % 3;
-  return key(
+  return AutoMovieEngineSolidMeshConstraints.turnKey(
     triangle.vertices[corner]!,
     triangle.vertices[next]!,
     triangle.lifts[next]! - triangle.lifts[corner]!,
   );
-}
-
-/*
- * Canonical indexed edge identity retaining the relative period turn, as the
- * insertion owner reads it.
- */
-function key(a: number, b: number, turn: number): string {
-  return a === b
-    ? `${a}/${b}/${Math.abs(turn)}`
-    : a < b
-      ? `${a}/${b}/${turn}`
-      : `${b}/${a}/${-turn}`;
-}
-
-/*
- * Unoriented global endpoint pair, as the face's occupied set names it.
- */
-function pair(a: number, b: number): string {
-  return `${Math.min(a, b)}/${Math.max(a, b)}`;
 }

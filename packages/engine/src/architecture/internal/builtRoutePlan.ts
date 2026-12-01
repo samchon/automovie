@@ -33,6 +33,7 @@ import { builtRouteSimplify } from "./builtRouteSimplify";
 import { builtSpaceContainsPoint } from "./builtSpaceContainsPoint";
 import { builtSpaceStatesVolume } from "./builtSpaceStatesVolume";
 import { requireBuiltSpace } from "./requireBuiltSpace";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
 /*
  * Plan a clear walking route through a built environment, or refuse with the
@@ -210,7 +211,7 @@ export function builtRoutePlan(
     for (const point of leg.waypoints)
       if (
         waypoints.length === 0 ||
-        !samePoint(waypoints[waypoints.length - 1]!, point)
+        !AutoMovieEngineVector3.equals(waypoints[waypoints.length - 1]!, point)
       )
         waypoints.push(point);
   if (waypoints.length === 0)
@@ -1085,17 +1086,13 @@ function spatialDistance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
 }
 
-function samePoint(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return a.x === b.x && a.y === b.y && a.z === b.z;
-}
-
 /*
  * Drop each point equal to the one before it.
  */
 function distinct(points: readonly IAutoMovieVector3[]): IAutoMovieVector3[] {
   return points.filter(
     (point: IAutoMovieVector3, index: number): boolean =>
-      index === 0 || !samePoint(points[index - 1]!, point),
+      index === 0 || !AutoMovieEngineVector3.equals(points[index - 1]!, point),
   );
 }
 

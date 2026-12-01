@@ -10,6 +10,7 @@ import {
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { createBoneMotion } from "./createBoneMotion";
 import { poseSweep } from "./poseSweep";
+import { checkBindingNames } from "./checkBindingNames";
 
 /*
  * Pose a whole surface network: re-sweep its bound sweeps and carry its free
@@ -40,19 +41,14 @@ export function poseSurfaceNetwork(
     rest: props.rest,
     posed: props.posed,
   });
-  function known(
-    names: string[],
-    record: object | undefined,
-    what: string,
-  ): void {
-    for (const name of Object.keys(record ?? {}))
-      if (!names.includes(name))
-        throw new Error(`binding names unknown ${what} ${name}`);
-  }
-  known(Object.keys(network.sweeps), bindings.sweeps, "sweep");
-  known(Object.keys(network.nodes ?? {}), bindings.nodes, "node");
-  known(Object.keys(network.curves ?? {}), bindings.curves, "curve");
-  known(
+  checkBindingNames(Object.keys(network.sweeps), bindings.sweeps, "sweep");
+  checkBindingNames(Object.keys(network.nodes ?? {}), bindings.nodes, "node");
+  checkBindingNames(
+    Object.keys(network.curves ?? {}),
+    bindings.curves,
+    "curve",
+  );
+  checkBindingNames(
     (network.rings ?? []).map(
       (r: IAutoMovieSurfaceNetwork.IRing): string => r.name,
     ),

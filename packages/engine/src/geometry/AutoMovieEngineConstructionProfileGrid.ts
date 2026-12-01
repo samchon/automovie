@@ -39,7 +39,7 @@ export namespace AutoMovieEngineConstructionProfileGrid {
     tolerance: number,
   ): IAutoMovieConstructionProfileGrid.IGrid[] {
     if (tolerance <= 0)
-      fail(
+      AutoMovieEngineLoftAdmissionError.refuse(
         "Original profile tessellation needs a positive millimetre chord tolerance.",
       );
     const result: IAutoMovieConstructionProfileGrid.IGrid[] = [];
@@ -122,7 +122,10 @@ function grid(
     if (old !== undefined) return old;
     const owner: IAutoMovieSolidSurface = prepared.surfaces.get(piece)!;
     const value: readonly number[] = owner.point!(station, phase);
-    if (value.length !== 3) fail("Original profile grid has no Point0.");
+    if (value.length !== 3)
+      AutoMovieEngineLoftAdmissionError.refuse(
+        "Original profile grid has no Point0.",
+      );
     const point: Point = [value[0]!, value[1]!, value[2]!];
     curve.set(phase, point);
     return point;
@@ -146,7 +149,9 @@ function grid(
         ) >
       CELLS
     )
-      fail("Original profile grid exceeds its declared cell-work limit.");
+      AutoMovieEngineLoftAdmissionError.refuse(
+        "Original profile grid exceeds its declared cell-work limit.",
+      );
     for (const station of sampleStations)
       for (const piece of loop.pieces)
         for (const phase of samples.get(piece.id)!)
@@ -243,7 +248,7 @@ function grid(
         [...values].sort((a: number, b: number): number => a - b),
       );
   }
-  return fail(
+  return AutoMovieEngineLoftAdmissionError.refuse(
     "Original profile tessellation cannot meet its sampled chord criterion within the declared refinement limit.",
   );
 }
@@ -254,7 +259,9 @@ function grid(
 function middle(a: number, b: number): number {
   const value: number = a + (b - a) / 2;
   if (value <= a || value >= b)
-    fail("Original profile grid has no representable interior subdivision.");
+    AutoMovieEngineLoftAdmissionError.refuse(
+      "Original profile grid has no representable interior subdivision.",
+    );
   return value;
 }
 
@@ -291,15 +298,7 @@ function same(a: Point, b: Point, message: string): void {
         32 * Number.EPSILON * Math.max(1, Math.abs(v), Math.abs(b[k]!)),
     )
   )
-    fail(message);
-}
-
-/*
- * Explicit source/numeric admission leaves original callback failures
- * untouched.
- */
-function fail(message: string): never {
-  throw new AutoMovieEngineLoftAdmissionError(message);
+    AutoMovieEngineLoftAdmissionError.refuse(message);
 }
 
 /*

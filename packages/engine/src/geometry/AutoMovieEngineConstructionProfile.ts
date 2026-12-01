@@ -55,7 +55,7 @@ export namespace AutoMovieEngineConstructionProfile {
       !definition.revisions.constraints ||
       !definition.revisions.topology
     )
-      fail(
+      AutoMovieEngineLoftAdmissionError.refuse(
         "The original profile has no retained domain or matching plane owner.",
       );
     AutoMovieEngineConstructionProfileTopology.admit(definition, source);
@@ -77,7 +77,9 @@ export namespace AutoMovieEngineConstructionProfile {
           loop.surfaceOrientation !== -1) ||
         (loop.kind !== "outer" && loop.kind !== "hole")
       )
-        fail("The original profile has a malformed, duplicate or empty loop.");
+        AutoMovieEngineLoftAdmissionError.refuse(
+          "The original profile has a malformed, duplicate or empty loop.",
+        );
       const offset: number = records.length;
       const loopRecords: Piece[] = [];
       byLoop.set(loop.id, loopRecords);
@@ -99,7 +101,7 @@ export namespace AutoMovieEngineConstructionProfile {
           ) ||
           !inside(piece.clock, curve.clock)
         )
-          fail(
+          AutoMovieEngineLoftAdmissionError.refuse(
             `Original profile piece ${piece.id} has an unavailable owner or invalid interval.`,
           );
         const index: number = records.length;
@@ -126,7 +128,9 @@ export namespace AutoMovieEngineConstructionProfile {
       }
     }
     if (records.length === 0)
-      fail("An original profile needs at least one actual loop.");
+      AutoMovieEngineLoftAdmissionError.refuse(
+        "An original profile needs at least one actual loop.",
+      );
     const guideIds: Set<string> = new Set();
     for (const guide of definition.guides) {
       const record: Piece | undefined = byPiece.get(guide.piece);
@@ -137,7 +141,9 @@ export namespace AutoMovieEngineConstructionProfile {
         guide.clock < record.piece.clock[0] ||
         guide.clock > record.piece.clock[1]
       )
-        fail(`Original guide ${guide.id} has no valid piece/clock address.`);
+        AutoMovieEngineLoftAdmissionError.refuse(
+          `Original guide ${guide.id} has no valid piece/clock address.`,
+        );
       guideIds.add(guide.id);
     }
     const regionPieces: Map<string, Set<string>> = new Map();
@@ -150,7 +156,7 @@ export namespace AutoMovieEngineConstructionProfile {
         region.pieces.length === 0 ||
         region.pieces.some((id: string): boolean => !byPiece.has(id))
       )
-        fail(
+        AutoMovieEngineLoftAdmissionError.refuse(
           `Original region ${region.id} has no valid piece/material/binding address.`,
         );
       const domain: readonly [number, number] =
@@ -167,7 +173,7 @@ export namespace AutoMovieEngineConstructionProfile {
             !interval(trim.domain) ||
             !inside([1000 * domain[0], 1000 * domain[1]], trim.domain)))
       )
-        fail(
+        AutoMovieEngineLoftAdmissionError.refuse(
           `Original region ${region.id} has an unavailable active domain or trim owner.`,
         );
       regionPieces.set(region.id, new Set(region.pieces));
@@ -241,7 +247,9 @@ export namespace AutoMovieEngineConstructionProfile {
           station < 1000 * definition.domain[0] ||
           station > 1000 * definition.domain[1]
         )
-          fail("Original section query is outside its retained domain.");
+          AutoMovieEngineLoftAdmissionError.refuse(
+            "Original section query is outside its retained domain.",
+          );
         const active: string[] = [];
         for (const loop of definition.loops) {
           if (
@@ -263,7 +271,9 @@ export namespace AutoMovieEngineConstructionProfile {
           active.push(loop.id);
         }
         if (active.length === 0)
-          fail("No original loop owns this profile station.");
+          AutoMovieEngineLoftAdmissionError.refuse(
+            "No original loop owns this profile station.",
+          );
         return active;
       },
       contains: (
@@ -276,7 +286,9 @@ export namespace AutoMovieEngineConstructionProfile {
           byRegion.get(regionId);
         const record: Piece | undefined = byPiece.get(pieceId);
         if (region === undefined || record === undefined)
-          fail("Original region query has an unknown region or piece address.");
+          AutoMovieEngineLoftAdmissionError.refuse(
+            "Original region query has an unknown region or piece address.",
+          );
         const domain: readonly [number, number] =
           region!.domain ?? definition.domain;
         if (
@@ -366,7 +378,9 @@ function joined(
         32 * Number.EPSILON * Math.max(1, Math.abs(value), Math.abs(start[k]!)),
     )
   )
-    fail(`Original loop ${loop} has a mismatched actual boundary query.`);
+    AutoMovieEngineLoftAdmissionError.refuse(
+      `Original loop ${loop} has a mismatched actual boundary query.`,
+    );
 }
 
 /*
@@ -378,12 +392,4 @@ function inside(
   owner: readonly [number, number],
 ): boolean {
   return value[0] >= owner[0] && value[1] <= owner[1];
-}
-
-/*
- * Named numerical/source admission failures remain distinct from foreign
- * exceptions.
- */
-function fail(message: string): never {
-  throw new AutoMovieEngineLoftAdmissionError(message);
 }
