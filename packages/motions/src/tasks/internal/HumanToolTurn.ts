@@ -19,7 +19,7 @@ import type {
  * and hand rotation, fresh records.
  */
 export function HumanToolTurn(
-  pose: IHumanToolTurnPose,
+  pose: IHumanToolTurnResult,
   axis: IAutoMovieVector3,
   about: IAutoMovieVector3,
 ): (degrees: number) => IHumanToolTurnResult {
@@ -45,14 +45,6 @@ export function HumanToolTurn(
  * The record of `IHumanToolTurnResult`'s site.
  */
 type IHumanToolTurnResult = {
-  grip: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-};
-
-/*
- * The record of `IHumanToolTurnPose`'s site.
- */
-type IHumanToolTurnPose = {
   grip: IAutoMovieVector3;
   rotation: IAutoMovieQuaternion;
 };
