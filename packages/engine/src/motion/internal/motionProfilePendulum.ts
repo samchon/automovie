@@ -105,6 +105,8 @@ export namespace motionProfilePendulum {
     const K: number = prepared.quarter;
     const period: number = 4 * K;
     const half: number = 2 * K;
+    const jacobiAt: (u: number) => AutoMovieEngineEllipticFunctions.IJacobi =
+      AutoMovieEngineEllipticFunctions.prepareJacobi(parameter);
     const rate: number = -2 * k * complement * omega;
     const acceleration: number = -omega * omega;
     if (amplitude === 0)
@@ -129,8 +131,7 @@ export namespace motionProfilePendulum {
         u = half - u;
         cdSign = -sign;
       }
-      const jacobi: AutoMovieEngineEllipticFunctions.IJacobi =
-        AutoMovieEngineEllipticFunctions.jacobi(u, parameter);
+      const jacobi: AutoMovieEngineEllipticFunctions.IJacobi = jacobiAt(u);
       const cd: number = (cdSign * jacobi.cn) / jacobi.dn;
       const sd: number = (sign * jacobi.sn) / jacobi.dn;
       const value: number = 2 * Math.asin(Math.max(-1, Math.min(1, k * cd)));

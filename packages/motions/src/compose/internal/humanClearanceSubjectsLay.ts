@@ -23,14 +23,12 @@ export function prepareHumanClearanceSubjectsLay(
     IAutoMovieMotionHumanClearanceOwn
   >,
 ): (t: number) => IHumanClearanceSubjectsLaid {
-  if (subject.type === "obstacles") {
-    const obstacles: ReturnType<typeof prepareHumanClearanceSubjectsObstacles> =
-      prepareHumanClearanceSubjectsObstacles(context.obstacles());
+  // The scene is asked for at the read, where a demand or a refusal stands.
+  if (subject.type === "obstacles")
     return (t: number): IHumanClearanceSubjectsLaid => ({
       clear: [],
-      external: obstacles(t),
+      external: prepareHumanClearanceSubjectsObstacles(context.obstacles())(t),
     });
-  }
   return prepareHumanClearanceSubjectsEntity(
     context,
     subject.type === "entity" ? subject.entity : subject.subject,

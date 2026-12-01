@@ -10,7 +10,10 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineMotionTrajectory } from "../AutoMovieEngineMotionTrajectory";
 import { steerAutoMovieCrowdGeometry } from "./steerAutoMovieCrowdGeometry";
 import { steerCrowdContacts } from "./steerCrowdContacts";
-import { steerCrowdNeighbours } from "./steerCrowdNeighbours";
+import {
+  prepareSteerCrowdNeighbours,
+  type steerCrowdNeighbours,
+} from "./steerCrowdNeighbours";
 
 /*
  * Private implementation bindings for the crowd steering owner.
@@ -116,14 +119,14 @@ export namespace SteerAutoMovieCrowdImplementation {
         a: IAutoMovieCrowdAgent,
         i: number,
       ): steerAutoMovieCrowdGeometry.IAgent => {
-        for (const [name, value] of [
-          ["radius", a.radius],
-          ["speed", a.speed],
-        ] as const)
+        const admit = (name: string, value: number): void => {
           if (value <= 0)
             throw new Error(
               `steerAutoMovieCrowd: agent ${i}'s ${name} ${value} is not positive`,
             );
+        };
+        admit("radius", a.radius);
+        admit("speed", a.speed);
         return steerAutoMovieCrowdGeometry.planAgent(a, i);
       },
     );
@@ -139,72 +142,63 @@ export namespace SteerAutoMovieCrowdImplementation {
         (a: number, b: number): number =>
           steerAutoMovieCrowdGeometry.compare(agents[a]!, agents[b]!) || a - b,
       );
-    const paths: steerAutoMovieCrowdGeometry.IPath[] = order.map(
-      (i: number): steerAutoMovieCrowdGeometry.IPath =>
-        steerAutoMovieCrowdGeometry.pathOf(agents[i]!),
-    );
-
-    // Each pair's readings within one evaluation, its first agent's index the smaller: the evaluation's
-    // number, the contact (time, Infinity for none, normal, relative velocity), the avoidance change (direction,
-    // change, whether the other side negates it) and the two agents' capacities (the second's Infinity when unread).
-    const PAIR: number = 13;
-    const pairs: Float64Array = new Float64Array((PAIR * n * (n - 1)) / 2);
-    function pair(a: number, b: number): number {
-      return a * n - (a * (a + 1)) / 2 + (b - a - 1);
-    }
-    const scratch: Float64Array = new Float64Array(4);
-    let epoch: number = 0;
-
-    // Each agent's radius in canonical order and the widest, for the neighbour cut.
-    const radii: Float64Array = Float64Array.from(
-      order,
+    // Each agent in canonical order with the readers its own constants fix.
+    const radii: readonly number[] = order.map(
       (i: number): number => agents[i]!.radius,
     );
-    const widest: number = Math.max(...radii);
+    const walkers: readonly IWalker[] = order.map((i: number): IWalker => {
+      const agent: steerAutoMovieCrowdGeometry.IAgent = agents[i]!;
+      const { radius, speed }: steerAutoMovieCrowdGeometry.IAgent = agent;
+      const top: number = agent.maximum ?? MAXIMUM * speed;
+      return {
+        radius,
+        speed,
+        start: agent.start,
+        herding: agent.herding ?? 0,
+        top,
+        follow: steerAutoMovieCrowdGeometry.prepareFollow(
+          steerAutoMovieCrowdGeometry.pathOf(agent),
+          speed,
+          tau,
+          LOOKAHEAD,
+          ARRIVAL,
+        ),
+        capacity: steerAutoMovieCrowdGeometry.prepareCapacity(top),
+        cap: steerAutoMovieCrowdGeometry.prepareDiscs(radius),
+        meets: radii.map((other: number): IMeeting => {
+          const summed: number = radius + other;
+          return {
+            radii: summed,
+            discs: steerAutoMovieCrowdGeometry.prepareDiscs(summed),
+            change: steerAutoMovieCrowdGeometry.prepareChange(summed, t0, h),
+          };
+        }),
+      };
+    });
 
-    // One agent's candidates and, of those, the ones it can meet, rewritten per agent.
-    const candidates: Int32Array = new Int32Array(n);
-    const meeting: Int32Array = new Int32Array(n);
+    // The widest radius, for the neighbour cut.
+    const widest: number = Math.max(...radii);
+    const neighbours: (
+      x: readonly number[],
+      cell: number,
+    ) => steerCrowdNeighbours.Query = prepareSteerCrowdNeighbours(n);
+    const pushed: (
+      hit: steerAutoMovieCrowdGeometry.IHit | null,
+    ) => IPush | null = preparePush(t0);
+    const footprints: readonly ((t: number) => IAutoMovieVector3[])[] =
+      obstacles.map(steerAutoMovieCrowdGeometry.prepareFootprint);
+    const velocities: readonly ((t: number) => IAutoMovieVector3)[] =
+      obstacles.map(steerAutoMovieCrowdGeometry.prepareVelocity);
+    const prepareObstacle: (
+      corners: readonly IAutoMovieVector3[],
+    ) => steerAutoMovieCrowdGeometry.IObstacle =
+      steerAutoMovieCrowdGeometry.prepareObstacle(t0, h);
 
     // The right-hand side over the stacked state [x, z, vx, vz] per agent in canonical order.
     function f(
       t: number,
       x: readonly number[],
     ): IAutoMovieIntegrateMotionTrajectory.IRate {
-      epoch += 1;
-      let ax: number = 0;
-      let az: number = 0;
-      // The anticipatory push of one predicted contact on the current agent.
-      function push(
-        time: number,
-        nx: number,
-        nz: number,
-        ux: number,
-        uz: number,
-      ): void {
-        // A present overlap is a time to collision of zero, the energy's singularity: the pair is pushed apart at the cap, as the power law's reference implementation treats a collision.
-        if (time === 0) {
-          ax += CAP * nx;
-          az += CAP * nz;
-          return;
-        }
-        // The law is cut at its horizon: a contact predicted later than `t0` pushes nothing.
-        if (time > t0) return;
-        const closing: number = -(nx * ux + nz * uz);
-        if (closing <= 1e-9) return;
-        const tt: number = Math.max(time, 1e-3);
-        const size: number = Math.min(
-          CAP,
-          (K * Math.exp(-tt / t0) * (2 / tt + 1 / t0)) / (tt * tt * closing),
-        );
-        ax += size * nx;
-        az += size * nz;
-      }
-      function hit(found: steerAutoMovieCrowdGeometry.IHit | null): void {
-        if (found !== null)
-          push(found.time, found.nx, found.nz, found.ux, found.uz);
-      }
-
       // The neighbour cut. Two discs whose gap `d - R` exceeds `|v_k - v_j| t0`
       // cannot touch within the horizon at their current velocities, since their
       // gap shrinks no faster than their relative speed: their power-law term is
@@ -212,28 +206,36 @@ export namespace SteerAutoMovieCrowdImplementation {
       // relative speed is at most `2 v_max`.
       // A query reaches the farthest such pair and the herding neighbourhood,
       // so the uniform grid's cell is the largest reach any agent has.
-      const speeds: Float64Array = new Float64Array(n);
-      let fastest: number = 0;
-      for (let j: number = 0; j < n; ++j) {
-        speeds[j] = Math.hypot(x[4 * j + 2]!, x[4 * j + 3]!);
-        fastest = Math.max(fastest, speeds[j]!);
-      }
-      const near: steerCrowdNeighbours.Query = steerCrowdNeighbours(
+      const speeds: readonly number[] = walkers.map(
+        (_: IWalker, j: number): number =>
+          Math.hypot(x[4 * j + 2]!, x[4 * j + 3]!),
+      );
+      const fastest: number = speeds.reduce(
+        (most: number, speed: number): number => Math.max(most, speed),
+        0,
+      );
+      const near: steerCrowdNeighbours.Query = neighbours(
         x,
-        n,
         Math.max(NEIGHBOURHOOD, 2 * (widest + fastest * t0)),
       );
       const dx: number[] = new Array<number>(4 * n).fill(0);
-      const placed: IAutoMovieVector3[][] = obstacles.map(
-        (o: IAutoMovieCrowdAgent.IObstacle): IAutoMovieVector3[] =>
-          steerAutoMovieCrowdGeometry.footprintAt(o, t),
+      const placed: readonly IPlaced[] = footprints.map(
+        (
+          footprint: (t: number) => IAutoMovieVector3[],
+          o: number,
+        ): IPlaced => {
+          const corners: IAutoMovieVector3[] = footprint(t);
+          const edges: readonly steerAutoMovieCrowdGeometry.IEdge[] =
+            steerAutoMovieCrowdGeometry.edgesOf(corners);
+          return {
+            velocity: velocities[o]!(t),
+            distance: steerAutoMovieCrowdGeometry.prepareSignedDistance(edges),
+            polygon: steerAutoMovieCrowdGeometry.preparePolygon(edges),
+            line: prepareObstacle(corners),
+          };
+        },
       );
-      const moving: IAutoMovieVector3[] = obstacles.map(
-        (o: IAutoMovieCrowdAgent.IObstacle): IAutoMovieVector3 =>
-          steerAutoMovieCrowdGeometry.velocityOf(o, t),
-      );
-      for (let k: number = 0; k < n; ++k) {
-        const agent: IAutoMovieCrowdAgent = agents[order[k]!]!;
+      for (const [k, agent] of walkers.entries()) {
         if (t < agent.start) continue;
         const px: number = x[4 * k]!;
         const pz: number = x[4 * k + 1]!;
@@ -242,38 +244,28 @@ export namespace SteerAutoMovieCrowdImplementation {
 
         // The agents in reach, ascending as a full scan visits them, and of
         // those the ones the horizon can bring into contact with this agent.
-        const reach: number = near(k, candidates);
-        let met: number = 0;
-        for (let c: number = 0; c < reach; ++c) {
-          const j: number = candidates[c]!;
-          if (
+        const reach: readonly number[] = near(k);
+        const meeting: readonly number[] = reach.filter(
+          (j: number): boolean =>
             Math.hypot(x[4 * j]! - px, x[4 * j + 1]! - pz) -
-              (radii[k]! + radii[j]!) <=
-            Math.hypot(vx - x[4 * j + 2]!, vz - x[4 * j + 3]!) * t0
-          )
-            meeting[met++] = j;
-        }
+              agent.meets[j]!.radii <=
+            Math.hypot(vx - x[4 * j + 2]!, vz - x[4 * j + 3]!) * t0,
+        );
 
         // The desired velocity: along the goals, slowed on arrival, mixed with the neighbours' heading.
-        const want: ISteerCrowdWant = steerAutoMovieCrowdGeometry.follow(
-          paths[k]!,
+        const want: steerAutoMovieCrowdGeometry.IFollowResult = agent.follow(
           px,
           pz,
-          agent.speed,
-          tau,
-          LOOKAHEAD,
-          ARRIVAL,
         );
         let ex: number = want.x;
         let ez: number = want.z;
-        const p: number = agent.herding ?? 0;
+        const p: number = agent.herding;
         if (p > 0) {
           // The neighbours' velocities, each weighted by Tukey's biweight `(1 - (d / NEIGHBOURHOOD)^2)^2`, compact and continuously differentiable, over the agent's own desired speed: a mean heading that grows from nothing as the neighbours set off, so the right-hand side stays Lipschitz and the integration well posed.
           let mx: number = 0;
           let mz: number = 0;
           let weight: number = 0;
-          for (let c: number = 0; c < reach; ++c) {
-            const j: number = candidates[c]!;
+          for (const j of reach) {
             const d: number =
               Math.hypot(x[4 * j]! - px, x[4 * j + 1]! - pz) / NEIGHBOURHOOD;
             if (d >= 1) continue;
@@ -292,47 +284,13 @@ export namespace SteerAutoMovieCrowdImplementation {
             }
           }
         }
-        ax = (want.speed * ex - vx) / tau;
-        az = (want.speed * ez - vz) / tau;
+        let ax: number = (want.speed * ex - vx) / tau;
+        let az: number = (want.speed * ez - vz) / tau;
 
         // The anticipatory push from every agent and obstacle it would meet.
-        // A pair's contact is read once, by its first agent to set off; the
-        // other reads it negated where every component is nonzero, which is
-        // exactly what it would compute, and computes it otherwise. The cut is
-        // symmetric, so both agents of a pair read it or neither does.
-        for (let c: number = 0; c < met; ++c) {
-          const j: number = meeting[c]!;
-          if (j < k) {
-            const b: number = PAIR * pair(j, k);
-            if (pairs[b] === epoch) {
-              const time: number = pairs[b + 1]!;
-              if (time === Infinity) continue;
-              const nx: number = pairs[b + 2]!;
-              const nz: number = pairs[b + 3]!;
-              const ux: number = pairs[b + 4]!;
-              const uz: number = pairs[b + 5]!;
-              if (nx !== 0 && nz !== 0 && ux !== 0 && uz !== 0) {
-                push(time, -nx, -nz, -ux, -uz);
-                continue;
-              }
-            }
-            hit(
-              steerAutoMovieCrowdGeometry.discs(
-                px,
-                pz,
-                vx,
-                vz,
-                x[4 * j]!,
-                x[4 * j + 1]!,
-                x[4 * j + 2]!,
-                x[4 * j + 3]!,
-                agent.radius + agents[order[j]!]!.radius,
-              ),
-            );
-            continue;
-          }
-          const found: steerAutoMovieCrowdGeometry.IHit | null =
-            steerAutoMovieCrowdGeometry.discs(
+        for (const j of meeting) {
+          const push: IPush | null = pushed(
+            agent.meets[j]!.discs(
               px,
               pz,
               vx,
@@ -341,156 +299,88 @@ export namespace SteerAutoMovieCrowdImplementation {
               x[4 * j + 1]!,
               x[4 * j + 2]!,
               x[4 * j + 3]!,
-              agent.radius + agents[order[j]!]!.radius,
-            );
-          const b: number = PAIR * pair(k, j);
-          pairs[b] = epoch;
-          if (found === null) pairs[b + 1] = Infinity;
-          else {
-            pairs[b + 1] = found.time;
-            pairs[b + 2] = found.nx;
-            pairs[b + 3] = found.nz;
-            pairs[b + 4] = found.ux;
-            pairs[b + 5] = found.uz;
-          }
-          hit(found);
+            ),
+          );
+          if (push === null) continue;
+          ax += push.x;
+          az += push.z;
         }
         // An obstacle is cut as an agent is: one whose gap exceeds what the
         // agent, at the larger of its speed and its cap, and the obstacle's own
         // motion can close within the horizon exerts nothing and adds no
         // half-plane (RVO2's Agent::computeNeighbors keeps only the obstacles
-        // within 	imeHorizonObst * maxSpeed + radius).
-        const top: number = agent.maximum ?? MAXIMUM * agent.speed;
+        // within timeHorizonObst * maxSpeed + radius).
+        const { top }: IWalker = agent;
         const pace: number = Math.max(speeds[k]!, top);
-        const reached: boolean[] = placed.map(
-          (footprint: IAutoMovieVector3[], o: number): boolean =>
-            steerAutoMovieCrowdGeometry.signedDistance(px, pz, footprint) -
-              agent.radius <=
-            (pace + Math.hypot(moving[o]!.x, moving[o]!.z)) * t0,
+        const reached: readonly IPlaced[] = placed.filter(
+          ({ distance, velocity }: IPlaced): boolean =>
+            distance(px, pz) - agent.radius <=
+            (pace + Math.hypot(velocity.x, velocity.z)) * t0,
         );
-        placed.forEach((footprint: IAutoMovieVector3[], o: number): void => {
-          if (reached[o])
-            hit(
-              steerAutoMovieCrowdGeometry.polygon(
-                px,
-                pz,
-                vx - moving[o]!.x,
-                vz - moving[o]!.z,
-                footprint,
-                agent.radius,
-              ),
-            );
-        });
+        for (const { polygon, velocity } of reached) {
+          const push: IPush | null = pushed(
+            polygon(
+              px,
+              pz,
+              vx - velocity.x,
+              vz - velocity.z,
+              agent.radius,
+              agent.cap,
+            ),
+          );
+          if (push === null) continue;
+          ax += push.x;
+          az += push.z;
+        }
 
         // A position moves at the velocity nearest the agent's own that keeps it clear of every other agent for the horizon, taking its share of each avoidance, and no faster than its maximum (the ORCA velocity projection; an infeasible program may return a fallback).
-        // The share (the alpha-weighted reciprocity of van den Berg, Lin and Manocha 2008, with the uneven split of its generalisations): half while both can take their half within their speed caps (`capacity`); otherwise the capped one takes what its cap allows and the other the rest, and against an agent that does not avoid, all it can. A pair's change and both capacities are read once, as the contact is.
+        // The share (the alpha-weighted reciprocity of van den Berg, Lin and Manocha 2008, with the uneven split of its generalisations): half while both can take their half within their speed caps (`capacity`); otherwise the capped one takes what its cap allows and the other the rest, and against an agent that does not avoid, all it can.
         const lines: IAutoMovieSolveHalfPlaneProgram.ILine[] = [];
 
         // Each obstacle's velocity obstacle, left by the agent alone since an obstacle does not avoid; listed first, as the obstacles' lines are in van den Berg et al.'s program.
-        placed.forEach((footprint: IAutoMovieVector3[], o: number): void => {
-          if (!reached[o]) return;
-          const line: IAutoMovieSolveHalfPlaneProgram.ILine | null =
-            steerAutoMovieCrowdGeometry.obstacle(
-              px,
-              pz,
-              vx,
-              vz,
-              moving[o]!.x,
-              moving[o]!.z,
-              footprint,
-              agent.radius,
-              t0,
-              h,
-              top,
-            );
+        for (const { line: lineOf, velocity } of reached) {
+          const line: IAutoMovieSolveHalfPlaneProgram.ILine | null = lineOf(
+            px,
+            pz,
+            vx,
+            vz,
+            velocity.x,
+            velocity.z,
+            agent.radius,
+            top,
+          );
           if (line !== null) lines.push(line);
-        });
+        }
         const hard: number = lines.length;
-        for (let c: number = 0; c < met; ++c) {
-          const j: number = meeting[c]!;
+        for (const j of meeting) {
+          const other: IWalker = walkers[j]!;
+          const change: steerAutoMovieCrowdGeometry.IChange = agent.meets[
+            j
+          ]!.change(
+            px,
+            pz,
+            vx,
+            vz,
+            x[4 * j]!,
+            x[4 * j + 1]!,
+            x[4 * j + 2]!,
+            x[4 * j + 3]!,
+          );
+          const own: number = agent.capacity(vx, vz, change.x, change.z);
           // An agent that has not set off stands and avoids nobody.
-          const other: number =
-            t < agents[order[j]!]!.start
+          const theirs: number =
+            t < other.start || !(other.top > 0)
               ? 0
-              : (agents[order[j]!]!.maximum ??
-                MAXIMUM * agents[order[j]!]!.speed);
-          let own: number;
-          let theirs: number;
-          let at: number;
-          let source: Float64Array;
-          let sign: number = 1;
-          const first: number = j < k ? PAIR * pair(j, k) : -1;
-          if (
-            first >= 0 &&
-            pairs[first] === epoch &&
-            pairs[first + 10] === 1 &&
-            pairs[first + 6] !== 0 &&
-            pairs[first + 7] !== 0 &&
-            pairs[first + 8] !== 0 &&
-            pairs[first + 9] !== 0
-          ) {
-            // The first agent's reading, negated; its capacities are this agent's own (the second) and the first's.
-            source = pairs;
-            at = first + 6;
-            sign = -1;
-            own =
-              pairs[first + 12] === Infinity
-                ? steerAutoMovieCrowdGeometry.capacity(
-                    vx,
-                    vz,
-                    -pairs[first + 8]!,
-                    -pairs[first + 9]!,
-                    top,
-                  )
-                : pairs[first + 12]!;
-            theirs = other > 0 ? pairs[first + 11]! : 0;
-          } else {
-            source = j > k ? pairs : scratch;
-            at = j > k ? PAIR * pair(k, j) + 6 : 0;
-            const turns: boolean = steerAutoMovieCrowdGeometry.change(
-              px,
-              pz,
-              vx,
-              vz,
-              x[4 * j]!,
-              x[4 * j + 1]!,
-              x[4 * j + 2]!,
-              x[4 * j + 3]!,
-              agent.radius + agents[order[j]!]!.radius,
-              t0,
-              h,
-              source,
-              at,
-            );
-            own = steerAutoMovieCrowdGeometry.capacity(
-              vx,
-              vz,
-              source[at + 2]!,
-              source[at + 3]!,
-              top,
-            );
-            theirs =
-              other > 0
-                ? steerAutoMovieCrowdGeometry.capacity(
-                    x[4 * j + 2]!,
-                    x[4 * j + 3]!,
-                    -source[at + 2]!,
-                    -source[at + 3]!,
-                    other,
-                  )
-                : 0;
-            if (j > k) {
-              source[at + 4] = turns ? 1 : 0;
-              source[at + 5] = own;
-              source[at + 6] = other > 0 ? theirs : Infinity;
-            }
-          }
+              : other.capacity(
+                  x[4 * j + 2]!,
+                  x[4 * j + 3]!,
+                  -change.x,
+                  -change.z,
+                );
           const share: number = Math.min(own, Math.max(1 - theirs, 0.5));
-          const cx: number = sign * source[at + 2]!;
-          const cz: number = sign * source[at + 3]!;
           lines.push({
-            point: { x: vx + share * cx, y: vz + share * cz },
-            direction: { x: sign * source[at]!, y: sign * source[at + 1]! },
+            point: { x: vx + share * change.x, y: vz + share * change.z },
+            direction: { x: change.dx, y: change.dz },
           });
         }
         // The obstacles' half-planes stay hard when the program is infeasible: walkers may crowd one another but not enter an obstacle.
@@ -543,22 +433,7 @@ export namespace SteerAutoMovieCrowdImplementation {
           _: IAutoMovieCrowdAgent,
           i: number,
         ): IAutoMovieCrowdAgent.ITrajectory => ({
-          at: (seconds: number): ISteerCrowdAtResult => {
-            const state: readonly number[] = trajectory.at(seconds).x;
-            const k: number = slot[i]!;
-            return {
-              position: {
-                x: state[4 * k]!,
-                y: 0,
-                z: state[4 * k + 1]!,
-              },
-              velocity: {
-                x: state[4 * k + 2]!,
-                y: 0,
-                z: state[4 * k + 3]!,
-              },
-            };
-          },
+          at: prepareAt(trajectory, slot[i]!),
           arrival: arrival[i]!,
         }),
       ),
@@ -599,10 +474,139 @@ export namespace SteerAutoMovieCrowdImplementation {
    */
   export const MAXIMUM: number = 1.3;
 
-  interface ISteerCrowdWant {
+  /*
+   * A reader of one agent's place and velocity.
+   */
+  function prepareAt(
+    trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory,
+    slot: number,
+  ): (t: number) => ISteerCrowdAtResult {
+    const first: number = 4 * slot;
+    return (t: number): ISteerCrowdAtResult => {
+      const state: readonly number[] = trajectory.at(t).x;
+      return {
+        position: { x: state[first]!, y: 0, z: state[first + 1]! },
+        velocity: { x: state[first + 2]!, y: 0, z: state[first + 3]! },
+      };
+    };
+  }
+
+  /*
+   * A reader of the anticipatory push of one predicted contact, null where the
+   * contact pushes nothing.
+   */
+  function preparePush(
+    horizon: number,
+  ): (hit: steerAutoMovieCrowdGeometry.IHit | null) => IPush | null {
+    const slope: number = 1 / horizon;
+    return (hit: steerAutoMovieCrowdGeometry.IHit | null): IPush | null => {
+      if (hit === null) return null;
+      const { time, nx, nz, ux, uz }: steerAutoMovieCrowdGeometry.IHit = hit;
+      // A present overlap is a time to collision of zero, the energy's singularity: the pair is pushed apart at the cap, as the power law's reference implementation treats a collision.
+      if (time === 0) return { x: CAP * nx, z: CAP * nz };
+      // The law is cut at its horizon: a contact predicted later than `horizon` pushes nothing.
+      if (time > horizon) return null;
+      const closing: number = -(nx * ux + nz * uz);
+      if (closing <= 1e-9) return null;
+      const tt: number = Math.max(time, 1e-3);
+      const size: number = Math.min(
+        CAP,
+        (K * Math.exp(-tt / horizon) * (2 / tt + slope)) / (tt * tt * closing),
+      );
+      return { x: size * nx, z: size * nz };
+    };
+  }
+
+  /*
+   * A push, metres per second squared.
+   */
+  interface IPush {
     x: number;
     z: number;
+  }
+
+  /*
+   * One agent with the readers its own constants fix.
+   */
+  interface IWalker {
+    radius: number;
     speed: number;
+    start: number;
+    herding: number;
+
+    /*
+     * Its speed cap, metres per second.
+     */
+    top: number;
+
+    /*
+     * Its desired heading and speed at a place.
+     */
+    follow: (
+      px: number,
+      pz: number,
+    ) => steerAutoMovieCrowdGeometry.IFollowResult;
+
+    /*
+     * The share of a velocity change it can take.
+     */
+    capacity: (vx: number, vz: number, ux: number, uz: number) => number;
+
+    /*
+     * Its first contact with a corner.
+     */
+    cap: steerAutoMovieCrowdGeometry.IDiscs;
+
+    /*
+     * What it reads of each agent, in canonical order.
+     */
+    meets: readonly IMeeting[];
+  }
+
+  /*
+   * What one agent reads of another.
+   */
+  interface IMeeting {
+    /*
+     * Their radii summed, metres.
+     */
+    radii: number;
+
+    /*
+     * Their first contact.
+     */
+    discs: steerAutoMovieCrowdGeometry.IDiscs;
+
+    /*
+     * The change of velocity that keeps them apart.
+     */
+    change: (
+      px: number,
+      pz: number,
+      vx: number,
+      vz: number,
+      qx: number,
+      qz: number,
+      wx: number,
+      wz: number,
+    ) => steerAutoMovieCrowdGeometry.IChange;
+  }
+
+  /*
+   * One obstacle at one evaluation.
+   */
+  interface IPlaced {
+    velocity: IAutoMovieVector3;
+    distance: (px: number, pz: number) => number;
+    polygon: (
+      px: number,
+      pz: number,
+      ux: number,
+      uz: number,
+      r: number,
+      discs: steerAutoMovieCrowdGeometry.IDiscs,
+    ) => steerAutoMovieCrowdGeometry.IHit | null;
+    line: steerAutoMovieCrowdGeometry.IObstacle;
   }
 
   interface ISteerCrowdAtResult {

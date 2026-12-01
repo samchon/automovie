@@ -187,12 +187,14 @@ export namespace skydivePoses {
       ...HumanHandShape("left", "fist"),
       ...HumanHandShape("right", "fist"),
     };
-    for (const side of ["left", "right"] as const) {
-      joints[`${side}UpperLeg`] = [...a.leg];
-      joints[`${side}LowerLeg`] = [a.knee, 0, 0];
-      joints[`${side}UpperArm`] = [...a.arm];
-      joints[`${side}LowerArm`] = [a.elbow, 0, 0];
-    }
+    joints.leftUpperLeg = [...a.leg];
+    joints.leftLowerLeg = [a.knee, 0, 0];
+    joints.leftUpperArm = [...a.arm];
+    joints.leftLowerArm = [a.elbow, 0, 0];
+    joints.rightUpperLeg = [...a.leg];
+    joints.rightLowerLeg = [a.knee, 0, 0];
+    joints.rightUpperArm = [...a.arm];
+    joints.rightLowerArm = [a.elbow, 0, 0];
     joints.neck = [a.neck, 0, 0];
     return { pitch, roll, joints };
   }

@@ -111,7 +111,7 @@ export function trajectoryArmGoal(
     // The choice is the planner's own search over every trajectory's families at
     // once (`motionHumanArmPlannedChoice`), a choice admitted where every
     // trajectory, laid in turn from the arm the one before left, is admitted by
-    // its planner's own admission (`humanArmPlannedDecided`);
+    // its planner's own admission (`IHumanArmPlannedDecision`);
     // the trajectories are then laid at it and solved.
     prepare: (): void => {
       const values: readonly (readonly number[])[] =

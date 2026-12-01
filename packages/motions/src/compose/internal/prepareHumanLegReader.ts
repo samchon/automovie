@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { formHumanLegGoal } from "./formHumanLegGoal";
 import { prepareHumanLegGoalAt } from "./humanLegGoalAt";
@@ -33,7 +33,7 @@ export function prepareHumanLegReader(
   const w: number = fixed.w;
   const heading: number = humanFootHeading(fixed);
   const contact: IAutoMovieVector3 | undefined = mayPlant
-    ? humanFootOffset(body, side, "mtp")
+    ? prepareHumanFootOffset(body, side, "mtp")()
     : undefined;
   const knee: ReturnType<typeof AutoMovieMotionHumanBend.prepareKnee> =
     AutoMovieMotionHumanBend.prepareKnee(body, side);

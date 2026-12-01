@@ -287,6 +287,13 @@ export function supportPlan(
     };
   }
   const transfers: readonly Interval[] = spans.map(prepareTransfer);
+  const segment: ReturnType<
+    typeof AutoMovieEngineKeyframeSearch.prepareSegment
+  > = AutoMovieEngineKeyframeSearch.prepareSegment(
+    keys.length,
+    (index: number): number => keys[index]!.time,
+    "next",
+  );
   const unbalanced: IAutoMovieMotionHumanActionPlan = {
     duration,
     events: keys.slice(1).map(
@@ -303,12 +310,7 @@ export function supportPlan(
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const s: number = Math.min(duration, Math.max(0, t));
-      const after: number = AutoMovieEngineKeyframeSearch.firstAfter(
-        spans.length,
-        (k: number): number => spans[k]!.a.time,
-        s,
-      );
-      return transfers[Math.max(0, after - 1)]!(s, channels, projection);
+      return transfers[segment(s)]!(s, channels, projection);
     },
   };
   return supportBalance(context, unbalanced);

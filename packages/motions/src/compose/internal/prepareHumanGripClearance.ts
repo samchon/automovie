@@ -14,14 +14,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
 import { HUMAN_GRIP_CLOSING } from "./HUMAN_GRIP_CLOSING";
 import { humanGripBones } from "./humanGripBones";
 import type { IHumanGripPressed } from "./IHumanGripPressed";
-import { humanGripPhalanges } from "./humanGripPhalanges";
+import { prepareHumanGripPhalanges } from "./humanGripPhalanges";
 
 /*
  * Prepare a hand's clearance from an object: the least signed distance from
@@ -33,85 +32,111 @@ import { humanGripPhalanges } from "./humanGripPhalanges";
  * step (GraspIt! `83a6d4c`, `src/robot.cpp`, `Hand::approachToContact`).
  * Parameter body: The body.
  * Parameter side: The hand.
+ * Parameter pressed: The phalanges let sink `by` metres deeper than the rest:
+ * each of their gaps counts `by` more (a pinch's pads bearing on the support
+ * under the item, `PAD`).
  * Returns: The least gap, metres, negative inside, for the digit angles, the
  * wrist and the colliders in the world; a query given `stop` returns the
- * first gap below it instead, as soon as one is found. A query given
- * `pressed` lets those phalanges sink `by` metres deeper than the rest: each
- * of their gaps counts `by` more (a pinch's pads bearing on the support
- * under the item, `PAD`).
+ * first gap below it instead, as soon as one is found.
  */
 export function prepareHumanGripClearance(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+  pressed?: IHumanGripPressed,
 ): (
   joints: IAutoMovieMotionHumanPosture["joints"],
   hand: IAutoMovieMotionHumanHand.IWrist,
   colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
   stop?: number,
-  pressed?: IHumanGripPressed,
 ) => number {
   const names: AutoMovieHumanoidBone[] = HUMAN_GRIP_CLOSING.power.flatMap(
     (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
       humanGripBones(side, digit),
   );
+  const wrist: AutoMovieHumanoidBone =
+    side === "left" ? "leftHand" : "rightHand";
   const rest: IAutoMovieResolvedBone = poseBones(
     body,
     { skeleton: body.skeleton.id, root: null, joints: [] },
-    [`${side}Hand`],
-  )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-  return (joints, hand, colliders, stop = -Infinity, pressed?): number => {
-    const carry: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      rest.worldRotation,
-      AutoMovieEngineQuaternion.inverse(hand.rotation),
-    );
-    const moved: IAutoMovieRigidTransform[] = colliders.map(
-      (c: IAutoMovieCurlChainUntilContact.ICollider) => ({
-        position: AutoMovieEngineVector3.add(
-          rest.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(
-            carry,
-            AutoMovieEngineVector3.subtract(c.frame.position, hand.point),
-          ),
-        ),
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(carry, c.frame.rotation),
-        ),
-      }),
-    );
-    let least: number = Infinity;
-    const groups: [readonly AutoMovieHumanoidBone[], number][] =
-      pressed === undefined
-        ? [[names, 0]]
-        : [
-            [
+    [wrist],
+  )[AutoMovieEngineBoneIndex[wrist]]!;
+  const groups: readonly IGroup[] =
+    pressed === undefined
+      ? [{ phalanges: prepareHumanGripPhalanges(body, names), by: 0 }]
+      : [
+          {
+            phalanges: prepareHumanGripPhalanges(
+              body,
               names.filter(
                 (name: AutoMovieHumanoidBone): boolean =>
                   !pressed.bones.includes(name),
               ),
-              0,
-            ],
-            [
+            ),
+            by: 0,
+          },
+          {
+            phalanges: prepareHumanGripPhalanges(
+              body,
               names.filter((name: AutoMovieHumanoidBone): boolean =>
                 pressed.bones.includes(name),
               ),
-              pressed.by,
-            ],
-          ];
-    for (const [group, by] of groups)
-      for (const phalanx of humanGripPhalanges(body, joints, group))
-        for (let i: number = 0; i < colliders.length; ++i) {
+            ),
+            by: pressed.by,
+          },
+        ];
+  return (joints, hand, colliders, stop = -Infinity): number => {
+    const carry: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      rest.worldRotation,
+      AutoMovieEngineQuaternion.inverse(hand.rotation),
+    );
+    const solids: readonly ISolid[] = colliders.map(
+      ({
+        frame,
+        shape,
+      }: IAutoMovieCurlChainUntilContact.ICollider): ISolid => ({
+        frame: {
+          position: AutoMovieEngineVector3.add(
+            rest.worldPosition,
+            AutoMovieEngineQuaternion.rotateVector(
+              carry,
+              AutoMovieEngineVector3.subtract(frame.position, hand.point),
+            ),
+          ),
+          rotation: AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(carry, frame.rotation),
+          ),
+        },
+        shape,
+      }),
+    );
+    let least: number = Infinity;
+    for (const { phalanges, by } of groups)
+      for (const phalanx of phalanges(joints))
+        for (const solid of solids) {
           least = Math.min(
             least,
             by +
               AutoMovieEnginePhysics.physicalShapePairDistance(
                 phalanx.frame,
                 phalanx.shape,
-                moved[i]!,
-                colliders[i]!.shape,
+                solid.frame,
+                solid.shape,
               ),
           );
           if (least < stop) return least;
         }
     return least;
   };
+}
+
+/* An object's collider in the rest hand's frame. */
+type ISolid = Pick<
+  IAutoMovieCurlChainUntilContact.ICollider,
+  "frame" | "shape"
+>;
+
+/* Phalanges that sink alike, and how deep. */
+interface IGroup {
+  phalanges: ReturnType<typeof prepareHumanGripPhalanges>;
+  by: number;
 }

@@ -35,19 +35,29 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
  * Returns: The goal and the toes' extension, turned when they must be;
  * unchanged otherwise.
  */
-export function kneelLiftedFoot(
+export function prepareKneelLiftedFoot(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+): (
   hip: IAutoMovieVector3,
   goal: IAutoMovieHumanLimbGoal,
   toes: number,
   weight: number,
   pole: IAutoMovieVector3,
-): kneelLiftedFoot.IFoot {
-  const kept: kneelLiftedFoot.IFoot = { goal, toes };
-  if (goal.rotation === undefined || weight <= 0) return kept;
+) => kneelLiftedFoot.IFoot {
   const thigh: number = body.measure.thigh;
   const shank: number = body.measure.shank;
+  // The toes' range of extension, the same at every call.
+  const limit: number | null = humanRangeLimit(`${side}Toes`, "flexion");
+  return (
+    hip: IAutoMovieVector3,
+    goal: IAutoMovieHumanLimbGoal,
+    toes: number,
+    weight: number,
+    pole: IAutoMovieVector3,
+  ): kneelLiftedFoot.IFoot => {
+  const kept: kneelLiftedFoot.IFoot = { goal, toes };
+  if (goal.rotation === undefined || weight <= 0) return kept;
   const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     goal.point,
     hip,
@@ -121,8 +131,7 @@ export function kneelLiftedFoot(
   // The toes extend by the turn up to their range, the foot turning about
   // the toes' joint; past their range the toes turn with the foot about
   // their pads' tip, which stays.
-  const range: number =
-    humanRangeLimit(`${side}Toes`, "flexion") ?? toes;
+  const range: number = limit ?? toes;
   const turn: number = excess * weight;
   const extend: number = Math.min(turn, Math.max(0, range - toes));
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, forward);
@@ -137,8 +146,13 @@ export function kneelLiftedFoot(
       AutoMovieEngineQuaternion.fromAxisAngle(axis, angle),
       foot.rotation!,
     );
-    const held: IAutoMovieVector3 = prepareHumanFootPoint(body, side, pivot, bent)({ ankle: foot.point, rotation: foot.rotation! });
-    const moved: IAutoMovieVector3 = prepareHumanFootPoint(body, side, pivot, bent)({ ankle: foot.point, rotation });
+    const point: ReturnType<typeof prepareHumanFootPoint> =
+      prepareHumanFootPoint(body, side, pivot, bent);
+    const held: IAutoMovieVector3 = point({
+      ankle: foot.point,
+      rotation: foot.rotation!,
+    });
+    const moved: IAutoMovieVector3 = point({ ankle: foot.point, rotation });
     return {
       ...foot,
       point: AutoMovieEngineVector3.add(
@@ -156,6 +170,7 @@ export function kneelLiftedFoot(
       toes + extend,
     ),
     toes: toes + extend,
+  };
   };
 }
 /*

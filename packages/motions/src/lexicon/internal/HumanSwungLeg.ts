@@ -303,31 +303,28 @@ export namespace HumanSwungLeg {
       fits.push(fit.joints);
       lows.push(fit.low);
     }
+    // The hips and the knee, each axis's bounds, fixed by the leg.
+    const pins: { leg: ILegBone; limits: readonly (readonly [number, number])[] }[] =
+      LEGS[side]
+        .filter((leg: ILegBone): boolean => leg.pinned)
+        .map((leg: ILegBone) => ({
+          leg,
+          limits: [0, 1, 2].map(
+            (axis: number): readonly [number, number] =>
+              bounds(body, leg.bone, axis),
+          ),
+        }));
     const pinned: boolean[] = fits.map((joints: Joints): boolean =>
-      BONES[side].some((bone: AutoMovieHumanoidBone): boolean =>
-        [0, 1, 2].some((axis: number): boolean => {
-          const value: number | undefined = joints[bone]?.[axis];
-          if (
-            value === undefined ||
-            !(
-              bone === "leftUpperLeg" ||
-              bone === "leftLowerLeg" ||
-              bone === "rightUpperLeg" ||
-              bone === "rightLowerLeg"
-            )
-          )
-            return false;
-          const [low, high]: readonly [number, number] = bounds(
-            body,
-            bone,
-            axis,
-          );
+      pins.some(({ leg, limits }): boolean =>
+        limits.some((limit: readonly [number, number], axis: number): boolean => {
+          const value: number | undefined = joints[leg.bone]?.[axis];
+          if (value === undefined) return false;
+          const [low, high]: readonly [number, number] = limit;
           // An immobile axis holds no range to leave, and a straight knee
           // is the leg at its reach, not past its range.
           if (high <= low) return false;
           return (
-            (value <= low + EDGE && !bone.endsWith("LowerLeg")) ||
-            value >= high - EDGE
+            (value <= low + EDGE && !leg.knee) || value >= high - EDGE
           );
         }),
       ),
@@ -464,18 +461,9 @@ export namespace HumanSwungLeg {
    */
   function angles(side: AutoMovieHumanSide, pose: IAutoMoviePose): Joints {
     const out: Joints = {};
+    const own: readonly (ILegBone | undefined)[] = LEG_AT[side];
     for (const joint of pose.joints)
-      if (
-        side === "left"
-          ? joint.bone === "leftUpperLeg" ||
-            joint.bone === "leftLowerLeg" ||
-            joint.bone === "leftFoot" ||
-            joint.bone === "leftToes"
-          : joint.bone === "rightUpperLeg" ||
-            joint.bone === "rightLowerLeg" ||
-            joint.bone === "rightFoot" ||
-            joint.bone === "rightToes"
-      )
+      if (own[AutoMovieEngineBoneIndex[joint.bone]] !== undefined)
         out[joint.bone] = [
           joint.flexion ?? 0,
           joint.abduction ?? 0,
@@ -519,10 +507,78 @@ export namespace HumanSwungLeg {
   /*
    * A leg's bones, hip to toes.
    */
-  const BONES: Record<AutoMovieHumanSide, readonly AutoMovieHumanoidBone[]> = {
-    left: ["leftUpperLeg", "leftLowerLeg", "leftFoot", "leftToes"],
-    right: ["rightUpperLeg", "rightLowerLeg", "rightFoot", "rightToes"],
+  const LEGS: Record<AutoMovieHumanSide, readonly ILegBone[]> = {
+    left: [
+      { bone: "leftUpperLeg", index: AutoMovieEngineBoneIndex.leftUpperLeg, pinned: true, knee: false, foot: false },
+      { bone: "leftLowerLeg", index: AutoMovieEngineBoneIndex.leftLowerLeg, pinned: true, knee: true, foot: false },
+      { bone: "leftFoot", index: AutoMovieEngineBoneIndex.leftFoot, pinned: false, knee: false, foot: true },
+      { bone: "leftToes", index: AutoMovieEngineBoneIndex.leftToes, pinned: false, knee: false, foot: false },
+    ],
+    right: [
+      { bone: "rightUpperLeg", index: AutoMovieEngineBoneIndex.rightUpperLeg, pinned: true, knee: false, foot: false },
+      { bone: "rightLowerLeg", index: AutoMovieEngineBoneIndex.rightLowerLeg, pinned: true, knee: true, foot: false },
+      { bone: "rightFoot", index: AutoMovieEngineBoneIndex.rightFoot, pinned: false, knee: false, foot: true },
+      { bone: "rightToes", index: AutoMovieEngineBoneIndex.rightToes, pinned: false, knee: false, foot: false },
+    ],
   };
+
+  /*
+   * Each side's leg bones by the bone's index in the rig: the stage that
+   * declares the leg tells which bone is a leg's, so no list is searched.
+   */
+  const LEG_AT: Record<
+    AutoMovieHumanSide,
+    readonly (ILegBone | undefined)[]
+  > = { left: legAt(LEGS.left), right: legAt(LEGS.right) };
+
+  /*
+   * One leg bone: its name and index, whether the hips or knee pin it, whether
+   * it is the knee or the foot.
+   */
+  interface ILegBone {
+    bone: AutoMovieHumanoidBone;
+    index: number;
+    pinned: boolean;
+    knee: boolean;
+    foot: boolean;
+  }
+
+  /*
+   * A side's leg field: the limbs holding only the leg's goal, and the seeds
+   * without the leg's.
+   */
+  interface ILegField {
+    only: (
+      limbs: IAutoMovieMotionHumanPosture["limbs"],
+    ) => IAutoMovieMotionHumanPosture["limbs"];
+    unseed: (seeds: Fitted) => Fitted;
+  }
+
+  /*
+   * The reader of a side's leg field.
+   */
+  function prepareLegField(side: AutoMovieHumanSide): ILegField {
+    return side === "left"
+      ? {
+          only: (limbs) => ({ leftLeg: limbs.leftLeg }),
+          unseed: (seeds) =>
+            seeds === undefined ? undefined : { ...seeds, leftLeg: undefined },
+        }
+      : {
+          only: (limbs) => ({ rightLeg: limbs.rightLeg }),
+          unseed: (seeds) =>
+            seeds === undefined ? undefined : { ...seeds, rightLeg: undefined },
+        };
+  }
+
+  /*
+   * A leg's bones laid out by their index in the rig.
+   */
+  function legAt(list: readonly ILegBone[]): (ILegBone | undefined)[] {
+    const at: (ILegBone | undefined)[] = [];
+    for (const leg of list) at[leg.index] = leg;
+    return at;
+  }
 
   /*
    * The clinical axes in a joint record's order.

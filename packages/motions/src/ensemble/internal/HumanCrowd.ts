@@ -19,7 +19,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanResponse } from "../../skill/internal/HumanResponse";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { HUMAN_ATTRIBUTE_EFFECTS } from "./HUMAN_ATTRIBUTE_EFFECTS";
+import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "./HUMAN_ATTRIBUTE_EFFECTS";
 import { HumanAttribute } from "./HumanAttribute";
 import { RUN_GAITS } from "../../compose/locomotion/run";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
@@ -114,12 +114,7 @@ export namespace HumanCrowd {
   ): (m: IDesiredMember) => IAutoMovieMotionHumanCrowd.IDesired {
     const froude: number =
       request.gait === "walk" ? WALK_FROUDE.normal : RUN_GAITS.run.froude;
-    const fluctuation: ReturnType<typeof HumanAttribute.prepareEffect> =
-      HumanAttribute.prepareEffect(HUMAN_ATTRIBUTE_EFFECTS.morale.fluctuation);
-    const pace: ReturnType<typeof HumanAttribute.prepareEffect> =
-      HumanAttribute.prepareEffect(HUMAN_ATTRIBUTE_EFFECTS.fatigue.pace);
-    const moraleSpeed: ReturnType<typeof HumanAttribute.prepareEffect> =
-      HumanAttribute.prepareEffect(HUMAN_ATTRIBUTE_EFFECTS.morale.speed);
+    const { fluctuation, pace, speed: moraleSpeed } = HUMAN_ATTRIBUTE_EFFECT_READERS;
     return (m: IDesiredMember): IAutoMovieMotionHumanCrowd.IDesired => {
       const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
         m.proficiency,
@@ -193,8 +188,7 @@ export namespace HumanCrowd {
       ensemble,
       request,
     );
-    const herding: ReturnType<typeof HumanAttribute.prepareEffect> =
-      HumanAttribute.prepareEffect(HUMAN_ATTRIBUTE_EFFECTS.morale.herding);
+    const { herding } = HUMAN_ATTRIBUTE_EFFECT_READERS;
 
     // One agent per lone member and per group, led by its first member.
     const leaders: IAutoMovieMotionHumanEnsemble.IMember[] = members.filter(

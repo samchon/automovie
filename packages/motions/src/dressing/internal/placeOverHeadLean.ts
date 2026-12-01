@@ -48,7 +48,8 @@ export function placeOverHeadLean(
     stance,
     on,
     clock,
-    origins,
+    leftOrigin,
+    rightOrigin,
     path,
     holding,
     grasping,
@@ -71,12 +72,10 @@ export function placeOverHeadLean(
             1,
           ),
           posture: (
-            seconds: number,
+            t: number,
             _channels?: readonly AutoMovieMotionHumanChannel[],
           ): IAutoMovieMotionHumanPosture =>
-            stride.at(
-              clock.envelope(["start", "ready"], ["relax", "end"], seconds),
-            ),
+            stride.at(clock.envelope(["start", "ready"], ["relax", "end"], t)),
         };
   const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base,
@@ -87,15 +86,15 @@ export function placeOverHeadLean(
           body,
           clock,
           side: arm,
-          origin: origins[arm],
+          origin: arm === "left" ? leftOrigin : rightOrigin,
           path: (
             _posture: IAutoMovieMotionHumanPosture,
-            _seconds: number,
-            progress: number,
+            _t: number,
+            ratio: number,
           ): IAutoMovieMotionHumanArmTarget.ITarget =>
             arm === side
-              ? holding(path.at(progress))
-              : grasping(path.at(Math.min(progress, path.assistUntil ?? 1))),
+              ? holding(path.at(ratio))
+              : grasping(path.at(Math.min(ratio, path.assistUntil ?? 1))),
         }),
         // The holding hand keeps the fingers it holds the loop with.
         ...(arm === side ? { channels: [`${arm}Arm`] } : {}),
@@ -136,31 +135,32 @@ export function placeOverHeadLean(
   const keyed: readonly number[] = Array.from(
     { length: HINGES + 1 },
     (_: unknown, k: number): number => {
-      const progress: number = k / HINGES;
-      const at: IAutoMovieRigidTransform = path.at(progress);
+      const ratio: number = k / HINGES;
+      const at: IAutoMovieRigidTransform = path.at(ratio);
       const wrists: IHumanTrunkPoseWrist[] = [wrist(side, holding(at))];
-      if (progress <= (path.assistUntil ?? 1))
+      if (ratio <= (path.assistUntil ?? 1))
         wrists.push(wrist(other, grasping(at)));
       return humanTrunkPoseLeast(on(stance.posture), wrists);
     },
   );
-  function hinged(progress: number): number {
-    const x: number = Math.min(HINGES, Math.max(0, progress * HINGES));
+  function hinged(ratio: number): number {
+    const x: number = Math.min(HINGES, Math.max(0, ratio * HINGES));
     const k: number = Math.min(HINGES - 1, Math.floor(x));
     return keyed[k]! + (keyed[k + 1]! - keyed[k]!) * (x - k);
   }
-  function hinge(seconds: number): number {
-    return seconds <= span.ready
+  const rise: number = span.end - span.relax;
+  function hinge(t: number): number {
+    return t < span.ready
       ? hinged(0) *
           AutoMovieEngineMotionSampling.minimumJerkShare(
-            span.ready > 0 ? Math.max(0, seconds / span.ready) : 1,
+            span.ready > 0 ? Math.max(0, t / span.ready) : 1,
           )
-      : seconds <= span.relax
-        ? hinged(clock.progress("strokeStart", "strokeEnd", seconds))
+      : t < span.relax
+        ? hinged(clock.progress("strokeStart", "strokeEnd", t))
         : hinged(1) *
           (1 -
             AutoMovieEngineMotionSampling.minimumJerkShare(
-              Math.min(1, (seconds - span.relax) / (span.end - span.relax)),
+              Math.min(1, (t - span.relax) / rise),
             ));
   }
   const deepest: number = Math.max(...keyed);
@@ -169,14 +169,14 @@ export function placeOverHeadLean(
       ? {
           ...humanTrunkPoseMoving(plan, deepest),
           posture: (
-            seconds: number,
+            t: number,
             channels?: readonly AutoMovieMotionHumanChannel[],
             projection?: IAutoMovieMotionHumanPosture.Projection,
           ): IAutoMovieMotionHumanPosture =>
             humanTrunkPoseLean(
               body,
-              plan.posture(seconds, channels, projection),
-              hinge(seconds),
+              plan.posture(t, channels, projection),
+              hinge(t),
             ),
         }
       : plan;
@@ -228,9 +228,14 @@ export namespace placeOverHeadLean {
     clock: IAutoMovieMotionClock;
 
     /*
-     * Each hand's place before and after.
+     * The left hand's place before and after.
      */
-    origins: Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmTarget.IOrigin>;
+    leftOrigin: IAutoMovieMotionHumanArmTarget.IOrigin;
+
+    /*
+     * The right hand's place before and after.
+     */
+    rightOrigin: IAutoMovieMotionHumanArmTarget.IOrigin;
 
     /*
      * The loop's path.

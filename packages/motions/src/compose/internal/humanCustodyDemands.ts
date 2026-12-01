@@ -10,7 +10,7 @@ import type {
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { putDownRestingDemand } from "./putDownRestingDemand";
-import { putDownTarget } from "./putDownTarget";
+import { preparePutDownTarget } from "./putDownTarget";
 import { putDownTargetTrack } from "./putDownTargetTrack";
 
 /*
@@ -37,8 +37,7 @@ export function humanCustodyDemands(
     return [];
   if (putDownTargetTrack(ahead, ahead.params.onto!.prop) !== undefined)
     return [];
-  const destination: IAutoMovieRigidTransform = putDownTarget(
-    ahead,
+  const destination: IAutoMovieRigidTransform = preparePutDownTarget(ahead)(
     (): IAutoMoviePose =>
       resolveHumanPosture(ahead.body, ahead.grip.posture).pose,
   )!;

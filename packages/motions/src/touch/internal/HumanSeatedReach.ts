@@ -320,13 +320,15 @@ export namespace HumanSeatedReach {
       (j: IAutoMovieMotionHumanSeatedReach.IJoint): IAutoMovieVector3 =>
         role.bones[AutoMovieEngineBoneIndex[j.bone]]!.worldPosition,
     );
+    // The turn about the body's left, the same axis for every ratio.
+    const turnAbout: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(left);
     return (ratio: number): IAutoMovieVector3 => {
       let moved: IAutoMovieVector3 = point;
       const pivots: IAutoMovieVector3[] = [...original];
       joints.forEach(
         (j: IAutoMovieMotionHumanSeatedReach.IJoint, k: number): void => {
-          const turn: IAutoMovieQuaternion =
-            AutoMovieEngineQuaternion.fromAxisAngle(left, ratio * j.room);
+          const turn: IAutoMovieQuaternion = turnAbout(ratio * j.room);
           const about: IAutoMovieVector3 = pivots[k]!;
           function carry(p: IAutoMovieVector3): IAutoMovieVector3 {
             return AutoMovieEngineVector3.add(

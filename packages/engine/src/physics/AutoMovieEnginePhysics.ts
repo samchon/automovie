@@ -4668,7 +4668,7 @@ export namespace AutoMovieEnginePhysics {
     const base: number = input.override ?? input.effort;
     const recovery: number = input.recovery ?? 1;
     const compliant: boolean =
-      input.softenedUntil !== undefined && input.softenedUntil >= input.seconds;
+      input.softenedUntil !== undefined && input.seconds < input.softenedUntil;
     return base * recovery * (compliant ? input.compliance : 1);
   }
 

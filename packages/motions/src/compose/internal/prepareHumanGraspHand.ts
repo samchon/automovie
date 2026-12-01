@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanDigit,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -51,24 +52,43 @@ export function prepareHumanGraspHand(
   target: IHumanGraspFrame,
   tilt?: number,
 ) => IAutoMovieMotionHumanHand.IWrist {
-  const fixed: IHumanGraspHandGeometry = humanGraspHandGeometry(body, side);
+  const { palm, align, phalanges }: IHumanGraspHandGeometry =
+    humanGraspHandGeometry(body, side);
   return (
     target: IHumanGraspFrame,
     tilt: number = 0,
   ): IAutoMovieMotionHumanHand.IWrist => {
-    const turn: IAutoMovieQuaternion = fixed.align({
-      normal: target.approach,
-      forward: target.axis,
-    });
-    const rotation: IAutoMovieQuaternion = tiltHumanGraspHand(
-      AutoMovieEngineQuaternion.fromAxisAngle(target.approach, tilt),
-      turn,
+    // The alignment turned by the tilt about the approach.
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.fromAxisAngle(target.approach, tilt),
+        align({ normal: target.approach, forward: target.axis }),
+      ),
     );
-    return clearHumanGraspHand(
-      fixed,
-      target,
-      placed(fixed.palm, humanGraspHandNear(target), rotation),
-    );
+    // The wrist that puts the palm's point on the grasped part's near surface,
+    // half the width back from the grip point along the approach, set back by
+    // what clears every straight finger phalanx from the grasped bar.
+    const wrist: IAutoMovieMotionHumanHand.IWrist = {
+      point: AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.subtract(
+          target.point,
+          AutoMovieEngineVector3.scale(target.approach, target.width / 2),
+        ),
+        AutoMovieEngineQuaternion.rotateVector(rotation, palm),
+      ),
+      rotation,
+    };
+    const back: number = humanGraspHandClearance(phalanges, target, wrist);
+    return back === 0
+      ? wrist
+      : {
+          point: AutoMovieEngineVector3.addScaled(
+            wrist.point,
+            target.approach,
+            -back,
+          ),
+          rotation,
+        };
   };
 }
 
@@ -107,12 +127,6 @@ interface IHumanGraspHandPhalanx {
 }
 
 /*
- * The fingers whose phalanges a grasped bar must clear: the four that wrap it.
- */
-const HUMAN_GRASP_HAND_FINGERS: readonly ["Index", "Middle", "Ring", "Little"] =
-  ["Index", "Middle", "Ring", "Little"];
-
-/*
  * Read a hand's flat grip frame, palm point and straight finger phalanges.
  */
 function humanGraspHandGeometry(
@@ -147,21 +161,20 @@ function humanGraspHandPhalanges(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): IHumanGraspHandPhalanx[] {
-  const bones: AutoMovieHumanoidBone[] = HUMAN_GRASP_HAND_FINGERS.flatMap(
-    (digit: "Index" | "Middle" | "Ring" | "Little"): AutoMovieHumanoidBone[] =>
-      AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`),
+  const fingers: readonly AutoMovieHumanDigit[] =
+    side === "left"
+      ? ["leftIndex", "leftMiddle", "leftRing", "leftLittle"]
+      : ["rightIndex", "rightMiddle", "rightRing", "rightLittle"];
+  const bones: AutoMovieHumanoidBone[] = fingers.flatMap(
+    (digit: AutoMovieHumanDigit): AutoMovieHumanoidBone[] =>
+      AutoMovieEngineKinematics.humanoidDigitBones(digit),
   );
-  const wrist: AutoMovieHumanoidBone = `${side}Hand`;
+  const wrist: AutoMovieHumanoidBone =
+    side === "left" ? "leftHand" : "rightHand";
   const rest: IAutoMovieResolvedBones = poseBones(
     body,
     { skeleton: body.skeleton.id, root: null, joints: [] },
-    [wrist, ...bones].filter(
-      (
-        value: AutoMovieHumanoidBone,
-        at: number,
-        list: readonly AutoMovieHumanoidBone[],
-      ): boolean => list.indexOf(value) === at,
-    ),
+    [wrist, ...bones],
   );
   const origin: IAutoMovieVector3 =
     rest[AutoMovieEngineBoneIndex[wrist]]!.worldPosition;
@@ -206,28 +219,6 @@ function humanGraspHandPhalanges(
 }
 
 /*
- * A wrist goal set back along the target's approach by its `clearance`, so
- * no straight finger phalanx lies inside the grasped bar.
- */
-function clearHumanGraspHand(
-  hand: IHumanGraspHandGeometry,
-  target: IHumanGraspFrame,
-  wrist: IAutoMovieMotionHumanHand.IWrist,
-): IAutoMovieMotionHumanHand.IWrist {
-  const back: number = humanGraspHandClearance(hand.phalanges, target, wrist);
-  return back === 0
-    ? wrist
-    : {
-        point: AutoMovieEngineVector3.addScaled(
-          wrist.point,
-          target.approach,
-          -back,
-        ),
-        rotation: wrist.rotation,
-      };
-}
-
-/*
  * The least distance, metres, the hand must move back along the approach so
  * every finger phalanx's capsule clears the bar: the cylinder of half the
  * target's width about its wrapped axis through its point. 0 for a part of no
@@ -260,7 +251,8 @@ function humanGraspHandClearance(
   const u: IAutoMovieVector3 = across(target.approach);
   if (AutoMovieEngineVector3.dot(u, u) < HUMAN_GRASP_HAND_PARALLEL) return 0;
   const bar: number = target.width / 2;
-  const spans: (readonly [number, number])[] = [];
+  const inside: IInside = prepareHumanGraspHandInside(u);
+  const spans: ISpan[] = [];
   for (const phalanx of phalanges) {
     // The capsule's ends relative to the bar's axis, in the plane across it.
     const a: IAutoMovieVector3 = across(
@@ -281,147 +273,133 @@ function humanGraspHandClearance(
         target.point,
       ),
     );
-    const span: readonly [number, number] | undefined = humanGraspHandInside(
-      u,
-      a,
-      b,
-      phalanx.radius + bar,
-    );
+    const span: ISpan | undefined = inside(a, b, phalanx.radius + bar);
     if (span !== undefined) spans.push(span);
   }
   let back: number = 0;
   for (let moved: boolean = true; moved; ) {
     moved = false;
-    for (const [from, to] of spans)
-      if (back > from && back < to) {
-        back = to;
+    for (const { low, high } of spans)
+      if (back > low && back < high) {
+        back = high;
         moved = true;
       }
   }
   return back;
 }
 
-/*
- * The open interval of distances `t` at which the point `u t` lies within
- * `reach` of the segment from `a` to `b`, all in one plane; undefined where it
- * never does. Relative to the moving point the segment is fixed, so the set is
- * a stadium crossed by a line: the union of the two end discs' intervals and
- * the band's, where the point projects inside the segment within `reach` of
- * its line.
- */
-function humanGraspHandInside(
-  u: IAutoMovieVector3,
+/* An open interval of distances. */
+interface ISpan {
+  low: number;
+  high: number;
+}
+
+/* Where the moving point lies within `reach` of the segment `a` to `b`. */
+type IInside = (
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
   reach: number,
-): readonly [number, number] | undefined {
-  const parts: (readonly [number, number])[] = [];
+) => ISpan | undefined;
+
+/*
+ * Prepare the open interval of distances `t` at which the point `u t` lies
+ * within `reach` of the segment from `a` to `b`, all in one plane; undefined
+ * where it never does. Relative to the moving point the segment is fixed, so
+ * the set is a stadium crossed by a line: the union of the two end discs'
+ * intervals and the band's, where the point projects inside the segment within
+ * `reach` of its line.
+ */
+function prepareHumanGraspHandInside(u: IAutoMovieVector3): IInside {
   const uu: number = AutoMovieEngineVector3.dot(u, u);
-  // |u t - c|^2 < reach^2.
-  function disc(c: IAutoMovieVector3): void {
-    const half: number = AutoMovieEngineVector3.dot(u, c) / uu;
-    const rest: number =
-      half * half - (AutoMovieEngineVector3.dot(c, c) - reach * reach) / uu;
-    if (rest > 0) parts.push([half - Math.sqrt(rest), half + Math.sqrt(rest)]);
-  }
-  disc(a);
-  disc(b);
+  return (
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+    reach: number,
+  ): ISpan | undefined => {
+    const square: number = reach * reach;
+    return united(
+      united(crossed(u, uu, a, square), crossed(u, uu, b, square)),
+      banded(u, a, b, square),
+    );
+  };
+}
+
+/*
+ * Where |u t - c|^2 < square, with `uu` the square of `u`.
+ */
+function crossed(
+  u: IAutoMovieVector3,
+  uu: number,
+  c: IAutoMovieVector3,
+  square: number,
+): ISpan | undefined {
+  const half: number = AutoMovieEngineVector3.dot(u, c) / uu;
+  const rest: number =
+    half * half - (AutoMovieEngineVector3.dot(c, c) - square) / uu;
+  if (!(rest > 0)) return undefined;
+  const root: number = Math.sqrt(rest);
+  return { low: half - root, high: half + root };
+}
+
+/*
+ * Where the point `u t` projects inside the segment within reach of its line.
+ */
+function banded(
+  u: IAutoMovieVector3,
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+  square: number,
+): ISpan | undefined {
   const edge: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
   const length: number = AutoMovieEngineVector3.length(edge);
-  if (length > 0) {
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      edge,
-      1 / length,
-    );
-    // Perpendicular offset w t - c from the segment's line, within reach.
-    const w: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      u,
-      along,
-      -AutoMovieEngineVector3.dot(u, along),
-    );
-    const c: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      a,
-      along,
-      -AutoMovieEngineVector3.dot(a, along),
-    );
-    const ww: number = AutoMovieEngineVector3.dot(w, w);
-    let band: readonly [number, number] | undefined;
-    if (ww < HUMAN_GRASP_HAND_PARALLEL)
-      band =
-        AutoMovieEngineVector3.dot(c, c) < reach * reach
-          ? [-Infinity, Infinity]
-          : undefined;
-    else {
-      const half: number = AutoMovieEngineVector3.dot(w, c) / ww;
-      const rest: number =
-        half * half - (AutoMovieEngineVector3.dot(c, c) - reach * reach) / ww;
-      if (rest > 0) band = [half - Math.sqrt(rest), half + Math.sqrt(rest)];
-    }
-    // The projection (u t - a) . along within [0, length].
-    const ua: number = AutoMovieEngineVector3.dot(u, along);
-    const aa: number = AutoMovieEngineVector3.dot(a, along);
-    let lie: readonly [number, number] | undefined;
-    if (Math.abs(ua) < HUMAN_GRASP_HAND_PARALLEL)
-      lie = aa <= 0 && -aa <= length ? [-Infinity, Infinity] : undefined;
-    else {
-      const t0: number = aa / ua;
-      const t1: number = (aa + length) / ua;
-      lie = [Math.min(t0, t1), Math.max(t0, t1)];
-    }
-    if (band !== undefined && lie !== undefined) {
-      const from: number = Math.max(band[0], lie[0]);
-      const to: number = Math.min(band[1], lie[1]);
-      if (from < to) parts.push([from, to]);
-    }
+  if (!(length > 0)) return undefined;
+  const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    edge,
+    1 / length,
+  );
+  const ua: number = AutoMovieEngineVector3.dot(u, along);
+  const aa: number = AutoMovieEngineVector3.dot(a, along);
+  // Perpendicular offset w t - c from the segment's line, within reach.
+  const w: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(u, along, -ua);
+  const c: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(a, along, -aa);
+  const ww: number = AutoMovieEngineVector3.dot(w, w);
+  const band: ISpan | undefined =
+    ww < HUMAN_GRASP_HAND_PARALLEL
+      ? AutoMovieEngineVector3.dot(c, c) < square
+        ? { low: -Infinity, high: Infinity }
+        : undefined
+      : crossed(w, ww, c, square);
+  if (band === undefined) return undefined;
+  // The projection (u t - a) . along within [0, length].
+  let lie: ISpan;
+  if (Math.abs(ua) < HUMAN_GRASP_HAND_PARALLEL) {
+    if (!(aa <= 0 && -aa <= length)) return undefined;
+    lie = { low: -Infinity, high: Infinity };
+  } else {
+    const first: number = aa / ua;
+    const second: number = (aa + length) / ua;
+    lie = { low: Math.min(first, second), high: Math.max(first, second) };
   }
-  if (parts.length === 0) return undefined;
-  return [
-    Math.min(...parts.map((p: readonly [number, number]): number => p[0])),
-    Math.max(...parts.map((p: readonly [number, number]): number => p[1])),
-  ];
+  const low: number = Math.max(band.low, lie.low);
+  const high: number = Math.min(band.high, lie.high);
+  return low < high ? { low, high } : undefined;
+}
+
+/*
+ * The interval over both, or the one there is.
+ */
+function united(
+  a: ISpan | undefined,
+  b: ISpan | undefined,
+): ISpan | undefined {
+  return a === undefined
+    ? b
+    : b === undefined
+      ? a
+      : { low: Math.min(a.low, b.low), high: Math.max(a.high, b.high) };
 }
 
 /*
  * The squared length below which a direction has no component across another.
  */
 const HUMAN_GRASP_HAND_PARALLEL: number = 1e-12;
-
-/*
- * The grasped part's near surface: half the width back from the grip point
- * along the approach.
- */
-function humanGraspHandNear(target: IHumanGraspFrame): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.subtract(
-    target.point,
-    AutoMovieEngineVector3.scale(target.approach, target.width / 2),
-  );
-}
-
-/*
- * The alignment turned by the tilt about the approach, normalized.
- */
-function tiltHumanGraspHand(
-  around: IAutoMovieQuaternion,
-  turn: IAutoMovieQuaternion,
-): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(around, turn),
-  );
-}
-
-/*
- * The wrist that puts the palm's point on the near surface at a rotation.
- */
-function placed(
-  palm: IAutoMovieVector3,
-  point: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion,
-): IAutoMovieMotionHumanHand.IWrist {
-  return {
-    point: AutoMovieEngineVector3.subtract(
-      point,
-      AutoMovieEngineQuaternion.rotateVector(rotation, palm),
-    ),
-    rotation,
-  };
-}

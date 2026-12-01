@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -42,17 +43,32 @@ export namespace crutchWalkTrajectory {
     /*
      * Lift begins, action seconds.
      */
-    from: number;
+    start: number;
 
     /*
      * The tip plants, action seconds.
      */
-    to: number;
+    end: number;
+
+    /*
+     * The seconds from the lift to the plant.
+     */
+    span: number;
 
     /*
      * The floor frames before and after.
      */
     floor: readonly [IAutoMovieRigidTransform, IAutoMovieRigidTransform];
+
+    /*
+     * The position between the floor frames at a blend.
+     */
+    position: (blend: number) => IAutoMovieVector3;
+
+    /*
+     * The rotation between the floor frames at a blend.
+     */
+    rotation: (blend: number) => IAutoMovieQuaternion;
   }
 
   /*
@@ -261,11 +277,25 @@ export namespace crutchWalkTrajectory {
         stationed(start, centre, station),
     );
     return floors.map(
-      (next: IAutoMovieRigidTransform, i: number): IAdvance => ({
-        from: timing.stations[i]!.lift,
-        to: timing.stations[i]!.plant,
-        floor: [i === 0 ? start : floors[i - 1]!, next],
-      }),
+      (next: IAutoMovieRigidTransform, i: number): IAdvance => {
+        const before: IAutoMovieRigidTransform = i === 0 ? start : floors[i - 1]!;
+        const lift: number = timing.stations[i]!.lift;
+        const plant: number = timing.stations[i]!.plant;
+        return {
+          start: lift,
+          end: plant,
+          span: plant - lift,
+          floor: [before, next],
+          position: AutoMovieEngineVector3.prepareLerp(
+            before.position,
+            next.position,
+          ),
+          rotation: AutoMovieEngineQuaternion.prepareSlerp(
+            before.rotation,
+            next.rotation,
+          ),
+        };
+      },
     );
   }
 
@@ -282,21 +312,26 @@ export namespace crutchWalkTrajectory {
     moves: readonly IAdvance[],
     start: IAutoMovieRigidTransform,
   ): (t: number) => IAutoMovieRigidTransform {
+    const holding: ReturnType<
+      typeof AutoMovieEngineKeyframeSearch.prepareFirstContaining<IAdvance>
+    > = AutoMovieEngineKeyframeSearch.prepareFirstContaining(moves);
+    const ended: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        moves.length,
+        (index: number): number => moves[index]!.end,
+      );
     return (t: number): IAutoMovieRigidTransform => {
-      let stable: IAutoMovieRigidTransform = start;
-      for (const move of moves) {
-        if (t <= move.from) return stable;
-        if (t < move.to) {
-          const ratio: number = (t - move.from) / (move.to - move.from);
-          return advancing(
-            move,
-            ratio,
-            AutoMovieEngineMotionSampling.minimumJerkShare(ratio),
-          );
-        }
-        stable = move.floor[1];
+      const move: IAdvance | undefined = holding(t);
+      if (move === undefined) {
+        const done: number = ended(t);
+        return done === 0 ? start : moves[done - 1]!.floor[1];
       }
-      return stable;
+      const ratio: number = (t - move.start) / move.span;
+      return advancing(
+        move,
+        ratio,
+        AutoMovieEngineMotionSampling.minimumJerkShare(ratio),
+      );
     };
   }
 
@@ -305,27 +340,34 @@ export namespace crutchWalkTrajectory {
     moves: readonly IAdvance[],
     grip: IAutoMovieVector3,
   ): (t: number) => IAutoMovieVector3 {
-    const chords: Array<readonly [IAutoMovieVector3, IAutoMovieVector3]> =
-      moves.map(
-        (move: IAdvance): readonly [IAutoMovieVector3, IAutoMovieVector3] => [
+    const legs: readonly IGripped[] = moves.map(
+      (move: IAdvance): IGripped => ({
+        ...move,
+        chord: AutoMovieEngineVector3.prepareLerp(
           placePoint(move.floor[0], grip),
           placePoint(move.floor[1], grip),
-        ],
-      );
+        ),
+      }),
+    );
+    const holding: ReturnType<
+      typeof AutoMovieEngineKeyframeSearch.prepareFirstContaining<IGripped>
+    > = AutoMovieEngineKeyframeSearch.prepareFirstContaining(legs);
     return (t: number): IAutoMovieVector3 => {
-      const index: number = moves.findIndex(
-        (move: IAdvance): boolean => t > move.from && t < move.to,
-      );
-      if (index < 0) return STILL;
-      const move: IAdvance = moves[index]!;
-      const ratio: number = (t - move.from) / (move.to - move.from);
+      const leg: IGripped | undefined = holding(t);
+      if (leg === undefined) return STILL;
+      const ratio: number = (t - leg.start) / leg.span;
       const blend: number =
         AutoMovieEngineMotionSampling.minimumJerkShare(ratio);
       return AutoMovieEngineVector3.subtract(
-        placePoint(advancing(move, ratio, blend), grip),
-        AutoMovieEngineVector3.lerp(...chords[index]!, blend),
+        placePoint(advancing(leg, ratio, blend), grip),
+        leg.chord(blend),
       );
     };
+  }
+
+  /* One advance with the lerp of its grip between the floor frames. */
+  interface IGripped extends IAdvance {
+    chord: (blend: number) => IAutoMovieVector3;
   }
 }
 
@@ -335,11 +377,7 @@ function advancing(
   ratio: number,
   blend: number,
 ): IAutoMovieRigidTransform {
-  const position: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    move.floor[0].position,
-    move.floor[1].position,
-    blend,
-  );
+  const position: IAutoMovieVector3 = move.position(blend);
   return {
     position: {
       ...position,
@@ -350,11 +388,7 @@ function advancing(
             2 * Math.min(ratio, 1 - ratio),
           ),
     },
-    rotation: AutoMovieEngineQuaternion.slerp(
-      move.floor[0].rotation,
-      move.floor[1].rotation,
-      blend,
-    ),
+    rotation: move.rotation(blend),
   };
 }
 

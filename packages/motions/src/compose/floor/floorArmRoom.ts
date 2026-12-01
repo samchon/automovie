@@ -295,7 +295,9 @@ function armsOf(pose: IAutoMoviePose): IArms {
   let rightUpper: JointAngles = ZERO;
   let rightLower: JointAngles = ZERO;
   let rightHand: JointAngles = ZERO;
-  for (const joint of pose.joints) {
+  // From the last joint back, so of two of a name the first holds.
+  for (let place: number = pose.joints.length - 1; place >= 0; --place) {
+    const joint: IAutoMoviePose["joints"][number] = pose.joints[place]!;
     const angles: JointAngles = [
       joint.flexion ?? 0,
       joint.abduction ?? 0,
@@ -375,7 +377,8 @@ interface IJointReach {
  * allowance at every one of those is left exactly as blended, so only a blend
  * that carries an arm through the body pays a posture resolve per query.
  * Parameter body: The body.
- * Parameter keys: Each blend's posture at a weight, in the law's key order.
+ * Parameter keys: Each blend's posture at a weight, in the law's key order, the
+ * reader the blend is read by.
  * Returns: Each blend's reader at a weight, in the same order, with its arms
  * kept within the keys' blended room.
  */

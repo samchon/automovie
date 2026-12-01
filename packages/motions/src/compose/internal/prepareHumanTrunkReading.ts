@@ -7,7 +7,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import type { IHumanTrunkReading } from "./IHumanTrunkReading";
 import type { IHumanTrunkReadingInput } from "./IHumanTrunkReadingInput";
 import type { IHumanTrunkSurface } from "./IHumanTrunkSurface";
@@ -43,6 +43,8 @@ export function prepareHumanTrunkReading(
   const casts: boolean = input.casts;
   const count: number = frames.length;
   const reach: number = 2 * body.measure.stature;
+  const placed: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(body);
   return (posture: IAutoMovieMotionHumanPosture): IHumanTrunkReading => {
     const solved: readonly IAutoMovieResolvedBone[] = surfaces(posture);
     return {
@@ -55,7 +57,7 @@ export function prepareHumanTrunkReading(
       ),
       // The posture owner's collider placement reads its frames by bone name.
       colliders: casts
-        ? HumanColliderPlacement(body, listResolvedBones(solved.slice(count)))
+        ? placed(listResolvedBones(solved.slice(count)))
         : [],
       reach,
     };

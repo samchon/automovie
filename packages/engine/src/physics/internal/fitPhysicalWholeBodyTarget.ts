@@ -181,10 +181,10 @@ export interface IFitPhysicalWholeBodyTargetFixed
     IAutoMovieFitPhysicalWholeBodyTarget.IInput,
     "profile" | "bones" | "iterations" | "tolerance"
   > {
-    support: Pick<
-      IAutoMovieFitPhysicalWholeBodyTarget.IInput["support"],
-      "bone" | "minimum" | "maximum"
-    >;
+  support: Pick<
+    IAutoMovieFitPhysicalWholeBodyTarget.IInput["support"],
+    "bone" | "minimum" | "maximum"
+  >;
 }
 
 /*
@@ -195,10 +195,10 @@ export interface IFitPhysicalWholeBodyTargetMoment
     IAutoMovieFitPhysicalWholeBodyTarget.IInput,
     "targets" | "goal"
   > {
-    support: Pick<
-      IAutoMovieFitPhysicalWholeBodyTarget.IInput["support"],
-      "point" | "normal"
-    >;
+  support: Pick<
+    IAutoMovieFitPhysicalWholeBodyTarget.IInput["support"],
+    "point" | "normal"
+  >;
 }
 
 /*

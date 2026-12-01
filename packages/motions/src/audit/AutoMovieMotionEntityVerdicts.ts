@@ -357,18 +357,16 @@ function prepareLowest(
     const placed: IAutoMovieRigidTransform = {
       position: AutoMovieEngineVector3.add(
         drawn.transform.translation,
-        AutoMovieEngineQuaternion.rotateVector(
-          turn,
-          AutoMovieEngineVector3.subtract(
-            shape.transform.position,
-            rest.transform.translation,
-          ),
-        ),
+        AutoMovieEngineQuaternion.rotateVector(turn, offset),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(turn, shape.transform.rotation),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        turn,
+        shape.transform.rotation,
+      ),
     };
-    const bounds: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeBounds> =
-      AutoMovieEnginePhysics.physicalShapeBounds(root, {
+    const bounds: ReturnType<
+      typeof AutoMovieEnginePhysics.physicalShapeBounds
+    > = AutoMovieEnginePhysics.physicalShapeBounds(root, {
       ...shape,
       transform: placed,
     });
@@ -378,4 +376,73 @@ function prepareLowest(
       z: (bounds.min.z + bounds.max.z) / 2,
     };
   };
+}
+
+/*
+ * A solid's lowest point in the world, read at its drawn part and the pose's
+ * root.
+ */
+type Lowest = (
+  drawn: IAutoMovieModelPart | undefined,
+  root: IAutoMovieRigidTransform,
+) => IAutoMovieVector3 | null;
+
+/*
+ * A solid as the floor reads it.
+ */
+interface ISolid {
+  /*
+   * Its id, the part's.
+   */
+  id: string;
+
+  /*
+   * The slot of its readings.
+   */
+  slot: number;
+
+  /*
+   * Its part's place in the model; -1 for none.
+   */
+  part: number;
+
+  /*
+   * Its lowest point.
+   */
+  lowest: Lowest;
+}
+
+/*
+ * A reading over its bound.
+ */
+interface IOver {
+  /*
+   * The slot of its bound and place.
+   */
+  slot: number;
+
+  /*
+   * The bound.
+   */
+  check: string;
+
+  /*
+   * The place.
+   */
+  where: string;
+
+  /*
+   * The reading.
+   */
+  value: number;
+
+  /*
+   * The bound's limit.
+   */
+  limit: number;
+
+  /*
+   * Its film second.
+   */
+  time: number;
 }

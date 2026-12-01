@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBalance,
@@ -36,116 +37,124 @@ import type { IPrepareHumanPostureCorrectionRequirement } from "./IPrepareHumanP
  * Returns: The corrected posture at a second.
  */
 export function prepareHumanPostureCorrection(
-  upstream: (seconds: number) => IAutoMovieMotionHumanPosture,
+  upstream: (t: number) => IAutoMovieMotionHumanPosture,
   window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
   events: readonly number[],
   correct: (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ) => IAutoMovieMotionHumanPosture,
   requirement: IPrepareHumanPostureCorrectionRequirement,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
+  t: number,
 ) => IAutoMovieMotionHumanPosture {
+  const { from: start, to: end } = window;
+  const { root, angle } = requirement;
   const marks: number[] = prepareHumanPostureCorrectionMarks(window, events);
-  function solve(seconds: number): IPair {
-    const before: IAutoMovieMotionHumanPosture = upstream(seconds);
-    return { before, after: correct(before, seconds) };
+  function solve(time: number): IPair {
+    const before: IAutoMovieMotionHumanPosture = upstream(time);
+    return { time, before, after: correct(before, time) };
   }
 
   // The forced knots solved first, the joints they write fixing the trajectory's
   // coordinates; the trajectory samples them again from these solutions.
-  const knots: readonly number[] = [window.from, ...marks, window.to];
-  const forced: readonly IPair[] = knots.map(solve);
-  const bones: AutoMovieHumanoidBone[] = [];
-  for (const { after } of forced)
-    for (const bone of Object.keys(after.joints) as AutoMovieHumanoidBone[])
-      if (!bones.includes(bone)) bones.push(bone);
-
-  // The joints some knot changes, gathered as the knots are solved.
-  const changed: AutoMovieHumanoidBone[] = [];
-  const trajectory: (seconds: number) => number[] =
-    prepareHumanSampledTrajectory({
-      from: window.from,
-      to: window.to,
-      marks,
-      sample: (seconds: number): number[] => {
-        const { before, after }: IPair =
-          forced[knots.indexOf(seconds)] ?? solve(seconds);
-        const value: number[] = [
-          (after.root.x - before.root.x) / requirement.root,
-          (after.root.y - before.root.y) / requirement.root,
-          (after.root.z - before.root.z) / requirement.root,
-          (after.yaw - before.yaw) / requirement.angle,
-          (after.pitch - before.pitch) / requirement.angle,
-          (after.roll - before.roll) / requirement.angle,
-        ];
-        for (const bone of bones) {
-          const a: readonly [number, number, number] =
-            before.joints[bone] ?? ZERO;
-          const b: readonly [number, number, number] = after.joints[bone] ?? a;
-          if (
-            (a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2]) &&
-            !changed.includes(bone)
-          )
-            changed.push(bone);
-          value.push(
-            (b[0] - a[0]) / requirement.angle,
-            (b[1] - a[1]) / requirement.angle,
-            (b[2] - a[2]) / requirement.angle,
-          );
-        }
-        return value;
-      },
-      tolerance: { kind: "absolute", absolute: 1 },
-      step: requirement.step,
-    });
-  const written: [AutoMovieHumanoidBone, number][] = bones
-    .map(
-      (
-        bone: AutoMovieHumanoidBone,
-        i: number,
-      ): [AutoMovieHumanoidBone, number] => [bone, 6 + 3 * i],
-    )
-    .filter(([bone]: [AutoMovieHumanoidBone, number]): boolean =>
-      changed.includes(bone),
+  const forced: readonly IPair[] = [start, ...marks, end].map(solve);
+  const next: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      forced.length,
+      (k: number): number => forced[k]!.time,
     );
+  const bones: readonly AutoMovieHumanoidBone[] = forced.reduce(
+    (
+      held: readonly AutoMovieHumanoidBone[],
+      { after }: IPair,
+    ): readonly AutoMovieHumanoidBone[] => [
+      ...held,
+      ...(Object.keys(after.joints) as AutoMovieHumanoidBone[]).filter(
+        (bone: AutoMovieHumanoidBone): boolean => !held.includes(bone),
+      ),
+    ],
+    [],
+  );
+
+  // Each traced joint, its first coordinate and whether some knot changes it,
+  // marked as the knots are solved.
+  const traced: readonly ITraced[] = bones.map(
+    (bone: AutoMovieHumanoidBone, i: number): ITraced => ({
+      bone,
+      first: 6 + 3 * i,
+      changed: false,
+    }),
+  );
+  const trajectory: (t: number) => number[] = prepareHumanSampledTrajectory({
+    from: start,
+    to: end,
+    marks,
+    sample: (t: number): number[] => {
+      const known: IPair | undefined = forced[next(t)];
+      const { before, after }: IPair =
+        known !== undefined && known.time === t ? known : solve(t);
+      const value: number[] = [
+        (after.root.x - before.root.x) / root,
+        (after.root.y - before.root.y) / root,
+        (after.root.z - before.root.z) / root,
+        (after.yaw - before.yaw) / angle,
+        (after.pitch - before.pitch) / angle,
+        (after.roll - before.roll) / angle,
+      ];
+      for (const joint of traced) {
+        const a: readonly [number, number, number] =
+          before.joints[joint.bone] ?? ZERO;
+        const b: readonly [number, number, number] =
+          after.joints[joint.bone] ?? a;
+        if (a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2])
+          joint.changed = true;
+        value.push(
+          (b[0] - a[0]) / angle,
+          (b[1] - a[1]) / angle,
+          (b[2] - a[2]) / angle,
+        );
+      }
+      return value;
+    },
+    tolerance: { kind: "absolute", absolute: 1 },
+    step: requirement.step,
+  });
+  const written: readonly ITraced[] = traced.filter(
+    ({ changed }: ITraced): boolean => changed,
+  );
   return (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ): IAutoMovieMotionHumanPosture => {
-    if (seconds < window.from || seconds > window.to) return posture;
-    const d: number[] = trajectory(seconds);
+    if (!(start <= t && t < end)) return posture;
+    const d: number[] = trajectory(t);
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
-    for (const [bone, k] of written) {
+    for (const { bone, first } of written) {
       const a: readonly [number, number, number] = posture.joints[bone] ?? ZERO;
       joints[bone] = [
-        a[0] + d[k]! * requirement.angle,
-        a[1] + d[k + 1]! * requirement.angle,
-        a[2] + d[k + 2]! * requirement.angle,
+        a[0] + d[first]! * angle,
+        a[1] + d[first + 1]! * angle,
+        a[2] + d[first + 2]! * angle,
       ];
     }
     return {
       ...posture,
       root: {
-        x: posture.root.x + d[0]! * requirement.root,
-        y: posture.root.y + d[1]! * requirement.root,
-        z: posture.root.z + d[2]! * requirement.root,
+        x: posture.root.x + d[0]! * root,
+        y: posture.root.y + d[1]! * root,
+        z: posture.root.z + d[2]! * root,
       },
-      yaw: posture.yaw + d[3]! * requirement.angle,
-      pitch: posture.pitch + d[4]! * requirement.angle,
-      roll: posture.roll + d[5]! * requirement.angle,
+      yaw: posture.yaw + d[3]! * angle,
+      pitch: posture.pitch + d[4]! * angle,
+      roll: posture.roll + d[5]! * angle,
       joints,
     };
   };
 }
-
-/*
- * The forced knots and the requirement of a correction trajectory.
- */
 
 /*
  * The forced knots of a correction over a window: its ramps' ends and its
@@ -159,13 +168,14 @@ export function prepareHumanPostureCorrectionMarks(
   window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
   events: readonly number[],
 ): number[] {
+  const { from: start, to: end } = window;
   return [
-    window.from + window.ramp.in,
-    window.to - window.ramp.out,
+    start + window.ramp.in,
+    end - window.ramp.out,
     ...(window.phase === undefined ? [] : [window.phase.from, window.phase.to]),
     ...events,
   ]
-    .filter((t: number): boolean => t > window.from && t < window.to)
+    .filter((t: number): boolean => t > start && t < end)
     .sort((a: number, b: number): number => a - b)
     .filter(
       (t: number, i: number, all: number[]): boolean =>
@@ -174,11 +184,22 @@ export function prepareHumanPostureCorrectionMarks(
 }
 
 /*
- * A knot's uncorrected and corrected postures.
+ * A knot's second and its uncorrected and corrected postures.
  */
 interface IPair {
+  time: number;
   before: IAutoMovieMotionHumanPosture;
   after: IAutoMovieMotionHumanPosture;
+}
+
+/*
+ * A joint the trajectory traces: its first coordinate, and whether some knot
+ * changes it.
+ */
+interface ITraced {
+  readonly bone: AutoMovieHumanoidBone;
+  readonly first: number;
+  changed: boolean;
 }
 
 /*

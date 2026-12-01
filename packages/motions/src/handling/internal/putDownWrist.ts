@@ -87,13 +87,12 @@ export function putDownWrist(
   const unhold: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     offset.rotation,
   );
+  const aboutUp: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   function holding(yaw: number): IAutoMovieMotionHumanHand.IWrist {
     const rest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 1, z: 0 },
-          yaw - declaredHeading,
-        ),
+        aboutUp(yaw - declaredHeading),
         authored,
       ),
     );

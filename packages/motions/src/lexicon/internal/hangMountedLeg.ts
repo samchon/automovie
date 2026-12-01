@@ -33,6 +33,7 @@ export function prepareHangMountedLeg(
     y: down,
     z: ahead,
   });
+  const folded: IAutoMovieVector3 = { x: 0, y: 0, z: body.measure.thigh };
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal => {
     const turn: IAutoMovieQuaternion = humanPostureHeading({
       ...posture,
@@ -57,11 +58,7 @@ export function prepareHangMountedLeg(
       point: { ...knee, y: knee.y - body.measure.shank },
       bend: AutoMovieEngineVector3.add(
         knee,
-        AutoMovieEngineQuaternion.rotateVector(turn, {
-          x: 0,
-          y: 0,
-          z: body.measure.thigh,
-        }),
+        AutoMovieEngineQuaternion.rotateVector(turn, folded),
       ),
       rotation: turn,
       planted: false,

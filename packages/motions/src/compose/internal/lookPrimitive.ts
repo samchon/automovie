@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { humanGazeAim } from "./humanGazeAim";
+import { prepareHumanGazeAim } from "./humanGazeAim";
 
 /*
  * The eyes and the head brought toward a target by a weight: the gaze
@@ -24,6 +24,10 @@ export function lookPrimitive(
   props: IAutoMovieMotionHumanGaze.ILook,
 ): IAutoMovieMotionHumanPrimitive {
   const { body, recruit } = props;
+  const aim: ReturnType<typeof prepareHumanGazeAim> = prepareHumanGazeAim(
+    body,
+    recruit,
+  );
 
   // Eyes recruited alone leave the neck and the head where the posture holds
   // them: the head's weight is what moves them toward the cervical split even
@@ -40,7 +44,7 @@ export function lookPrimitive(
       _before?: IAutoMovieMotionHumanPrimitive.Reader,
     ): IAutoMovieMotionHumanPosture => {
       const w: number = Math.min(1, Math.max(0, props.weight(t)));
-      return humanGazeAim(body, posture, props.target(posture, t), recruit, {
+      return aim(posture, props.target(posture, t), {
         eyes: w,
         head: still ? 0 : w,
         trunk: 0,

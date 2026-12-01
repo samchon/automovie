@@ -135,15 +135,6 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
           i: number,
         ): IAutoMovieVector3 => centred[i]!(p),
       );
-
-      // Each segment read in is placed once for this placement.
-      const targets: readonly AutoMovieMotionHumanAuditTangleModel.Target[] =
-        placed.map(
-          (
-            p: IAutoMovieMotionHumanColliders.IPlaced,
-            j: number,
-          ): AutoMovieMotionHumanAuditTangleModel.Target => targeted[j]!(p),
-        );
       for (const pair of pairs) {
         const { i, j, index, reach }: IWithinPair = pair;
         if (due !== undefined && !due(index)) continue;
@@ -184,8 +175,14 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
           out.push({ index, base: clear, apart: true, depth: 0 });
           continue;
         }
-        const forward: IOwnResult = pair.forward(placed[i]!, targets[j]!);
-        const backward: IOwnResult = pair.backward(placed[j]!, targets[i]!);
+        const forward: IOwnResult = pair.forward(
+          placed[i]!,
+          targeted[j]!(placed[j]!),
+        );
+        const backward: IOwnResult = pair.backward(
+          placed[j]!,
+          targeted[i]!(placed[i]!),
+        );
         // The probes screen the pair; its two segments' exact convex depth is
         // read wherever they do, so a face passing between corners is not
         // undercounted (`prepareExact`).
@@ -295,14 +292,13 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
       );
   }
 
-  /* A placed body's bounds and placed depths for cross-body queries. */
+  /* A placed body and its bounds for cross-body queries. */
   export interface IEnteringFrame {
     readonly placed: readonly IAutoMovieMotionHumanColliders.IPlaced[];
     readonly centres: readonly IAutoMovieVector3[];
-    readonly targets: readonly AutoMovieMotionHumanAuditTangleModel.Target[];
   }
 
-  /* The bounds and placed depths of one placement of a body. */
+  /* One placement of a body and its bounds. */
   export type EnteringFrame = (
     placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   ) => IEnteringFrame;
@@ -317,10 +313,6 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
     const centred: readonly Centre[] = model.parts.map(
       AutoMovieMotionHumanAuditTangleModel.prepareCentre,
     );
-    const targeted: readonly Depths[] = model.parts.map(
-      (part: IAutoMovieMotionHumanAuditTangleModel.IPart): Depths =>
-        prepareMotionHumanAuditDepths(part.shapes),
-    );
     return (
       placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     ): IEnteringFrame => ({
@@ -330,12 +322,6 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
           p: IAutoMovieMotionHumanColliders.IPlaced,
           i: number,
         ): IAutoMovieVector3 => centred[i]!(p),
-      ),
-      targets: placed.map(
-        (
-          p: IAutoMovieMotionHumanColliders.IPlaced,
-          j: number,
-        ): AutoMovieMotionHumanAuditTangleModel.Target => targeted[j]!(p),
       ),
     });
   }
@@ -350,16 +336,18 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
     m: IAutoMovieMotionHumanAuditTangleModel.IModel,
     o: IAutoMovieMotionHumanAuditTangleModel.IModel,
   ): (from: IEnteringFrame, to: IEnteringFrame, due?: Due) => IReading[] {
+    const targeted: readonly Depths[] = o.parts.map(
+      (part: IAutoMovieMotionHumanAuditTangleModel.IPart): Depths =>
+        prepareMotionHumanAuditDepths(part.shapes),
+    );
     const pairs: readonly EnteringPair[] = m.parts.flatMap(
       (
         _: IAutoMovieMotionHumanAuditTangleModel.IPart,
         i: number,
       ): EnteringPair[] =>
-        o.parts.map(
-          (
-            _other: IAutoMovieMotionHumanAuditTangleModel.IPart,
-            j: number,
-          ): EnteringPair => prepareEnteringPair(m, i, o, j),
+        targeted.map(
+          (target: Depths, j: number): EnteringPair =>
+            prepareEnteringPair(m, i, o, j, target),
         ),
     );
     return (
@@ -389,6 +377,7 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
     i: number,
     o: IAutoMovieMotionHumanAuditTangleModel.IModel,
     j: number,
+    target: Depths,
   ): EnteringPair {
     const index: number = i * o.parts.length + j;
     const a: IAutoMovieMotionHumanAuditTangleModel.IPart = m.parts[i]!;
@@ -413,7 +402,10 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
         b,
       );
       if (clear > 0) return { index, base: clear, apart: true, depth: 0 };
-      const { depth, base }: IAcrossResult = across(mine, to.targets[j]!);
+      const { depth, base }: IAcrossResult = across(
+        mine,
+        target(to.placed[j]!),
+      );
       return {
         index,
         base,

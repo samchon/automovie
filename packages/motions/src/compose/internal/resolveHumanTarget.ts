@@ -9,7 +9,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TARGET_TRUNK } from "./HUMAN_TARGET_TRUNK";
-import { humanTargetFallback } from "./humanTargetFallback";
+import { prepareHumanTargetFallback } from "./humanTargetFallback";
 
 /*
  * A target resolved to a place.
@@ -35,12 +35,14 @@ export function prepareResolveHumanTarget(
     (target.kind === "none" &&
       target.line === undefined &&
       target.range === undefined)
-  )
+  ) {
+    const fallback: ReturnType<typeof prepareHumanTargetFallback> =
+      prepareHumanTargetFallback(body, place);
     return (
       _t: number,
       posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieMotionHumanTarget.IPlace =>
-      humanTargetFallback(body, posture, place);
+    ): IAutoMovieMotionHumanTarget.IPlace => fallback(posture);
+  }
   if (target.kind === "self") {
     const region: typeof target.region = target.region;
     const bone: AutoMovieHumanoidBone = body.surfaces.regions[region].bone;

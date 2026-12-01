@@ -68,7 +68,9 @@ export function prepareHumanGuard(
     "leftUpperArm",
     "rightUpperArm",
   ]);
-  const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
+  const face: number = AutoMovieEngineBoneIndex[regions.face.bone];
+  const left: IArm = prepareArm(body, "left", lead, style);
+  const right: IArm = prepareArm(body, "right", lead, style);
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): Record<"leftArm" | "rightArm", IAutoMovieHumanLimbGoal> => {
@@ -80,126 +82,177 @@ export function prepareHumanGuard(
     const forward: IAutoMovieVector3 = horizontal(
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceNormal(
         regions.face,
-        bones[AutoMovieEngineBoneIndex[regions.face.bone]]!,
+        bones[face]!,
       ),
     );
-    function goal(side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
-      const jaw: Omit<IAutoMovieHumanoidSurfaces.IPlaceResult, "forward"> =
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
-          regions[side === "left" ? "jawLeft" : "jawRight"],
-          bones[
-            AutoMovieEngineBoneIndex[
-              regions[side === "left" ? "jawLeft" : "jawRight"].bone
-            ]
-          ]!,
-        );
-      const ear: IAutoMovieVector3 =
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
-          regions[side === "left" ? "earLeft" : "earRight"],
-          bones[
-            AutoMovieEngineBoneIndex[
-              regions[side === "left" ? "earLeft" : "earRight"].bone
-            ]
-          ]!,
-        ).point;
-      const shoulder: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
-      const at: IAutoMovieVector3 = humanGuardFist({
-        jaw: jaw.point,
-        outward: horizontal(jaw.normal),
-        ear,
-        shoulder,
-        forward,
-        forearmRadius: m.forearmRadius,
-        forearm: m.forearm,
-        leading: side === lead ? 1 : 0,
-        boxing: style === "boxing",
-      });
-      const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        shoulder,
-        AutoMovieEngineVector3.add(
-          { x: 0, y: -0.8 * m.upperArm, z: 0 },
-          AutoMovieEngineVector3.scale(forward, 0.5 * m.upperArm),
-        ),
-      );
-      return humanGuardGlove(body, side, at, elbow);
-    }
-    return { leftArm: goal("left"), rightArm: goal("right") };
+    return { leftArm: left(bones, forward), rightArm: right(bones, forward) };
   };
 }
 
+/* An arm's goal on the posed bones, the face looking along `forward`. */
+type IArm = (
+  bones: IAutoMovieResolvedBones,
+  forward: IAutoMovieVector3,
+) => IAutoMovieHumanLimbGoal;
+
 /*
- * A guarding fist: a forearm's girth and a quarter forearm ahead of the jaw;
- * a rear hand at ear height a forearm radius outside the ear, a lead hand in
- * front of the shoulder, blended between; a boxing guard between jaw and ear
- * height, half a radius nearer, hugging the ear more the more it leads.
- * Parameter at: The face, the shoulder, the arm and the guard.
- * Returns: The fist, world metres.
+ * Prepare one arm of the guard: its fist's place and its glove's goal, the
+ * elbow hanging below and ahead of the shoulder.
  */
-function humanGuardFist(at: IHumanGuardFist): IAutoMovieVector3 {
-  const near: number = 2 * at.forearmRadius + 0.25 * at.forearm;
-  const outsideEar: number =
-    at.boxing || at.leading < 1
+function prepareArm(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  lead: AutoMovieHumanSide,
+  style: IAutoMovieMotionHumanGuard.Style | undefined,
+): IArm {
+  const left: boolean = side === "left";
+  const { regions, sockets } = body.surfaces;
+  const { upperArm, forearm, forearmRadius } = body.measure;
+  const jaw: IAutoMovieHumanoidSurfaces.IFrame = left
+    ? regions.jawLeft
+    : regions.jawRight;
+  const ear: IAutoMovieHumanoidSurfaces.IFrame = left
+    ? regions.earLeft
+    : regions.earRight;
+  const jawBone: number = AutoMovieEngineBoneIndex[jaw.bone];
+  const earBone: number = AutoMovieEngineBoneIndex[ear.bone];
+  const shoulderBone: number = left
+    ? AutoMovieEngineBoneIndex.leftUpperArm
+    : AutoMovieEngineBoneIndex.rightUpperArm;
+  const fist: IFist = prepareHumanGuardFist({
+    forearmRadius,
+    forearm,
+    leading: side === lead ? 1 : 0,
+    boxing: style === "boxing",
+  });
+  const glove: IGlove = prepareHumanGuardGlove(
+    (left ? sockets.fistLeft : sockets.fistRight).point,
+  );
+  const drop: IAutoMovieVector3 = { x: 0, y: -0.8 * upperArm, z: 0 };
+  const ahead: number = 0.5 * upperArm;
+  return (
+    bones: IAutoMovieResolvedBones,
+    forward: IAutoMovieVector3,
+  ): IAutoMovieHumanLimbGoal => {
+    const at: Omit<IAutoMovieHumanoidSurfaces.IPlaceResult, "forward"> =
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
+        jaw,
+        bones[jawBone]!,
+      );
+    const shoulder: IAutoMovieVector3 = bones[shoulderBone]!.worldPosition;
+    const knuckles: IAutoMovieVector3 = fist({
+      jaw: at.point,
+      outward: horizontal(at.normal),
+      ear: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
+        ear,
+        bones[earBone]!,
+      ).point,
+      shoulder,
+      forward,
+    });
+    return glove(
+      knuckles,
+      AutoMovieEngineVector3.add(
+        shoulder,
+        AutoMovieEngineVector3.add(
+          drop,
+          AutoMovieEngineVector3.scale(forward, ahead),
+        ),
+      ),
+    );
+  };
+}
+
+/* A guarding fist's place from the face and the shoulder. */
+type IFist = (
+  at: Pick<
+    IHumanGuardFist,
+    "jaw" | "outward" | "ear" | "shoulder" | "forward"
+  >,
+) => IAutoMovieVector3;
+
+/*
+ * Prepare a guarding fist: a forearm's girth and a quarter forearm ahead of the
+ * jaw; a rear hand at ear height a forearm radius outside the ear, a lead hand
+ * in front of the shoulder, blended between; a boxing guard between jaw and ear
+ * height, half a radius nearer, hugging the ear more the more it leads.
+ * Parameter guard: The arm and the guard.
+ * Returns: The reader of the fist, world metres, from the face and the
+ * shoulder.
+ */
+function prepareHumanGuardFist(
+  guard: Pick<
+    IHumanGuardFist,
+    "forearmRadius" | "forearm" | "leading" | "boxing"
+  >,
+): IFist {
+  const { forearmRadius, leading, boxing } = guard;
+  const ahead: number = 2 * forearmRadius + 0.25 * guard.forearm;
+  const near: number = boxing ? ahead - 0.5 * forearmRadius : ahead;
+  const beyondEar: boolean = boxing || leading < 1;
+  const beforeShoulder: boolean = !boxing && leading > 0;
+  const hug: number = forearmRadius * (0.5 - leading);
+  const trailing: number = 1 - leading;
+  return ({ jaw, outward, ear, shoulder, forward }): IAutoMovieVector3 => {
+    const outsideEar: number = beyondEar
       ? Math.max(
           0,
           AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(at.ear, at.jaw),
-            at.outward,
+            AutoMovieEngineVector3.subtract(ear, jaw),
+            outward,
           ),
         )
       : 0;
-  const inFrontOfShoulder: number =
-    !at.boxing && at.leading > 0
+    const inFrontOfShoulder: number = beforeShoulder
       ? AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(at.shoulder, at.jaw),
-          at.outward,
+          AutoMovieEngineVector3.subtract(shoulder, jaw),
+          outward,
         )
       : 0;
-  const beside: number = at.boxing
-    ? outsideEar + at.forearmRadius * (0.5 - at.leading)
-    : inFrontOfShoulder * at.leading +
-      (outsideEar + at.forearmRadius) * (1 - at.leading);
-  return AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(
-      { ...at.jaw, y: at.boxing ? 0.5 * (at.ear.y + at.jaw.y) : at.ear.y },
-      AutoMovieEngineVector3.scale(at.outward, beside),
-    ),
-    AutoMovieEngineVector3.scale(
-      at.forward,
-      at.boxing ? near - 0.5 * at.forearmRadius : near,
-    ),
-  );
+    const beside: number = boxing
+      ? outsideEar + hug
+      : inFrontOfShoulder * leading + (outsideEar + forearmRadius) * trailing;
+    return AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.add(
+        { ...jaw, y: boxing ? 0.5 * (ear.y + jaw.y) : ear.y },
+        AutoMovieEngineVector3.scale(outward, beside),
+      ),
+      AutoMovieEngineVector3.scale(forward, near),
+    );
+  };
 }
 
+/* An arm's goal from its knuckles' place and its elbow's hint. */
+type IGlove = (
+  at: IAutoMovieVector3,
+  elbow: IAutoMovieVector3,
+) => IAutoMovieHumanLimbGoal;
+
 /*
- * An arm goal that puts the fist's knuckles on a point with the elbow
+ * Prepare an arm goal that puts the fist's knuckles on a point with the elbow
  * bending toward a hint, the fist continuing the forearm: no wrist rotation
  * is imposed, and the wrist lies the fist socket's distance back along the
  * line from the hint to the point.
- * Parameter body: The body.
- * Parameter side: The arm.
- * Parameter at: Where the knuckles go, world metres.
- * Parameter elbow: Where the elbow bends toward, world metres.
- * Returns: The arm goal.
+ * Parameter socket: The fist socket's place from the wrist.
+ * Returns: The arm goal from where the knuckles go and where the elbow bends
+ * toward, world metres.
  */
-function humanGuardGlove(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  at: IAutoMovieVector3,
-  elbow: IAutoMovieVector3,
-): IAutoMovieHumanLimbGoal {
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(at, elbow),
-  );
-  const reach: number = AutoMovieEngineVector3.length(
-    body.surfaces.sockets[side === "left" ? "fistLeft" : "fistRight"].point,
-  );
-  return {
-    point: AutoMovieEngineVector3.subtract(
-      at,
-      AutoMovieEngineVector3.scale(along, reach),
-    ),
-    bend: elbow,
+function prepareHumanGuardGlove(socket: IAutoMovieVector3): IGlove {
+  const reach: number = AutoMovieEngineVector3.length(socket);
+  return (
+    at: IAutoMovieVector3,
+    elbow: IAutoMovieVector3,
+  ): IAutoMovieHumanLimbGoal => {
+    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(at, elbow),
+    );
+    return {
+      point: AutoMovieEngineVector3.subtract(
+        at,
+        AutoMovieEngineVector3.scale(along, reach),
+      ),
+      bend: elbow,
+    };
   };
 }
 

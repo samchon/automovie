@@ -46,7 +46,6 @@ export function prepareRespondXpbdArticulation(
 ) => AutoMovieEngineXpbdWorld.IArticulationResponder {
   // An instant's impulse: no motor damps it.
   const factor: Factor = solveXpbdArticulationResponse.prepareFactor(0);
-
   return (contacts) => {
     const kept: AutoMovieEngineXpbdArticulation.IForest =
       solveXpbdArticulation.forest(joints);

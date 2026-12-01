@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanLimb,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
@@ -17,6 +18,24 @@ export function releaseHumanContacts(
   tracks: readonly IAutoMovieMotionHumanPreparedTrack[],
   duration: number,
 ): IAutoMovieMotionHumanPreparedContact[] {
+  const closings: readonly IClosing[] = tracks
+    .flatMap((track: IAutoMovieMotionHumanPreparedTrack): IClosing[] => {
+      const span: IClosing["span"] = [
+        track.from / duration,
+        track.to / duration,
+      ];
+      return track.type === "limb"
+        ? [{ channel: track.limb, span }]
+        : track.type === "posture" && track.over
+          ? track.driven.map(
+              (channel: AutoMovieMotionHumanChannel): IClosing => ({
+                channel,
+                span,
+              }),
+            )
+          : [];
+    })
+    .sort((a: IClosing, b: IClosing): number => a.span[0] - b.span[0]);
   return windows.flatMap(
     (
       window: IAutoMovieMotionHumanPreparedContact,
@@ -32,30 +51,21 @@ export function releaseHumanContacts(
         return [window];
       return cutHumanContact(
         window,
-        tracks
-          .filter(
-            (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
-              track.type === "limb"
-                ? track.limb === limb
-                : track.type === "posture" &&
-                  track.over &&
-                  track.driven.includes(limb),
-          )
-          .map(
-            (
-              track: IAutoMovieMotionHumanPreparedTrack,
-            ): readonly [number, number] => [
-              track.from / duration,
-              track.to / duration,
-            ],
-          )
-          .sort(
-            (
-              a: readonly [number, number],
-              b: readonly [number, number],
-            ): number => a[0] - b[0],
-          ),
+        closings.flatMap(({ channel, span }: IClosing): IClosing["span"][] =>
+          channel === limb ? [span] : [],
+        ),
       );
     },
   );
+}
+
+/*
+ * A limb closed by a track over a span of the motion.
+ */
+interface IClosing {
+  /* The limb's channel. */
+  channel: AutoMovieMotionHumanChannel;
+
+  /* The span, ratios of the duration. */
+  span: readonly [number, number];
 }

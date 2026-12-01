@@ -53,12 +53,12 @@ interface ICrossingArm {
 
 /*
  * What a waypoint fixes of one cluster's part: its audit offset, whether it is
- * left unread against each of the arm's shapes, and its own solids.
+ * left unread against each of the arm's shapes, and its own shapes.
  */
 interface IClusterPart {
   offset: number;
   related: readonly boolean[];
-  solids: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[];
+  shapes: readonly number[];
 }
 
 /*
@@ -489,11 +489,9 @@ export namespace HumanArmTrajectoryOverlap {
             related: colliders.map(
               (collider) => frame.related[part]?.[collider.part] === true,
             ),
-            solids: modelled
-              ? frame.shapes.flatMap((shape, index) =>
-                  shape.part === part
-                    ? [HumanArmShapes.fixedSolid(frame, index)]
-                    : [],
+            shapes: modelled
+              ? frame.shapes.flatMap((shape, index): number[] =>
+                  shape.part === part ? [index] : [],
                 )
               : [],
           };
@@ -740,16 +738,26 @@ export namespace HumanArmTrajectoryOverlap {
               return;
             }
             const part: IClusterPart = parts[index]!;
-            const certificates: (number | undefined)[] = mine.map(
+            const reached: readonly boolean[] = mine.map(
               (
                 shape: IAutoMovieMotionHumanArmGeometry.IShape,
                 j: number,
-              ): number | undefined =>
-                part.solids.length !== 0 &&
+              ): boolean =>
+                part.shapes.length !== 0 &&
                 !part.related[j] &&
-                reachesHumanArmCluster(cluster, shape.centre, shape.radius)
+                reachesHumanArmCluster(cluster, shape.centre, shape.radius),
+            );
+            const body: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
+              reached.some((met: boolean): boolean => met)
+                ? part.shapes.map((shape: number) =>
+                    HumanArmShapes.fixedSolid(frame, shape),
+                  )
+                : [];
+            const certificates: (number | undefined)[] = reached.map(
+              (met: boolean, j: number): number | undefined =>
+                met
                   ? Math.min(
-                      ...part.solids.map((solid) =>
+                      ...body.map((solid) =>
                         humanLinkCertificateCertify(
                           [solids[j]!],
                           part.offset,

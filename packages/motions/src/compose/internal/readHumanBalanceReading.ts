@@ -43,10 +43,9 @@ export function prepareHumanBalanceReading(
   ): IHumanBalanceReadingReading => {
     const placed: IHumanBalanceReadingPlaced = placement(posture);
     const margin: number =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
-        placed.centre,
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
         placed.base,
-      );
+      )(placed.centre);
     const candidate: HumanPhysics.SupportOffset =
       propose && margin < 0
         ? HumanPhysics.supportOffset(

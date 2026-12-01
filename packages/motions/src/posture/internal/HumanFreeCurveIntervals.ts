@@ -151,12 +151,7 @@ function excludesFootTurn(
 ): boolean {
   if (raw.rotation !== undefined || !humanPostureRawEligible(raw))
     return false;
-  const { leftLeg, rightLeg }: IAutoMovieMotionHumanPosture["limbs"] =
-    raw.limbs;
-  const goals: readonly IAutoMovieHumanLimbGoal[] = [
-    ...(leftLeg === undefined ? [] : [leftLeg]),
-    ...(rightLeg === undefined ? [] : [rightLeg]),
-  ];
+  const goals: readonly IAutoMovieHumanLimbGoal[] = Object.values(raw.limbs);
   if (goals.length * 3 !== prior.rotations.length) return false;
   for (let index: number = 0; index < goals.length; ++index) {
     const goal: IAutoMovieQuaternion | undefined = goals[index]!.rotation;

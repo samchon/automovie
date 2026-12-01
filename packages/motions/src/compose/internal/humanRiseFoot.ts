@@ -2,12 +2,11 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 
 /*
  * A rise onto the toes: both feet turn about their toes' joints, which stay
@@ -34,15 +33,15 @@ export function prepareHumanRiseFoot(
   side: AutoMovieHumanSide,
   flat: IAutoMovieMotionHumanFoot.IPlacement,
 ): (degrees: number) => IAutoMovieMotionHumanFoot.IPlacement {
-  const joint: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")(flat);
-  const heading: number = humanFootHeading(flat.rotation);
-  return (degrees: number): IAutoMovieMotionHumanFoot.IPlacement =>
-    humanFootPivot(
+  const pivot: ReturnType<ReturnType<typeof prepareHumanFootPivot>> =
+    prepareHumanFootPivot(
       body,
       side,
-      { type: "socket", socket: "mtp" },
-      joint,
-      heading,
-      -degrees,
+      "mtp",
+    )(
+      prepareHumanFootPoint(body, side, "mtp")(flat),
+      humanFootHeading(flat.rotation),
     );
+  return (degrees: number): IAutoMovieMotionHumanFoot.IPlacement =>
+    pivot(-degrees);
 }

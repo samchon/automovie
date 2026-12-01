@@ -23,10 +23,10 @@ import { readHumanBone } from "../../body/internal/readHumanBone";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
-import { humanTouchArmReference } from "./humanTouchArmReference";
-import { humanTouchArmReferenceBoundedReference } from "./humanTouchArmReferenceBoundedReference";
+import { prepareHumanTouchArmReference } from "./humanTouchArmReference";
+import { prepareHumanTouchArmReferenceBoundedReference } from "./humanTouchArmReferenceBoundedReference";
 import type { HumanDrinkingArmSelectReference } from "./HumanDrinkingArmSelectReference";
 import type { IHumanDrinkingArmObservation } from "./IHumanDrinkingArmObservation";
 
@@ -70,6 +70,13 @@ export function prepareHumanDrinkingArm(
   const frames: IHumanPoseBones = preparePoseBones(body, requested);
   const measured: ReturnType<typeof prepareDrinkingShoulder> =
     prepareDrinkingShoulder(side);
+  const referenced: ReturnType<typeof prepareHumanTouchArmReference> =
+    prepareHumanTouchArmReference(body, side);
+  const bounded: ReturnType<
+    typeof prepareHumanTouchArmReferenceBoundedReference
+  > = prepareHumanTouchArmReferenceBoundedReference(body, side);
+  const reached: ReturnType<typeof prepareHumanLimbReference> =
+    prepareHumanLimbReference(limb);
   const angles: ReturnType<typeof prepareHumanArmAnglesAngles> =
     prepareHumanArmAnglesAngles(side);
   const range: IAutoMovieAngleRange | null =
@@ -110,14 +117,7 @@ export function prepareHumanDrinkingArm(
       const attached: IAutoMovieHumanLimbGoal = referred
         ? {
             ...goal,
-            reference: humanTouchArmReference(
-              body,
-              posture,
-              side,
-              goal,
-              undefined,
-              only,
-            ),
+            reference: referenced(posture, goal, only),
           }
         : goal;
       const pose: IAutoMoviePose =
@@ -168,11 +168,7 @@ export function prepareHumanDrinkingArm(
       // Only the independent-arm solve has the exact same dependency set as
       // the reference fit. Other postures keep their full reference solve.
       if (only !== undefined && !referred && select?.(arm))
-        arm.reference = humanTouchArmReferenceBoundedReference(
-          body,
-          side,
-          humanLimbReference(pose, limb),
-        );
+        arm.reference = bounded(reached(pose));
       return arm;
     };
   };

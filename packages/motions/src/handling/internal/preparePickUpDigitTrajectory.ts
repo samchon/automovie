@@ -494,15 +494,16 @@ function interpolate(
       return a * b > 0 ? (2 * a * b) / (a + b) : 0;
     }),
   );
+  const segmentAt: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareSegment(
+      times.length,
+      (index: number): number => times[index]!,
+      "next",
+    );
   return (ratio: number): number[] => {
     if (ratio <= 0) return samples[0]!;
     if (ratio >= 1) return samples.at(-1)!;
-    const lo = AutoMovieEngineKeyframeSearch.segment(
-      times.length,
-      (index: number): number => times[index]!,
-      ratio,
-      "next",
-    );
+    const lo = segmentAt(ratio);
     const hi = lo + 1;
     const span = times[hi]! - times[lo]!;
     const u = (ratio - times[lo]!) / span;

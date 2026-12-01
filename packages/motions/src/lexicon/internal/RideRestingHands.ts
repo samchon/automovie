@@ -24,7 +24,9 @@ import { poseBones } from "../../posture/internal/poseBones";
  * Parameter body: The body.
  * Parameter seated: The seated posture the ride is entered with.
  * Parameter entry: The pose displayed at the entry.
- * Parameter sides: The hands that take no grip of the ride.
+ * Parameter sides: The hands that take no grip of the ride, each side once: the
+ * one caller (`HumanRide`) filters `["left", "right"]`, so a bone is requested
+ * once and the old dedupe of the requested bones has nothing to remove.
  * Returns: Each such hand's wrist and elbow in the seated root frame; none for
  * no side.
  */

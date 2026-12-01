@@ -11,10 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The swing of a ball arm.
@@ -30,19 +30,20 @@ export function throwObjectSwing(
 ): throwObjectSwing.ISwing {
   // The hand passes clear of the chest by the forearm's radius and the
   // hand's half thickness, the wrist's own radius standing for it.
-  const radius: number =
-    body.measure.chestBreadth / 2 + 2 * body.measure.forearmRadius;
+  const { chestBreadth, forearmRadius, stature, chestHeight } = body.measure;
+  const clearance: number = 2 * forearmRadius;
+  const radius: number = chestBreadth / 2 + clearance;
+  const resolve = prepareResolveHumanPosture(body);
+  const frames = preparePoseBones(body, ["chest"]);
   return {
     windup: (
       posture: IAutoMovieMotionHumanPosture,
       from: IAutoMovieVector3,
       to: IAutoMovieVector3,
-      u: number,
+      ratio: number,
     ): IAutoMovieVector3 => {
-      const chest: IAutoMovieVector3 = poseBones(
-        body,
-        resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
-        ["chest"],
+      const chest: IAutoMovieVector3 = frames(
+        resolve({ ...posture, limbs: {} }).pose,
       )[AutoMovieEngineBoneIndex.chest]!.worldPosition;
 
       // The trunk and the head above it stand as one upright column about
@@ -75,14 +76,11 @@ export function throwObjectSwing(
         y: 0,
         z: nearest.z - chest.z,
       };
-      const crown: number =
-        chest.y +
-        body.measure.stature -
-        body.measure.chestHeight +
-        2 * body.measure.forearmRadius;
+      // Summed from the chest in this order, whose rounding the crown has.
+      const crown: number = chest.y + stature - chestHeight + clearance;
       const depth: number = radius - AutoMovieEngineVector3.length(away);
       if (depth <= 0 || nearest.y > crown)
-        return AutoMovieEngineVector3.lerp(from, to, u);
+        return AutoMovieEngineVector3.prepareLerp(from, to)(ratio);
 
       // The detour leaves the column across the floor, at the height the
       // line has there, around the front: an arm carries its hand past the
@@ -90,10 +88,10 @@ export function throwObjectSwing(
       // mirrored to the front, and the heading is added by how deep the
       // line enters, so the side turns continuously to straight ahead as
       // the line nears the axis.
-      const ahead: IAutoMovieVector3 = humanFramePoint(
-        { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-        { x: 0, y: 0, z: 1 },
-      );
+      const ahead: IAutoMovieVector3 = prepareHumanFramePoint({
+        origin: { x: 0, y: 0, z: 0 },
+        yaw: posture.yaw,
+      })({ x: 0, y: 0, z: 1 });
       const behind: number = Math.min(
         0,
         AutoMovieEngineVector3.dot(away, ahead),
@@ -119,30 +117,44 @@ export function throwObjectSwing(
       );
       return AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(from, (1 - u) * (1 - u)),
-          AutoMovieEngineVector3.scale(control, 2 * u * (1 - u)),
+          AutoMovieEngineVector3.scale(from, (1 - ratio) * (1 - ratio)),
+          AutoMovieEngineVector3.scale(control, 2 * ratio * (1 - ratio)),
         ),
-        AutoMovieEngineVector3.scale(to, u * u),
+        AutoMovieEngineVector3.scale(to, ratio * ratio),
       );
     },
-    elbow: (
-      posture: IAutoMovieMotionHumanPosture,
+    elbow: prepareElbow(body, side, style),
+  };
+}
+
+/*
+ * The ball arm's elbow, placed for a bowl alone.
+ */
+function prepareElbow(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  style: IAutoMovieMotionHumanThrowObjectForm.Style,
+): throwObjectSwing.ISwing["elbow"] {
+  if (style !== "bowling")
+    return (
+      _posture: IAutoMovieMotionHumanPosture,
       goal: IAutoMovieHumanLimbGoal,
-    ): IAutoMovieHumanLimbGoal => {
-      if (style !== "bowling") return goal;
-      const right: IAutoMovieVector3 = humanFramePoint(
-        { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-        { x: -1, y: 0, z: 0 },
-      );
-      return motionHumanElbowPlace(
-        body,
-        posture,
-        side,
-        goal,
-        (along: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.cross(along, right),
-      );
-    },
+    ): IAutoMovieHumanLimbGoal => goal;
+  const place = prepareHumanElbowPlace(body, side);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    goal: IAutoMovieHumanLimbGoal,
+  ): IAutoMovieHumanLimbGoal => {
+    const right: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: posture.yaw,
+    })({ x: -1, y: 0, z: 0 });
+    return place(
+      posture,
+      goal,
+      (along: IAutoMovieVector3): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.cross(along, right),
+    );
   };
 }
 
@@ -174,18 +186,18 @@ export namespace throwObjectSwing {
   export interface ISwing {
     /*
      * The windup's grip point.
-     * Parameter posture: The posture the arm is written into.
-     * Parameter from: Where the grip starts, world metres.
      * Parameter to: The chamber, world metres.
-     * Parameter u: The windup's progress, 0 to 1.
-     * Returns: World metres.
+     * Returns: The reader of the point, world metres, from the posture the arm
+     * is written into, where the grip starts, world metres, and the windup's
+     * ratio, 0 to 1.
      */
-    windup(
+    prepareWindup(
+      to: IAutoMovieVector3,
+    ): (
       posture: IAutoMovieMotionHumanPosture,
       from: IAutoMovieVector3,
-      to: IAutoMovieVector3,
-      u: number,
-    ): IAutoMovieVector3;
+      ratio: number,
+    ) => IAutoMovieVector3;
 
     /*
      * The ball arm's goal with its elbow placed for a bowl.
@@ -196,6 +208,3 @@ export namespace throwObjectSwing {
     elbow(
       posture: IAutoMovieMotionHumanPosture,
       goal: IAutoMovieHumanLimbGoal,
-    ): IAutoMovieHumanLimbGoal;
-  }
-}

@@ -212,10 +212,6 @@ export namespace HumanArmTrajectoryPairs {
             {
               index: shape,
               shape: s,
-              solid: certifies
-                ? HumanArmShapes.fixedSolid(frame, shape)
-                : undefined,
-              query: HumanArmShapes.prepareGap(frame, shape),
               box: prepareHumanArmShapeBoxDistance(s),
             },
           ];
@@ -230,7 +226,7 @@ export namespace HumanArmTrajectoryPairs {
     for (const link of links(placed)) {
       const bucket: number =
         link.owner === "upper" ? upper : link.owner === "lower" ? lower : hand;
-      for (const { index: shape, shape: s, solid, query, box } of near) {
+      for (const { index: shape, shape: s, box } of near) {
         if (frame.related[link.part]?.[s.part] === true) continue;
 
         // The part's screen: its probes' sphere against the shape's.
@@ -247,11 +243,11 @@ export namespace HumanArmTrajectoryPairs {
 
         // The link pair's certificate: every allowance is no more than zero,
         // so a bound past the cut leaves every probe of the pair beyond it.
-        if (solid !== undefined && !rested && link.solids.length !== 0) {
+        if (certifies && !rested && link.solids.length !== 0) {
           const least: number = humanLinkCertificateCertify(
             link.solids,
             link.offset,
-            solid,
+            HumanArmShapes.fixedSolid(frame, shape),
             floor,
           );
           if (least > floor) {
@@ -267,6 +263,8 @@ export namespace HumanArmTrajectoryPairs {
             continue;
           }
         }
+        const query: ReturnType<typeof HumanArmShapes.prepareGap> =
+          HumanArmShapes.prepareGap(frame, shape);
         // The pair's deepest probe so far, the last of `out` once there is one.
         let known: IPair | undefined;
         for (const probe of link.probes) {
@@ -545,8 +543,6 @@ export namespace HumanArmTrajectoryPairs {
 interface INear {
   index: number;
   shape: IAutoMovieMotionHumanArmGeometry.IShape;
-  solid: ReturnType<typeof HumanArmShapes.fixedSolid> | undefined;
-  query: ReturnType<typeof HumanArmShapes.prepareGap>;
   box: (p: IAutoMovieVector3) => number;
 }
 

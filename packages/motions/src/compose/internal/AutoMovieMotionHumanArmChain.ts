@@ -103,7 +103,11 @@ export function prepareHumanArmChainContinued(
       times.push(knot);
   times.sort((a: number, b: number): number => a - b);
   while (times.at(-1)! > duration) times.pop();
-  const timeAt: (k: number) => number = (k: number): number => times[k]!;
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      times.length,
+      (k: number): number => times[k]!,
+    );
 
   // An instant's goals fitted continuing the seeds given: the arms the fit
   // chose and their seeds; a fit that names no seed leaves the one it
@@ -218,7 +222,9 @@ export function prepareHumanArmChainContinued(
       },
     },
   );
-  // Each arm's blends between two neighbouring instants, by the first one.
+  // Each arm's blends between two neighbouring instants, by the first one. Every
+  // instant of the trajectory is one `fit` gave, and `fit` gives the angles of
+  // every arm of `sides`, so none is missing.
   const last: number = times.length - 1;
   const tracks: readonly ITrack[] = chained.map((arm: IChained): ITrack => {
     function angles(k: number): IAutoMovieMotionHumanArmAngles.IAngles {
@@ -245,10 +251,7 @@ export function prepareHumanArmChainContinued(
     const goaled: IAutoMovieMotionHumanPosture = given ?? posture(held);
     // The instants about the time: the instant at or before it and the
     // next, found by bisection since knots break the frames' even spacing.
-    const k: number = Math.min(
-      last - 1,
-      AutoMovieEngineKeyframeSearch.firstAfter(times.length, timeAt, held) - 1,
-    );
+    const k: number = Math.min(last - 1, after(held) - 1);
     const u: number =
       k < 0
         ? 0

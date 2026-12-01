@@ -86,19 +86,17 @@ export function prepareHumanSettle(
         ),
       };
     });
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      pieces.length,
+      (k: number): number => pieces[k]!.time,
+    );
   return (t: number): IAutoMovieMotionHumanPosture => {
     if (t <= start) return before(t);
     const now: IAutoMovieMotionHumanPosture = expressed(frame(t));
     if (t >= end) return now;
     const weight: number = ratio(t);
-    const { time, curve }: IPiece =
-      pieces[
-        AutoMovieEngineKeyframeSearch.firstAfter(
-          pieces.length,
-          (k: number): number => pieces[k]!.time,
-          t,
-        ) - 1
-      ]!;
+    const { time, curve }: IPiece = pieces[after(t) - 1]!;
     const along: number[] = humanQuinticSegmentPosition(curve, t - time);
     const leaving: IAutoMovieMotionHumanPosture = before(t);
     const fade: number = 1 - weight;

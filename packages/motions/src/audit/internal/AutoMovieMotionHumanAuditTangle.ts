@@ -304,25 +304,8 @@ export namespace AutoMovieMotionHumanAuditTangle {
         ? AutoMovieEngineBoneIndex.leftUpperArm
         : AutoMovieEngineBoneIndex.rightUpperArm;
 
-    // The pairs the reading visits, in the order it visits them, and the
-    // parts they name.
+    // The pairs the reading visits, in the order it visits them.
     const pairs: readonly IArmPair[] = armPairs(m, side, among);
-    const parts: readonly IArmPart[] = m.parts
-      .map(
-        (
-          part: IAutoMovieMotionHumanAuditTangleModel.IPart,
-          index: number,
-        ): IArmPart => ({
-          index,
-          centre: AutoMovieMotionHumanAuditTangleModel.prepareCentre(part),
-          depths: prepareMotionHumanAuditDepths(part.shapes),
-        }),
-      )
-      .filter(({ index }: IArmPart): boolean =>
-        pairs.some(
-          ({ i, j }: IArmPair): boolean => i === index || j === index,
-        ),
-      );
     return (
       bones: IAutoMovieResolvedBones,
       placement?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
@@ -331,12 +314,6 @@ export namespace AutoMovieMotionHumanAuditTangle {
       const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
         placement ?? HumanColliderPlacement(body, bones);
       const shoulder: IAutoMovieVector3 = bones[upper]!.worldPosition;
-      const centres: IAutoMovieVector3[] = [];
-      const targets: AutoMovieMotionHumanAuditTangleModel.Target[] = [];
-      for (const { index, centre, depths } of parts) {
-        centres[index] = centre(placed[index]!);
-        targets[index] = depths(placed[index]!);
-      }
 
       // A positive depth measures and clamps its lever.
       function lever(part: number, probe: IAutoMovieVector3): number {
@@ -355,17 +332,22 @@ export namespace AutoMovieMotionHumanAuditTangle {
       }
       let worst: number = 0;
       for (const pair of pairs) {
-        const { i, j }: IArmPair = pair;
+        const { i, j, mine, theirs }: IArmPair = pair;
         if (
-          AutoMovieEngineVector3.distance(centres[i]!, centres[j]!) >=
-          pair.reach
+          AutoMovieEngineVector3.distance(
+            mine.centre(placed[i]!),
+            theirs.centre(placed[j]!),
+          ) >= pair.reach
         )
           continue;
-        const over: Float64Array = pair.over(placed[i]!, targets[j]!);
+        const over: Float64Array = pair.over(
+          placed[i]!,
+          theirs.depths(placed[j]!),
+        );
         for (let k: number = 0; k < over.length; k++) {
           const excess: number = over[k]! - allowance;
           if (excess <= 0) continue;
-          const radius: number = lever(i, pair.mine[k]!);
+          const radius: number = lever(i, mine.probes[k]!);
           worst = Math.max(worst, ((excess / radius) * 180) / Math.PI);
           if (exceeded?.(worst)) return worst;
         }
@@ -374,11 +356,14 @@ export namespace AutoMovieMotionHumanAuditTangle {
         // belly lying in the forearm is the same tangle read from the other
         // side, and `preparePose` takes the deeper of the two, so an arm is
         // clear only when neither direction reads a depth.
-        const under: Float64Array = pair.under(placed[j]!, targets[i]!);
+        const under: Float64Array = pair.under(
+          placed[j]!,
+          mine.depths(placed[i]!),
+        );
         for (let k: number = 0; k < under.length; k++) {
           const excess: number = under[k]! - allowance;
           if (excess <= 0) continue;
-          const radius: number = lever(j, pair.theirs[k]!);
+          const radius: number = lever(j, theirs.probes[k]!);
           worst = Math.max(worst, ((excess / radius) * 180) / Math.PI);
           if (exceeded?.(worst)) return worst;
         }
@@ -393,9 +378,9 @@ export namespace AutoMovieMotionHumanAuditTangle {
  */
 interface IArmPart {
   /*
-   * Its place in the model.
+   * Its probes, in its frame.
    */
-  index: number;
+  probes: readonly IAutoMovieVector3[];
 
   /*
    * Its bounding sphere's centre as placed.
@@ -428,14 +413,14 @@ interface IArmPair {
   reach: number;
 
   /*
-   * The arm's probes.
+   * The arm's part.
    */
-  mine: readonly IAutoMovieVector3[];
+  mine: IArmPart;
 
   /*
-   * The body's probes.
+   * The body's part.
    */
-  theirs: readonly IAutoMovieVector3[];
+  theirs: IArmPart;
 
   /*
    * The arm's probes in the body's segment.
@@ -467,21 +452,35 @@ function armPairs(
 ): IArmPair[] {
   const mine: readonly boolean[] =
     side === "left" ? m.arms.left : m.arms.right;
+  // The arm's parts and the body's that the reading may pair, by their places.
+  const arm: (IArmPart | undefined)[] = [];
+  const rest: (IArmPart | undefined)[] = [];
+  for (let k: number = 0; k < m.parts.length; k++) {
+    const part: IAutoMovieMotionHumanAuditTangleModel.IPart = m.parts[k]!;
+    if (
+      among !== undefined &&
+      !(mine[k] ? among.segments : among.obstacles).includes(part.bone)
+    )
+      continue;
+    (mine[k] ? arm : rest)[k] = {
+      probes: part.probes,
+      centre: AutoMovieMotionHumanAuditTangleModel.prepareCentre(part),
+      depths: prepareMotionHumanAuditDepths(part.shapes),
+    };
+  }
   const out: IArmPair[] = [];
-  for (let i: number = 0; i < m.parts.length; i++) {
-    if (!mine[i]) continue;
-    const a: IAutoMovieMotionHumanAuditTangleModel.IPart = m.parts[i]!;
-    if (among !== undefined && !among.segments.includes(a.bone)) continue;
-    for (let j: number = 0; j < m.parts.length; j++) {
-      if (m.related[i]![j]! || mine[j]) continue;
-      const b: IAutoMovieMotionHumanAuditTangleModel.IPart = m.parts[j]!;
-      if (among !== undefined && !among.obstacles.includes(b.bone)) continue;
+  for (let i: number = 0; i < arm.length; i++) {
+    const a: IArmPart | undefined = arm[i];
+    if (a === undefined) continue;
+    for (let j: number = 0; j < rest.length; j++) {
+      const b: IArmPart | undefined = rest[j];
+      if (b === undefined || m.related[i]![j]!) continue;
       out.push({
         i,
         j,
-        reach: a.radius + b.radius,
-        mine: a.probes,
-        theirs: b.probes,
+        reach: m.parts[i]!.radius + m.parts[j]!.radius,
+        mine: a,
+        theirs: b,
         over: AutoMovieMotionHumanAuditTangleModel.prepareBeyond(m, i, j),
         under: AutoMovieMotionHumanAuditTangleModel.prepareBeyond(m, j, i),
       });

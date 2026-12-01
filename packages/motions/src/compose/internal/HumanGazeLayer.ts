@@ -66,6 +66,8 @@ export function prepareHumanGazeLayer(
   function startAt(index: number): number {
     return readers[index]!.start;
   }
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(readers.length, startAt);
   return {
     name,
 
@@ -82,9 +84,7 @@ export function prepareHumanGazeLayer(
       t: number,
       context: IAutoMovieMotionHumanLayer.IContext,
     ): IAutoMovieMotionHumanPosture => {
-      const last: number =
-        AutoMovieEngineKeyframeSearch.firstAfter(readers.length, startAt, t) -
-        1;
+      const last: number = after(t) - 1;
       if (last < 0) return posture;
 
       // The requests still showing: the latest, and each earlier one while
@@ -96,11 +96,10 @@ export function prepareHumanGazeLayer(
         last > 0 && t - startAt(last) < longest
           ? Math.max(
               0,
-              AutoMovieEngineKeyframeSearch.firstAfter(
+              AutoMovieEngineKeyframeSearch.prepareFirstAfter(
                 last,
                 (index: number): number => startAt(index) - t,
-                -longest,
-              ) - 1,
+              )(-longest) - 1,
             )
           : last;
       const stages: IStage[] = [];

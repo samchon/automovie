@@ -272,7 +272,7 @@ export namespace sitCarried {
 function prepareGroundWindows(
   windows: readonly IAutoMovieMotionHumanContactWindow[],
   duration: number,
-): (seconds: number) => boolean {
+): (t: number) => boolean {
   const ordered: IGroundWindow[] = windows
     .map(
       (window: IAutoMovieMotionHumanContactWindow): IGroundWindow => ({
@@ -289,20 +289,20 @@ function prepareGroundWindows(
   }
   if (reaching.length <= 1) {
     const only: IGroundWindow | undefined = reaching[0];
-    return (seconds: number): boolean =>
-      only !== undefined && seconds >= only.from && seconds <= only.to;
+    return (t: number): boolean =>
+      only !== undefined && t >= only.from && t <= only.to;
   }
   function endAt(index: number): number {
     return reaching[index]!.to;
   }
-  return (seconds: number): boolean => {
-    const index: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+  const firstAt: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
       reaching.length,
       endAt,
-      seconds,
     );
-    const window: IGroundWindow | undefined = reaching[index];
-    return window !== undefined && seconds >= window.from;
+  return (t: number): boolean => {
+    const window: IGroundWindow | undefined = reaching[firstAt(t)];
+    return window !== undefined && t >= window.from;
   };
 }
 

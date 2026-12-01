@@ -47,7 +47,8 @@ export function operateLongInsertStep(
   function foot(
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanEntryState.IFoot {
-    const leg: IAutoMovieHumanLimbGoal | undefined = ended?.limbs[`${side}Leg`];
+    const leg: IAutoMovieHumanLimbGoal | undefined =
+      side === "left" ? ended?.limbs.leftLeg : ended?.limbs.rightLeg;
     return {
       ...entry.feet[side],
       ankle: leg?.point ?? carry.point(entry.feet[side].ankle),
@@ -99,9 +100,10 @@ export namespace operateLongInsertStep {
     toward: IAutoMovieVector3,
     x: number,
   ): IAutoMovieMotionHumanSupportCarry.ICarry {
+    const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(toward, x);
     return {
       point: (p: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(toward, x)),
+        AutoMovieEngineVector3.add(p, shift),
       turn: { x: 0, y: 0, z: 0, w: 1 },
       yaw: 0,
     };
@@ -134,14 +136,13 @@ export namespace operateLongInsertStep {
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...carried.joints,
     };
-    for (const side of ["left", "right"] as const) {
-      const leg: IAutoMovieHumanLimbGoal | undefined =
-        ended.limbs[`${side}Leg`];
-      if (leg !== undefined) limbs[`${side}Leg`] = leg;
-      const toes: readonly [number, number, number] | undefined =
-        ended.joints[`${side}Toes`];
-      if (toes !== undefined) joints[`${side}Toes`] = toes;
-    }
+    if (ended.limbs.leftLeg !== undefined) limbs.leftLeg = ended.limbs.leftLeg;
+    if (ended.joints.leftToes !== undefined)
+      joints.leftToes = ended.joints.leftToes;
+    if (ended.limbs.rightLeg !== undefined)
+      limbs.rightLeg = ended.limbs.rightLeg;
+    if (ended.joints.rightToes !== undefined)
+      joints.rightToes = ended.joints.rightToes;
     if (ended.joints.hips !== undefined) joints.hips = ended.joints.hips;
     return { ...carried, root: ended.root, limbs, joints };
   }

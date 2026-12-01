@@ -36,24 +36,23 @@ export function prepareFitPianoScoreContact(
   down: boolean,
 ) => IAutoMovieMotionHumanPosture["joints"] {
   const { notes, shape } = voicing;
-  // The digits' goals at the top of their travel and at the bottom.
-  function prepareGoals(
-    index: 0 | 1,
-  ): NonNullable<IAutoMovieMotionHumanPosture["digits"]> {
-    const goals: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
-    for (const note of notes)
-      goals[note.digit] = {
-        point: note.points[index],
-        normal: note.normal,
-        surface: "tip",
-        contact: true,
-      };
-    return goals;
+  // Each digit's goals at the top of its travel and at the bottom, with the
+  // fingertip surface that must reach them.
+  const digits: IDigit[] = notes.map(
+    ({ score, digit, points, normal }: (typeof notes)[number]): IDigit => ({
+      score,
+      digit,
+      surface: `${score.digit}Tip` as IAutoMovieMotionHumanHand.DigitSurface,
+      top: { point: points[0], normal, surface: "tip", contact: true },
+      bottom: { point: points[1], normal, surface: "tip", contact: true },
+    }),
+  );
+  const top: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
+  const bottom: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
+  for (const item of digits) {
+    top[item.digit] = item.top;
+    bottom[item.digit] = item.bottom;
   }
-  const top: NonNullable<IAutoMovieMotionHumanPosture["digits"]> =
-    prepareGoals(0);
-  const bottom: NonNullable<IAutoMovieMotionHumanPosture["digits"]> =
-    prepareGoals(1);
   return (
     arms: IAutoMoviePose,
     down: boolean,
@@ -85,13 +84,13 @@ export function prepareFitPianoScoreContact(
     );
     if (notes.length > 1) {
       const bones: IAutoMovieResolvedBones = poseBones(body, fitted);
-      for (const { score, digit } of notes) {
-        const goal: IAutoMovieHumanDigitGoal = goals[digit]!;
+      for (const { score, digit, surface, top: reach, bottom: land } of digits) {
+        const goal: IAutoMovieHumanDigitGoal = down ? land : reach;
         const tip: IAutoMovieVector3 = HumanHand.frame(
           body,
           bones,
           score.hand,
-          `${score.digit}Tip` as IAutoMovieMotionHumanHand.DigitSurface,
+          surface,
         ).point;
         const miss: number = AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(tip, goal.point),
@@ -123,6 +122,18 @@ export function prepareFitPianoScoreContact(
         ];
     return out;
   };
+}
+
+/*
+ * One digit of a voicing: its note, its goals at the top of its key's travel
+ * and at the bottom, and the fingertip surface that reaches them.
+ */
+interface IDigit {
+  score: resolvePianoScoreVoicing.Note["score"];
+  digit: resolvePianoScoreVoicing.Note["digit"];
+  surface: IAutoMovieMotionHumanHand.DigitSurface;
+  top: IAutoMovieHumanDigitGoal;
+  bottom: IAutoMovieHumanDigitGoal;
 }
 
 /*

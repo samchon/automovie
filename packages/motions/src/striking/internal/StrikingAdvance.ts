@@ -18,6 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { StrikingStance } from "./StrikingStance";
@@ -76,9 +77,10 @@ export namespace StrikingAdvance {
     clock: IAutoMovieMotionClock,
     stay: boolean,
   ): IAutoMovieMotionHumanContactWindow[] {
-    const rear: AutoMovieHumanSide = lead === "left" ? "right" : "left";
-    function share(at: string): number {
-      return clock.at(at) / clock.duration;
+    const leadFoot: BasePlantPart = lead === "left" ? "leftFoot" : "rightFoot";
+    const rearFoot: BasePlantPart = lead === "left" ? "rightFoot" : "leftFoot";
+    function share(name: string): number {
+      return clock.at(name) / clock.duration;
     }
     function plant(
       part: BasePlantPart,
@@ -94,17 +96,17 @@ export namespace StrikingAdvance {
       };
     }
     return [
-      plant(`${rear}Foot`, 0, 1),
-      plant(`${lead}Foot`, 0, share("strokeStart")),
-      plant(`${lead}Foot`, share("stroke"), stay ? 1 : share("relax")),
+      plant(rearFoot, 0, 1),
+      plant(leadFoot, 0, share("strokeStart")),
+      plant(leadFoot, share("stroke"), stay ? 1 : share("relax")),
     ];
   }
   /*
-   * The entry base, or the lead foot's advance on the stroke's phrase clock.
-   * Travel is metres from strokeStart to stroke, followed by the original
-   * relax-to-end recovery unless stay keeps the landed foot.
+   * Prepare the entry base, or the lead foot's advance on the stroke's phrase
+   * clock. Travel is metres from strokeStart to stroke, followed by the
+   * original relax-to-end recovery unless stay keeps the landed foot.
    */
-  export function base(
+  export function prepareBase(
     context: IAutoMovieMotionHumanActionContext,
     stroke: IAutoMovieMotionHumanStrikingAdvance.IBaseStroke,
   ): IAutoMovieMotionHumanActionPlan {
@@ -115,30 +117,34 @@ export namespace StrikingAdvance {
     const length: number = stroke.travel ?? travel(context, stroke.advance);
     const lead: AutoMovieHumanSide = stroke.tool.side;
     const lift: number = 0.02 * context.body.measure.stature;
-    function out(seconds: number): number {
-      return clock.progress("strokeStart", "stroke", seconds);
-    }
-    function back(seconds: number): number {
-      return stroke.stay ? 0 : clock.progress("relax", "end", seconds);
-    }
+    const out: (t: number) => number = prepareMotionClock(
+      clock,
+      "strokeStart",
+      "stroke",
+    ).progress;
+    const back: (t: number) => number = stroke.stay
+      ? (): number => 0
+      : prepareMotionClock(clock, "relax", "end").progress;
+    const stand: ReturnType<typeof prepareStood> = prepareStood(
+      context,
+      lead,
+      stroke.line,
+    );
     return {
       duration,
       events: [],
       contacts: plants(lead, clock, stroke.stay),
       posture: (
-        seconds: number,
+        t: number,
         _channels?: readonly AutoMovieMotionHumanChannel[],
       ): IAutoMovieMotionHumanPosture => {
-        const going: number = out(seconds);
-        const coming: number = back(seconds);
+        const going: number = out(t);
+        const coming: number = back(t);
         const along: number = going - coming;
         const swinging: boolean =
           (going > 0 && going < 1) || (coming > 0 && coming < 1);
         const u: number = going < 1 ? going : coming;
-        return stood(
-          context,
-          lead,
-          stroke.line,
+        return stand(
           length * along,
           swinging ? lift * 4 * u * (1 - u) : null,
         );
@@ -147,70 +153,77 @@ export namespace StrikingAdvance {
   }
 
   /*
-   * The body with its lead foot advanced along the given world line. The pelvis
-   * follows CARRY of the foot's travel and the original native lower keeps both
-   * legs in reach; raised is metres or null for planting.
+   * Prepare the body with its lead foot advanced along the given world line.
+   * The pelvis follows CARRY of the foot's travel and the original native lower
+   * keeps both legs in reach; raised is metres or null for planting.
    * Parameter context: The current native body and entry posture/feet.
    * Parameter lead: The advancing foot.
    * Parameter line: The world horizontal travel direction.
-   * Parameter along: Metres of lead-foot travel.
-   * Parameter raised: Swinging foot height in metres, or null when planted.
-   * Returns: The original carried and lowered posture with both actual leg
-   * goals.
+   * Returns: The reader, from the metres of lead-foot travel and the swinging
+   * foot's height in metres (null when planted), of the original carried and
+   * lowered posture with both actual leg goals.
    */
-  export function stood(
+  export function prepareStood(
     context: Pick<IAutoMovieMotionHumanActionContext, StoodContext>,
     lead: AutoMovieHumanSide,
     line: IAutoMovieVector3,
-    along: number,
-    raised: number | null,
-  ): IAutoMovieMotionHumanPosture {
+  ): (along: number, raised: number | null) => IAutoMovieMotionHumanPosture {
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const rear: AutoMovieHumanSide = lead === "left" ? "right" : "left";
     const feet: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
     > = StrikingTarget.feet(context.entry);
-    const placed: Record<
-      AutoMovieHumanSide,
-      IAutoMovieMotionHumanFoot.IPlacement
-    > = {
-      ...feet,
-      [lead]: {
-        ankle: AutoMovieEngineVector3.add(feet[lead].ankle, {
+    const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+    const stay: IAutoMovieMotionHumanFoot.IPlacement = feet[lead];
+    return (
+      along: number,
+      raised: number | null,
+    ): IAutoMovieMotionHumanPosture => {
+      const advanced: IAutoMovieMotionHumanFoot.IPlacement = {
+        ankle: AutoMovieEngineVector3.add(stay.ankle, {
           x: line.x * along,
           y: raised ?? 0,
           z: line.z * along,
         }),
-        rotation: feet[lead].rotation,
-      },
-    };
-    const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-    const carried: IAutoMovieMotionHumanPosture = carryHumanPosture(
-      entry,
-      { position: entry.root, rotation: identity },
-      {
-        position: AutoMovieEngineVector3.add(
-          entry.root,
-          AutoMovieEngineVector3.scale(line, CARRY * along),
-        ),
-        rotation: identity,
-      },
-    );
-    return lowerHumanPosture(
-      context.body,
-      {
-        ...carried,
-        limbs: {
-          ...carried.limbs,
-          ...StrikingStance.legs(context.body, placed, {
-            [lead]: raised === null,
-            [rear]: true,
-          } as Record<AutoMovieHumanSide, boolean>),
+        rotation: stay.rotation,
+      };
+      const placed: Record<
+        AutoMovieHumanSide,
+        IAutoMovieMotionHumanFoot.IPlacement
+      > =
+        lead === "left"
+          ? { ...feet, left: advanced }
+          : { ...feet, right: advanced };
+      const carried: IAutoMovieMotionHumanPosture = carryHumanPosture(
+        entry,
+        { position: entry.root, rotation: identity },
+        {
+          position: AutoMovieEngineVector3.add(
+            entry.root,
+            AutoMovieEngineVector3.scale(line, CARRY * along),
+          ),
+          rotation: identity,
         },
-      },
-      HUMAN_POSTURE_KNEE,
-    );
+      );
+      const planted: boolean = raised === null;
+      return lowerHumanPosture(
+        context.body,
+        {
+          ...carried,
+          limbs: {
+            ...carried.limbs,
+            ...StrikingStance.legs(
+              context.body,
+              placed,
+              lead === "left"
+                ? { left: planted, right: true }
+                : { left: true, right: planted },
+            ),
+          },
+        },
+        HUMAN_POSTURE_KNEE,
+      );
+    };
   }
 
   /** The `body` of the `context` argument of `travel`. */

@@ -151,12 +151,12 @@ export namespace wireArrest {
     const held: number = caught + HOLD;
     const duration: number = held + lower;
     function height(t: number): number {
-      if (t <= fall) return top - 0.5 * g * t * t;
-      if (t <= caught) {
+      if (t < fall) return top - 0.5 * g * t * t;
+      if (t < caught) {
         const u: number = t - fall;
         return top - params.drop - (speed * u - 0.5 * needed * u * u);
       }
-      if (t <= held) return params.stop;
+      if (t < held) return params.stop;
       return (
         params.stop *
         (1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - held) / lower))
@@ -188,13 +188,10 @@ export namespace wireArrest {
         },
       ],
       physicalWindow: null,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
-        return {
-          ...entry,
-          root: { ...entry.root, y: height(t) },
-        };
-      },
+      posture: (t: number): IAutoMovieMotionHumanPosture => ({
+        ...entry,
+        root: { ...entry.root, y: height(Math.min(duration, Math.max(0, t))) },
+      }),
     };
   }
 }

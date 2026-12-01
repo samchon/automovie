@@ -71,9 +71,14 @@ export namespace HumanPerformanceSimulation {
     record: IAutoMovieMotionHumanSimulation;
 
     /*
-     * The window's last film second, on the grid.
+     * Where the window ends, film seconds, on the grid.
      */
     end: number;
+
+    /*
+     * Whether it runs to the film's end, whose last second it then shows.
+     */
+    last: boolean;
 
     /*
      * Each simulated performer's body and rig codec.
@@ -103,9 +108,9 @@ export namespace HumanPerformanceSimulation {
     profile: IAutoMoviePhysicalProfile;
 
     /*
-     * The body's rig codec, with its joint axes and the humanoid rest frames.
+     * The pose of a solved frame laid over a kinematic one.
      */
-    codec: IAutoMoviePoseJointCodec.ICodec;
+    read: ReturnType<typeof prepareReadHumanSimulatedPose>;
   }
 
   /*
@@ -157,7 +162,7 @@ export namespace HumanPerformanceSimulation {
           `${subject} is not a simulated performer of the performance`,
         );
     const clock: bindHumanSimulationGrips.IClock = {
-      from: window.from,
+      start: window.from,
       count,
       rate: RATE,
     };

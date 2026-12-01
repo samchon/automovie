@@ -21,8 +21,8 @@ export function humanTouchContactsWindows(
   hand: IAutoMovieMotionHumanContactWindow.ISupport | undefined,
   rests: readonly IAutoMovieMotionHumanTouchContacts.IRest[],
 ): IAutoMovieMotionHumanContactWindow[] {
-  const from: number = clock.at("ready") / clock.duration;
-  const to: number = clock.at("relax") / clock.duration;
+  const start: number = clock.at("ready") / clock.duration;
+  const end: number = clock.at("relax") / clock.duration;
   return [
     ...(hand === undefined
       ? []
@@ -30,8 +30,8 @@ export function humanTouchContactsWindows(
           {
             part: `${side}Hand` as const,
             kind: "grip" as const,
-            from,
-            to,
+            from: start,
+            to: end,
             support: hand,
           },
         ]),
@@ -41,8 +41,8 @@ export function humanTouchContactsWindows(
       ): IAutoMovieMotionHumanContactWindow => ({
         part: `${side}${rest.part === "upperArm" ? "UpperArm" : "LowerArm"}`,
         kind: "lie",
-        from,
-        to,
+        from: start,
+        to: end,
         support: { kind: "person", subject: rest.subject, bone: rest.on },
       }),
     ),

@@ -17,12 +17,12 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import type { IAutoMovieResolveContactEvents } from "@automovie/interface";
 import { AutoMovieEngineCompositionContact } from "../composition/AutoMovieEngineCompositionContact";
-import { projectilePlaneDeparture } from "./internal/projectilePlaneDeparture";
+import { prepareProjectilePlaneDeparture } from "./internal/projectilePlaneDeparture";
 import type { IAutoMovieProjectileFirstContactShapePose } from "@automovie/interface";
 import type { IAutoMovieProjectileFirstContactContinuousPose } from "@automovie/interface";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import type { IAutoMovieProjectileFirstContactCertifiedShapePose } from "@automovie/interface";
-import { projectileShapeDeparture } from "./internal/projectileShapeDeparture";
+import { prepareProjectileShapeDeparture } from "./internal/projectileShapeDeparture";
 import { physicalShapeQueryImplementation } from "./internal/physicalShapeQueryImplementation";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { IAutoMoviePhysicalShapeNearest } from "@automovie/interface";
@@ -66,44 +66,28 @@ export namespace AutoMovieEnginePhysicalProjectile {
    * zero-resistance roll; it does not turn a bounce into one.
    *
    * @param projectile The flight that made contact.
-   * @param hit Its contact, with the surface's normal.
    * @param outcome What happens.
-   * @returns The segment that follows, timed from the original flight's launch.
+   * @returns A reader of the segment that follows a contact, with the surface's
+   *   normal, timed from the original flight's launch.
    * @throws {RangeError} When the hit has no normal, a coefficient is negative,
    *   restitution or speed loss exceeds one, or an explicit roll would need a
    *   surface to pull against outward gravity.
    */
-  export function continueFlight(
+  export function prepareContinueFlight(
     projectile: IAutoMovieProjectile,
-    hit: IAutoMovieHit,
     outcome: IAutoMovieProjectileContinue.IOutcome,
-  ): IAutoMovieProjectileContinue.ISegment {
-    return ProjectileContinueImplementation.projectileContinue(
+  ): (hit: IAutoMovieHit) => IAutoMovieProjectileContinue.ISegment {
+    return ProjectileContinueImplementation.prepareProjectileContinue(
       projectile,
-      hit,
       outcome,
     );
   }
 
   /**
-   * A segment's centre and velocity at a second since the original launch: a
-   * flight read from its own time zero, a roll's constant deceleration to rest,
-   * a rest's place.
-   *
-   * @param segment The segment.
-   * @param seconds Seconds since the original launch, at or after `from`.
-   * @returns The state.
-   */
-  export function continuedAt(
-    segment: IAutoMovieProjectileContinue.ISegment,
-    seconds: number,
-  ): IAutoMovieProjectileState {
-    return prepareContinued(segment)(seconds);
-  }
-
-  /**
-   * Prepare a segment for reading at any second: `continuedAt` of it, with its
-   * flight, its roll's direction and speed or its rest solved once here.
+   * Prepare a segment for its centre and velocity at any second: a flight read
+   * from its own time zero, a roll's constant deceleration to rest, a rest's
+   * place, with its flight, its roll's direction and speed or its rest solved
+   * once here.
    *
    * @param segment The segment.
    * @returns The state at a second since the original launch, at or after
@@ -111,13 +95,13 @@ export namespace AutoMovieEnginePhysicalProjectile {
    */
   export function prepareContinued(
     segment: IAutoMovieProjectileContinue.ISegment,
-  ): (seconds: number) => IAutoMovieProjectileState {
+  ): (t: number) => IAutoMovieProjectileState {
     switch (segment.kind) {
       case "flight": {
-        const at: (seconds: number) => IAutoMovieProjectileState =
+        const at: (t: number) => IAutoMovieProjectileState =
           AutoMovieEngineAir.prepareProjectile(segment.projectile);
-        return (seconds: number): IAutoMovieProjectileState =>
-          at(seconds - segment.from);
+        const start: number = segment.from;
+        return (t: number): IAutoMovieProjectileState => at(t - start);
       }
       case "roll": {
         const speed: number = AutoMovieEngineVector3.length(segment.velocity);
@@ -125,32 +109,37 @@ export namespace AutoMovieEnginePhysicalProjectile {
           speed > 0
             ? AutoMovieEngineVector3.scale(segment.velocity, 1 / speed)
             : segment.velocity;
-        return (seconds: number): IAutoMovieProjectileState => {
-          const t: number = Math.min(seconds, segment.until) - segment.from;
-          const moving: number = Math.max(0, speed - segment.deceleration * t);
+        const turned: Pick<IAutoMovieProjectileState, "rotation"> =
+          segment.rotation === undefined ? {} : { rotation: segment.rotation };
+        return (t: number): IAutoMovieProjectileState => {
+          // The seconds it has rolled.
+          const rolled: number = Math.min(t, segment.until) - segment.from;
+          const moving: number = Math.max(
+            0,
+            speed - segment.deceleration * rolled,
+          );
           return {
             position: AutoMovieEngineVector3.add(
               segment.origin,
               AutoMovieEngineVector3.scale(
                 along,
-                speed * t - 0.5 * segment.deceleration * t * t,
+                speed * rolled - 0.5 * segment.deceleration * rolled * rolled,
               ),
             ),
             velocity: AutoMovieEngineVector3.scale(along, moving),
-            ...(segment.rotation === undefined
-              ? {}
-              : { rotation: segment.rotation }),
+            ...turned,
           };
         };
       }
-      case "rest":
+      case "rest": {
+        const turned: Pick<IAutoMovieProjectileState, "rotation"> =
+          segment.rotation === undefined ? {} : { rotation: segment.rotation };
         return (): IAutoMovieProjectileState => ({
           position: segment.position,
           velocity: { x: 0, y: 0, z: 0 },
-          ...(segment.rotation === undefined
-            ? {}
-            : { rotation: segment.rotation }),
+          ...turned,
         });
+      }
     }
   }
 
@@ -191,7 +180,9 @@ export namespace AutoMovieEnginePhysicalProjectile {
   export function dragFlight(
     projectile: IAutoMovieProjectile,
   ): IAutoMovieProjectileFlight {
-    return ProjectileDragFlightImplementation.projectileDragFlight(projectile);
+    return ProjectileDragFlightImplementation.prepareProjectileDragFlight(
+      projectile,
+    );
   }
 
   /**
@@ -334,18 +325,20 @@ export namespace AutoMovieEnginePhysicalProjectile {
       options.tail === undefined &&
       options.departing === undefined
     ) {
-      const planes: (IAutoMovieProjectileFirstContact.IPlane | undefined)[] = colliders.map(
-        (c: IAutoMovieProjectileFirstContact.ICollider): IAutoMovieProjectileFirstContact.IPlane | undefined =>
-          c.plane,
+      const planes: IPlaneCollider[] = colliders.flatMap(
+        (
+          collider: IAutoMovieProjectileFirstContact.ICollider,
+        ): IPlaneCollider[] =>
+          collider.plane === undefined
+            ? []
+            : [{ collider, plane: collider.plane }],
       );
-      if (planes.every((p: IAutoMovieProjectileFirstContact.IPlane | undefined): boolean => p !== undefined))
-        return planeFirstContact(
+      if (planes.length === colliders.length)
+        return preparePlaneFirstContact(
           projectile,
-          colliders,
-          planes as IAutoMovieProjectileFirstContact.IPlane[],
-          span,
+          planes,
           options.radius,
-        );
+        )(span);
     }
 
     // The flight is solved once and read at every second of the scan.
@@ -355,66 +348,69 @@ export namespace AutoMovieEnginePhysicalProjectile {
         : {
             ...projectile,
             flight:
-              ProjectileDragFlightImplementation.projectileDragFlight(
+              ProjectileDragFlightImplementation.prepareProjectileDragFlight(
                 projectile,
               ),
           };
-    const at: (seconds: number) => IAutoMovieProjectileState =
+    const at: (t: number) => IAutoMovieProjectileState =
       AutoMovieEngineAir.prepareProjectile(flown);
 
-    // The resolver's weapon needs an owner no collider is named after.
-    const ids: string[] = colliders.map(
-      (c: IAutoMovieProjectileFirstContact.ICollider): string => c.id,
+    // The resolver's weapon needs an owner no collider is named after: a name
+    // longer than every one of theirs.
+    const owner: string = "projectile".padEnd(
+      1 +
+        Math.max(
+          ...colliders.map(
+            (c: IAutoMovieProjectileFirstContact.ICollider): number =>
+              c.id.length,
+          ),
+        ),
+      "'",
     );
-    let owner: string = "projectile";
-    while (ids.includes(owner)) owner = `${owner}'`;
 
-    const step: number = AutoMovieEnginePhysicalProjectile.contactStep(flown, span, options);
+    const fastest: (span: IAutoMovieProjectileFirstContact.ISpan) => number =
+      prepareContactSpeed(flown, options);
 
-    function tail(
-      state: IAutoMovieProjectileState,
-    ): IAutoMovieVector3 | undefined {
-      return options.tail === undefined
+    const step: number = prepareContactStep(flown, options)(span);
+
+    const offset: IAutoMovieVector3 | undefined = options.tail;
+    const tail:
+      | ((state: IAutoMovieProjectileState) => IAutoMovieVector3)
+      | undefined =
+      offset === undefined
         ? undefined
-        : AutoMovieEngineVector3.add(
-            state.position,
-            AutoMovieEngineQuaternion.rotateVector(
-              state.rotation!,
-              options.tail,
-            ),
-          );
-    }
-    function segment(seconds: number): [IAutoMovieVector3, IAutoMovieVector3] {
-      const state: IAutoMovieProjectileState = at(seconds);
-      return [state.position, tail(state) ?? state.position];
-    }
+        : (state: IAutoMovieProjectileState): IAutoMovieVector3 =>
+            AutoMovieEngineVector3.add(
+              state.position,
+              AutoMovieEngineQuaternion.rotateVector(state.rotation!, offset),
+            );
     const events: IAutoMovieResolveContactEvents.IEvent[] =
-      AutoMovieEngineCompositionContact.resolveEvents({
+      AutoMovieEngineCompositionContact.prepareResolveEvents({
         weapons: [
           {
             id: owner,
             owner,
             radius: options.radius,
-            position: (seconds: number): IAutoMovieVector3 =>
-              at(seconds).position,
-            sample: (
-              seconds: number,
-            ): IAutoMovieResolveContactEvents.IWeaponFrame => {
-              const state: IAutoMovieProjectileState = at(seconds);
-              return { position: state.position, tail: tail(state) };
-            },
-            ...(options.tail === undefined
+            position: (t: number): IAutoMovieVector3 => at(t).position,
+            sample:
+              tail === undefined
+                ? (t: number): IAutoMovieResolveContactEvents.IWeaponFrame => ({
+                    position: at(t).position,
+                    tail: undefined,
+                  })
+                : (t: number): IAutoMovieResolveContactEvents.IWeaponFrame => {
+                    const state: IAutoMovieProjectileState = at(t);
+                    return { position: state.position, tail: tail(state) };
+                  },
+            ...(tail === undefined
               ? {}
-              : {
-                  tail: (seconds: number): IAutoMovieVector3 =>
-                    tail(at(seconds))!,
-                }),
+              : { tail: (t: number): IAutoMovieVector3 => tail(at(t)) }),
             // Every point of the flight moves no faster over a window than the
-            // step's own bound reads over it (`projectileContactSpeed`).
+            // step's own bound reads over it (`prepareContactSpeed`).
             speed:
               (): IAutoMovieResolveContactEvents.Speed =>
-              (from: number, to: number): number =>
-                AutoMovieEnginePhysicalProjectile.contactSpeed(flown, { from, to }, options),
+              (start: number, end: number): number =>
+                fastest({ from: start, to: end }),
           },
         ],
         bodies: colliders.map(
@@ -429,8 +425,13 @@ export namespace AutoMovieEnginePhysicalProjectile {
               IAutoMovieProjectileFirstContact.ICollider["distance"]
             > =
               scalar === undefined
-                ? (a, b, seconds): number => c.nearest(a, b, seconds).distance
+                ? (a, b, t): number => c.nearest(a, b, t).distance
                 : scalar.bind(c);
+            const departs:
+              | ((
+                  contact: IAutoMovieResolveContactEvents.IInitialContact,
+                ) => IAutoMovieResolveContactEvents.IDeparture | undefined)
+              | undefined = departure?.call(c, flown, options);
             const moving: IAutoMovieProjectileFirstContact.ICollider["speed"] =
               c.speed;
             return {
@@ -440,41 +441,32 @@ export namespace AutoMovieEnginePhysicalProjectile {
                 : {
                     speed:
                       (): IAutoMovieResolveContactEvents.Speed =>
-                      (from: number, to: number): number | undefined =>
-                        moving.call(c, from, to),
+                      (start: number, end: number): number | undefined =>
+                        moving.call(c, start, end),
                   }),
-              distance: (point: IAutoMovieVector3, seconds: number): number =>
-                distance(point, point, seconds),
+              distance: (point: IAutoMovieVector3, t: number): number =>
+                distance(point, point, t),
               axis: (
                 a: IAutoMovieVector3,
                 b: IAutoMovieVector3,
-                seconds: number,
-              ): number => distance(a, b, seconds),
-              ...(departure === undefined
-                ? {}
-                : {
-                    departure: (
-                      contact: IAutoMovieResolveContactEvents.IInitialContact,
-                    ): IAutoMovieResolveContactEvents.IDeparture | undefined =>
-                      departure.call(c, flown, options, contact),
-                  }),
+                t: number,
+              ): number => distance(a, b, t),
+              ...(departs === undefined ? {} : { departure: departs }),
             };
           },
         ),
-        from: span.from,
-        to: span.to,
         step,
-      });
+      })(span.from, span.to);
     const first: IAutoMovieResolveContactEvents.IEvent | undefined = events[0];
     if (first === undefined) return null;
     const collider: IAutoMovieProjectileFirstContact.ICollider = colliders.find(
       (c: IAutoMovieProjectileFirstContact.ICollider): boolean =>
         c.id === first.against,
     )!;
-    const [a, b] = segment(first.seconds);
+    const met: IAutoMovieProjectileState = at(first.seconds);
     const near: IAutoMovieProjectileFirstContact.INearest = collider.nearest(
-      a,
-      b,
+      met.position,
+      tail === undefined ? met.position : tail(met),
       first.seconds,
     );
     return {
@@ -496,15 +488,14 @@ export namespace AutoMovieEnginePhysicalProjectile {
    * scan's next grid second.
    *
    * @param projectile The flight.
-   * @param span Seconds since launch the search covers.
    * @param options The projectile's tail and the thinnest collider.
-   * @returns The step, seconds.
+   * @returns A reader of the step, seconds, by the seconds since launch the
+   *   search covers.
    */
-  export function contactStep(
+  export function prepareContactStep(
     projectile: IAutoMovieProjectile,
-    span: IAutoMovieProjectileFirstContact.ISpan,
     options: IAutoMovieProjectileFirstContact.IOptions,
-  ): number {
+  ): (span: IAutoMovieProjectileFirstContact.ISpan) => number {
     /*
      * The sweep's step: `thickness` over the largest speed any point of the
      * projectile reaches in the span, so it moves less than the thinnest collider
@@ -519,11 +510,15 @@ export namespace AutoMovieEnginePhysicalProjectile {
      * Parameter options: The projectile's tail and the thinnest collider.
      * Returns: The step, seconds.
      */
-    const fastest: number = AutoMovieEnginePhysicalProjectile.contactSpeed(projectile, span, options);
-    return Math.min(
-      span.to - span.from,
-      fastest > 0 ? options.thickness / fastest : Infinity,
-    );
+    const speed: (span: IAutoMovieProjectileFirstContact.ISpan) => number =
+      prepareContactSpeed(projectile, options);
+    return (span: IAutoMovieProjectileFirstContact.ISpan): number => {
+      const fastest: number = speed(span);
+      return Math.min(
+        span.to - span.from,
+        fastest > 0 ? options.thickness / fastest : Infinity,
+      );
+    };
   }
 
   /**
@@ -535,15 +530,14 @@ export namespace AutoMovieEnginePhysicalProjectile {
    * both read it.
    *
    * @param projectile The flight.
-   * @param span Seconds since launch.
    * @param options The projectile's tail.
-   * @returns The bound, metres per second.
+   * @returns A reader of the bound, metres per second, by the seconds since
+   *   launch.
    */
-  export function contactSpeed(
+  export function prepareContactSpeed(
     projectile: IAutoMovieProjectile,
-    span: IAutoMovieProjectileFirstContact.ISpan,
     options: IAutoMovieProjectileFirstContact.IOptions,
-  ): number {
+  ): (span: IAutoMovieProjectileFirstContact.ISpan) => number {
     /*
      * The largest speed any point of the projectile reaches between two seconds
      * since launch, metres per second: a drag-free flight's larger end speed (its
@@ -562,19 +556,10 @@ export namespace AutoMovieEnginePhysicalProjectile {
         ? undefined
         : (
             projectile.flight ??
-            ProjectileDragFlightImplementation.projectileDragFlight(projectile)
+            ProjectileDragFlightImplementation.prepareProjectileDragFlight(
+              projectile,
+            )
           ).fastest;
-    const centre: number =
-      flightBound === undefined || flightBound === Infinity
-        ? Math.max(
-            AutoMovieEngineVector3.length(
-              AutoMovieEngineAir.projectileAt(projectile, span.from).velocity,
-            ),
-            AutoMovieEngineVector3.length(
-              AutoMovieEngineAir.projectileAt(projectile, span.to).velocity,
-            ),
-          )
-        : flightBound;
     const reach: number =
       options.tail === undefined
         ? 0
@@ -583,7 +568,15 @@ export namespace AutoMovieEnginePhysicalProjectile {
       projectile.attitude?.kind === "spin"
         ? ((Math.abs(projectile.attitude.rate) * Math.PI) / 180) * reach
         : 0;
-    return centre + turning;
+    if (flightBound !== undefined && flightBound !== Infinity)
+      return (): number => flightBound + turning;
+    const at: (t: number) => IAutoMovieProjectileState =
+      AutoMovieEngineAir.prepareProjectile(projectile);
+    return (span: IAutoMovieProjectileFirstContact.ISpan): number =>
+      Math.max(
+        AutoMovieEngineVector3.length(at(span.from).velocity),
+        AutoMovieEngineVector3.length(at(span.to).velocity),
+      ) + turning;
   }
 
   /**
@@ -624,9 +617,10 @@ export namespace AutoMovieEnginePhysicalProjectile {
       departure: (
         projectile: IAutoMovieProjectile,
         options: IAutoMovieProjectileFirstContact.IOptions,
+      ): ((
         contact: IAutoMovieResolveContactEvents.IInitialContact,
-      ): IAutoMovieResolveContactEvents.IDeparture | undefined =>
-        projectilePlaneDeparture(id, n, projectile, options, contact),
+      ) => IAutoMovieResolveContactEvents.IDeparture | undefined) =>
+        prepareProjectilePlaneDeparture(id, n, projectile, options),
       nearest: (
         a: IAutoMovieVector3,
         b: IAutoMovieVector3,
@@ -690,23 +684,25 @@ export namespace AutoMovieEnginePhysicalProjectile {
     const motion:
       | IAutoMovieProjectileFirstContactCertifiedShapePose
       | undefined = source.type === "certified" ? source : undefined;
-    function read(seconds: number): IAutoMovieRigidTransform {
-      switch (source.type) {
-        case "static":
-          return source.pose;
-        case "sampled":
-          return source.at(seconds);
-        case "certified":
-          return projectileShapeDeparture.admitPose(source.at(seconds));
-      }
-    }
+    const read: (t: number) => IAutoMovieRigidTransform =
+      source.type === "static"
+        ? (): IAutoMovieRigidTransform => source.pose
+        : source.type === "sampled"
+          ? (t: number): IAutoMovieRigidTransform => source.at(t)
+          : (t: number): IAutoMovieRigidTransform =>
+              prepareProjectileShapeDeparture.admitPose(source.at(t));
     const geometry: IAutoMoviePhysicalShape =
       motion === undefined
         ? shape
         : {
             ...shape,
-            transform: projectileShapeDeparture.admitPose(shape.transform),
+            transform: prepareProjectileShapeDeparture.admitPose(
+              shape.transform,
+            ),
           };
+    const nearest: ReturnType<
+      typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
+    > = AutoMovieEnginePhysics.preparePhysicalShapeNearest(geometry);
     const still: IAutoMovieRigidTransform | undefined =
       source.type === "static" ? source.pose : undefined;
     const fixed:
@@ -722,16 +718,16 @@ export namespace AutoMovieEnginePhysicalProjectile {
             departure: (
               projectile: IAutoMovieProjectile,
               options: IAutoMovieProjectileFirstContact.IOptions,
+            ): ((
               contact: IAutoMovieResolveContactEvents.IInitialContact,
-            ): IAutoMovieResolveContactEvents.IDeparture | undefined =>
-              projectileShapeDeparture(
+            ) => IAutoMovieResolveContactEvents.IDeparture | undefined) =>
+              prepareProjectileShapeDeparture(
                 id,
                 geometry,
                 read,
                 motion,
                 projectile,
                 options,
-                contact,
               ),
           }
         : still !== undefined
@@ -744,52 +740,55 @@ export namespace AutoMovieEnginePhysicalProjectile {
               departure: (
                 projectile: IAutoMovieProjectile,
                 options: IAutoMovieProjectileFirstContact.IOptions,
+              ): ((
                 contact: IAutoMovieResolveContactEvents.IInitialContact,
-              ): IAutoMovieResolveContactEvents.IDeparture | undefined => {
-                if (options.departing !== id) return undefined;
-                const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
-                  projectile,
-                  contact.from,
-                );
-                const end: IAutoMovieVector3 =
-                  options.tail === undefined || state.rotation === undefined
-                    ? state.position
-                    : AutoMovieEngineVector3.add(
-                        state.position,
-                        AutoMovieEngineQuaternion.rotateVector(
-                          state.rotation,
-                          options.tail,
-                        ),
-                      );
-                return projectilePlaneDeparture(
-                  id,
-                  AutoMovieEnginePhysics.physicalShapeNearest(still, geometry, state.position, end)
-                    .normal,
-                  projectile,
-                  options,
-                  contact,
-                );
+              ) => IAutoMovieResolveContactEvents.IDeparture | undefined) => {
+                if (options.departing !== id) return (): undefined => undefined;
+                const at: (t: number) => IAutoMovieProjectileState =
+                  AutoMovieEngineAir.prepareProjectile(projectile);
+                return (
+                  contact: IAutoMovieResolveContactEvents.IInitialContact,
+                ): IAutoMovieResolveContactEvents.IDeparture | undefined => {
+                  const state: IAutoMovieProjectileState = at(contact.from);
+                  const end: IAutoMovieVector3 =
+                    options.tail === undefined || state.rotation === undefined
+                      ? state.position
+                      : AutoMovieEngineVector3.add(
+                          state.position,
+                          AutoMovieEngineQuaternion.rotateVector(
+                            state.rotation,
+                            options.tail,
+                          ),
+                        );
+                  return prepareProjectilePlaneDeparture(
+                    id,
+                    nearest(still, state.position, end).normal,
+                    projectile,
+                    options,
+                  )(contact);
+                };
               },
             }
           : {}),
-      distance: (a, b, seconds): number =>
+      distance:
         fixed === undefined
-          ? physicalShapeQueryImplementation.physicalShapeQueryDirect(
-              read(seconds),
-              geometry,
-              a,
-              b,
-              undefined,
-              false,
-            )
-          : fixed(a, b),
+          ? (a, b, t): number =>
+              physicalShapeQueryImplementation.physicalShapeQueryDirect(
+                read(t),
+                geometry,
+                a,
+                b,
+                undefined,
+                false,
+              )
+          : (a, b): number => fixed(a, b),
       nearest: (
         a: IAutoMovieVector3,
         b: IAutoMovieVector3,
-        seconds: number,
+        t: number,
       ): IAutoMovieProjectileFirstContact.INearest => {
         const near: IAutoMoviePhysicalShapeNearest.IResult =
-          AutoMovieEnginePhysics.physicalShapeNearest(read(seconds), geometry, a, b);
+          nearest(read(t), a, b);
         return {
           distance: near.distance,
           point: near.point,
@@ -824,7 +823,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
     if (steps < 1)
       throw new RangeError(`projectile hit steps must be >= 1, but was ${steps}`);
 
-    const at: (seconds: number) => IAutoMovieProjectileState =
+    const at: (t: number) => IAutoMovieProjectileState =
       AutoMovieEngineAir.prepareProjectile(projectile);
     const dt: number = tMax / steps;
     let prev: IAutoMovieVector3 = at(0).position;
@@ -840,7 +839,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
       if (s !== null)
         return {
           time: (i - 1) * dt + s * dt,
-          point: AutoMovieEngineVector3.lerp(prev, cur, s),
+          point: AutoMovieEngineVector3.prepareLerp(prev, cur)(s),
         };
       prev = cur;
     }
@@ -894,7 +893,15 @@ export namespace AutoMovieEnginePhysicalProjectile {
 }
 
 /*
- * A drag-free sphere's first contact with fixed planes, in closed form. Its
+ * A collider that is a fixed plane.
+ */
+interface IPlaneCollider {
+  collider: IAutoMovieProjectileFirstContact.ICollider;
+  plane: IAutoMovieProjectileFirstContact.IPlane;
+}
+
+/*
+ * Prepare a drag-free sphere's first contact with fixed planes, in closed form. Its
  * centre is `origin + v t + g t^2 / 2`, so its height over a plane less its
  * radius is `a t^2 + b t + c` with `a = (g . n) / 2`, `b = v . n` and `c =
  * (origin - point) . n - radius`: the contact is the least second in the span
@@ -903,63 +910,70 @@ export namespace AutoMovieEnginePhysicalProjectile {
  * planes met at one second, the first listed is kept, the sweep's tie rule.
  * The point and normal are the plane's nearest-point reading there.
  */
-function planeFirstContact(
+function preparePlaneFirstContact(
   projectile: IAutoMovieProjectile,
-  colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
-  planes: readonly IAutoMovieProjectileFirstContact.IPlane[],
-  span: IAutoMovieProjectileFirstContact.ISpan,
+  planes: readonly IPlaneCollider[],
   radius: number,
-): IAutoMovieHit | null {
-  let best: number = Infinity;
-  let which: number = -1;
-  planes.forEach((plane: IAutoMovieProjectileFirstContact.IPlane, k: number): void => {
-    const n: IAutoMovieVector3 = plane.normal;
-    const a: number = 0.5 * AutoMovieEngineVector3.dot(projectile.gravity, n);
-    const b: number = AutoMovieEngineVector3.dot(projectile.velocity, n);
-    const c: number =
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(projectile.origin, plane.point),
-        n,
-      ) - radius;
-    const at: number = firstNonPositive(a, b, c, span.from, span.to);
-    if (at < best) {
-      best = at;
-      which = k;
-    }
-  });
-  if (which < 0) return null;
-  const collider: IAutoMovieProjectileFirstContact.ICollider = colliders[which]!;
-  const centre: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(projectile, best).position;
-  const near: IAutoMovieProjectileFirstContact.INearest = collider.nearest(
-    centre,
-    centre,
-    best,
+): (span: IAutoMovieProjectileFirstContact.ISpan) => IAutoMovieHit | null {
+  const crossings: ((start: number, end: number) => number)[] = planes.map(
+    ({ plane }: IPlaneCollider): ((start: number, end: number) => number) => {
+      const n: IAutoMovieVector3 = plane.normal;
+      return prepareFirstNonPositive(
+        0.5 * AutoMovieEngineVector3.dot(projectile.gravity, n),
+        AutoMovieEngineVector3.dot(projectile.velocity, n),
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(projectile.origin, plane.point),
+          n,
+        ) - radius,
+      );
+    },
   );
-  return {
-    time: best,
-    point: near.point,
-    normal: near.normal,
-    collider: collider.id,
+  const at: (t: number) => IAutoMovieProjectileState =
+    AutoMovieEngineAir.prepareProjectile(projectile);
+  return (
+    span: IAutoMovieProjectileFirstContact.ISpan,
+  ): IAutoMovieHit | null => {
+    let time: number = Infinity;
+    let which: number = -1;
+    for (let k: number = 0; k < crossings.length; ++k) {
+      const crossed: number = crossings[k]!(span.from, span.to);
+      if (crossed < time) {
+        time = crossed;
+        which = k;
+      }
+    }
+    if (which < 0) return null;
+    const collider: IAutoMovieProjectileFirstContact.ICollider =
+      planes[which]!.collider;
+    const centre: IAutoMovieVector3 = at(time).position;
+    const near: IAutoMovieProjectileFirstContact.INearest = collider.nearest(
+      centre,
+      centre,
+      time,
+    );
+    return {
+      time,
+      point: near.point,
+      normal: near.normal,
+      collider: collider.id,
+    };
   };
 }
 
 /*
- * The least second in [from, to] where `a t^2 + b t + c <= 0`, or Infinity
- * where there is none: `from` itself where it already holds, else the first
- * root after it, by the cancellation-free quadratic formula (Press et al.,
- * Numerical Recipes, 5.6).
+ * Prepare `a t^2 + b t + c` for the least second from `start` to `end` where it
+ * is not positive, or Infinity where there is none: `start` itself where it
+ * already holds, else the first root after it, by the cancellation-free
+ * quadratic formula (Press et al., Numerical Recipes, 5.6).
  */
-function firstNonPositive(
+function prepareFirstNonPositive(
   a: number,
   b: number,
   c: number,
-  from: number,
-  to: number,
-): number {
+): (start: number, end: number) => number {
   function value(t: number): number {
     return (a * t + b) * t + c;
   }
-  if (value(from) <= 0) return from;
   const roots: number[] = [];
   if (a === 0) {
     if (b !== 0) roots.push(-c / b);
@@ -972,58 +986,65 @@ function firstNonPositive(
       if (q !== 0) roots.push(c / q);
     }
   }
-  let least: number = Infinity;
-  for (const root of roots)
-    if (root > from && root <= to && root < least) least = root;
-  if (least === Infinity) return least;
+  return (start: number, end: number): number => {
+    if (value(start) <= 0) return start;
+    let least: number = Infinity;
+    for (const root of roots)
+      if (root > start && root <= end && root < least) least = root;
+    if (least === Infinity) return least;
 
-  // The formula's root can round a few doubles to either side of the
-  // crossing. A contact is the first second at or inside the surface, as
-  // the sweep reports it, so settle on the least double after `from` whose
-  // value is not positive: up while the root reads clear, then down while
-  // the double before it still touches.
-  let t: number = least;
-  for (let k: number = 0; k < 64 && value(t) > 0 && t < to; ++k)
-    t = adjacent(t, 1);
-  for (let k: number = 0; k < 64; ++k) {
-    const before: number = adjacent(t, -1);
-    if (!(before > from) || value(before) > 0) break;
-    t = before;
-  }
-  return value(t) <= 0 ? t : Infinity;
+    // The formula's root can round a few doubles to either side of the
+    // crossing. A contact is the first second at or inside the surface, as
+    // the sweep reports it, so settle on the least double after `start` whose
+    // value is not positive: up while the root reads clear, then down while
+    // the double before it still touches.
+    let t: number = least;
+    for (let k: number = 0; k < 64 && value(t) > 0 && t < end; ++k)
+      t = doubleAbove(t);
+    for (let k: number = 0; k < 64; ++k) {
+      const before: number = doubleBelow(t);
+      if (!(before > start) || value(before) > 0) break;
+      t = before;
+    }
+    return value(t) <= 0 ? t : Infinity;
+  };
 }
 
 /*
- * The double next to a finite `x` toward positive (`1`) or negative (`-1`)
- * infinity, by its bit pattern.
+ * Prepare a direction for the double next to a finite `x` toward positive (`1`)
+ * or negative (`-1`) infinity, by its bit pattern.
  */
-function adjacent(x: number, direction: 1 | -1): number {
-  if (x === 0)
-    return direction > 0 ? Number.MIN_VALUE : -Number.MIN_VALUE;
-  BITS_FLOAT[0] = x;
-  // The magnitude's bits, low word first (little-endian), grow away from
-  // zero and shrink toward it.
-  const LOW: number = LITTLE ? 0 : 1;
-  const HIGH: number = LITTLE ? 1 : 0;
-  if ((x > 0) === direction > 0) {
-    BITS_WORDS[LOW] = BITS_WORDS[LOW]! + 1;
-    if (BITS_WORDS[LOW] === 0) BITS_WORDS[HIGH] = BITS_WORDS[HIGH]! + 1;
-  } else {
-    if (BITS_WORDS[LOW] === 0) BITS_WORDS[HIGH] = BITS_WORDS[HIGH]! - 1;
-    BITS_WORDS[LOW] = BITS_WORDS[LOW]! - 1;
-  }
-  return BITS_FLOAT[0]!;
+function prepareAdjacent(direction: 1 | -1): (x: number) => number {
+  const smallest: number =
+    direction > 0 ? Number.MIN_VALUE : -Number.MIN_VALUE;
+  return (x: number): number => {
+    if (x === 0) return smallest;
+    const bits: DataView = new DataView(new ArrayBuffer(8));
+    bits.setFloat64(0, x);
+    const high: number = bits.getUint32(0);
+    const low: number = bits.getUint32(4);
+
+    // The magnitude's bits grow away from zero and shrink toward it.
+    if (x > 0 === direction > 0) {
+      bits.setUint32(4, low + 1);
+      bits.setUint32(0, high + (low === 0xffffffff ? 1 : 0));
+    } else {
+      bits.setUint32(4, low - 1);
+      bits.setUint32(0, high - (low === 0 ? 1 : 0));
+    }
+    return bits.getFloat64(0);
+  };
 }
 
 /*
- * A double's bits, read and written through one shared buffer, and whether
- * the platform stores its low word first.
+ * The double next above a finite one.
  */
-const BITS_FLOAT: Float64Array = new Float64Array(1);
+const doubleAbove: (x: number) => number = prepareAdjacent(1);
 
-const BITS_WORDS: Uint32Array = new Uint32Array(BITS_FLOAT.buffer);
-
-const LITTLE: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
+/*
+ * The double next below a finite one.
+ */
+const doubleBelow: (x: number) => number = prepareAdjacent(-1);
 
 /*
  * Admit the earlier untagged spellings once at the boundary; the tagged modes
@@ -1041,12 +1062,12 @@ function shapePose(
     const source: IAutoMovieProjectileFirstContactContinuousPose = input;
     return {
       type: "certified",
-      at: (seconds: number): IAutoMovieRigidTransform => source.at(seconds),
+      at: (t: number): IAutoMovieRigidTransform => source.at(t),
       bound: (
-        from: number,
-        to: number,
+        start: number,
+        end: number,
       ): IAutoMovieProjectileFirstContact.IMotionBound | undefined =>
-        source.bound(from, to),
+        source.bound(start, end),
     };
   }
   return { type: "static", pose: input };

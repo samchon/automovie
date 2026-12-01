@@ -76,15 +76,27 @@ export namespace HumanHandoverMeeting {
    * The mutual goal's inputs from both partners as they stand.
    * Parameter exchange: The object's middle's height as a share of the partners'
    * mean sternum height (`HumanHandover.EXCHANGE`).
-   * Returns: From both partners, the prop, its frame and the receiving grip,
-   * the height and both arms.
+   * Returns: From both partners' bodies and acting sides, then from the
+   * partners as they stand, the prop, its frame and the receiving grip, the
+   * height and both arms.
    */
   export function prepareGoal(
     exchange: number,
-  ): (input: Pick<IAutoMovieMotionHumanHandover.IInput, GoalInput>) => IGoal {
+  ): (
+    giver: Pick<IAutoMovieMotionHumanHandover.IPerson, PersonBody>,
+    receiver: Pick<IAutoMovieMotionHumanHandover.IPerson, PersonBody>,
+  ) => (input: Pick<IAutoMovieMotionHumanHandover.IInput, GoalInput>) => IGoal {
     return (
-      input: Pick<IAutoMovieMotionHumanHandover.IInput, GoalInput>,
-    ): IGoal => {
+      giver: Pick<IAutoMovieMotionHumanHandover.IPerson, PersonBody>,
+      receiver: Pick<IAutoMovieMotionHumanHandover.IPerson, PersonBody>,
+    ) => {
+      const giverArm: ReturnType<typeof handshake.prepareArm> =
+        handshake.prepareArm(giver.body, giver.side);
+      const receiverArm: ReturnType<typeof handshake.prepareArm> =
+        handshake.prepareArm(receiver.body, receiver.side);
+      return (
+        input: Pick<IAutoMovieMotionHumanHandover.IInput, GoalInput>,
+      ): IGoal => {
       const atStart: IAutoMovieMotionHumanGrasp.ITarget = humanGraspAt(
         input.prop,
         input.handle,
@@ -127,10 +139,7 @@ export namespace HumanHandoverMeeting {
           atStart.grip === "hook"
             ? exchanged
             : exchanged - ((bottom + top) / 2 - atStart.point.y),
-        a: handshake.prepareArm(
-          input.giver.body,
-          input.giver.side,
-        )(
+        a: giverArm(
           AutoMovieEngineVector3.subtract(
             input.giver.bones[
               AutoMovieEngineBoneIndex[`${input.giver.side}UpperArm`]
@@ -138,14 +147,12 @@ export namespace HumanHandoverMeeting {
             held,
           ),
         ),
-        b: handshake.prepareArm(
-          input.receiver.body,
-          input.receiver.side,
-        )(
+        b: receiverArm(
           input.receiver.bones[
             AutoMovieEngineBoneIndex[`${input.receiver.side}UpperArm`]
           ]!.worldPosition,
         ),
+      };
       };
     };
   }
@@ -158,6 +165,9 @@ export namespace HumanHandoverMeeting {
    * over.
    */
   export function kind(props: IKindProps): IAutoMovieMotionMeetingKind {
+    // The exchange share is fixed by the handover; the partners come with the
+    // roles.
+    const goalOf: ReturnType<typeof prepareGoal> = prepareGoal(props.exchange);
     function person(
       role: IAutoMovieMotionMeetingRole,
     ): IAutoMovieMotionHumanHandover.IPerson {
@@ -180,9 +190,13 @@ export namespace HumanHandoverMeeting {
         const receiver: IAutoMovieMotionMeetingRole = roles.find(
           (r: IAutoMovieMotionMeetingRole): boolean => r.name === RECEIVER,
         )!;
-        const inputs: IGoal = prepareGoal(props.exchange)({
-          giver: person(giver),
-          receiver: person(receiver),
+        const giverPerson: IAutoMovieMotionHumanHandover.IPerson =
+          person(giver);
+        const receiverPerson: IAutoMovieMotionHumanHandover.IPerson =
+          person(receiver);
+        const inputs: IGoal = goalOf(giverPerson, receiverPerson)({
+          giver: giverPerson,
+          receiver: receiverPerson,
           prop: props.prop,
           frame: props.frame,
           handle: props.handle,
@@ -240,3 +254,8 @@ type IKindProps = {
  * The alternatives of `GoalInput`'s site.
  */
 type GoalInput = "giver" | "receiver" | "prop" | "frame" | "handle";
+
+/*
+ * What the arm of a partner is prepared from.
+ */
+type PersonBody = "body" | "side";

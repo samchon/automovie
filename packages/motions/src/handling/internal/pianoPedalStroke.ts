@@ -52,15 +52,14 @@ export namespace pianoPedalStroke {
   export function prepareTravel(
     presses: readonly IAutoMovieMotionHumanPianoPedal.IPress[],
   ): (t: number) => number {
+    const after: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        presses.length,
+        (index: number): number => presses[index]!.to,
+      );
     return (t: number): number => {
       const press: IAutoMovieMotionHumanPianoPedal.IPress | undefined =
-        presses[
-          AutoMovieEngineKeyframeSearch.firstAfter(
-            presses.length,
-            (index: number): number => presses[index]!.to,
-            t,
-          )
-        ];
+        presses[after(t)];
       if (press === undefined || t <= press.from) return 0;
       if (t >= press.at && t <= press.release) return 1;
       // Read the release from its remaining fraction to keep travel

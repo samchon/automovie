@@ -244,36 +244,36 @@ export namespace gesture {
       // stroke reads first and keeps for the whole stroke.
       const place: IAutoMovieMotionHumanTargetGrid.Place | undefined =
         namedPlace(p.kind);
-      const varied: Record<
-        AutoMovieHumanSide,
-        IAutoMovieMotionHumanTarget.IDefault
-      > | undefined =
-        source === undefined || travel === undefined || place === undefined
+      // Only a hand that moves has one.
+      function varyOf(
+        side: AutoMovieHumanSide,
+      ): IAutoMovieMotionHumanTarget.IDefault | undefined {
+        return source === undefined ||
+          travel === undefined ||
+          place === undefined ||
+          !sides.some((one: AutoMovieHumanSide): boolean => one === side)
           ? undefined
-          : {
-              left: varyHumanVariationPlace(
-                source,
-                "place",
-                body,
-                "left",
-                placeHumanTargetGrid(body, "left", place),
-                travel,
-              ),
-              right: varyHumanVariationPlace(
-                source,
-                "place",
-                body,
-                "right",
-                placeHumanTargetGrid(body, "right", place),
-                travel,
-              ),
-            };
+          : varyHumanVariationPlace(
+              source,
+              "place",
+              body,
+              side,
+              placeHumanTargetGrid(body, side, place),
+              travel,
+            );
+      }
+      const variedLeft: IAutoMovieMotionHumanTarget.IDefault | undefined =
+        varyOf("left");
+      const variedRight: IAutoMovieMotionHumanTarget.IDefault | undefined =
+        varyOf("right");
       return (
         base: IAutoMovieMotionHumanPosture,
         t: number,
         side: AutoMovieHumanSide,
       ): gestureStroke.IInput => {
         const point: IAutoMovieVector3 | undefined = target(t);
+        const varied: IAutoMovieMotionHumanTarget.IDefault | undefined =
+          side === "left" ? variedLeft : variedRight;
         return {
           body,
           base,
@@ -284,7 +284,7 @@ export namespace gesture {
           ...(point === undefined ? {} : { target: point }),
           ...(varied === undefined
             ? {}
-            : { vary: (): IAutoMovieMotionHumanTarget.IDefault => varied[side] }),
+            : { vary: (): IAutoMovieMotionHumanTarget.IDefault => varied }),
         };
       };
     }
@@ -366,17 +366,14 @@ export namespace gesture {
     // The farthest a hand travels from the entry to its stroke's start.
     const measure: ReturnType<typeof prepareGestureTransport> =
       prepareGestureTransport(body, context.entry.pose, sides);
-    // Each stroke by its hand, for the measure that asks by side.
-    const strokes: Partial<
-      Record<AutoMovieHumanSide, gesturePlanned.IMoving["stroke"]>
-    > = moving.reduce(
-      (all, one: gesturePlanned.IMoving) => ({ ...all, [one.side]: one.stroke }),
-      {},
-    );
     function span(input: gesturePlanned.IScope["input"]): number {
+      // The measure asks the stroke of a hand by its side, in the hands' order.
       return measure(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanGestureStroke.IHand =>
-          strokes[side]!(0, input(at0, 0, side)),
+          (side === moving[0]!.side ? moving[0]! : moving[1]!).stroke(
+            0,
+            input(at0, 0, side),
+          ),
       );
     }
 

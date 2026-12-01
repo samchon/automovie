@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -26,9 +27,9 @@ import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanSt
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { walkLongestStep } from "../../compose/locomotion/walkLongestStep";
-import { walkPaced } from "../../compose/locomotion/walkPaced";
+import { prepareWalkPaced } from "../../compose/locomotion/walkPaced";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { humanTravelLeafHolds } from "./humanTravelLeafHolds";
 import type { IWalkStationPlan } from "../../compose/locomotion/walkStation";
 import type { WalkStationHorizontalRoot } from "../../compose/locomotion/walkStation";
@@ -165,11 +166,8 @@ export namespace humanTravelLeafWalk {
     props: IProps,
   ): IAutoMovieMotionHumanActionPlan | null {
     const take: number = Math.min(props.take, props.duration);
-    const site = (seconds: number): IAutoMovieRigidTransform =>
-      AutoMovieMotionHumanFrame.at(context, {
-        target: props.handle,
-        seconds,
-      });
+    const site: (t: number) => IAutoMovieRigidTransform =
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: props.handle });
     const taken: IAutoMovieRigidTransform = site(take);
     const unturned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       taken.rotation,
@@ -181,9 +179,9 @@ export namespace humanTravelLeafWalk {
     // The stance's datum is the pelvis's floor point as the entry displays
     // it, the point the walk arrives with on its `to`; the feet close round
     // it as the walk's own closing steps place them.
-    const pelvis: IAutoMovieVector3 = poseBones(context.body, entry.pose, HIPS)[
-      AutoMovieEngineBoneIndex.hips
-    ]!.worldPosition;
+    const pelvis: IAutoMovieVector3 = preparePoseBones(context.body, HIPS)(
+      entry.pose,
+    )[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     const start: IAutoMovieVector3 = { x: pelvis.x, y: floor, z: pelvis.z };
     // The stance's offset from the handle at the take, in the world.
     const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -193,8 +191,8 @@ export namespace humanTravelLeafWalk {
 
     // The stance the take relation asks at a second: the leaf's turn about
     // the vertical since the take, and the pelvis's floor point carried with it.
-    function asked(seconds: number): IStance {
-      const now: IAutoMovieRigidTransform = site(Math.max(take, seconds));
+    function asked(t: number): IStance {
+      const now: IAutoMovieRigidTransform = site(Math.max(take, t));
       const turn: number = twist(
         AutoMovieEngineQuaternion.multiply(now.rotation, unturned),
       );
@@ -205,10 +203,20 @@ export namespace humanTravelLeafWalk {
       return { at: { x: at.x, y: floor, z: at.z }, turn };
     }
 
-    // Where the swing ends: the last reading at which the stance moves.
-    const readings: IStance[] = [];
-    for (let i: number = 0; i * TICK <= props.duration + 1e-9; ++i)
-      readings.push(asked(i * TICK));
+    // Where the swing ends: the last reading at which the stance moves. Each
+    // reading holds the stance's way, metres from its start, to that tick.
+    const readings: IReading[] = [];
+    for (let i: number = 0; i * TICK <= props.duration + 1e-9; ++i) {
+      const stance: IStance = asked(i * TICK);
+      readings.push({
+        ...stance,
+        length:
+          i === 0
+            ? 0
+            : readings[i - 1]!.length +
+              horizontal(stance.at, readings[i - 1]!.at),
+      });
+    }
     let rests: number = 0;
     for (let i: number = 1; i < readings.length; ++i)
       if (horizontal(readings[i]!.at, readings[i - 1]!.at) > 1e-4) rests = i;
@@ -246,21 +254,15 @@ export namespace humanTravelLeafWalk {
         entry.posture.yaw,
       ),
     };
-    // The stance's way, metres from its start at each tick, and the gait for
-    // the speed the leaf carries it at.
-    const stance: number[] = [0];
-    for (let i: number = 1; i <= rests; ++i)
-      stance.push(
-        stance[i - 1]! + horizontal(readings[i]!.at, readings[i - 1]!.at),
-      );
-    // The gait keeps up with the leaf at its fastest, read over the way
-    // points' spacing; where the leaf is slower the walk waits for it.
+    // The gait for the speed the leaf carries the stance at: it keeps up with
+    // the leaf at its fastest, read over the way points' spacing; where the
+    // leaf is slower the walk waits for it.
     let fastestStance: number = 0;
     for (let i: number = 0; i < rests; ++i) {
       const to: number = Math.min(rests, i + every);
       fastestStance = Math.max(
         fastestStance,
-        (stance[to]! - stance[i]!) / ((to - i) * TICK),
+        (readings[to]!.length - readings[i]!.length) / ((to - i) * TICK),
       );
     }
     const paced: IPaced = gaitFor(context.body, fastestStance);
@@ -281,8 +283,8 @@ export namespace humanTravelLeafWalk {
     );
     const root: WalkStationHorizontalRoot =
       walked.horizontalRoot ??
-      ((seconds: number): WalkStationHorizontalPoint =>
-        walked.posture(seconds, ["root"]).root);
+      ((t: number): WalkStationHorizontalPoint =>
+        walked.posture(t, ["root"]).root);
     const went: number[] = [0];
     let before: WalkStationHorizontalPoint = root(0);
     for (let i: number = 1; i * TICK <= walked.duration + 1e-9; ++i) {
@@ -291,15 +293,16 @@ export namespace humanTravelLeafWalk {
       before = now;
     }
     const total: number = went.at(-1)!;
-    const span: number = Math.max(1e-9, stance.at(-1)!);
+    const span: number = Math.max(1e-9, readings[rests]!.length);
+    // The first walked tick whose way is not short of a length, less one: the
+    // tick the length lies after, the last when the walk falls short of it.
+    const walkedTo: (length: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+        went.length - 1,
+        (i: number): number => went[i + 1]!,
+      );
     function reached(length: number): number {
-      let low: number = 0;
-      let high: number = went.length - 1;
-      while (low < high) {
-        const middle: number = (low + high) >> 1;
-        if (went[middle + 1]! < length) low = middle + 1;
-        else high = middle;
-      }
+      const low: number = walkedTo(length);
       const step: number =
         (low + 1 < went.length ? went[low + 1]! : went[low]!) - went[low]!;
       return Math.min(
@@ -328,9 +331,10 @@ export namespace humanTravelLeafWalk {
       );
     if (strideTicks >= went.length) cruise = total / walked.duration;
     const fastest: number = hurry * cruise;
-    for (let i: number = 1; i < stance.length; ++i) {
+    for (let i: number = 1; i <= rests; ++i) {
       const asked: number =
-        ((stance[i]! - stance[i - 1]!) / TICK) * (total / span);
+        ((readings[i]!.length - readings[i - 1]!.length) / TICK) *
+        (total / span);
       if (asked > fastest) {
         const followed: number = Math.abs(readings[i - 1]!.turn);
         const lost: number = Math.abs(readings[i]!.turn);
@@ -355,22 +359,19 @@ export namespace humanTravelLeafWalk {
     // trails the stance a little and closes on it; once the leaf rests, the
     // walk's own pace.
     const ideal: number[] = [];
-    for (let i: number = 0; i < stance.length; ++i)
+    for (let i: number = 0; i <= rests; ++i)
       ideal.push(
         Math.min(
-          reached((stance[i]! / span) * total),
+          reached((readings[i]!.length / span) * total),
           i === 0 ? 0 : ideal[i - 1]! + hurry * TICK,
         ),
       );
-    function wanted(seconds: number): number {
-      const at: number = seconds / TICK;
-      if (at >= rests)
-        return Math.min(
-          walked.duration,
-          ideal[rests]! + (seconds - rests * TICK),
-        );
-      const i: number = Math.floor(at);
-      return ideal[i]! + (ideal[i + 1]! - ideal[i]!) * (at - i);
+    function wanted(t: number): number {
+      const ticks: number = t / TICK;
+      if (ticks >= rests)
+        return Math.min(walked.duration, ideal[rests]! + (t - rests * TICK));
+      const i: number = Math.floor(ticks);
+      return ideal[i]! + (ideal[i + 1]! - ideal[i]!) * (ticks - i);
     }
     // The clock: the body follows the stance in double support, and takes
     // each swing once the stance reaches it at the swing's own pace or faster,
@@ -380,18 +381,21 @@ export namespace humanTravelLeafWalk {
     const swings: readonly ISwing[] = swingsOf(walked);
     const clock: number[] = [0];
     const limit: number =
-      rests + 2 * Math.ceil(walked.duration / TICK) + stance.length;
-    for (
-      let i: number = 1, k: number = 0;
-      clock[i - 1]! < walked.duration;
-      ++i
-    ) {
+      rests + 2 * Math.ceil(walked.duration / TICK) + rests + 1;
+    // The first swing that has not landed by a second: the swings are joined,
+    // so their landings rise, and the clock never runs back.
+    const upcoming: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        swings.length,
+        (k: number): number => swings[k]!.on,
+      );
+    for (let i: number = 1; clock[i - 1]! < walked.duration; ++i) {
       const was: number = clock[i - 1]!;
       if (i > limit) {
         clock.push(walked.duration);
         break;
       }
-      while (k < swings.length && swings[k]!.on <= was) ++k;
+      const k: number = upcoming(was);
       const inside: boolean = k < swings.length && was >= swings[k]!.off;
       clock.push(
         Math.min(
@@ -406,7 +410,7 @@ export namespace humanTravelLeafWalk {
         ),
       );
     }
-    return over(walkPaced(walked, TICK, clock), props.duration);
+    return over(prepareWalkPaced(walked, TICK, clock), props.duration);
   }
 
   /*
@@ -472,8 +476,10 @@ export namespace humanTravelLeafWalk {
       };
     // Each gait's step period at a Froude number, seconds: its step over its
     // speed.
+    const normalStep: number = normal.step(normal.froude);
+    const longestStep: number = walkLongestStep();
     const stepOf = (fr: number): number =>
-      normal.step(normal.froude) * (fr / normal.froude) ** (STEP_POWER / 2);
+      normalStep * (fr / normal.froude) ** (STEP_POWER / 2);
     const periodOf = (fr: number, step: number): number =>
       (step * l) / Math.sqrt(fr * g * l);
     const froude: number = speed ** 2 / (g * l);
@@ -482,14 +488,13 @@ export namespace humanTravelLeafWalk {
     const swing: number = Math.min(
       normal.swing * period,
       STRETCH *
-        normal.swing *
-        periodOf(normal.froude, normal.step(normal.froude)),
+        normal.swing * periodOf(normal.froude, normalStep),
     );
     return {
       gait: {
         ...normal,
         froude,
-        step: (fr: number): number => Math.min(walkLongestStep(), stepOf(fr)),
+        step: (fr: number): number => Math.min(longestStep, stepOf(fr)),
         swing: swing / period,
       },
       // The step period at the walk-to-run transition, its step the normal
@@ -521,19 +526,21 @@ export namespace humanTravelLeafWalk {
    */
   function swingsOf(plan: IAutoMovieMotionHumanActionPlan): ISwing[] {
     const all: ISwing[] = [];
-    for (const part of FEET) {
-      const held: [number, number][] = plan.contacts
-        .filter(
-          (window: IAutoMovieMotionHumanContactWindow): boolean =>
-            window.part === part,
-        )
-        .map((window: IAutoMovieMotionHumanContactWindow): [number, number] => [
-          window.from * plan.duration,
-          window.to * plan.duration,
-        ])
-        .sort(
-          (a: [number, number], b: [number, number]): number => a[0] - b[0],
-        );
+    // Each foot's contact windows, in the plan's order.
+    const left: [number, number][] = [];
+    const right: [number, number][] = [];
+    for (const window of plan.contacts) {
+      const held: [number, number] = [
+        window.from * plan.duration,
+        window.to * plan.duration,
+      ];
+      if (window.part === "leftFoot") left.push(held);
+      else if (window.part === "rightFoot") right.push(held);
+    }
+    for (const held of [left, right]) {
+      held.sort(
+        (a: [number, number], b: [number, number]): number => a[0] - b[0],
+      );
       let end: number = 0;
       for (const [from, to] of held) {
         if (from > end + GAP_SECONDS) all.push({ off: end, on: from });
@@ -561,17 +568,20 @@ export namespace humanTravelLeafWalk {
     at: IAutoMovieVector3;
     turn: number;
   }
+
+  /*
+   * A stance read at a tick, with the way the stance has gone by it, metres
+   * from its start.
+   */
+  interface IReading extends IStance {
+    length: number;
+  }
 }
 
 /*
  * The world's up.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/*
- * The feet whose contact windows bound a walk's swings.
- */
-const FEET: readonly ["leftFoot", "rightFoot"] = ["leftFoot", "rightFoot"];
 
 /*
  * The longest seam between two contact windows of one foot that is not a
@@ -629,11 +639,11 @@ function over(
         }),
       ),
     posture: (
-      at: number,
+      t: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
-      paced.posture(Math.min(at, paced.duration), channels, projection),
+      paced.posture(Math.min(t, paced.duration), channels, projection),
   };
 }
 

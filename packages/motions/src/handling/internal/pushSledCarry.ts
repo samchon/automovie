@@ -56,12 +56,13 @@ export namespace pushSledCarry {
     arrived: IAutoMovieResolvedBone,
   ): (chest: IAutoMovieResolvedBone) => IFrame {
     const facing: number = heading(arrived.worldRotation);
+    // The turn about world up, the same axis at every chest.
+    const about: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
     return (chest: IAutoMovieResolvedBone): IFrame => {
-      const turn: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 1, z: 0 },
-          heading(chest.worldRotation) - facing,
-        );
+      const turn: IAutoMovieQuaternion = about(
+        heading(chest.worldRotation) - facing,
+      );
       function moved(point: IAutoMovieVector3): IAutoMovieVector3 {
         const carried: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           chest.worldPosition,

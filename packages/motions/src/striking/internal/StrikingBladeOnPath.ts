@@ -23,7 +23,7 @@ export function StrikingBladeOnPath(
 ): (
   posture: IAutoMovieMotionHumanPosture,
   t: number,
-  read: (() => ReturnType<typeof resolveHumanTrunk>) | undefined,
+  read: (() => IAutoMovieResolvedBones) | undefined,
   ratio: number,
 ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
   const { stroke, shoulderOf, borne }: StrikingBladeOnPath.IPrepared = prepared;
@@ -39,7 +39,7 @@ export function StrikingBladeOnPath(
   return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
-    read: (() => ReturnType<typeof resolveHumanTrunk>) | undefined,
+    read: (() => IAutoMovieResolvedBones) | undefined,
     ratio: number,
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
     const laid: IAutoMovieMotionHumanStrikingHeld.IHandFrame = stroke.path(
@@ -95,7 +95,7 @@ export namespace StrikingBladeOnPath {
      */
     shoulderOf: (
       posture: IAutoMovieMotionHumanPosture,
-      read?: () => ReturnType<typeof resolveHumanTrunk>,
+      read?: () => IAutoMovieResolvedBones,
     ) => IAutoMovieVector3;
 
     /*

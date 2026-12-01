@@ -72,7 +72,7 @@ export namespace AutoMovieEnginePhysicalProp {
     start: number;
 
     /** The film second it is read to. */
-    to: number;
+    end: number;
   }
 
   /** A planned roll. */
@@ -99,7 +99,7 @@ export namespace AutoMovieEnginePhysicalProp {
     start: number;
 
     /** The film second it is read to. */
-    to: number;
+    end: number;
   }
 
   /** A planned slide. */
@@ -141,7 +141,7 @@ export namespace AutoMovieEnginePhysicalProp {
     flat: number;
 
     /** The contact point's turns a second at a film second, hertz. */
-    rate: (seconds: number) => number;
+    rate: (t: number) => number;
   }
 
   /** A thin plate falling through air. */
@@ -171,7 +171,7 @@ export namespace AutoMovieEnginePhysicalProp {
     ground: number;
 
     /** Wind at a point and film second, metres per second; still absent. */
-    wind?: (point: IAutoMovieVector3, seconds: number) => IAutoMovieVector3;
+    wind?: (point: IAutoMovieVector3, t: number) => IAutoMovieVector3;
   }
 
   /** A planned fall. */
@@ -285,7 +285,7 @@ export namespace AutoMovieEnginePhysicalProp {
     // film's position refinement over the window leaves the surface.
     const across: number = AutoMovieEngineVector3.dot(props.velocity, normal);
     const admitted: number =
-      AutoMovieEngineFilmTolerance.REFINEMENT / (props.to - props.start);
+      AutoMovieEngineFilmTolerance.REFINEMENT / (props.end - props.start);
     if (Math.abs(across) > admitted)
       return refuseKernel(
         "leaving",
@@ -321,26 +321,14 @@ export namespace AutoMovieEnginePhysicalProp {
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.cross(velocity, downhill),
       ) === 0;
-    function rate(
-      _t: number,
+    const rate: (
+      t: number,
       x: readonly number[],
-    ): IAutoMovieIntegrateMotionTrajectory.IRate {
-      const moving: number = Math.hypot(x[3]!, x[4]!, x[5]!);
-      // From rest the prop starts down the slope, pulled by what friction
-      // leaves of gravity.
-      const share: number = moving > 0 ? grip / moving : 0;
-      const start: number = moving > 0 ? 1 : pull > grip ? 1 - grip / pull : 0;
-      return {
-        dx: [
-          x[3]!,
-          x[4]!,
-          x[5]!,
-          downhill.x * start - share * x[3]!,
-          downhill.y * start - share * x[4]!,
-          downhill.z * start - share * x[5]!,
-        ],
-      };
-    }
+    ) => IAutoMovieIntegrateMotionTrajectory.IRate = prepareSlideRate(
+      downhill,
+      pull,
+      grip,
+    );
     const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
       AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
         f: rate,
@@ -354,22 +342,21 @@ export namespace AutoMovieEnginePhysicalProp {
         ],
         t0: props.start,
         t1: stops
-          ? Math.max(props.to, props.start + speed / (grip - pull))
-          : props.to,
+          ? Math.max(props.end, props.start + speed / (grip - pull))
+          : props.end,
         events: stops
           ? [
               {
-                g: (_t: number, x: readonly number[]): number =>
-                  x[3]! * reference.x +
-                  x[4]! * reference.y +
-                  x[5]! * reference.z,
+                g: prepareSpeedAlong(reference),
                 direction: uphill ? "rising" : "falling",
               },
             ]
           : [],
       });
     const rest: number = stops ? trajectory.t1 : Infinity;
-    const end: IAutoMovieVector3 = vector(trajectory.at(trajectory.t1).x, 0);
+    const still: (position: IAutoMovieVector3) => IAutoMovieMotionFrameSample =
+      prepareStill(props);
+    const final: IAutoMovieVector3 = place(trajectory.at(trajectory.t1).x);
     const instants: IAutoMovieMotionTrajectory.IPlanInstant[] = stops
       ? [{ seconds: rest, label: "rest" }]
       : [];
@@ -380,19 +367,19 @@ export namespace AutoMovieEnginePhysicalProp {
         to: trajectory.t1,
         instants,
         rest,
-        at: (seconds: number): IAutoMovieMotionFrameSample => {
-          if (seconds <= props.start || seconds >= trajectory.t1)
-            return still(props, seconds <= props.start ? position : end);
-          const x: number[] = trajectory.at(seconds).x;
-          const dx: readonly number[] = rate(seconds, x).dx;
+        at: (t: number): IAutoMovieMotionFrameSample => {
+          if (t <= props.start) return still(position);
+          if (t >= trajectory.t1) return still(final);
+          const x: number[] = trajectory.at(t).x;
+          const dx: readonly number[] = rate(t, x).dx;
           return {
             transform: {
-              position: vector(x, 0),
+              position: place(x),
               rotation: { ...props.from.rotation },
             },
-            velocity: vector(x, 3),
+            velocity: motion(x),
             angularVelocity: { x: 0, y: 0, z: 0 },
-            acceleration: vector(dx, 3),
+            acceleration: motion(dx),
           };
         },
       },
@@ -455,23 +442,24 @@ function held(
   position: IAutoMovieVector3,
   rest: number,
 ): AutoMovieEnginePhysicalProp.ISlidePlan {
+  const still: (position: IAutoMovieVector3) => IAutoMovieMotionFrameSample =
+    prepareStill(props);
   return {
     from: props.start,
     to: rest,
     instants: [{ seconds: rest, label: "rest" }],
     rest,
-    at: (): IAutoMovieMotionFrameSample => still(props, position),
+    at: (): IAutoMovieMotionFrameSample => still(position),
   };
 }
 
 /*
- * The prop at rest at a position, its attitude held.
+ * Prepare a prop for its rest at a position, its attitude held.
  */
-function still(
+function prepareStill(
   props: AutoMovieEnginePhysicalProp.ISlide,
-  position: IAutoMovieVector3,
-): IAutoMovieMotionFrameSample {
-  return {
+): (position: IAutoMovieVector3) => IAutoMovieMotionFrameSample {
+  return (position: IAutoMovieVector3): IAutoMovieMotionFrameSample => ({
     transform: {
       position: { ...position },
       rotation: { ...props.from.rotation },
@@ -479,19 +467,75 @@ function still(
     velocity: { x: 0, y: 0, z: 0 },
     angularVelocity: { x: 0, y: 0, z: 0 },
     acceleration: { x: 0, y: 0, z: 0 },
+  });
+}
+
+/*
+ * Prepare a slope's pull and grip for the rate of a sliding prop's packed place
+ * and velocity.
+ */
+function prepareSlideRate(
+  downhill: IAutoMovieVector3,
+  pull: number,
+  grip: number,
+): (
+  t: number,
+  x: readonly number[],
+) => IAutoMovieIntegrateMotionTrajectory.IRate {
+  // From rest the prop starts down the slope, pulled by what friction leaves of
+  // gravity.
+  const resting: number = pull > grip ? 1 - grip / pull : 0;
+  return (
+    _t: number,
+    x: readonly number[],
+  ): IAutoMovieIntegrateMotionTrajectory.IRate => {
+    const moving: number = Math.hypot(x[3]!, x[4]!, x[5]!);
+    const drag: number = moving > 0 ? grip / moving : 0;
+    const drive: number = moving > 0 ? 1 : resting;
+    return {
+      dx: [
+        x[3]!,
+        x[4]!,
+        x[5]!,
+        downhill.x * drive - drag * x[3]!,
+        downhill.y * drive - drag * x[4]!,
+        downhill.z * drive - drag * x[5]!,
+      ],
+    };
   };
 }
 
 /*
- * Three packed components from an offset.
+ * Prepare a direction for the speed of a packed place and velocity along it.
  */
-function vector(
-  values: readonly number[],
+function prepareSpeedAlong(
+  reference: IAutoMovieVector3,
+): (t: number, x: readonly number[]) => number {
+  return (_t: number, x: readonly number[]): number =>
+    x[3]! * reference.x + x[4]! * reference.y + x[5]! * reference.z;
+}
+
+/*
+ * Prepare an offset for the three packed components from it.
+ */
+function prepareVector(
   offset: number,
-): IAutoMovieVector3 {
-  return {
+): (values: readonly number[]) => IAutoMovieVector3 {
+  return (values: readonly number[]): IAutoMovieVector3 => ({
     x: values[offset]!,
     y: values[offset + 1]!,
     z: values[offset + 2]!,
-  };
+  });
 }
+
+/*
+ * The place of a packed place and velocity.
+ */
+const place: (values: readonly number[]) => IAutoMovieVector3 =
+  prepareVector(0);
+
+/*
+ * Its velocity.
+ */
+const motion: (values: readonly number[]) => IAutoMovieVector3 =
+  prepareVector(3);

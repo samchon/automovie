@@ -229,6 +229,9 @@ export namespace receive {
       held,
       side,
     );
+    // The turn about world up, the same axis for every wrist turn.
+    const aboutUp: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
     let carry: IAutoMovieVector3 = shared.receiverFrom.point;
     if (takes) {
       const carryAt: ReturnType<typeof HumanHandover.prepareCarried> =
@@ -254,10 +257,7 @@ export namespace receive {
             tipped({
               point: place,
               rotation: AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.fromAxisAngle(
-                  { x: 0, y: 1, z: 0 },
-                  yaw,
-                ),
+                aboutUp(yaw),
                 shared.receiverShown.rotation,
               ),
               bend,
@@ -421,13 +421,7 @@ export namespace receive {
         },
         rotation: (yaw: number): IAutoMovieQuaternion =>
           takes && leave <= read
-            ? AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.fromAxisAngle(
-                  { x: 0, y: 1, z: 0 },
-                  yaw,
-                ),
-                rotation,
-              )
+            ? AutoMovieEngineQuaternion.multiply(aboutUp(yaw), rotation)
             : rotation,
       };
     }

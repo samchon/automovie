@@ -7,14 +7,14 @@ import type { AutoMovieHumanSide, IAutoMovieMotionHumanContactWindow } from "@au
 export function humanCustodyGrip(
   side: AutoMovieHumanSide,
   prop: string,
-  from: number,
-  to: number,
+  start: number,
+  end: number,
 ): IAutoMovieMotionHumanContactWindow {
   return {
     part: `${side}Hand`,
     kind: "grip",
-    from,
-    to,
+    from: start,
+    to: end,
     support: { kind: "prop", subject: prop },
   };
 }

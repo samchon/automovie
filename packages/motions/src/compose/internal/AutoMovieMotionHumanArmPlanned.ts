@@ -156,6 +156,8 @@ export function prepareHumanArmPlannedStands(
     relax: still.time,
     end: still.time + STEP,
   };
+  // A plan only reads its carries: the one list written is a group's own
+  // (`humanArmCarryCarried`), which no still check is given.
   const carries: IAutoMovieMotionHumanArmPlanned.IPlanned[] = still.carries.map(
     (
       c: IAutoMovieMotionHumanArmPlanned.IPlanned,

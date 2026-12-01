@@ -1,4 +1,7 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import {
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineKeyframeSearch,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
@@ -9,7 +12,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { TRAJECTORY_SWIVEL_STRIDES_ACCEPT } from "../internal/TRAJECTORY_SWIVEL_STRIDES_ACCEPT";
 import { trajectorySwivelStridesAfter } from "../internal/trajectorySwivelStridesAfter";
@@ -46,8 +49,9 @@ import type { IHumanPlan } from "./IHumanPlan";
 export function prepareHumanLegSeeds(
   body: IAutoMovieMotionHumanBody,
   plan: Pick<IHumanPlan, "duration" | "events" | "contacts" | "posture">,
-): (seconds: number) => IHumanLegSeeds {
+): (t: number) => IHumanLegSeeds {
   const step: number = HUMAN_ARM_TRAJECTORY_STEP;
+  const fitted: ReturnType<typeof prepareFitted> = prepareFitted(body);
   const count: number = Math.floor(plan.duration / step + 1e-9) + 1;
   const postures: readonly IAutoMovieMotionHumanPosture[] = Array.from(
     { length: count },
@@ -56,16 +60,18 @@ export function prepareHumanLegSeeds(
   );
   const stops: readonly number[] = boundaries(plan, step, count);
   const knots: IKnot[] = [
-    { frame: 0, seeds: fitted(body, postures[0]!, {}, 1) },
+    { frame: 0, time: 0, seeds: fitted(postures[0]!, {}, 1) },
   ];
   let stride: number = 1;
   let refused: boolean = false;
+  // The next frame a knot must stand at.
+  let next: number = 0;
   while (knots.at(-1)!.frame < count - 1) {
     const last: IKnot = knots.at(-1)!;
     const prior: IKnot | undefined = knots.at(-2);
     const i: number = last.frame;
-    const limit: number =
-      stops.find((stop: number): boolean => stop > i) ?? count - 1;
+    while (next < stops.length && stops[next]! <= i) ++next;
+    const limit: number = stops[next] ?? count - 1;
     let m: number = Math.max(
       1,
       Math.min(stride, Math.min(count - 1, limit) - i),
@@ -75,7 +81,7 @@ export function prepareHumanLegSeeds(
     for (;;) {
       const j: number = i + m;
       const predicted: IHumanLegSeeds = predict(prior, last, j, step);
-      const seeds: IHumanLegSeeds = fitted(body, postures[j]!, last.seeds, m);
+      const seeds: IHumanLegSeeds = fitted(postures[j]!, last.seeds, m);
       const error: number = missed(
         predicted,
         seeds,
@@ -85,7 +91,11 @@ export function prepareHumanLegSeeds(
         postures[j]!,
       );
       if (m === 1 || error <= TRAJECTORY_SWIVEL_STRIDES_ACCEPT) {
-        knots.push({ frame: j, seeds });
+        knots.push({
+          frame: j,
+          time: Math.min(plan.duration, j * step),
+          seeds,
+        });
         stride = trajectorySwivelStridesAfter(m, error, refused);
         refused = false;
         break;
@@ -94,62 +104,96 @@ export function prepareHumanLegSeeds(
       m = trajectorySwivelStridesAfter(m, error, true);
     }
   }
-  const seconds: readonly number[] = knots.map((knot: IKnot): number =>
-    Math.min(plan.duration, knot.frame * step),
+  const segments: readonly ISegment[] = knots.map(
+    (knot: IKnot, k: number): ISegment => prepareSegment(knots, knot, k),
   );
-  const rates: readonly Record<Leg, IRates>[] = knots.map(
-    (_: IKnot, k: number): Record<Leg, IRates> => ({
-      leftLeg: rate(knots, seconds, k, "leftLeg"),
-      rightLeg: rate(knots, seconds, k, "rightLeg"),
-    }),
-  );
-  return (at: number): IHumanLegSeeds => {
-    const clamped: number = Math.min(plan.duration, Math.max(0, at));
-    let k: number = 0;
-    let high: number = seconds.length - 1;
-    while (high - k > 1) {
-      const middle: number = (k + high) >> 1;
-      if (seconds[middle]! <= clamped + 1e-12) k = middle;
-      else high = middle;
-    }
-    if (seconds[high]! <= clamped + 1e-12) k = high;
-    if (k === knots.length - 1) return knots[k]!.seeds;
-    const h: number = seconds[k + 1]! - seconds[k]!;
-    const u: number = (clamped - seconds[k]!) / h;
-    if (u <= 0) return knots[k]!.seeds;
-    const out: IHumanLegSeeds = {};
-    for (const leg of LEGS) {
-      const seed: IAutoMovieSwivelSeed | undefined = knots[k]!.seeds[leg];
-      if (seed === undefined) continue;
-      const next: IAutoMovieSwivelSeed | undefined = knots[k + 1]!.seeds[leg];
-      out[leg] =
-        next === undefined || next.branch !== seed.branch
-          ? seed
-          : {
-              ...seed,
-              swivel: quintic(
-                seed.swivel,
-                rates[k]![leg],
-                seed.swivel + turn(next.swivel - seed.swivel),
-                rates[k + 1]![leg],
-                h,
-                u,
-              ),
-              // The contact re-aim's start, linear between the knots: it only
-              // starts the re-aim, whose tolerance decides the result.
-              ...(seed.aim === undefined || next.aim === undefined
-                ? {}
-                : {
-                    aim: {
-                      x: seed.aim.x + (next.aim.x - seed.aim.x) * u,
-                      y: seed.aim.y + (next.aim.y - seed.aim.y) * u,
-                      z: seed.aim.z + (next.aim.z - seed.aim.z) * u,
-                    },
-                  }),
-            };
-    }
-    return out;
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      knots.length,
+      (index: number): number => knots[index]!.time,
+    );
+  return (t: number): IHumanLegSeeds => {
+    const clamped: number = Math.min(plan.duration, Math.max(0, t));
+    return segments[after(clamped) - 1]!(clamped);
   };
+}
+
+/*
+ * The legs' seeds at a second from a knot to the next.
+ */
+type ISegment = (t: number) => IHumanLegSeeds;
+
+/*
+ * The legs' seeds from a knot to the next; the last knot's own after it.
+ */
+function prepareSegment(
+  knots: readonly IKnot[],
+  knot: IKnot,
+  k: number,
+): ISegment {
+  const next: IKnot | undefined = knots[k + 1];
+  if (next === undefined) return (): IHumanLegSeeds => knot.seeds;
+  const h: number = next.time - knot.time;
+  const left: ((u: number) => IAutoMovieSwivelSeed) | undefined = prepareJoin(
+    knots,
+    k,
+    "leftLeg",
+    h,
+  );
+  const right: ((u: number) => IAutoMovieSwivelSeed) | undefined = prepareJoin(
+    knots,
+    k,
+    "rightLeg",
+    h,
+  );
+  return (t: number): IHumanLegSeeds => {
+    const u: number = (t - knot.time) / h;
+    if (u <= 0) return knot.seeds;
+    return {
+      ...(left === undefined ? {} : { leftLeg: left(u) }),
+      ...(right === undefined ? {} : { rightLeg: right(u) }),
+    };
+  };
+}
+
+/*
+ * A leg's seed between two knots; none where it has no seed at the first.
+ */
+function prepareJoin(
+  knots: readonly IKnot[],
+  k: number,
+  leg: Leg,
+  h: number,
+): ((u: number) => IAutoMovieSwivelSeed) | undefined {
+  const seed: IAutoMovieSwivelSeed | undefined = knots[k]!.seeds[leg];
+  if (seed === undefined) return undefined;
+  const next: IAutoMovieSwivelSeed | undefined = knots[k + 1]!.seeds[leg];
+  if (next === undefined || next.branch !== seed.branch)
+    return (): IAutoMovieSwivelSeed => seed;
+  const swivel: (u: number) => number = prepareQuintic(
+    seed.swivel,
+    rate(knots, k, leg),
+    seed.swivel + turn(next.swivel - seed.swivel),
+    rate(knots, k + 1, leg),
+    h,
+  );
+  const { aim }: IAutoMovieSwivelSeed = seed;
+  const { aim: ahead }: IAutoMovieSwivelSeed = next;
+  if (aim === undefined || ahead === undefined)
+    return (u: number): IAutoMovieSwivelSeed => ({
+      ...seed,
+      swivel: swivel(u),
+    });
+  // The contact re-aim's start, linear between the knots: it only
+  // starts the re-aim, whose tolerance decides the result.
+  const dx: number = ahead.x - aim.x;
+  const dy: number = ahead.y - aim.y;
+  const dz: number = ahead.z - aim.z;
+  return (u: number): IAutoMovieSwivelSeed => ({
+    ...seed,
+    swivel: swivel(u),
+    aim: { x: aim.x + dx * u, y: aim.y + dy * u, z: aim.z + dz * u },
+  });
 }
 
 /*
@@ -163,10 +207,11 @@ type Leg = keyof IHumanLegSeeds;
 const LEGS: readonly Leg[] = ["leftLeg", "rightLeg"];
 
 /*
- * A fitted knot: its grid frame and its seeds.
+ * A fitted knot: its grid frame, its second and its seeds.
  */
 interface IKnot {
   frame: number;
+  time: number;
   seeds: IHumanLegSeeds;
 }
 
@@ -198,12 +243,12 @@ function boundaries(
       ],
     ),
   ]
-    .filter((share: number): boolean => share > 0 && share < 1)
-    .flatMap((share: number): number[] => {
-      const at: number = (share * plan.duration) / step;
+    .filter((ratio: number): boolean => ratio > 0 && ratio < 1)
+    .flatMap((ratio: number): number[] => {
+      const frame: number = (ratio * plan.duration) / step;
       return [
-        Math.min(count - 1, Math.max(1, Math.floor(at + 1e-9))),
-        Math.min(count - 1, Math.max(1, Math.ceil(at - 1e-9))),
+        Math.min(count - 1, Math.max(1, Math.floor(frame + 1e-9))),
+        Math.min(count - 1, Math.max(1, Math.ceil(frame - 1e-9))),
       ];
     })
     .sort((a: number, b: number): number => a - b);
@@ -216,9 +261,9 @@ function alike(
   a: IAutoMovieMotionHumanPosture,
   b: IAutoMovieMotionHumanPosture,
 ): boolean {
-  return LEGS.every(
-    (leg: Leg): boolean =>
-      (a.limbs[leg] === undefined) === (b.limbs[leg] === undefined),
+  return (
+    (a.limbs.leftLeg === undefined) === (b.limbs.leftLeg === undefined) &&
+    (a.limbs.rightLeg === undefined) === (b.limbs.rightLeg === undefined)
   );
 }
 
@@ -226,33 +271,65 @@ function alike(
  * One frame's leg seeds: the posture's leg goals alone, each fitted cold or
  * continuing a knot `steps` frames before.
  */
-function fitted(
+function prepareFitted(
   body: IAutoMovieMotionHumanBody,
+): (
   posture: IAutoMovieMotionHumanPosture,
   previous: IHumanLegSeeds,
   steps: number,
-): IHumanLegSeeds {
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-  const near: Partial<Record<Leg, IAutoMovieSwivelNear>> = {};
-  for (const leg of LEGS) {
-    const seed: IAutoMovieSwivelSeed | undefined = previous[leg];
-    if (seed !== undefined)
-      near[leg] = {
-        ...seed,
-        tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-        ...(steps === 1 ? {} : { steps }),
-      };
-    if (posture.limbs[leg] !== undefined) limbs[leg] = posture.limbs[leg];
-  }
-  if (limbs.leftLeg === undefined && limbs.rightLeg === undefined) return {};
-  const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] =
-    resolveHumanPosture(body, { ...posture, limbs }, { near }).seeds;
-  const out: IHumanLegSeeds = {};
-  for (const leg of LEGS) {
-    const seed: IAutoMovieSwivelSeed | null | undefined = solved[leg];
-    if (seed !== undefined && seed !== null) out[leg] = seed;
-  }
-  return out;
+) => IHumanLegSeeds {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    previous: IHumanLegSeeds,
+    steps: number,
+  ): IHumanLegSeeds => {
+    const { leftLeg, rightLeg }: IAutoMovieMotionHumanPosture["limbs"] =
+      posture.limbs;
+    if (leftLeg === undefined && rightLeg === undefined) return {};
+    const { seeds }: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = resolve(
+      {
+        ...posture,
+        limbs: {
+          ...(leftLeg === undefined ? {} : { leftLeg }),
+          ...(rightLeg === undefined ? {} : { rightLeg }),
+        },
+      },
+      {
+        near: {
+          ...(previous.leftLeg === undefined
+            ? {}
+            : { leftLeg: continued(previous.leftLeg, steps) }),
+          ...(previous.rightLeg === undefined
+            ? {}
+            : { rightLeg: continued(previous.rightLeg, steps) }),
+        },
+      },
+    );
+    return {
+      ...(seeds.leftLeg === undefined || seeds.leftLeg === null
+        ? {}
+        : { leftLeg: seeds.leftLeg }),
+      ...(seeds.rightLeg === undefined || seeds.rightLeg === null
+        ? {}
+        : { rightLeg: seeds.rightLeg }),
+    };
+  };
+}
+
+/*
+ * A seed a fit continues from across `steps` frames.
+ */
+function continued(
+  seed: IAutoMovieSwivelSeed,
+  steps: number,
+): IAutoMovieSwivelNear {
+  return {
+    ...seed,
+    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+    ...(steps === 1 ? {} : { steps }),
+  };
 }
 
 /*
@@ -355,20 +432,18 @@ const ROOTED: number =
  * unequal intervals (one-sided where a neighbour is missing) and acceleration
  * by the second divided difference where both are on it, none otherwise.
  */
-function rate(
-  knots: readonly IKnot[],
-  seconds: readonly number[],
-  k: number,
-  leg: Leg,
-): IRates {
-  const seed: IAutoMovieSwivelSeed | undefined = knots[k]!.seeds[leg];
+function rate(knots: readonly IKnot[], k: number, leg: Leg): IRates {
+  const knot: IKnot = knots[k]!;
+  const seed: IAutoMovieSwivelSeed | undefined = knot.seeds[leg];
   if (seed === undefined) return { velocity: 0, acceleration: 0 };
+  const earlier: IKnot | undefined = knots[k - 1];
+  const later: IKnot | undefined = knots[k + 1];
   const h0: number | undefined =
-    k === 0 ? undefined : seconds[k]! - seconds[k - 1]!;
+    earlier === undefined ? undefined : knot.time - earlier.time;
   const h1: number | undefined =
-    k === knots.length - 1 ? undefined : seconds[k + 1]! - seconds[k]!;
-  const before: IAutoMovieSwivelSeed | undefined = knots[k - 1]?.seeds[leg];
-  const after: IAutoMovieSwivelSeed | undefined = knots[k + 1]?.seeds[leg];
+    later === undefined ? undefined : later.time - knot.time;
+  const before: IAutoMovieSwivelSeed | undefined = earlier?.seeds[leg];
+  const after: IAutoMovieSwivelSeed | undefined = later?.seeds[leg];
   const back: number | undefined =
     before === undefined || before.branch !== seed.branch || !(h0! > 0)
       ? undefined
@@ -393,26 +468,27 @@ function rate(
  * The quintic Hermite between two knots of position, velocity and acceleration
  * (the minimum-jerk boundary form of Flash and Hogan 1985).
  */
-function quintic(
+function prepareQuintic(
   p0: number,
   a: IRates,
   p1: number,
   b: IRates,
   h: number,
-  u: number,
-): number {
-  const u2: number = u * u;
-  const u3: number = u2 * u;
-  const u4: number = u3 * u;
-  const u5: number = u4 * u;
-  return (
-    (1 - 10 * u3 + 15 * u4 - 6 * u5) * p0 +
-    (u - 6 * u3 + 8 * u4 - 3 * u5) * h * a.velocity +
-    (0.5 * u2 - 1.5 * u3 + 1.5 * u4 - 0.5 * u5) * h * h * a.acceleration +
-    (0.5 * u3 - u4 + 0.5 * u5) * h * h * b.acceleration +
-    (-4 * u3 + 7 * u4 - 3 * u5) * h * b.velocity +
-    (10 * u3 - 15 * u4 + 6 * u5) * p1
-  );
+): (u: number) => number {
+  return (u: number): number => {
+    const u2: number = u * u;
+    const u3: number = u2 * u;
+    const u4: number = u3 * u;
+    const u5: number = u4 * u;
+    return (
+      (1 - 10 * u3 + 15 * u4 - 6 * u5) * p0 +
+      (u - 6 * u3 + 8 * u4 - 3 * u5) * h * a.velocity +
+      (0.5 * u2 - 1.5 * u3 + 1.5 * u4 - 0.5 * u5) * h * h * a.acceleration +
+      (0.5 * u3 - u4 + 0.5 * u5) * h * h * b.acceleration +
+      (-4 * u3 + 7 * u4 - 3 * u5) * h * b.velocity +
+      (10 * u3 - 15 * u4 + 6 * u5) * p1
+    );
+  };
 }
 
 /*

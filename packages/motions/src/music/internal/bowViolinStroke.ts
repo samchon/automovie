@@ -19,27 +19,28 @@ export function bowViolinStroke(
   clock: Pick<IAutoMovieMotionClock, "linear" | "progress">,
   direction: BowViolinDirection | undefined,
   clearance: number,
-): (seconds: number) => bowViolinStroke.IStroke {
+): (t: number) => bowViolinStroke.IStroke {
   const from: number = bowViolinStroke.from(direction);
   const to: number = direction === "up" ? 0.18 : 0.42;
-  const play: (seconds: number) => number = prepareMotionClock(
+  const slide: number = to - from;
+  const play: (t: number) => number = prepareMotionClock(
     clock,
     "contact",
     "lift",
   ).progress;
-  const lower: (seconds: number) => number = prepareMotionClock(
+  const lower: (t: number) => number = prepareMotionClock(
     clock,
     "ready",
     "contact",
   ).progress;
-  const raise: (seconds: number) => number = prepareMotionClock(
+  const raise: (t: number) => number = prepareMotionClock(
     clock,
     "lift",
     "end",
   ).progress;
-  return (seconds: number): bowViolinStroke.IStroke => ({
-    share: from + (to - from) * play(seconds),
-    lift: clearance * (1 - lower(seconds) + raise(seconds)),
+  return (t: number): bowViolinStroke.IStroke => ({
+    share: from + slide * play(t),
+    lift: clearance * (1 - lower(t) + raise(t)),
   });
 }
 

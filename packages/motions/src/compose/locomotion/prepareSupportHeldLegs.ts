@@ -48,6 +48,12 @@ export function prepareSupportHeldLegs(
     prepareHumanColliderMinima(body, [requested]);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body, requested);
+  const leftOf: (seeds: Seeds) => IAutoMovieSwivelNear | undefined = left
+    ? ({ leftLeg }) => near(leftLeg)
+    : () => undefined;
+  const rightOf: (seeds: Seeds) => IAutoMovieSwivelNear | undefined = right
+    ? ({ rightLeg }) => near(rightLeg)
+    : () => undefined;
   return {
     lowest: (
       posture: IAutoMovieMotionHumanPosture,
@@ -57,12 +63,8 @@ export function prepareSupportHeldLegs(
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanResolveHumanPosture.INear => {
       const { seeds } = resolve(posture);
-      const leftLeg: IAutoMovieSwivelNear | undefined = left
-        ? near(seeds.leftLeg)
-        : undefined;
-      const rightLeg: IAutoMovieSwivelNear | undefined = right
-        ? near(seeds.rightLeg)
-        : undefined;
+      const leftLeg: IAutoMovieSwivelNear | undefined = leftOf(seeds);
+      const rightLeg: IAutoMovieSwivelNear | undefined = rightOf(seeds);
       return {
         ...(leftLeg === undefined ? {} : { leftLeg }),
         ...(rightLeg === undefined ? {} : { rightLeg }),
@@ -82,6 +84,10 @@ export function prepareSupportHeldLegs(
     },
   };
 }
+/*
+ * The limbs' seeds a resolve reports.
+ */
+type Seeds = IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
 
 /*
  * A leg's bones, whose colliders its floor lift clears.

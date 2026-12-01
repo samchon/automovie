@@ -401,9 +401,9 @@ export function planHangBraced(
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieHumanLimbGoal {
     const at: (t: number) => IAt = prepareAt(holds);
-    const grips: readonly ReturnType<typeof gripOn>[] = holds.map(
-      (hold: IHangBracedHold): ReturnType<typeof gripOn> =>
-        gripOn(hold.normal, hold.along),
+    const grips: readonly ReturnType<ReturnType<typeof gripOn>>[] = holds.map(
+      (hold: IHangBracedHold): ReturnType<ReturnType<typeof gripOn>> =>
+        gripOn(hold.normal, hold.along)(side),
     );
     const moves: readonly ((u: number) => IAutoMovieVector3)[] = holds.map(
       (hold: IHangBracedHold, i: number) =>
@@ -415,7 +415,6 @@ export function planHangBraced(
     return (t, posture) => {
       const { index, u }: IAt = at(t);
       return grips[index]!(
-        side,
         posture,
         u >= 1
           ? holds[index]!.point

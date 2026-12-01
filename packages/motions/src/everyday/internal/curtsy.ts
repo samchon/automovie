@@ -146,14 +146,6 @@ function plan(
       (socket: IAutoMovieMotionHumanFoot.ISocket): number => socket.point.y,
     ),
   );
-  const fitsLead: ReturnType<typeof prepareFitsFoot> = prepareFitsFoot(
-    entryLead,
-    floor,
-  );
-  const fitsRear: ReturnType<typeof prepareFitsFoot> = prepareFitsFoot(
-    entryRear,
-    floor,
-  );
   const leadSign: number = lead === "left" ? 1 : -1;
 
   if (
@@ -388,10 +380,18 @@ function plan(
       }).pose,
     );
     if (
-      fitsLead(leadPoints(bones), { x: 0, y: 0, z: 0 }, false) &&
-      fitsRear(
+      fitsFoot(
+        leadPoints(bones),
+        entryLead,
+        { x: 0, y: 0, z: 0 },
+        floor,
+        false,
+      ) &&
+      fitsFoot(
         rearPoints(bones),
+        entryRear,
         AutoMovieEngineVector3.subtract(rearAt(seconds).ankle, rearEntry.ankle),
+        floor,
         traveling(seconds),
       )
     )
@@ -440,31 +440,25 @@ function prepareSolePoints(
  * Check corresponding footprint points for rotation and translation errors as
  * well as clearance.
  */
-function prepareFitsFoot(
-  entry: readonly IAutoMovieVector3[],
-  floor: number,
-): (
+function fitsFoot(
   points: readonly IAutoMovieVector3[],
+  entry: readonly IAutoMovieVector3[],
   offset: IAutoMovieVector3,
+  floor: number,
   swinging: boolean,
-) => boolean {
-  return (
-    points: readonly IAutoMovieVector3[],
-    offset: IAutoMovieVector3,
-    swinging: boolean,
-  ): boolean =>
-    points.every(
-      (point: IAutoMovieVector3, i: number): boolean =>
-        point.y >= floor - CurtsyData.FIT &&
-        (swinging
-          ? point.y > floor
-          : i >= HUMAN_FOOT_SOCKETS.length ||
-            point.y <= floor + CurtsyData.FIT) &&
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
-            point,
-            AutoMovieEngineVector3.add(entry[i]!, offset),
-          ),
-        ) <= CurtsyData.FIT,
-    );
+): boolean {
+  return points.every(
+    (point: IAutoMovieVector3, i: number): boolean =>
+      point.y >= floor - CurtsyData.FIT &&
+      (swinging
+        ? point.y > floor
+        : i >= HUMAN_FOOT_SOCKETS.length ||
+          point.y <= floor + CurtsyData.FIT) &&
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(
+          point,
+          AutoMovieEngineVector3.add(entry[i]!, offset),
+        ),
+      ) <= CurtsyData.FIT,
+  );
 }

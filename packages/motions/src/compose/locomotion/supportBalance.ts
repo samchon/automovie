@@ -57,11 +57,11 @@ export function supportBalance<P extends HumanPhysics.IBalanced>(
   // from their trajectory (`prepareHumanPostureCorrection`): the support changes
   // where a contact window opens or closes.
   const corrected: (
-  posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
-) => IAutoMovieMotionHumanPosture =
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ) => IAutoMovieMotionHumanPosture =
     prepareHumanPostureCorrection(
-      (seconds: number): IAutoMovieMotionHumanPosture => plan.posture(seconds),
+      (t: number): IAutoMovieMotionHumanPosture => plan.posture(t),
       window,
       plan.contacts.flatMap(
         (contact: IAutoMovieMotionHumanContactWindow): number[] => [
@@ -71,8 +71,8 @@ export function supportBalance<P extends HumanPhysics.IBalanced>(
       ),
       (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-      ): IAutoMovieMotionHumanPosture => adjust(posture, seconds),
+        t: number,
+      ): IAutoMovieMotionHumanPosture => adjust(posture, t),
       {
         root: HUMAN_BALANCE_TOLERANCE,
         angle: AutoMovieEngineRomTolerance,
@@ -82,11 +82,8 @@ export function supportBalance<P extends HumanPhysics.IBalanced>(
   return {
     ...plan,
     ...HumanPhysics.declared(context.params, window),
-    posture: (seconds, channels, projection) =>
-      corrected(
-        plan.posture(seconds, channels, projection),
-        seconds,
-      ),
+    posture: (t, channels, projection) =>
+      corrected(plan.posture(t, channels, projection), t),
   };
 }
 

@@ -9,6 +9,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionMeeting,
@@ -20,11 +21,11 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "../internal/HUMAN_TARGET_DEFAULTS";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { supportKeyPreferred } from "./supportKey";
-import { supportContactOnFloors } from "./supportContact";
-import { motionMeetingPlace } from "../internal/motionMeetingPlace";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareSupportKeyPreferred } from "./supportKey";
+import { prepareSupportContactOnFloors } from "./supportContact";
+import { prepareMotionMeetingPlace } from "../internal/motionMeetingPlace";
 import { GET_UP_POSES_POSES } from "../floor/getUpPoses";
 import { GET_UP_POSES_SECONDS } from "../floor/getUpPoses";
 import { SUPPORT_ASSIST_CONTACTS } from "./SUPPORT_ASSIST_CONTACTS";
@@ -33,9 +34,10 @@ import { SUPPORT_ASSIST_ROLES } from "./SUPPORT_ASSIST_ROLES";
 /*
  * The synchronized grip's point at the current support key.
  * Parameter context: The support action's context.
- * Returns: The grip reader if assistance is authored.
+ * Returns: The grip reader of a contact, then of a phase, if assistance is
+ * authored.
  */
-export function supportAssist(
+export function prepareSupportAssist(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
 ): OptionalGripReader {
   const assist: IAutoMovieMotionHumanSupport.IAssist | undefined =
@@ -52,12 +54,23 @@ export function supportAssist(
   const hand: IAutoMovieMotionHumanSupport.Part = `${assist.hand}Hand`;
   const keys: readonly IAutoMovieVector3[] = SUPPORT_ASSIST_CONTACTS.map(
     (phase: Phase): IAutoMovieVector3 =>
-      motionMeetingPlace(meeting, phase, context.entry.posture).point,
+      prepareMotionMeetingPlace(meeting, phase)(context.entry.posture).point,
   );
+  const last: number = keys.length - 1;
+  const segments: readonly ReturnType<
+    typeof AutoMovieEngineVector3.prepareLerp
+  >[] = keys
+    .slice(0, last)
+    .map(
+      (
+        key: IAutoMovieVector3,
+        index: number,
+      ): ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =>
+        AutoMovieEngineVector3.prepareLerp(key, keys[index + 1]!),
+    );
   return (
     contact: IAutoMovieMotionHumanSupport.IContact,
-    phase: number,
-  ): GripPoint => {
+  ): ((phase: number) => GripPoint) => {
     if (
       contact.part !== hand ||
       contact.kind !== "grip" ||
@@ -65,13 +78,13 @@ export function supportAssist(
       contact.target?.kind !== "person" ||
       contact.target.subject !== assist.partner
     )
-      return undefined;
-    const before: number = Math.floor(phase);
-    const a: GripPoint = keys[before];
-    const b: GripPoint = keys[before + 1];
-    return a === undefined || b === undefined || phase === before
-      ? a
-      : AutoMovieEngineVector3.lerp(a, b, phase - before);
+      return (): undefined => undefined;
+    return (phase: number): GripPoint => {
+      const before: number = Math.floor(phase);
+      return phase === before || before < 0 || before >= last
+        ? keys[before]
+        : segments[before]!(phase - before);
+    };
   };
 }
 
@@ -87,7 +100,8 @@ export function supportAssist(
  * configurations.
  */
 function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
-  const seconds: number = supportAssistStep();
+  const left: boolean = side === "left";
+  const step: number = supportAssistStep();
   return {
     name: `support-assist:${side}`,
     roles: SUPPORT_ASSIST_ROLES,
@@ -97,9 +111,9 @@ function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
       lift: HUMAN_TARGET_DEFAULTS.ahead,
     },
     timing: (): IAutoMovieMotionMeetingTiming => ({
-      ready: seconds,
-      stroke: 2 * seconds,
-      relax: SUPPORT_ASSIST_CONTACTS.length * seconds,
+      ready: step,
+      stroke: 2 * step,
+      relax: SUPPORT_ASSIST_CONTACTS.length * step,
     }),
     place: (
       roles: readonly IAutoMovieMotionMeetingRole[],
@@ -114,40 +128,43 @@ function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
       const hip: IAutoMovieVector3 =
         helped.bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
       const seat: IAutoMovieVector3 = { x: hip.x, y: 0, z: hip.z };
-      const sitting: IAutoMovieMotionHumanPosture = supportKeyPreferred(
+      const sitting: IAutoMovieMotionHumanPosture = prepareSupportKeyPreferred(
         helped.body,
         entry,
         {
           contacts: [{ part: "seat", kind: "bear" }],
           prefer: GET_UP_POSES_POSES.sit,
         },
-        entry,
-        (): IAutoMovieVector3 => seat,
-      );
+      )(entry, (): IAutoMovieVector3 => seat);
 
       // The helper stays on the same planted feet through both keys.
-      const hold: IAutoMovieResolveMutualGoal.ISide = shoulder(
-        helper,
-        side,
-        squat(helper, posture(helper)),
-      );
-      const frame: IAutoMovieHumanoidSurfaces.IFrame =
-        helped.body.surfaces.regions[
-          side === "left" ? "palmLeft" : "palmRight"
-        ];
-      return {
-        take: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+      const standing: IAutoMovieMotionHumanPosture = posture(helper);
+      const hold: IAutoMovieVector3 = prepareShoulder(
+        helper.body,
+        left,
+      )(prepareSquat(helper.body, standing)(standing));
+      const shoulder: (at: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 =
+        prepareShoulder(helped.body, left);
+      const frame: IAutoMovieHumanoidSurfaces.IFrame = left
+        ? helped.body.surfaces.regions.palmLeft
+        : helped.body.surfaces.regions.palmRight;
+      const take: IAutoMovieVector3 =
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
           frame,
-          helped.bones[AutoMovieEngineBoneIndex[frame.bone]]!,
-        ),
-        seat: AutoMovieEngineCompositionPose.mutualGoal({
-          a: shoulder(helped, side, sitting),
-          b: hold,
-        }).point,
-        lift: AutoMovieEngineCompositionPose.mutualGoal({
-          a: shoulder(helped, side, squat(helped, sitting)),
-          b: hold,
-        }).point,
+        )(helped.bones[AutoMovieEngineBoneIndex[frame.bone]]!);
+      const goal: ReturnType<
+        typeof AutoMovieEngineCompositionPose.prepareMutualGoal
+      > = AutoMovieEngineCompositionPose.prepareMutualGoal({
+        a: reach(helped),
+        b: reach(helper),
+      });
+      return {
+        take,
+        seat: goal(shoulder(sitting), hold).point,
+        lift: goal(
+          shoulder(prepareSquat(helped.body, entry)(sitting)),
+          hold,
+        ).point,
       };
     },
   };
@@ -174,56 +191,62 @@ function posture(
 /*
  * Lower or rise about the foot locations established in the preceding stance.
  */
-function squat(
-  role: IAutoMovieMotionMeetingRole,
-  from: IAutoMovieMotionHumanPosture,
-): IAutoMovieMotionHumanPosture {
-  const feet: readonly IAutoMovieMotionHumanSupport.Part[] = [
-    "leftFoot",
-    "rightFoot",
-  ];
-  const floor: readonly IAutoMovieVector3[] = supportContactOnFloors(
-    role.body,
-    from,
-    feet,
-  );
-  return supportKeyPreferred(
-    role.body,
-    posture(role),
-    {
-      contacts: feet.map(
-        (
-          part: IAutoMovieMotionHumanSupport.Part,
-        ): IAutoMovieMotionHumanSupport.IContact => ({ part, kind: "bear" }),
-      ),
+function prepareSquat(
+  body: IAutoMovieMotionHumanBody,
+  base: IAutoMovieMotionHumanPosture,
+): (from: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
+  const floor: (from: IAutoMovieMotionHumanPosture) => IAutoMovieVector3[] =
+    prepareSupportContactOnFloors(body, ["leftFoot", "rightFoot"]);
+  const lowered: ReturnType<typeof prepareSupportKeyPreferred> =
+    prepareSupportKeyPreferred(body, base, {
+      contacts: [
+        { part: "leftFoot", kind: "bear" },
+        { part: "rightFoot", kind: "bear" },
+      ],
       prefer: GET_UP_POSES_POSES.squat,
-    },
-    from,
-    (
-      contact: IAutoMovieMotionHumanSupport.IContact,
-    ): IAutoMovieVector3 | null => floor[feet.indexOf(contact.part)] ?? null,
-  );
+    });
+  return (from: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture => {
+    const [left, right]: IAutoMovieVector3[] = floor(from);
+    return lowered(
+      from,
+      (
+        contact: IAutoMovieMotionHumanSupport.IContact,
+      ): IAutoMovieVector3 | null =>
+        contact.part === "leftFoot" ? left! : right!,
+    );
+  };
 }
 
 /*
- * One posed shoulder, its right-angle working reach and its full arm length in
- * metres.
+ * One posed shoulder.
  */
-function shoulder(
-  role: IAutoMovieMotionMeetingRole,
-  side: AutoMovieHumanSide,
-  at: IAutoMovieMotionHumanPosture,
-): IAutoMovieResolveMutualGoal.ISide {
-  const bone: AutoMovieHumanoidBone = `${side}UpperArm`;
-  const position: IAutoMovieVector3 = poseBones(
-    role.body,
-    resolveHumanPosture(role.body, at).pose,
-    [bone],
-  )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
-  const { upperArm, forearm }: IAutoMovieMotionMeetingRole["body"]["measure"] =
-    role.body.measure;
+function prepareShoulder(
+  body: IAutoMovieMotionHumanBody,
+  left: boolean,
+): (at: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+  const bone: AutoMovieHumanoidBone = left ? "leftUpperArm" : "rightUpperArm";
+  const slot: number = AutoMovieEngineBoneIndex[bone];
+  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
+    bone,
+  ]);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  return (at: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+    bones(resolve(at).pose)[slot]!.worldPosition;
+}
+
+/*
+ * A role's right-angle working reach and its full arm length in metres.
+ */
+function reach({
+  body,
+}: IAutoMovieMotionMeetingRole): Omit<
+  IAutoMovieResolveMutualGoal.ISide,
+  "shoulder"
+> {
+  const { upperArm, forearm }: IAutoMovieMotionHumanBody["measure"] =
+    body.measure;
   return {
-    shoulder: position,
     reach: Math.hypot(upperArm, forearm),
     limit: upperArm + forearm,
   };
@@ -239,8 +262,7 @@ type GripPoint = IAutoMovieVector3 | undefined;
  */
 type GripReader = (
   contact: IAutoMovieMotionHumanSupport.IContact,
-  phase: number,
-) => GripPoint;
+) => (phase: number) => GripPoint;
 
 /*
  * Ordinary support has no shared grip reader.

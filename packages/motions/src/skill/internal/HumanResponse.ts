@@ -5,8 +5,7 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
-import { HUMAN_ATTRIBUTE_EFFECTS } from "../../ensemble/internal/HUMAN_ATTRIBUTE_EFFECTS";
-import { HumanAttribute } from "../../ensemble/internal/HumanAttribute";
+import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "../../ensemble/internal/HUMAN_ATTRIBUTE_EFFECTS";
 import { HumanSkill } from "./HumanSkill";
 import { HUMAN_REACTION_BANDS } from "../../compose/internal/HUMAN_REACTION_BANDS";
 import { humanReactionDraw } from "../../compose/internal/humanReactionDraw";

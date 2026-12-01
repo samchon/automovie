@@ -15,13 +15,13 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { throwObjectForm } from "./throwObjectForm";
 import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
-import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * The throw's trunk and its release place, read by `throwObject`.
@@ -43,30 +43,34 @@ import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 export namespace throwObjectRelease {
   /*
    * The trunk's joints for a twist and a forward inclination.
-   * Parameter joints: The posture's joints.
-   * Parameter twist: The trunk's twist, degrees; positive toward the performer's
-   * left.
-   * Parameter tilt: The forward inclination, degrees.
-   * Returns: The joints with the chest and the spine written.
+   * Returns: The reader of the joints with the chest and the spine written, from
+   * the posture's joints, the trunk's twist, degrees, positive toward the
+   * performer's left, and the forward inclination, degrees.
    */
-  export function trunk(
+  export function prepareTrunk(): (
     joints: IAutoMovieMotionHumanPosture["joints"],
     twist: number,
     tilt: number,
-  ): IAutoMovieMotionHumanPosture["joints"] {
-    return humanTrunkPoseIncline(
-      {
-        ...joints,
-        chest: [0, 0, HUMAN_TRUNK_POSE_CHEST * twist],
-        spine: [0, 0, (1 - HUMAN_TRUNK_POSE_CHEST) * twist],
-      },
-      tilt,
-      0,
-    ).joints;
+  ) => IAutoMovieMotionHumanPosture["joints"] {
+    const incline = prepareHumanTrunkPoseIncline();
+    return (
+      joints: IAutoMovieMotionHumanPosture["joints"],
+      twist: number,
+      tilt: number,
+    ): IAutoMovieMotionHumanPosture["joints"] =>
+      incline(
+        {
+          ...joints,
+          chest: [0, 0, HUMAN_TRUNK_POSE_CHEST * twist],
+          spine: [0, 0, (1 - HUMAN_TRUNK_POSE_CHEST) * twist],
+        },
+        tilt,
+        0,
+      ).joints;
   }
 
   /*
-   * What the release place is read from.
+   * Who the release place is read for.
    */
   export interface IProps {
     /*
@@ -83,95 +87,89 @@ export namespace throwObjectRelease {
      * The style.
      */
     style: IAutoMovieMotionHumanThrowObjectForm.Style;
-
-    /*
-     * The standing posture the places are read on.
-     */
-    standing: IAutoMovieMotionHumanPosture;
-
-    /*
-     * The hand's world rotation at release.
-     */
-    held: IAutoMovieQuaternion;
   }
 
   /*
    * The grip's place at release.
-   * Parameter props: The thrower, the hand, the style, the standing posture and the
-   * held rotation.
-   * Returns: World metres.
+   * Parameter props: The thrower, the hand and the style.
+   * Returns: The reader of the place, world metres, from the standing posture
+   * the places are read on and the hand's world rotation at release.
    */
-  export function point(props: IProps): IAutoMovieVector3 {
-    const { body, side, style, standing } = props;
+  export function preparePoint({
+    body,
+    side,
+    style,
+  }: IProps): (
+    standing: IAutoMovieMotionHumanPosture,
+    held: IAutoMovieQuaternion,
+  ) => IAutoMovieVector3 {
     const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-    const frame: IAutoMovieMotionHumanFrame = {
-      origin: standing.root,
-      yaw: standing.yaw,
-    };
     const upperArm: AutoMovieHumanoidBone = `${side}UpperArm`;
     const upperLeg: AutoMovieHumanoidBone = `${side}UpperLeg`;
-    const requested: readonly AutoMovieHumanoidBone[] = (
-      style === "underarm" ? [upperArm, upperLeg] : [upperArm]
-    ).filter(
-      (
-        value: AutoMovieHumanoidBone,
-        at: number,
-        list: readonly AutoMovieHumanoidBone[],
-      ): boolean => list.indexOf(value) === at,
-    );
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(
-        body,
-        {
-          ...standing,
-          joints: trunk(standing.joints, 0, throwObjectForm.TILT[style]),
-        }, { requested },
-      ).pose,
-      requested,
-    );
-    const shoulder: IAutoMovieVector3 = humanFrameLocal(
-      frame,
-      bones[AutoMovieEngineBoneIndex[upperArm]]!.worldPosition,
-    );
+    const armIndex: number = AutoMovieEngineBoneIndex[upperArm];
+    const legIndex: number = AutoMovieEngineBoneIndex[upperLeg];
+    const requested: readonly AutoMovieHumanoidBone[] =
+      style === "underarm" ? [upperArm, upperLeg] : [upperArm];
+    const resolve = prepareResolveHumanPosture(body, requested);
+    const frames = preparePoseBones(body, requested);
+    const trunk = prepareTrunk();
+    const tilt: number = throwObjectForm.TILT[style];
     const outward: number = side === "left" ? 1 : -1;
-    const share: IAutoMovieVector3 = throwObjectForm.PLACES[style].release;
+    const place: IAutoMovieVector3 = throwObjectForm.PLACES[style].release;
     const flexion: number | undefined = throwObjectForm.ELBOW[style];
-    if (flexion === undefined) {
-      const arm: number = m.upperArm + m.forearm;
-      const point: IAutoMovieVector3 = humanFramePoint(frame, {
-        x: shoulder.x + outward * share.x * arm,
-        y: shoulder.y + share.y * arm,
-        z: shoulder.z + share.z * arm,
-      });
-      return style === "underarm"
-        ? {
-            ...point,
-            y: bones[AutoMovieEngineBoneIndex[upperLeg]]!.worldPosition.y,
-          }
-        : point;
-    }
+    const arm: number = m.upperArm + m.forearm;
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
-      x: outward * share.x,
-      y: share.y,
-      z: share.z,
+      x: outward * place.x,
+      y: place.y,
+      z: place.z,
     });
-    const bent: number = (flexion * Math.PI) / 180;
     const reach: number = Math.sqrt(
       m.upperArm ** 2 +
         m.forearm ** 2 +
-        2 * m.upperArm * m.forearm * Math.cos(bent),
+        2 *
+          m.upperArm *
+          m.forearm *
+          Math.cos(((flexion ?? 0) * Math.PI) / 180),
     );
-    const wrist: IAutoMovieVector3 = humanFramePoint(
-      frame,
-      AutoMovieEngineVector3.add(
-        shoulder,
-        AutoMovieEngineVector3.scale(along, reach),
-      ),
-    );
-    return AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.scale(wrist, 2),
-      HumanHand.place(body, side, "grip", wrist, props.held, "relaxed").point,
-    );
+    const grip = HumanHand.preparePlace(body, side, "grip", "relaxed");
+    return (
+      standing: IAutoMovieMotionHumanPosture,
+      held: IAutoMovieQuaternion,
+    ): IAutoMovieVector3 => {
+      const frame: IAutoMovieMotionHumanFrame = {
+        origin: standing.root,
+        yaw: standing.yaw,
+      };
+      const bones: IAutoMovieResolvedBones = frames(
+        resolve({
+          ...standing,
+          joints: trunk(standing.joints, 0, tilt),
+        }).pose,
+      );
+      const shoulder: IAutoMovieVector3 = prepareHumanFrameLocal(frame)(
+        bones[armIndex]!.worldPosition,
+      );
+      const world = prepareHumanFramePoint(frame);
+      if (flexion === undefined) {
+        const point: IAutoMovieVector3 = world({
+          x: shoulder.x + outward * place.x * arm,
+          y: shoulder.y + place.y * arm,
+          z: shoulder.z + place.z * arm,
+        });
+        return style === "underarm"
+          ? { ...point, y: bones[legIndex]!.worldPosition.y }
+          : point;
+      }
+      const wrist: IAutoMovieVector3 = world(
+        AutoMovieEngineVector3.add(
+          shoulder,
+          AutoMovieEngineVector3.scale(along, reach),
+        ),
+      );
+      return AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.scale(wrist, 2),
+        grip(wrist, held).point,
+      );
+    };
   }
 }

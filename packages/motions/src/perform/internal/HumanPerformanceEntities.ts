@@ -385,10 +385,15 @@ function given(
                   performer: person.performer.subject,
                   act: segment.name,
                 });
-              const seconds: number = segment.start + cue.seconds;
-              return seconds < segment.entryTime || seconds > segment.end
+              const time: number = segment.start + cue.seconds;
+              return time < segment.entryTime || time > segment.end
                 ? []
-                : [{ subject: cue.entity, cue: { name: cue.name, seconds } }];
+                : [
+                    {
+                      subject: cue.entity,
+                      cue: { name: cue.name, seconds: time },
+                    },
+                  ];
             },
           ),
       ),

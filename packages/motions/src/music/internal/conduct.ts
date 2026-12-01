@@ -128,7 +128,7 @@ function plan(
     attack: last - first,
     retract: beats.period,
   });
-  const tip: (seconds: number) => IAutoMovieVector3 = conductTip(
+  const tip: (t: number) => IAutoMovieVector3 = conductTip(
     ictus,
     top,
     beats,
@@ -148,8 +148,8 @@ function plan(
   const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base: {
       ...base,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const at: IAutoMovieMotionHumanPosture = base.posture(seconds);
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const at: IAutoMovieMotionHumanPosture = base.posture(t);
         return { ...at, joints: { ...at.joints, ...kept.fingers } };
       },
     },
@@ -164,15 +164,12 @@ function plan(
   const goals: IAutoMovieMotionHumanActionPlan = {
     ...composed,
     posture: (
-      seconds: number,
+      t: number,
       ...rest: PostureRest
     ): IAutoMovieMotionHumanPosture => {
-      const at: IAutoMovieMotionHumanPosture = composed.posture(
-        seconds,
-        ...rest,
-      );
+      const at: IAutoMovieMotionHumanPosture = composed.posture(t, ...rest);
       const goal: IAutoMovieHumanLimbGoal = {
-        point: AutoMovieEngineVector3.subtract(tip(seconds), lever),
+        point: AutoMovieEngineVector3.subtract(tip(t), lever),
         rotation,
         contact,
         bend,

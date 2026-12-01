@@ -47,15 +47,27 @@ export function prepareHumanChain(
   );
   const parent: AutoMovieHumanoidBone | null =
     body.bones[AutoMovieEngineBoneIndex[bones[0]!]]?.parent ?? null;
+  const under: (ancestor: AutoMovieHumanoidBone) => boolean = prepareUnder(
+    body,
+    bones,
+  );
+  function moves(
+    limb: AutoMovieHumanLimb,
+    root: AutoMovieHumanoidBone,
+  ): readonly AutoMovieHumanLimb[] {
+    return under(root) ? [limb] : [];
+  }
   return {
     bones,
     links,
     parent,
-    limbs: LIMBS.filter((limb: AutoMovieHumanLimb): boolean =>
-      bones.some((bone: AutoMovieHumanoidBone): boolean =>
-        descends(body, bone, HUMAN_CHAIN_LIMB_BONES[limb][0]),
-      ),
-    ),
+    // The limbs a goal moves, in a fixed order.
+    limbs: [
+      ...moves("leftArm", HUMAN_CHAIN_LIMB_BONES.leftArm[0]!),
+      ...moves("rightArm", HUMAN_CHAIN_LIMB_BONES.rightArm[0]!),
+      ...moves("leftLeg", HUMAN_CHAIN_LIMB_BONES.leftLeg[0]!),
+      ...moves("rightLeg", HUMAN_CHAIN_LIMB_BONES.rightLeg[0]!),
+    ],
     requested: [...bones, ...(parent === null ? [] : [parent])].filter(
       (
         value: AutoMovieHumanoidBone,
@@ -67,29 +79,26 @@ export function prepareHumanChain(
 }
 
 /*
- * The limbs a goal moves, in a fixed order.
+ * Prepare whether a chain holds a bone or lies below it: some bone of the chain
+ * has it on its way up to the rig's root.
  */
-const LIMBS: readonly AutoMovieHumanLimb[] = [
-  "leftArm",
-  "rightArm",
-  "leftLeg",
-  "rightLeg",
-];
-
-/*
- * Whether `bone` is `ancestor` or lies below it.
- */
-function descends(
+function prepareUnder(
   body: IAutoMovieMotionHumanBody,
-  bone: AutoMovieHumanoidBone,
-  ancestor: AutoMovieHumanoidBone,
-): boolean {
-  let at: AutoMovieHumanoidBone | null = bone;
-  while (at !== null) {
-    if (at === ancestor) return true;
-    at = body.bones[AutoMovieEngineBoneIndex[at]]?.parent ?? null;
-  }
-  return false;
+  bones: readonly AutoMovieHumanoidBone[],
+): (ancestor: AutoMovieHumanoidBone) => boolean {
+  const ways: readonly AutoMovieHumanoidBone[] = bones.flatMap(
+    (bone: AutoMovieHumanoidBone): readonly AutoMovieHumanoidBone[] => {
+      const way: AutoMovieHumanoidBone[] = [];
+      let at: AutoMovieHumanoidBone | null = bone;
+      while (at !== null) {
+        way.push(at);
+        at = body.bones[AutoMovieEngineBoneIndex[at]]?.parent ?? null;
+      }
+      return way;
+    },
+  );
+  return (ancestor: AutoMovieHumanoidBone): boolean =>
+    ways.includes(ancestor);
 }
 
 /*

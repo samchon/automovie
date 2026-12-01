@@ -101,7 +101,7 @@ export namespace AutoMovieEnginePhysicalFracture {
     energy: number;
 
     /** The film second it goes off. */
-    seconds: number;
+    time: number;
 
     /** The bodies it throws. */
     bodies: readonly IThrown[];
@@ -134,7 +134,7 @@ export namespace AutoMovieEnginePhysicalFracture {
     start: number;
 
     /** The film second it is read to. */
-    to: number;
+    end: number;
 
     /** The ground's height, world metres. */
     ground: number;

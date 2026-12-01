@@ -477,6 +477,8 @@ function preparePairArm(
   return {
     side,
     other,
+    chain: (bone: AutoMovieHumanoidBone): boolean =>
+      bone === mine.upper || bone === mine.lower || bone === mine.hand,
     world: prepareHumanLimbGoalWorld(body, limb),
     apply: prepareApplyHumanLimbFit(body, limb),
     seed: prepareReadHumanLimbSeed(body, limb),
@@ -521,4 +523,13 @@ interface IPairBones {
 }
 
 const LEFT: IPairBones = {
- 
+  upper: "leftUpperArm",
+  lower: "leftLowerArm",
+  hand: "leftHand",
+};
+
+const RIGHT: IPairBones = {
+  upper: "rightUpperArm",
+  lower: "rightLowerArm",
+  hand: "rightHand",
+};

@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTouchPathElbowOf } from "./humanTouchPathElbowOf";
+import { prepareHumanTouchPathElbowOf } from "./humanTouchPathElbowOf";
 
 /*
  * The direction a hand lies on a surface region when the arm chooses it
@@ -41,6 +41,9 @@ export function prepareLayHumanTouchPath(
   normal: IAutoMovieVector3,
   fallback: IAutoMovieVector3,
 ) => IAutoMovieVector3 {
+  const elbowOf: (
+    posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+  ) => IAutoMovieVector3 = prepareHumanTouchPathElbowOf(body, side, elbow);
   return (
     posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
     point: IAutoMovieVector3,
@@ -49,7 +52,7 @@ export function prepareLayHumanTouchPath(
   ): IAutoMovieVector3 => {
     const way: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       point,
-      humanTouchPathElbowOf(body, posture, side, elbow),
+      elbowOf(posture),
     );
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       way,

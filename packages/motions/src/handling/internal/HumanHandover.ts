@@ -126,7 +126,10 @@ export namespace HumanHandover {
     const meet: IAutoMovieVector3 =
       input.meet ??
       AutoMovieEngineCompositionPose.mutualGoal(
-        HumanHandoverMeeting.prepareGoal(EXCHANGE)(input),
+        HumanHandoverMeeting.prepareGoal(EXCHANGE)(
+          input.giver,
+          input.receiver,
+        )(input),
       ).point;
     const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       meet,

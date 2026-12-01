@@ -12,6 +12,6 @@ import { humanContactShare } from "./humanContactShare";
 export function humanContactSeconds(
   plan: Pick<IAutoMovieMotionHumanActionPlan, "contact" | "events" | "duration">,
 ): number | undefined {
-  const at: number | undefined = humanContactShare(plan);
-  return at === undefined ? undefined : at * plan.duration;
+  const ratio: number | undefined = humanContactShare(plan);
+  return ratio === undefined ? undefined : ratio * plan.duration;
 }

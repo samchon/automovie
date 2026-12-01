@@ -392,13 +392,13 @@ export function motionHumanLieOn<Instant extends string>(
   const reads: ((t: number) => IAutoMovieMotionHumanPosture)[] = stages.map(
     prepareStaged,
   );
-  function staged(t: number): IAutoMovieMotionHumanPosture {
-    const next: number = AutoMovieEngineKeyframeSearch.firstAfter(
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       stages.length,
       (i: number): number => stages[i]!.start,
-      t,
     );
-    return reads[Math.max(0, next - 1)]!(t);
+  function staged(t: number): IAutoMovieMotionHumanPosture {
+    return reads[Math.max(0, after(t) - 1)]!(t);
   }
   const turned: number = arrivals[0]! / end;
   const support: IAutoMovieMotionHumanContactWindow.ISupport = {

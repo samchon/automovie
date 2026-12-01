@@ -51,12 +51,12 @@ export function kneelHands(scope: kneelHands.IScope): kneelHands.IHands {
     relax: firstUp === undefined ? armEnd : clock.at(firstUp.name),
     end: armEnd,
   };
-  function lowered(seconds: number): number {
+  function lowered(t: number): number {
     // A held key needs no interpolation, as in Godot Animation::_interpolate
     // (scene/resources/animation.cpp), where a stopped transition reads its key.
-    if (seconds < armSpan.ready) return handDown.progress(seconds);
-    if (handUp === undefined || seconds <= armSpan.relax) return 1;
-    return 1 - handUp.progress(seconds);
+    if (t < armSpan.ready) return handDown.progress(t);
+    if (handUp === undefined || t < armSpan.relax) return 1;
+    return 1 - handUp.progress(t);
   }
   const arms: IAutoMovieMotionHumanArmPlanned.ITogether =
     humanArmPlannedTogether(context.handover, true, context.tempo);

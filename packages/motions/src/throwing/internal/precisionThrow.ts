@@ -12,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
-import { humanTrunkPosePlanted } from "../../compose/internal/humanTrunkPosePlanted";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
+import { prepareHumanTrunkPosePlanted } from "../../compose/internal/humanTrunkPosePlanted";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Geometry added by the three precision delivery styles to the shared throw.
@@ -26,28 +26,26 @@ export namespace precisionThrow {
    * See WBSC 2026–2029 Fast Pitch Rule 4.3.3 and Oliver et al., the windmill
    * pelvis and trunk measurements (PMC8358524).
    */
-  export function windmill(
+  export function prepareWindmill(
     frame: IAutoMovieMotionHumanFrame,
     arm: number,
     chamber: IAutoMovieVector3,
-    rest: IAutoMovieVector3,
-    progress: number,
-  ): IAutoMovieVector3 {
-    const angle: number = 2 * Math.PI * progress;
+  ): (rest: IAutoMovieVector3, ratio: number) => IAutoMovieVector3 {
     const radius: number = 0.8 * arm;
-    const offset: IAutoMovieVector3 = humanFramePoint(
-      { ...frame, origin: chamber },
-      {
-        x: 0,
-        y: radius * (1 - Math.cos(angle)),
-        z: radius * Math.sin(angle),
-      },
-    );
-    return AutoMovieEngineVector3.lerp(
-      rest,
-      offset,
-      AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(progress * 5, 1)),
-    );
+    const point = prepareHumanFramePoint({ ...frame, origin: chamber });
+    return (rest: IAutoMovieVector3, ratio: number): IAutoMovieVector3 => {
+      const angle: number = 2 * Math.PI * ratio;
+      return AutoMovieEngineVector3.prepareLerp(
+        rest,
+        point({
+          x: 0,
+          y: radius * (1 - Math.cos(angle)),
+          z: radius * Math.sin(angle),
+        }),
+      )(
+        AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(ratio * 5, 1)),
+      );
+    };
   }
 
   /*
@@ -57,30 +55,33 @@ export namespace precisionThrow {
    * (doi:10.3390/s23198284) distinguish support and release during the bowling
    * delivery. A carrier remains responsible for its own base and feet.
    */
-  export function stance(
+  export function prepareStance(
     context: Pick<IAutoMovieMotionHumanActionContext, StanceContext>,
     style: IAutoMovieMotionHumanThrowObjectForm.Style,
   ):
     | ((
         posture: IAutoMovieMotionHumanPosture,
-        share: number,
+        ratio: number,
       ) => IAutoMovieMotionHumanPosture)
     | undefined {
     if (style !== "bowling" || context.carrier !== undefined) return undefined;
     const { body, entry } = context;
     const depth: number = 0.2 * (body.measure.thigh + body.measure.shank);
-    const feet: ReturnType<typeof humanTrunkPoseFooting> =
-      humanTrunkPoseFooting(body, entry.posture);
+    const planted = prepareHumanTrunkPosePlanted(
+      body,
+      prepareHumanTrunkPoseFooting(body)(entry.posture),
+      ["left", "right"],
+    );
     return (
       posture: IAutoMovieMotionHumanPosture,
-      share: number,
+      ratio: number,
     ): IAutoMovieMotionHumanPosture =>
-      share === 0
+      ratio === 0
         ? posture
-        : humanTrunkPosePlanted(body, {
+        : planted({
             ...posture,
-            root: { ...posture.root, y: posture.root.y - depth * share },
-          }, feet, ["left", "right"]);
+            root: { ...posture.root, y: posture.root.y - depth * ratio },
+          });
   }
 
   /*

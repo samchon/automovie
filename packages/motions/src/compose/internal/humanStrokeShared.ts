@@ -38,16 +38,18 @@ export function humanStrokeShared(props: {
       reason: "a repeated stroke's last cycle ends after its first begins",
       fix: "name an end instant after the start instant",
     });
+  const start: number = props.at;
+  const end: number = props.until;
   const bounds: number[] = [];
   const amplitudes: number[] = [];
   for (let n: number = 0; n < props.count; ++n) {
-    bounds.push(props.at + ((props.until - props.at) * n) / props.count);
+    bounds.push(start + ((end - start) * n) / props.count);
     amplitudes.push(
       props.envelope === "sine2"
         ? Math.sin((Math.PI * (n + 0.5)) / props.count) ** 2
         : 1,
     );
   }
-  bounds.push(props.until);
+  bounds.push(end);
   return { bounds, amplitudes, variations: [] };
 }

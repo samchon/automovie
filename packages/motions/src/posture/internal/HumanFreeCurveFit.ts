@@ -102,7 +102,11 @@ export function prepareHumanFreeCurveFit(
       bones = source.bones;
     }
     const rotations: IAutoMovieQuaternion[] = [];
-    for (const leg of observed.legs) {
+    // The legs in the order their goals are written.
+    const legs: readonly ILeg[] = Object.keys(raw.limbs).map(
+      (limb: string): ILeg => (limb === "leftLeg" ? LEFT : RIGHT),
+    );
+    for (const leg of legs) {
       const goal: IAutoMovieHumanLimbGoal = leg.goal(raw.limbs)!;
       const hip: IAutoMovieResolvedBone = bones[leg.hip]!;
       const knee: IAutoMovieResolvedBone = bones[leg.knee]!;
@@ -164,7 +168,7 @@ export function prepareHumanFreeCurveFit(
     const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] =
       prepared.source.solved.seeds;
     if (
-      observed.legs.some((leg: ILeg): boolean => {
+      legs.some((leg: ILeg): boolean => {
         const seed: Seed = leg.seed(seeds);
         return seed === null || seed === undefined;
       })
@@ -299,8 +303,7 @@ const RIGHT: ILeg = {
  * Some legs' bound demand, and the prepared postures' observation of it.
  */
 interface IObserved extends IHumanFreeCurveFitObserved {
-  legs: readonly ILeg[];
-  source: ReturnType<typeof prepareHumanPosturePreparationSource>;
+  source:ReturnType<typeof prepareHumanPosturePreparationSource>;
 }
 
 function prepareObserved(
@@ -311,7 +314,6 @@ function prepareObserved(
     (leg: ILeg): readonly AutoMovieHumanoidBone[] => leg.names,
   );
   return {
-    legs,
     names,
     read: preparePoseBones(body, names),
     source: prepareHumanPosturePreparationSource(body, names),

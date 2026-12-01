@@ -28,7 +28,7 @@ import { kneelContacts } from "./kneelContacts";
 import { kneelHands } from "./kneelHands";
 import { kneelKeys } from "./kneelKeys";
 import { kneelPhaseTable } from "./kneelPhaseTable";
-import { kneelWrite } from "./kneelWrite";
+import { kneelWrite, prepareKneelWrite } from "./kneelWrite";
 import { prepareKneelBalance } from "./prepareKneelBalance";
 import { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelPhases } from "./prepareKneelPhases";
@@ -250,8 +250,8 @@ export namespace kneel {
       next === undefined ? display.duration : display.at(next.name);
     const stationary: number = release - settled;
     const duration: number = display.duration - stationary;
-    function movingSecond(seconds: number): number {
-      return Math.min(settled, seconds) + Math.max(0, seconds - release);
+    function movingSecond(t: number): number {
+      return Math.min(settled, t) + Math.max(0, t - release);
     }
     // Lay the changing body and arms only on the travel clock. The settled
     // interval has one geometry regardless of its duration after mannering.
@@ -288,31 +288,28 @@ export namespace kneel {
     // and ride as high as the less extended leg reaches its foot, down to the
     // kneeling height as the knee comes to the floor. `along` asks the hips'
     // place for the trajectory's solve.
-    type Trajectory = (seconds: number) => number;
-    const trajectories: Trajectory[] = [];
-    let landedKey: number | undefined;
-    let landedBalance: number | undefined;
-    function weightAt(second: number): number {
+    type Trajectory = kneelWrite.Trajectory;
+    function weightAt(t: number): number {
       return HumanPhysics.weightAt(
         window,
-        second > settled ? second + stationary : second,
+        t > settled ? t + stationary : t,
       );
     }
-    const write: kneelWrite.Write = kneelWrite({
+    // The body writer, made again as the landed heights and the hips'
+    // trajectories become known.
+    const writeFor: ReturnType<typeof prepareKneelWrite> = prepareKneelWrite({
       body,
       standing,
       yaw,
       keys,
+      phases,
       solved,
       kneeling,
       aside,
       length,
       geometry,
       at,
-      trajectories,
       weightAt,
-      landedKey: (): number | undefined => landedKey,
-      landedBalance: (): number | undefined => landedBalance,
       REACH,
       EASE,
     });
@@ -326,24 +323,57 @@ export namespace kneel {
     const off: kneelPhaseTable.IPhase | undefined = phases.find(
       (p: kneelPhaseTable.IPhase): boolean => p.from === 2 && p.to === 1,
     );
-    {
-      const stepped: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(keys[1]!.root, standing.root),
-        solved.forward,
-      );
-      // The step key's place from the moment the foot lands; the way down
-      // to the knee and back up to standing blend from it (`write`).
-      function keyed(seconds: number): number {
-        const { phase, u }: ReturnType<typeof at> = at(seconds);
-        return stepped * (phase.from === 0 && phase.to === 1 ? u : 1);
-      }
-      landedKey = write(standing, landing, keyed(landing)).root.y;
-      trajectories[0] = keyed;
-      if (off !== undefined) trajectories[1] = keyed;
+    const stepped: number = AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(keys[1]!.root, standing.root),
+      solved.forward,
+    );
+    // The step key's place from the moment the foot lands; the way down
+    // to the knee and back up to standing blend from it (`write`).
+    function keyed(t: number): number {
+      const { phase, u }: ReturnType<typeof at> = at(t);
+      return stepped * (phase.from === 0 && phase.to === 1 ? u : 1);
     }
+    // The landing's height on the step's own trajectory is read from a body
+    // that knows neither heights nor trajectories.
+    const landedKey: number = writeFor(
+      { key: undefined, balanced: undefined },
+      [],
+    )(standing, landing, keyed(landing)).root.y;
+    // The hips ride the step's own key line down and, rising, up.
+    const stepTrajectories: (Trajectory | undefined)[] = [
+      keyed,
+      off === undefined ? undefined : keyed,
+    ];
+    const stepWrite: kneelWrite.Write = writeFor(
+      { key: landedKey, balanced: undefined },
+      stepTrajectories,
+    );
     const downEnd: number = display.at(phases[2]!.name);
     const upStart: number = off === undefined ? Infinity : display.at(off.name);
+    // The balance option bends them toward the balance trajectory by its
+    // weight, and reads the landing's height on that trajectory too.
+    let write: kneelWrite.Write = stepWrite;
     if (window !== null && (window.from < downEnd || window.to > upStart)) {
+      const landedBalance: number | undefined =
+        window.to > landing
+          ? stepWrite(
+              standing,
+              landing,
+              prepareKneelBalance({
+                body,
+                standing,
+                forward: solved.forward,
+                feet: keys[1]!.feet,
+                yaw,
+                at,
+                write: stepWrite,
+              })(0, landing, 0, landing)(landing),
+            ).root.y
+          : undefined;
+      const landed: kneelWrite.ILanding = {
+        key: landedKey,
+        balanced: landedBalance,
+      };
       const trajectory: ReturnType<typeof prepareKneelBalance> =
         prepareKneelBalance({
           body,
@@ -352,36 +382,41 @@ export namespace kneel {
           feet: keys[1]!.feet,
           yaw,
           at,
-          write,
+          write: writeFor(landed, stepTrajectories),
         });
-      if (window.to > landing)
-        landedBalance = write(
-          standing,
-          landing,
-          trajectory(0, landing, 0, landing)(landing),
-        ).root.y;
       const blend =
         (keyed: Trajectory, balanced: Trajectory): Trajectory =>
-        (second: number): number => {
-          const key: number = keyed(second);
-          const weight: number = weightAt(second);
-          return weight === 0 ? key : key + weight * (balanced(second) - key);
+        (t: number): number => {
+          const key: number = keyed(t);
+          const weight: number = weightAt(t);
+          return weight === 0 ? key : key + weight * (balanced(t) - key);
         };
-      if (window.from < downEnd)
-        trajectories[0] = blend(
-          trajectories[0]!,
-          trajectory(0, clock.at(phases[2]!.name), 0, movingSecond(window.to)),
-        );
-      if (off !== undefined && window.to > upStart)
-        trajectories[1] = blend(
-          trajectories[1]!,
-          trajectory(
-            clock.at(off.name),
-            duration,
-            kneeling,
-            movingSecond(window.to),
-          ),
-        );
+      write = writeFor(landed, [
+        window.from < downEnd
+          ? blend(
+              keyed,
+              trajectory(
+                0,
+                clock.at(phases[2]!.name),
+                0,
+                movingSecond(window.to),
+              ),
+            )
+          : keyed,
+        off !== undefined && window.to > upStart
+          ? blend(
+              keyed,
+              trajectory(
+                clock.at(off.name),
+                duration,
+                kneeling,
+                movingSecond(window.to),
+              ),
+            )
+          : off === undefined
+            ? undefined
+            : keyed,
+      ]);
     }
     const kneelBody: IAutoMovieMotionHumanPrimitive = {
       channels: ["root", "trunk", "leftLeg", "rightLeg"],

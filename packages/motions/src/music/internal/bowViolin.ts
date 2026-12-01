@@ -251,19 +251,19 @@ function planStroke(
   ).point;
   const wrist: ReturnType<typeof prepareHumanHandSurface> =
     prepareHumanHandSurface(surface, rotation);
-  function pointAt(time: number): IAutoMovieVector3 {
-    const at: bowViolinStroke.IStroke = stroked(time);
+  function pointAt(t: number): IAutoMovieVector3 {
+    const at: bowViolinStroke.IStroke = stroked(t);
     return grip(at.share, at.lift);
   }
-  const elbow: (seconds: number) => IAutoMovieVector3 = prepareHumanElbowPath(
+  const elbow: (t: number) => IAutoMovieVector3 = prepareHumanElbowPath(
     phases.duration,
     [phases.at("ready"), phases.at("contact"), phases.at("lift")],
-    (seconds: number): IAutoMovieMotionHumanBend.ISolve => ({
+    (t: number): IAutoMovieMotionHumanBend.ISolve => ({
       body,
-      posture: base.posture(seconds),
+      posture: base.posture(t),
       side: "right",
       rotation,
-      point: wrist(pointAt(seconds)).point,
+      point: wrist(pointAt(t)).point,
     }),
   );
   const emit: ReturnType<typeof prepareHumanArmTargetTarget> =
@@ -282,7 +282,7 @@ function planStroke(
     phases.duration,
     1,
   );
-  const steady: (seconds: number) => number = phases.shape({
+  const steady: (t: number) => number = phases.shape({
     keys: [
       { at: "ready", value: 0 },
       { at: "contact", value: 1 },
@@ -292,15 +292,15 @@ function planStroke(
   });
   function target(
     _posture: IAutoMovieMotionHumanPosture,
-    time: number,
+    t: number,
   ): IAutoMovieMotionHumanArmTarget.ITarget {
-    const bend: IAutoMovieVector3 = elbow(time);
+    const bend: IAutoMovieVector3 = elbow(t);
     return emit({
-      point: pointAt(time),
+      point: pointAt(t),
       rotation,
       bend: {
         ...bend,
-        y: bend.y + wander.value * steady(time) * noise(time / phases.duration),
+        y: bend.y + wander.value * steady(t) * noise(t / phases.duration),
       },
     });
   }
@@ -311,8 +311,7 @@ function planStroke(
     to: phases.duration,
     origin,
     target,
-    weight: (seconds: number): number =>
-      phases.share("approach", "ready", seconds),
+    weight: (t: number): number => phases.share("approach", "ready", t),
   });
   const composed: IAutoMovieMotionHumanActionPlan =
     AutoMovieMotionHumanAuthoring.act(context, {

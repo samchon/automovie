@@ -20,6 +20,7 @@ import type {
   IAutoMovieMotionHumanStand,
   IAutoMovieMotionHumanWalkParams,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -231,6 +232,9 @@ export function pushSledPlan(
       HumanHand.preparePoint(body, side, "grip", "fist");
     const { frame: at, symmetry, length } = grip;
     const handBone: `${AutoMovieHumanSide}Hand` = `${side}Hand`;
+    // The turn about the handle's wrapped axis, the same axis for every grasp.
+    const turnAbout: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(at.forward);
 
     // A turn and a place on the handle: the point, the hold the arm takes
     // it with, its elbow toward its place of least joint strain
@@ -246,7 +250,7 @@ export function pushSledPlan(
         point,
         align({
           normal: AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.fromAxisAngle(at.forward, values[0]!),
+            turnAbout(values[0]!),
             at.normal,
           ),
           forward: at.forward,
@@ -492,4 +496,5 @@ export function pushSledPlan(
       carrier.prepare([[0, pushSled.SETTLE]], plan.posture);
     },
   };
-  return plan
+  return plan;
+}

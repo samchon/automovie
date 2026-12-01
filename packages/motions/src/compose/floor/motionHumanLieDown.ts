@@ -380,14 +380,20 @@ export function motionHumanLieDown<Instant extends string>(
         i === lastStage ? folded : undefined,
       ),
   );
+  // A clock states no order of the instants a route names, so each stage is
+  // searched by the least start from it on: the last stage whose least start has
+  // come is the last whose own start has.
+  const least: number[] = stages.map((_: IStage, i: number): number =>
+    Math.min(...stages.slice(i).map((s: IStage): number => s.start)),
+  );
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      stages.length,
+      (i: number): number => least[i]!,
+    );
   function posture(t: number): IAutoMovieMotionHumanPosture {
     const held: number = Math.min(end, Math.max(0, t));
-    const next: number = AutoMovieEngineKeyframeSearch.firstAfter(
-      stages.length,
-      (i: number): number => stages[i]!.start,
-      held,
-    );
-    return stages[Math.max(0, next - 1)]!.read(held);
+    return stages[Math.max(0, after(held) - 1)]!.read(held);
   }
   const arrived: number = clock.at(props.route.at(-1)!.at);
   const settled: number = arrived / end;

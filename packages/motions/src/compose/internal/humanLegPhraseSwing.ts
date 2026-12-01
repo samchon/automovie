@@ -72,8 +72,8 @@ export function humanLegPhraseSwing(
           weight,
         );
       },
-      // The foot stands on its stance only at the clock's two ends.
-      planted: (t: number): boolean => t <= 0 || t >= clock.duration,
+      // The foot stands on its stance outside the swing.
+      planted: (t: number): boolean => !(0 <= t && t < clock.duration),
     }),
     contacts: humanLegPhraseBearing(props, "stroke", "relax"),
     ...(props.weapons === undefined ? {} : { weapons: props.weapons }),

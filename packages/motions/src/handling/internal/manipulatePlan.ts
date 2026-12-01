@@ -294,12 +294,13 @@ interface IWindow {
 function prepareActive(
   windows: readonly IWindow[],
 ): (t: number) => number {
-  return (t: number): number => {
-    const low: number = AutoMovieEngineKeyframeSearch.firstAfter(
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       windows.length,
       (index: number): number => windows[index]!.from,
-      t,
     );
+  return (t: number): number => {
+    const low: number = after(t);
     return low === 0 ? 0 : windows[low - 1]!.index;
   };
 }

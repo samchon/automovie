@@ -175,33 +175,8 @@ export namespace HumanArmTrajectorySweep {
         return {
           index: shape,
           shape: s,
-          solid: HumanArmShapes.fixedSolid(frame, shape),
-          casts: audited.map((part: number): ICasts | undefined =>
-            frame.related[part]?.[s.part] === true
-              ? undefined
-              : {
-                  whole: prepareCastHumanArmLink(c, a, k, part, frames, shape),
-                  steps: path.map((g: number, i: number) =>
-                    prepareCastHumanArmLink(
-                      c,
-                      a,
-                      k,
-                      part,
-                      [frames[i]!, g],
-                      shape,
-                    ),
-                  ),
-                },
-          ),
-          deepest: path.map((g: number, i: number) =>
-            prepareHumanArmTrajectoryDeepestStep(
-              c,
-              a,
-              k,
-              shape,
-              frames[i]!,
-              g,
-            ),
+          related: audited.map(
+            (part: number): boolean => frame.related[part]?.[s.part] === true,
           ),
         };
       },
@@ -222,8 +197,8 @@ export namespace HumanArmTrajectorySweep {
       for (const probe of link.probes)
         travelled = Math.max(travelled, moving.probes[probe]!);
       return reachable.filter(
-        ({ index, shape: s, casts }: IReachable): boolean =>
-          casts[p] !== undefined &&
+        ({ index, shape: s, related }: IReachable): boolean =>
+          !related[p] &&
           AutoMovieEngineVector3.distance(link.centre, s.centre) -
             link.radius -
             s.radius <
@@ -247,33 +222,38 @@ export namespace HumanArmTrajectorySweep {
       : [];
     for (let p: number = 0; p < parts.length; ++p) {
       const link: IHumanArmTrajectoryLinksLink = parts[p]!;
-      for (const reached of close[p]!) {
-        const { index: shape, shape: s }: IReachable = reached;
-        const cast: ICasts = reached.casts[p]!;
+      for (const { index: shape, shape: s } of close[p]!) {
         // A declared rest touches its shape by design: no cast certifies it,
         // and its probes are read on every step.
         const rested: boolean = c.rested(a, k, link.probes[0]!, s.bone);
         const solid: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined =
           rested || link.solids.length === 0
             ? undefined
-            : reached.solid;
+            : HumanArmShapes.fixedSolid(frame, shape);
 
         // The cast's certified clearance, metres; negative infinity where
         // no cast is read.
         function certified(
-          read: ICasts["whole"],
+          from: number,
           over: readonly IHumanArmTrajectoryLinksStep[],
         ): number {
           return solid === undefined
             ? -Infinity
             : humanLinkCertificateCertify(
-                read(over),
+                prepareCastHumanArmLink(
+                  c,
+                  a,
+                  k,
+                  link.part,
+                  frames.slice(from, from + over.length),
+                  shape,
+                )(over),
                 link.offset,
                 solid,
                 0,
               );
         }
-        if (frames.length > 2 && certified(cast.whole, steps) > 0) continue;
+        if (frames.length > 2 && certified(0, steps) > 0) continue;
 
         // Conservative advancement over the steps (Mirtich 1996, ch. 3): a
         // step's cast is the hull of the part's solids' points at its two
@@ -297,13 +277,21 @@ export namespace HumanArmTrajectorySweep {
           const clearance: number =
             solid === undefined
               ? -Infinity
-              : certified(cast.steps[i]!, [steps[i]!, steps[i + 1]!]);
+              : certified(i, [steps[i]!, steps[i + 1]!]);
           if (clearance > 0) {
             anchor = i;
             margin = clearance;
             continue;
           }
-          const sweep: ISwept | undefined = reached.deepest[i]!(placed, link);
+          const sweep: ISwept | undefined =
+            prepareHumanArmTrajectoryDeepestStep(
+              c,
+              a,
+              k,
+              shape,
+              frames[i]!,
+              frames[i + 1]!,
+            )(placed, link);
           if (sweep !== undefined) out.push(sweep);
         }
       }
@@ -315,22 +303,11 @@ export namespace HumanArmTrajectorySweep {
 }
 
 /*
- * A part's cast against a shape: over the whole interval, and over each step.
- */
-interface ICasts {
-  whole: ReturnType<typeof prepareCastHumanArmLink>;
-  steps: readonly ReturnType<typeof prepareCastHumanArmLink>[];
-}
-
-/*
- * A shape in reach over an interval, with what its readings are prepared by:
- * each audit part's casts against it, none where the audit does not read the
- * pair, and each step's deepest probe.
+ * A shape in reach over an interval, and whether the audit leaves it unread
+ * against each audit part.
  */
 interface IReachable {
   index: number;
   shape: IAutoMovieMotionHumanArmGeometry.IShape;
-  solid: AutoMovieEnginePhysicsGjkTypes.ISolid;
-  casts: readonly (ICasts | undefined)[];
-  deepest: readonly ReturnType<typeof prepareHumanArmTrajectoryDeepestStep>[];
+  related: readonly boolean[];
 }

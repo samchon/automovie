@@ -3,10 +3,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanCarriedCouplingPose,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
 import { resolveCarriedHoldGeometry } from "./resolveCarriedHoldGeometry";
-import { humanCarriedCouplingPoseKey } from "./humanCarriedCouplingPoseKey";
+import { prepareHumanCarriedCouplingPoseKey } from "./humanCarriedCouplingPoseKey";
 
 /*
  * Where each hand of a bearer holds, in that bearer's anchor frame: the borne
@@ -25,5 +26,15 @@ export function humanCarriedCouplingPoseHolds(
   row: IAutoMovieMotionHumanCarried.IRow,
   role: string = coupling.bearer,
 ): IAutoMovieMotionHumanCarriedCouplingPose.IHoldsResult {
-  return resolveCarriedHoldGeometry(borne, coupling, row, role, humanCarriedCouplingPoseKey);
+  return resolveCarriedHoldGeometry(
+    borne,
+    coupling,
+    row,
+    role,
+    (
+      carried: IAutoMovieMotionHumanCarried.IRow,
+      legs: readonly [number, number, number],
+    ): IAutoMovieMotionHumanPosture =>
+      prepareHumanCarriedCouplingPoseKey(carried)(legs),
+  );
 }

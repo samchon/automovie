@@ -30,20 +30,19 @@ export function conductFigure(
   count: number,
 ): IConductFigure {
   const inward: number = side === "right" ? 1 : -1;
+  const frame: Parameters<typeof humanFramePoint>[0] = {
+    origin: { x: posture.root.x, y: 0, z: posture.root.z },
+    yaw: posture.yaw,
+  };
+  const aside: number = -inward * measure.shoulderHalfWidth * 0.5;
+  const height: number = measure.shoulderHeight - 0.1;
+  const ahead: number = measure.forearm + measure.upperArm * 0.6;
   function place(x: number, y: number): IAutoMovieVector3 {
-    return humanFramePoint(
-      {
-        origin: { x: posture.root.x, y: 0, z: posture.root.z },
-        yaw: posture.yaw,
-      },
-      {
-        x:
-          -inward * measure.shoulderHalfWidth * 0.5 +
-          inward * x * conductFigure.HALF,
-        y: measure.shoulderHeight - 0.1 + y * conductFigure.HALF,
-        z: measure.forearm + measure.upperArm * 0.6,
-      },
-    );
+    return humanFramePoint(frame, {
+      x: aside + inward * x * conductFigure.HALF,
+      y: height + y * conductFigure.HALF,
+      z: ahead,
+    });
   }
   const figure: readonly (readonly [number, number])[] =
     conductFigure.FIGURES[meter];

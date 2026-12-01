@@ -29,13 +29,14 @@ import { humanFootPivot } from "../../posture/internal/humanFootPivot";
  * Parameter forward: The body's forward, the direction the knee bends toward.
  * Returns: The foot, flat or on its toes.
  */
-export function kneelTrailingFoot(
+export function prepareKneelTrailingFoot(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+): (
   hip: IAutoMovieVector3,
   foot: kneelKeys.IFoot,
   forward: IAutoMovieVector3,
-): kneelKeys.IFoot {
+) => kneelKeys.IFoot {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const range: number =
     humanRangeLimit(`${side}Foot`, "flexion") ?? 20;
@@ -47,6 +48,11 @@ export function kneelTrailingFoot(
       humanFootOffset(body, side, "mtp"),
     ),
   );
+  return (
+    hip: IAutoMovieVector3,
+    foot: kneelKeys.IFoot,
+    forward: IAutoMovieVector3,
+  ): kneelKeys.IFoot => {
   function raised(rise: number): kneelKeys.IFoot {
     return {
       ...foot,
@@ -134,6 +140,7 @@ export function kneelTrailingFoot(
     else hi = mid;
   }
   return raised(hi);
+  };
 }
 
 /*

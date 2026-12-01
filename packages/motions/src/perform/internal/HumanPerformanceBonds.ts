@@ -4,7 +4,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanLayer,
@@ -32,9 +31,9 @@ import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IPreparedLimbGoal } from "./IPreparedLimbGoal";
 import { composeHumanPerson } from "./composeHumanPerson";
-import { humanBoundTarget } from "./humanBoundTarget";
-import { readHumanGrips } from "./readHumanGrips";
-import { readPosedLimb } from "./readPosedLimb";
+import { prepareHumanBoundTarget } from "./humanBoundTarget";
+import { prepareReadHumanGrips } from "./readHumanGrips";
+import { prepareReadPosedLimb } from "./readPosedLimb";
 
 /*
  * The bindings of a performance: each worn prop whose wear carries a link
@@ -59,8 +58,7 @@ export namespace HumanPerformanceBonds {
           if (wear.link === undefined) continue;
           const from: number =
             segment.start + wear.from * segment.motion.duration;
-          if (from < segment.entryTime - 1e-9 || from > segment.end + 1e-9)
-            continue;
+          if (from < segment.entryTime || from > segment.end) continue;
           const wearer: string = wear.wearer ?? person.performer.subject;
           const bound: IAutoMovieMotionHumanSegment.IPerson =
             HumanPerformanceRead.person(self, wearer);
@@ -69,7 +67,7 @@ export namespace HumanPerformanceBonds {
           );
           const limbs: readonly IBound[] = admit(wearer, wear, link);
           const span: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
-            readHumanGrips(self, wear.prop).find(
+            prepareReadHumanGrips(self, wear.prop)().find(
               (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
                 g.subject === wearer &&
                 g.bone === wear.bone &&
@@ -91,20 +89,6 @@ export namespace HumanPerformanceBonds {
         }
   }
 }
-
-/*
- * The bones under each limb, by the part of the bone's name after its side.
- */
-const LIMBS: Readonly<Record<string, LimbKind>> = {
-  Shoulder: "Arm",
-  UpperArm: "Arm",
-  LowerArm: "Arm",
-  Hand: "Arm",
-  UpperLeg: "Leg",
-  LowerLeg: "Leg",
-  Foot: "Leg",
-  Toes: "Leg",
-};
 
 /*
  * The limbs a link binds, refusing a malformed link.
@@ -168,19 +152,30 @@ function admit(
  * trunk and the head.
  */
 function limbOf(bone: AutoMovieHumanoidBone): IBound | undefined {
-  const side: AutoMovieHumanSide | undefined = bone.startsWith("left")
-    ? "left"
-    : bone.startsWith("right")
-      ? "right"
-      : undefined;
-  if (side === undefined) return undefined;
-  const kind: LimbKind | undefined = LIMBS[bone.slice(side.length)];
-  if (kind === undefined) return undefined;
-  return {
-    limb: `${side}${kind}`,
-    end: kind === "Arm" ? `${side}Hand` : `${side}Foot`,
-    middle: kind === "Arm" ? `${side}LowerArm` : `${side}LowerLeg`,
-  };
+  switch (bone) {
+    case "leftShoulder":
+    case "leftUpperArm":
+    case "leftLowerArm":
+    case "leftHand":
+      return { limb: "leftArm", end: "leftHand", middle: "leftLowerArm" };
+    case "rightShoulder":
+    case "rightUpperArm":
+    case "rightLowerArm":
+    case "rightHand":
+      return { limb: "rightArm", end: "rightHand", middle: "rightLowerArm" };
+    case "leftUpperLeg":
+    case "leftLowerLeg":
+    case "leftFoot":
+    case "leftToes":
+      return { limb: "leftLeg", end: "leftFoot", middle: "leftLowerLeg" };
+    case "rightUpperLeg":
+    case "rightLowerLeg":
+    case "rightFoot":
+    case "rightToes":
+      return { limb: "rightLeg", end: "rightFoot", middle: "rightLowerLeg" };
+    default:
+      return undefined;
+  }
 }
 
 /*
@@ -196,7 +191,7 @@ function layer(
   wear: IAutoMovieMotionPropWear,
   link: IAutoMovieMotionPropWearLink,
   limbs: readonly IBound[],
-  from: number,
+  start: number,
 ): IAutoMovieMotionHumanLayer {
   const name: string = `bond:${wear.prop}`;
   return {
@@ -207,13 +202,14 @@ function layer(
       window: IAutoMovieMotionHumanLayer.IWindow,
     ): IAutoMovieMotionHumanPreparedPart => {
       const bones: IAutoMovieResolvedBones =
-        HumanPerformanceRead.bones(self, wearer, from);
-      const pose: IAutoMoviePose = HumanPerformanceRead.pose(self, wearer, from);
+        HumanPerformanceRead.prepareBones(self, wearer)(start);
+      const pose: IAutoMoviePose = HumanPerformanceRead.preparePose(
+        self,
+        wearer,
+      )(start);
       const goals: readonly IPreparedLimbGoal[] = limbs.map(
         (bound: IBound): IPreparedLimbGoal =>
-          readPosedLimb(
-            context.body,
-            bound.limb,
+          prepareReadPosedLimb(context.body, bound.limb)(
             bone(bones[
               AutoMovieEngineBoneIndex[
                 context.body.chains[bound.limb]!.parent!
@@ -224,12 +220,14 @@ function layer(
       );
       const target: IAutoMovieMotionFrameTarget =
         link.type === "target"
-          ? humanBoundTarget(link.target, context.aim(link.target, from).point)
+          ? prepareHumanBoundTarget(link.target)(
+              context.aim(link.target, start).point,
+            )
           : { type: "link", link: carrier(limbs) };
       const frame: IAutoMovieRigidTransform =
         target.type === "link"
           ? bone(bones[AutoMovieEngineBoneIndex[carrier(limbs)]]!)
-          : bound(self, wearer, target, from);
+          : prepareBound(self, wearer, target)(start);
       return prepareHumanPart({
         inputs: [
           {
@@ -237,7 +235,7 @@ function layer(
             target,
           },
         ],
-        tracks: drawn(
+        tracks: prepareDrawn(link.slack)(
           goals.map(
             (goal: IPreparedLimbGoal): IAutoMovieRigidTransform =>
               AutoMovieEngineRigidTransform.compose(
@@ -245,7 +243,6 @@ function layer(
                 { position: goal.position, rotation: goal.rotation },
               ),
           ),
-          link.slack,
         ).map(
           (
             place: IAutoMovieRigidTransform,
@@ -296,37 +293,42 @@ function carrier(limbs: readonly IBound[]): AutoMovieHumanoidBone {
  * The bound ends in their frame, no further apart than the slack: two drawn
  * together about their middle, one drawn to its frame's origin.
  */
-function drawn(
-  places: readonly IAutoMovieRigidTransform[],
+function prepareDrawn(
   slack: number,
-): readonly IAutoMovieRigidTransform[] {
-  const middle: IAutoMovieVector3 =
-    places.length === 1
-      ? AutoMovieEngineVector3.create()
-      : AutoMovieEngineVector3.lerp(
-          places[0]!.position,
-          places[1]!.position,
-          0.5,
+): (
+  places: readonly IAutoMovieRigidTransform[],
+) => readonly IAutoMovieRigidTransform[] {
+  return (
+    places: readonly IAutoMovieRigidTransform[],
+  ): readonly IAutoMovieRigidTransform[] => {
+    const middle: IAutoMovieVector3 =
+      places.length === 1
+        ? AutoMovieEngineVector3.create()
+        : AutoMovieEngineVector3.lerp(
+            places[0]!.position,
+            places[1]!.position,
+            0.5,
+          );
+    const apart: number =
+      places.length === 1
+        ? AutoMovieEngineVector3.length(places[0]!.position)
+        : AutoMovieEngineVector3.distance(
+            places[0]!.position,
+            places[1]!.position,
+          );
+    return apart <= slack
+      ? places
+      : places.map(
+          (place: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
+            position: AutoMovieEngineVector3.lerp(
+              middle,
+              place.position,
+              slack / apart,
+            ),
+            rotation: place.rotation,
+          }),
         );
-  const apart: number =
-    places.length === 1
-      ? AutoMovieEngineVector3.length(places[0]!.position)
-      : AutoMovieEngineVector3.distance(
-          places[0]!.position,
-          places[1]!.position,
-        );
-  return apart <= slack
-    ? places
-    : places.map(
-        (place: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
-          position: AutoMovieEngineVector3.lerp(
-            middle,
-            place.position,
-            slack / apart,
-          ),
-          rotation: place.rotation,
-        }),
-      );
+  };
 }
 
 /*
@@ -336,28 +338,30 @@ function drawn(
  * site is taken in the site's own frame and the limb does not step when the
  * site is turned.
  */
-function bound(
+function prepareBound(
   self: IAutoMovieMotionHumanPerformanceState,
   wearer: string,
   target: IAutoMovieMotionFrameTarget,
-  from: number,
-): IAutoMovieRigidTransform {
-  if (target.type === "world") return target.transform;
+): (t: number) => IAutoMovieRigidTransform {
+  if (target.type === "world")
+    return (): IAutoMovieRigidTransform => target.transform;
   const segments: readonly IAutoMovieMotionHumanSegment[] =
     HumanPerformanceRead.person(self, wearer).segments;
-  const segment: IAutoMovieMotionHumanSegment =
-    segments.find(
-      (s: IAutoMovieMotionHumanSegment): boolean =>
-        s.entryTime <= from && from <= s.end,
-    ) ??
-    [...segments].reverse().find(
-      (s: IAutoMovieMotionHumanSegment): boolean => s.start <= from,
-    ) ??
-    segments[0]!;
-  return AutoMovieMotionHumanFrame.at(segment.context, {
-    target,
-    seconds: from - segment.context.start,
-  });
+  return (t: number): IAutoMovieRigidTransform => {
+    const { context }: IAutoMovieMotionHumanSegment =
+      segments.find(
+        (s: IAutoMovieMotionHumanSegment): boolean =>
+          s.entryTime <= t && t < s.end,
+      ) ??
+      [...segments].reverse().find(
+        (s: IAutoMovieMotionHumanSegment): boolean => s.start <= t,
+      ) ??
+      segments[0]!;
+    return AutoMovieMotionHumanFrame.at(context, {
+      target,
+      seconds: t - context.start,
+    });
+  };
 }
 
 /*
@@ -366,11 +370,6 @@ function bound(
 function bone(posed: IAutoMovieResolvedBone): IAutoMovieRigidTransform {
   return { position: posed.worldPosition, rotation: posed.worldRotation };
 }
-
-/*
- * The kind of limb a bone lies on.
- */
-type LimbKind = "Arm" | "Leg";
 
 /*
  * A value a refused link names.

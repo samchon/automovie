@@ -133,7 +133,10 @@ export namespace HumanPerformanceJoint {
             all[played.indexOf(of)] === undefined
               ? {
                   subject: of,
-                  start: HumanPerformanceMeeting.setsOut(self, of, start),
+                  start: HumanPerformanceMeeting.prepareSetsOut(
+                    self,
+                    of,
+                  )(start),
                   needs: [],
                 }
               : { subject: of, ...all[played.indexOf(of)]! },

@@ -9,7 +9,4 @@ export interface IHumanTrunkReachGap {
 
   /* The point the arm reaches. */
   target: IAutoMovieVector3;
-
-  /* The shoulder-to-target distance the arm may use, metres. */
-  reach: number;
 }

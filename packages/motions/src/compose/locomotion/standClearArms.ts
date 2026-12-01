@@ -151,7 +151,7 @@ function prepareSinking(
     ): (abduction: number) => IAutoMoviePose {
       const bone: "leftUpperArm" | "rightUpperArm" =
         side === "left" ? "leftUpperArm" : "rightUpperArm";
-      const arms: readonly boolean[] = shaped.joints.map(
+      const arm: number = shaped.joints.findIndex(
         (j: IAutoMovieJointPose): boolean => j.bone === bone,
       );
       if (clampJoint !== undefined)
@@ -159,7 +159,7 @@ function prepareSinking(
           ...shaped,
           joints: shaped.joints.map(
             (j: IAutoMovieJointPose, place: number): IAutoMovieJointPose =>
-              arms[place]!
+              place === arm
                 ? clampJoint({ bone, flexion: 0, abduction, twist: 0 })
                 : j,
           ),

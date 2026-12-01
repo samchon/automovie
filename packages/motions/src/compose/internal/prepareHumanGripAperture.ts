@@ -5,7 +5,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -27,51 +26,38 @@ export function prepareHumanGripAperture(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (joints: IAutoMovieMotionHumanPosture["joints"]) => number {
-  const thumb: IAutoMovieCurlChainUntilContact.IChain = humanGripChain(
-    body,
-    side,
-    "Thumb",
-  );
-  const index: IAutoMovieCurlChainUntilContact.IChain = humanGripChain(
-    body,
-    side,
-    "Index",
-  );
-  const requested: readonly AutoMovieHumanoidBone[] = [
-    `${side}ThumbDistal`,
-    `${side}IndexDistal`,
-  ];
+  const thumb: ITip = prepareTip(humanGripChain(body, side, "Thumb"));
+  const index: ITip = prepareTip(humanGripChain(body, side, "Index"));
   const readTips: IAutoMovieSkeletonPoseResolution.ITupleReader =
-    body.poseResolution.prepareTuples(requested);
-  function tip(
-    resolved: IAutoMovieResolvedBones,
-    digit: PrepareApertureTipDigit,
-  ): IAutoMovieVector3 {
-    const prepared: IAutoMovieCurlChainUntilContact.IChain =
-      digit === "Thumb" ? thumb : index;
-    const distal: IAutoMovieResolvedBone =
-      resolved[AutoMovieEngineBoneIndex[prepared.bones[2]!]]!;
-    return AutoMovieEngineVector3.add(
-      distal.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
-        distal.worldRotation,
-        prepared.tip,
-      ),
+    body.poseResolution.prepareTuples(
+      side === "left"
+        ? ["leftThumbDistal", "leftIndexDistal"]
+        : ["rightThumbDistal", "rightIndexDistal"],
     );
-  }
+  const skeleton: string = body.skeleton.id;
   return (joints: IAutoMovieMotionHumanPosture["joints"]): number => {
-    const skeleton: string = body.skeleton.id;
-    const staged: IAutoMovieSkeletonPoseResolution.ITupleRead =
-      readTips(joints);
-    const resolved: IAutoMovieResolvedBones = staged({ skeleton, root: null });
-    return AutoMovieEngineVector3.distance(
-      tip(resolved, "Thumb"),
-      tip(resolved, "Index"),
-    );
+    const resolved: IAutoMovieResolvedBones = readTips(joints)({
+      skeleton,
+      root: null,
+    });
+    return AutoMovieEngineVector3.distance(thumb(resolved), index(resolved));
   };
 }
 
+/* A digit's tip, world metres, on the resolved bones. */
+type ITip = (resolved: IAutoMovieResolvedBones) => IAutoMovieVector3;
+
 /*
- * The alternatives of `PrepareApertureTipDigit`'s site.
+ * Prepare a digit's tip: its distal bone and the tip's place on it.
  */
-type PrepareApertureTipDigit = "Thumb" | "Index";
+function prepareTip(chain: IAutoMovieCurlChainUntilContact.IChain): ITip {
+  const { tip } = chain;
+  const distal: number = AutoMovieEngineBoneIndex[chain.bones[2]!];
+  return (resolved: IAutoMovieResolvedBones): IAutoMovieVector3 => {
+    const bone: IAutoMovieResolvedBone = resolved[distal]!;
+    return AutoMovieEngineVector3.add(
+      bone.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, tip),
+    );
+  };
+}

@@ -1,3 +1,4 @@
+import type { AutoMovieHumanLimb } from "./AutoMovieHumanLimb";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";
@@ -70,6 +71,24 @@ export namespace IAutoMovieMotionHumanComposed {
 
     /** The swivel tolerance they are continued to, degrees. */
     tolerance: number;
+
+    /**
+     * The carried arm placed at its seed in closed form rather than refined
+     * from it; none when absent.
+     */
+    placed?: AutoMovieHumanLimb;
+  }
+
+  /** The carried arms' seeds at a second, by the stage that fits them. */
+  export interface IAnchors {
+    /** The arms carried on the motion itself. */
+    carried: IAutoMovieMotionHumanResolveHumanPosture.INear;
+
+    /** Those on the pose with the overlay written over it. */
+    over?: IAnchors;
+
+    /** Those on the pose without it. */
+    without?: IAnchors;
   }
 
   /** A read's fits, by the stage that made each. */

@@ -15,7 +15,8 @@ import { humanLegGoal } from "../../compose/internal/humanLegGoal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { kneelKeys } from "./kneelKeys";
-import { kneelLiftedFoot } from "./kneelLiftedFoot";
+import type { kneelLiftedFoot } from "./kneelLiftedFoot";
+import { prepareKneelLiftedFoot } from "./kneelLiftedFoot";
 import type { kneelPhaseTable } from "./kneelPhaseTable";
 import type { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelFoot } from "./prepareKneelFoot";
@@ -33,31 +34,66 @@ import { humanTrunkPoseTip } from "../../compose/internal/humanTrunkPoseTip";
  * Parameter scope: What the plan's body is written from.
  * Returns: The writer of the body at a second.
  */
-export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
+export function prepareKneelWrite(
+  scope: kneelWrite.IScope,
+): (
+  landing: kneelWrite.ILanding,
+  trajectories: readonly (kneelWrite.Trajectory | undefined)[],
+) => kneelWrite.Write {
   const {
     body,
     standing,
     yaw,
     keys,
+    phases,
     solved,
     kneeling,
     aside,
     length,
     geometry,
     at,
-    trajectories,
     weightAt,
-    landedKey,
-    landedBalance,
     REACH,
     EASE,
   }: kneelWrite.IScope = scope;
+  // The pelvis's forward tip, and each moving foot's turn, fixed by the body.
+  const lean: ReturnType<typeof kneelKeys.prepareLean> = kneelKeys.prepareLean(
+    body,
+    solved.forward,
+  );
+  const lifted: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof prepareKneelLiftedFoot>
+  > = {
+    left: prepareKneelLiftedFoot(body, "left"),
+    right: prepareKneelLiftedFoot(body, "right"),
+  };
+  // Each phase's feet between its two keys: whether a foot stays, and where in
+  // the phase it lifts off and strikes.
+  const transitions: Record<AutoMovieHumanSide, ITransition>[] = phases.map(
+    (phase: kneelPhaseTable.IPhase): Record<AutoMovieHumanSide, ITransition> => {
+      const transition = (side: AutoMovieHumanSide): ITransition => {
+        const leftKey: kneelKeys.IFoot = keys[phase.from]!.feet[side];
+        const nextKey: kneelKeys.IFoot = keys[phase.to]!.feet[side];
+        return {
+          still: kneelKeys.still(leftKey, nextKey),
+          lift: prepareKneelFoot.departure(leftKey, nextKey),
+          strike: prepareKneelFoot.arrival(leftKey, nextKey),
+        };
+      };
+      return { left: transition("left"), right: transition("right") };
+    },
+  );
+  return (
+    landing: kneelWrite.ILanding,
+    trajectories: readonly (kneelWrite.Trajectory | undefined)[],
+  ): kneelWrite.Write => {
   const write: kneelWrite.Write = (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
     along?: number,
   ): IAutoMovieMotionHumanPosture => {
-    const { phase, index, u, linear }: ReturnType<typeof at> = at(seconds);
+    const { phase, index, u, linear }: ReturnType<typeof at> = at(t);
     const feet: Record<
       AutoMovieHumanSide,
       ReturnType<ReturnType<typeof prepareKneelPhases>[number]["feet"]["left"]>
@@ -78,7 +114,7 @@ export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
       const low: number = pair === 1 ? 0 : phase.from === 1 ? u : 1 - u;
       const trajectory: number = (
         trajectories[phase.from < phase.to ? 0 : 1] ?? ((): number => 0)
-      )(seconds);
+      )(t);
       // The fourth power keeps the hips on the balance trajectory through most
       // of a phase and brings them to the key late (provisional profile).
       const s: number =
@@ -120,12 +156,12 @@ export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
       );
       // Once the foot has landed the hips never ride above the straight
       // way between the neighbouring states' heights.
-      const key: number | undefined = landedKey();
-      const balanced: number | undefined = landedBalance();
+      const key: number | undefined = landing.key;
+      const balanced: number | undefined = landing.balanced;
       const landed: number | undefined =
         key === undefined || balanced === undefined
           ? key
-          : key + weightAt(seconds) * (balanced - key);
+          : key + weightAt(t) * (balanced - key);
       const cap: number =
         landed === undefined || (pair === 1 && phase.from === 0)
           ? Infinity
@@ -133,8 +169,7 @@ export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
             ? landed + (keys[2]!.root.y - landed) * low
             : landed + (standing.root.y - landed) * u;
       root = { ...flat, y: Math.min(high, cap) };
-      pitch = kneelKeys.lean(
-        body,
+      pitch = lean(
         {
           left: AutoMovieEngineVector3.add(root, solved.rest.left),
           right: AutoMovieEngineVector3.add(root, solved.rest.right),
@@ -143,7 +178,6 @@ export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
           left: feet.left.placement.ankle,
           right: feet.right.placement.ankle,
         },
-        solved.forward,
       );
     } else root = fixed(u);
     const placed: IAutoMovieMotionHumanPosture = humanTrunkPoseTip(
@@ -164,14 +198,11 @@ export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
       // out of it on them after its toes strike a heel-up landing, as the
       // knee comes off or down over them. A foot leaving or landing flat
       // eases its turn in and out over `EASE` at its plants.
-      const leftKey: kneelKeys.IFoot = keys[phase.from]!.feet[side];
-      const nextKey: kneelKeys.IFoot = keys[phase.to]!.feet[side];
-      const lift: number = prepareKneelFoot.departure(leftKey, nextKey);
-      const strike: number = prepareKneelFoot.arrival(leftKey, nextKey);
+      const { still, lift, strike }: ITransition = transitions[index]![side];
       function ease(span: number): number {
         return Math.max(0, Math.min(1, (span * phase.seconds) / EASE));
       }
-      const weight: number = kneelKeys.still(leftKey, nextKey)
+      const weight: number = still
         ? 0
         : linear < lift
           ? AutoMovieEngineMotionSampling.minimumJerkShare(linear / lift)
@@ -193,9 +224,7 @@ export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
         feet[side].placement,
         feet[side].planted && weight === 0,
       );
-      const turned: kneelLiftedFoot.IFoot = kneelLiftedFoot(
-        body,
-        side,
+      const turned: kneelLiftedFoot.IFoot = lifted[side](
         AutoMovieEngineVector3.add(root, solved.rest[side]),
         goal,
         feet[side].toes,
@@ -217,6 +246,17 @@ export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
   };
 
   return write;
+  };
+}
+
+/*
+ * A foot's course between two keys: whether it stays, and the shares of the
+ * phase at which it lifts off and strikes.
+ */
+interface ITransition {
+  still: boolean;
+  lift: number;
+  strike: number;
 }
 
 /*
@@ -246,6 +286,11 @@ export namespace kneelWrite {
      * The key states.
      */
     keys: kneelKeys.IKey[];
+
+    /*
+     * The phases between the keys, the ones the clock names.
+     */
+    phases: kneelPhaseTable.IPhase[];
 
     /*
      * The solved keys.
@@ -278,28 +323,11 @@ export namespace kneelWrite {
     at: ReturnType<typeof prepareKneelClock<kneelPhaseTable.IPhase>>;
 
     /*
-     * The hips' trajectories down and up, set after the writer is built.
-     */
-    trajectories: Trajectory[];
-
-    /*
-     * The balance weight at a travel second.
-     * Parameter second: Travel seconds.
+     * The balance weight at a travel time.
+     * Parameter t: Travel seconds.
      * Returns: The weight.
      */
-    weightAt: (second: number) => number;
-
-    /*
-     * The landed hips' height on the step's own trajectory, once read.
-     * Returns: The height, metres, or undefined before it is read.
-     */
-    landedKey: () => number | undefined;
-
-    /*
-     * The landed hips' height on the balance trajectory, once read.
-     * Returns: The height, metres, or undefined before it is read.
-     */
-    landedBalance: () => number | undefined;
+    weightAt: (t: number) => number;
 
     /*
      * The stepping leg's extension share (`kneel.REACH`).
@@ -313,22 +341,40 @@ export namespace kneelWrite {
   }
 
   /*
-   * The hips' place along the heading at a second.
-   * Parameter seconds: Travel seconds.
-   * Returns: The distance, metres.
+   * The hips' landed heights, once they are known: on the step's own
+   * trajectory, and on the balance trajectory.
    */
-  export type Trajectory = (seconds: number) => number;
+  export interface ILanding {
+    /*
+     * The height on the step's own trajectory, metres, or undefined before it
+     * is read.
+     */
+    key: number | undefined;
+
+    /*
+     * The height on the balance trajectory, metres, or undefined before it is
+     * read.
+     */
+    balanced: number | undefined;
+  }
 
   /*
-   * The body at a second.
+   * The hips' place along the heading at a time.
+   * Parameter t: Travel seconds.
+   * Returns: The distance, metres.
+   */
+  export type Trajectory = (t: number) => number;
+
+  /*
+   * The body at a time.
    * Parameter posture: The posture under the body.
-   * Parameter seconds: Travel seconds.
+   * Parameter t: Travel seconds.
    * Parameter along: The hips' place along the heading asked by a trajectory's solve.
    * Returns: The posture.
    */
   export type Write = (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
     along?: number,
   ) => IAutoMovieMotionHumanPosture;
 }

@@ -15,7 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import { motionMeeting } from "../../compose/internal/motionMeeting";
-import { poseBones } from "../../posture/internal/poseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
 import { placeDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
@@ -61,6 +62,7 @@ export namespace HumanPerformanceMeeting {
         person.skill,
       );
     }
+    const bones: IHumanPoseBones = preparePoseBones(body);
     return (
       kind: IAutoMovieMotionMeetingKind,
       role: string,
@@ -73,7 +75,7 @@ export namespace HumanPerformanceMeeting {
         subject,
         body,
         posture: entry.posture,
-        bones: poseBones(body, entry.pose),
+        bones: bones(entry.pose),
         seated: entry.supports.some(
           (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
             s.kind === "seat",
@@ -127,28 +129,32 @@ export namespace HumanPerformanceMeeting {
             (
               other: IAutoMovieMotionHumanActionContext.IPartner,
             ): IAutoMovieMotionMeetingRole => {
-              const at: number = HumanPerformanceMeeting.setsOut(
+              const time: number = HumanPerformanceMeeting.prepareSetsOut(
                 self,
                 other.subject,
-                start,
-              );
+              )(start);
               const posture: IAutoMovieMotionHumanPosture =
-                HumanPerformanceRead.posture(self, other.subject, at);
+                HumanPerformanceRead.preparePosture(self, other.subject)(time);
               return {
                 name: other.role,
                 subject: other.subject,
                 body: HumanPerformanceRead.person(self, other.subject).performer
                   .body,
                 posture,
-                bones: HumanPerformanceRead.bones(self, other.subject, at),
-                start: at,
-                seated: seated(
+                bones: HumanPerformanceRead.prepareBones(
+                  self,
+                  other.subject,
+                )(time),
+                start: time,
+                seated: prepareSeated(
                   HumanPerformanceRead.segments(self, other.subject),
-                  at,
-                ),
+                )(time),
                 entry: {
                   posture,
-                  pose: HumanPerformanceRead.pose(self, other.subject, at),
+                  pose: HumanPerformanceRead.preparePose(
+                    self,
+                    other.subject,
+                  )(time),
                 },
                 skill: skill(other.subject),
               };
@@ -214,55 +220,54 @@ export namespace HumanPerformanceMeeting {
    * then.
    * Parameter self: The resolving performance.
    * Parameter of: The partner's subject id.
-   * Parameter start: The reading action's start, read once all the partner's
-   * actions are placed.
-   * Returns: Film seconds.
+   * Returns: The reader of film seconds at the reading action's start, read once
+   * all the partner's actions are placed.
    */
-  export function setsOut(
+  export function prepareSetsOut(
     self: IAutoMovieMotionHumanPerformanceState,
     of: string,
-    start: number,
-  ): number {
+  ): (start: number) => number {
     const person: IAutoMovieMotionHumanSegment.IPerson =
       HumanPerformanceRead.person(self, of);
-    return person.intended.length > person.segments.length
-      ? Math.max(
-          person.segments.at(-1)?.end ?? 0,
-          self.horizon?.(of) ?? -Infinity,
-        )
-      : start;
+    return (start: number): number =>
+      person.intended.length > person.segments.length
+        ? Math.max(
+            person.segments.at(-1)?.end ?? 0,
+            self.horizon?.(of) ?? -Infinity,
+          )
+        : start;
   }
 
   /*
    * Whether a seat bears a performer at a film second: the action active then
    * holds a seat window open at its share of that second.
    * Parameter segments: The performer's placed actions.
-   * Parameter seconds: Film seconds.
-   * Returns: Whether a seat bears the performer.
+   * Returns: The reader of whether a seat bears the performer.
    */
-  export function seated(
+  export function prepareSeated(
     segments: readonly IAutoMovieMotionHumanSegment[],
-    seconds: number,
-  ): boolean {
-    const active: IAutoMovieMotionHumanSegment | undefined =
-      segments.find(
-        (s: IAutoMovieMotionHumanSegment): boolean =>
-          s.entryTime <= seconds && seconds < s.end,
-      ) ?? segments[segments.length - 1];
-    if (active === undefined) return false;
-    const duration: number = active.motion.duration;
-    const placed: number = Math.min(
-      active.start + duration,
-      Math.max(active.start, seconds),
-    );
-    // Compare on the film clock so a rounded share at the inclusive edge
-    // cannot lose a contact that starts or ends at that film second.
-    return active.motion.contacts.some(
-      (w: IAutoMovieMotionHumanContactWindow): boolean =>
-        w.kind === "seat" &&
-        active.start + w.from * duration <= placed &&
-        placed <= active.start + w.to * duration,
-    );
+  ): (t: number) => boolean {
+    return (t: number): boolean => {
+      const active: IAutoMovieMotionHumanSegment | undefined =
+        segments.find(
+          (s: IAutoMovieMotionHumanSegment): boolean =>
+            s.entryTime <= t && t < s.end,
+        ) ?? segments[segments.length - 1];
+      if (active === undefined) return false;
+      const duration: number = active.motion.duration;
+      const end: number = active.start + duration;
+      const placed: number = Math.min(end, Math.max(active.start, t));
+      // Compare on the film clock so a rounded share at the edge cannot lose a
+      // contact that starts at that film second; a contact that runs to the
+      // action's end holds its last second.
+      return active.motion.contacts.some(
+        (w: IAutoMovieMotionHumanContactWindow): boolean =>
+          w.kind === "seat" &&
+          active.start + w.from * duration <= placed &&
+          (placed < active.start + w.to * duration ||
+            active.start + w.to * duration >= end),
+      );
+    };
   }
 }
 

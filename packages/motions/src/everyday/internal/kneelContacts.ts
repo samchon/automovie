@@ -33,7 +33,7 @@ export function kneelContacts(
   clock: IAutoMovieMotionClock,
   k: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanContactWindow[] {
-  const contacts: IAutoMovieMotionHumanContactWindow[] = [];
+  // The windows of one part, found by a walk along the phases.
   function span(
     part: IAutoMovieMotionHumanContactWindow["part"],
     kind: IAutoMovieMotionHumanContactWindow["kind"],
@@ -41,7 +41,8 @@ export function kneelContacts(
     bears: (phase: IKneelContactsPhase4) => boolean,
     lands?: (phase: IKneelContactsPhase4) => number,
     leaves?: (phase: IKneelContactsPhase4) => number,
-  ): void {
+  ): IAutoMovieMotionHumanContactWindow[] {
+    const contacts: IAutoMovieMotionHumanContactWindow[] = [];
     let open: number | undefined;
     phases.forEach((phase: IKneelContactsSpanPhase, i: number): void => {
       const on: boolean = bears(phase);
@@ -68,11 +69,13 @@ export function kneelContacts(
     });
     if (open !== undefined)
       contacts.push({ part, kind, from: open, to: 1, support });
+    return contacts;
   }
-  for (const side of ["left", "right"] as const) {
+  return (["left", "right"] as const).flatMap(
+    (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] => {
     const floor: IAutoMovieMotionHumanContactWindow.ISupport =
       HumanSupportFrame.contact(context, `${side}Foot`);
-    span(
+    const feet: IAutoMovieMotionHumanContactWindow[] = span(
       `${side}Foot`,
       "plant",
       floor,
@@ -93,15 +96,18 @@ export function kneelContacts(
         ),
     );
     const down: number = side === k ? 2 : 3;
-    span(
-      `${side}LowerLeg`,
-      "bear",
-      floor,
-      (phase: IKneelContactsPhase4): boolean =>
-        Math.min(phase.from, phase.to) >= down,
-    );
-  }
-  return contacts;
+    return [
+      ...feet,
+      ...span(
+        `${side}LowerLeg`,
+        "bear",
+        floor,
+        (phase: IKneelContactsPhase4): boolean =>
+          Math.min(phase.from, phase.to) >= down,
+      ),
+    ];
+    },
+  );
 }
 
 /*

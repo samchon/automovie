@@ -19,8 +19,8 @@ import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTar
  * reach. Each goal is an ordinary bounded two-bone fit.
  * Parameter body: The climber's measured skeleton and grip geometry.
  * Returns: By the bar's outward world normal, toward the climber, and its world
- * axis, level and square to the normal when absent, a hand's limb goal at a
- * grip point.
+ * axis, level and square to the normal when absent, then by the hand, its limb
+ * goal at a grip point.
  */
 export function prepareHangHands(
   body: IAutoMovieMotionHumanBody,
@@ -29,6 +29,7 @@ export function prepareHangHands(
   along?: IAutoMovieVector3,
 ) => (
   side: AutoMovieHumanSide,
+) => (
   posture: IAutoMovieMotionHumanPosture,
   point: IAutoMovieVector3,
 ) => IAutoMovieHumanLimbGoal {
@@ -44,8 +45,7 @@ export function prepareHangHands(
       normal,
       AutoMovieEngineVector3.scale(along, -1),
     );
-    return (side, posture, point) =>
-      side === "left" ? leftGoal(posture, point) : rightGoal(posture, point);
+    return (side) => (side === "left" ? leftGoal : rightGoal);
   };
 }
 

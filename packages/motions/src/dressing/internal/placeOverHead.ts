@@ -288,16 +288,17 @@ function planPlaceOverHead(
     origin: entry.root,
     yaw: entry.yaw,
   };
-  const origins: Record<
-    AutoMovieHumanSide,
-    IAutoMovieMotionHumanArmTarget.IOrigin
-  > = {
-    left: humanArmTargetOrigin(body, pose, frame, "left", "grip"),
-    right: humanArmTargetOrigin(body, pose, frame, "right", "grip"),
-  };
+  const leftOrigin: IAutoMovieMotionHumanArmTarget.IOrigin =
+    humanArmTargetOrigin(body, pose, frame, "left", "grip");
+  const rightOrigin: IAutoMovieMotionHumanArmTarget.IOrigin =
+    humanArmTargetOrigin(body, pose, frame, "right", "grip");
+  const holdOrigin: IAutoMovieMotionHumanArmTarget.IOrigin =
+    side === "left" ? leftOrigin : rightOrigin;
+  const graspOrigin: IAutoMovieMotionHumanArmTarget.IOrigin =
+    side === "left" ? rightOrigin : leftOrigin;
   const prepare: number = humanTimingTransport(
     AutoMovieEngineVector3.distance(
-      humanArmTargetPoint(entry, origins[other]),
+      humanArmTargetPoint(entry, graspOrigin),
       grasping(presented).point,
     ),
   );
@@ -309,11 +310,11 @@ function planPlaceOverHead(
       Math.max(
         AutoMovieEngineVector3.distance(
           holding(path.worn).point,
-          humanArmTargetPoint(entry, origins[side]),
+          humanArmTargetPoint(entry, holdOrigin),
         ),
         AutoMovieEngineVector3.distance(
           grasping(path.worn).point,
-          humanArmTargetPoint(entry, origins[other]),
+          humanArmTargetPoint(entry, graspOrigin),
         ),
       ),
     ),
@@ -337,7 +338,8 @@ function planPlaceOverHead(
     stance,
     on,
     clock,
-    origins,
+    leftOrigin,
+    rightOrigin,
     path,
     holding,
     grasping,
@@ -401,15 +403,21 @@ function planPlaceOverHead(
 /*
  * Locate the path's release key on the monotone minimum-jerk stroke clock.
  */
-function assistRelease(clock: IAutoMovieMotionClock, share: number): number {
-  let lo: number = clock.at("strokeStart");
-  let hi: number = clock.at("strokeEnd");
-  for (let i: number = 0; i < 40; ++i) {
-    const mid: number = (lo + hi) / 2;
-    if (clock.progress("strokeStart", "strokeEnd", mid) < share) lo = mid;
-    else hi = mid;
-  }
-  return hi;
+function prepareAssistRelease(
+  clock: IAutoMovieMotionClock,
+): (ratio: number) => number {
+  const start: number = clock.at("strokeStart");
+  const end: number = clock.at("strokeEnd");
+  return (ratio: number): number => {
+    let lo: number = start;
+    let hi: number = end;
+    for (let i: number = 0; i < 40; ++i) {
+      const mid: number = (lo + hi) / 2;
+      if (clock.progress("strokeStart", "strokeEnd", mid) < ratio) lo = mid;
+      else hi = mid;
+    }
+    return hi;
+  };
 }
 
 /*

@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPerformerReader,
@@ -24,19 +23,21 @@ export function prepareHumanClearanceSubjectsEntity(
   context: IAutoMovieMotionHumanActionContext,
   id: string,
 ): (t: number) => IHumanClearanceSubjectsLaid {
-  const performer: IAutoMovieMotionHumanPerformerReader | undefined =
-    humanClearanceSubjectsPerformerOf(context, id);
-  if (performer !== undefined) {
-    const bones: readonly AutoMovieHumanoidBone[] = humanColliderBones(
-      performer.body,
-    );
-    return (t: number): IHumanClearanceSubjectsLaid => ({
-      clear: HumanColliderPlacement(performer.body, performer.bones(t, bones)),
-      external: [],
-    });
-  }
-  const prop: IAutoMovieMotionHumanPropReader | undefined = humanClearanceSubjectsPropOf(context, id);
   return (t: number): IHumanClearanceSubjectsLaid => {
+    // The performer and the prop are asked for at the read, where a demand or
+    // a refusal stands.
+    const performer: IAutoMovieMotionHumanPerformerReader | undefined =
+      humanClearanceSubjectsPerformerOf(context, id);
+    if (performer !== undefined)
+      return {
+        clear: HumanColliderPlacement(
+          performer.body,
+          performer.bones(t, humanColliderBones(performer.body)),
+        ),
+        external: [],
+      };
+    const prop: IAutoMovieMotionHumanPropReader | undefined =
+      humanClearanceSubjectsPropOf(context, id);
     const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined =
       prop?.snapshot?.(t);
     const shapes: readonly IAutoMoviePhysicalShape[] | undefined =

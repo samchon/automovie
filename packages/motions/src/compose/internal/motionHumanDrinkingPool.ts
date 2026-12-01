@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
-import { humanDrinkingSwivelRanged } from "./humanDrinkingSwivelRanged";
+import { prepareHumanDrinkingSwivelRanged } from "./humanDrinkingSwivelRanged";
 import type { IHumanDrinkingSwivelRanged } from "./IHumanDrinkingSwivelRanged";
 import { HUMAN_TOUCH_UPRIGHT_SPAN } from "./HUMAN_TOUCH_UPRIGHT_SPAN";
 import type { IHumanDrinkingPool } from "./IHumanDrinkingPool";
@@ -28,12 +28,10 @@ export function prepareHumanDrinkingPool(
 ): (posture: IAutoMovieMotionHumanPosture) => IHumanDrinkingPool {
   const read: ReturnType<typeof prepareHumanDrinkingArmRead> =
     prepareHumanDrinkingArmRead(body, side);
+  const ranged: ReturnType<typeof prepareHumanDrinkingSwivelRanged> =
+    prepareHumanDrinkingSwivelRanged(body, side);
   return (posture: IAutoMovieMotionHumanPosture): IHumanDrinkingPool => {
-    const range: IHumanDrinkingSwivelRanged = humanDrinkingSwivelRanged(
-      body,
-      posture,
-      side,
-    );
+    const range: IHumanDrinkingSwivelRanged = ranged(posture);
     return {
       read,
       bounds: range.hint,

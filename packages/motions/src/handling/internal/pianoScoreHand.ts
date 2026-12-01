@@ -14,10 +14,16 @@ export function preparePianoScoreHand(
   returnAt: number,
 ): (t: number) => pianoScoreHand.ISample {
   const final: resolvePianoScoreVoicing.Voicing = timeline.at(-1)!;
+  const firstAt: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      timeline.length,
+      (index: number): number => timeline[index]!.score.to,
+    );
   return (t: number): pianoScoreHand.ISample => {
     if (t > final.score.to && returnAt > final.score.to) {
       const ratio: number = (t - final.score.to) / (returnAt - final.score.to);
       return {
+        index: timeline.length - 1,
         note: final,
         previous: undefined,
         transport:
@@ -26,14 +32,7 @@ export function preparePianoScoreHand(
       };
     }
 
-    const first: number = Math.min(
-      AutoMovieEngineKeyframeSearch.firstAtOrAfter(
-        timeline.length,
-        (index: number): number => timeline[index]!.score.to,
-        t,
-      ),
-      timeline.length - 1,
-    );
+    const first: number = Math.min(firstAt(t), timeline.length - 1);
     const note: resolvePianoScoreVoicing.Voicing = timeline[first]!;
     const previous: resolvePianoScoreVoicing.Voicing | undefined =
       timeline[first - 1];
@@ -43,7 +42,7 @@ export function preparePianoScoreHand(
       note.score.from,
       t,
     );
-    return { note, previous, transport };
+    return { index: first, note, previous, transport };
   };
 }
 
@@ -55,6 +54,11 @@ export namespace pianoScoreHand {
    * One hand's position on its voicing and the preceding transport.
    */
   export interface ISample {
+    /*
+     * The place of the voicing the hand plays or travels to in the timeline.
+     */
+    index: number;
+
     /*
      * The voicing the hand plays or travels to.
      */

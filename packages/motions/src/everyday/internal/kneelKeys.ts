@@ -11,7 +11,7 @@ import type {
 import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { kneelPlace } from "./kneelPlace";
-import { kneelTrailingFoot } from "./kneelTrailingFoot";
+import { prepareKneelTrailingFoot } from "./kneelTrailingFoot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
@@ -172,33 +172,21 @@ export namespace kneelKeys {
       floor: number,
     ): IFoot => {
       const forward: IAutoMovieVector3 = humanFrameForward(yaw);
-      // The toes' joint's height at a pitch: the toes extend up to their range,
-      // past it the joint rises.
-      function height(pitch: number): number {
-        return (
-          floor +
-          toe * Math.sin((Math.max(0, pitch - extension) * Math.PI) / 180)
-        );
-      }
       function atPitch(pitch: number): (d: number) => IAutoMovieVector3 {
-        const y: number = height(pitch);
+        const height: number =
+          floor +
+          toe * Math.sin((Math.max(0, pitch - extension) * Math.PI) / 180);
         return (d: number): IAutoMovieVector3 => ({
           ...AutoMovieEngineVector3.subtract(
             kneeAt,
             AutoMovieEngineVector3.scale(forward, d),
           ),
-          y,
+          y: height,
         });
       }
       function foot(d: number, pitch: number): IFoot {
         return {
-          at: {
-            ...AutoMovieEngineVector3.subtract(
-              kneeAt,
-              AutoMovieEngineVector3.scale(forward, d),
-            ),
-            y: height(pitch),
-          },
+          at: atPitch(pitch)(d),
           heading: yaw,
           pitch: -pitch,
           toes: Math.min(extension, pitch),
@@ -310,6 +298,12 @@ export namespace kneelKeys {
     ankles: Record<AutoMovieHumanSide, IAutoMovieVector3>,
   ) => number {
     const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
+    // The leg's lengths, their squares and the thigh's double, the same at
+    // every read.
+    const reach: number = m.thigh + m.shank;
+    const thighSquare: number = m.thigh * m.thigh;
+    const shankSquare: number = m.shank * m.shank;
+    const thighDouble: number = 2 * m.thigh;
     // Each hip's extension range, the table's limit sign flipped.
     const ranges: Record<AutoMovieHumanSide, number> = {
       left: -required("leftUpperLeg", "extension"),
@@ -328,7 +322,7 @@ export namespace kneelKeys {
         );
         const length: number = Math.max(
           1e-6,
-          Math.min(m.thigh + m.shank, AutoMovieEngineVector3.length(to)),
+          Math.min(reach, AutoMovieEngineVector3.length(to)),
         );
         const line: number = Math.atan2(
           -AutoMovieEngineVector3.dot(to, forward),
@@ -339,8 +333,8 @@ export namespace kneelKeys {
             -1,
             Math.min(
               1,
-              (m.thigh * m.thigh + length * length - m.shank * m.shank) /
-                (2 * m.thigh * length),
+              (thighSquare + length * length - shankSquare) /
+                (thighDouble * length),
             ),
           ),
         );
@@ -464,9 +458,7 @@ export namespace kneelKeys {
         : { left: backFoot, right: front };
     }
     // A front foot the knee came down ahead of trails it on its toes.
-    const trail: IFoot = kneelTrailingFoot(
-      body,
-      f,
+    const trail: IFoot = prepareKneelTrailingFoot(body, f)(
       AutoMovieEngineVector3.add(rootKneel, rest[f]),
       foot0[f],
       forward,
@@ -477,9 +469,7 @@ export namespace kneelKeys {
       { root: rootKneel, feet: feet(trail) },
     ];
     if (kind !== "one") {
-      const secondFoot: IFoot = tucked(
-        body,
-        f,
+      const secondFoot: IFoot = prepareTucked(body, f)(
         { ...AutoMovieEngineVector3.add(rootKneel, rest[f]), y: knee },
         yaw,
         foot0[f].at.y,
@@ -542,4 +532,25 @@ export namespace kneelKeys {
     bone: Parameters<typeof humanRangeLimit>[0],
     motion: Parameters<typeof humanRangeLimit>[1],
   ): number {
- 
+    const end: number | null = humanRangeLimit(bone, motion);
+    if (end === null) throw new Error(`${bone} has no ${motion} limit`);
+    return end;
+  }
+
+  /*
+   * How far short of the hip's extension range a thigh reaching behind is kept,
+   * degrees (provisional).
+   */
+  const SPARE: number = 5;
+
+  /*
+   * The width over which `lean`'s corner at zero is rounded, degrees
+   * (provisional).
+   */
+  const ROUND: number = 2;
+}
+
+/*
+ * The alternatives of `SolveKind`'s site.
+ */
+type SolveKind = "one" | "both" | "sitBack";

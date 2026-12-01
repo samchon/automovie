@@ -45,7 +45,11 @@ export function StrikingBladeTraced(
   const ready: number = clock.at("strokeStart");
   const reach: number = StrikingBladeTraced.pace(travel, ready);
   const fastest: number = Math.max(
-    precisionStrokePeak(goals.posture, `${tool.side}Arm`, duration),
+    precisionStrokePeak(
+      goals.posture,
+      tool.side === "left" ? "leftArm" : "rightArm",
+      duration,
+    ),
     reach,
   );
   return trajectoryArmGoal({

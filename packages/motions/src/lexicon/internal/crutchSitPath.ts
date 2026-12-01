@@ -151,6 +151,9 @@ export namespace crutchSitPath {
     shoulder: IAutoMovieVector3,
     wrist: IAutoMovieVector3,
   ) => IAutoMovieRigidTransform {
+    const limit: number = minimum + disc;
+    const slack: number = -disc;
+    const width: number = 2 * disc;
     return (
       frame: IAutoMovieRigidTransform,
       shoulder: IAutoMovieVector3,
@@ -163,12 +166,12 @@ export namespace crutchSitPath {
     const level: IAutoMovieVector3 = { x: reach.x, y: 0, z: reach.z };
     const horizontal: number = AutoMovieEngineVector3.length(level);
     const distance: number = Math.hypot(horizontal, reach.y);
-    const missing: number = minimum + disc - distance;
-    if (missing <= -disc) return frame;
+    const missing: number = limit - distance;
+    if (missing <= slack) return frame;
     let growth: number = missing;
     if (missing < disc) {
-      const u: number = (missing + disc) / (2 * disc);
-      growth = 2 * disc * u ** 4 * (2.5 - 3 * u + u * u);
+      const u: number = (missing + disc) / width;
+      growth = width * u ** 4 * (2.5 - 3 * u + u * u);
     }
     const radius: number = distance + growth;
     const spread: number =
@@ -200,12 +203,16 @@ export namespace crutchSitPath {
     from: IAutoMovieRigidTransform,
     to: IAutoMovieRigidTransform,
   ): (ratio: number) => IAutoMovieRigidTransform {
+    const position: (ratio: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(from.position, to.position);
+    const rotation: (ratio: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
     return (ratio: number): IAutoMovieRigidTransform => {
       const s: number = Math.min(1, Math.max(0, ratio));
       const blend: number = AutoMovieEngineMotionSampling.minimumJerkShare(s);
       return {
         position: AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.lerp(from.position, to.position, blend),
+          position(blend),
           AutoMovieEngineVector3.scale(
             UP,
             LIFT *
@@ -214,11 +221,7 @@ export namespace crutchSitPath {
               ),
           ),
         ),
-        rotation: AutoMovieEngineQuaternion.slerp(
-          from.rotation,
-          to.rotation,
-          blend,
-        ),
+        rotation: rotation(blend),
       };
     };
   }
