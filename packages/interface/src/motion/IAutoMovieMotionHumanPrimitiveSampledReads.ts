@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanPrimitiveReadChannels } from "./IAutoMovieMotionHumanPrimitiveReadChannels";
 
-/** Channels read that vary with the written second. */
+/**
+ * Channels read that vary with the written second.
+ *
+ * @todo Delete once every command returns
+ *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while the
+ *   motion plays.
+ */
 export interface IAutoMovieMotionHumanPrimitiveSampledReads {
   /** Discriminant of a sampled channel set. */
   readonly type: "sampled";

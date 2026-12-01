@@ -164,6 +164,8 @@ export namespace AutoMovieMotionHumanAuthoring {
    *   claims, defaults, leans and attachments, each empty when absent, and the
    *   optional fields, absent when absent.
    * @returns The part.
+   * @todo Delete once every command returns
+   *   `IAutoMovieMotionHumanPreparedPart`; `prepare` and `register` replace it.
    */
   export function part(
     props: Partial<IAutoMovieMotionHumanAuthoring.IPart>,
@@ -189,6 +191,8 @@ export namespace AutoMovieMotionHumanAuthoring {
    *
    * @param props The law's identity, cuts and plan.
    * @returns The action law.
+   * @todo Delete once every command returns
+   *   `IAutoMovieMotionHumanPreparedPart`; `prepare` and `register` replace it.
    */
   export function law<P extends object>(
     props: IAutoMovieMotionHumanAuthoring.ILaw<P>,
@@ -268,6 +272,8 @@ export namespace AutoMovieMotionHumanAuthoring {
    *   one slot over overlapping windows (axis `parts[i].claims[j]`), the act
    *   wields two tools (axis `attachments`), two parts plan a flight (axis
    *   `flight`), or two weapons carry a strike record (axis `weapons`).
+   * @todo Delete once every command returns
+   *   `IAutoMovieMotionHumanPreparedPart`; `prepare` and `register` replace it.
    */
   export function act(
     context: IAutoMovieMotionHumanActionContext,

@@ -14,6 +14,10 @@ import type { IAutoMovieMotionModifier } from "./IAutoMovieMotionModifier";
  * posture before it by its influence at that second: joint rotations by
  * spherical interpolation, the root's position, digit angles and the other
  * scalars linearly (`IAutoMovieMotionModifier`).
+ *
+ * @todo Delete once every command returns
+ *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while the
+ *   motion plays.
  */
 export interface IAutoMovieMotionHumanModifier
   extends IAutoMovieMotionModifier<

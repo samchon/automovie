@@ -1,6 +1,12 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
-/** A catch's offer: the caught object's path. */
+/**
+ * A catch's offer: the caught object's path.
+ *
+ * @todo Delete once every command returns
+ *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while the
+ *   motion plays.
+ */
 export interface IAutoMovieMotionHumanActionPlanCaught {
   /** The family. */
   family: "catchObject";

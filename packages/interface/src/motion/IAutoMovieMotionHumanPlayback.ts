@@ -12,6 +12,10 @@ import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegmen
  * Native human playback phases and the scope in which they can supply the same
  * action authoring or leaf fit. Placement, physical checks, composition and the
  * public action posture reader keep their own contracts.
+ *
+ * @todo Delete once every command returns
+ *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while the
+ *   motion plays.
  */
 export interface IAutoMovieMotionHumanPlayback {
   /**

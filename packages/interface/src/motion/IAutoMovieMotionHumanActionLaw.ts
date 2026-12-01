@@ -19,6 +19,10 @@ import type { IAutoMovieMotionHumanInterruptRow } from "./IAutoMovieMotionHumanI
  * undeclared cut is refused when the performance is built, with the legal
  * windows in the message, the way fighting-game cancel tables fire only
  * declared transitions.
+ *
+ * @todo Delete once every command returns
+ *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while the
+ *   motion plays.
  */
 export interface IAutoMovieMotionHumanActionLaw<P = object> {
   /**

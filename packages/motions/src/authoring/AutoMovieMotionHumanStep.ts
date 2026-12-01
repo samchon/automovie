@@ -58,6 +58,7 @@ export namespace AutoMovieMotionHumanStep {
    * declares these as its `interrupts`. No refusal.
    *
    * @returns The walk's cut table.
+   * @todo Delete once a template's descriptor declares its cuts and yields.
    */
   export function cuts(): IAutoMovieMotionHumanActionLaw["interrupts"] {
     return walk.interrupts;
@@ -69,6 +70,7 @@ export namespace AutoMovieMotionHumanStep {
    * its `yields`. No refusal.
    *
    * @returns The walk's yielded channels.
+   * @todo Delete once a template's descriptor declares its cuts and yields.
    */
   export function yields(): IAutoMovieMotionHumanActionLaw["yields"] {
     return walk.yields;
@@ -294,6 +296,8 @@ export namespace AutoMovieMotionHumanStep {
    *   Pass through a larger opening or go around the obstacle. `base` on `on`
    *   when a support moves faster than the approach. Slow the support or use a
    *   faster gait.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function gait(
     context: IAutoMovieMotionHumanActionContext<
@@ -355,6 +359,8 @@ export namespace AutoMovieMotionHumanStep {
    *   for a shorter gap, or omit the side or tracking. A blocked stop or walk
    *   refuses with `reach` on `path`; choose a clear route or side. Compose a
    *   tracked person before the performer that follows them.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function approach(
     context: IAutoMovieMotionHumanActionContext,
@@ -396,6 +402,8 @@ export namespace AutoMovieMotionHumanStep {
    *   no planted foot (fix: enter standing); `parameter` on `to` when the steps
    *   outlast the window, with the earliest feasible second (fix: lengthen the
    *   window or step nearer).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function toward<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -438,6 +446,8 @@ export namespace AutoMovieMotionHumanStep {
    *   does not stand on both feet, or when the push is beyond capture
    *   (feasible: the impulse the steps catch; fix: a fall, or a smaller push);
    *   `parameter` on `at` when the steps outlast the act.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function capture<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -639,6 +649,8 @@ export namespace AutoMovieMotionHumanStep {
    * @returns The part: the moving legs' primitives, the root's modifier, the
    *   plants and the default it read.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function shuffle<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -755,6 +767,8 @@ export namespace AutoMovieMotionHumanStep {
    *   `affordance` on `rail.point` when the bar is absent, moves or does not
    *   run along the flight, and `reach` on `rail.point` when the grip misses it
    *   (fix: stage the performer beside a fixed rail).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function climb<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

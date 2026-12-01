@@ -182,6 +182,8 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The act's phases.
    * @returns The base plan.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function entered(
     context: IAutoMovieMotionHumanActionContext,
@@ -212,6 +214,8 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The act's phases.
    * @returns The base plan.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function float(
     context: IAutoMovieMotionHumanActionContext,
@@ -696,6 +700,8 @@ export namespace AutoMovieMotionHumanBase {
    * @returns The base plan.
    * @throws {AutoMovieMotionHumanRefusal} `base`, as above; `parameter` on
    *   `sway` when it is negative.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function stand(
     context: IAutoMovieMotionHumanActionContext,
@@ -746,6 +752,8 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The act's phases.
    * @returns The base plan.
    * @throws {AutoMovieMotionHumanRefusal} `base`, as above.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function seat(
     context: IAutoMovieMotionHumanActionContext,
@@ -780,6 +788,8 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The act's phases.
    * @returns The base plan.
    * @throws {AutoMovieMotionHumanRefusal} `base`, as above.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function kneel(
     context: IAutoMovieMotionHumanActionContext,
@@ -815,6 +825,8 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The act's phases.
    * @returns The base plan.
    * @throws {AutoMovieMotionHumanRefusal} `base`, as above.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function lie(
     context: IAutoMovieMotionHumanActionContext,
@@ -881,6 +893,8 @@ export namespace AutoMovieMotionHumanBase {
    * @throws {AutoMovieMotionHumanRefusal} `participant` or `parameter`, as
    *   above.
    * @throws {Error} When the context's scope has no such entity or site.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function ride(
     context: IAutoMovieMotionHumanActionContext,
@@ -1047,6 +1061,8 @@ export namespace AutoMovieMotionHumanBase {
    *   and the window.
    * @returns The base plan, lasting the phases' duration.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function settle(
     context: IAutoMovieMotionHumanActionContext,
@@ -1236,6 +1252,8 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The phases, the stances and whether the frame is braced.
    * @returns The base plan.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` or `reach`, as above.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function hang(
     context: IAutoMovieMotionHumanActionContext,
@@ -1529,6 +1547,8 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The route, the phases and the window.
    * @returns The base plan.
    * @throws {AutoMovieMotionHumanRefusal} `base` or `parameter`, as above.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function travel<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1677,6 +1697,8 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The phases, the start and the route.
    * @returns The base plan.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` or `base`, as above.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function lieDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1717,6 +1739,8 @@ export namespace AutoMovieMotionHumanBase {
    *   `reach` on `length`, `width` or `surface` when the face is too small or
    *   the torso misses it. Use a larger support or move nearer its centre.
    *   `parameter` on `at` when the route has the wrong number of arrivals.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function lieOn<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1748,6 +1772,8 @@ export namespace AutoMovieMotionHumanBase {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `risen` for stages
    *   that do not advance. Name four distinct instants in order. `base` on
    *   `base` if either foot is unplanted. Start standing on both feet.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function roll<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1788,6 +1814,8 @@ export namespace AutoMovieMotionHumanBase {
    *   on `count` if it rounds below one. Give at least one cycle. The inchworm
    *   also refuses a stance the body cannot bear on. Use a body that can fit
    *   the placed supports.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function crawl(
     context: IAutoMovieMotionHumanActionContext,
@@ -1842,6 +1870,8 @@ export namespace AutoMovieMotionHumanBase {
    *   body's limits. Use the reported range. `parameter` on `backbend` when the
    *   spine cannot reach the arch. Leave the backbend off. `parameter` on
    *   `arrived` for overlapping stages. Order the instants.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function crabWalk<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1896,6 +1926,8 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The phases, the start, the route and the leading foot.
    * @returns The base plan.
    * @throws {AutoMovieMotionHumanRefusal} `base` or `parameter`, as above.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function getUp<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

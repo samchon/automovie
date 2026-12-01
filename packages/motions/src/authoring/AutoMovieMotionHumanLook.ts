@@ -183,6 +183,8 @@ export namespace AutoMovieMotionHumanLook {
    *   close the window after it opens, with ramps that fit and a peak from 0 to
    *   1); and as `AutoMovieMotionHumanFrame.at` refuses the target (fix: name a
    *   target the act can read).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function at<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -378,6 +380,8 @@ export namespace AutoMovieMotionHumanLook {
    *   `fall` when the ramps exceed the window, on `peak` outside 0 to 1 (fix:
    *   close the window after it opens, with ramps that fit and a peak from 0 to
    *   1).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function tilt<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -473,6 +477,8 @@ export namespace AutoMovieMotionHumanLook {
    *   default of the target, with `value` the miss in degrees (fix: start the
    *   chain from a joint nearer the trunk, or turn the body toward the target
    *   first).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function aim<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

@@ -71,6 +71,8 @@ export namespace AutoMovieMotionHumanSlot {
    * @throws {AutoMovieMotionHumanRefusal} `affordance`, when the act and the
    *   performance admit the claim, in the two cases listed above, each with
    *   its fix.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function claim(
     context: IAutoMovieMotionHumanActionContext,

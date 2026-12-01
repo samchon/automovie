@@ -262,6 +262,8 @@ export namespace AutoMovieMotionHumanBalance {
    *   more than the shift range, 0.4 m, off the support
    *   at the window's opening, middle or close (fix: step under the load, or
    *   reach less).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function keep<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -374,6 +376,8 @@ export namespace AutoMovieMotionHumanBalance {
    * @throws {AutoMovieMotionHumanRefusal} `base` on `force` when the lean the
    *   force needs at the window's opening is longer than the shift range,
    *   0.4 m (fix: brace with a step or take a smaller force).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function leanInto<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

@@ -88,6 +88,8 @@ export namespace AutoMovieMotionHumanLimits {
    *   before it opens (axis `to`), or an axis is narrowed to no range or past
    *   the body's own range (axis `joints.<bone>.<axis>`, `feasible` the
    *   body's range in degrees).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function narrow<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

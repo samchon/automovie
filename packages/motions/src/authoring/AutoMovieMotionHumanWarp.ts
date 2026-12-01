@@ -85,6 +85,8 @@ export namespace AutoMovieMotionHumanWarp {
    *   weight outside [0, 1] (fix: give every translation and rotation weight
    *   in [0, 1]); `parameter` (axis `mask.rotationRate`) for a rotation rate
    *   below 1 (fix: give a rotation rate of 1 or more).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function root<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -225,6 +227,8 @@ export namespace AutoMovieMotionHumanWarp {
    *   when read, `reach` (axis `target`) where the limb cannot bring the
    *   effector onto its warped path (fix: warp to a target the limb can
    *   reach with its hand or foot turned as authored).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function effector<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

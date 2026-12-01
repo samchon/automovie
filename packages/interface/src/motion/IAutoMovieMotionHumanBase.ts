@@ -235,6 +235,8 @@ export namespace IAutoMovieMotionHumanBase {
      *
      * @param seconds Seconds since the action's start, at most `to`.
      * @returns The posture at that second.
+     *
+     * @todo Delete: the context's `beneath` carries the body instead.
      */
     before?: (seconds: number) => IAutoMovieMotionHumanPosture;
 

@@ -66,6 +66,8 @@ export namespace AutoMovieMotionHumanSecondary {
    *   and the window.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function follow<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

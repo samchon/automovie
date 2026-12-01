@@ -92,6 +92,8 @@ export namespace AutoMovieMotionHumanRepeat {
    *   before the stroke); `participant` (axis `stroke.meeting`) for a meeting
    *   the performer takes no role in (fix: repeat it in a placed performer's
    *   act).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function of<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

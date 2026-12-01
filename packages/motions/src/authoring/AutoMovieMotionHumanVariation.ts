@@ -419,6 +419,8 @@ export namespace AutoMovieMotionHumanVariation {
    *   `faults`), or a part with primitives, claims, attachments, leans,
    *   events, weapons or cues, which cannot be weighed (axis `part`; build the
    *   fault from modifiers only).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function fault(
     context: IAutoMovieMotionHumanActionContext,

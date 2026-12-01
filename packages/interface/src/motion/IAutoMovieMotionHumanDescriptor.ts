@@ -1,8 +1,8 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanChannelClaim";
-import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
+import type { IAutoMovieMotionHumanInterruptRow } from "./IAutoMovieMotionHumanInterruptRow";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 
 /**
@@ -25,10 +25,10 @@ export interface IAutoMovieMotionHumanDescriptor<P extends object = object> {
   fixed?: Readonly<Partial<P>>;
 
   /** The cuts it may be cut into, by target. */
-  interrupts: IAutoMovieMotionHumanActionLaw["interrupts"];
+  interrupts: IAutoMovieMotionHumanDescriptor.Cuts;
 
   /** The cuts it accepts, by source; the source's alone when absent. */
-  accepts?: IAutoMovieMotionHumanActionLaw["accepts"];
+  accepts?: IAutoMovieMotionHumanDescriptor.Cuts;
 
   /** The channels an overlay may take; none when absent. */
   yields?: readonly AutoMovieMotionHumanChannelClaim[];
@@ -60,6 +60,16 @@ export interface IAutoMovieMotionHumanDescriptor<P extends object = object> {
 
 /** A descriptor's parts. Each names parameters instead of computing them. */
 export namespace IAutoMovieMotionHumanDescriptor {
+  /** Cuts by the other action, or by `any`. */
+  export type Cuts = Readonly<
+    Partial<
+      Record<
+        AutoMovieMotionHumanActionKey | "any",
+        readonly IAutoMovieMotionHumanInterruptRow[]
+      >
+    >
+  >;
+
   /** A parameter's name. */
   export type Parameter<P extends object = object> = Extract<keyof P, string>;
 

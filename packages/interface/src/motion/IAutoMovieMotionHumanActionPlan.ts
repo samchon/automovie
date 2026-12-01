@@ -41,6 +41,10 @@ import type { IAutoMovieMotionWieldedTool } from "./IAutoMovieMotionWieldedTool"
  * The plan is computed once per instance and carries whatever the law decided
  * (footprints, a flight parabola, a strike path), so every frame is a closed
  * evaluation of `posture`, independent of the frame grid.
+ *
+ * @todo Delete once every command returns
+ *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while the
+ *   motion plays.
  */
 export interface IAutoMovieMotionHumanActionPlan {
   /** Duration, seconds; positive. */

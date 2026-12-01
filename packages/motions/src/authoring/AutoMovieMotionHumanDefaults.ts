@@ -940,6 +940,8 @@ export namespace AutoMovieMotionHumanDefaults {
    *   study or measurement the overriding value comes from), and on
    *   `overrides[i].key` when a key appears twice (fix: override each default
    *   once).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function override(
     context: IAutoMovieMotionHumanActionContext,

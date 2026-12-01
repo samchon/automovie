@@ -38,6 +38,8 @@ export namespace IAutoMovieMotionHumanFrame {
      * The acting performer's posture so far, at a second since the action's
      * start: the reader its own body targets are read on. Its carrier's
      * posture, or its entry posture held, when absent.
+     *
+     * @todo Delete: the context's `beneath` carries the body instead.
      */
     before?: (seconds: number) => IAutoMovieMotionHumanPosture;
 

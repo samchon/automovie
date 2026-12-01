@@ -38,6 +38,8 @@ export namespace AutoMovieMotionHumanTool {
    *   lies within the grip. Take a tool with both sites first. A stir refuses a
    *   missing or unreachable vessel interior. Place a vessel with inside and
    *   rim sites that the spoon reaches into.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function cycles(
     context: IAutoMovieMotionHumanActionContext,
@@ -68,6 +70,8 @@ export namespace AutoMovieMotionHumanTool {
    *   below one, or `affordance` on `prop` or `point` for a missing grip or
    *   face. Take a long tool with a face first. `reach` on `at` if the trailing
    *   arm cannot reach the contact. Stand closer to the work.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function twoHanded(
     context: IAutoMovieMotionHumanActionContext,

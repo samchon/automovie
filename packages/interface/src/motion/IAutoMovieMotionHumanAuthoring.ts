@@ -48,6 +48,10 @@ export namespace IAutoMovieMotionHumanAuthoring {
    * Every command of the authoring owners returns one part. A law passes the
    * parts its commands returned to `AutoMovieMotionHumanAuthoring.act` and
    * never builds one by hand.
+   *
+   * @todo Delete once every command returns
+   *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while
+   *   the motion plays.
    */
   export interface IPart {
     /**
@@ -191,6 +195,10 @@ export namespace IAutoMovieMotionHumanAuthoring {
    * performance commits the stops, the act passes each weapon its own contacts
    * and prepares every modifier again, so a ride re-plans on the committed
    * stop; a modifier's `prepare` is therefore idempotent.
+   *
+   * @todo Delete once every command returns
+   *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while
+   *   the motion plays.
    */
   export interface IWeapon {
     /** The names of the act's modifiers that ride the weapon after its stop. */
@@ -230,6 +238,10 @@ export namespace IAutoMovieMotionHumanAuthoring {
    * `until`, and is back at 0 at `to`, minimum-jerk on both ramps. Every second
    * is since the action's start, in the order `from <= at <= read <= until <=
    * to`.
+   *
+   * @todo Delete once every command returns
+   *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while
+   *   the motion plays.
    */
   export interface ILean {
     /** The goal. */
@@ -277,7 +289,13 @@ export namespace IAutoMovieMotionHumanAuthoring {
     yields?: IAutoMovieMotionHumanPrepared["yields"];
   }
 
-  /** What an authored action is made of. */
+  /**
+   * What an authored action is made of.
+   *
+   * @todo Delete once every command returns
+   *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while
+   *   the motion plays.
+   */
   export interface IAct {
     /** The action's phases; their clock is the plan's clock. */
     phases: IAutoMovieMotionHumanPhases<string>;
@@ -318,6 +336,10 @@ export namespace IAutoMovieMotionHumanAuthoring {
    * an authored law declares what a written one does.
    *
    * @template P The law's parameters.
+   *
+   * @todo Delete once every command returns
+   *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while
+   *   the motion plays.
    */
   export interface ILaw<P extends object> extends Omit<
     IAutoMovieMotionHumanActionLaw<P>,

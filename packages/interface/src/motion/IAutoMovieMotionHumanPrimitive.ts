@@ -17,6 +17,10 @@ import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
  * The composition gives it the posture the base and the channels written before
  * it produced, and keeps only the claimed channels of what it returns
  * ({@link motionHumanChannel.merge}).
+ *
+ * @todo Delete once every command returns
+ *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while the
+ *   motion plays.
  */
 export interface IAutoMovieMotionHumanPrimitive {
   /** The channels it writes. */

@@ -143,6 +143,8 @@ export namespace AutoMovieMotionHumanFlight {
    *   `land` when the flying point at `to` misses the landing's height by
    *   more than a centimetre, with `feasible` that height (fix: size the
    *   window from `solve`'s seconds).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function arc<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

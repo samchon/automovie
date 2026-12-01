@@ -172,6 +172,8 @@ export namespace AutoMovieMotionHumanClearance {
    * @param context The occurrence's context.
    * @param props The phases, the parts, the subjects, the margin and the window.
    * @returns The part.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function keep<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

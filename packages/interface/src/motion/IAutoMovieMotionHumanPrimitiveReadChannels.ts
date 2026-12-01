@@ -5,6 +5,10 @@ import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel"
  *
  * @param seconds Action-local seconds of the write.
  * @returns The channels whose prior values that write reads.
+ *
+ * @todo Delete once every command returns
+ *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while the
+ *   motion plays.
  */
 export type IAutoMovieMotionHumanPrimitiveReadChannels = (
   seconds: number,

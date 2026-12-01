@@ -392,6 +392,8 @@ export namespace AutoMovieMotionHumanPose {
    *   with a second key of the same posture).
    * @throws {Error} When `support` names an entity or a site the performance
    *   does not have (`AutoMovieMotionHumanFrame.at`).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function keys<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -658,6 +660,8 @@ export namespace AutoMovieMotionHumanPose {
    *   `rise` or `fall` when the ramps exceed the window, on `peak` outside 0
    *   to 1 (fix: close the window after it opens, with ramps that fit and a
    *   peak from 0 to 1).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function add<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -734,6 +738,8 @@ export namespace AutoMovieMotionHumanPose {
    *   would turn the path back between that key and a neighbour, with the
    *   rates the segment admits in the world (fix: declare a velocity in that
    *   range, or add a key where the motion turns).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function root<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

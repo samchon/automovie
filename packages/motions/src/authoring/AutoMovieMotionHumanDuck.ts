@@ -131,6 +131,8 @@ export namespace AutoMovieMotionHumanDuck {
    * @throws {AutoMovieMotionHumanRefusal} As `depth` refuses an edge too low
    *   at a sampled second, and as `AutoMovieMotionHumanFrame.at` refuses the
    *   edge's target.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function under<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
