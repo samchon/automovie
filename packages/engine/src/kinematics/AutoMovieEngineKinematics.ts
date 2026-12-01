@@ -51,6 +51,7 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieResolvedJointAngles,
   IAutoMovieRestFrame,
   IAutoMovieScanJointRom,
@@ -221,9 +222,8 @@ import {
 export namespace AutoMovieEngineKinematics {
   /**
    * Forward kinematics: resolve a pose against its skeleton into reachable bone
-   * transforms in parent-first order. Optional axes, rest frames, topology,
-   * prepared adapter and requested bones keep the existing resolvePose
-   * contract.
+   * transforms in parent-first order. Optional axes, rest frames, topology and
+   * requested bones keep the existing resolvePose contract.
    */
   export function resolvePose(
     pose: IAutoMoviePose,
@@ -231,7 +231,7 @@ export namespace AutoMovieEngineKinematics {
     jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
     restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
     topology?: IAutoMovieSkeletonTopology,
-    requested?: ReadonlySet<string>,
+    requested?: readonly AutoMovieHumanoidBone[],
   ): IAutoMovieResolvedBone[] {
     return resolvePoseKinematics(
       pose,
@@ -388,7 +388,7 @@ export namespace AutoMovieEngineKinematics {
 
   /**
    * Fresh clinical tuples indexed in source order, LAST duplicate wins. Null
-   * angles keep their clinical-zero reading. The caller owns the map and
+   * angles keep their clinical-zero reading. The caller owns the table and
    * tuples; nothing is retained. O(J) output and the existing entry array
    * preserve the original map admission, with no per-call mapper closure.
    *
@@ -397,7 +397,7 @@ export namespace AutoMovieEngineKinematics {
    */
   export function indexPoseJoints(
     pose: IAutoMoviePose,
-  ): Map<AutoMovieHumanoidBone, [number, number, number]> {
+  ): ([number, number, number] | undefined)[] {
     return poseJointCodecImplementation.index(pose);
   }
 
@@ -935,11 +935,8 @@ export namespace AutoMovieEngineKinematics {
   export function resolveAutoMovieMomentumRates(
     model: IAutoMovieResolveCenterOfMass.IModel,
     posed: IPosedBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    rates: ReadonlyMap<
-      AutoMovieHumanoidBone,
-      AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
-    >,
+    bones: IAutoMovieResolvedBones,
+    rates: readonly (AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate | undefined)[],
   ): IAutoMovieBodyMomentum {
     return resolveMomentumRates(model, posed, bones, rates);
   }
@@ -1580,21 +1577,15 @@ export namespace AutoMovieEngineKinematics {
    * scaled/transformed bone snapshot needs a different derivative producer.
    * Missing ancestors/rates return undefined so the owner can retain its
    * generic sampled path. Inputs are read without modification; the successful
-   * map and every velocity record are fresh and caller-owned.
+   * table and every velocity record are fresh and caller-owned.
    */
   export function resolveAutoMovieBoneRates(
     topology: IAutoMovieSkeletonTopology,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    localBodyAngularRates: ReadonlyMap<
-      AutoMovieHumanoidBone,
-      IAutoMovieVector3
-    >,
+    bones: IAutoMovieResolvedBones,
+    localBodyAngularRates: readonly (IAutoMovieVector3 | undefined)[],
     root: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsRootRate,
   ):
-    | Map<
-        AutoMovieHumanoidBone,
-        AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
-      >
+    | (AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate | undefined)[]
     | undefined {
     return resolveBoneRates(
       topology,
@@ -2502,7 +2493,7 @@ export namespace AutoMovieEngineKinematics {
    */
   export function prepareAutoMovieMassModelBones(
     prepared: AutoMovieEngineKinematics.IPreparedMassModel,
-  ): ReadonlySet<AutoMovieHumanoidBone> {
+  ): readonly AutoMovieHumanoidBone[] {
     return prepareAutoMovieMassModelKinematics.bones(prepared);
   }
   /**
@@ -2510,7 +2501,7 @@ export namespace AutoMovieEngineKinematics {
    */
   export function prepareAutoMovieMassModelPose(
     prepared: AutoMovieEngineKinematics.IPreparedMassModel,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ): AutoMovieEngineKinematics.IPosedBody {
     return prepareAutoMovieMassModelKinematics.pose(prepared, bones);
   }
@@ -2519,7 +2510,7 @@ export namespace AutoMovieEngineKinematics {
    */
   export function prepareAutoMovieMassModelPlace(
     prepared: AutoMovieEngineKinematics.IPreparedMassModel,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ): IAutoMovieVector3 {
     return prepareAutoMovieMassModelKinematics.place(prepared, bones);
   }
@@ -2554,11 +2545,8 @@ export namespace AutoMovieEngineKinematics {
   export function prepareAutoMovieMassModelRates(
     prepared: AutoMovieEngineKinematics.IPreparedMassModel,
     posed: AutoMovieEngineKinematics.IPosedBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    rates: ReadonlyMap<
-      AutoMovieHumanoidBone,
-      AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
-    >,
+    bones: IAutoMovieResolvedBones,
+    rates: readonly (AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate | undefined)[],
   ): IAutoMovieBodyMomentum {
     return prepareAutoMovieMassModelKinematics.rates(
       prepared,
@@ -2633,7 +2621,7 @@ export namespace AutoMovieEngineKinematics {
    */
   export function resolveAutoMovieCenterOfMassPlace(
     model: IAutoMovieResolveCenterOfMass.IModel,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ): IAutoMovieVector3 {
     return resolveAutoMovieCenterOfMassKinematics.place(model, bones);
   }
@@ -2699,8 +2687,8 @@ export namespace AutoMovieEngineKinematics {
   /** Resolve linear and angular momentum over a positive pose interval. */
   export function resolveAutoMovieMomentum(
     model: IAutoMovieResolveCenterOfMass.IModel,
-    before: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    after: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    before: IAutoMovieResolvedBones,
+    after: IAutoMovieResolvedBones,
     seconds: number,
   ): IAutoMovieBodyMomentum {
     return resolveAutoMovieMomentumKinematics(
@@ -2778,7 +2766,7 @@ export namespace AutoMovieEngineKinematics {
    */
   export function resolveAutoMovieMomentumPose(
     model: IAutoMovieResolveCenterOfMass.IModel,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ): AutoMovieEngineKinematics.IPosedBody {
     return resolveAutoMovieMomentumKinematics.pose(model, bones);
   }
@@ -2819,7 +2807,7 @@ export namespace AutoMovieEngineKinematics {
    */
   export function resolveAutoMovieMomentumInertia(
     model: IAutoMovieResolveCenterOfMass.IModel,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ): number[][] {
     return resolveAutoMovieMomentumKinematics.inertia(model, bones);
   }
@@ -2858,7 +2846,7 @@ export namespace AutoMovieEngineKinematics {
    */
   export function resolveAutoMovieMomentumParts(
     model: IAutoMovieResolveCenterOfMass.IModel,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ): IAutoMovieCombinePhysicalMassProperties.IPart[] {
     return resolveAutoMovieMomentumKinematics.parts(model, bones);
   }

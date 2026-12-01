@@ -1,8 +1,7 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieIntegrateAirborneRotation,
   IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -49,7 +48,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
    */
   export type IShape = (
     seconds: number,
-  ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  ) => IAutoMovieResolvedBones;
 
   /**
    * The bones' simultaneous rates at a second, used in place of the central
@@ -61,12 +60,9 @@ export namespace AutoMovieEngineMotionAirborneRotation {
    */
   export type IRates = (
     seconds: number,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ) =>
-    | ReadonlyMap<
-        AutoMovieHumanoidBone,
-        AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
-      >
+    | readonly (AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate | undefined)[]
     | undefined;
 
   /** The seconds a fixed shape holds over, `to` after `from`. */
@@ -151,7 +147,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
   export function fixed(
     model: IMassModel,
     skeleton: IAutoMovieSkeleton,
-    source: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    source: IAutoMovieResolvedBones,
     span?: IConstantSpan,
     observer?: IObserver,
   ): ICachedHistory | undefined {

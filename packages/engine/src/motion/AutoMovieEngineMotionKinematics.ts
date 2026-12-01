@@ -10,7 +10,7 @@ import type {
   IAutoMoviePrepareJointRotationProjection,
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRestFrame,
   IAutoMovieSeededChainFit,
   IAutoMovieSkeletonPoseResolution,
@@ -243,10 +243,7 @@ export namespace AutoMovieEngineMotionKinematics {
   }
 
   /** Authored frame reader admitted by a seeded fit workspace. */
-  export type ISeededChainReadAuthored = () => ReadonlyMap<
-    AutoMovieHumanoidBone,
-    IAutoMovieResolvedBone
-  >;
+  export type ISeededChainReadAuthored = () => IAutoMovieResolvedBones;
 
   /** Optional chain-plant preparation used by a seeded fit workspace. */
   export type ISeededChainPlantReader =
