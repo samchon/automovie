@@ -19,9 +19,8 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 import type { IPerformanceEntry } from "./internal/IPerformanceEntry";
-import type { IResolveBeatSnapshotExisting } from "./internal/IResolveBeatSnapshotExisting";
-import type { IResolveBeatSnapshotMotionByIdEntry } from "./internal/IResolveBeatSnapshotMotionByIdEntry";
-import type { IResolveBeatSnapshotResolveContext } from "./internal/IResolveBeatSnapshotResolveContext";
+import type { IAuthoredMotion } from "./internal/IAuthoredMotion";
+import type { IBeatSnapshotContext } from "./internal/IBeatSnapshotContext";
 import { actorAt } from "./internal/actorAt";
 import { bakedTransformFromChannels } from "./internal/bakedTransformFromChannels";
 import { translatedNodes } from "./internal/translatedNodes";
@@ -119,10 +118,10 @@ export namespace AutoMovieEngineBeat {
     props: IAutoMovieResolveBeatProps,
     instant: number,
   ): IAutoMovieBeatEndState {
-    const motionById: Map<string, IResolveBeatSnapshotMotionByIdEntry> =
+    const motionById: Map<string, IAuthoredMotion> =
       new Map();
     props.motions.forEach((motion: IAutoMovieMotion, index: number): void => {
-      const existing: IResolveBeatSnapshotExisting | undefined = motionById.get(
+      const existing: IAuthoredMotion | undefined = motionById.get(
         motion.id,
       );
       if (existing !== undefined)
@@ -187,7 +186,7 @@ export namespace AutoMovieEngineBeat {
       }
       return channels;
     }
-    const context: IResolveBeatSnapshotResolveContext = {
+    const context: IBeatSnapshotContext = {
       instant,
       channelsAt,
       bakedNodes: translatedNodes(props.shot.objectMotions),

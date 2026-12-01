@@ -10,23 +10,32 @@ export function ledger<Key extends string, Value extends string>(
   key: Key,
   value: Value,
 ): void {
-  const measured: Map<string, string> = new Map();
-  for (const row of current) {
+  current.forEach((row: Record<Key | Value, string>, index: number): void => {
     const address: string = row[key];
-    if (measured.has(address))
+    if (
+      current.findIndex(
+        (other: Record<Key | Value, string>): boolean =>
+          other[key] === address,
+      ) < index
+    )
       throw new Error(
         `take-provenance: current ${path} duplicate "${address}"`,
       );
-    measured.set(address, row[value]);
-  }
+  });
+  const matched: string[] = [];
   for (const row of saved) {
     const address: string = row[key];
-    if (!measured.has(address))
+    const found: Record<Key | Value, string> | undefined = current.find(
+      (other: Record<Key | Value, string>): boolean => other[key] === address,
+    );
+    if (found === undefined || matched.includes(address))
       throw new Error(`take-provenance: ${path} missing "${address}"`);
-    equal(`${path}[${address}].${value}`, row[value], measured.get(address));
-    measured.delete(address);
+    equal(`${path}[${address}].${value}`, row[value], found[value]);
+    matched.push(address);
   }
-  const added: string | undefined = measured.keys().next().value;
+  const added: string | undefined = current.find(
+    (row: Record<Key | Value, string>): boolean => !matched.includes(row[key]),
+  )?.[key];
   if (added !== undefined)
     throw new Error(`take-provenance: ${path} added "${added}"`);
 }

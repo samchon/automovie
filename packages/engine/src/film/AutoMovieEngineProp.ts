@@ -45,8 +45,8 @@ import { AutoMovieEngineBuiltEnvironmentWorkflow } from "../architecture/AutoMov
 import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
 import type { Environments } from "./internal/Environments";
 import type { GeometryEntry } from "./internal/GeometryEntry";
-import type { IIndexed } from "./internal/IIndexed";
-import type { IPropAnchorFrameAnchor } from "./internal/IPropAnchorFrameAnchor";
+import type { IRegistryRecord } from "./internal/IRegistryRecord";
+import type { IPlanPoint } from "./internal/IPlanPoint";
 import type { Props } from "./internal/Props";
 import { createPropPassageBlocker } from "./internal/createPropPassageBlocker";
 import { elementFrame } from "./internal/elementFrame";
@@ -255,7 +255,7 @@ export namespace AutoMovieEngineProp {
         // The anchor has to be on the patch, and a vertex mean is not: the mean
         // of an L-shaped plate's corners falls in its notch, and the mean of a
         // holed slab's falls down the atrium.
-        const anchor: IPropAnchorFrameAnchor | null =
+        const anchor: IPlanPoint | null =
           AutoMovieEngineSpace.footprintInteriorPoint(
             AutoMovieEngineSpace.surfaceFootprint(entry.surface),
           );
@@ -613,7 +613,7 @@ export namespace AutoMovieEngineProp {
     );
     const setByNode: ReadonlyMap<
       string,
-      readonly IIndexed<IAutoMovieStageSetPiece>[]
+      readonly IRegistryRecord<IAutoMovieStageSetPiece>[]
     > = indexBy(
       props.set,
       (piece: IAutoMovieStageSetPiece): string => piece.node,
@@ -646,7 +646,7 @@ export namespace AutoMovieEngineProp {
               ...violation,
               path: violation.path.replace("$input", path),
             });
-        const pieces: readonly IIndexed<IAutoMovieStageSetPiece>[] =
+        const pieces: readonly IRegistryRecord<IAutoMovieStageSetPiece>[] =
           setByNode.get(prop.node) ?? [];
         if (pieces.length === 0)
           out.push(

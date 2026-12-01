@@ -34,7 +34,7 @@ export function validatePlacement(
     prop,
     unique,
   );
-  const seen: Set<string> = new Set<string>();
+  const seen: string[] = [];
   let spaces: number = 0;
   let openings: number = 0;
 
@@ -42,14 +42,14 @@ export function validatePlacement(
     (relation: IAutoMoviePropRelation, index: number): void => {
       const rp: string = `${path}.placement.relations[${index}]`;
       const key: string = relationKey(relation);
-      if (seen.has(key))
+      if (seen.includes(key))
         out.push(
           "type",
           rp,
           `relation "${relation.kind}" is declared twice for the same target`,
           key,
         );
-      seen.add(key);
+      seen.push(key);
       if (relation.kind === "in-space" && ++spaces > 1)
         out.push(
           "type",
@@ -108,18 +108,18 @@ export function validatePlacement(
 
   if (placement.footprint !== null)
     validateBox(placement.footprint, `${path}.placement.footprint`, out);
-  const ids: Set<string> = new Set<string>();
+  const ids: string[] = [];
   placement.clearance.forEach(
     (clearance: IAutoMovieClearanceBox, index: number): void => {
       const cp: string = `${path}.placement.clearance[${index}]`;
-      if (ids.has(clearance.id))
+      if (ids.includes(clearance.id))
         out.push(
           "type",
           `${cp}.id`,
           `clearance id "${clearance.id}" is duplicated`,
           clearance.id,
         );
-      ids.add(clearance.id);
+      ids.push(clearance.id);
       validateBox(clearance, cp, out);
     },
   );

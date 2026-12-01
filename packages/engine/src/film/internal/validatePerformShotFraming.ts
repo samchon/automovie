@@ -34,7 +34,7 @@ export function validatePerformShotFraming(
   framing: unknown,
   move: unknown,
 ): IAutoMovieValidatePerformShotFraming.IResult {
-  const framed: boolean = AutoMovieEngineCameraFramings.has(
+  const framed: boolean = AutoMovieEngineCameraFramings.includes(
     framing as IAutoMovieCameraAction["framing"],
   );
   if (!framed)
@@ -44,7 +44,7 @@ export function validatePerformShotFraming(
       `camera framing must be one of ${[...AutoMovieEngineCameraFramings].join(", ")}, but was "${describeInvalidValue(framing)}"`,
       framing,
     );
-  const moved: boolean = AutoMovieEngineCameraMoves.has(
+  const moved: boolean = AutoMovieEngineCameraMoves.includes(
     move as IAutoMovieCameraAction["move"],
   );
   if (!moved)

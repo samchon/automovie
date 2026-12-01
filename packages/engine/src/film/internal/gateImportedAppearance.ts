@@ -63,10 +63,12 @@ export function gateImportedAppearance(
     return;
   }
 
-  const ledger: Map<string, string> = new Map();
   imported.assets.forEach((entry: IImportedAsset, index: number): void => {
     const ap: string = `${path}.imported.assets[${index}]`;
-    const known: boolean = ledger.has(entry.path);
+    const known: boolean =
+      imported.assets.findIndex(
+        (other: IImportedAsset): boolean => other.path === entry.path,
+      ) < index;
     if (entry.path.trim().length === 0)
       out.push(
         "type",
@@ -81,9 +83,6 @@ export function gateImportedAppearance(
         `sealed asset path "${entry.path}" is declared twice; one path carries one digest`,
         entry.path,
       );
-    // The first entry wins, so a path sealed twice is reported once above
-    // rather than turning every later reader of it into a second complaint.
-    if (!known) ledger.set(entry.path, entry.digest);
     if (!AutoMovieEngineSha256DigestPattern.test(entry.digest))
       out.push(
         "type",
@@ -108,17 +107,17 @@ export function gateImportedAppearance(
       imported.humanoidBones.length,
     );
 
-  const levels: Set<string> = new Set();
+  const levels: string[] = [];
   imported.lod.forEach((entry: IImportedLod, index: number): void => {
     const lp: string = `${path}.imported.lod[${index}]`;
-    if (levels.has(entry.level))
+    if (levels.includes(entry.level))
       out.push(
         "type",
         `${lp}.level`,
         `LOD level "${entry.level}" is declared twice; one level is one set of bytes`,
         entry.level,
       );
-    levels.add(entry.level);
+    levels.push(entry.level);
     if (entry.profile !== imported.profile)
       out.push(
         "type",
@@ -141,7 +140,11 @@ export function gateImportedAppearance(
         `a sealed digest must be "sha256:" followed by 64 lowercase hexadecimal digits, but was "${entry.digest}"`,
         entry.digest,
       );
-    const sealed: string | undefined = ledger.get(entry.asset);
+    // The first entry wins, so a path sealed twice is reported once above
+    // rather than turning every later reader of it into a second complaint.
+    const sealed: string | undefined = imported.assets.find(
+      (asset: IImportedAsset): boolean => asset.path === entry.asset,
+    )?.digest;
     if (sealed === undefined)
       out.push(
         "type",

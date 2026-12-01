@@ -19,12 +19,13 @@ export function gatePerformShotScript(
   context: IScriptGateContext,
   script: IScriptBeats,
 ): IAutoMovieScript["beats"][number] | undefined {
-  const first: Map<string, number> = new Map();
   script.beats.forEach(
     (beat: IAutoMovieScript["beats"][number], index: number): void => {
-      const existing: number | undefined = first.get(beat.id);
-      if (existing === undefined) first.set(beat.id, index);
-      else
+      const existing: number = script.beats.findIndex(
+        (other: IAutoMovieScript["beats"][number]): boolean =>
+          other.id === beat.id,
+      );
+      if (existing < index)
         context.out.push(
           "type",
           `$script.beats[${index}].id`,
@@ -33,8 +34,10 @@ export function gatePerformShotScript(
         );
     },
   );
-  const index: number | undefined = first.get(context.performance.beat);
-  return index === undefined ? undefined : script.beats[index];
+  return script.beats.find(
+    (beat: IAutoMovieScript["beats"][number]): boolean =>
+      beat.id === context.performance.beat,
+  );
 }
 
 /*

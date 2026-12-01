@@ -25,7 +25,6 @@ import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSa
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import type { IEvaluation } from "./internal/IEvaluation";
 import type { IMeasuredObstacle } from "./internal/IMeasuredObstacle";
 import type { IObstacleState } from "./internal/IObstacleState";
 import type { ITake } from "./internal/ITake";
@@ -209,7 +208,7 @@ export namespace AutoMovieEngineCameraClearance {
           sampleRate: runtime.sampleRate,
           duration: props.duration,
           samples: clockOf(take.motion).map(
-            (time: number): IEvaluation["samples"][number] => {
+            (time: number): IAutoMovieCameraClearanceEvaluation["samples"][number] => {
               const resolved: IAutoMovieResolvedCamera = AutoMovieEngineCamera.resolveCameraAt(
                 take.camera.transform,
                 take.motion,
@@ -299,7 +298,7 @@ export namespace AutoMovieEngineCameraClearance {
     const suppliedTimes: number[] = input.samples.map(
       (sample: IAutoMovieCameraClearanceSample): number => sample.time,
     );
-    const suppliedTimeSet: Set<number> = new Set(suppliedTimes);
+    const suppliedTimeSet: number[] = [...suppliedTimes];
     if (
       suppliedTimes.some(
         (time: number): boolean => time < 0 || time > input.duration,
@@ -308,7 +307,7 @@ export namespace AutoMovieEngineCameraClearance {
         (time: number, index: number): boolean =>
           index > 0 && time <= suppliedTimes[index - 1]!,
       ) ||
-      fixedTimes.some((time: number): boolean => !suppliedTimeSet.has(time))
+      fixedTimes.some((time: number): boolean => !suppliedTimeSet.includes(time))
     )
       throw new Error(
         "$input.samples must contain every endpoint-inclusive fixed-clock instant in strict time order; additional causal instants are allowed",

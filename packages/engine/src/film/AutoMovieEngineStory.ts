@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 import type { IStorySyncEntry } from "./internal/IStorySyncEntry";
 import { pinned } from "./internal/pinned";
+import { lastScriptNode } from "./internal/lastScriptNode";
 
 /** Read story time, beats and script ancestry. */
 export namespace AutoMovieEngineStory {
@@ -237,32 +238,29 @@ export namespace AutoMovieEngineStory {
     tree: readonly IAutoMovieScriptNode[],
     nodeId: string,
   ): string[] {
-    const byId: Map<string, IAutoMovieScriptNode> = new Map(
-      tree.map((node: IAutoMovieScriptNode): [string, IAutoMovieScriptNode] => [
-        node.id,
-        node,
-      ]),
-    );
-    const start: IAutoMovieScriptNode | undefined = byId.get(nodeId);
+    const start: IAutoMovieScriptNode | undefined = lastScriptNode(tree, nodeId);
     if (start === undefined)
       throw new Error(
         `scriptAncestors node "${nodeId}" is not in the screenplay tree`,
       );
 
     const chain: string[] = [];
-    const visited: Set<string> = new Set([nodeId]);
+    const visited: string[] = [nodeId];
     let parent: string | null = start.parent;
     while (parent !== null) {
-      if (visited.has(parent))
+      if (visited.includes(parent))
         throw new Error(
           `scriptAncestors parent chain of "${nodeId}" is cyclic at "${parent}"`,
         );
-      const node: IAutoMovieScriptNode | undefined = byId.get(parent);
+      const node: IAutoMovieScriptNode | undefined = lastScriptNode(
+        tree,
+        parent,
+      );
       if (node === undefined)
         throw new Error(
           `scriptAncestors parent "${parent}" is not in the screenplay tree`,
         );
-      visited.add(parent);
+      visited.push(parent);
       chain.push(parent);
       parent = node.parent;
     }

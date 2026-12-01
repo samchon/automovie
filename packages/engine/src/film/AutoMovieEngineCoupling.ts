@@ -206,13 +206,11 @@ export namespace AutoMovieEngineCoupling {
   ): IAutoMovieCoupleObjects.IResult {
     const out: IAutoMovieViolationCollector =
       new AutoMovieEngineViolationCollector();
-    const claimed: Set<string> = new Set(
-      props.attachments.flatMap((job: IAutoMovieAttachJob): string[] =>
+    const claimed: string[] = props.attachments.flatMap((job: IAutoMovieAttachJob): string[] =>
         childrenOf(job.action),
-      ),
-    );
+      );
     const mounts: IAutoMovieStagedSet.IMount[] = props.mounts.filter(
-      (mount: IAutoMovieStagedSet.IMount): boolean => !claimed.has(mount.node),
+      (mount: IAutoMovieStagedSet.IMount): boolean => !claimed.includes(mount.node),
     );
 
     // The shot's coupling graph: coupled child -> the parents it rides. A
@@ -232,16 +230,16 @@ export namespace AutoMovieEngineCoupling {
     // cycle is reported whole and its members are never baked; the post-order
     // visits every coupled parent before its riders.
     const order: string[] = [];
-    const visited: Set<string> = new Set();
-    const cyclic: Set<string> = new Set();
+    const visited: string[] = [];
+    const cyclic: string[] = [];
     const stack: string[] = [];
     const active: Map<string, number> = new Map();
     function visit(node: string): void {
-      if (visited.has(node)) return;
+      if (visited.includes(node)) return;
       const at: number | undefined = active.get(node);
       if (at !== undefined) {
         const cycle: string[] = stack.slice(at);
-        for (const member of cycle) cyclic.add(member);
+        for (const member of cycle) cyclic.push(member);
         out.push(
           "type",
           "$input",
@@ -259,7 +257,7 @@ export namespace AutoMovieEngineCoupling {
         if (parentsOf.has(parent)) visit(parent);
       stack.pop();
       active.delete(node);
-      visited.add(node);
+      visited.push(node);
       order.push(node);
     }
     for (const child of parentsOf.keys()) visit(child);
@@ -316,7 +314,7 @@ export namespace AutoMovieEngineCoupling {
 
     const events: IAutoMovieInteractionEvent[] = [];
     for (const child of order) {
-      if (cyclic.has(child)) continue; // unresolvable; the violation stands
+      if (cyclic.includes(child)) continue; // unresolvable; the violation stands
       const jobs: IAutoMovieAttachJob[] | undefined = jobsByChild.get(child);
       if (jobs !== undefined) bakeAttachFollows(child, jobs, context, events);
       else bakeMountFollow(mountByChild.get(child)!, context, out);

@@ -14,7 +14,7 @@ export function carriedContent(
   region: AutoMovieBodyRegion,
   layered: boolean,
 ): ICarriedContent {
-  const allowed: Set<AutoMovieHumanoidBone> = new Set(bodyRegionBones(region));
+  const allowed: AutoMovieHumanoidBone[] = [...bodyRegionBones(region)];
   const content: ICarriedContent = {
     bones: new Set(),
     expression: false,
@@ -23,7 +23,7 @@ export function carriedContent(
   if (motion === null) return content;
   for (const keyframe of motion.keyframes) {
     for (const joint of keyframe.pose.joints)
-      if (allowed.has(joint.bone)) content.bones.add(joint.bone);
+      if (allowed.includes(joint.bone)) content.bones.add(joint.bone);
     if (
       keyframe.pose.root !== null &&
       (!layered || region === "lowerBody" || region === "fullBody")

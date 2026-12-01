@@ -24,9 +24,9 @@ export function authoredRotationCriticalTimes(
     if (time >= 0 && time <= shotDuration) times.add(time);
   }
   for (const clip of clips) {
-    const phases: Set<number> = new Set();
+    const phases: number[] = [];
     for (const track of clip.tracks) {
-      for (const time of track.times) phases.add(time);
+      for (const time of track.times) if (!phases.includes(time)) phases.push(time);
       if (
         track.interpolation !== "linear" ||
         track.channel.kind !== "node" ||
@@ -40,7 +40,10 @@ export function authoredRotationCriticalTimes(
           keyQuaternion(track, index),
           keyQuaternion(track, index + 1),
         ))
-          phases.add(start * (1 - ratio) + end * ratio);
+          {
+            const value: number = start * (1 - ratio) + end * ratio;
+            if (!phases.includes(value)) phases.push(value);
+          }
       }
     }
     for (const time of phases) {

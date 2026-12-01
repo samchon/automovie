@@ -17,8 +17,8 @@ import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
 import { checkCutPropContinuity } from "./internal/checkCutPropContinuity";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { exactPlaybackHardCut } from "./internal/exactPlaybackHardCut";
-import type { IBuiltShot } from "./internal/IBuiltShot";
-import type { ISequenceEditorialMarkerTimelineProps } from "./internal/ISequenceEditorialMarkerTimelineProps";
+import type { IAuthoredShot } from "./internal/IAuthoredShot";
+import type { IEditorialMarkerTimelineProps } from "./internal/IEditorialMarkerTimelineProps";
 import type { RequiredEvent } from "./internal/RequiredEvent";
 import { TIME_EPSILON } from "./internal/TIME_EPSILON";
 import { placed } from "./internal/placed";
@@ -60,19 +60,17 @@ export namespace AutoMovieEngineEditorial {
   ): IAutoMovieCut {
     const out: IAutoMovieViolationCollector =
       new AutoMovieEngineViolationCollector();
-    const byId: Map<string, IBuiltShot> = new Map();
     shots.forEach((shot: IAutoMovieShot, index: number): void => {
-      const existing: IBuiltShot | undefined = byId.get(shot.id);
-      if (existing !== undefined) {
+      const existing: number = shots.findIndex(
+        (other: IAutoMovieShot): boolean => other.id === shot.id,
+      );
+      if (existing < index)
         out.push(
           "type",
           `$shots[${index}].id`,
-          `shot id "${shot.id}" is duplicated; first declared at $shots[${existing.index}].id`,
+          `shot id "${shot.id}" is duplicated; first declared at $shots[${existing}].id`,
           shot.id,
         );
-        return;
-      }
-      byId.set(shot.id, { shot, index });
     });
 
     if (assemble.fps <= 0)
@@ -157,7 +155,13 @@ export namespace AutoMovieEngineEditorial {
     let previousIncomingTransition: number = 0;
     assemble.entries.forEach(
       (entry: IAutoMovieEditPlan["entries"][number], i: number): void => {
-        const found: IBuiltShot | undefined = byId.get(entry.shot);
+        const shotIndex: number = shots.findIndex(
+          (shot: IAutoMovieShot): boolean => shot.id === entry.shot,
+        );
+        const found: IAuthoredShot | undefined =
+          shotIndex === -1
+            ? undefined
+            : { shot: shots[shotIndex]!, index: shotIndex };
         if (found === undefined) {
           out.push(
             "type",
@@ -413,7 +417,8 @@ export namespace AutoMovieEngineEditorial {
       checkCutPropContinuity(
         sequence,
         requiredProps,
-        (id: string): IAutoMovieShot => byId.get(id)!.shot,
+        (id: string): IAutoMovieShot =>
+          shots.find((shot: IAutoMovieShot): boolean => shot.id === id)!,
         out,
       );
     if (out.items.length > 0) return { success: false, violations: out.items };
@@ -607,7 +612,7 @@ export namespace AutoMovieEngineEditorial {
   /** Project admitted shot markers through each play of a sequence. */
   export function sequenceEditorialMarkerTimeline(
     sequence: Pick<IAutoMovieSequence, "shots">,
-    { timeline, shotById }: ISequenceEditorialMarkerTimelineProps,
+    { timeline, shotById }: IEditorialMarkerTimelineProps,
   ): IAutoMoviePlaybackEditorialMarker[] {
     const markers: IAutoMoviePlaybackEditorialMarker[] = [];
 

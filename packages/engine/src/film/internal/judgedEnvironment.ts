@@ -19,10 +19,10 @@ export function judgedEnvironment(
   environments: ReadonlyMap<string, IAutoMovieBuiltEnvironment>,
 ): IAutoMovieBuiltEnvironment | null {
   if (entry.located !== null) return entry.located;
-  const cited: Set<string> = new Set<string>();
+  const cited: string[] = [];
   for (const relation of relations)
     if (relation.target.kind !== "prop-affordance")
-      cited.add(relation.target.environment);
-  if (cited.size !== 1) return null;
+      if (!cited.includes(relation.target.environment)) cited.push(relation.target.environment);
+  if (cited.length !== 1) return null;
   return environments.get([...cited][0]!) ?? null;
 }

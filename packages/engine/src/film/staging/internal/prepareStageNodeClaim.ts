@@ -8,15 +8,15 @@ import { describeInvalidValue } from "../../../validation/internal/describeInval
 export function prepareStageNodeClaim(
   out: IAutoMovieViolationCollector,
 ): (id: string, path: string) => void {
-  const ids: Set<string> = new Set();
+  const ids: string[] = [];
   return (id: string, path: string): void => {
-    if (ids.has(id))
+    if (ids.includes(id))
       out.push(
         "type",
         path,
         `id "${describeInvalidValue(id)}" must be unique in the scene`,
         id,
       );
-    ids.add(id);
+    ids.push(id);
   };
 }

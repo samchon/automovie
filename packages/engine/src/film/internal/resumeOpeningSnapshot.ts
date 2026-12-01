@@ -15,12 +15,10 @@ export function resumeOpeningSnapshot(
   supports: IAutoMovieStagedSetSuccess["supports"],
 ): IAutoMovieBeatEndState {
   if (prior === null) return opening;
-  const suspended: Set<string> = new Set(
-    (supports ?? []).flatMap(
+  const suspended: string[] = (supports ?? []).flatMap(
       (support: NonNullable<typeof supports>[number]): string[] =>
         support.windows[0]!.surfaces.length === 0 ? [support.node] : [],
-    ),
-  );
+    );
   return {
     ...opening,
     actors: opening.actors.map(
@@ -35,7 +33,7 @@ export function resumeOpeningSnapshot(
               gaitPhase: state.gaitPhase,
               gaitPeriod: state.gaitPeriod,
               rootVelocity: structuredClone(state.rootVelocity),
-              footPlants: suspended.has(actor.node)
+              footPlants: suspended.includes(actor.node)
                 ? actor.footPlants
                 : structuredClone(state.footPlants),
               mount: structuredClone(state.mount),

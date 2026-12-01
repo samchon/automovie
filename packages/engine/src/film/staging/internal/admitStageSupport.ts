@@ -26,10 +26,10 @@ export function admitStageSupport(
   )
     return admitted;
 
-  const walkable: Set<string> = new Set(space?.walkable);
+  const walkable: string[] = [...space?.walkable];
   const surfaces: Map<string, IAutoMoviePreparedSurface> = new Map(
     space?.surfaces
-      .filter((surface): boolean => walkable.has(surface.id))
+      .filter((surface): boolean => walkable.includes(surface.id))
       .map((surface): [string, IAutoMoviePreparedSurface] => [
         surface.id,
         AutoMovieEngineSpace.prepareSurface(surface),
@@ -64,7 +64,7 @@ export function admitStageSupport(
         );
       else previous = from;
 
-      const seen: Set<string> = new Set();
+      const seen: string[] = [];
       for (const [k, surface] of window.surfaces.entries()) {
         const field: string = `${entry}.surfaces[${k}]`;
         if (!surfaces.has(surface))
@@ -74,7 +74,7 @@ export function admitStageSupport(
             "support must name a walkable surface in the stage space",
             surface,
           );
-        else if (seen.has(surface))
+        else if (seen.includes(surface))
           out.push(
             "type",
             field,
@@ -82,7 +82,7 @@ export function admitStageSupport(
             surface,
           );
         else {
-          seen.add(surface);
+          seen.push(surface);
           const available: number | undefined =
             surfaces.get(surface)!.surface.availableFrom;
           if (available !== undefined && available < 0)

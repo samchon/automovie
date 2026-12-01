@@ -30,8 +30,7 @@ import type {
 import { realizeShotCameraOutcome } from "./internal/realizeShotCameraOutcome";
 import type { ICameraOutcome } from "./internal/ICameraOutcome";
 import type { IPriorActors } from "./internal/IPriorActors";
-import type { IRealizeShotContractSample } from "./internal/IRealizeShotContractSample";
-import type { IRealizeShotContractSamplesEntry } from "./internal/IRealizeShotContractSamplesEntry";
+import type { INamedInstant } from "./internal/INamedInstant";
 import type { IStateOutcome } from "./internal/IStateOutcome";
 import { blockBeat } from "./internal/blockBeat";
 import { compactFormationPasses } from "./internal/compactFormationPasses";
@@ -240,12 +239,10 @@ export namespace AutoMovieEngineShotContract {
         };
 
       phase = "continuity";
-      const replantedNodes: Set<string> = new Set(
-        performed.plants.map(
+      const replantedNodes: string[] = performed.plants.map(
           (entry: IAutoMoviePerformedShotSuccess["plants"][number]): string =>
             entry.node,
-        ),
-      );
+        );
       const continuityProps: IAutoMovieResolveBeatProps = {
         beat: props.shot.contract.beat,
         scene: staged.scene,
@@ -256,7 +253,7 @@ export namespace AutoMovieEngineShotContract {
           ...(props.runtime.plants ?? []).filter(
             (
               entry: NonNullable<IAutoMovieResolveBeatProps["plants"]>[number],
-            ): boolean => replantedNodes.has(entry.node) === false,
+            ): boolean => replantedNodes.includes(entry.node) === false,
           ),
           ...performed.plants,
         ],
@@ -386,7 +383,7 @@ export namespace AutoMovieEngineShotContract {
         ),
     );
 
-    const samples: Map<string, IRealizeShotContractSamplesEntry> = new Map(
+    const samples: Map<string, INamedInstant> = new Map(
       props.compiled.eventSamples.map(
         (sample: {
           id: string;
@@ -404,7 +401,7 @@ export namespace AutoMovieEngineShotContract {
         (
           event: IAutoMovieShotEventContract,
         ): IAutoMovieCompiledContractRealization["events"][number] => {
-          const sample: IRealizeShotContractSample | undefined = samples.get(
+          const sample: INamedInstant | undefined = samples.get(
             event.id,
           );
           const time: number = sample?.time ?? event.window.from;

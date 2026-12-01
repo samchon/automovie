@@ -49,15 +49,11 @@ import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
 import { GAIT_SAMPLES } from "./internal/GAIT_SAMPLES";
 import type { IAutoMovieMaskedChannels } from "./internal/IAutoMovieMaskedChannels";
 import type { IAutoMovieRegionPlacement } from "./internal/IAutoMovieRegionPlacement";
-import type { ICompilePerformanceItem } from "./internal/ICompilePerformanceItem";
-import type { ICompilePerformanceLane } from "./internal/ICompilePerformanceLane";
-import type { ICompilePerformanceLaneShape } from "./internal/ICompilePerformanceLaneShape";
-import type { IMakeActorSynthesizerAway } from "./internal/IMakeActorSynthesizerAway";
-import type { IMakeActorSynthesizerDisplacement } from "./internal/IMakeActorSynthesizerDisplacement";
-import type { IMakeActorSynthesizerExpression } from "./internal/IMakeActorSynthesizerExpression";
-import type { IMakeActorSynthesizerForward } from "./internal/IMakeActorSynthesizerForward";
-import type { IMakeActorSynthesizerLive } from "./internal/IMakeActorSynthesizerLive";
-import type { IMakeActorSynthesizerRight } from "./internal/IMakeActorSynthesizerRight";
+import type { IScheduledMotion } from "./internal/IScheduledMotion";
+import type { IPerformanceLane } from "./internal/IPerformanceLane";
+import type { IActionDisplacement } from "./internal/IActionDisplacement";
+import type { IPresetExpression } from "./internal/IPresetExpression";
+import type { IActorSynthesisRuntime } from "./internal/IActorSynthesisRuntime";
 import { REACT_CHAIN } from "./internal/REACT_CHAIN";
 import { REACT_MAX_DEFLECTION } from "./internal/REACT_MAX_DEFLECTION";
 import { REACT_UNBALANCE_GAIN } from "./internal/REACT_UNBALANCE_GAIN";
@@ -106,7 +102,7 @@ export namespace AutoMovieEnginePerformance {
       actor: string,
       previous?: IAutoMovieBeatEndState | null,
     ): IAutoMovieMotion | null => {
-      const live: IMakeActorSynthesizerLive = resumeActorSynthesisRuntime(
+      const live: IActorSynthesisRuntime = resumeActorSynthesisRuntime(
         contexts,
         placements,
         previous,
@@ -162,7 +158,7 @@ export namespace AutoMovieEnginePerformance {
           dest,
           staticFrame,
         );
-        const displacement: IMakeActorSynthesizerDisplacement =
+        const displacement: IActionDisplacement =
           AutoMovieEngineMotionTrajectory.classifyLocomoteGroundDisplacement(local);
         if (displacement.alreadyThere)
           return fitDeclaredSpan(cycle, action.duration); // already there → step in place
@@ -268,7 +264,7 @@ export namespace AutoMovieEnginePerformance {
       }
       if (action.verb === "emote") {
         const duration: number = action.duration === "auto" ? 1 : action.duration;
-        const expression: IMakeActorSynthesizerExpression = {
+        const expression: IPresetExpression = {
           preset: action.preset,
           intensity: action.intensity,
           blendshapes: null,
@@ -358,13 +354,13 @@ export namespace AutoMovieEnginePerformance {
           action.start,
         );
         const facing: number = (ctx.facingDeg * Math.PI) / 180;
-        const forward: IMakeActorSynthesizerForward = {
+        const forward: IAutoMovieVector3 = {
           x: Math.sin(facing),
           y: 0,
           z: Math.cos(facing),
         };
 
-        const right: IMakeActorSynthesizerRight = {
+        const right: IAutoMovieVector3 = {
           x: -Math.cos(facing),
           y: 0,
           z: Math.sin(facing),
@@ -373,7 +369,7 @@ export namespace AutoMovieEnginePerformance {
         if (source === null)
           push = { flexion: -magnitude }; // unknown → snap back
         else {
-          const away: IMakeActorSynthesizerAway = {
+          const away: IAutoMovieVector3 = {
             x: ctx.position.x - source.x,
             y: 0,
             z: ctx.position.z - source.z,
@@ -458,7 +454,7 @@ export namespace AutoMovieEnginePerformance {
           IAutoMovieRegionPlacement[],
         ]): IAutoMovieMotion[] => {
           const keepRoot: boolean = !layered || ROOT_REGIONS.includes(region);
-          const lanes: Array<ICompilePerformanceLane> = [];
+          const lanes: Array<IPerformanceLane> = [];
           for (const placement of [...placements].sort(
             (
               a: IAutoMovieRegionPlacement,
@@ -477,11 +473,11 @@ export namespace AutoMovieEnginePerformance {
                 root: trimmed.root,
                 expression: trimmed.expression,
               });
-            const item: ICompilePerformanceItem = {
+            const item: IScheduledMotion = {
               start: placement.start,
               motion: trimmed.motion,
             };
-            const lane: ICompilePerformanceLaneShape | undefined = lanes.find(
+            const lane: IPerformanceLane | undefined = lanes.find(
               (candidate: {
                 end: number;
                 placements: IAutoMoviePlacement[];

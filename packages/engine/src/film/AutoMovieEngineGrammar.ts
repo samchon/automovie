@@ -78,12 +78,17 @@ export namespace AutoMovieEngineGrammar {
         shot: IAutoMovieGrammarInput["shots"][number],
       ): IAutoMovieNormalizedGrammarShot => normalizeGrammarShot(shot),
     );
-    const shotById: Map<string, IAutoMovieNormalizedGrammarShot> = new Map();
-    for (const shot of shots) {
-      if (shotById.has(shot.id))
-        throw new Error(`Film grammar shot id "${shot.id}" is duplicated.`);
-      shotById.set(shot.id, shot);
-    }
+    shots.forEach(
+      (shot: IAutoMovieNormalizedGrammarShot, index: number): void => {
+        if (
+          shots.findIndex(
+            (other: IAutoMovieNormalizedGrammarShot): boolean =>
+              other.id === shot.id,
+          ) < index
+        )
+          throw new Error(`Film grammar shot id "${shot.id}" is duplicated.`);
+      },
+    );
     const sizeOf: ShotSizeOf = memoizedShotSize();
 
     const diagnostics: IAutoMovieGrammarDiagnostic[] = [];
@@ -121,7 +126,7 @@ export namespace AutoMovieEngineGrammar {
     // while the decision is being made. Recomputing it downstream from the same
     // table is how a suppression and a report of that suppression come to
     // disagree about the same edit.
-    const exercised: Set<string> = new Set();
+    const exercised: string[] = [];
     const reported: IAutoMovieGrammarDiagnostic[] = diagnostics.filter(
       (diagnostic: IAutoMovieGrammarDiagnostic): boolean => {
         if (diagnostic.code === "grammar-pacing") {
@@ -132,11 +137,12 @@ export namespace AutoMovieEngineGrammar {
               shot.styleIntent.includes("rhythmic-pacing"),
           );
           for (const shot of marked)
-            exercised.add(claimKey(shot.id, "rhythmic-pacing"));
+            exercised.push(claimKey(shot.id, "rhythmic-pacing"));
           return marked.length === 0;
         }
-        const shot: IAutoMovieNormalizedGrammarShot = shotById.get(
-          diagnostic.shot,
+        const shot: IAutoMovieNormalizedGrammarShot = shots.find(
+          (candidate: IAutoMovieNormalizedGrammarShot): boolean =>
+            candidate.id === diagnostic.shot,
         )!;
         const intent: AutoMovieGrammarStyleIntent | undefined =
           shot.styleIntent.find(
@@ -145,7 +151,7 @@ export namespace AutoMovieEngineGrammar {
               diagnostic.code,
           );
         if (intent === undefined) return true;
-        exercised.add(claimKey(shot.id, intent));
+        exercised.push(claimKey(shot.id, intent));
         return false;
       },
     );
@@ -162,7 +168,7 @@ export namespace AutoMovieEngineGrammar {
       reported,
       unmatched: claims.filter(
         (claim: IAutoMovieGrammarStyleClaim): boolean =>
-          exercised.has(claimKey(claim.shot, claim.intent)) === false,
+          exercised.includes(claimKey(claim.shot, claim.intent)) === false,
       ),
     };
   }

@@ -8,9 +8,7 @@ import type {
   IAutoMoviePreparePlaybackTimeline,
   IAutoMovieSequence,
 } from "@automovie/interface";
-import type { IPreparePlaybackTimelineExisting } from "./internal/IPreparePlaybackTimelineExisting";
-import type { IPreparePlaybackTimelineFound } from "./internal/IPreparePlaybackTimelineFound";
-import type { IPreparePlaybackTimelineShotByIdEntry } from "./internal/IPreparePlaybackTimelineShotByIdEntry";
+import type { IAuthoredShot } from "./internal/IAuthoredShot";
 import { playbackSampleAt } from "./internal/playbackSampleAt";
 import { resumesShot } from "./internal/resumesShot";
 import { seconds } from "./internal/seconds";
@@ -322,10 +320,10 @@ export namespace AutoMovieEnginePlayback {
   ): IAutoMoviePreparePlaybackTimeline.IResult {
     if (sequence.shots.length === 0)
       throw new Error(`sequence "${sequence.id}" must contain at least one shot`);
-    const shotById: Map<string, IPreparePlaybackTimelineShotByIdEntry> =
+    const shotById: Map<string, IAuthoredShot> =
       new Map();
     shots.forEach((shot: IAutoMovieShot, index: number): void => {
-      const existing: IPreparePlaybackTimelineExisting | undefined = shotById.get(
+      const existing: IAuthoredShot | undefined = shotById.get(
         shot.id,
       );
       if (existing !== undefined)
@@ -342,7 +340,7 @@ export namespace AutoMovieEnginePlayback {
           throw new Error(
             "sequence.shots[0].transition has nothing to transition from",
           );
-        const found: IPreparePlaybackTimelineFound | undefined = shotById.get(
+        const found: IAuthoredShot | undefined = shotById.get(
           entry.shot,
         );
         if (found === undefined)

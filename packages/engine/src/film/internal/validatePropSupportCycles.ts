@@ -31,10 +31,10 @@ export function validatePropSupportCycles(
     if (counts.get(prop.node) === 1) byNode.set(prop.node, index);
   });
   const visiting: Set<string> = new Set<string>();
-  const visited: Set<string> = new Set<string>();
+  const visited: string[] = [];
   function visit(index: number): void {
     const prop: IAutoMoviePropSpec = props[index]!;
-    if (visited.has(prop.node)) return;
+    if (visited.includes(prop.node)) return;
     visiting.add(prop.node);
     (prop.placement?.relations ?? []).forEach(
       (relation: IAutoMoviePropRelation, at: number): void => {
@@ -54,7 +54,7 @@ export function validatePropSupportCycles(
       },
     );
     visiting.delete(prop.node);
-    visited.add(prop.node);
+    visited.push(prop.node);
   }
   for (const index of byNode.values()) visit(index);
 }

@@ -402,16 +402,14 @@ export namespace AutoMovieEngineProduction {
         light,
       ]),
     );
-    const staged: Set<string> = new Set(
-      props.lights.map((light: IAutoMovieLight): string => light.id),
-    );
+    const staged: string[] = props.lights.map((light: IAutoMovieLight): string => light.id);
     return [
       ...props.lights.map(
         (light: IAutoMovieLight): IAutoMovieLight =>
           inherited.get(light.id) ?? light,
       ),
       ...resolved.filter(
-        (light: IAutoMovieLight): boolean => !staged.has(light.id),
+        (light: IAutoMovieLight): boolean => !staged.includes(light.id),
       ),
     ];
   }

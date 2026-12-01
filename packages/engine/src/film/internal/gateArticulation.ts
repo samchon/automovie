@@ -26,14 +26,11 @@ export function gateArticulation(
   out: IAutoMovieViolationCollector,
 ): void {
   const path: string = "$input.articulation";
-  const parts: Set<string> = new Set(
-    model.parts.map((part: IAutoMovieModelPart): string => part.id),
-  );
-  const claimed: Map<string, number> = new Map();
+  const parts: string[] = model.parts.map((part: IAutoMovieModelPart): string => part.id);
   articulation.nodes.forEach((node: IAutoMovieNode, i: number): void => {
     if (node.mesh === null) return;
     const np: string = `${path}.nodes[${i}].mesh`;
-    if (!parts.has(node.mesh)) {
+    if (!parts.includes(node.mesh)) {
       out.push(
         "type",
         np,
@@ -42,15 +39,16 @@ export function gateArticulation(
       );
       return;
     }
-    const first: number | undefined = claimed.get(node.mesh);
-    if (first !== undefined)
+    const first: number = articulation.nodes.findIndex(
+      (other: IAutoMovieNode): boolean => other.mesh === node.mesh,
+    );
+    if (first < i)
       out.push(
         "type",
         np,
         `part "${node.mesh}" is already driven by ${path}.nodes[${first}]; a part rides one joint`,
         node.mesh,
       );
-    else claimed.set(node.mesh, i);
   });
   if (articulation.nodes.length === 0)
     out.push(
@@ -85,17 +83,17 @@ export function gateArticulation(
         node.parent,
       );
   });
-  const completed: Set<string> = new Set();
+  const completed: string[] = [];
   const cycleAt: Map<string, string> = new Map();
   for (const id of byId.keys()) {
-    if (completed.has(id)) continue;
+    if (completed.includes(id)) continue;
     const trail: string[] = [];
     const active: Map<string, number> = new Map();
     let cursor: string | null = id;
     while (
       cursor !== null &&
       byId.has(cursor) &&
-      !completed.has(cursor) &&
+      !completed.includes(cursor) &&
       !active.has(cursor)
     ) {
       active.set(cursor, trail.length);
@@ -116,7 +114,7 @@ export function gateArticulation(
           node,
           cycleStart !== undefined && index >= cycleStart ? node : repeated,
         );
-      completed.add(node);
+      completed.push(node);
     });
   }
   for (const [id, entry] of byId) {

@@ -10,18 +10,18 @@ export function validateOverlaps(
   staged: readonly IStagedProp[],
   out: IAutoMovieViolationAppendSink,
 ): void {
-  const contacts: Set<string> = new Set<string>();
+  const contacts: string[] = [];
   for (const entry of staged)
     for (const relation of entry.prop.placement?.relations ?? [])
       if (relation.target.kind === "prop-affordance")
-        contacts.add(pairKey(entry.prop.node, relation.target.prop));
+        contacts.push(pairKey(entry.prop.node, relation.target.prop));
   for (let left: number = 0; left < staged.length; ++left)
     for (let right: number = left + 1; right < staged.length; ++right) {
       const a: IStagedProp = staged[left]!;
       const b: IStagedProp = staged[right]!;
       if (a.prop.placement === undefined || b.prop.placement === undefined)
         continue;
-      if (contacts.has(pairKey(a.prop.node, b.prop.node))) continue;
+      if (contacts.includes(pairKey(a.prop.node, b.prop.node))) continue;
       if (!AutoMovieEngineProp.propBoundsOverlap(a.occupancy, b.occupancy)) continue;
       out.push(
         "range",

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { actionAxisSide } from "./actionAxisSide";
 import { crossesActionAxisOnScreen } from "./crossesActionAxisOnScreen";
-import type { Sign } from "./Sign";
+import type { ScreenSign } from "./ScreenSign";
 
 /*
  * Files an axis finding when an unseen cut puts the camera across the axis.
@@ -23,8 +23,8 @@ export function inspectAxis(
     crossesActionAxisOnScreen(incoming)
   )
     return;
-  const previousSide: Sign = actionAxisSide(previous, "end");
-  const incomingSide: Sign = actionAxisSide(incoming, "start");
+  const previousSide: ScreenSign = actionAxisSide(previous, "end");
+  const incomingSide: ScreenSign = actionAxisSide(incoming, "start");
   if (previousSide === 0 || incomingSide === 0 || previousSide === incomingSide)
     return;
   const halfPlane: string = previousSide > 0 ? "positive" : "negative";

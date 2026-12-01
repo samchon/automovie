@@ -97,22 +97,22 @@ export namespace AutoMovieEngineGate {
     const placements: Set<string> = new Set(
       gate.scene.nodes.map((node: IAutoMovieSceneNode): string => node.id),
     );
-    const staged: Set<string> = new Set([
+    const staged: string[] = [
       ...placements,
       ...gate.scene.cameras.map((camera: IAutoMovieCamera): string => camera.id),
       ...gate.scene.lights.map((light: IAutoMovieLight): string => light.id),
-    ]);
+    ];
     const lowered: IAutoMovieNode[] = AutoMovieEngineResolve.sceneToNodes({
       scene: gate.scene,
       props: registry,
       allowPartialModels: true,
     });
 
-    const seen: Set<string> = new Set();
+    const seen: string[] = [];
     const collided: string[] = [];
     for (const node of lowered) {
-      if (seen.has(node.id)) collided.push(node.id);
-      seen.add(node.id);
+      if (seen.includes(node.id)) collided.push(node.id);
+      seen.push(node.id);
     }
     if (collided.length !== 0)
       out.push(
@@ -122,24 +122,18 @@ export namespace AutoMovieEngineGate {
         collided,
       );
 
-    const drivable: Set<string> = new Set(
-      lowered
+    const drivable: string[] = lowered
         .map((node: IAutoMovieNode): string => node.id)
-        .filter((id: string): boolean => !staged.has(id)),
-    );
-    for (const id of placements) if (!gate.performed.has(id)) drivable.add(id);
+        .filter((id: string): boolean => !staged.includes(id));
+    for (const id of placements) if (!gate.performed.has(id)) drivable.push(id);
     // Keyed by channel rather than by node, the grain the sampler resolves at: a
     // baked flight owning a projectile's translation leaves its rotation free.
-    const bakedChannels: Set<string> = new Set(
-      gate.baked.flatMap((clip: IAutoMovieClip): string[] =>
+    const bakedChannels: string[] = gate.baked.flatMap((clip: IAutoMovieClip): string[] =>
         clip.tracks.map((track: IAutoMovieTrack): string =>
           AutoMovieEngineResolve.channelKey(track.channel),
         ),
-      ),
-    );
-    const bakedIds: Set<string> = new Set(
-      gate.baked.map((clip: IAutoMovieClip): string => clip.id),
-    );
+      );
+    const bakedIds: string[] = gate.baked.map((clip: IAutoMovieClip): string => clip.id);
 
     const channelGate: IAutoMovieClipChannelGate = (
       channel: IAutoMovieChannel,
@@ -149,7 +143,7 @@ export namespace AutoMovieEngineGate {
       AutoMovieEngineValidation.validateHonorableChannel(channel, channelPath, violations);
       if (channel.kind !== "node") return;
       const node: string = channel.node;
-      if (!drivable.has(node)) {
+      if (!drivable.includes(node)) {
         pushViolation(
           violations,
           "type",
@@ -162,7 +156,7 @@ export namespace AutoMovieEngineGate {
         return;
       }
       const key: string = AutoMovieEngineResolve.channelKey(channel);
-      if (bakedChannels.has(key))
+      if (bakedChannels.includes(key))
         pushViolation(
           violations,
           "type",
@@ -173,7 +167,7 @@ export namespace AutoMovieEngineGate {
     };
 
     const ids: Map<string, number> = new Map();
-    const times: Set<number> = new Set([0]);
+    const times: number[] = [0];
     gate.clips.forEach((clip: IAutoMovieClip, index: number): void => {
       const path: string = `${gate.path}[${index}]`;
       AutoMovieEngineValidation.validateClipArtifact(clip, path, out.items, channelGate);
@@ -185,7 +179,7 @@ export namespace AutoMovieEngineGate {
           `object motion clip id "${clip.id}" duplicates ${gate.path}[${first}].id`,
           clip.id,
         );
-      else if (bakedIds.has(clip.id))
+      else if (bakedIds.includes(clip.id))
         out.push(
           "type",
           `${path}.id`,
@@ -205,7 +199,7 @@ export namespace AutoMovieEngineGate {
           );
         track.times.forEach((time: number, timeIndex: number): void => {
           if (time >= 0 && time <= gate.duration) {
-            times.add(time);
+            if (!times.includes(time)) times.push(time);
             return;
           }
           out.push(
@@ -234,18 +228,16 @@ export namespace AutoMovieEngineGate {
     );
     if (profiles.length === 0) return out.items;
     for (const time of authoredRotationCriticalTimes(gate.clips, gate.duration))
-      times.add(time);
+      if (!times.includes(time)) times.push(time);
     // Only the channels these clips drive: `resolveFrame` clamps every bound
     // profile, so a prop whose rest joint already sits outside its own travel
     // would breach here too, and that is its own gate's fault to report.
-    const driven: Set<string> = new Set(
-      gate.clips.flatMap((clip: IAutoMovieClip): string[] =>
+    const driven: string[] = gate.clips.flatMap((clip: IAutoMovieClip): string[] =>
         clip.tracks.map((track: IAutoMovieTrack): string =>
           AutoMovieEngineResolve.channelKey(track.channel),
         ),
-      ),
-    );
-    const reported: Set<string> = new Set();
+      );
+    const reported: string[] = [];
     for (const seconds of [...times].sort(
       (left: number, right: number): number => left - right,
     )) {
@@ -259,9 +251,9 @@ export namespace AutoMovieEngineGate {
       for (const violation of violations) {
         // One channel, one refusal: a hinge held past its travel breaches at
         // every sampled key, and the author corrects one number.
-        if (!driven.has(violation.channel) || reported.has(violation.channel))
+        if (!driven.includes(violation.channel) || reported.includes(violation.channel))
           continue;
-        reported.add(violation.channel);
+        reported.push(violation.channel);
         out.push(
           "range",
           gate.path,

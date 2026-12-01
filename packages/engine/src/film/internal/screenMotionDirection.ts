@@ -6,7 +6,7 @@ import type {
 import { AutoMovieEngineProjection } from "../AutoMovieEngineProjection";
 import { AutoMovieEngineGrammarEpsilon } from "../AutoMovieEngineGrammarEpsilon";
 import { sign } from "./sign";
-import type { Sign } from "./Sign";
+import type { ScreenSign } from "./ScreenSign";
 
 /*
  * Horizontal screen motion of a subject from its first to its last frame.
@@ -14,7 +14,7 @@ import type { Sign } from "./Sign";
 export function screenMotionDirection(
   shot: IAutoMovieNormalizedGrammarShot,
   subject: IAutoMovieGrammarSubjectObservation,
-): Sign {
+): ScreenSign {
   const startHalfY: number = Math.tan((shot.camera.start.fovY * Math.PI) / 360);
   const endHalfY: number = Math.tan((shot.camera.end.fovY * Math.PI) / 360);
   const start: IAutoMovieProjectToNdc.IResult = AutoMovieEngineProjection.projectToNdc(

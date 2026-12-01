@@ -22,10 +22,10 @@ export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstac
       model,
     ]),
   );
-  const animated: Set<string> = new Set(Object.keys(props.motions));
+  const animated: string[] = [...Object.keys(props.motions)];
   for (const clip of props.objectMotions)
     for (const track of clip.tracks)
-      if (track.channel.kind === "node") animated.add(track.channel.node);
+      if (track.channel.kind === "node") animated.push(track.channel.node);
 
   const measured: IMeasuredObstacle[] = [];
   props.scene.nodes.forEach(
@@ -55,7 +55,7 @@ export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstac
           );
         }
         extent = AutoMovieEngineFraming.computeModelRestExtent(model);
-        if (extent !== null && animated.has(node.id))
+        if (extent !== null && animated.includes(node.id))
           radius = cameraClearanceDeformationRadius(model, extent);
       } catch (error) {
         props.out.push(
@@ -77,7 +77,7 @@ export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstac
       }
       measured.push({
         node,
-        bounds: animated.has(node.id)
+        bounds: animated.includes(node.id)
           ? null
           : AutoMovieEngineFraming.nodeSubjectBox(node.transform, extent),
         radius,

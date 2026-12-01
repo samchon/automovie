@@ -76,11 +76,9 @@ export function validateShotProgramContract<Context>(
     "Make performance.duration equal the registered contract duration.",
   );
 
-  const stagedActors: Set<string> = new Set(
-    program.stage.actors.map(
+  const stagedActors: string[] = program.stage.actors.map(
       (actor: IAutoMovieStageActor): string => actor.node,
-    ),
-  );
+    );
   const actorFacts: Map<string, number> = new Map();
   program.actors.forEach(
     (actor: IAutoMovieShotActorProgram, index: number): void => {
@@ -89,7 +87,7 @@ export function validateShotProgramContract<Context>(
       const invalid: string | null =
         first !== undefined
           ? `node "${actor.node}" duplicates $program.actors[${first}].node`
-          : stagedActors.has(actor.node) === false
+          : stagedActors.includes(actor.node) === false
             ? `node "${actor.node}" is absent from stage.actors`
             : actor.speed <= 0
               ? `speed is ${JSON.stringify(actor.speed)} instead of above zero`
@@ -126,9 +124,9 @@ export function validateShotProgramContract<Context>(
       });
     samples.set(sample.id, sample.time);
   });
-  const declared: Set<string> = new Set();
+  const declared: string[] = [];
   shot.contract.events.forEach((event: IAutoMovieShotEventContract): void => {
-    declared.add(event.id);
+    declared.push(event.id);
     const time: number | undefined = samples.get(event.id);
     if (
       time === undefined ||
@@ -149,7 +147,7 @@ export function validateShotProgramContract<Context>(
       });
   });
   for (const id of samples.keys())
-    if (declared.has(id) === false)
+    if (declared.includes(id) === false)
       diagnostics.push({
         code: "contract-mismatch",
         phase: "build",

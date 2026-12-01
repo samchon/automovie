@@ -35,11 +35,9 @@ export function admitStageCast(
     castIndex.set(member.node, index);
   });
 
-  const placed: Set<string> = new Set(
-    actors.map((actor: IAutoMovieStageActor): string => actor.node),
-  );
+  const placed: string[] = actors.map((actor: IAutoMovieStageActor): string => actor.node);
   declared.forEach((member: CastMember, index: number): void => {
-    if (!placed.has(member.node))
+    if (!placed.includes(member.node))
       out.push(
         "type",
         "$input.actors",
@@ -66,7 +64,7 @@ export function admitStageCast(
         "a node cannot ride itself",
         actor.attach.parent,
       );
-    else if (!placed.has(actor.attach.parent))
+    else if (!placed.includes(actor.attach.parent))
       out.push(
         "type",
         `${path}.attach.parent`,

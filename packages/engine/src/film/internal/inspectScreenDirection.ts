@@ -4,7 +4,7 @@ import type {
   IAutoMovieNormalizedGrammarShot,
 } from "@automovie/interface";
 import { screenMotionDirection } from "./screenMotionDirection";
-import type { Sign } from "./Sign";
+import type { ScreenSign } from "./ScreenSign";
 
 /*
  * Files a finding when the shared subject's screen motion reverses at a cut.
@@ -16,8 +16,8 @@ export function inspectScreenDirection(
   outgoing: IAutoMovieGrammarSubjectObservation,
   arriving: IAutoMovieGrammarSubjectObservation,
 ): void {
-  const outgoingDirection: Sign = screenMotionDirection(previous, outgoing);
-  const incomingDirection: Sign = screenMotionDirection(incoming, arriving);
+  const outgoingDirection: ScreenSign = screenMotionDirection(previous, outgoing);
+  const incomingDirection: ScreenSign = screenMotionDirection(incoming, arriving);
   if (
     outgoingDirection === 0 ||
     incomingDirection === 0 ||

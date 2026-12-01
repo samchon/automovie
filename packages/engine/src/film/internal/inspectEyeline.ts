@@ -6,7 +6,7 @@ import type {
 import type { IScreenRelation } from "./IScreenRelation";
 import { relativeScreenDirection } from "./relativeScreenDirection";
 import { screenRelation } from "./screenRelation";
-import type { Sign } from "./Sign";
+import type { ScreenSign } from "./ScreenSign";
 
 /*
  * Files an eyeline finding when a reverse or a continuation of the outgoing
@@ -43,7 +43,7 @@ export function inspectEyeline(
     incomingLooker.eyeline.start,
   );
   const expectedMultiplier: number = reverse ? -1 : 1;
-  function matches(outgoingValue: Sign, incomingValue: Sign): boolean {
+  function matches(outgoingValue: ScreenSign, incomingValue: ScreenSign): boolean {
     return (
       outgoingValue === 0 ||
       incomingValue === 0 ||

@@ -22,7 +22,7 @@ import { AutoMovieEngineDefaultKeypointBones } from "./AutoMovieEngineDefaultKey
 import { resolvePose } from "../kinematics/internal/resolvePose";
 import { BOX_EDGES } from "./internal/BOX_EDGES";
 import { DEFAULT_ASPECT } from "./internal/DEFAULT_ASPECT";
-import type { IResolvePoseKeypointsProjected } from "./internal/IResolvePoseKeypointsProjected";
+import type { INdcPoint } from "./internal/INdcPoint";
 import { WHOLE_DELIVERY_CROP } from "./internal/WHOLE_DELIVERY_CROP";
 import { frustumCorners } from "./internal/frustumCorners";
 import { localSegmentMeetsPerspectiveFrustum } from "./internal/localSegmentMeetsPerspectiveFrustum";
@@ -374,7 +374,7 @@ export namespace AutoMovieEngineProjection {
     for (const bone of joints) {
       const rig: IAutoMovieVector3 | undefined = rigByBone.get(bone);
       if (rig === undefined) continue;
-      const projected: IResolvePoseKeypointsProjected = projectToNdc(
+      const projected: INdcPoint = projectToNdc(
         lens,
         AutoMovieEngineMatrix4.transformPoint(world, rig),
         halfY,

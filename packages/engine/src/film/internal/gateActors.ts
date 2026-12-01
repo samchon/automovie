@@ -20,16 +20,16 @@ export function gateActors(
         "an action actor list must name at least one staged scene node or camera",
         action.actor,
       );
-    const seen: Set<string> = new Set();
+    const seen: string[] = [];
     action.actor.forEach((actor: string, slot: number): void => {
-      if (seen.has(actor))
+      if (seen.includes(actor))
         context.out.push(
           "type",
           `${path}.actor[${slot}]`,
           `actor "${describeInvalidValue(actor)}" is duplicated in this action's actor list`,
           actor,
         );
-      seen.add(actor);
+      seen.push(actor);
     });
   }
   for (const actor of actors) {

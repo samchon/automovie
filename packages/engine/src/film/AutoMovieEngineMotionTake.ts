@@ -7,8 +7,8 @@ import type {
   IAutoMovieSequence,
 } from "@automovie/interface";
 import { exactPlaybackHardCut } from "./internal/exactPlaybackHardCut";
-import type { IMotionTakeCurrent } from "./internal/IMotionTakeCurrent";
-import type { IResolveMotionTakeAnchorSelection } from "./internal/IResolveMotionTakeAnchorSelection";
+import type { IRederivedMotionTake } from "./internal/IRederivedMotionTake";
+import type { IMotionTakeAnchorSelection } from "./internal/IMotionTakeAnchorSelection";
 import { equal } from "./internal/equal";
 import { file } from "./internal/file";
 import { identifier } from "./internal/identifier";
@@ -118,7 +118,7 @@ export namespace AutoMovieEngineMotionTake {
   export function resolveMotionTakeAnchor(
     sequence: IAutoMovieSequence,
     prepared: IAutoMoviePreparePlaybackTimeline.IResult,
-    selection: IResolveMotionTakeAnchorSelection,
+    selection: IMotionTakeAnchorSelection,
   ): IAutoMovieMotionTakeAnchor {
     const seconds: number = selection.outputSeconds;
     const side: IAutoMovieMotionTakeAnchor["side"] = selection.side ?? "after";
@@ -195,7 +195,7 @@ export namespace AutoMovieEngineMotionTake {
    */
   export function verifyMotionTake(
     take: IAutoMovieMotionTake,
-    current: IMotionTakeCurrent,
+    current: IRederivedMotionTake,
   ): void {
     equal("production", take.production, current.production);
     equal("take", take.take, current.take);

@@ -10,7 +10,5 @@ import { AutoMovieEngineFramingHeightFraction } from "./AutoMovieEngineFramingHe
  * requires exactly one entry per framing, so a framing added to the interface
  * union fails compilation there instead of being refused here.
  */
-export const AutoMovieEngineCameraFramings: ReadonlySet<IAutoMovieCameraAction["framing"]> =
-  new Set(
-    Object.keys(AutoMovieEngineFramingHeightFraction) as IAutoMovieCameraAction["framing"][],
-  );
+export const AutoMovieEngineCameraFramings: readonly IAutoMovieCameraAction["framing"][] =
+  Object.keys(AutoMovieEngineFramingHeightFraction) as IAutoMovieCameraAction["framing"][];

@@ -24,7 +24,7 @@ export function validateOccupancy(
 ): void {
   const path: string = `$input.props[${entry.index}]`;
   const bounds: IAutoMoviePropBox = entry.occupancy;
-  const filled: Set<string> = new Set<string>();
+  const filled: string[] = [];
   entry.prop.placement!.relations.forEach(
     (relation: IAutoMoviePropRelation, index: number): void => {
       const rp: string = `${path}.placement.relations[${index}]`;
@@ -53,7 +53,7 @@ export function validateOccupancy(
       }
       if (relation.kind !== "fill-opening" || target.kind !== "opening") return;
       if (target.environment !== environment.id) return;
-      filled.add(target.opening);
+      filled.push(target.opening);
       const reveal: IAutoMoviePropBox | null = openingFillBounds(
         environment,
         target.opening,
@@ -68,7 +68,7 @@ export function validateOccupancy(
     },
   );
   for (const blockage of blocked(bounds)) {
-    if (blockage.kind === "opening" && filled.has(blockage.id)) continue;
+    if (blockage.kind === "opening" && filled.includes(blockage.id)) continue;
     out.push(
       "range",
       `${path}.placement`,

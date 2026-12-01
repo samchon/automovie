@@ -27,8 +27,8 @@ import { AutoMovieEngineFramingAimFraction } from "./AutoMovieEngineFramingAimFr
 import { AutoMovieEngineResolve } from "../resolve/AutoMovieEngineResolve";
 import { BACK } from "./internal/BACK";
 import { FALLBACK_FRAME_RATE } from "./internal/FALLBACK_FRAME_RATE";
-import type { ICompileCameraMovePrevious } from "./internal/ICompileCameraMovePrevious";
-import type { IKey } from "./internal/IKey";
+import type { IFramedSpan } from "./internal/IFramedSpan";
+import type { ICameraKey } from "./internal/ICameraKey";
 import { ORBIT_DEGREES } from "./internal/ORBIT_DEGREES";
 import { PUSH_IN_FROM } from "./internal/PUSH_IN_FROM";
 import { PUSH_IN_TO } from "./internal/PUSH_IN_TO";
@@ -132,13 +132,13 @@ export namespace AutoMovieEngineCamera {
       props.frameRate ?? FALLBACK_FRAME_RATE,
     );
 
-    const keys: IKey[] = [];
+    const keys: ICameraKey[] = [];
     function push(
       t: number,
       pos: IAutoMovieVector3,
       rot: IAutoMovieQuaternion,
     ): void {
-      const last: IKey | undefined = keys[keys.length - 1];
+      const last: ICameraKey | undefined = keys[keys.length - 1];
       // A zero-width segment would divide the sampler's local time by zero.
       if (last !== undefined && t <= last.t + SAME_INSTANT)
         keys[keys.length - 1] = { t: last.t, pos, rot };
@@ -154,13 +154,13 @@ export namespace AutoMovieEngineCamera {
       t: number,
       pos: IAutoMovieVector3,
       rot: IAutoMovieQuaternion,
-      reached: IKey | null,
+      reached: ICameraKey | null,
     ): void {
       if (reached === null || samePose(reached, pos, rot)) {
         push(t, pos, rot);
         return;
       }
-      const prior: IKey | undefined = keys[keys.length - 2];
+      const prior: ICameraKey | undefined = keys[keys.length - 2];
       const before: number =
         prior === undefined
           ? t - STEP_SECONDS
@@ -171,7 +171,7 @@ export namespace AutoMovieEngineCamera {
 
     // The previous entry's span and framing; its last key is the pose the
     // camera reached when it ends.
-    let previous: ICompileCameraMovePrevious | null = null;
+    let previous: IFramedSpan | null = null;
     entries.forEach((entry: IAutoMovieCameraFrameEntry, i: number): void => {
       const { action, subject }: IAutoMovieCameraFrameEntry = entry;
       const t0: number = action.start;
@@ -179,7 +179,7 @@ export namespace AutoMovieEngineCamera {
         action.duration === "auto"
           ? (entries[i + 1]?.action.start ?? shotDuration)
           : Math.min(t0 + action.duration, shotDuration);
-      const reached: IKey | null =
+      const reached: ICameraKey | null =
         previous !== null &&
         previous.t1 > previous.t0 + SAME_INSTANT &&
         t0 <= previous.t1 + SAME_INSTANT
@@ -207,7 +207,7 @@ export namespace AutoMovieEngineCamera {
       }
       const aim0: IAutoMovieVector3 = aimOf(subject.base);
       if (action.move === "whip") {
-        const origin: IKey = reached ?? {
+        const origin: ICameraKey = reached ?? {
           t: t0,
           pos: camera.transform.translation,
           rot: camera.transform.rotation,
@@ -279,7 +279,7 @@ export namespace AutoMovieEngineCamera {
         base: IAutoMovieVector3,
         d: number,
         aimBase: IAutoMovieVector3 = base,
-      ): IKey {
+      ): ICameraKey {
         const aim: IAutoMovieVector3 = aimOf(base);
         const pos: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           aim,
@@ -321,13 +321,13 @@ export namespace AutoMovieEngineCamera {
 
       switch (action.move) {
         case "static": {
-          const k: IKey = framedAt(subject.base, fromDistance);
+          const k: ICameraKey = framedAt(subject.base, fromDistance);
           key(t0, k.pos, k.rot);
           break;
         }
         case "push-in": {
           for (const t of frameKeyTimes(t0, t1, rate)) {
-            const f: IKey = framedAt(subject.base, distanceAt(t));
+            const f: ICameraKey = framedAt(subject.base, distanceAt(t));
             key(t, f.pos, f.rot);
           }
           break;
@@ -370,7 +370,7 @@ export namespace AutoMovieEngineCamera {
         }
         case "follow": {
           if (subject.at === null) {
-            const k: IKey = framedAt(subject.base, fromDistance);
+            const k: ICameraKey = framedAt(subject.base, fromDistance);
             key(t0, k.pos, k.rot);
             break;
           }
@@ -379,7 +379,7 @@ export namespace AutoMovieEngineCamera {
             const base: IAutoMovieVector3 = subject.at(t);
             const aimTime: number = Math.min(t + lookahead, shotDuration);
             // Sample the current base before a future read can reuse its storage.
-            const f: IKey =
+            const f: ICameraKey =
               aimTime > t
                 ? framedAt({ ...base }, distanceAt(t), subject.at(aimTime))
                 : framedAt(base, distanceAt(t));
@@ -397,12 +397,12 @@ export namespace AutoMovieEngineCamera {
      * Hold the last pose to a span's end when another entry follows it.
      */
     function holdUntil(t1: number, i: number): void {
-      const last: IKey = keys[keys.length - 1]!;
+      const last: ICameraKey = keys[keys.length - 1]!;
       if (i + 1 < entries.length && t1 > last.t + SAME_INSTANT)
         keys.push({ t: t1, pos: last.pos, rot: last.rot });
     }
 
-    const times: number[] = keys.map((k: IKey): number => k.t);
+    const times: number[] = keys.map((k: ICameraKey): number => k.t);
     return {
       id: clipId,
       name: null,
@@ -412,7 +412,7 @@ export namespace AutoMovieEngineCamera {
         {
           channel: { kind: "node", node: camera.id, path: "translation" },
           times,
-          values: keys.flatMap((k: IKey): number[] => [
+          values: keys.flatMap((k: ICameraKey): number[] => [
             k.pos.x,
             k.pos.y,
             k.pos.z,
@@ -422,7 +422,7 @@ export namespace AutoMovieEngineCamera {
         {
           channel: { kind: "node", node: camera.id, path: "rotation" },
           times: [...times],
-          values: keys.flatMap((k: IKey): number[] => [
+          values: keys.flatMap((k: ICameraKey): number[] => [
             k.rot.x,
             k.rot.y,
             k.rot.z,

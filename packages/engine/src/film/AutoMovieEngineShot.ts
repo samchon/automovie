@@ -56,8 +56,8 @@ import { compilePerformShotPracticalLights } from "./internal/compilePerformShot
 import { performShotFootfalls } from "./internal/performShotFootfalls";
 import { positionalTargetFault } from "../perform/internal/positionalTargetFault";
 import { EVENT_KIND_ORDER } from "./internal/EVENT_KIND_ORDER";
-import type { IPerformShotCameras } from "./internal/IPerformShotCameras";
-import type { IPerformShotLaunched } from "./internal/IPerformShotLaunched";
+import type { ICameraCompilation } from "./internal/ICameraCompilation";
+import type { ILaunchOutcome } from "./internal/ILaunchOutcome";
 import { compilePerformShotCameras } from "./internal/compilePerformShotCameras";
 import { compilePerformShotLaunches } from "./internal/compilePerformShotLaunches";
 import { gatePerformShotActions } from "./internal/gatePerformShotActions";
@@ -289,7 +289,7 @@ export namespace AutoMovieEngineShot {
         plan.stageActions,
         plan.frames,
       );
-    const cameras: IPerformShotCameras = gatePerformShotCamera(context, {
+    const cameras: ICameraCompilation = gatePerformShotCamera(context, {
       liveCamera: plan.liveCamera,
       frames: plan.frames,
       coverage: props.blocking?.coverage ?? [],
@@ -312,7 +312,7 @@ export namespace AutoMovieEngineShot {
     if (out.items.length > 0) return failure();
 
     // 2. Launches.
-    const launched: IPerformShotLaunched = compilePerformShotLaunches(
+    const launched: ILaunchOutcome = compilePerformShotLaunches(
       context,
       plan,
       synthesize,

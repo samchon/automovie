@@ -34,8 +34,7 @@ import { productionRuntimeModelId } from "../model/internal/productionRuntimeMod
 import { AutoMovieEngineMinMeasuredSubjectHeight } from "./AutoMovieEngineMinMeasuredSubjectHeight";
 import { AutoMovieEngineDefaultSubjectHeight } from "./AutoMovieEngineDefaultSubjectHeight";
 import { midpoint } from "../math/internal/midpoint";
-import type { IComputeModelRestExtentYExtent } from "./internal/IComputeModelRestExtentYExtent";
-import type { IFormationMemberExtent } from "./internal/IFormationMemberExtent";
+import type { IInterval } from "./internal/IInterval";
 import type { IGroupNodeFraming } from "./internal/IGroupNodeFraming";
 import { actorAt } from "./internal/actorAt";
 import { actorMovementOf } from "./internal/actorMovementOf";
@@ -279,7 +278,7 @@ export namespace AutoMovieEngineFraming {
     const model: IAutoMovieModel | undefined = (models ?? []).find(
       (candidate: IAutoMovieModel): boolean => candidate.id === id,
     );
-    const extent: IFormationMemberExtent | null =
+    const extent: IInterval | null =
       model === undefined ? null : computeModelRestExtentY(model);
     return extent === null ||
       extent.max - extent.min < AutoMovieEngineMinMeasuredSubjectHeight
@@ -381,7 +380,7 @@ export namespace AutoMovieEngineFraming {
   export function computeModelRestExtentY(
     model: IAutoMovieModel,
   ): IAutoMovieComputeModelRestExtentY.IResult {
-    const extent: IComputeModelRestExtentYExtent | null =
+    const extent: IAutoMovieSubjectBox | null =
       computeModelRestExtent(model);
     return extent === null ? null : { min: extent.min.y, max: extent.max.y };
   }
@@ -473,11 +472,11 @@ export namespace AutoMovieEngineFraming {
         ],
       ),
     );
-    const drivenNodes: Set<string> = new Set();
+    const drivenNodes: string[] = [];
     for (const clip of props.objectMotions)
       for (const track of clip.tracks)
         if (track.channel.kind === "node" && track.channel.path === "translation")
-          drivenNodes.add(track.channel.node);
+          drivenNodes.push(track.channel.node);
     /*
      * Prepare a node's model-space extent, with a rig fallback when the model has
      * no measured extent.
@@ -531,7 +530,7 @@ export namespace AutoMovieEngineFraming {
           nodes.push({ node, extent: nodeExtent(node), at: at ?? (() => point) });
         }
         const movingNodes: boolean = on.nodes.some((node: string): boolean =>
-          drivenNodes.has(node),
+          drivenNodes.includes(node),
         );
         const formations: Pick<
           IAutoMovieFormationSubjectBox.IProps,
@@ -559,7 +558,7 @@ export namespace AutoMovieEngineFraming {
             ...nodes.map(
               ({ node, extent, at }: IGroupNodeFraming): IAutoMovieSubjectBox =>
                 nodeSubjectBox(
-                  (channels !== undefined && drivenNodes.has(node)
+                  (channels !== undefined && drivenNodes.includes(node)
                     ? bakedTransformFromChannels(channels, node)
                     : null) ?? placement(node, at(seconds)),
                   extent,
@@ -608,7 +607,7 @@ export namespace AutoMovieEngineFraming {
         node === null ? nodeSubjectExtent(null, null) : nodeExtent(node);
       const actorAt: ((seconds: number) => IAutoMovieVector3) | null =
         node === null ? null : actorMovementOf(props, node, point);
-      if (node !== null && drivenNodes.has(node)) {
+      if (node !== null && drivenNodes.includes(node)) {
         const driven: string = node;
         function frameAt(seconds: number): IAutoMovieFramedBox {
           return framedBoxOf(

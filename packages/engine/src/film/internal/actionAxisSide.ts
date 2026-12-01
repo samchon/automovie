@@ -5,7 +5,7 @@ import type {
 import { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { sign } from "./sign";
-import type { Sign } from "./Sign";
+import type { ScreenSign } from "./ScreenSign";
 
 /*
  * Which ground-plane side of the action axis the camera stands on.
@@ -13,7 +13,7 @@ import type { Sign } from "./Sign";
 export function actionAxisSide(
   shot: IAutoMovieNormalizedGrammarShot,
   boundary: "start" | "end",
-): Sign {
+): ScreenSign {
   const first: IAutoMovieGrammarSubjectObservation = shot.subjectById.get(
     shot.actionAxis![0],
   )!;

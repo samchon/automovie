@@ -21,7 +21,6 @@ export function gateCoverage(
   coverage: readonly IAutoMovieBlockingCoverage[],
 ): IAutoMoviePerformShotCoverageJob[] {
   const jobs: IAutoMoviePerformShotCoverageJob[] = [];
-  const covered: Map<string, number> = new Map();
   coverage.forEach(
     (intent: IAutoMovieBlockingCoverage, index: number): void => {
       const path: string = `$blocking.coverage[${index}]`;
@@ -44,15 +43,17 @@ export function gateCoverage(
           `coverage plays ANOTHER angle of the beat, but "${describeInvalidValue(intent.camera)}" is already this shot's live camera`,
           intent.camera,
         );
-      const first: number | undefined = covered.get(intent.camera);
-      if (first !== undefined)
+      const first: number = coverage.findIndex(
+        (other: IAutoMovieBlockingCoverage): boolean =>
+          other.camera === intent.camera,
+      );
+      if (first < index)
         context.out.push(
           "type",
           `${path}.camera`,
           `coverage camera id "${describeInvalidValue(intent.camera)}" is duplicated; first declared at $blocking.coverage[${first}].camera`,
           intent.camera,
         );
-      else covered.set(intent.camera, index);
       const usable: ICoverageUse = validatePerformShotFraming(
         context.out,
         path,
