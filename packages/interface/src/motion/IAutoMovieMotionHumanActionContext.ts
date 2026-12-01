@@ -1,33 +1,25 @@
 import type { IAutoMovieRandom } from "../core/IAutoMovieRandom";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution";
-import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
-import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
-import type { IAutoMovieMotionFrameSample } from "./IAutoMovieMotionFrameSample";
-import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
-import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
 import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
-import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
-import type { IAutoMovieMotionHumanWork } from "./IAutoMovieMotionHumanWork";
-import type { IAutoMovieMotionWeaponContact } from "./IAutoMovieMotionWeaponContact";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanEntryState } from "./IAutoMovieMotionHumanEntryState";
 import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
 import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
 import type { IAutoMovieMotionHumanPerformanceAim } from "./IAutoMovieMotionHumanPerformanceAim";
 import type { IAutoMovieMotionHumanPerformerReader } from "./IAutoMovieMotionHumanPerformerReader";
 import type { IAutoMovieMotionHumanPlacedAction } from "./IAutoMovieMotionHumanPlacedAction";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanPropReader } from "./IAutoMovieMotionHumanPropReader";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
+import type { IAutoMovieMotionHumanWork } from "./IAutoMovieMotionHumanWork";
 import type { IAutoMovieMotionJointTiming } from "./IAutoMovieMotionJointTiming";
 import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
 import type { IAutoMovieMotionMeetingKind } from "./IAutoMovieMotionMeetingKind";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
+import type { IAutoMovieMotionWeaponContact } from "./IAutoMovieMotionWeaponContact";
 import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
 
 /**
@@ -85,35 +77,6 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * performance.
    */
   instant?: IAutoMovieMotionHumanActionContext.Instant;
-
-  /**
-   * A factor on every span of the action that physics does not fix, over its
-   * manner's own tempo (`motionManner.of`): 1 when absent, and more where the
-   * action is replanned to take the time its planned motion needs within the
-   * speed bound (Hollerbach 1984's time scaling, applied where the action is
-   * placed).
-   */
-  tempo?: number;
-
-  /**
-   * The action this one is performed over, when it is an overlay: a wave during
-   * a walk. The carrier keeps the root and the legs and whatever else it does
-   * not yield; this action writes only the channels it claims, on the carrier's
-   * posture of the same instant. Absent for an action that carries the body
-   * itself.
-   */
-  carrier?: IAutoMovieMotionHumanActionContext.ICarrier;
-
-  /**
-   * The arm solutions handed between the plans of this one action: the
-   * solutions the last plan of the same action in the same performance reached
-   * (an alignment trial's, a replan's over another span), by the arms solved
-   * together, and the map this plan's solutions are written into for the next.
-   * A plan's arm groups read and write it; a solution handed on is only
-   * the start of the next solve, which admits its own result. Absent, every
-   * solve starts from its trajectory.
-   */
-  handover?: IAutoMovieMotionHumanActionContext.IHandover;
 
   /**
    * A target's world point and outward unit normal at a film second.
@@ -295,20 +258,19 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   forces?(from: number, to: number): readonly IAutoMovieMotionHumanForce[];
 
   /**
-   * What the performer's next action on a prop demands of a grip this action is
-   * choosing (`IAutoMovieMotionHumanActionLaw.demands`): the poses that action
-   * will hold the prop in, so a grasp is chosen for them as well as for its own
-   * reach. The action asked is the first later one of the performer that names
-   * the prop among its parameters; an action that asks nothing, or none, gives
-   * none. Absent on an overlay and on a context built outside a performance.
+   * What the performer's next action on a prop demands of a grasp this action
+   * is choosing (`IAutoMovieMotionHumanDescriptor.demands`), so a grasp is
+   * chosen for them as well as for its own reach. The action asked is the first
+   * later one of the performer that names the prop among its parameters; an
+   * action that asks nothing, or none, gives none. Absent on an overlay and on
+   * a context built outside a performance.
    *
-   * @param grip The grip being weighed, with the posture this action leaves the
-   *   body in with it.
-   * @returns The poses demanded of it.
+   * @param prop The prop being grasped.
+   * @returns The points that must reach their targets in that grasp.
    */
   demands?(
-    grip: IAutoMovieMotionHumanActionLaw.IGrip,
-  ): readonly IAutoMovieMotionHumanActionLaw.IDemand[];
+    prop: string,
+  ): readonly IAutoMovieMotionHumanActionContext.IDemand[];
 
   /**
    * How the composition cuts this action into the performer's next one, when it
@@ -357,57 +319,33 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   work?: (work: IAutoMovieMotionHumanWork) => void;
 }
 
-/** Contracts used by jump.plan, run.plan, stand.plan, support.plan. */
+/** Contracts of the context a template prepares from. */
 export namespace IAutoMovieMotionHumanActionContext {
   /** Resolve an event of an earlier action or a cue track into film seconds. */
   export type Instant = (at: AutoMovieMotionHumanScheduledInstant) => number;
 
-  /** The action an overlay is performed over. */
-  export interface ICarrier {
-    /** Its name. */
-    name: AutoMovieMotionHumanActionKey;
+  /** A tool's point that must reach a target after a grasp. */
+  export interface IDemand {
+    /** The prop's working point. */
+    point: string;
 
-    /**
-     * Its posture under the overlay.
-     *
-     * @param seconds Seconds of the overlay's own clock.
-     * @param channels Optional requested channels; omitted for a whole-posture
-     *   read.
-     * @param resolution Optional same-body exact FK source borrowed only by
-     *   this synchronous posture call, never retained by the carrier or
-     *   returned posture.
-     * @returns The carrier's posture at that instant; its last posture once it
-     *   has ended. Only requested channels are valid when supplied.
-     */
-    posture(
-      seconds: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-      resolution?: IAutoMoviePoseResolution.ISource,
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): IAutoMovieMotionHumanPosture;
+    /** What it must reach. */
+    target: IAutoMovieMotionTarget;
 
-    /**
-     * What the carrier stands on when it is not the ground: the first prop its
-     * plan plants a foot on (a stance on a cart's bed), so an overlay that
-     * begins with it is carried by that prop. Absent on
-     * the ground.
-     */
-    support?: IAutoMovieMotionHumanContactWindow.ISupport;
+    /** The greatest miss accepted, metres. */
+    bound: number;
+  }
 
-    /**
-     * The carrier's root frame at an instant, with its motion.
-     *
-     * The origin is the carrier's posture root and the rotation its yaw, pitch
-     * and roll. The motion is the carrying plan's own closed form where the
-     * plan states it (`IAutoMovieMotionHumanActionPlan.root`), and otherwise a
-     * central difference of its posture at plan time. Absent on a carrier a law
-     * builds itself; `AutoMovieMotionHumanFrame` reads the posture then.
-     *
-     * @param seconds Seconds of the overlay's own clock.
-     * @returns The frame and its motion; its last frame, at rest, once the
-     *   carrier has ended.
-     */
-    frame?(seconds: number): IAutoMovieMotionFrameSample;
+  /** A held prop's end set on a surface. */
+  export interface IPlant {
+    /** The prop. */
+    prop: string;
+
+    /** Its planted site. */
+    end: string;
+
+    /** Its lean from upright, degrees. */
+    lean: number;
   }
 
   /** A person's root on the floor plan: where it is and which way it faces. */
@@ -463,27 +401,9 @@ export namespace IAutoMovieMotionHumanActionContext {
 
     /**
      * What the next action plants on the floor ahead as it is entered
-     * (`IAutoMovieMotionHumanActionLaw.plants`); absent when it plants
+     * (`IAutoMovieMotionHumanDescriptor.plants`); absent when it plants
      * nothing.
      */
-    plant?: IAutoMovieMotionHumanActionLaw.IPlant;
-  }
-
-  /**
-   * The arm solutions handed from one plan of an action to the next
-   * (`IHumanActionContext.handover`).
-   */
-  export interface IHandover {
-    /**
-     * The solutions the last plan of this action reached; absent for its first
-     * plan.
-     */
-    warm?: ReadonlyMap<string, IAutoMovieMotionHumanArmPlanned.IWarm>;
-
-    /**
-     * Where this plan's solutions are written, for the next plan of this
-     * action.
-     */
-    last: Map<string, IAutoMovieMotionHumanArmPlanned.IWarm>;
+    plant?: IAutoMovieMotionHumanActionContext.IPlant;
   }
 }

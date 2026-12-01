@@ -5,7 +5,7 @@ import type { IAutoMoviePoseVelocity } from "./IAutoMoviePoseVelocity";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";
 import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
 
@@ -150,8 +150,8 @@ export namespace IAutoMovieMotionHumanEntryState {
     /** Its parameters. */
     params: object;
 
-    /** Its plan. */
-    plan: IAutoMovieMotionHumanActionPlan;
+    /** Its prepared motion, on its own seconds. */
+    motion: IAutoMovieMotionHumanPrepared;
 
     /** Film second of its time zero. */
     start: number;

@@ -25,5 +25,17 @@ export namespace IAutoMovieMotionHumanPreparedTrack {
 
     /** Its weight over the motion beneath, width 1; 1 when absent. */
     weight?: IAutoMovieMotionHumanPreparedCurve;
+
+    /**
+     * A second weight, multiplied with the first: how the performance lays a
+     * whole action or layer over another, width 1; 1 when absent.
+     */
+    mask?: IAutoMovieMotionHumanPreparedCurve;
+
+    /**
+     * A second weight, multiplied with the first: how the performance lays the
+     * whole action over another, width 1; 1 when absent.
+     */
+    mask?: IAutoMovieMotionHumanPreparedCurve;
   }
 }

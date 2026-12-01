@@ -1,9 +1,9 @@
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";
 
 /**
- * A resolved action placement available to another law: performer, action
- * family, plan and film-time boundaries. The plan remains evaluated on its own
+ * A resolved action placement available to another action: performer, action
+ * family, prepared motion and film-time boundaries. The motion remains evaluated on its own
  * action-local clock.
  */
 export interface IAutoMovieMotionHumanPlacedAction {
@@ -19,10 +19,10 @@ export interface IAutoMovieMotionHumanPlacedAction {
   /** Its parameters. */
   params: object;
 
-  /** Its plan. */
-  plan: IAutoMovieMotionHumanActionPlan;
+  /** Its prepared motion, on its own seconds. */
+  motion: IAutoMovieMotionHumanPrepared;
 
-  /** Film second of its law's time zero. */
+  /** Film second of its time zero. */
   start: number;
 
   /** Film second it becomes active. */

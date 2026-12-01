@@ -11,7 +11,6 @@ import type { IAutoMovieCheckLegality } from "./IAutoMovieCheckLegality";
 import type { IAutoMovieComposition } from "./IAutoMovieComposition";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
-import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionHumanBlast } from "./IAutoMovieMotionHumanBlast";
 import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
 import type { IAutoMovieMotionHumanLayer } from "./IAutoMovieMotionHumanLayer";
@@ -23,6 +22,7 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanPropFlight } from "./IAutoMovieMotionHumanPropFlight";
 import type { IAutoMovieMotionHumanPropFracture } from "./IAutoMovieMotionHumanPropFracture";
+import type { IAutoMovieMotionHumanRegistration } from "./IAutoMovieMotionHumanRegistration";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "./IAutoMovieMotionHumanSharedCarry";
 import type { IAutoMovieMotionHumanSimulation } from "./IAutoMovieMotionHumanSimulation";
@@ -84,15 +84,13 @@ export namespace IAutoMovieMotionHumanPerformance {
     rules?: readonly IAutoMovieCheckLegality.IRule[];
 
     /**
-     * Laws of the production's own, performed like the vocabulary's under the
-     * names they carry: an act the vocabulary lacks, written on the same kernel
-     * (a clock, a base and part primitives), or a row of an existing law with
-     * some of its parameters fixed. A name the vocabulary already has, or one
-     * given twice, refuses the performance. A registered law draws from streams
-     * keyed by its own name, so registering it changes no other action's draws.
-     * `AutoMovieMotionHumanChain.extend` gives its typed method.
+     * Templates of the production's own, performed like the vocabulary's under
+     * the names their descriptors carry. A name the vocabulary already has, or
+     * one given twice, refuses the performance. A registered template draws
+     * from streams keyed by its own name, so registering it changes no other
+     * action's draws. `AutoMovieMotionHumanChain.extend` gives its typed method.
      */
-    laws?: readonly IAutoMovieMotionHumanActionLaw<never>[];
+    templates?: readonly IAutoMovieMotionHumanRegistration[];
 
     /**
      * Additive layers per subject, applied in order over the person's actions:

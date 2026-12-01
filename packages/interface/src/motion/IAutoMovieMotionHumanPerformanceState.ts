@@ -4,24 +4,22 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieIntent } from "./IAutoMovieIntent";
 import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
-import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionHumanBlast } from "./IAutoMovieMotionHumanBlast";
-import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
 import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
 import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPerformance";
 import type { IAutoMovieMotionHumanPerformanceSoft } from "./IAutoMovieMotionHumanPerformanceSoft";
-import type { IAutoMovieMotionHumanPerformanceTrial } from "./IAutoMovieMotionHumanPerformanceTrial";
 import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerformer";
+import type { IAutoMovieMotionHumanPreparedWeapon } from "./IAutoMovieMotionHumanPreparedWeapon";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanPropFlight } from "./IAutoMovieMotionHumanPropFlight";
+import type { IAutoMovieMotionHumanRegistration } from "./IAutoMovieMotionHumanRegistration";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "./IAutoMovieMotionHumanSharedCarry";
 import type { IAutoMovieMotionHumanTether } from "./IAutoMovieMotionHumanTether";
 import type { IAutoMovieMotionJointTiming } from "./IAutoMovieMotionJointTiming";
 import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
-import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
-import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
+import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
 import type { IAutoMovieSchedule } from "./IAutoMovieSchedule";
 import type { IAutoMovieScheduleContext } from "./IAutoMovieScheduleContext";
 import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
@@ -109,10 +107,10 @@ export interface IAutoMovieMotionHumanPerformanceState {
   >;
 
   /**
-   * Every law the performance runs, by name: the vocabulary's and the ones it
-   * was given.
+   * Every template the performance plays, by name: the vocabulary's and the
+   * ones it was given.
    */
-  readonly laws: Map<string, IAutoMovieMotionHumanActionLaw<never>>;
+  readonly templates: ReadonlyMap<string, IAutoMovieMotionHumanRegistration>;
 
   /**
    * The schedule entries that are overlays, by walk-order index: they ride a
@@ -196,34 +194,10 @@ export interface IAutoMovieMotionHumanPerformanceState {
   demandAnchor: IAutoMovieScheduleContext["demandAnchor"];
 
   /**
-   * The performance's resolved flight policy
-   * (`IAutoMovieMotionHumanPerformance.IInput.flight`), captured once for this
-   * input.
+   * The last alignment's reading, which the placement of the same intent keeps;
+   * none otherwise.
    */
-  readonly flight: NonNullable<
-    IAutoMovieMotionHumanPerformance.IInput["flight"]
-  >;
-
-  /**
-   * How many actions have been placed so far, the count an alignment trial is
-   * checked against.
-   */
-  placements: number;
-
-  /**
-   * The plan the last alignment trial made, kept until the next placement reads
-   * or drops it; none otherwise.
-   */
-  trial: IAutoMovieMotionHumanPerformanceTrial | undefined;
-
-  /**
-   * Incumbent arm solutions lent between plans of one intent while resolving
-   * the schedule.
-   */
-  readonly handovers: Map<
-    IAutoMovieIntent,
-    IAutoMovieMotionHumanActionContext.IHandover["last"]
-  >;
+  aligned: IAutoMovieMotionHumanPerformanceState.IAligned | undefined;
 
   /**
    * Each soft prop's solved lattice, by the prop, solved once when the
@@ -263,6 +237,18 @@ export interface IAutoMovieMotionHumanPerformanceState {
 }
 /** Companion types of {@link HumanPerformanceState}. */
 export namespace IAutoMovieMotionHumanPerformanceState {
+  /** An alignment's reading of the lead to the instant it syncs. */
+  export interface IAligned {
+    /** The intent aligned, by identity. */
+    intent: IAutoMovieIntent;
+
+    /** The event synced; the action's end when it names none. */
+    instant: string;
+
+    /** Seconds from the action's time zero to it. */
+    lead: number;
+  }
+
   /** A placed action segment together with the performer who plays it. */
   export type IPlacedSubject = IAutoMovieMotionHumanSegment & {
     /** Scene subject id of the performer playing the segment. */
@@ -322,7 +308,7 @@ export namespace IAutoMovieMotionHumanPerformanceState {
 
     /**
      * The other prop's socket it rides
-     * (`IAutoMovieMotionHumanActionPlan.mounts`); held in the hand or worn when
+     * (`IAutoMovieMotionHumanPreparedPart.mounts`); held in the hand or worn when
      * absent.
      */
     mount?: IGripMount;
@@ -330,34 +316,17 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     /** The span's first film second. */
     from: number;
 
-    /** The exact launch this staged grip captures when it starts. */
-    capture?: IAutoMovieMotionPropHold["capture"];
+    /** The flight the prop was caught from; taken at rest when absent. */
+    caught?: IAutoMovieMotionPropLaunch;
 
     /** The span's last film second. */
     to: number;
-
-    /**
-     * A hand span's hand frame at a film second, from the trajectory the
-     * performance prepares once every action is placed: what the prop is read
-     * on, so no read of the prop evaluates the holder's live posture.
-     *
-     * @param seconds Film seconds within the span.
-     * @returns The hand's grip socket frame.
-     */
-    hand?: (seconds: number) => IAutoMovieRigidTransform;
 
     /**
      * The prop's frame in the hand's or the bone's frame, kept from the span's
      * start.
      */
     offset?: IAutoMovieRigidTransform;
-
-    /**
-     * The grip window's in-hand motion of the prop, composed on `offset` by the
-     * span's share (`IAutoMovieMotionHumanContactWindow.inHand`); none when the
-     * prop keeps its offset.
-     */
-    inHand?: IAutoMovieMotionHumanContactWindow["inHand"];
   }
 
   /** The mount object of {@link IGrip}. */
@@ -419,7 +388,7 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     segment: IAutoMovieMotionHumanSegment;
 
     /** The weapon. */
-    weapon: IAutoMovieMotionWeaponPath;
+    weapon: IAutoMovieMotionHumanPreparedWeapon;
 
     /** The person struck. */
     against: string;
