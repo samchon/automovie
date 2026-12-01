@@ -5,9 +5,7 @@ description: Defines the evidence checklists maintained declarations and tests a
 
 # Contracts
 
-Answer one checklist item per H2. Package declarations answer in Evidence documents so their JSDoc stays focused on users. Tests answer in JSDoc.
-
-`pnpm run evidence` checks coverage. Review checks truth and completeness.
+Answer one checklist item per H2. Package declarations answer in Evidence documents, and tests answer in JSDoc. `pnpm run evidence` checks coverage.
 
 | Checklist | Selected declarations |
 | --- | --- |
@@ -32,7 +30,7 @@ Use `@evidenceExclude` in the same format when a selected item does not apply. E
 
 ## Selection
 
-Package `evidence.config.ts` selects source files directly under `src/` and one topic directory below it, using the package's configured extensions. Place public declarations at those depths and implementation in deeper directories. Claims select declaration kinds within those files. Test configuration selects tests and maintained test helpers separately.
+Package `evidence.config.ts` selects source files directly under `src/` and one topic directory below it, using the package's configured extensions. Claims select declaration kinds within those files. Test configuration selects tests and maintained test helpers separately.
 
 From a package, run `pnpm exec evidence list` or `pnpm exec evidence inspect '<target>'`. An inactive claim indicates an unmatched selector, which may lack a diagnostic. Coverage counts checklist sections.
 
