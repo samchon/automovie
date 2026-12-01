@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeTray } from "./AutoMovieArchetypeTray";
-import { createCarryBasket } from "./internal/createCarryBasket";
+import { TrayConstruction } from "./internal/TrayConstruction";
 
 /**
  * Constructs a RISATORP basket proxy with an inner floor and a raised carrying
@@ -22,13 +22,13 @@ export namespace AutoMovieArchetypeCarryBasket {
    *   inadmissible.
    */
   export function create(
-    params?: AutoMovieArchetypeCarryBasket.IParams,
+    params: AutoMovieArchetypeCarryBasket.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCarryBasket.Affordance,
     AutoMovieArchetypeCarryBasket.Dimension
   > {
-    return createCarryBasket(params, seed);
+    return TrayConstruction.basket(params, seed);
   }
 
   /**

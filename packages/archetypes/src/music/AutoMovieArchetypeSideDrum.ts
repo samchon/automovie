@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
-import { createSideDrum } from "./internal/createSideDrum";
+import { InstrumentBuild } from "./internal/InstrumentBuild";
+import { MarchingConstruction } from "./internal/MarchingConstruction";
 
 /** Public operations for Auto Movie Archetype Side Drum. */
 export namespace AutoMovieArchetypeSideDrum {
@@ -19,13 +20,19 @@ export namespace AutoMovieArchetypeSideDrum {
    *   cannot be realized.
    */
   export function create(
-    params?: AutoMovieArchetypeSideDrum.IParams,
+    params: AutoMovieArchetypeSideDrum.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeSideDrum.Affordance,
     AutoMovieArchetypeSideDrum.Dimension
   > {
-    return createSideDrum(params, seed);
+    return InstrumentBuild.create<AutoMovieArchetypeSideDrum.Affordance>(
+      "sideDrum",
+      "side drum",
+      params,
+      seed,
+      MarchingConstruction.sideDrum,
+    );
   }
 
   /**

@@ -1,6 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { JerseyBarrierRecipe } from "./internal/JerseyBarrierRecipe";
-import { createJerseyBarrier } from "./internal/createJerseyBarrier";
+import { ObstacleDraw } from "./internal/ObstacleDraw";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /** Public operations for Auto Movie Archetype Jersey Barrier. */
 export namespace AutoMovieArchetypeJerseyBarrier {
@@ -20,13 +22,62 @@ export namespace AutoMovieArchetypeJerseyBarrier {
    *   selected profile.
    */
   export function create(
-    params?: AutoMovieArchetypeJerseyBarrier.IParams,
+    params: AutoMovieArchetypeJerseyBarrier.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeJerseyBarrier.Affordance,
     AutoMovieArchetypeJerseyBarrier.Dimension
   > {
-    return createJerseyBarrier(params, seed);
+    const {
+      builder,
+      d,
+    }: ObstacleDraw.IObstacle<AutoMovieArchetypeJerseyBarrier.Affordance> =
+      ObstacleDraw.begin(
+        "jerseyBarrier",
+        "concrete barrier",
+        "concrete",
+        params,
+        seed,
+      );
+    const length: number = d.length!;
+    const base: number = d.width!;
+    const curb: number = d.curb!;
+    const lower: number = d.lowerFace!;
+    const upper: number = d.height! - curb - lower;
+    const top: number = d.top!;
+    const middle: number =
+      base -
+      (2 * lower) /
+        Math.tan(
+          JerseyBarrierRecipe.LOWER_FACE * AutoMovieArchetypeUnits.DEGREE,
+        );
+    const centre: number = base / 2;
+    builder.box(
+      "curb",
+      AutoMovieEngineVector3.create(length, curb, base),
+      AutoMovieEngineVector3.create(0, curb / 2, centre),
+      {
+        color: "#b5b2aa",
+      },
+    );
+    builder.box(
+      "lower",
+      AutoMovieEngineVector3.create(length, lower, (base + middle) / 2),
+      AutoMovieEngineVector3.create(0, curb + lower / 2, centre),
+      {
+        color: "#b5b2aa",
+      },
+    );
+    builder.box(
+      "upper",
+      AutoMovieEngineVector3.create(length, upper, top),
+      AutoMovieEngineVector3.create(0, curb + lower + upper / 2, centre),
+      {
+        color: "#b5b2aa",
+      },
+    );
+    ObstacleDraw.ledge(builder, d.height!, length, top, centre);
+    return builder.build(d.massPerMetre! * d.length!);
   }
 
   /**

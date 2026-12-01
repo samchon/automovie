@@ -1,6 +1,11 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { StageFootwearRecipe } from "./internal/StageFootwearRecipe";
-import { createStageFootwear } from "./internal/createStageFootwear";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 
 /** Public operations for Auto Movie Archetype Stage Footwear. */
 export namespace AutoMovieArchetypeStageFootwear {
@@ -25,7 +30,144 @@ export namespace AutoMovieArchetypeStageFootwear {
     AutoMovieArchetypeStageFootwear.Affordance,
     AutoMovieArchetypeStageFootwear.Dimension
   > {
-    return createStageFootwear(params, seed);
+    const kind: AutoMovieArchetypeStageFootwear.Kind = params.kind;
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStageFootwear.Dimension> =
+      new AutoMovieArchetypeDrawSession(
+        "stageFootwear",
+        { length: "m", width: "m", height: "m" },
+        seed,
+        params,
+      );
+    const {
+      length,
+      width,
+      height,
+    }: Record<AutoMovieArchetypeStageFootwear.Dimension, number> =
+      draw.dimensions(BANDS);
+    const profile: (typeof PROFILES)[AutoMovieArchetypeStageFootwear.Kind] =
+      PROFILES[kind];
+    const wall: number = profile.thickness;
+    const half: number = length / 2;
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeStageFootwear.Affordance,
+      AutoMovieArchetypeStageFootwear.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      id: params.id,
+      name: kind === "shoe" ? "stage slip-on shoe" : "stage ankle sock",
+      material: "composite",
+      acoustic: "soft",
+      draw,
+    });
+    const outerWidth: number = width + 2 * wall;
+    const outerLength: number = length + 2 * wall;
+    const color: AutoMovieArchetypeBuilder.IOptions = { color: profile.tint };
+    const center: number = wall + height / 2;
+    builder.box(
+      "sole",
+      AutoMovieEngineVector3.create(outerWidth, wall, outerLength),
+      AutoMovieEngineVector3.create(0, wall / 2, 0),
+      color,
+    );
+    for (const [side, sign] of [
+      ["left", 1],
+      ["right", -1],
+    ] as const)
+      builder.box(
+        side + "-upper",
+        AutoMovieEngineVector3.create(wall, height, outerLength),
+        AutoMovieEngineVector3.create((sign * (width + wall)) / 2, center, 0),
+        color,
+      );
+    for (const [side, sign] of [
+      ["toe", 1],
+      ["heel", -1],
+    ] as const)
+      builder.box(
+        side,
+        AutoMovieEngineVector3.create(width, height, wall),
+        AutoMovieEngineVector3.create(0, center, sign * (half + wall / 2)),
+        color,
+      );
+    const pullY: number = wall + height + 0.07;
+    const pullZ: number = -half - wall - 0.017;
+    for (const [name, sign] of [
+      ["left", 1],
+      ["right", -1],
+    ] as const)
+      builder.rod(
+        name + "-pull-stay",
+        0.006,
+        AutoMovieEngineVector3.create(sign * 0.03, center, -half - wall / 2),
+        AutoMovieEngineVector3.create(sign * 0.03, pullY, pullZ),
+        color,
+      );
+    builder.rod(
+      "pull",
+      0.013,
+      AutoMovieEngineVector3.create(-0.03, pullY, pullZ),
+      AutoMovieEngineVector3.create(0.03, pullY, pullZ),
+      {
+        color: "#eaaf54",
+      },
+    );
+    builder.affordance({
+      id: "hold",
+      kind: "handle",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, pullY, pullZ),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
+      extent: null,
+      grip: "power",
+      symmetry: "round",
+      aperture: 0.026,
+      length: 0.06,
+    });
+    // The heel counter's sides, where a hand beside the heel pinches the wall
+    // at its rim above the heel seat to pull the footwear on or off: the palm
+    // on the wall's outer face, the fingers toward the heel.
+    for (const [id, sign] of [
+      ["heelLeft", 1],
+      ["heelRight", -1],
+    ] as const)
+      builder.affordance({
+        id,
+        kind: "handle",
+        frame: AutoMovieArchetypeFrame.facing(
+          AutoMovieEngineVector3.create(
+            (sign * (width + wall)) / 2,
+            wall + height,
+            -half + HEEL_SEAT,
+          ),
+          AutoMovieEngineVector3.create(sign, 0, 0),
+          AutoMovieEngineVector3.create(0, 0, -1),
+        ),
+        extent: null,
+        grip: "precision",
+        aperture: wall,
+      });
+    builder.affordance({
+      id: "opening",
+      kind: "aperture",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, wall + height, half),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
+      width,
+      height: length,
+      extent: null,
+    });
+    builder.affordance({
+      id: "wear",
+      kind: "socket",
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, wall, -half + HEEL_SEAT),
+      ),
+      extent: null,
+    });
+    return builder.build(profile.mass);
   }
 
   /** The fixed profile identifiers. */
@@ -68,3 +210,66 @@ export namespace AutoMovieArchetypeStageFootwear {
     id?: string;
   }
 }
+
+/*
+ * Authored internal coarse footwear sizes in metres.
+ */
+const BANDS: Readonly<
+  Record<AutoMovieArchetypeStageFootwear.Dimension, IAutoMovieArchetypeBand>
+> = {
+  length: AutoMovieArchetypeBand.metres(
+    0.21,
+    0.36,
+    "Clear length of the coarse footwear proxy",
+    true,
+  ),
+  width: AutoMovieArchetypeBand.metres(
+    0.1,
+    0.17,
+    "Clear standing foot opening of the coarse proxy",
+    true,
+  ),
+  height: AutoMovieArchetypeBand.metres(
+    0.035,
+    0.085,
+    "Coarse footwear wall height above the sole",
+    true,
+  ),
+};
+
+/*
+ * One kind's wall thickness in metres, colour and mass in kilograms.
+ */
+interface IFootwearProfile {
+  /*
+   * The upper's wall thickness, metres.
+   */
+  thickness: number;
+
+  /*
+   * The drawn colour.
+   */
+  tint: string;
+
+  /*
+   * The mass, kilograms.
+   */
+  mass: number;
+}
+
+/*
+ * How far the heel seat lies ahead of the heel wall's inner face, metres: the
+ * wear socket and the heel counter's side grips sit on this line.
+ */
+const HEEL_SEAT: number = 0.015;
+
+/*
+ * The coarse shoe and the thinner soft-looking sock are the same geometric
+ * family.
+ */
+const PROFILES: Readonly<
+  Record<AutoMovieArchetypeStageFootwear.Kind, IFootwearProfile>
+> = {
+  shoe: { thickness: 0.012, tint: "#375d88", mass: 0.24 },
+  sock: { thickness: 0.004, tint: "#a4645c", mass: 0.04 },
+};

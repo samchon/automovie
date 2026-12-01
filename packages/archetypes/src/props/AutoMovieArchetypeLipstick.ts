@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type GroomingPropDraw } from "./internal/GroomingPropDraw";
-import { createLipstick } from "./internal/createLipstick";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 
 /** Constructs an exposed lipstick tip and a precision grip on its case. */
 export namespace AutoMovieArchetypeLipstick {
@@ -18,13 +19,81 @@ export namespace AutoMovieArchetypeLipstick {
    * @throws {AutoMovieArchetypeRefusal} If a fixed value is inadmissible.
    */
   export function create(
-    params?: Pick<GroomingPropDraw.IParams, "id" | "length" | "width" | "mass">,
+    params: Pick<
+      GroomingPropDraw.IParams,
+      "id" | "length" | "width" | "mass"
+    > = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeLipstick.Affordance,
     AutoMovieArchetypeLipstick.Dimension
   > {
-    return createLipstick(params, seed);
+    const {
+      builder,
+      d,
+    }: ReturnType<
+      typeof GroomingPropDraw.prepare<AutoMovieArchetypeLipstick.Affordance>
+    > = GroomingPropDraw.prepare<AutoMovieArchetypeLipstick.Affordance>(
+      "lipstick",
+      params,
+      seed,
+    );
+    const length: number = d.length!;
+    const width: number = d.width!;
+
+    // A case held in the fingers, its bullet out of its far end.
+    builder.rod(
+      "case",
+      width / 2,
+      AutoMovieEngineVector3.create(0, width / 2, 0),
+      AutoMovieEngineVector3.create(
+        0,
+        width / 2,
+        length - GroomingPropDraw.BULLET,
+      ),
+      { color: "#1d1f22" },
+    );
+    builder.rod(
+      "bullet",
+      width * 0.3,
+      AutoMovieEngineVector3.create(
+        0,
+        width / 2,
+        length - GroomingPropDraw.BULLET,
+      ),
+      AutoMovieEngineVector3.create(0, width / 2, length),
+      { color: "#b22234" },
+    );
+    builder.affordance({
+      id: "grip",
+      kind: "handle",
+      symmetry: "round",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(
+          0,
+          width / 2,
+          (length - GroomingPropDraw.BULLET) / 2,
+        ),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+      ),
+      extent: null,
+      grip: "precision",
+      aperture: width,
+      length: length - GroomingPropDraw.BULLET,
+    });
+    builder.affordance({
+      id: "face",
+      kind: "surface",
+      direction: "along",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, width / 2, length),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
+      extent: null,
+    });
+    return builder.build(d.mass!);
   }
 
   /**

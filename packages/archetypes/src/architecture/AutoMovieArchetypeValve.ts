@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeValve {
    *   a fixed dimension outside its band.
    */
   export function create(
-    params?: AutoMovieArchetypeValve.IParams,
+    params: AutoMovieArchetypeValve.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeValve.Affordance,

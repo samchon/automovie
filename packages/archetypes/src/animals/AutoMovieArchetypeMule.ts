@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import { MuleRecipe } from "./internal/MuleRecipe";
-import { createMule } from "./mule/createMule";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 
 /** Public operations for Auto Movie Archetype Mule. */
 export namespace AutoMovieArchetypeMule {
@@ -32,13 +32,32 @@ export namespace AutoMovieArchetypeMule {
    *   (the height is the sex's own, so fixing it is refused).
    */
   export function create(
-    params?: AutoMovieArchetypeMule.IParams,
+    params: AutoMovieArchetypeMule.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
   > {
-    return createMule(params, seed);
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
+        MuleRecipe.ARCHETYPE,
+        AutoMovieArchetypeEquine.UNITS,
+        seed,
+        params,
+      );
+    const sex: AutoMovieArchetypeDrawSession.IModel<
+      AutoMovieArchetypeMule.Sex,
+      AutoMovieArchetypeEquine.Dimension
+    > = draw.model<AutoMovieArchetypeMule.Sex>(
+      "sex",
+      params.sex,
+      MuleRecipe.MEASURES,
+    );
+    return AutoMovieArchetypeEquine.equid(
+      MuleRecipe.profile(sex.figures, sex.name!),
+      params,
+      draw,
+    );
   }
 
   /** The producer's name. */

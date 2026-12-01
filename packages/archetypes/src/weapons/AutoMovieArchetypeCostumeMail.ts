@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { createCostumeMail } from "./internal/createCostumeMail";
+import { CostumeConstruction } from "./internal/CostumeConstruction";
+import { ArmourTorso } from "./internal/ArmourTorso";
 
 /** Public operations for Auto Movie Archetype Costume Mail. */
 export namespace AutoMovieArchetypeCostumeMail {
@@ -19,13 +20,13 @@ export namespace AutoMovieArchetypeCostumeMail {
    *   profile cannot use.
    */
   export function create(
-    params?: AutoMovieArchetypeCostumeMail.IParams,
+    params: AutoMovieArchetypeCostumeMail.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCostumeMail.Affordance,
     AutoMovieArchetypeCostumeMail.Dimension
   > {
-    return createCostumeMail(params, seed);
+    return CostumeConstruction("mail", params, seed, ArmourTorso);
   }
 
   /**

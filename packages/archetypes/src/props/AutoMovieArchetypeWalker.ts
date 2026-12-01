@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
-import { createWalker } from "./internal/createWalker";
+import { MobilityAidConstruction } from "./internal/MobilityAidConstruction";
 
 /** Public operations for Auto Movie Archetype Walker. */
 export namespace AutoMovieArchetypeWalker {
@@ -17,13 +17,13 @@ export namespace AutoMovieArchetypeWalker {
    *   admit.
    */
   export function create(
-    params?: AutoMovieArchetypeWalker.IParams,
+    params: AutoMovieArchetypeWalker.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeWalker.Affordance,
     AutoMovieArchetypeWalker.Dimension
   > {
-    return createWalker(params, seed);
+    return MobilityAidConstruction.walker(params, seed);
   }
 
   /**

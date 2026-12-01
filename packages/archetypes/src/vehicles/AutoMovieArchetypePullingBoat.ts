@@ -1,6 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
-import { createPullingBoat } from "./internal/createPullingBoat";
+import { BoatConstruction } from "./internal/BoatConstruction";
+import { BoatRecipe } from "./internal/BoatRecipe";
+import { BoatHull } from "./internal/BoatHull";
 
 /** Public operations for Auto Movie Archetype Pulling Boat. */
 export namespace AutoMovieArchetypePullingBoat {
@@ -19,13 +21,13 @@ export namespace AutoMovieArchetypePullingBoat {
    *   profile cannot use.
    */
   export function create(
-    params?: AutoMovieArchetypePullingBoat.IParams,
+    params: AutoMovieArchetypePullingBoat.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypePullingBoat.Affordance,
     AutoMovieArchetypePullingBoat.Dimension
   > {
-    return createPullingBoat(params, seed);
+    return BoatConstruction("launch", params, seed, outfit);
   }
 
   /**
@@ -46,4 +48,31 @@ export namespace AutoMovieArchetypePullingBoat {
     AutoMovieArchetypeBoat.IParams,
     "id" | "length" | "beam" | "depth" | "mass"
   >;
+}
+
+/*
+ * Record this hull's fixed seats.
+ */
+function outfit(
+  builder: Parameters<BoatConstruction.Outfit>[0],
+  { beam, gunwale }: BoatConstruction.IHull,
+): void {
+  const seat: number = gunwale - BoatRecipe.LAUNCH.below;
+  const thwarts: readonly AutoMovieArchetypeBoat.Affordance[] = [
+    "thwart0",
+    "thwart1",
+    "thwart2",
+    "thwart3",
+    "thwart4",
+  ];
+  for (let k: number = 0; k < BoatRecipe.LAUNCH.thwarts; k++)
+    BoatHull.thwart(
+      builder,
+      thwarts[k]!,
+      seat,
+      (k - (BoatRecipe.LAUNCH.thwarts - 1) / 2) * BoatRecipe.LAUNCH.room -
+        BoatRecipe.THWART / 2,
+      beam * BoatRecipe.ESTIMATES.seats.launch,
+      -1,
+    );
 }

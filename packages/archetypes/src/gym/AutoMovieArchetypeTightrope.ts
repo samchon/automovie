@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeTightrope {
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params?: AutoMovieArchetypeTightrope.IParams,
+    params: AutoMovieArchetypeTightrope.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeTightrope.Affordance,

@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeStilt {
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params?: AutoMovieArchetypeStilt.IParams,
+    params: AutoMovieArchetypeStilt.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStilt.Affordance,

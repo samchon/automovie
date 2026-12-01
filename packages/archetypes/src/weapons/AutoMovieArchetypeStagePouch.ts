@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
-import { createStagePouch } from "./internal/createStagePouch";
+import { StageCarrierConstruction } from "./internal/StageCarrierConstruction";
+import { CartridgeBox } from "./internal/CartridgeBox";
 
 /** Public operations for Auto Movie Archetype Stage Pouch. */
 export namespace AutoMovieArchetypeStagePouch {
@@ -19,13 +20,25 @@ export namespace AutoMovieArchetypeStagePouch {
    *   profile cannot use.
    */
   export function create(
-    params?: AutoMovieArchetypeStagePouch.IParams,
+    params: AutoMovieArchetypeStagePouch.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStagePouch.Affordance,
     AutoMovieArchetypeStagePouch.Dimension
   > {
-    return createStagePouch(params, seed);
+    return StageCarrierConstruction(
+      "pouch",
+      params,
+      seed,
+      (builder, d, slots) => {
+        CartridgeBox.lay(
+          builder,
+          d,
+          slots,
+          StageCarrierConstruction.facingWearer,
+        );
+      },
+    );
   }
 
   /**

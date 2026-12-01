@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { WearableRecipe } from "./internal/WearableRecipe";
 import { WornPropDraw } from "./internal/WornPropDraw";
-import { createWearable } from "./internal/createWearable";
 
 /** Replays saved watches, hats, spectacles and cycling helmets. */
 export namespace AutoMovieArchetypeWearable {
@@ -24,7 +23,10 @@ export namespace AutoMovieArchetypeWearable {
     AutoMovieArchetypeWearable.Affordance,
     AutoMovieArchetypeWearable.Dimension
   > {
-    return createWearable(params, seed);
+    const kind: AutoMovieArchetypeWearable.Kind = params.kind;
+
+    // The saved input spans every variant. The selected producer checks its original recipe.
+    return WearableRecipe.PRODUCERS[kind](params, seed);
   }
 
   /**

@@ -17,7 +17,6 @@ import { AutoMovieArchetypeCostumeHelmet } from "./AutoMovieArchetypeCostumeHelm
 import { AutoMovieArchetypeCostumeMail } from "./AutoMovieArchetypeCostumeMail";
 import { AutoMovieArchetypeCostumeVambrace } from "./AutoMovieArchetypeCostumeVambrace";
 import { ArmourRecipe } from "./internal/ArmourRecipe";
-import { armourBone } from "./internal/armourBone";
 import { assembleCostumeArmour as assembleCostumeArmourImplementation } from "./internal/assembleCostumeArmour";
 
 /** Creates catalogue armour pieces and binds separate pieces to a wearer. */
@@ -470,8 +469,18 @@ export namespace AutoMovieArchetypeArmour {
    */
   export function bone(
     kind: Kind,
-    side?: "left" | "right",
+    side: "left" | "right" = "left",
   ): AutoMovieHumanoidBone {
-    return armourBone(kind, side);
+    if (
+      kind === "openHelmet" ||
+      kind === "closedHelmet" ||
+      kind === "brimmedHelmet"
+    )
+      return "head";
+    if (kind === "cuirass" || kind === "mail") return "chest";
+    if (kind === "gauntlet") return side === "left" ? "leftHand" : "rightHand";
+    if (kind === "vambrace")
+      return side === "left" ? "leftLowerArm" : "rightLowerArm";
+    return side === "left" ? "leftLowerLeg" : "rightLowerLeg";
   }
 }

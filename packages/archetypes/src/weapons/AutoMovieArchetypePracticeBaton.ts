@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeClub } from "./AutoMovieArchetypeClub";
-import { createPracticeBaton } from "./internal/createPracticeBaton";
+import { ClubBuild } from "./internal/ClubBuild";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /** Public operations for Auto Movie Archetype Practice Baton. */
 export namespace AutoMovieArchetypePracticeBaton {
@@ -20,13 +21,31 @@ export namespace AutoMovieArchetypePracticeBaton {
    *   cannot be realized.
    */
   export function create(
-    params?: AutoMovieArchetypePracticeBaton.IParams,
+    params: AutoMovieArchetypePracticeBaton.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypePracticeBaton.Affordance,
     AutoMovieArchetypePracticeBaton.Dimension
   > {
-    return createPracticeBaton(params, seed);
+    const { builder, d }: ReturnType<typeof ClubBuild.draw> = ClubBuild.draw(
+      "baton",
+      params,
+      seed,
+      "baton",
+      "plastic",
+    );
+    const length: number = d.length!;
+    const thick: number = d.diameter! / 2;
+
+    builder.rod(
+      "shaft",
+      thick,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, length, 0),
+      { color: "#2c2f33" },
+    );
+    ClubBuild.contacts(builder, length, thick, thick, 0.08, 0.12, "power");
+    return builder.build(d.mass!);
   }
 
   /**

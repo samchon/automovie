@@ -1,6 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-import { createStageGrenadeProp } from "./internal/createStageGrenadeProp";
+import { StageTokenConstruction } from "./internal/StageTokenConstruction";
+import { ProjectileRecipe } from "./internal/ProjectileRecipe";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { stageTokenSphere } from "./internal/stageTokenSphere";
 
 /** Public operations for Auto Movie Archetype Stage Grenade Prop. */
 export namespace AutoMovieArchetypeStageGrenadeProp {
@@ -19,13 +22,28 @@ export namespace AutoMovieArchetypeStageGrenadeProp {
    *   profile cannot use.
    */
   export function create(
-    params?: AutoMovieArchetypeStageGrenadeProp.IParams,
+    params: AutoMovieArchetypeStageGrenadeProp.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStageGrenadeProp.Affordance,
     AutoMovieArchetypeStageGrenadeProp.Dimension
   > {
-    return createStageGrenadeProp(params, seed);
+    return StageTokenConstruction(
+      "grenade",
+      params,
+      seed,
+      (builder, d, model) => {
+        const top: number = d.length!;
+        builder.rod(
+          "fuze",
+          d.diameter! * ProjectileRecipe.FUZE,
+          AutoMovieEngineVector3.create(0, d.diameter!, 0),
+          AutoMovieEngineVector3.create(0, top, 0),
+          { color: "#3f4a3a" },
+        );
+        return stageTokenSphere(builder, d, "grenade", model);
+      },
+    );
   }
 
   /**

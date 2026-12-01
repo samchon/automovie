@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { createCostumeGauntlet } from "./internal/createCostumeGauntlet";
+import { CostumeConstruction } from "./internal/CostumeConstruction";
+import { ArmourLimb } from "./internal/ArmourLimb";
 
 /** Public operations for Auto Movie Archetype Costume Gauntlet. */
 export namespace AutoMovieArchetypeCostumeGauntlet {
@@ -19,13 +20,13 @@ export namespace AutoMovieArchetypeCostumeGauntlet {
    *   profile cannot use.
    */
   export function create(
-    params?: AutoMovieArchetypeCostumeGauntlet.IParams,
+    params: AutoMovieArchetypeCostumeGauntlet.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCostumeGauntlet.Affordance,
     AutoMovieArchetypeCostumeGauntlet.Dimension
   > {
-    return createCostumeGauntlet(params, seed);
+    return CostumeConstruction("gauntlet", params, seed, ArmourLimb);
   }
 
   /**

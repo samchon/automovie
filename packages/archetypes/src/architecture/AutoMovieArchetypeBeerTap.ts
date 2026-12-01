@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeBeerTap {
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params?: AutoMovieArchetypeBeerTap.IParams,
+    params: AutoMovieArchetypeBeerTap.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeBeerTap.Affordance,

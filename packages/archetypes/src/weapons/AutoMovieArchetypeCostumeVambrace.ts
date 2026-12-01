@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { createCostumeVambrace } from "./internal/createCostumeVambrace";
+import { CostumeConstruction } from "./internal/CostumeConstruction";
+import { ArmourLimb } from "./internal/ArmourLimb";
 
 /** Public operations for Auto Movie Archetype Costume Vambrace. */
 export namespace AutoMovieArchetypeCostumeVambrace {
@@ -18,13 +19,13 @@ export namespace AutoMovieArchetypeCostumeVambrace {
    *   profile cannot use.
    */
   export function create(
-    params?: AutoMovieArchetypeCostumeVambrace.IParams,
+    params: AutoMovieArchetypeCostumeVambrace.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCostumeVambrace.Affordance,
     AutoMovieArchetypeCostumeVambrace.Dimension
   > {
-    return createCostumeVambrace(params, seed);
+    return CostumeConstruction("vambrace", params, seed, ArmourLimb);
   }
 
   /**

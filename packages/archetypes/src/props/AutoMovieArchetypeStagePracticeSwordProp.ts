@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
 import { StageBladeConstruction } from "./internal/StageBladeConstruction";
 import { StagePracticeSwordPropRecipe } from "./internal/StagePracticeSwordPropRecipe";
-import { createStagePracticeSwordProp } from "./internal/createStagePracticeSwordProp";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /** Public operations for Auto Movie Archetype Stage Practice Sword Prop. */
 export namespace AutoMovieArchetypeStagePracticeSwordProp {
@@ -21,13 +21,31 @@ export namespace AutoMovieArchetypeStagePracticeSwordProp {
    *   profile cannot use.
    */
   export function create(
-    params?: AutoMovieArchetypeStagePracticeSwordProp.IParams,
+    params: AutoMovieArchetypeStagePracticeSwordProp.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStagePracticeSwordProp.Affordance,
     AutoMovieArchetypeStagePracticeSwordProp.Dimension
   > {
-    return createStagePracticeSwordProp(params, seed);
+    return StageBladeConstruction(
+      "shinai",
+      params,
+      seed,
+      true,
+      (builder, profile) => {
+        StageBladeConstruction.roundGuard(builder, profile);
+        const { length, shaftRadius }: StageBladeConstruction.IProfile =
+          profile;
+        builder.rod(
+          "binding",
+          shaftRadius + 0.003,
+          AutoMovieEngineVector3.create(0, 0.74 * length, 0),
+          AutoMovieEngineVector3.create(0, 0.77 * length, 0),
+          { color: "#fff0b2" },
+        );
+      },
+      StagePracticeSwordPropRecipe.EDGE,
+    );
   }
 
   /**

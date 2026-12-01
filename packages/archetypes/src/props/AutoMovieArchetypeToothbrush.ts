@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type GroomingPropDraw } from "./internal/GroomingPropDraw";
-import { createToothbrush } from "./internal/createToothbrush";
 
 /** Constructs a toothbrush with an upward bristle contact and a handle grip. */
 export namespace AutoMovieArchetypeToothbrush {
@@ -18,13 +17,34 @@ export namespace AutoMovieArchetypeToothbrush {
    * @throws {AutoMovieArchetypeRefusal} If a fixed value is inadmissible.
    */
   export function create(
-    params?: Pick<GroomingPropDraw.IParams, "id" | "length" | "width" | "mass">,
+    params: Pick<
+      GroomingPropDraw.IParams,
+      "id" | "length" | "width" | "mass"
+    > = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeToothbrush.Affordance,
     AutoMovieArchetypeToothbrush.Dimension
   > {
-    return createToothbrush(params, seed);
+    const {
+      builder,
+      d,
+    }: ReturnType<
+      typeof GroomingPropDraw.prepare<AutoMovieArchetypeToothbrush.Affordance>
+    > = GroomingPropDraw.prepare<AutoMovieArchetypeToothbrush.Affordance>(
+      "toothbrush",
+      params,
+      seed,
+    );
+    const length: number = d.length!;
+    const width: number = d.width!;
+
+    GroomingPropDraw.addHead(
+      builder,
+      { length, width, head: 0.028, across: width },
+      { handle: "#3f8fc4", head: "#eef2f5" },
+    );
+    return builder.build(d.mass!);
   }
 
   /** Power `grip` at the handle midpoint and upward `face` on the bristle head. */

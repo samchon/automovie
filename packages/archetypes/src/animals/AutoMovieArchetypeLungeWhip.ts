@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeLungeWhip {
    * @returns The whip.
    */
   export function create(
-    params?: AutoMovieArchetypeLungeWhip.IParams,
+    params: AutoMovieArchetypeLungeWhip.IParams = {},
   ): AutoMovieArchetype<AutoMovieArchetypeLungeWhip.Affordance, never> {
     return createLungeWhip(params);
   }

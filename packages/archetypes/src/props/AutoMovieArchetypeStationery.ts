@@ -2,7 +2,6 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypePaper } from "./AutoMovieArchetypePaper";
 import { StationeryDraw } from "./internal/StationeryDraw";
 import { StationeryRecipe } from "./internal/StationeryRecipe";
-import { createStationery } from "./internal/createStationery";
 
 /** Replays saved stationery recipes through their named producers. */
 export namespace AutoMovieArchetypeStationery {
@@ -25,7 +24,15 @@ export namespace AutoMovieArchetypeStationery {
     AutoMovieArchetypeStationery.Affordance,
     AutoMovieArchetypeStationery.Dimension
   > {
-    return createStationery(params, seed);
+    const kind: AutoMovieArchetypeStationery.Kind = params.kind;
+    if (kind === "paper" || kind === "map")
+      return AutoMovieArchetypePaper.create(
+        { ...params, format: StationeryRecipe.PRODUCER_VARIANTS[kind] },
+        seed,
+      );
+
+    // The saved input spans every variant. The selected producer checks its original recipe.
+    return StationeryRecipe.PRODUCERS[kind](params, seed);
   }
 
   /**

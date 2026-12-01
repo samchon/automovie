@@ -14,9 +14,11 @@ import { FIELD_GUN } from "./constants/FIELD_GUN";
 import { AutoMovieArchetypeCannonData } from "./internal/AutoMovieArchetypeCannonData";
 import { CannonPieces } from "./internal/CannonPieces";
 import { buildFieldGun } from "./internal/buildFieldGun";
-import { cannonLaunch } from "./internal/cannonLaunch";
 import { cannonRecoil } from "./internal/cannonRecoil";
 import { cannonTowing } from "./internal/cannonTowing";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieTransform } from "@automovie/interface";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 
 /** Constructs the cannon archetype from its recipe. */
 export namespace AutoMovieArchetypeCannon {
@@ -461,9 +463,63 @@ export namespace AutoMovieArchetypeCannon {
    */
   export function launch(
     gun: AutoMovieArchetype<Affordance, Dimension>,
-    state?: Readonly<Partial<Record<Affordance, number>>>,
+    state: Readonly<Partial<Record<Affordance, number>>> = {},
   ): ILaunch {
-    return cannonLaunch(gun, state);
+    const speed: number | undefined = gun.dimensions.muzzleVelocity;
+    if (speed === undefined)
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: "cannon",
+        axis: "kind",
+        value: gun.name,
+        feasible: { kind: "alternatives", values: ["fieldGun", "navalGun"] },
+        reason: `the ${gun.name} publishes no muzzle velocity`,
+        fix: "launch from a field gun or a naval gun",
+      });
+    if (speed <= 0)
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: "cannon",
+        axis: "muzzleVelocity",
+        value: speed,
+        feasible: null,
+        reason: "launch velocity must be positive",
+        fix: "supply a recorded positive muzzle velocity in metres per second",
+      });
+    const calibre: number | undefined = gun.dimensions.ball;
+    const bore: number | undefined = gun.dimensions.bore;
+    if (calibre === undefined || calibre <= 0)
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: "cannon",
+        axis: "ball",
+        value: calibre,
+        feasible: null,
+        reason:
+          "launch needs a known positive shot diameter, not a bore diameter",
+        fix: "supply the recorded shot diameter in metres",
+      });
+    if (bore !== undefined && bore <= calibre)
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: "cannon",
+        axis: "bore",
+        value: bore,
+        feasible: null,
+        reason: "the declared bore must be wider than the shot",
+        fix: "use a shot and bore with their recorded positive windage",
+      });
+    const posed: AutoMovieArchetype<
+      AutoMovieArchetypeCannon.Affordance,
+      AutoMovieArchetypeCannon.Dimension
+    > = Object.keys(state).length === 0 ? gun : gun.articulate(state);
+    const muzzle: IAutoMovieTransform = posed.affordance("muzzle").frame;
+    return {
+      origin: { ...muzzle.translation },
+      direction: AutoMovieArchetypeFrame.axis(muzzle, "y"),
+      speed,
+      calibre,
+    };
   }
 
   /**

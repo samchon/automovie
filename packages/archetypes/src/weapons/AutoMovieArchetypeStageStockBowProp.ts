@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
-import { createStageStockBowProp } from "./internal/createStageStockBowProp";
+import { StageBowConstruction } from "./internal/StageBowConstruction";
+import { buildCrossbow } from "./internal/buildCrossbow";
 
 /** Public operations for Auto Movie Archetype Stage Stock Bow Prop. */
 export namespace AutoMovieArchetypeStageStockBowProp {
@@ -19,13 +20,13 @@ export namespace AutoMovieArchetypeStageStockBowProp {
    *   profile cannot use.
    */
   export function create(
-    params?: AutoMovieArchetypeStageStockBowProp.IParams,
+    params: AutoMovieArchetypeStageStockBowProp.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStageStockBowProp.Affordance,
     AutoMovieArchetypeStageStockBowProp.Dimension
   > {
-    return createStageStockBowProp(params, seed);
+    return StageBowConstruction("crossbow", params, seed, buildCrossbow);
   }
 
   /**

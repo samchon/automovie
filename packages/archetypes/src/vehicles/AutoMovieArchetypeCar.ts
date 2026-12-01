@@ -6,7 +6,11 @@ import { CAR_BANDS } from "./constants/CAR_BANDS";
 import type { CarAffordance } from "./internal/CarAffordance";
 import type { CarDimension } from "./internal/CarDimension";
 import { CarRecipe } from "./internal/CarRecipe";
-import { createCar } from "./internal/createCar";
+import { CAR_MODELS } from "./constants/CAR_MODELS";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { CarBody } from "./internal/CarBody";
+import { CarRear } from "./internal/CarRear";
+import { CarCabin } from "./internal/CarCabin";
 
 /** The canonical producer and authoring contract for cars. */
 export namespace AutoMovieArchetypeCar {
@@ -42,7 +46,57 @@ export namespace AutoMovieArchetypeCar {
     AutoMovieArchetypeCar.Affordance,
     AutoMovieArchetypeCar.Dimension
   > {
-    return createCar(params, seed);
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension>(
+        "car",
+        CarRecipe.UNITS,
+        seed,
+        params,
+      );
+    const kind: AutoMovieArchetypeCar.Kind = params.kind;
+    const side: number = (params.drive ?? "left") === "left" ? 1 : -1;
+    // One read model of the class, then one of the tyres it is offered on; its own ranges join the class's bands, and its figures are laid over the draw.
+    const model: ICreateCarModel = draw.model<AutoMovieArchetypeCar.Model>(
+      "model",
+      params.model,
+      CAR_MODELS.figures[kind],
+    );
+    const fitted: ICreateCarFitted = draw.model<AutoMovieArchetypeCar.Tyre>(
+      "tyre",
+      params.tyre,
+      CAR_MODELS.tyres[model.name!],
+    );
+    const drawn: Partial<Record<AutoMovieArchetypeCar.Dimension, number>> =
+      draw.dimensions(
+        {
+          ...CAR_BANDS[kind],
+          ...CAR_MODELS.ranges[model.name!],
+        },
+        CAR_BANDS,
+      );
+    const d: Partial<Record<AutoMovieArchetypeCar.Dimension, number>> = {
+      ...drawn,
+      ...model.figures,
+      ...fitted.figures,
+    };
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeCar.Affordance,
+      AutoMovieArchetypeCar.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      acoustic: "metal",
+      id: params.id,
+      name: kind,
+      draw,
+    });
+    const layout: CarBody.ILayout = CarBody.layout(kind, side, d);
+    CarBody.shell(builder, layout);
+    CarRear.build(builder, layout);
+    CarBody.wheels(builder, layout);
+    CarCabin.doors(builder, layout);
+    CarCabin.seats(builder, layout);
+    CarCabin.controls(builder, layout);
+    return builder.build(d.mass!, { rests: "rubber", ground: "asphalt" });
   }
 
   /**
@@ -513,4 +567,13 @@ export namespace AutoMovieArchetypeCar {
     /** The model's id, unique in a scene; `car` when absent. */
     id?: string;
   }
+}
+
+interface ICreateCarModel {
+  name: AutoMovieArchetypeCar.Model | undefined;
+  figures: Readonly<Partial<Record<AutoMovieArchetypeCar.Dimension, number>>>;
+}
+
+interface ICreateCarFitted {
+  figures: Readonly<Partial<Record<AutoMovieArchetypeCar.Dimension, number>>>;
 }

@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { SmokingPropDraw } from "./internal/SmokingPropDraw";
 import { SmokingRecipe } from "./internal/SmokingRecipe";
-import { createSmoking } from "./internal/createSmoking";
 
 /** Public operations for Auto Movie Archetype Smoking. */
 export namespace AutoMovieArchetypeSmoking {
@@ -23,7 +22,10 @@ export namespace AutoMovieArchetypeSmoking {
     AutoMovieArchetypeSmoking.Affordance,
     AutoMovieArchetypeSmoking.Dimension
   > {
-    return createSmoking(params, seed);
+    const kind: AutoMovieArchetypeSmoking.Kind = params.kind;
+
+    // The saved input spans every variant. The selected producer checks its original recipe.
+    return SmokingRecipe.PRODUCERS[kind](params, seed);
   }
 
   /**

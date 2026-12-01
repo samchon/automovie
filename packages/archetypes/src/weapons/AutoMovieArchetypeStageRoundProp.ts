@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-import { createStageRoundProp } from "./internal/createStageRoundProp";
+import { StageTokenConstruction } from "./internal/StageTokenConstruction";
+import { stageTokenSphere } from "./internal/stageTokenSphere";
 
 /** Public operations for Auto Movie Archetype Stage Round Prop. */
 export namespace AutoMovieArchetypeStageRoundProp {
@@ -19,13 +20,18 @@ export namespace AutoMovieArchetypeStageRoundProp {
    *   profile cannot use.
    */
   export function create(
-    params?: AutoMovieArchetypeStageRoundProp.IParams,
+    params: AutoMovieArchetypeStageRoundProp.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStageRoundProp.Affordance,
     AutoMovieArchetypeStageRoundProp.Dimension
   > {
-    return createStageRoundProp(params, seed);
+    return StageTokenConstruction(
+      "roundShot",
+      params,
+      seed,
+      (builder, d, model) => stageTokenSphere(builder, d, "roundShot", model),
+    );
   }
 
   /**

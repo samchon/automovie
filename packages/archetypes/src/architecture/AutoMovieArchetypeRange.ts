@@ -1,5 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createRange } from "./internal/createRange";
+import { FixtureDraw } from "./internal/FixtureDraw";
+import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
+import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
+import { ApplianceConstruction } from "./internal/ApplianceConstruction";
 
 /** Public operations for Auto Movie Archetype Range. */
 export namespace AutoMovieArchetypeRange {
@@ -18,13 +21,25 @@ export namespace AutoMovieArchetypeRange {
    *   selected profile.
    */
   export function create(
-    params?: AutoMovieArchetypeRange.IParams,
+    params: AutoMovieArchetypeRange.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeRange.Affordance,
     AutoMovieArchetypeRange.Dimension
   > {
-    return createRange(params, seed);
+    return FixtureDraw.installed<
+      AutoMovieArchetypeRange.Affordance,
+      AutoMovieArchetypeAppliance.Dimension
+    >(
+      "appliance",
+      "cooker",
+      FixtureDraw.appliance,
+      APPLIANCE_BANDS.cooker,
+      APPLIANCE_BANDS,
+      params,
+      seed,
+      ApplianceConstruction.cooker,
+    );
   }
 
   /**

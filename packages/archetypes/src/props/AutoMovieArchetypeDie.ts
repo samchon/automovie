@@ -1,6 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { TabletopStack } from "./internal/TabletopStack";
-import { createDie } from "./internal/createDie";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /** Constructs a plain plastic die cube with upper pinch and stacking sockets. */
 export namespace AutoMovieArchetypeDie {
@@ -14,12 +16,36 @@ export namespace AutoMovieArchetypeDie {
    * @returns The unmarked cube with its upper pinch and two stacking sockets.
    */
   export function create(
-    params?: AutoMovieArchetypeDie.IParams,
+    params: AutoMovieArchetypeDie.IParams = {},
   ): AutoMovieArchetype<
     AutoMovieArchetypeDie.Affordance,
     AutoMovieArchetypeDie.Dimension
   > {
-    return createDie(params);
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDie.Dimension> =
+      new AutoMovieArchetypeDrawSession(
+        "die",
+        { side: "m", mass: "kg" },
+        undefined,
+      );
+    draw.derive("side", DIE.side);
+    draw.derive("mass", DIE.mass);
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeDie.Affordance,
+      AutoMovieArchetypeDie.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      id: params.id ?? "die",
+      name: "die",
+      material: "plastic",
+      draw,
+    });
+    builder.box(
+      "cube",
+      AutoMovieEngineVector3.create(DIE.side, DIE.side, DIE.side),
+      AutoMovieEngineVector3.create(0, DIE.side / 2, 0),
+      { color: "#f2f0ea" },
+    );
+    TabletopStack.contacts(builder, DIE.side, DIE.side);
+    return builder.build(DIE.mass);
   }
 
   /**
@@ -53,3 +79,10 @@ export namespace AutoMovieArchetypeDie {
     mass: number;
   }
 }
+
+/*
+ * A six-sided die: "Common dice are small cubes, most often 1.6 cm (0.63 in)
+ * across" (English Wikipedia, Dice, read 2026-11-21). The mass is not read, so
+ * it is a provisional estimate.
+ */
+const DIE: Readonly<AutoMovieArchetypeDie.IDie> = { side: 0.016, mass: 0.005 };

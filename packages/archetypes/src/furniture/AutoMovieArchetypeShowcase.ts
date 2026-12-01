@@ -1,7 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { ShowcaseRecipe } from "./internal/ShowcaseRecipe";
-import { createShowcase } from "./internal/createShowcase";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 
 /** Constructs a display counter with catalogue size and mass. */
 export namespace AutoMovieArchetypeShowcase {
@@ -20,13 +23,65 @@ export namespace AutoMovieArchetypeShowcase {
    * @throws {AutoMovieArchetypeRefusal} If the catalogue model is unavailable.
    */
   export function create(
-    params?: AutoMovieArchetypeShowcase.IParams,
+    params: AutoMovieArchetypeShowcase.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeShowcase.Affordance,
     AutoMovieArchetypeShowcase.Dimension
   > {
-    return createShowcase(params, seed);
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeShowcase.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeShowcase.Dimension>(
+        "showcase",
+        ShowcaseRecipe.UNITS,
+        seed,
+      );
+    const model: ICreateShowcaseModel =
+      draw.model<AutoMovieArchetypeShowcase.Model>(
+        "model",
+        params.model,
+        ShowcaseRecipe.MODELS,
+      );
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeShowcase.Affordance,
+      AutoMovieArchetypeShowcase.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      acoustic: "glass",
+      id: params.id,
+      name: `glass showcase ${model.name}`,
+      draw,
+    });
+    const length: number = model.figures.length!;
+    builder.box(
+      "case",
+      AutoMovieEngineVector3.create(length, CASE.height, CASE.depth),
+      AutoMovieEngineVector3.create(0, CASE.height / 2, 0),
+      {
+        color: "#d9e4e8",
+      },
+    );
+    builder.affordance({
+      id: "top",
+      kind: "surface",
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, CASE.height, 0),
+      ),
+      extent: null,
+      width: length,
+      depth: CASE.depth,
+    });
+    builder.affordance({
+      id: "edge",
+      kind: "ledge",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, CASE.height, CASE.depth / 2),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
+      extent: null,
+      length,
+    });
+    return builder.build(model.figures.mass!);
   }
 
   /**
@@ -85,4 +140,25 @@ export namespace AutoMovieArchetypeShowcase {
     /** Clerk-side door height, metres. */
     height: number;
   }
+}
+
+/*
+ * A Full Vision showcase's depth and height, metres, the same for both models:
+ * the sheet's "20" deep x 38" high".
+ */
+const CASE: Readonly<ICase> = {
+  depth: 20 * AutoMovieArchetypeUnits.INCH,
+  height: 38 * AutoMovieArchetypeUnits.INCH,
+};
+
+interface ICreateShowcaseModel {
+  name: AutoMovieArchetypeShowcase.Model | undefined;
+  figures: Readonly<
+    Partial<Record<AutoMovieArchetypeShowcase.Dimension, number>>
+  >;
+}
+
+interface ICase {
+  depth: number;
+  height: number;
 }

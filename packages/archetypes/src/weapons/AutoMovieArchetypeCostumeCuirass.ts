@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { createCostumeCuirass } from "./internal/createCostumeCuirass";
+import { CostumeConstruction } from "./internal/CostumeConstruction";
+import { ArmourTorso } from "./internal/ArmourTorso";
 
 /** Public operations for Auto Movie Archetype Costume Cuirass. */
 export namespace AutoMovieArchetypeCostumeCuirass {
@@ -19,13 +20,13 @@ export namespace AutoMovieArchetypeCostumeCuirass {
    *   profile cannot use.
    */
   export function create(
-    params?: AutoMovieArchetypeCostumeCuirass.IParams,
+    params: AutoMovieArchetypeCostumeCuirass.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCostumeCuirass.Affordance,
     AutoMovieArchetypeCostumeCuirass.Dimension
   > {
-    return createCostumeCuirass(params, seed);
+    return CostumeConstruction("cuirass", params, seed, ArmourTorso);
   }
 
   /**

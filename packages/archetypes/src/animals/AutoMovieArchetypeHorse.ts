@@ -3,8 +3,10 @@ import type { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { HORSE_BANDS } from "./equine/HORSE_BANDS";
 import { HorseRecipe } from "./horse/HorseRecipe";
-import { createHorse } from "./horse/createHorse";
 import { type QuadrupedProportions } from "./quadruped/QuadrupedProportions";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { EquineIcelandicProfile } from "./equine/EquineIcelandicProfile";
+import { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetypeEquineGaitedProfile";
 
 /** Public operations for Auto Movie Archetype Horse. */
 export namespace AutoMovieArchetypeHorse {
@@ -70,13 +72,41 @@ export namespace AutoMovieArchetypeHorse {
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params?: AutoMovieArchetypeHorse.IParams,
+    params: AutoMovieArchetypeHorse.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
   > {
-    return createHorse(params, seed);
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
+      new AutoMovieArchetypeDrawSession(
+        HorseRecipe.PROFILE.archetype,
+        AutoMovieArchetypeEquine.UNITS,
+        seed,
+        params,
+      );
+    const breed: AutoMovieArchetypeEquine.Breed | undefined =
+      params.breed === undefined
+        ? undefined
+        : draw.model("breed", params.breed, {
+            warmblood: {},
+            icelandic: {},
+            walking: {},
+            racking: {},
+            foxTrotter: {},
+            peruvian: {},
+            pasoFino: {},
+          }).name;
+    const profile: AutoMovieArchetypeEquine.IProfile =
+      breed === "icelandic"
+        ? EquineIcelandicProfile.shape(HorseRecipe.PROFILE)
+        : breed === undefined || breed === "warmblood"
+          ? HorseRecipe.PROFILE
+          : AutoMovieArchetypeEquineGaitedProfile.shape(
+              HorseRecipe.PROFILE,
+              breed,
+            );
+    return AutoMovieArchetypeEquine.equid(profile, params, draw);
   }
 
   /**

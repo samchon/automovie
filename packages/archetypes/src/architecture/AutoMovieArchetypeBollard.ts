@@ -1,5 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createBollard } from "./internal/createBollard";
+import { StreetFixtureDraw } from "./internal/StreetFixtureDraw";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 
 /** Public operations for Auto Movie Archetype Bollard. */
 export namespace AutoMovieArchetypeBollard {
@@ -18,13 +20,41 @@ export namespace AutoMovieArchetypeBollard {
    *   selected profile.
    */
   export function create(
-    params?: AutoMovieArchetypeBollard.IParams,
+    params: AutoMovieArchetypeBollard.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeBollard.Affordance,
     AutoMovieArchetypeBollard.Dimension
   > {
-    return createBollard(params, seed);
+    const {
+      builder,
+      d,
+    }: StreetFixtureDraw.IFixture<AutoMovieArchetypeBollard.Affordance> =
+      StreetFixtureDraw.begin("bollard", "bollard", "steel", params, seed);
+    const height: number = d.height!;
+    const diameter: number = d.diameter!;
+    builder.rod(
+      "shaft",
+      diameter / 2,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, height, 0),
+      {
+        color: "#e2b714",
+        surface: "steel",
+      },
+    );
+    StreetFixtureDraw.shaft(builder, 0, height, diameter);
+    builder.affordance({
+      id: "top",
+      kind: "surface",
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, height, 0),
+      ),
+      extent: null,
+      width: diameter,
+      depth: diameter,
+    });
+    return builder.build(d.mass!, { rests: "steel" });
   }
 
   /**

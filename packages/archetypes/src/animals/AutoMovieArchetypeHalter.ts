@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeHalter {
    */
   export function create(
     head: AutoMovieArchetypeHalter.IHead,
-    params?: AutoMovieArchetypeHalter.IParams,
+    params: AutoMovieArchetypeHalter.IParams = {},
   ): AutoMovieArchetype<AutoMovieArchetypeHalter.Affordance, never> {
     return createHalter(head, params);
   }

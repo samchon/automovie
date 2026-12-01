@@ -3,7 +3,8 @@ import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKe
 import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
 import { KeyboardHardware } from "./internal/KeyboardHardware";
 import { KeyboardRecipe } from "./internal/KeyboardRecipe";
-import { createKeyboard } from "./internal/createKeyboard";
+import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
+import { createLaptop } from "./internal/createLaptop";
 
 /** Public operations for Auto Movie Archetype Keyboard. */
 export namespace AutoMovieArchetypeKeyboard {
@@ -23,7 +24,47 @@ export namespace AutoMovieArchetypeKeyboard {
     AutoMovieArchetypeKeyboard.Affordance,
     AutoMovieArchetypeKeyboard.Dimension
   > {
-    return createKeyboard(params, seed);
+    const kind: AutoMovieArchetypeKeyboard.Kind = params.kind;
+
+    // The saved model union is wider than each producer's model table.
+    // The saved input spans every variant, so each variant narrows its own kind
+    // and model against the lists it makes before it draws.
+    const variants: Readonly<
+      Record<
+        AutoMovieArchetypeKeyboard.Kind,
+        (
+          params: AutoMovieArchetypeKeyboard.IParams,
+          seed?: number,
+        ) => AutoMovieArchetype<
+          AutoMovieArchetypeKeyboard.Affordance,
+          AutoMovieArchetypeKeyboard.Dimension
+        >
+      >
+    > = {
+      keyboard: (p, s) =>
+        AutoMovieArchetypeDesktopKeyboard.create(
+          {
+            ...p,
+            model: ArchetypeDraw.admit("keyboard", "model", p.model, [
+              "numericKeypad",
+              "touchId",
+            ] as const),
+          },
+          s,
+        ),
+      laptop: (p, s) =>
+        createLaptop(
+          {
+            ...p,
+            model: ArchetypeDraw.admit("keyboard", "model", p.model, [
+              "air13",
+              "air15",
+            ] as const),
+          },
+          s,
+        ),
+    };
+    return variants[kind](params, seed);
   }
 
   /**

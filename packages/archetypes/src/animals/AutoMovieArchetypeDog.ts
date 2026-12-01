@@ -5,8 +5,15 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedLead } from "./AutoMovieArchetypeQuadrupedLead";
 import { DogRecipe } from "./dog/DogRecipe";
-import { createDog } from "./dog/createDog";
 import { type DogCohort } from "./dog/typings/DogCohort";
+import type { IDogBodyMeasures } from "./dog/structures/IDogBodyMeasures";
+import { DOG_BODY_MEASURES } from "./dog/constants/DOG_BODY_MEASURES";
+import { QuadrupedAnimal } from "./quadruped/QuadrupedAnimal";
+import { buildDogBody } from "./dog/buildDogBody";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieArchetypeQuadrupedHeadAttachment } from "./AutoMovieArchetypeQuadrupedHeadAttachment";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /** Creates Husky stock bodies from Pet, Show and Sled cohort measurements. */
 export namespace AutoMovieArchetypeDog {
@@ -33,7 +40,76 @@ export namespace AutoMovieArchetypeDog {
     AutoMovieArchetypeDog.Affordance,
     AutoMovieArchetypeQuadrupedBody.Dimension
   > {
-    return createDog(params, seed);
+    DogRecipe.positive("mass", params.mass, "kg");
+    if (params.collar !== undefined)
+      for (const key of DogRecipe.COLLAR_DIMENSIONS)
+        DogRecipe.positive(`collar.${key}`, params.collar[key], "m");
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeQuadrupedBody.Dimension> =
+      new AutoMovieArchetypeDrawSession("dog", DogRecipe.UNITS, seed, params);
+    const model: AutoMovieArchetypeDrawSession.IModel<
+      DogCohort,
+      AutoMovieArchetypeQuadrupedBody.Dimension
+    > = draw.model("cohort", params.cohort, DogRecipe.MODELS);
+
+    // The nonempty model catalogue guarantees a named cohort.
+    const cohort: DogCohort = model.name!;
+    const measures: Readonly<IDogBodyMeasures> = DOG_BODY_MEASURES[cohort];
+    if (params.collar !== undefined)
+      DogRecipe.positive(
+        "collar.width",
+        params.collar.width,
+        "m",
+        params.cohort === undefined
+          ? Math.min(...Object.values(DogRecipe.NECK_LENGTHS))
+          : DogRecipe.NECK_LENGTHS[cohort],
+      );
+    draw.dimensions({ tempo: DogRecipe.TEMPO });
+    draw.derive("mass", params.mass);
+    return QuadrupedAnimal({
+      kind: "dog",
+      id: params.id,
+      name: `${cohort} Husky prototype`,
+      body: buildDogBody(cohort),
+      draw,
+      add: (
+        builder: AutoMovieArchetypeBuilder<
+          AutoMovieArchetypeDog.Affordance,
+          AutoMovieArchetypeQuadrupedBody.Dimension
+        >,
+        rig: AutoMovieArchetypeQuadrupedBody.IRig,
+      ): void => {
+        const radius: number =
+          (measures.foreCircumference / (2 * Math.PI)) *
+          AutoMovieArchetypeUnits.CENTIMETRE;
+        for (const side of ["left", "right"] as const) {
+          const base: IAutoMovieVector3 =
+            AutoMovieArchetypeQuadrupedHeadAttachment.attach(
+              rig,
+              AutoMovieEngineVector3.create(
+                ((side === "left" ? 1 : -1) *
+                  measures.eyes *
+                  AutoMovieArchetypeUnits.CENTIMETRE) /
+                  2,
+                rig.poll.y + rig.headRadius,
+                rig.poll.z,
+              ),
+              radius,
+            );
+          builder.rod(
+            `${side}Ear`,
+            radius,
+            base,
+            {
+              ...base,
+              y: base.y + measures.ear * AutoMovieArchetypeUnits.CENTIMETRE,
+            },
+            { color: "#8a8c90" },
+          );
+        }
+        if (params.collar !== undefined)
+          DogRecipe.collar(builder, rig, params.collar);
+      },
+    });
   }
 
   /** Available contact `lead`, a rein grasp on the shaft of the fitted lead. */

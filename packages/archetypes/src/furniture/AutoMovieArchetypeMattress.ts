@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
-import { createMattress } from "./internal/createMattress";
+import { BedConstruction } from "./internal/BedConstruction";
 
 /** Constructs a loose mattress with a UK catalogue footprint. */
 export namespace AutoMovieArchetypeMattress {
@@ -16,13 +16,13 @@ export namespace AutoMovieArchetypeMattress {
    *   inadmissible.
    */
   export function create(
-    params?: AutoMovieArchetypeMattress.IParams,
+    params: AutoMovieArchetypeMattress.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeMattress.Affordance,
     AutoMovieArchetypeMattress.Dimension
   > {
-    return createMattress(params, seed);
+    return BedConstruction.platform("mattress", params, seed);
   }
 
   /**

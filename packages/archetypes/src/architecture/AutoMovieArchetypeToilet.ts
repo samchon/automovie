@@ -1,5 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createToilet } from "./internal/createToilet";
+import { FixtureDraw } from "./internal/FixtureDraw";
+import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
+import { SANITARY_BANDS } from "./constants/SANITARY_BANDS";
+import { SanitaryConstruction } from "./internal/SanitaryConstruction";
 
 /** Public operations for Auto Movie Archetype Toilet. */
 export namespace AutoMovieArchetypeToilet {
@@ -18,13 +21,25 @@ export namespace AutoMovieArchetypeToilet {
    *   selected profile.
    */
   export function create(
-    params?: AutoMovieArchetypeToilet.IParams,
+    params: AutoMovieArchetypeToilet.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeToilet.Affordance,
     AutoMovieArchetypeToilet.Dimension
   > {
-    return createToilet(params, seed);
+    return FixtureDraw.installed<
+      AutoMovieArchetypeToilet.Affordance,
+      AutoMovieArchetypeSanitary.Dimension
+    >(
+      "sanitary",
+      "toilet",
+      FixtureDraw.sanitary,
+      SANITARY_BANDS.toilet,
+      SANITARY_BANDS,
+      params,
+      seed,
+      SanitaryConstruction.toilet,
+    );
   }
 
   /**

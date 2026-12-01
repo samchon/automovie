@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeBalancePole {
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params?: AutoMovieArchetypeBalancePole.IParams,
+    params: AutoMovieArchetypeBalancePole.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeBalancePole.Affordance,

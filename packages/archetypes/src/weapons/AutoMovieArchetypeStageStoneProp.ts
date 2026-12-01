@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-import { createStageStoneProp } from "./internal/createStageStoneProp";
+import { StageTokenConstruction } from "./internal/StageTokenConstruction";
+import { stageTokenSphere } from "./internal/stageTokenSphere";
 
 /** Public operations for Auto Movie Archetype Stage Stone Prop. */
 export namespace AutoMovieArchetypeStageStoneProp {
@@ -19,13 +20,15 @@ export namespace AutoMovieArchetypeStageStoneProp {
    *   profile cannot use.
    */
   export function create(
-    params?: AutoMovieArchetypeStageStoneProp.IParams,
+    params: AutoMovieArchetypeStageStoneProp.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStageStoneProp.Affordance,
     AutoMovieArchetypeStageStoneProp.Dimension
   > {
-    return createStageStoneProp(params, seed);
+    return StageTokenConstruction("stone", params, seed, (builder, d, model) =>
+      stageTokenSphere(builder, d, "stone", model),
+    );
   }
 
   /**

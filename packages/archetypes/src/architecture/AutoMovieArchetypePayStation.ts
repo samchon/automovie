@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createPayStation } from "./internal/createPayStation";
+import { ServiceCabinet } from "./internal/ServiceCabinet";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /** Public operations for Auto Movie Archetype Pay Station. */
 export namespace AutoMovieArchetypePayStation {
@@ -19,13 +20,45 @@ export namespace AutoMovieArchetypePayStation {
    *   selected profile.
    */
   export function create(
-    params?: AutoMovieArchetypePayStation.IParams,
+    params: AutoMovieArchetypePayStation.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypePayStation.Affordance,
     AutoMovieArchetypePayStation.Dimension
   > {
-    return createPayStation(params, seed);
+    const cabinet: ServiceCabinet.ICabinet<AutoMovieArchetypePayStation.Affordance> =
+      ServiceCabinet.begin(
+        "payStation",
+        "pay station",
+        "#2b5797",
+        params,
+        seed,
+      );
+    const {
+      builder,
+      width,
+      height,
+      depth,
+    }: ServiceCabinet.ICabinet<AutoMovieArchetypePayStation.Affordance> =
+      cabinet;
+    builder.box(
+      "spacer",
+      AutoMovieEngineVector3.create(width, HEAD.spacer, depth),
+      AutoMovieEngineVector3.create(0, height + HEAD.spacer / 2, 0),
+      { color: "#2b5797" },
+    );
+    builder.box(
+      "head",
+      AutoMovieEngineVector3.create(HEAD.width, HEAD.height, HEAD.depth),
+      AutoMovieEngineVector3.create(
+        0,
+        height + HEAD.spacer + HEAD.height / 2,
+        0,
+      ),
+      { color: "#2b5797" },
+    );
+    ServiceCabinet.faces(cabinet);
+    return cabinet.builder.build(cabinet.mass);
   }
 
   /**
@@ -48,4 +81,22 @@ export namespace AutoMovieArchetypePayStation {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }
+}
+
+/*
+ * A pay station's head on its body, metres: the StradaPAL's 90 mm spacer and
+ * its 475 x 226 x 379 mm top.
+ */
+const HEAD: Readonly<IHead> = {
+  spacer: 0.09,
+  width: 0.475,
+  height: 0.226,
+  depth: 0.379,
+};
+
+interface IHead {
+  spacer: number;
+  width: number;
+  height: number;
+  depth: number;
 }

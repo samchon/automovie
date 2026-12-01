@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import { PonyRecipe } from "./internal/PonyRecipe";
-import { createPony } from "./pony/createPony";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 
 /** Public operations for Auto Movie Archetype Pony. */
 export namespace AutoMovieArchetypePony {
@@ -37,13 +37,32 @@ export namespace AutoMovieArchetypePony {
    *   refused).
    */
   export function create(
-    params?: AutoMovieArchetypePony.IParams,
+    params: AutoMovieArchetypePony.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
   > {
-    return createPony(params, seed);
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
+        PonyRecipe.ARCHETYPE,
+        AutoMovieArchetypeEquine.UNITS,
+        seed,
+        params,
+      );
+    const breed: AutoMovieArchetypeDrawSession.IModel<
+      AutoMovieArchetypePony.Breed,
+      AutoMovieArchetypeEquine.Dimension
+    > = draw.model<AutoMovieArchetypePony.Breed>(
+      "breed",
+      params.breed,
+      PonyRecipe.MEASURES,
+    );
+    return AutoMovieArchetypeEquine.equid(
+      PonyRecipe.profile(breed.name!, breed.figures),
+      params,
+      draw,
+    );
   }
 
   /** The producer's name. */

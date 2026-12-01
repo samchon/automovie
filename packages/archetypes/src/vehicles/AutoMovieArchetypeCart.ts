@@ -21,9 +21,9 @@ import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
 import { CartFit } from "./internal/CartFit";
 import { CartRecipe } from "./internal/CartRecipe";
 import { cartTowed } from "./internal/cartTowed";
-import { cartTowing } from "./internal/cartTowing";
 import { createCartMeasures } from "./internal/createCartMeasures";
 import { createCartParts } from "./internal/createCartParts";
+import { towingAxle } from "../core/internal/towingAxle";
 
 /** Constructs the cart archetype from its recipe. */
 export namespace AutoMovieArchetypeCart {
@@ -554,7 +554,39 @@ export namespace AutoMovieArchetypeCart {
   export function towing(
     cart: AutoMovieArchetype<Affordance, Dimension>,
   ): ArchetypeTowing.Support<Affordance> {
-    return cartTowing(cart);
+    if (cart.archetype !== "cart")
+      throw new RangeError(
+        "Cart towing geometry requires the actual cart producer",
+      );
+    const steered: boolean = cart.affordances.some(
+      (contact: { id: string }): boolean => contact.id === "frontAxle",
+    );
+    if (!steered)
+      return {
+        kind: "singleAxle",
+        axle: towingAxle(
+          cart.affordance("leftSpin"),
+          cart.affordance("rightSpin"),
+        ),
+      };
+    const front: ReturnType<typeof towingAxle> = towingAxle(
+      cart.affordance("frontLeftSpin"),
+      cart.affordance("frontRightSpin"),
+    );
+    const pivot: typeof front = cart.affordance("frontAxle").frame.translation;
+    if (front.x !== pivot.x || front.y !== pivot.y || front.z !== pivot.z)
+      throw new RangeError(
+        "The actual front steering pivot must lie on the declared wheel axle",
+      );
+    return {
+      kind: "fixedGround",
+      axle: towingAxle(
+        cart.affordance("rearLeftSpin"),
+        cart.affordance("rearRightSpin"),
+      ),
+      front: { pivot: { ...pivot }, turn: "frontAxle" },
+      pitch: "drawbarPitch",
+    };
   }
 
   /**

@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type LongImplementDraw } from "./internal/LongImplementDraw";
-import { createMop } from "./internal/createMop";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /** Public operations for Auto Movie Archetype Mop. */
 export namespace AutoMovieArchetypeMop {
@@ -17,16 +18,59 @@ export namespace AutoMovieArchetypeMop {
    *   lies outside its admitted recipe.
    */
   export function create(
-    params?: Pick<
+    params: Pick<
       LongImplementDraw.IParams,
       "id" | "length" | "shaftDiameter" | "mass"
-    >,
+    > = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeMop.Affordance,
     AutoMovieArchetypeMop.Dimension
   > {
-    return createMop(params, seed);
+    const {
+      builder,
+      d,
+    }: ReturnType<
+      typeof LongImplementDraw.prepare<AutoMovieArchetypeMop.Affordance>
+    > = LongImplementDraw.prepare<AutoMovieArchetypeMop.Affordance>(
+      "mop",
+      params,
+      seed,
+    );
+    const radius: number = d.shaftDiameter! / 2;
+
+    LongImplementDraw.groundTool(
+      builder,
+      {
+        width: LongImplementDraw.HEAD_WIDTH,
+        height: PAD,
+        depth: 0.12,
+        color: "#c9a24a",
+        density: 1,
+      },
+      { radius, top: d.length! },
+    );
+
+    // An upper hand and a lower hand push in distinct places on one shaft, at
+    // 0.73 and 0.53 of the clear shaft above the pad (a two-handed push).
+    for (const [id, share] of [
+      ["upperGrip", 0.73],
+      ["lowerGrip", 0.53],
+    ] as const)
+      builder.affordance({
+        id,
+        kind: "handle",
+        symmetry: "round",
+        frame: AutoMovieArchetypeFrame.facing(
+          AutoMovieEngineVector3.create(0, PAD + share * (d.length! - PAD), 0),
+          AutoMovieEngineVector3.create(0, 0, -1),
+          AutoMovieEngineVector3.create(0, 1, 0),
+        ),
+        extent: null,
+        grip: "power",
+        aperture: 2 * radius,
+      });
+    return builder.build(d.mass!);
   }
 
   /**
@@ -53,3 +97,8 @@ export namespace AutoMovieArchetypeMop {
    */
   export type Dimension = "length" | "mass" | "shaftDiameter";
 }
+
+/*
+ * The pad block's height, metres.
+ */
+const PAD: number = 0.03;

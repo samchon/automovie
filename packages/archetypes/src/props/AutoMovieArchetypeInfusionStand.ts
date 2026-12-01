@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
-import { createInfusionStand } from "./internal/createInfusionStand";
+import { MobilityAidConstruction } from "./internal/MobilityAidConstruction";
 
 /** Public operations for Auto Movie Archetype Infusion Stand. */
 export namespace AutoMovieArchetypeInfusionStand {
@@ -16,13 +16,13 @@ export namespace AutoMovieArchetypeInfusionStand {
    *   admit.
    */
   export function create(
-    params?: AutoMovieArchetypeInfusionStand.IParams,
+    params: AutoMovieArchetypeInfusionStand.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeInfusionStand.Affordance,
     AutoMovieArchetypeInfusionStand.Dimension
   > {
-    return createInfusionStand(params, seed);
+    return MobilityAidConstruction.infusionStand(params, seed);
   }
 
   /**
