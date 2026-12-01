@@ -54,7 +54,7 @@ export namespace AutoMovieMotionHumanBathing {
       })
       .act("walk", {
         to: params.at,
-        facing: { yaw: params.face },
+        facing: { type: "yaw", yaw: params.face },
         on: { prop: params.tub },
       })
       .act("lieDown", { kind: "sitLong", hold: SOAK });

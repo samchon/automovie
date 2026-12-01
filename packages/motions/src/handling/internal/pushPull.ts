@@ -119,7 +119,7 @@ export namespace pushPull {
         right,
         incline,
         ...(p.way === "pull"
-          ? { facing: { yaw: context.entry.posture.yaw } }
+          ? { facing: { type: "yaw", yaw: context.entry.posture.yaw } }
           : {}),
         ...(moves ? {} : { duration: p.duration!, moves: false }),
       },

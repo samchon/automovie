@@ -16,7 +16,6 @@ import { WalkPath } from "./WalkPath";
 import { WalkTurn } from "./WalkTurn";
 import { runStance } from "./runStance";
 import { stand } from "./stand";
-import { walkFacing } from "./walkFacing";
 import { walkFootStance } from "./walkFootStance";
 import { walkHeading } from "./walkHeading";
 import { walkReach } from "./walkReach";
@@ -58,7 +57,7 @@ import { walkStride } from "./walkStride";
  * strike; the first toe-off comes after the gait's initiation. `walkFoot` owns
  * the rockers of each stance, toes-down by up to 55° at toe-off.
  *
- * With `facing` (`walkFacing.IFacing`), the footprints and the pelvis face it
+ * With `facing` (`IAutoMovieMotionHumanWalkFacing.IFacing`), the footprints and the pelvis face it
  * while the footprints still lie along the path: a walk backward, aside or
  * round a target, the side offset taken across the facing.
  *
@@ -113,8 +112,8 @@ export namespace walkSteps {
     input: IAutoMovieMotionHumanWalkSteps.IInput,
     opening?: IOpening,
   ): IAutoMovieMotionHumanWalkSteps.IPlan & IPlanResult {
-    const facing: IAutoMovieMotionHumanWalkFacing.Selection | undefined =
-      walkFacing.admit(input.facing);
+    const facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined =
+      input.facing;
     const body: IAutoMovieMotionHumanBody = input.body;
     const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
     const l: number = m.hipHeight;

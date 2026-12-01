@@ -36,7 +36,7 @@ export async function test_motions_sport_stock_court_deflection(): Promise<void>
       {
         to: { x: 0.25, y: 0, z: 1.02 },
         pace: "fast",
-        facing: { yaw: 180 },
+        facing: { type: "yaw", yaw: 180 },
         manner: { pace: 1.36 },
       },
       "slide",

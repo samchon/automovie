@@ -34,7 +34,7 @@ export async function test_motions_perform_toe_bearing(): Promise<void> {
     .walk(
       {
         to: { x: 1.4, y: 0, z: 2.7 },
-        facing: { yaw: 205 },
+        facing: { type: "yaw", yaw: 205 },
         pace: "normal",
       },
       "arrive",

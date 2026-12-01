@@ -78,7 +78,7 @@ export function operateLongInsertStep(
   const params: IAutoMovieMotionHumanWalkParams = {
     to: { x: root.x, y: floor, z: root.z },
     face: entry.posture.yaw,
-    facing: { yaw: entry.posture.yaw },
+    facing: { type: "yaw", yaw: entry.posture.yaw },
     armSwing: 0,
   };
   return walk.plan({ ...context, params, entry: moved });

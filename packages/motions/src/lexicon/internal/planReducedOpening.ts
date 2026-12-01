@@ -318,7 +318,7 @@ function planReducedWalk(
         pace: context.params.pace ?? "slow",
         armSwing: 0,
         face: frame.yaw,
-        ...(sideOn ? { facing: { yaw: frame.yaw + 90 } } : {}),
+        ...(sideOn ? { facing: { type: "yaw", yaw: frame.yaw + 90 } } : {}),
       },
     };
 

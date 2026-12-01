@@ -14,49 +14,29 @@ export namespace IAutoMovieMotionHumanWalkFacing {
    * turned by `turn` degrees (0 when absent), read where each footprint lies
    * (`walkSteps`).
    */
-  export type IFacing = Selection | Legacy;
-
-  /** A tagged facing: a fixed heading or toward a floor point. */
-  export type Selection = IYaw | IToward;
-
-  /**
-   * An earlier untagged facing, identified by whether it gives `yaw` or
-   * `toward`.
-   */
-  export type Legacy = ILegacyYaw | ILegacyToward;
+  export type IFacing = IYaw | IToward;
 
   /** Facing a fixed heading throughout the walk. */
-  export interface IYaw extends IYawFields {
+  export interface IYaw {
     /** Discriminant of the fixed heading. */
     type: "yaw";
-  }
 
-  /** Facing toward a world point, read at each footprint. */
-  export interface IToward extends ITowardFields {
-    /** Discriminant of the facing toward a point. */
-    type: "toward";
-  }
-
-  /** An earlier untagged fixed heading, read as `IYaw`. */
-  export interface ILegacyYaw extends IYawFields {
-    /** Absent: the supplied `yaw` identifies the variant. */
-    type?: never;
-  }
-
-  /** An earlier untagged facing toward a point, read as `IToward`. */
-  export interface ILegacyToward extends ITowardFields {
-    /** Absent: the supplied `toward` identifies the variant. */
-    type?: never;
-  }
-
-  interface IYawFields {
     /** Fixed heading in degrees about world +Y, zero toward +Z. */
     yaw: number;
+
+    /** Never present: a fixed heading names no point. */
     toward?: never;
+
+    /** Never present: a fixed heading takes no turn off a point. */
     turn?: never;
   }
 
-  interface ITowardFields {
+  /** Facing toward a world point, read at each footprint. */
+  export interface IToward {
+    /** Discriminant of the facing toward a point. */
+    type: "toward";
+
+    /** Never present: a facing toward a point names no fixed heading. */
     yaw?: never;
 
     /** World-space point, metres, toward which the walking body faces. */

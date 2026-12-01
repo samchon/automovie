@@ -465,7 +465,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("walk", {
           to: to(0, -0.61),
           face: 0,
-          facing: { yaw: 0 },
+          facing: { type: "yaw", yaw: 0 },
           pace: "slow",
           armSwing: 0,
         }),

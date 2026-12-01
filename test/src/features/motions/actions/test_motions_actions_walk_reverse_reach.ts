@@ -2,7 +2,6 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanWalkFacing,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
@@ -10,7 +9,6 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { walkFacing } from "../../../../../packages/motions/src/compose/locomotion/walkFacing";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
@@ -20,8 +18,6 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  * Scenarios:
  *
  * 1. A fixed yaw of zero keeps the stock backward walk within ankle reach.
- * 2. Retained facing records resolve their single choice and preserve a toward
- *    point and its turn. An explicit tag retains its selected fields.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The backward walk keeps its ankle within leg reach during early swing as its sole contact fades.
  * @evidence contracts/development/testing.md#behavioral-verification Plays a stock backward walk and samples the ankle after each declared toe-off, comparing it with the active limb goal.
@@ -51,26 +47,6 @@ export async function test_motions_actions_walk_reverse_reach(): Promise<void> {
       );
     }
   }
-
-  const toward: IAutoMovieVector3 = { x: 0, y: 0, z: 3 };
-  const legacyPoint: IAutoMovieMotionHumanWalkFacing.Selection | undefined =
-    walkFacing.admit({ toward, turn: 15 });
-  const legacyYaw: IAutoMovieMotionHumanWalkFacing.Selection | undefined =
-    walkFacing.admit({ yaw: 0 });
-  const taggedPoint: IAutoMovieMotionHumanWalkFacing.IToward = {
-    type: "toward",
-    toward,
-    turn: 15,
-  };
-  TestValidator.predicate(
-    "admission retains one explicit heading or point",
-    legacyYaw?.type === "yaw" &&
-      legacyYaw.yaw === 0 &&
-      legacyPoint?.type === "toward" &&
-      legacyPoint.toward === toward &&
-      legacyPoint.turn === 15 &&
-      walkFacing.admit(taggedPoint) === taggedPoint,
-  );
 }
 
 function prepareWalk(
