@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionKey,
   IAutoMovieAffordance,
@@ -18,6 +18,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -174,10 +175,7 @@ export namespace AutoMovieMotionHumanPoleVault {
       side,
       p.pole,
     );
-    const end: IAutoMovieVector3 = humanHeldPoint(
-      held,
-      p.end ?? "tip",
-    ).point;
+    const end: IAutoMovieVector3 = humanHeldPoint(held, p.end ?? "tip").point;
     // Held, with its end: the reads above refuse otherwise.
     const pole: IWalkPoleFramePole = found!;
     const length: number = AutoMovieEngineVector3.length(end);
@@ -198,9 +196,9 @@ export namespace AutoMovieMotionHumanPoleVault {
       body,
       HumanHand.frameBones(body, side, "grip"),
     );
-    const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      readGrip(context.entry.pose);
-    const hand0: IAutoMovieResolvedBone = entered.get(`${side}Hand`)!;
+    const entered: IAutoMovieResolvedBones = readGrip(context.entry.pose);
+    const hand0: IAutoMovieResolvedBone =
+      entered[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
 
     // The run: its speed kept, rising at its take-off angle.
     const run: IAutoMovieVector3 = {

@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionPlan,
@@ -100,8 +103,14 @@ export namespace AquaticExit {
     const upright: ReturnType<ReturnType<typeof AquaticPosture.markers>> =
       footing(over);
     const plants: Record<AutoMovieHumanSide, IResolvedFoot> = {
-      left: plant(feet.get("leftFoot")!, upright.get("leftFoot")!),
-      right: plant(feet.get("rightFoot")!, upright.get("rightFoot")!),
+      left: plant(
+        feet[AutoMovieEngineBoneIndex.leftFoot]!,
+        upright[AutoMovieEngineBoneIndex.leftFoot]!,
+      ),
+      right: plant(
+        feet[AutoMovieEngineBoneIndex.rightFoot]!,
+        upright[AutoMovieEngineBoneIndex.rightFoot]!,
+      ),
     };
     const contacts: IAutoMovieMotionHumanContactWindow[] = (
       ["left", "right"] as const

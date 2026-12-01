@@ -43,12 +43,18 @@ export function layGymnasticsWheelFoot(
   edge?: IAutoMovieVector3,
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieHumanLimbGoal {
   const heading: number = humanFootHeading(down.worldRotation);
-  const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "ball")({
+  const ball: IAutoMovieVector3 = prepareHumanFootPoint(
+    body,
+    side,
+    "ball",
+  )({
     ankle: down.worldPosition,
     rotation: HumanFootRotation(heading, 0),
   });
-  const bones: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([`${side}Foot`, `${side}Toes`]);
+  const bones: readonly AutoMovieHumanoidBone[] = [
+    `${side}Foot`,
+    `${side}Toes`,
+  ];
   const minima: ReturnType<typeof prepareHumanColliderMinima> =
     prepareHumanColliderMinima(body, [bones]);
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal => {
@@ -75,13 +81,7 @@ export function layGymnasticsWheelFoot(
         resolveHumanPosture(body, {
           ...posture,
           limbs: {
-            [`${side}Leg`]: humanLegGoal(
-              body,
-              posture,
-              side,
-              placed,
-              true,
-            ),
+            [`${side}Leg`]: humanLegGoal(body, posture, side, placed, true),
           },
         }).pose,
         bones,

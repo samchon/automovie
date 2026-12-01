@@ -1,6 +1,8 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -14,7 +16,7 @@ import type {
   IAutoMovieMotionHumanGymnasticsWheel,
   IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
@@ -130,8 +132,10 @@ export namespace cartwheel {
       "s",
     );
     const sign: number = context.params.to === "right" ? 1 : -1;
-    const standing: IAutoMovieMotionHumanPosture = planStand({ ...context, params: { hold: 1 } })
-      .posture(0);
+    const standing: IAutoMovieMotionHumanPosture = planStand({
+      ...context,
+      params: { hold: 1 },
+    }).posture(0);
     function ease(x: number): number {
       return AutoMovieEngineMotionSampling.minimumJerkShare(x);
     }
@@ -160,12 +164,11 @@ export namespace cartwheel {
 
     // The spokes, each bearing at the height its joint has when it bears:
     // an ankle's when the body stands on it, a wrist's over a laid palm.
-    const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(
-        body,
-        context.entry.pose,
-        new Set<AutoMovieHumanoidBone>(["leftFoot", "rightFoot"]),
-      );
+    const entered: IAutoMovieResolvedBones = poseBones(
+      body,
+      context.entry.pose,
+      ["leftFoot", "rightFoot"],
+    );
     const laid: number = GymnasticsWheel.laid(body);
     // The leading side first, so the leading foot keeps the weight from the
     // stand, where both feet are level (`GymnasticsWheel.roll`'s tie rule).
@@ -176,7 +179,7 @@ export namespace cartwheel {
         bones: [bone],
         height: bone.endsWith("Hand")
           ? laid
-          : entered.get(bone)!.worldPosition.y,
+          : entered[AutoMovieEngineBoneIndex[bone]]!.worldPosition.y,
         support: { kind: "ground" },
       }),
     );

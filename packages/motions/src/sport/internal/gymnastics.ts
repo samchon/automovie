@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -165,14 +166,15 @@ export namespace gymnastics {
       { x: 0, y: 0, z: 1 },
     );
     // The wrist of a palm laid flat on the floor, from the palm's point.
-    const laid: IAutoMovieVector3 = humanPlacedWrist(
-      body,
-      "left",
-      { point: { x: 0, y: 0, z: 0 }, facing: { x: 0, y: -1, z: 0 }, forward },
-    );
+    const laid: IAutoMovieVector3 = humanPlacedWrist(body, "left", {
+      point: { x: 0, y: 0, z: 0 },
+      facing: { x: 0, y: -1, z: 0 },
+      forward,
+    });
     const height: number = laid.y + REACH * (m.upperArm + m.forearm);
     const girdle: IAutoMovieVector3 = humanPlacedGirdle(body);
-    const hipsRest: IAutoMovieVector3 = body.rest.get("hips")!;
+    const hipsRest: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex.hips]!;
     const standing: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       entry.root,
       AutoMovieEngineQuaternion.rotateVector(
@@ -289,7 +291,8 @@ export namespace gymnastics {
         ankle: context.entry.feet[side].ankle,
         rotation: context.entry.feet[side].rotation,
       };
-      const ankleRest: IAutoMovieVector3 = body.rest.get(`${side}Foot`)!;
+      const ankleRest: IAutoMovieVector3 =
+        body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
       primitives.push(
         placeHumanLeg({
           body,
@@ -309,11 +312,7 @@ export namespace gymnastics {
               ),
               rotation: turn,
             };
-            return humanLegPhraseBetween(
-              stance,
-              carried,
-              swing(s),
-            );
+            return humanLegPhraseBetween(stance, carried, swing(s));
           },
           planted: (s: number): boolean => swing(s) <= 0,
         }),

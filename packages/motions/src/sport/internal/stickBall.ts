@@ -18,10 +18,9 @@ import type {
   IAutoMovieMotionPropHold,
   IAutoMovieMotionPropLaunch,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
@@ -144,7 +143,7 @@ export namespace stickBall {
     );
     let taken: number = 0;
     for (const hand of reaching) {
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+      const bones: IAutoMovieResolvedBones = poseBones(
         body,
         context.entry.pose,
         HumanHand.frameBones(body, hand, "grip"),
@@ -165,8 +164,10 @@ export namespace stickBall {
     const clock: IAutoMovieMotionClock = stickBallClock(taken, duration);
     const seconds: number = clock.at("stroke");
     const filmSecond: number = context.start + seconds;
-    const base: IAutoMovieMotionHumanActionPlan =
-      humanBaseUnder(context, clock.duration);
+    const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
+      context,
+      clock.duration,
+    );
     const cue: IAutoMovieMotionHumanPosture = base.posture(seconds);
 
     const ballFrame: IAutoMovieRigidTransform = ball.frame(filmSecond);
@@ -255,7 +256,12 @@ export namespace stickBall {
     const radial: number =
       rim === undefined
         ? ballShape.radius
-        : AutoMovieMotionHumanRefusal.Bound.above("rim", (rim.width ?? 0) / 2, 0, "m");
+        : AutoMovieMotionHumanRefusal.Bound.above(
+            "rim",
+            (rim.width ?? 0) / 2,
+            0,
+            "m",
+          );
     const strokePoint: IAutoMovieVector3 = pocketPass
       ? AutoMovieEngineVector3.add(
           humanPlacedShoulders(body, cue),
@@ -306,8 +312,11 @@ export namespace stickBall {
       stickBallModel.REST,
       followSpan,
     );
-    const approach: ReturnType<typeof prepareMotionClock> =
-      prepareMotionClock(clock, "gripped", "stroke");
+    const approach: ReturnType<typeof prepareMotionClock> = prepareMotionClock(
+      clock,
+      "gripped",
+      "stroke",
+    );
     const follow: ReturnType<typeof prepareMotionClock> = prepareMotionClock(
       clock,
       "stroke",

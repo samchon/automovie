@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -9,8 +12,8 @@ import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -51,15 +54,14 @@ export function sprintStartSet(
   placedFeet?: sprintStartBlocks.IPlaced["feet"],
 ): sprintStartSetFit.ISet {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const trunkBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  const trunkBones: readonly AutoMovieHumanoidBone[] = [
     "leftUpperArm",
     "rightUpperArm",
     "hips",
     "leftUpperLeg",
     "rightUpperLeg",
-  ]);
-  const projector: IAutoMovieMotionHumanPosture.Projection =
-    body.projection;
+  ];
+  const projector: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const frame: IAutoMovieMotionHumanFrame = sprintStartSetHands.frame(
     body,
@@ -202,7 +204,7 @@ export function sprintStartSet(
         // The trunk alone is read: the limbs' goals move no joint of it.
         limbs: {},
       };
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+      const bones: IAutoMovieResolvedBones = poseBones(
         body,
         resolveHumanPosture(body, turned, undefined, undefined).pose,
         trunkBones,
@@ -212,8 +214,8 @@ export function sprintStartSet(
         b: AutoMovieHumanoidBone,
       ): IAutoMovieVector3 {
         return AutoMovieEngineVector3.lerp(
-          bones.get(a)!.worldPosition,
-          bones.get(b)!.worldPosition,
+          bones[AutoMovieEngineBoneIndex[a]]!.worldPosition,
+          bones[AutoMovieEngineBoneIndex[b]]!.worldPosition,
           0.5,
         );
       }
@@ -226,7 +228,7 @@ export function sprintStartSet(
         joints: tilt.joints,
         hips: AutoMovieEngineVector3.add(
           root,
-          bones.get("hips")!.worldPosition,
+          bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
         ),
         pelvis: AutoMovieEngineVector3.add(
           root,
@@ -239,7 +241,10 @@ export function sprintStartSet(
     return at(
       humanTrunkPosePelvisLimit(
         body,
-        AutoMovieEngineVector3.subtract(free.hips, body.rest.get("hips")!),
+        AutoMovieEngineVector3.subtract(
+          free.hips,
+          body.rest[AutoMovieEngineBoneIndex.hips]!,
+        ),
         entry.yaw,
         { left: feet.left.ankle, right: feet.right.ankle },
       ),
@@ -270,13 +275,13 @@ export function sprintStartSet(
   // by the direction's difference: the fit starts at the measured set.
   const rested: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     AutoMovieEngineVector3.lerp(
-      body.rest.get("leftUpperArm")!,
-      body.rest.get("rightUpperArm")!,
+      body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!,
+      body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!,
       0.5,
     ),
     AutoMovieEngineVector3.lerp(
-      body.rest.get("leftUpperLeg")!,
-      body.rest.get("rightUpperLeg")!,
+      body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,
+      body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!,
       0.5,
     ),
   );
@@ -300,20 +305,8 @@ export function sprintStartSet(
     limbs: {},
   };
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
-    leftLeg: humanLegGoal(
-      body,
-      posture,
-      "left",
-      feet.left,
-      true,
-    ),
-    rightLeg: humanLegGoal(
-      body,
-      posture,
-      "right",
-      feet.right,
-      true,
-    ),
+    leftLeg: humanLegGoal(body, posture, "left", feet.left, true),
+    rightLeg: humanLegGoal(body, posture, "right", feet.right, true),
     leftArm: {
       point: wrist.left,
       bend: AutoMovieMotionHumanBend.hang(body, posture, "left"),
@@ -323,10 +316,15 @@ export function sprintStartSet(
       bend: AutoMovieMotionHumanBend.hang(body, posture, "right"),
     },
   };
-  const posedSeed: IAutoMoviePose = resolveHumanPosture(body, {
+  const posedSeed: IAutoMoviePose = resolveHumanPosture(
+    body,
+    {
       ...posture,
       limbs,
-    }, undefined, undefined).pose;
+    },
+    undefined,
+    undefined,
+  ).pose;
   const solved: IAutoMovieMotionHumanBodyFitTypes.IResult = sprintStartSetFit({
     body,
     posture,

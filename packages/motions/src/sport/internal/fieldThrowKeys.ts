@@ -119,10 +119,16 @@ export namespace fieldThrowKeys {
     u: number,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
     const joints: IAutoMovieMotionHumanJoints.Angles = {};
-    const bones: Set<AutoMovieHumanoidBone> = new Set([
+    const bones: AutoMovieHumanoidBone[] = [
       ...(Object.keys(a.joints) as AutoMovieHumanoidBone[]),
       ...(Object.keys(b.joints) as AutoMovieHumanoidBone[]),
-    ]);
+    ].filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
     for (const bone of bones) {
       const x: readonly [number, number, number] = a.joints[bone] ?? [0, 0, 0];
       const y: readonly [number, number, number] = b.joints[bone] ?? [0, 0, 0];

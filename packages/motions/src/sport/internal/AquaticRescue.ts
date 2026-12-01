@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -166,7 +167,7 @@ export namespace AquaticRescue {
     const hipsAt: ReturnType<typeof AquaticPosture.markers> =
       AquaticPosture.markers(body, ["hips"]);
     function hipsOf(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-      return hipsAt(posture).get("hips")!.worldPosition;
+      return hipsAt(posture)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     }
     // Both kicks change only descendants of the hips. The transition is
     // the only interval where the hips follow a varying trunk attitude.
@@ -297,7 +298,10 @@ export namespace AquaticRescue {
                 leftArm:
                   seconds >= hold && plannedGrip === undefined
                     ? firstLocal
-                    : inFrame(chestAt(placed).get("chest")!, target),
+                    : inFrame(
+                        chestAt(placed)[AutoMovieEngineBoneIndex.chest]!,
+                        target,
+                      ),
               },
             };
       },
@@ -308,13 +312,17 @@ export namespace AquaticRescue {
     // as the victim reclines. The near elbow bends back toward the rescuer.
     const sternum: IAutoMovieHumanoidSurfaces.IFrame =
       victim.body.surfaces.regions.sternum;
-    const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+    const requested: readonly AutoMovieHumanoidBone[] = [
       ...humanColliderBones(victim.body),
       sternum.bone,
-    ]);
-    const sternumOnly: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-      sternum.bone,
-    ]);
+    ].filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
+    const sternumOnly: readonly AutoMovieHumanoidBone[] = [sternum.bone];
     const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
       body,
       "left",
@@ -328,10 +336,11 @@ export namespace AquaticRescue {
           start + Math.max(hold, seconds),
           clearance ? requested : sternumOnly,
         );
-      const placed: IAutoMovieHumanoidSurfaces.IPlaceResult = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        sternum,
-        bones.get(sternum.bone)!,
-      );
+      const placed: IAutoMovieHumanoidSurfaces.IPlaceResult =
+        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+          sternum,
+          bones[AutoMovieEngineBoneIndex[sternum.bone]]!,
+        );
       const chest: IAutoMovieVector3 = placed.point;
       // The palm lies on the sternum, facing into it, the fingers across
       // the victim's chest: the hand rests on the skin, not in it.
@@ -409,7 +418,7 @@ export namespace AquaticRescue {
     const chestAt: ReturnType<typeof AquaticPosture.markers> =
       AquaticPosture.markers(body, ["chest"]);
     const firstLocal: IAutoMovieHumanLimbGoal = inFrame(
-      chestAt(bodyAt(hold)).get("chest")!,
+      chestAt(bodyAt(hold))[AutoMovieEngineBoneIndex.chest]!,
       firstGrip,
     );
     const shoulderAt: ReturnType<typeof AquaticPosture.markers> =
@@ -425,7 +434,8 @@ export namespace AquaticRescue {
       reach: number,
     ): IAutoMovieMotionHumanPosture {
       const shoulder: IAutoMovieVector3 =
-        shoulderAt(posture).get("leftUpperArm")!.worldPosition;
+        shoulderAt(posture)[AutoMovieEngineBoneIndex.leftUpperArm]!
+          .worldPosition;
       const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         wrist,
         shoulder,
@@ -489,7 +499,8 @@ export namespace AquaticRescue {
           seconds <= hold ? held : holdWorld(seconds, clearance);
         reachAtHold = Math.max(
           AutoMovieEngineVector3.distance(
-            shoulderAt(bodyAt(hold)).get("leftUpperArm")!.worldPosition,
+            shoulderAt(bodyAt(hold))[AutoMovieEngineBoneIndex.leftUpperArm]!
+              .worldPosition,
             held.wrist,
           ),
           body.measure.upperArm +
@@ -577,19 +588,21 @@ export namespace AquaticRescue {
         const lift: number =
           water +
           AquaticRescueBounds.CLEAR -
-          (settling ? solveHumanTrunkRegion({
-            body,
-            posture: shaped,
-            region: "mouth",
-          }).point.y : settledMouth);
+          (settling
+            ? solveHumanTrunkRegion({
+                body,
+                posture: shaped,
+                region: "mouth",
+              }).point.y
+            : settledMouth);
         // The torso tilts about the hold instead of taking the sternum off
         // the planned horizontal tow path. The mouth still sets the height.
         const sternum: IAutoMovieVector3 = settling
           ? solveHumanTrunkRegion({
-            body,
-            posture: shaped,
-            region: "sternum",
-          }).point
+              body,
+              posture: shaped,
+              region: "sternum",
+            }).point
           : settledSternum;
         return AquaticPosture.translate(shaped, {
           x: where.x + first.x - sternum.x,

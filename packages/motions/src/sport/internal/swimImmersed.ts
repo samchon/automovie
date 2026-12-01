@@ -3,7 +3,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -12,7 +11,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSwimImmersed,
   IAutoMovieMotionHumanWater,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -77,7 +76,12 @@ function planSwimImmersed(
     0,
     "s",
   );
-  const speed: number = AutoMovieMotionHumanRefusal.Bound.least("speed", params.speed ?? 0, 0, "m/s");
+  const speed: number = AutoMovieMotionHumanRefusal.Bound.least(
+    "speed",
+    params.speed ?? 0,
+    0,
+    "m/s",
+  );
   const water: IAutoMovieMotionHumanWater = params.water;
   const density: number = AutoMovieMotionHumanRefusal.Bound.above(
     "water.density",
@@ -106,8 +110,10 @@ function planSwimImmersed(
     tempo: 1,
   });
   const shape: IAutoMovieMotionHumanPosture = keys.posture(0);
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, resolveHumanPosture(body, shape).pose);
+  const bones: IAutoMovieResolvedBones = poseBones(
+    body,
+    resolveHumanPosture(body, shape).pose,
+  );
   const lift: number | null = HumanWater.float(body, bones, water);
   if (lift === null)
     throw new AutoMovieMotionHumanRefusal({
@@ -132,14 +138,13 @@ function planSwimImmersed(
     const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
       HumanWater.stroke(
         body,
-        (
-          phase: number,
-        ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+        (phase: number): IAutoMovieResolvedBones =>
           phase === 0
             ? bones
             : poseBones(
                 body,
-                resolveHumanPosture(body, keys.posture(phase * keys.duration)).pose,
+                resolveHumanPosture(body, keys.posture(phase * keys.duration))
+                  .pose,
               ),
         direction,
         waterAtShape,

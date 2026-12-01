@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -75,14 +75,12 @@ function preparePlacement(
   model: IAutoMovieResolveCenterOfMass.IModel,
   floor: boolean,
 ): (...query: Query) => IPlacement {
-  const requested: Set<AutoMovieHumanoidBone> = floor
-    ? new Set(humanColliderBones(body))
-    : new Set();
-  for (const segment of model.segments) requested.add(segment.bone);
-  const readBones: IHumanPoseBones = preparePoseBones(
-    body,
-    requested,
-  );
+  const requested: AutoMovieHumanoidBone[] = floor
+    ? [...humanColliderBones(body)]
+    : [];
+  for (const segment of model.segments)
+    if (!requested.includes(segment.bone)) requested.push(segment.bone);
+  const readBones: IHumanPoseBones = preparePoseBones(body, requested);
   return (
     raw: IAutoMovieMotionHumanPosture,
     centre: IAutoMovieVector3,
@@ -107,13 +105,11 @@ function preparePlacement(
       ...raw,
       root: { ...raw.root, y: 0 },
     };
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readBones(
+    const bones: IAutoMovieResolvedBones = readBones(
       resolveHumanPosture(body, source, undefined, undefined).pose,
     );
-    const com: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-      model,
-      bones,
-    );
+    const com: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones);
     return {
       posture: {
         ...raw,
@@ -149,5 +145,5 @@ interface IPlacement {
   /*
    * The bones in the reference posture with root `y` at zero.
    */
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  bones: IAutoMovieResolvedBones;
 }

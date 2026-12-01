@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
@@ -7,7 +8,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGymnasticsTakeoff,
   IAutoMovieMotionHumanHeld,
@@ -15,7 +15,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -99,11 +99,14 @@ export function poleVaultSwinging(
   // The pole bends away from the vaulter, toward the run's side of its
   // chord: its hinges turn the way that bows its `+Z` there, or the other
   // way when the hands hold it turned.
-  const plantBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    readGrip(resolveHumanPosture(body, from).pose);
+  const plantBones: IAutoMovieResolvedBones = readGrip(
+    resolveHumanPosture(body, from).pose,
+  );
   const plantRotation: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.multiply(
-      plantBones.get(side === "left" ? "leftHand" : "rightHand")!.worldRotation,
+      plantBones[
+        AutoMovieEngineBoneIndex[side === "left" ? "leftHand" : "rightHand"]
+      ]!.worldRotation,
       held.frame.rotation,
     );
   const bow: number =
@@ -149,10 +152,11 @@ export function poleVaultSwinging(
     const index: number = handIndex.get(side)!;
     const hand: IWalkPoleFrameHand = pole.hands[index]!;
     const material: IAutoMovieRigidTransform = materialAt(seconds)[index + 1]!;
-    const moved: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.parent(material, {
-      position: hand.grip,
-      rotation: AutoMovieEngineQuaternion.identity(),
-    });
+    const moved: IAutoMovieRigidTransform =
+      AutoMovieEngineRigidTransform.parent(material, {
+        position: hand.grip,
+        rotation: AutoMovieEngineQuaternion.identity(),
+      });
     return AutoMovieEngineRigidTransform.parent(
       AutoMovieEngineRigidTransform.parent(hand.held, moved),
       hand.held,
@@ -208,10 +212,8 @@ export function poleVaultSwinging(
       base,
       pole.hands.map(
         (hand: IWalkPoleFrameHand, index: number): IWalkPoleFrameGoal => {
-          const at: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
-            frame,
-            material[index + 1]!,
-          );
+          const at: IAutoMovieRigidTransform =
+            AutoMovieEngineRigidTransform.compose(frame, material[index + 1]!);
           const rotation: IAutoMovieQuaternion =
             AutoMovieEngineQuaternion.multiply(
               at.rotation,

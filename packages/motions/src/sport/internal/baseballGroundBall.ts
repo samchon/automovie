@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEngineVector3,
@@ -99,29 +100,20 @@ export function baseballGroundBall(
     );
     const read: ReturnType<typeof prepareHumanTrunkResolve> =
       prepareHumanTrunkResolve(body, HUMAN_BONES_SHOULDERS);
-    const wristFromPalm: IAutoMovieVector3 = humanPlacedWrist(
-      body,
-      "left",
-      {
-        point: { x: 0, y: low * arm, z: 0 },
-        facing,
-        forward: fingers,
-      },
-    );
+    const wristFromPalm: IAutoMovieVector3 = humanPlacedWrist(body, "left", {
+      point: { x: 0, y: low * arm, z: 0 },
+      facing,
+      forward: fingers,
+    });
     function outside(pitch: number): boolean {
       const bones: ReturnType<typeof read> = read(
-        humanTrunkPoseSunk(
-          body,
-          planted,
-          depth * modifiers.extent,
-          pitch,
-          0,
-        ),
+        humanTrunkPoseSunk(body, planted, depth * modifiers.extent, pitch, 0),
       );
-      const left: IAutoMovieVector3 = bones.get("leftUpperArm")!.worldPosition;
+      const left: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
       const mid: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
         left,
-        bones.get("rightUpperArm")!.worldPosition,
+        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
         0.5,
       );
       const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -150,11 +142,7 @@ export function baseballGroundBall(
             tolerance,
           );
     const together: IAutoMovieMotionHumanArmPlanned.ITogether =
-      humanArmPlannedTogether(
-        context.handover,
-        true,
-        context.tempo,
-      );
+      humanArmPlannedTogether(context.handover, true, context.tempo);
     return [
       crouch(depth, inclination),
       ...placed(

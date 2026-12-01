@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -13,7 +14,7 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -97,7 +98,7 @@ export namespace AquaticLiftOut {
     const hipsAt: ReturnType<typeof AquaticPosture.markers> =
       AquaticPosture.markers(body, ["hips"]);
     function hipsOf(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-      return hipsAt(posture).get("hips")!.worldPosition;
+      return hipsAt(posture)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     }
     // The hips' path: hanging at the wall, raised to just above the deck,
     // over the lip as the trunk folds, resting on it.
@@ -157,11 +158,13 @@ export namespace AquaticLiftOut {
       AquaticEdge.admit(
         edge,
         deck.at(context.start + DURATION),
-        [solveHumanTrunkRegion({
-          body,
-          posture: plan.posture(DURATION),
-          region: "sternum",
-        }).point],
+        [
+          solveHumanTrunkRegion({
+            body,
+            posture: plan.posture(DURATION),
+            region: "sternum",
+          }).point,
+        ],
         "victim's chest",
       );
     return plan;
@@ -234,22 +237,27 @@ export namespace AquaticLiftOut {
       AquaticPosture.blend(body, pull, stand);
     const hipsAt: ReturnType<typeof AquaticPosture.markers> =
       AquaticPosture.markers(body, ["hips"]);
-    const hips0: IAutoMovieVector3 = hipsAt(entry.posture).get(
-      "hips",
-    )!.worldPosition;
+    const hips0: IAutoMovieVector3 = hipsAt(entry.posture)[
+      AutoMovieEngineBoneIndex.hips
+    ]!.worldPosition;
 
     // Each hand grips the victim's wrist on its own side of the rescuer's
     // facing, read where the victim faces the wall.
-    const hands: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+    const hands: readonly AutoMovieHumanoidBone[] = [
       "leftHand",
       "rightHand",
       "leftLowerArm",
       "rightLowerArm",
-    ]);
-    const faced: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      victim.bones(start + FACE * DURATION, hands);
+    ];
+    const faced: IAutoMovieResolvedBones = victim.bones(
+      start + FACE * DURATION,
+      hands,
+    );
     function leftward(bone: AutoMovieHumanoidBone): number {
-      return AutoMovieEngineVector3.dot(faced.get(bone)!.worldPosition, left);
+      return AutoMovieEngineVector3.dot(
+        faced[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
+        left,
+      );
     }
     const wrists: Wrists =
       leftward("leftHand") >= leftward("rightHand")
@@ -260,8 +268,10 @@ export namespace AquaticLiftOut {
     const far: number = Math.max(
       ...(["left", "right"] as const).map((side: AutoMovieHumanSide): number =>
         Math.hypot(
-          faced.get(wrists[side])!.worldPosition.x - hips0.x,
-          faced.get(wrists[side])!.worldPosition.z - hips0.z,
+          faced[AutoMovieEngineBoneIndex[wrists[side]]]!.worldPosition.x -
+            hips0.x,
+          faced[AutoMovieEngineBoneIndex[wrists[side]]]!.worldPosition.z -
+            hips0.z,
         ),
       ),
     );
@@ -278,12 +288,16 @@ export namespace AquaticLiftOut {
     function grip(
       side: AutoMovieHumanSide,
       posture: IAutoMovieMotionHumanPosture,
-      bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+      bones: IAutoMovieResolvedBones,
     ): IAutoMovieHumanLimbGoal {
-      const wrist: IAutoMovieVector3 = bones.get(wrists[side])!.worldPosition;
-      const elbow: IAutoMovieVector3 = bones.get(
-        wrists[side] === "leftHand" ? "leftLowerArm" : "rightLowerArm",
-      )!.worldPosition;
+      const wrist: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex[wrists[side]]]!.worldPosition;
+      const elbow: IAutoMovieVector3 =
+        bones[
+          AutoMovieEngineBoneIndex[
+            wrists[side] === "leftHand" ? "leftLowerArm" : "rightLowerArm"
+          ]
+        ]!.worldPosition;
       const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(wrist, elbow),
       );
@@ -390,7 +404,7 @@ export namespace AquaticLiftOut {
             shaped.root,
             AutoMovieEngineVector3.subtract(
               target,
-              hipsAt(shaped).get("hips")!.worldPosition,
+              hipsAt(shaped)[AutoMovieEngineBoneIndex.hips]!.worldPosition,
             ),
           ),
         );
@@ -406,8 +420,10 @@ export namespace AquaticLiftOut {
             true,
           );
         if (u <= (RELEASE + 1) / 2) {
-          const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-            victim.bones(start + seconds, hands);
+          const bones: IAutoMovieResolvedBones = victim.bones(
+            start + seconds,
+            hands,
+          );
           for (const side of ["left", "right"] as const)
             limbs[`${side}Arm`] = grip(side, placed, bones);
         }

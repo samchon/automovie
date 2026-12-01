@@ -48,11 +48,14 @@ export function preparePoleVaultLinks(
         };
   });
   const ids: string[] = [
-    ...new Set(
-      prepared.flatMap((grip: IGrip): string[] =>
+    ...prepared
+      .flatMap((grip: IGrip): string[] =>
         grip.owner === undefined ? [] : [grip.owner],
+      )
+      .filter(
+        (value: string, at: number, list: readonly string[]): boolean =>
+          list.indexOf(value) === at,
       ),
-    ),
   ];
   const site: IAutoMovieMotionHumanProp["articulateSite"] =
     AutoMovieMotionHumanObject.articulateSite(prop);
@@ -86,7 +89,10 @@ export function preparePoleVaultLinks(
       (grip: IGrip): IAutoMovieRigidTransform =>
         grip.owner === undefined
           ? grip.rest
-          : AutoMovieEngineRigidTransform.compose(frames.get(grip.owner)!, grip.at!),
+          : AutoMovieEngineRigidTransform.compose(
+              frames.get(grip.owner)!,
+              grip.at!,
+            ),
     );
   };
 }

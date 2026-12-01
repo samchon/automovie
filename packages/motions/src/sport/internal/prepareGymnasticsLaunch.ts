@@ -35,25 +35,35 @@ export function prepareGymnasticsLaunch(
     body,
     model === body.massModel
       ? humanColliderBones(body)
-      : new Set<AutoMovieHumanoidBone>(
-          model.segments.map(
+      : model.segments
+          .map(
             (
               segment: IAutoMovieResolveCenterOfMass.IModel["segments"][number],
             ): AutoMovieHumanoidBone => segment.bone,
+          )
+          .filter(
+            (
+              value: AutoMovieHumanoidBone,
+              at: number,
+              list: readonly AutoMovieHumanoidBone[],
+            ): boolean => list.indexOf(value) === at,
           ),
-        ),
   );
   return (plan: IAutoMovieMotionHumanActionPlan, seconds: number): ILaunch => {
     const delta: number = 1e-3;
-    const projection: IAutoMovieMotionHumanPosture.Projection =
-      body.projection;
+    const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
     function observe(at: number): IAutoMovieVector3 {
       const raw: IAutoMovieMotionHumanPosture = plan.posture(
         at,
         undefined,
         projection,
       );
-      const pose: IAutoMoviePose = resolveHumanPosture(body, raw, undefined, undefined).pose;
+      const pose: IAutoMoviePose = resolveHumanPosture(
+        body,
+        raw,
+        undefined,
+        undefined,
+      ).pose;
       return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
         model,
         readBones(pose),

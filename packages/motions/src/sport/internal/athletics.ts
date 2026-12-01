@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -170,7 +171,8 @@ export namespace athletics {
     const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
     const hold: number = p.hold ?? 1.5;
     AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
-    if (p.drive !== undefined) AutoMovieMotionHumanRefusal.Bound.above("drive", p.drive, 0, "s");
+    if (p.drive !== undefined)
+      AutoMovieMotionHumanRefusal.Bound.above("drive", p.drive, 0, "s");
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       p.manner,
@@ -215,7 +217,8 @@ export namespace athletics {
       relax: p.drive === undefined ? end : gun,
       end: clock.at("end"),
     };
-    const hipsRest: IAutoMovieVector3 = body.rest.get("hips")!;
+    const hipsRest: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex.hips]!;
     const standingHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       entry.root,
       AutoMovieEngineQuaternion.rotateVector(
@@ -278,9 +281,7 @@ export namespace athletics {
           share,
         );
       }
-      const recovery:
-        | ReturnType<typeof prepareHumanLegArc>
-        | undefined =
+      const recovery: ReturnType<typeof prepareHumanLegArc> | undefined =
         p.drive === undefined || side === front
           ? undefined
           : prepareHumanLegArc(
@@ -303,59 +304,57 @@ export namespace athletics {
       function share(seconds: number): number {
         return Math.min(1, Math.max(0, (seconds - a) / (b - a)));
       }
-      const leg: IAutoMovieMotionHumanPrimitive = placeHumanLeg(
-        {
-          body,
-          side,
-          from: 0,
-          to: clock.duration,
-          placement: (
-            posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-          ): IAutoMovieMotionHumanFoot.IPlacement => {
-            // The rear foot recovering off its block bears nothing, so it
-            // keeps within the passive dorsal range.
-            if (recovery !== undefined && seconds > rearOff)
-              return motionHumanFootRelax(
-                body,
-                posture,
-                side,
-                recovery((seconds - rearOff) / (end - rearOff)),
-                0,
-                false,
-              );
-            const at: number = share(seconds);
-            // A foot stepping back into its block bears nothing on the way,
-            // so it too keeps within the passive dorsal range.
-            if (at > 0 && at < 1)
-              return motionHumanFootRelax(
-                body,
-                posture,
-                side,
-                trajectory(at),
-                0,
-                false,
-              );
-            // A rear foot that leaves its block sheds the weight before it
-            // lifts, its heel rising about the toes' joint, so it leaves
-            // within the passive dorsal range.
-            if (recovery !== undefined && seconds > b)
-              return motionHumanFootRelax(
-                body,
-                posture,
-                side,
-                trajectory(at),
-                humanFootRelaxLoad(seconds, rearOff),
-              );
-            return trajectory(at);
-          },
-          planted: (seconds: number): boolean => {
-            if (recovery !== undefined && seconds > rearOff) return false;
-            const at: number = share(seconds);
-            return at <= 0 || at >= 1;
-          },
+      const leg: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
+        body,
+        side,
+        from: 0,
+        to: clock.duration,
+        placement: (
+          posture: IAutoMovieMotionHumanPosture,
+          seconds: number,
+        ): IAutoMovieMotionHumanFoot.IPlacement => {
+          // The rear foot recovering off its block bears nothing, so it
+          // keeps within the passive dorsal range.
+          if (recovery !== undefined && seconds > rearOff)
+            return motionHumanFootRelax(
+              body,
+              posture,
+              side,
+              recovery((seconds - rearOff) / (end - rearOff)),
+              0,
+              false,
+            );
+          const at: number = share(seconds);
+          // A foot stepping back into its block bears nothing on the way,
+          // so it too keeps within the passive dorsal range.
+          if (at > 0 && at < 1)
+            return motionHumanFootRelax(
+              body,
+              posture,
+              side,
+              trajectory(at),
+              0,
+              false,
+            );
+          // A rear foot that leaves its block sheds the weight before it
+          // lifts, its heel rising about the toes' joint, so it leaves
+          // within the passive dorsal range.
+          if (recovery !== undefined && seconds > b)
+            return motionHumanFootRelax(
+              body,
+              posture,
+              side,
+              trajectory(at),
+              humanFootRelaxLoad(seconds, rearOff),
+            );
+          return trajectory(at);
         },
-      );
+        planted: (seconds: number): boolean => {
+          if (recovery !== undefined && seconds > rearOff) return false;
+          const at: number = share(seconds);
+          return at <= 0 || at >= 1;
+        },
+      });
       const toes: AutoMovieHumanoidBone = `${side}Toes`;
       const articulated: ReturnType<typeof blendHumanJointBetween> =
         blendHumanJointBetween(

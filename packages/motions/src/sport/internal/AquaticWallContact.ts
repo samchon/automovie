@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -55,7 +56,8 @@ export namespace AquaticWallContact {
     const pairs: IEffector[] = HumanHand.SIDES.map(
       (side: AutoMovieHumanSide): IEffector => {
         const bone: AutoMovieHumanoidBone = `${side}${kind}`;
-        const before: IAutoMovieResolvedBone = posed.get(bone)!;
+        const before: IAutoMovieResolvedBone =
+          posed[AutoMovieEngineBoneIndex[bone]]!;
         const local = arm
           ? HumanHand.offset(body, side, "palm", "flat")
           : {
@@ -98,9 +100,12 @@ export namespace AquaticWallContact {
               ankle: AutoMovieEngineVector3.create(0, 0, 0),
               rotation: AutoMovieEngineQuaternion.identity(),
             });
-        const bend: IAutoMovieVector3 = posed.get(
-          arm ? `${side}LowerArm` : `${side}LowerLeg`,
-        )!.worldPosition;
+        const bend: IAutoMovieVector3 =
+          posed[
+            AutoMovieEngineBoneIndex[
+              arm ? `${side}LowerArm` : `${side}LowerLeg`
+            ]
+          ]!.worldPosition;
         return {
           side,
           bone,
@@ -213,7 +218,8 @@ export namespace AquaticWallContact {
     ): number[] {
       const shown: ReturnType<typeof read> = read(at);
       return pairs.map((effector: IEffector, index: number): number => {
-        const bone: IAutoMovieResolvedBone = shown.get(effector.bone)!;
+        const bone: IAutoMovieResolvedBone =
+          shown[AutoMovieEngineBoneIndex[effector.bone]]!;
         function local(point: IAutoMovieVector3): IAutoMovieVector3 {
           return HumanSupportStepPlants.local(
             wall,
@@ -252,7 +258,8 @@ export namespace AquaticWallContact {
       // the two limbs independently take the difference to their anchors.
       const shifts: IAutoMovieVector3[] = pairs.map(
         (effector: IEffector, index: number): IAutoMovieVector3 => {
-          const bone: IAutoMovieResolvedBone = posed.get(effector.bone)!;
+          const bone: IAutoMovieResolvedBone =
+            posed[AutoMovieEngineBoneIndex[effector.bone]]!;
           return AutoMovieEngineVector3.subtract(
             place(wall, wrists[index]!),
             bone.worldPosition,
@@ -283,7 +290,10 @@ export namespace AquaticWallContact {
     context: AquaticPosture.Context,
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture {
-    const shown: IAutoMoviePose = resolveHumanPosture(context.body, posture).pose;
+    const shown: IAutoMoviePose = resolveHumanPosture(
+      context.body,
+      posture,
+    ).pose;
     return {
       ...posture,
       joints: Object.fromEntries(

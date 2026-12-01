@@ -1,7 +1,9 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -15,7 +17,7 @@ import type {
   IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRoundOff,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
@@ -141,8 +143,10 @@ export namespace roundOff {
       "s",
     );
     const sign: number = context.params.lead === "right" ? 1 : -1;
-    const standing: IAutoMovieMotionHumanPosture = planStand({ ...context, params: { hold: 1 } })
-      .posture(0);
+    const standing: IAutoMovieMotionHumanPosture = planStand({
+      ...context,
+      params: { hold: 1 },
+    }).posture(0);
     function ease(x: number): number {
       return AutoMovieEngineMotionSampling.minimumJerkShare(x);
     }
@@ -176,15 +180,14 @@ export namespace roundOff {
     }
 
     // The spokes: both feet, each foot, each hand, the leading hand first.
-    const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(
-        body,
-        context.entry.pose,
-        new Set<AutoMovieHumanoidBone>(["leftFoot", "rightFoot"]),
-      );
+    const entered: IAutoMovieResolvedBones = poseBones(
+      body,
+      context.entry.pose,
+      ["leftFoot", "rightFoot"],
+    );
     const ankle: number =
-      (entered.get("leftFoot")!.worldPosition.y +
-        entered.get("rightFoot")!.worldPosition.y) /
+      (entered[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.y +
+        entered[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.y) /
       2;
     const laid: number = GymnasticsWheel.laid(body);
     const ground: IAutoMovieMotionHumanContactWindow.ISupport = {

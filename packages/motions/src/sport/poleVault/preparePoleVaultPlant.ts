@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -10,7 +11,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -48,14 +49,19 @@ export function preparePoleVaultPlant(
       props.posture(height, projection),
       projection,
     );
-    const pose: IAutoMoviePose = resolveHumanPosture(props.body, posture, undefined, undefined).pose;
+    const pose: IAutoMoviePose = resolveHumanPosture(
+      props.body,
+      posture,
+      undefined,
+      undefined,
+    ).pose;
     return { posture, pose, bones: readGrip(pose) };
   }
   function endOf(bones: ITrial["bones"]): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       HumanHand.frame(props.body, bones, props.side, "grip").point,
       AutoMovieEngineQuaternion.rotateVector(
-        bones.get(`${props.side}Hand`)!.worldRotation,
+        bones[AutoMovieEngineBoneIndex[`${props.side}Hand`]]!.worldRotation,
         props.end,
       ),
     );
@@ -74,9 +80,10 @@ export function preparePoleVaultPlant(
     height = height - miss / slope;
     shown = trial(height);
   }
-  const requested: Set<AutoMovieHumanoidBone> = new Set();
-  for (const segment of props.model.segments) requested.add(segment.bone);
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const requested: AutoMovieHumanoidBone[] = [];
+  for (const segment of props.model.segments)
+    if (!requested.includes(segment.bone)) requested.push(segment.bone);
+  const bones: IAutoMovieResolvedBones = poseBones(
     props.body,
     shown.pose,
     requested,
@@ -141,5 +148,5 @@ interface ITrial {
    * Only actual grip/hand frames; canonical ancestry is handled by the body
    * producer.
    */
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  bones: IAutoMovieResolvedBones;
 }

@@ -4,13 +4,14 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGymnasticsTakeoff,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IWalkPoleFramePole } from "../../compose/locomotion/walkPoleFrame";
 import type { IWalkPoleFrameHand } from "../../compose/locomotion/walkPoleFrame";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The plant's shoulders and root on the take-off's trunk (`poleVault.plan`):
@@ -26,28 +27,33 @@ export function poleVaultTakeoffFrame(
   takeoff: IAutoMovieMotionHumanGymnasticsTakeoff.ITakeoff,
   pole: IWalkPoleFramePole,
 ): poleVaultTakeoffFrame.IFrame {
-  const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>(
-      pole.hands.map(
-        (hand: IWalkPoleFrameHand): AutoMovieHumanoidBone =>
-          `${hand.side}UpperArm`,
-      ),
+  const shoulderBones: readonly AutoMovieHumanoidBone[] = pole.hands
+    .map(
+      (hand: IWalkPoleFrameHand): AutoMovieHumanoidBone =>
+        `${hand.side}UpperArm`,
+    )
+    .filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
     );
-  const projection: IAutoMovieMotionHumanPosture.Projection =
-    body.projection;
+  const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const raw: IAutoMovieMotionHumanPosture = takeoff.plan.posture(
     takeoff.seconds,
     undefined,
     projection,
   );
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(body, raw, undefined, undefined, shoulderBones).pose,
     shoulderBones,
   );
   const shoulders: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
   for (const hand of pole.hands)
-    shoulders[hand.side] = bones.get(`${hand.side}UpperArm`)!.worldPosition;
+    shoulders[hand.side] =
+      bones[AutoMovieEngineBoneIndex[`${hand.side}UpperArm`]]!.worldPosition;
   return { shoulders, root: raw.root };
 }
 

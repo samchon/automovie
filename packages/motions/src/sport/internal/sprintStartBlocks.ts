@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -48,9 +49,7 @@ export function sprintStartBlocks(
       fix: "place a starting block with its front and rear pedals facing up the runner's lane",
     });
   }
-  const ahead: IAutoMovieVector3 = humanFrameForward(
-    context.entry.posture.yaw,
-  );
+  const ahead: IAutoMovieVector3 = humanFrameForward(context.entry.posture.yaw);
   const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
     { x: 0, y: 1, z: 0 },
     ahead,
@@ -205,7 +204,7 @@ export namespace sprintStartBlocks {
       side,
       { type: "socket", socket: "ball" },
       humanFramePoint(frame, {
-        x: body.rest.get(`${side}UpperLeg`)!.x,
+        x: body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.x,
         y: 0,
         z: body.measure.footLength - behind,
       }),

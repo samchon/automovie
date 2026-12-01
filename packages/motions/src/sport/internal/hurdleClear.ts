@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -356,7 +357,8 @@ export namespace hurdleClear {
           "the body must cross the bar's plane after takeoff and before landing",
         fix: "change the staged approach and landing",
       });
-    const hipsRest: IAutoMovieVector3 = body.rest.get("hips")!;
+    const hipsRest: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex.hips]!;
     function root(t: number): IAutoMovieVector3 {
       if (t <= off) {
         const s: number = t / off;
@@ -396,9 +398,9 @@ export namespace hurdleClear {
     const tucked: number = crossing + TUCK / approach.speed;
     const tuck: number =
       root(tucked).y +
-      body.rest.get(`${take}UpperLeg`)!.y -
+      body.rest[AutoMovieEngineBoneIndex[`${take}UpperLeg`]]!.y -
       hipsRest.y -
-      body.rest.get(`${take}Foot`)!.y;
+      body.rest[AutoMovieEngineBoneIndex[`${take}Foot`]]!.y;
     if (tucked >= down)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",

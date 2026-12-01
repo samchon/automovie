@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -153,7 +154,7 @@ export function AquaticSailPosture(
       // The pelvis crosses the deck. Counter the offset from rotating the
       // floor-origin rig to duck, so pitch and yaw do not move it off that path.
       const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        hipsAt(trunk).get("hips")!.worldPosition,
+        hipsAt(trunk)[AutoMovieEngineBoneIndex.hips]!.worldPosition,
         trunk.root,
       );
       const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -212,7 +213,8 @@ export function AquaticSailPosture(
           }
           const turned: IAutoMovieHumanLimbGoal = unloadedFoot(
             body,
-            legsAt(posture).get(`${side}UpperLeg`)!.worldPosition,
+            legsAt(posture)[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!
+              .worldPosition,
             goal,
             weight,
           );
@@ -281,8 +283,10 @@ export function AquaticSailPosture(
             posture,
             placed.world,
             {
-              shoulder: shouldersAt(posture).get(`${control.side}UpperArm`)!
-                .worldPosition,
+              shoulder:
+                shouldersAt(posture)[
+                  AutoMovieEngineBoneIndex[`${control.side}UpperArm`]
+                ]!.worldPosition,
               length: placed.affordance.length ?? 0,
             },
           );

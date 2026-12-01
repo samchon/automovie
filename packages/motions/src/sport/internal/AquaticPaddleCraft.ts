@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -125,11 +126,11 @@ function kneel(
   const region =
     body.surfaces.regions[side === "left" ? "kneeLeft" : "kneeRight"];
   const front = side === "left" ? "right" : "left";
-  const read = poseBones(body, entry.pose, new Set([region.bone]));
+  const read = poseBones(body, entry.pose, [region.bone]);
   const knee: IAutoMovieVector3 =
     AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
       region,
-      read.get(region.bone)!,
+      read[AutoMovieEngineBoneIndex[region.bone]]!,
     ).point;
   const centers: IAutoMovieVector3[] = [knee, entry.feet[front].ankle];
   const misses: boolean = centers

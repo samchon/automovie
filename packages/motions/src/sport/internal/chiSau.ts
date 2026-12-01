@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
@@ -17,8 +17,8 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
@@ -191,15 +191,15 @@ export namespace chiSau {
       const limb: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
       // The arm leaves from the entry's goal, or from its displayed wrist and
       // elbow when the entry wrote none.
-      const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+      const shown: IAutoMovieResolvedBones = poseBones(
         body,
         context.entry.pose,
-        new Set<AutoMovieHumanoidBone>([`${side}LowerArm`, `${side}Hand`]),
+        [`${side}LowerArm`, `${side}Hand`],
       );
       const from: IAutoMovieHumanLimbGoal = entry.limbs[limb] ?? {
-        point: shown.get(`${side}Hand`)!.worldPosition,
-        bend: shown.get(`${side}LowerArm`)!.worldPosition,
-        rotation: shown.get(`${side}Hand`)!.worldRotation,
+        point: shown[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
+        bend: shown[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+        rotation: shown[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
       };
       function goal(seconds: number, r: IRoll): IAutoMovieHumanLimbGoal {
         const theta: number =

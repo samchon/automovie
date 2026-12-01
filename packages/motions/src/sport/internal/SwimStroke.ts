@@ -130,8 +130,7 @@ export namespace SwimStroke {
         body: props.body,
         posture: level,
         region: "mouth",
-      }).point
-        .y;
+      }).point.y;
       depth = Math.min(usualDepth, mouth - supineClearance);
     }
 
@@ -230,7 +229,13 @@ export namespace SwimStroke {
   /*
    * The pin mean reads only the two hip origins after full canonical admission.
    */
-  const HIP_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set(HIPS);
+  const HIP_BONES: readonly AutoMovieHumanoidBone[] = HIPS.filter(
+    (
+      value: AutoMovieHumanoidBone,
+      at: number,
+      list: readonly AutoMovieHumanoidBone[],
+    ): boolean => list.indexOf(value) === at,
+  );
 
   /*
    * A backstroke key: one arm's shoulder flexion and abduction, the other's,

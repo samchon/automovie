@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineGravity,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -46,8 +49,14 @@ export function poleVaultGrip(
   // The body's own power-grip angle, as a grasp of the bar will hold it.
   const neutral: number = walkPoleFramePower(body, side);
   const shoulder: number =
-    body.rest.get(side === "left" ? "leftUpperArm" : "rightUpperArm")!.y -
-    body.rest.get(side === "left" ? "leftFoot" : "rightFoot")!.y +
+    body.rest[
+      AutoMovieEngineBoneIndex[
+        side === "left" ? "leftUpperArm" : "rightUpperArm"
+      ]
+    ]!.y -
+    body.rest[
+      AutoMovieEngineBoneIndex[side === "left" ? "leftFoot" : "rightFoot"]
+    ]!.y +
     body.measure.ankleHeight;
   const reach: number = body.measure.upperArm + body.measure.forearm;
   const rise: number = (poleVaultTakeoffAngle(speed) * Math.PI) / 180;

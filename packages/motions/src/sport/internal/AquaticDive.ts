@@ -1,11 +1,14 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -46,9 +49,9 @@ export namespace AquaticDive {
     );
     const hipsAt: ReturnType<typeof AquaticPosture.markers> =
       AquaticPosture.markers(context.body, ["hips"]);
-    const enteredHips: IAutoMovieVector3 = hipsAt(flight.immersed).get(
-      "hips",
-    )!.worldPosition;
+    const enteredHips: IAutoMovieVector3 = hipsAt(flight.immersed)[
+      AutoMovieEngineBoneIndex.hips
+    ]!.worldPosition;
     const extremities: readonly AutoMovieHumanoidBone[] = [
       "head",
       "leftHand",
@@ -56,18 +59,22 @@ export namespace AquaticDive {
       "leftFoot",
       "rightFoot",
     ];
-    const markers: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      AquaticPosture.markers(context.body, ["hips", ...extremities])(open);
+    const markers: IAutoMovieResolvedBones = AquaticPosture.markers(
+      context.body,
+      ["hips", ...extremities],
+    )(open);
     const highest: number = Math.max(
       ...extremities.map(
         (name: AutoMovieHumanoidBone): number =>
-          markers.get(name)!.worldPosition.y,
+          markers[AutoMovieEngineBoneIndex[name]]!.worldPosition.y,
       ),
     );
     const size: number = context.body.measure.stature;
     const depth: number = Math.min(
       enteredHips.y - size * 0.55,
-      water - size * 0.08 - (highest - markers.get("hips")!.worldPosition.y),
+      water -
+        size * 0.08 -
+        (highest - markers[AutoMovieEngineBoneIndex.hips]!.worldPosition.y),
     );
     const drop: number = enteredHips.y - depth;
     const speed: number = -flight.velocity.y;
@@ -116,7 +123,7 @@ export namespace AquaticDive {
           z: enteredHips.z + flight.velocity.z * travel,
         };
         const current: IAutoMovieVector3 =
-          hipsAt(shape).get("hips")!.worldPosition;
+          hipsAt(shape)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
         return AquaticPosture.translate(
           shape,
           AutoMovieEngineVector3.add(
@@ -210,16 +217,21 @@ export namespace AquaticDive {
     );
     const hipsAt: ReturnType<typeof AquaticPosture.markers> =
       AquaticPosture.markers(body, ["hips"]);
-    const finalMarkers: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      AquaticPosture.markers(body, ["hips", "leftHand", "rightHand"])(final);
+    const finalMarkers: IAutoMovieResolvedBones = AquaticPosture.markers(body, [
+      "hips",
+      "leftHand",
+      "rightHand",
+    ])(final);
     const finalHips: IAutoMovieVector3 =
-      finalMarkers.get("hips")!.worldPosition;
+      finalMarkers[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     const launchHips: IAutoMovieVector3 =
-      hipsAt(launch).get("hips")!.worldPosition;
+      hipsAt(launch)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     const left: number =
-      finalMarkers.get("leftHand")!.worldPosition.y - finalHips.y;
+      finalMarkers[AutoMovieEngineBoneIndex.leftHand]!.worldPosition.y -
+      finalHips.y;
     const right: number =
-      finalMarkers.get("rightHand")!.worldPosition.y - finalHips.y;
+      finalMarkers[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y -
+      finalHips.y;
     const drop: number = launchHips.y + Math.min(left, right) - water;
     const rise: number = tuck ? 2.15 : 1.45;
     const gravity: number = 9.81;
@@ -250,7 +262,7 @@ export namespace AquaticDive {
       seconds: number,
     ): IAutoMovieMotionHumanPosture {
       const hips: IAutoMovieVector3 =
-        hipsAt(posture).get("hips")!.worldPosition;
+        hipsAt(posture)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
       return AquaticPosture.translate(
         posture,
         AutoMovieEngineVector3.add(
@@ -275,7 +287,7 @@ export namespace AquaticDive {
     );
     const floor: number =
       (entry.feet.left.ankle.y + entry.feet.right.ankle.y) / 2 -
-      body.rest.get("leftFoot")!.y;
+      body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y;
     const contacts: IAutoMovieMotionHumanContactWindow[] = (
       ["left", "right"] as const
     ).map(
@@ -303,13 +315,7 @@ export namespace AquaticDive {
           return {
             ...dry,
             limbs: {
-              leftLeg: humanLegGoal(
-                body,
-                dry,
-                "left",
-                entry.feet.left,
-                true,
-              ),
+              leftLeg: humanLegGoal(body, dry, "left", entry.feet.left, true),
               rightLeg: humanLegGoal(
                 body,
                 dry,

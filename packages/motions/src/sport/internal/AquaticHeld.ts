@@ -180,13 +180,21 @@ export namespace AquaticHeld {
       if (under !== undefined && goal !== undefined) {
         const paired: IAutoMovieSwivelSeed | null | undefined =
           solved.seeds[under];
-        const refit: IAutoMovieSeededChainFit = fitHumanLimb(body, solved.pose, under, goal, ["left", "right"], undefined, near[under] ??
+        const refit: IAutoMovieSeededChainFit = fitHumanLimb(
+          body,
+          solved.pose,
+          under,
+          goal,
+          ["left", "right"],
+          undefined,
+          near[under] ??
             (paired === undefined || paired === null
               ? undefined
               : {
                   ...paired,
                   tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-                }));
+                }),
+        );
         solved.pose = refit.pose;
         solved.seeds[under] = refit.seed;
       }
@@ -201,7 +209,17 @@ export namespace AquaticHeld {
         seeds.set(limb, seed);
       }
       return {
-        knot: { seconds, seeds, held: new Set(limbs) },
+        knot: {
+          seconds,
+          seeds,
+          held: limbs.filter(
+            (
+              value: AutoMovieHumanLimb,
+              at: number,
+              list: readonly AutoMovieHumanLimb[],
+            ): boolean => list.indexOf(value) === at,
+          ),
+        },
         reading: { seconds, pose: solved.pose },
       };
     }
@@ -235,15 +253,15 @@ export namespace AquaticHeld {
             rates[i + 1]!,
           );
     }
-    const read: Set<string> = new Set();
+    const read: string[] = [];
     for (;;) {
       const cut: number[] = [];
       for (let i: number = 0; i + 1 < knots.length; ++i) {
         const from: number = knots[i]!.seconds;
         const to: number = knots[i + 1]!.seconds;
         const key: string = `${from}|${to}`;
-        if (read.has(key)) continue;
-        read.add(key);
+        if (read.includes(key)) continue;
+        read.push(key);
         const middle: number = (from + to) / 2;
         const reading: IReading = {
           seconds: middle,
@@ -253,8 +271,7 @@ export namespace AquaticHeld {
           ).pose,
         };
         if (deepest(body, arms, reading.pose) === undefined) continue;
-        if (to - from < 2 * HUMAN_ARM_TRAJECTORY_STEP)
-          readings.push(reading);
+        if (to - from < 2 * HUMAN_ARM_TRAJECTORY_STEP) readings.push(reading);
         else cut.push(i);
       }
       if (cut.length === 0) break;

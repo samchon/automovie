@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -100,8 +103,8 @@ export namespace sprintStartSetHands {
     yaw: number,
   ): IAutoMovieMotionHumanFrame {
     const rest: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      body.rest.get("leftFoot")!,
-      body.rest.get("rightFoot")!,
+      body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
+      body.rest[AutoMovieEngineBoneIndex.rightFoot]!,
       0.5,
     );
     const ankles: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(

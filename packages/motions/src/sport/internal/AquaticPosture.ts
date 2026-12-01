@@ -11,7 +11,7 @@ import type {
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -79,10 +79,16 @@ export namespace AquaticPosture {
       AutoMovieHumanoidBone,
       (share: number) => readonly [number, number, number],
     ][] = [
-      ...new Set<AutoMovieHumanoidBone>([
+      ...[
         ...(Object.keys(from.joints) as AutoMovieHumanoidBone[]),
         ...(Object.keys(to.joints) as AutoMovieHumanoidBone[]),
-      ]),
+      ].filter(
+        (
+          value: AutoMovieHumanoidBone,
+          at: number,
+          list: readonly AutoMovieHumanoidBone[],
+        ): boolean => list.indexOf(value) === at,
+      ),
     ].map(
       (
         bone: AutoMovieHumanoidBone,
@@ -142,14 +148,15 @@ export namespace AquaticPosture {
   export function markers(
     body: Context["body"],
     bones: readonly AutoMovieHumanoidBone[],
-  ): (
-    posture: IAutoMovieMotionHumanPosture,
-  ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(bones);
-    const read: IHumanPoseBones = preparePoseBones(
-      body,
-      requested,
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResolvedBones {
+    const requested: readonly AutoMovieHumanoidBone[] = bones.filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
     );
+    const read: IHumanPoseBones = preparePoseBones(body, requested);
     // A bone's place depends only on its ancestors' turns. A limb fit sets
     // only its own chain's joints, so a limb whose chain holds no ancestor of
     // a requested bone moves none of them: a hip, a hip joint or a shoulder
@@ -159,14 +166,15 @@ export namespace AquaticPosture {
     // ozz-animation's `LocalToModelJob` `from`/`to`, which limits the update
     // to the part of the hierarchy asked for (744eb9d,
     // include/ozz/animation/runtime/local_to_model_job.h).
-    const needed: ReadonlySet<Limb> = new Set(
-      LIMBS.filter((limb: Limb): boolean =>
-        DESCENDANTS[limb].some((pattern: RegExp): boolean =>
-          bones.some((bone: AutoMovieHumanoidBone): boolean =>
-            pattern.test(bone),
-          ),
+    const needed: readonly Limb[] = LIMBS.filter((limb: Limb): boolean =>
+      DESCENDANTS[limb].some((pattern: RegExp): boolean =>
+        bones.some((bone: AutoMovieHumanoidBone): boolean =>
+          pattern.test(bone),
         ),
       ),
+    ).filter(
+      (value: Limb, at: number, list: readonly Limb[]): boolean =>
+        list.indexOf(value) === at,
     );
     const digits: boolean = bones.some((bone: AutoMovieHumanoidBone): boolean =>
       DIGIT.test(bone),
@@ -174,7 +182,7 @@ export namespace AquaticPosture {
     function demanded(
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture {
-      const kept: Set<Limb> = new Set(needed);
+      const kept: Limb[] = [...needed];
       for (let grown: boolean = true; grown; ) {
         grown = false;
         for (const limb of kept) {
@@ -183,13 +191,13 @@ export namespace AquaticPosture {
             on === undefined
               ? undefined
               : LIMBS.find((other: Limb): boolean => CHAIN[other].test(on));
-          if (rider !== undefined && !kept.has(rider)) {
-            kept.add(rider);
+          if (rider !== undefined && !kept.includes(rider)) {
+            kept.push(rider);
             grown = true;
           }
         }
       }
-      if (kept.size === LIMBS.length && digits) return posture;
+      if (kept.length === LIMBS.length && digits) return posture;
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
       for (const limb of kept)
         if (posture.limbs[limb] !== undefined)
@@ -206,20 +214,12 @@ export namespace AquaticPosture {
     // posture memo's key and copies, as ozz-animation's `LocalToModelJob`
     // reads model-space joints straight from the local transforms (744eb9d,
     // `src/animation/runtime/local_to_model_job.cc`).
-    return (
-      posture: IAutoMovieMotionHumanPosture,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
+    return (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones => {
       const asked: IAutoMovieMotionHumanPosture = demanded(posture);
       return read(
         Object.keys(asked.limbs).length === 0 && asked.digits === undefined
           ? assembleHumanPosture(body, asked).pose
-          : resolveHumanPosture(
-              body,
-              asked,
-              undefined,
-              {},
-              requested,
-            ).pose,
+          : resolveHumanPosture(body, asked, undefined, {}, requested).pose,
       );
     };
   }

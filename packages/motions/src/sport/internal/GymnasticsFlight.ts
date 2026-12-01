@@ -16,7 +16,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -73,10 +73,7 @@ export namespace GymnasticsFlight {
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
-    return frozenView(
-      posture,
-      resolveHumanPosture(body, posture).pose,
-    );
+    return frozenView(posture, resolveHumanPosture(body, posture).pose);
   }
 
   /*
@@ -117,19 +114,16 @@ export namespace GymnasticsFlight {
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieVector3 {
     const canonical: boolean = model === body.massModel;
-    let requested: ReadonlySet<AutoMovieHumanoidBone>;
+    let requested: readonly AutoMovieHumanoidBone[];
     if (canonical) requested = humanColliderBones(body);
     else {
-      const massBones: Set<AutoMovieHumanoidBone> = new Set();
-      for (const segment of model.segments) massBones.add(segment.bone);
+      const massBones: AutoMovieHumanoidBone[] = [];
+      for (const segment of model.segments)
+        if (!massBones.includes(segment.bone)) massBones.push(segment.bone);
       requested = massBones;
     }
     const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      pose,
-      requested,
-    );
+    const bones: IAutoMovieResolvedBones = poseBones(body, pose, requested);
     return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
       model,
       bones,
@@ -309,10 +303,7 @@ export namespace GymnasticsFlight {
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): number {
-    return (
-      posture.root.y -
-      humanFloorRestHeight(body)(posture, projection)
-    );
+    return posture.root.y - humanFloorRestHeight(body)(posture, projection);
   }
 
   /*

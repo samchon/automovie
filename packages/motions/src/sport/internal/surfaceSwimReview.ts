@@ -1,13 +1,13 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanSwim,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -25,19 +25,17 @@ import type {
  */
 export function surfaceSwimReview(
   body: IAutoMovieMotionHumanBody,
-  bones: (
-    seconds: number,
-  ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: (seconds: number) => IAutoMovieResolvedBones,
   water: number,
   seconds: readonly number[],
 ): IAutoMovieMotionHumanSwim.IWaterline[] {
   const mouth: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions.mouth;
   return seconds.map((second: number): IAutoMovieMotionHumanSwim.IWaterline => {
-    const at: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      bones(second);
-    const hips: IAutoMovieVector3 = at.get("hips")!.worldPosition;
+    const at: IAutoMovieResolvedBones = bones(second);
+    const hips: IAutoMovieVector3 =
+      at[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      at.get("chest")!.worldPosition,
+      at[AutoMovieEngineBoneIndex.chest]!.worldPosition,
       hips,
     );
     return {
@@ -45,7 +43,7 @@ export function surfaceSwimReview(
       mouth:
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
           mouth,
-          at.get(mouth.bone)!,
+          at[AutoMovieEngineBoneIndex[mouth.bone]]!,
         ).y - water,
       pelvis: water - hips.y,
       pitch: (Math.atan2(axis.y, Math.hypot(axis.x, axis.z)) * 180) / Math.PI,

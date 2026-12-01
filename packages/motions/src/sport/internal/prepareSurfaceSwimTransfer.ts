@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -45,7 +46,7 @@ export function prepareSurfaceSwimTransfer(
         ? "distress"
         : undefined;
   const { rotation: _turn, ...inherited } = state.posture;
-  const rest: IAutoMovieVector3 = body.rest.get("hips")!;
+  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
   const displayed = state.pose.root;
   const hips: IAutoMovieVector3 =
     (!priorSwim && mode === undefined) || displayed === null
@@ -140,18 +141,24 @@ export function prepareSurfaceSwimTransfer(
         if (seconds <= 0) return projected;
         // Carry the actual breathing line through the turn to the new stroke.
         const height: number =
-          level + (solveHumanTrunkRegion({
+          level +
+          (solveHumanTrunkRegion({
             body,
             posture: target,
             region: "mouth",
-          }).point.y - level) * share;
+          }).point.y -
+            level) *
+            share;
         const lifted: IAutoMovieVector3 = {
           ...root,
-          y: root.y + height - solveHumanTrunkRegion({
-            body,
-            posture: projected,
-            region: "mouth",
-          }).point.y,
+          y:
+            root.y +
+            height -
+            solveHumanTrunkRegion({
+              body,
+              posture: projected,
+              region: "mouth",
+            }).point.y,
         };
         return {
           ...projected,

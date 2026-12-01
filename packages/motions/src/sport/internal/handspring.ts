@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -18,7 +19,7 @@ import type {
   IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
@@ -161,8 +162,10 @@ export namespace handspring {
     const model: IAutoMovieResolveCenterOfMass.IModel =
       GymnasticsFlight.model(body);
     const left: boolean = context.params.lead !== "right";
-    const standing: IAutoMovieMotionHumanPosture = planStand({ ...context, params: { hold: 1 } })
-      .posture(0);
+    const standing: IAutoMovieMotionHumanPosture = planStand({
+      ...context,
+      params: { hold: 1 },
+    }).posture(0);
     const yaw: number = standing.yaw;
     function ease(x: number): number {
       return AutoMovieEngineMotionSampling.minimumJerkShare(x);
@@ -194,15 +197,18 @@ export namespace handspring {
     }
 
     // The spokes: both feet, the leading foot, the other, both hands.
-    const footBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+    const footBones: readonly AutoMovieHumanoidBone[] = [
       "leftFoot",
       "rightFoot",
-    ]);
-    const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, context.entry.pose, footBones);
+    ];
+    const entered: IAutoMovieResolvedBones = poseBones(
+      body,
+      context.entry.pose,
+      footBones,
+    );
     const ankle: number =
-      (entered.get("leftFoot")!.worldPosition.y +
-        entered.get("rightFoot")!.worldPosition.y) /
+      (entered[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.y +
+        entered[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.y) /
       2;
     const ground: IAutoMovieMotionHumanContactWindow.ISupport = {
       kind: "ground",
@@ -260,16 +266,15 @@ export namespace handspring {
         reason: `the hands do not bear on a surface ${surface.height.toFixed(2)} m high by the release at ${RELEASE} degrees of tip`,
         fix: "lower the surface, or place the hands' support where the lunge reaches",
       });
-    const placing: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      StrikingBody.trunk(
-        body,
-        placedAt(down.angle),
-        new Set<AutoMovieHumanoidBone>(["leftHand", "rightHand"]),
-      );
+    const placing: IAutoMovieResolvedBones = StrikingBody.trunk(
+      body,
+      placedAt(down.angle),
+      ["leftHand", "rightHand"],
+    );
     surface.within(
       AutoMovieEngineVector3.lerp(
-        placing.get("leftHand")!.worldPosition,
-        placing.get("rightHand")!.worldPosition,
+        placing[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+        placing[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
         0.5,
       ),
     );

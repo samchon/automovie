@@ -6,6 +6,7 @@ import type {
 import { humanTargetGridHeight } from "../../compose/internal/humanTargetGridHeight";
 import { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Prepare a choku-zuki fist's path over the punch's progress `u` in [0, 1]: its
@@ -34,7 +35,8 @@ export function prepareChokuZukiPath(
   chamber: IAutoMovieVector3,
 ): IPrepareHumanKnotTrajectoryTrajectory {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const shoulder: IAutoMovieVector3 = body.rest.get("rightUpperArm")!;
+  const shoulder: IAutoMovieVector3 =
+    body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!;
 
   // The way from the chamber to the aim at the midline, chest high, an arm's
   // length ahead of the root, in the shoulder's frame.

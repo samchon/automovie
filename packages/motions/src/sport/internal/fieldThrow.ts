@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
@@ -7,7 +8,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
   IAutoMovieAffordance,
   IAutoMovieMotionClock,
@@ -25,6 +25,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropLaunch,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -256,7 +257,11 @@ export namespace fieldThrow {
         y: centre.y,
       },
       right: {
-        ...prepareHumanFootPoint(body, "right", "ball")(context.entry.feet.right),
+        ...prepareHumanFootPoint(
+          body,
+          "right",
+          "ball",
+        )(context.entry.feet.right),
         y: centre.y,
       },
     };
@@ -308,7 +313,11 @@ export namespace fieldThrow {
     for (const s of ["left", "right"] as const)
       for (const foot of [context.entry.feet[s], footAt(s, yaw)])
         for (const point of ["heel", "toe"] as const) {
-          const at: IAutoMovieVector3 = prepareHumanFootPoint(body, s, point)(foot);
+          const at: IAutoMovieVector3 = prepareHumanFootPoint(
+            body,
+            s,
+            point,
+          )(foot);
           const out: number =
             Math.hypot(at.x - middleOfArc.x, at.z - middleOfArc.z) - radius;
           const beyond: boolean =
@@ -368,7 +377,8 @@ export namespace fieldThrow {
               ),
             );
     }
-    const hipsRest: IAutoMovieVector3 = body.rest.get("hips")!;
+    const hipsRest: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex.hips]!;
     const hipsHeight: number =
       centre.y +
       Math.sqrt(
@@ -378,8 +388,8 @@ export namespace fieldThrow {
             (AutoMovieEngineVector3.distance(ball.left, ball.right) / 2) ** 2,
         ),
       ) +
-      body.rest.get("leftFoot")!.y +
-      (hipsRest.y - body.rest.get("leftUpperLeg")!.y);
+      body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y +
+      (hipsRest.y - body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.y);
     function postureAt(
       base: IAutoMovieMotionHumanPosture,
       t: number,
@@ -437,12 +447,13 @@ export namespace fieldThrow {
       context.entry.posture,
       release,
     );
-    const grip: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const grip: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, released).pose,
       HumanHand.frameBones(body, side, "grip"),
     );
-    const hand: IAutoMovieResolvedBone = grip.get(`${side}Hand`)!;
+    const hand: IAutoMovieResolvedBone =
+      grip[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       HumanHand.frame(body, grip, side, "grip").point,
       AutoMovieEngineQuaternion.rotateVector(

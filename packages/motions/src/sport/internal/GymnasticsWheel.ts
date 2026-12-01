@@ -1,11 +1,14 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanGymnasticsWheel,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -47,21 +50,23 @@ export namespace GymnasticsWheel {
     const rows: IAutoMovieMotionHumanGymnasticsWheel.IRow[] = [];
     const projection: IAutoMovieMotionHumanPosture.Projection =
       props.body.projection;
-    const requested: Set<AutoMovieHumanoidBone> = new Set();
+    const requested: AutoMovieHumanoidBone[] = [];
     for (const spoke of props.spokes)
-      for (const bone of spoke.bones) requested.add(bone);
-    const readBones: IHumanPoseBones = preparePoseBones(
-      props.body,
-      requested,
-    );
+      for (const bone of spoke.bones)
+        if (!requested.includes(bone)) requested.push(bone);
+    const readBones: IHumanPoseBones = preparePoseBones(props.body, requested);
     let place: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (let i: number = 0; i <= count; i++) {
       const angle: number = (props.until * i) / count;
       const shaped: IAutoMovieMotionHumanPosture = props.shaped(angle);
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        readBones(
-          resolveHumanPosture(props.body, { ...shaped, limbs: {} }, undefined, undefined).pose,
-        );
+      const bones: IAutoMovieResolvedBones = readBones(
+        resolveHumanPosture(
+          props.body,
+          { ...shaped, limbs: {} },
+          undefined,
+          undefined,
+        ).pose,
+      );
       const middles: IAutoMovieVector3[] = props.spokes.map(
         (
           spoke: IAutoMovieMotionHumanGymnasticsWheel.ISpoke,
@@ -70,7 +75,8 @@ export namespace GymnasticsWheel {
           let y: number = 0;
           let z: number = 0;
           for (const bone of spoke.bones) {
-            const p: IAutoMovieVector3 = bones.get(bone)!.worldPosition;
+            const p: IAutoMovieVector3 =
+              bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
             x += p.x;
             y += p.y;
             z += p.z;

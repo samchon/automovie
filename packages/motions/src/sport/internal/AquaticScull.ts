@@ -1,11 +1,12 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
@@ -18,7 +19,7 @@ import type {
   IAutoMovieMotionPropDrive,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -336,10 +337,12 @@ export namespace AquaticScull {
         0.5,
       );
     }
-    const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>(["leftUpperArm", "rightUpperArm"]);
+    const shoulderBones: readonly AutoMovieHumanoidBone[] = [
+      "leftUpperArm",
+      "rightUpperArm",
+    ];
     function shoulders(legs: number, trunk: number): IAutoMovieVector3 {
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+      const bones: IAutoMovieResolvedBones = poseBones(
         body,
         resolveHumanPosture(
           body,
@@ -348,8 +351,8 @@ export namespace AquaticScull {
         shoulderBones,
       );
       return AutoMovieEngineVector3.lerp(
-        bones.get("leftUpperArm")!.worldPosition,
-        bones.get("rightUpperArm")!.worldPosition,
+        bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
         0.5,
       );
     }
@@ -825,7 +828,7 @@ function admitRail(
       root,
       AutoMovieEngineQuaternion.rotateVector(
         seat.world.rotation,
-        body.rest.get(`${side}UpperLeg`)!,
+        body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!,
       ),
     );
     const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

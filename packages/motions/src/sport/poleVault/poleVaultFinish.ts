@@ -1,11 +1,11 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
@@ -23,6 +23,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -149,11 +150,7 @@ export function poleVaultFinish(
   const pad: IHumanMaterialContactSite | undefined =
     reader === undefined
       ? undefined
-      : humanMaterialContactPrepare(
-          reader,
-          "surface",
-          context.start + release,
-        );
+      : humanMaterialContactPrepare(reader, "surface", context.start + release);
   const surface: number =
     pad?.at(context.start + release).frame.position.y ??
     (p.on === undefined
@@ -306,18 +303,24 @@ export function poleVaultFinish(
 
   // The released pole leaves its held frame on the grip with the velocity
   // the rigid swing about the planted end gives its origin.
-  const releasedGrip: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    readGrip(resolveHumanPosture(body, released).pose);
-  const hand: IAutoMovieResolvedBone = releasedGrip.get(
-    side === "left" ? "leftHand" : "rightHand",
-  )!;
-  const poleFrame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
-    {
-      position: HumanHand.frame(body, releasedGrip, side, "grip").point,
-      rotation: hand.worldRotation,
-    },
-    AutoMovieEngineRigidTransform.compose(swingGripOffset(side, swing.duration), held.frame),
+  const releasedGrip: IAutoMovieResolvedBones = readGrip(
+    resolveHumanPosture(body, released).pose,
   );
+  const hand: IAutoMovieResolvedBone =
+    releasedGrip[
+      AutoMovieEngineBoneIndex[side === "left" ? "leftHand" : "rightHand"]
+    ]!;
+  const poleFrame: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.compose(
+      {
+        position: HumanHand.frame(body, releasedGrip, side, "grip").point,
+        rotation: hand.worldRotation,
+      },
+      AutoMovieEngineRigidTransform.compose(
+        swingGripOffset(side, swing.duration),
+        held.frame,
+      ),
+    );
   const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     poleFrame.position,
     tipAt,

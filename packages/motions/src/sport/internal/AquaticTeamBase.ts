@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -77,9 +78,8 @@ export namespace AquaticTeamBase {
       )(apex);
     const arm: number = body.measure.upperArm + body.measure.forearm;
     function offer(side: AutoMovieHumanSide): IAutoMovieVector3 {
-      const shoulder: IAutoMovieVector3 = shoulders.get(
-        `${side}UpperArm`,
-      )!.worldPosition;
+      const shoulder: IAutoMovieVector3 =
+        shoulders[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
       const out: number = OUTSIDE * body.measure.shoulderHalfWidth;
       const up: number = water - body.measure.stature * DEPTH - shoulder.y;
       const ahead: number = Math.sqrt(
@@ -101,8 +101,11 @@ export namespace AquaticTeamBase {
       0,
       ...sides.map(
         (side: AutoMovieHumanSide): number =>
-          shoulders.get(side === "left" ? "leftUpperArm" : "rightUpperArm")!
-            .worldPosition.y -
+          shoulders[
+            AutoMovieEngineBoneIndex[
+              side === "left" ? "leftUpperArm" : "rightUpperArm"
+            ]
+          ]!.worldPosition.y -
           (water - body.measure.stature * DEPTH + body.measure.upperArm),
       ),
     );
@@ -143,12 +146,11 @@ export namespace AquaticTeamBase {
         // The elbow bends out, down and back of the offered palm, not toward
         // wherever the figure key holds the sculling arm.
         const palm: IAutoMovieVector3 = { x: at.x, y, z: at.z };
-        const elbow: IAutoMovieVector3 = bones.get(
-          `${side}LowerArm`,
-        )!.worldPosition;
+        const elbow: IAutoMovieVector3 =
+          bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition;
         limbs[`${side}Arm`] = {
           ...transfer(
-            bones.get(`${side}Hand`)!,
+            bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
             elbow,
             contact,
             palm,

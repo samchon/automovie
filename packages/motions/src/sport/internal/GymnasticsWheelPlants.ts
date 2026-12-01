@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -14,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -57,8 +59,8 @@ export function GymnasticsWheelPlants(
     return poseBones(
       body,
       resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
-      new Set([bone]),
-    ).get(bone)!;
+      [bone],
+    )[AutoMovieEngineBoneIndex[bone]]!;
   }
   const firstHand: number = contacts.findIndex(
     (c: IAutoMovieMotionHumanContactWindow): boolean =>
@@ -178,11 +180,13 @@ export function GymnasticsWheelPlants(
     const knuckle: AutoMovieHumanoidBone = `${l.side}MiddleProximal`;
     const read = preparePoseBones(
       body,
-      new Set<AutoMovieHumanoidBone>([
-        l.bone,
-        middle,
-        ...(l.hand ? [upper, knuckle] : []),
-      ]),
+      [l.bone, middle, ...(l.hand ? [upper, knuckle] : [])].filter(
+        (
+          value: AutoMovieHumanoidBone,
+          at: number,
+          list: readonly AutoMovieHumanoidBone[],
+        ): boolean => list.indexOf(value) === at,
+      ),
     );
     return (at: number): IKeyed => {
       const posture: IAutoMovieMotionHumanPosture = carried(at);
@@ -194,10 +198,11 @@ export function GymnasticsWheelPlants(
       // flexion carries the hand.
       const free: IAutoMovieMotionHumanPosture = { ...posture, limbs: {} };
       const shown: IAutoMoviePose = resolveHumanPosture(body, free).pose;
-      const carriedBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        read(shown);
-      const carriedEnd: IAutoMovieResolvedBone = carriedBones.get(l.bone)!;
-      const elbow: IAutoMovieVector3 = carriedBones.get(middle)!.worldPosition;
+      const carriedBones: IAutoMovieResolvedBones = read(shown);
+      const carriedEnd: IAutoMovieResolvedBone =
+        carriedBones[AutoMovieEngineBoneIndex[l.bone]]!;
+      const elbow: IAutoMovieVector3 =
+        carriedBones[AutoMovieEngineBoneIndex[middle]]!.worldPosition;
       const bend: IAutoMovieVector3 = l.hand
         ? motionHumanElbowPole(
             body,
@@ -214,8 +219,11 @@ export function GymnasticsWheelPlants(
         ? GymnasticsPalmRise(
             l.side,
             { ...l.goal(posture), bend },
-            carriedBones.get(upper)!.worldPosition,
-            GymnasticsPalmRise.knuckle(carriedEnd, carriedBones.get(knuckle)!),
+            carriedBones[AutoMovieEngineBoneIndex[upper]]!.worldPosition,
+            GymnasticsPalmRise.knuckle(
+              carriedEnd,
+              carriedBones[AutoMovieEngineBoneIndex[knuckle]]!,
+            ),
             l.fingers,
           )
         : { goal: { ...l.goal(posture), bend }, joints: {} };
@@ -231,7 +239,7 @@ export function GymnasticsWheelPlants(
             risen.goal.rotation === undefined
               ? 0
               : Math.max(0, -humanFootPitch(risen.goal.rotation)),
-          joints: new Map(),
+          joints: [],
         };
       return {
         end: carriedEnd,
@@ -260,13 +268,14 @@ export function GymnasticsWheelPlants(
   ): IAutoMovieMotionHumanPosture => {
     // Each limb follows its heaviest window: two windows of one limb meet
     // only where one eases out as the other eases in.
-    const heaviest: Map<AutoMovieHumanoidBone, IWeighted> = new Map();
+    const heaviest: (IWeighted | undefined)[] = [];
     for (const l of windows) {
       const w: number = weight(l, seconds);
       if (w <= 0) continue;
-      const kept: IWeighted | undefined = heaviest.get(l.bone);
+      const kept: IWeighted | undefined =
+        heaviest[AutoMovieEngineBoneIndex[l.bone]];
       if (kept === undefined || w > kept.weight)
-        heaviest.set(l.bone, { laid: l, weight: w });
+        heaviest[AutoMovieEngineBoneIndex[l.bone]] = { laid: l, weight: w };
     }
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
@@ -342,15 +351,21 @@ export function GymnasticsWheelPlants(
       // its rotation between the two keys, and at the ends from the
       // carried angle toward it, so no later fit of a goal chooses another
       // turn of the arm.
-      for (const bone of new Set([...a.joints.keys(), ...b.joints.keys()])) {
+      for (const bone of [...a.joints.keys(), ...b.joints.keys()].filter(
+        (
+          value: AutoMovieHumanoidBone,
+          at: number,
+          list: readonly AutoMovieHumanoidBone[],
+        ): boolean => list.indexOf(value) === at,
+      )) {
         const carriedAngle: readonly [number, number, number] = posture.joints[
           bone
         ] ?? [0, 0, 0];
         const to: readonly [number, number, number] = blendHumanJoint(
           body,
           bone,
-          a.joints.get(bone) ?? carriedAngle,
-          b.joints.get(bone) ?? carriedAngle,
+          a.joints[AutoMovieEngineBoneIndex[bone]] ?? carriedAngle,
+          b.joints[AutoMovieEngineBoneIndex[bone]] ?? carriedAngle,
           u,
         );
         joints[bone] =
@@ -565,5 +580,5 @@ interface IKeyed {
   /*
    * A hand's laid arm and fingers: the joints the laid solve changes.
    */
-  joints: Map<AutoMovieHumanoidBone, readonly [number, number, number]>;
+  joints: (readonly [number, number, number] | undefined)[];
 }

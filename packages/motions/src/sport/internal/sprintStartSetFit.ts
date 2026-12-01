@@ -9,7 +9,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -20,6 +20,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
 import { humanBodyFitFit } from "../../posture/internal/HumanBodyFit";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Fit the set and refuse it when a row is not met.
@@ -272,16 +273,10 @@ export namespace sprintStartSetFit {
     posture: IAutoMovieMotionHumanPosture,
     projector: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): ISet {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, posture, undefined, undefined).pose,
-      new Set<AutoMovieHumanoidBone>([
-        "hips",
-        "leftHand",
-        "rightHand",
-        "leftFoot",
-        "rightFoot",
-      ]),
+      ["hips", "leftHand", "rightHand", "leftFoot", "rightFoot"],
     );
     function palm(side: AutoMovieHumanSide): IPalm {
       const at: IAutoMovieMotionHumanHand.IFrame = HumanHand.frame(
@@ -297,12 +292,12 @@ export namespace sprintStartSetFit {
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanFoot.IPlacement {
       return {
-        ankle: bones.get(`${side}Foot`)!.worldPosition,
-        rotation: bones.get(`${side}Foot`)!.worldRotation,
+        ankle: bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition,
+        rotation: bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldRotation,
       };
     }
     return {
-      hips: bones.get("hips")!.worldPosition,
+      hips: bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
       pitch: posture.pitch,
       joints: posture.joints,
       palms: { left: palm("left"), right: palm("right") },

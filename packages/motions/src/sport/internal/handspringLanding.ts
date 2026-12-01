@@ -1,12 +1,16 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHandspring,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
@@ -27,9 +31,7 @@ import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
  */
 export function handspringLanding(
   input: IHandspringLanding,
-): (
-  seconds: number,
-) => IAutoMovieMotionHumanPosture {
+): (seconds: number) => IAutoMovieMotionHumanPosture {
   const {
     body,
     standing,
@@ -48,11 +50,14 @@ export function handspringLanding(
   // The landing: feet where they came down, the root carrying the
   // touchdown's velocity out to the standing place over them.
   const touched: IAutoMovieMotionHumanPosture = flying(flight);
-  const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    StrikingBody.trunk(body, touched, footBones);
+  const shown: IAutoMovieResolvedBones = StrikingBody.trunk(
+    body,
+    touched,
+    footBones,
+  );
   const landed: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: shown.get("leftFoot")!.worldPosition,
-    right: shown.get("rightFoot")!.worldPosition,
+    left: shown[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+    right: shown[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
   };
   if (landingSurface !== undefined) {
     landingSurface.within(landed.left);
@@ -64,8 +69,8 @@ export function handspringLanding(
     1e3,
   );
   const stoodFeet: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    entered.get("leftFoot")!.worldPosition,
-    entered.get("rightFoot")!.worldPosition,
+    entered[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+    entered[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
     0.5,
   );
   const rootUp: IAutoMovieVector3 = {
@@ -97,13 +102,14 @@ export function handspringLanding(
     }),
   };
   const span: number = JUMP_ABSORB + JUMP_RISE;
-  return (
-    t: number,
-  ): IAutoMovieMotionHumanPosture => {
+  return (t: number): IAutoMovieMotionHumanPosture => {
     const u: number = ease(t / span);
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.lerp(rootDown, rootUp, u),
-      AutoMovieEngineVector3.scale(rootSpeed, AutoMovieEngineMotionSampling.carriedRate(span, t)),
+      AutoMovieEngineVector3.scale(
+        rootSpeed,
+        AutoMovieEngineMotionSampling.carriedRate(span, t),
+      ),
     );
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
     for (const side of ["left", "right"] as const)
@@ -146,12 +152,12 @@ interface IHandspringLanding {
   /*
    * Entry ankle positions in world metres.
    */
-  entered: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  entered: IAutoMovieResolvedBones;
 
   /*
    * The same two foot bones demanded by the entry observation.
    */
-  footBones: ReadonlySet<AutoMovieHumanoidBone>;
+  footBones: readonly AutoMovieHumanoidBone[];
 
   /*
    * An optional landing surface whose extents both feet must satisfy.

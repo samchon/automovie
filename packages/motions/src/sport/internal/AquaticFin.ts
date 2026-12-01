@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -83,7 +84,8 @@ export namespace AquaticFin {
     function place(
       posture: IAutoMovieMotionHumanPosture,
       hips: IAutoMovieVector3,
-      at: IAutoMovieVector3 = hipsAt(posture).get("hips")!.worldPosition,
+      at: IAutoMovieVector3 = hipsAt(posture)[AutoMovieEngineBoneIndex.hips]!
+        .worldPosition,
     ): IAutoMovieMotionHumanPosture {
       return AquaticPosture.translate(
         posture,
@@ -93,14 +95,15 @@ export namespace AquaticFin {
         ),
       );
     }
-    const entered: IAutoMovieVector3 = hipsAt(entry.posture).get(
-      "hips",
-    )!.worldPosition;
+    const entered: IAutoMovieVector3 = hipsAt(entry.posture)[
+      AutoMovieEngineBoneIndex.hips
+    ]!.worldPosition;
 
     if (kind !== "duckDive") {
       const seconds: number = params.duration ?? 4;
       const depth: number = kind === "snorkel" ? 0 : (params.depth ?? 2);
-      const hips: IAutoMovieVector3 = hipsAt(prone).get("hips")!.worldPosition;
+      const hips: IAutoMovieVector3 =
+        hipsAt(prone)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
       const heading: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         AquaticPosture.along(entry.posture, 1, 0),
         AquaticPosture.along(entry.posture, 0, 0),
@@ -141,7 +144,8 @@ export namespace AquaticFin {
               body,
               posture: prone,
               region: "crown",
-            }).point.y - hips.y)
+            }).point.y -
+              hips.y)
           : water - depth;
       return {
         duration: seconds,
@@ -239,8 +243,9 @@ export namespace AquaticFin {
       headUp,
     );
     const downHips: IAutoMovieVector3 =
-      hipsAt(headDown).get("hips")!.worldPosition;
-    const upHips: IAutoMovieVector3 = hipsAt(headUp).get("hips")!.worldPosition;
+      hipsAt(headDown)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    const upHips: IAutoMovieVector3 =
+      hipsAt(headUp)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     return {
       duration,
       contacts: [],

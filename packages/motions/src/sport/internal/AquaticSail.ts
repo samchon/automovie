@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -83,11 +84,9 @@ export namespace AquaticSail {
       (site: IAutoMovieAffordance): boolean =>
         site.id === (helm ? "helmDeck" : "crewDeck") && site.kind === "surface",
     );
-    const enteredHips: IAutoMovieVector3 = poseBones(
-      body,
-      entry.pose,
-      new Set(["hips"]),
-    ).get("hips")!.worldPosition;
+    const enteredHips: IAutoMovieVector3 = poseBones(body, entry.pose, [
+      "hips",
+    ])[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     const hips: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       hull.inverse,
       AutoMovieEngineVector3.subtract(enteredHips, hull.origin.position),
@@ -430,15 +429,17 @@ export namespace AquaticSail {
           control.side,
       ),
       [
-        ...new Set<number>(
-          plan.events
-            .filter(
-              (event: IAutoMovieMotionEvent): boolean =>
-                event.share >= AquaticSailBounds.HELM_IN,
-            )
-            .map((event: IAutoMovieMotionEvent): number => event.share)
-            .sort((a: number, b: number): number => a - b),
-        ),
+        ...plan.events
+          .filter(
+            (event: IAutoMovieMotionEvent): boolean =>
+              event.share >= AquaticSailBounds.HELM_IN,
+          )
+          .map((event: IAutoMovieMotionEvent): number => event.share)
+          .sort((a: number, b: number): number => a - b)
+          .filter(
+            (value: number, at: number, list: readonly number[]): boolean =>
+              list.indexOf(value) === at,
+          ),
       ].map((share: number): number => share * duration),
     );
   }
@@ -496,8 +497,10 @@ export namespace AquaticSail {
         opening,
         side,
       );
-      const to: IAutoMovieMotionHumanArmAngles.IAngles =
-        humanArmAnglesAngles(arrived, side);
+      const to: IAutoMovieMotionHumanArmAngles.IAngles = humanArmAnglesAngles(
+        arrived,
+        side,
+      );
       reaches.set(
         side,
         (

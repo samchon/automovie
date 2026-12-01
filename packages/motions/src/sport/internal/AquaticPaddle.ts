@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -11,9 +12,8 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
@@ -282,19 +282,15 @@ export namespace AquaticPaddle {
       entry.posture,
       ExerciseKey.standing(body),
     );
-    const at: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      entry.pose,
-      new Set(["hips"]),
-    );
-    const nominal: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = AquaticPosture.markers(body, [
+    const at: IAutoMovieResolvedBones = poseBones(body, entry.pose, ["hips"]);
+    const nominal: IAutoMovieResolvedBones = AquaticPosture.markers(body, [
       "hips",
       "leftUpperLeg",
       "rightUpperLeg",
     ])(upright);
     const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      at.get("hips")!.worldPosition,
-      nominal.get("hips")!.worldPosition,
+      at[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+      nominal[AutoMovieEngineBoneIndex.hips]!.worldPosition,
     );
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       hull.root,
@@ -314,7 +310,7 @@ export namespace AquaticPaddle {
     let distance: number = body.measure.stature * 0.18;
     for (const side of ["left", "right"] as const) {
       const hip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        nominal.get(`${side}UpperLeg`)!.worldPosition,
+        nominal[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition,
         offset,
       );
       const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

@@ -1,4 +1,7 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineHingedArmSwivel,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -37,7 +40,7 @@ export function solveGymnasticsLaidArm(
   limb: AutoMovieHumanLimb,
   goal: IAutoMovieHumanLimbGoal,
   digits: IAutoMovieMotionHumanPosture["joints"],
-): Map<AutoMovieHumanoidBone, readonly [number, number, number]> {
+): (readonly [number, number, number] | undefined)[] {
   const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
     body,
     shown,
@@ -88,17 +91,17 @@ export function solveGymnasticsLaidArm(
           },
         },
   ).pose;
-  const before: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map(
+  const before: (IAutoMovieJointPose | undefined)[] = new Map(
     shown.joints.map(
       (
         j: IAutoMovieJointPose,
       ): [AutoMovieHumanoidBone, IAutoMovieJointPose] => [j.bone, j],
     ),
   );
-  const changed: Map<AutoMovieHumanoidBone, readonly [number, number, number]> =
-    new Map();
+  const changed: (readonly [number, number, number] | undefined)[] = [];
   for (const at of solved.joints) {
-    const was: IAutoMovieJointPose | undefined = before.get(at.bone);
+    const was: IAutoMovieJointPose | undefined =
+      before[AutoMovieEngineBoneIndex[at.bone]];
     const to: readonly [number, number, number] = [
       at.flexion ?? 0,
       at.abduction ?? 0,
@@ -110,7 +113,7 @@ export function solveGymnasticsLaidArm(
         Math.abs(to[2] - (was?.twist ?? 0)) >
       1e-9
     )
-      changed.set(at.bone, to);
+      changed[AutoMovieEngineBoneIndex[at.bone]] = to;
   }
   return changed;
 }

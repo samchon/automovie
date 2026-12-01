@@ -1,4 +1,7 @@
-import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineDefaultHumanoidRom,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -6,7 +9,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
@@ -47,25 +50,25 @@ export function edgeGymnasticsWheelFeet(
       const bone: AutoMovieHumanoidBone = c.part;
       const side: AutoMovieHumanSide = c.part === "leftFoot" ? "left" : "right";
       const toes: AutoMovieHumanoidBone = `${side}Toes`;
-      function shown(
-        share: number,
-      ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+      function shown(share: number): IAutoMovieResolvedBones {
         return poseBones(
           body,
           resolveHumanPosture(body, {
             ...carried(share * duration),
             limbs: {},
           }).pose,
-          new Set<AutoMovieHumanoidBone>([bone, toes]),
+          [bone, toes],
         );
       }
-      const a: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = shown(
-        c.from,
+      const a: IAutoMovieResolvedBones = shown(c.from);
+      const b: IAutoMovieResolvedBones = shown(c.to);
+      const rollA: number = humanFootRoll(
+        a[AutoMovieEngineBoneIndex[bone]]!.worldRotation,
       );
-      const b: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = shown(c.to);
-      const rollA: number = humanFootRoll(a.get(bone)!.worldRotation);
-      const rollB: number = humanFootRoll(b.get(bone)!.worldRotation);
-      const rolled: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+      const rollB: number = humanFootRoll(
+        b[AutoMovieEngineBoneIndex[bone]]!.worldRotation,
+      );
+      const rolled: IAutoMovieResolvedBones =
         Math.abs(rollA) > Math.abs(rollB) ? a : b;
       const most: number = Math.abs(rollA) > Math.abs(rollB) ? rollA : rollB;
       if (Math.abs(most) <= range) return c;
@@ -76,9 +79,9 @@ export function edgeGymnasticsWheelFeet(
       const ball: number = humanFootSockets(body, rolled, side).find(
         (s: IAutoMovieMotionHumanFoot.ISocket): boolean => s.socket === "ball",
       )!.point.y;
-      const low: number = prepareHumanColliderMinima(body, [
-        new Set<AutoMovieHumanoidBone>([bone, toes]),
-      ])(rolled)[0]!;
+      const low: number = prepareHumanColliderMinima(body, [[bone, toes]])(
+        rolled,
+      )[0]!;
       const half: number = Math.max(
         body.measure.footBreadth / 2,
         (ball - low) / Math.sin((Math.abs(most) * Math.PI) / 180),

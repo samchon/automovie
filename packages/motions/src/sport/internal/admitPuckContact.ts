@@ -10,9 +10,9 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanStickBall,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -49,26 +49,20 @@ export function admitPuckContact(
   closed: number,
 ): void {
   const body: typeof context.body = context.body;
-  const requested: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([
-      body.surfaces.sockets.gripLeft.bone,
-      body.surfaces.sockets.gripRight.bone,
-    ]);
-  function fittedHands(at: number): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  const requested: readonly AutoMovieHumanoidBone[] = [
+    body.surfaces.sockets.gripLeft.bone,
+    body.surfaces.sockets.gripRight.bone,
+  ];
+  function fittedHands(at: number): IAutoMovieResolvedBones {
     return poseBones(
       body,
-      resolveHumanPosture(
-        body,
-        action.posture(at),
-        undefined,
-        {},
-        requested,
-      ).pose,
+      resolveHumanPosture(body, action.posture(at), undefined, {}, requested)
+        .pose,
       requested,
     );
   }
-  const entry: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = fittedHands(closed);
-  const impact: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = fittedHands(seconds);
+  const entry: IAutoMovieResolvedBones = fittedHands(closed);
+  const impact: IAutoMovieResolvedBones = fittedHands(seconds);
   function grip(side: AutoMovieHumanSide): HumanPropHold.IHand {
     return {
       hand: HumanPropHold.frame(body, impact, { side }),
@@ -85,10 +79,13 @@ export function admitPuckContact(
     grip("left"),
     grip("right"),
   );
-  const face: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(fitted, {
-    position: blade.frame.translation,
-    rotation: blade.frame.rotation,
-  });
+  const face: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
+    fitted,
+    {
+      position: blade.frame.translation,
+      rotation: blade.frame.rotation,
+    },
+  );
   const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(face.rotation),
     AutoMovieEngineVector3.subtract(rim, face.position),

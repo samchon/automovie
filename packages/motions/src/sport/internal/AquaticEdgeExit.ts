@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -79,9 +80,9 @@ export namespace AquaticEdgeExit {
     const stand: IAutoMovieVector3 = on(STAND_BACK, 0);
     const markers: ReturnType<typeof AquaticPosture.markers> =
       AquaticPosture.markers(body, ["hips", "leftLowerLeg", "rightLowerLeg"]);
-    const hips0: IAutoMovieVector3 = markers(entry.posture).get(
-      "hips",
-    )!.worldPosition;
+    const hips0: IAutoMovieVector3 = markers(entry.posture)[
+      AutoMovieEngineBoneIndex.hips
+    ]!.worldPosition;
     const press: IAutoMovieMotionHumanPosture = AquaticPosture.key(
       entry.posture,
       ExerciseKey.from(
@@ -136,8 +137,8 @@ export namespace AquaticEdgeExit {
     function kneesOf(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
       const posed = markers(posture);
       return AutoMovieEngineVector3.lerp(
-        posed.get("leftLowerLeg")!.worldPosition,
-        posed.get("rightLowerLeg")!.worldPosition,
+        posed[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition,
+        posed[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition,
         0.5,
       );
     }
@@ -155,7 +156,7 @@ export namespace AquaticEdgeExit {
       );
     }
     function hipsOf(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-      return markers(posture).get("hips")!.worldPosition;
+      return markers(posture)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     }
     const firstKnee: IAutoMovieVector3 = kneesOf(
       shift(press, hipsOf(press), pressed),
@@ -243,11 +244,15 @@ export namespace AquaticEdgeExit {
             ),
         );
         AquaticEdge.admit(edge, opening, palm, `${side} palm`);
-        const ankle: IAutoMovieResolvedBone = nominal.get(`${side}Foot`)!;
+        const ankle: IAutoMovieResolvedBone =
+          nominal[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
         AquaticEdge.admit(
           edge,
           end,
-          prepareHumanFootSole(body, side)({
+          prepareHumanFootSole(
+            body,
+            side,
+          )({
             ankle: ankle.worldPosition,
             rotation: ankle.worldRotation,
           }),
@@ -269,26 +274,25 @@ export namespace AquaticEdgeExit {
       const limbs = { ...posture.limbs };
       for (const side of HumanHand.SIDES) {
         const name = side === "left" ? "leftFoot" : "rightFoot";
-        const from = shown.get(name)!;
-        const finish = nominal.get(name)!;
-        limbs[side === "left" ? "leftLeg" : "rightLeg"] =
-          humanLegGoal(
-            body,
-            posture,
-            side,
-            settled
-              ? { ankle: finish.worldPosition, rotation: finish.worldRotation }
-              : humanLegArc(
-                  { ankle: from.worldPosition, rotation: from.worldRotation },
-                  {
-                    ankle: finish.worldPosition,
-                    rotation: finish.worldRotation,
-                  },
-                  body.measure.footLength * 0.2,
-                  transfer,
-                ),
-            settled,
-          );
+        const from = shown[AutoMovieEngineBoneIndex[name]]!;
+        const finish = nominal[AutoMovieEngineBoneIndex[name]]!;
+        limbs[side === "left" ? "leftLeg" : "rightLeg"] = humanLegGoal(
+          body,
+          posture,
+          side,
+          settled
+            ? { ankle: finish.worldPosition, rotation: finish.worldRotation }
+            : humanLegArc(
+                { ankle: from.worldPosition, rotation: from.worldRotation },
+                {
+                  ankle: finish.worldPosition,
+                  rotation: finish.worldRotation,
+                },
+                body.measure.footLength * 0.2,
+                transfer,
+              ),
+          settled,
+        );
       }
       return { ...posture, limbs };
     }
@@ -351,13 +355,23 @@ export namespace AquaticEdgeExit {
               side: AutoMovieHumanSide,
             ): IAutoMovieHumanLimbGoal {
               return {
-                point: shown.get(side === "left" ? "leftHand" : "rightHand")!
-                  .worldPosition,
-                rotation: shown.get(side === "left" ? "leftHand" : "rightHand")!
-                  .worldRotation,
-                bend: shown.get(
-                  side === "left" ? "leftLowerArm" : "rightLowerArm",
-                )!.worldPosition,
+                point:
+                  shown[
+                    AutoMovieEngineBoneIndex[
+                      side === "left" ? "leftHand" : "rightHand"
+                    ]
+                  ]!.worldPosition,
+                rotation:
+                  shown[
+                    AutoMovieEngineBoneIndex[
+                      side === "left" ? "leftHand" : "rightHand"
+                    ]
+                  ]!.worldRotation,
+                bend: shown[
+                  AutoMovieEngineBoneIndex[
+                    side === "left" ? "leftLowerArm" : "rightLowerArm"
+                  ]
+                ]!.worldPosition,
               };
             }
             return plant({

@@ -125,11 +125,15 @@ export function planSwimSurfacePaddle(
       ...posed,
       root: {
         ...posed.root,
-        y: posed.root.y + water + clearance - solveHumanTrunkRegion({
-          body,
-          posture: posed,
-          region: "mouth",
-        }).point.y,
+        y:
+          posed.root.y +
+          water +
+          clearance -
+          solveHumanTrunkRegion({
+            body,
+            posture: posed,
+            region: "mouth",
+          }).point.y,
       },
     };
   }
@@ -216,7 +220,13 @@ const HIPS: readonly AutoMovieHumanoidBone[] = [
   "leftUpperLeg",
   "rightUpperLeg",
 ];
-const HIP_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set(HIPS);
+const HIP_BONES: readonly AutoMovieHumanoidBone[] = HIPS.filter(
+  (
+    value: AutoMovieHumanoidBone,
+    at: number,
+    list: readonly AutoMovieHumanoidBone[],
+  ): boolean => list.indexOf(value) === at,
+);
 
 interface IPlanSwimSurfacePaddleSampleResult {
   posture: IAutoMovieMotionHumanPosture;

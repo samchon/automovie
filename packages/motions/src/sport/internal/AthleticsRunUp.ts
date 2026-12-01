@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -146,7 +147,7 @@ export namespace AthleticsRunUp {
       posture.root,
       AutoMovieEngineQuaternion.rotateVector(
         humanPostureHeading(posture),
-        body.rest.get("hips")!,
+        body.rest[AutoMovieEngineBoneIndex.hips]!,
       ),
     );
   }

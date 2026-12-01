@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -15,6 +16,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -73,8 +75,9 @@ export namespace AquaticTeam {
           measured.root.y +
           water -
           0.13 -
-          AquaticPosture.markers(body, ["hips"])(measured).get("hips")!
-            .worldPosition.y,
+          AquaticPosture.markers(body, ["hips"])(measured)[
+            AutoMovieEngineBoneIndex.hips
+          ]!.worldPosition.y,
       },
     };
     const upright: IAutoMovieMotionHumanPosture = AquaticPosture.key(
@@ -174,15 +177,15 @@ export namespace AquaticTeam {
     );
     const hands:
       | readonly [
-          ReadonlySet<AutoMovieHumanoidBone>,
-          ReadonlySet<AutoMovieHumanoidBone>,
+          readonly AutoMovieHumanoidBone[],
+          readonly AutoMovieHumanoidBone[],
         ]
       | undefined =
       partners === undefined
         ? undefined
         : [
-            new Set([partners[0].body.surfaces.regions.palmRight.bone]),
-            new Set([partners[1].body.surfaces.regions.palmLeft.bone]),
+            [partners[0].body.surfaces.regions.palmRight.bone],
+            [partners[1].body.surfaces.regions.palmLeft.bone],
           ];
     const contacts: IAutoMovieMotionHumanContactWindow[] = schedule.contacts;
 
@@ -258,8 +261,7 @@ export namespace AquaticTeam {
           legsAt === undefined
         )
           return shaped;
-        const legs: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-          legsAt(shaped);
+        const legs: IAutoMovieResolvedBones = legsAt(shaped);
         // Bound after narrowing: the hoisted `limb` below reads both.
         const readers: NonNullable<typeof partners> = partners;
         const palms: NonNullable<typeof hands> = hands;
@@ -272,13 +274,15 @@ export namespace AquaticTeam {
             base.body.surfaces.regions[
               side === "left" ? "palmRight" : "palmLeft"
             ];
-          const bone: IAutoMovieResolvedBone = base
-            .bones(context.start + t, palms[index])
-            .get(region.bone)!;
-          const palm: IAutoMovieHumanoidSurfaces.IPlaceResult = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-            region,
-            bone,
-          );
+          const bone: IAutoMovieResolvedBone = base.bones(
+            context.start + t,
+            palms[index],
+          )[AutoMovieEngineBoneIndex[region.bone]]!;
+          const palm: IAutoMovieHumanoidSurfaces.IPlaceResult =
+            AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+              region,
+              bone,
+            );
           if (
             t >= gripStart &&
             t <= gripEnd &&
@@ -292,10 +296,10 @@ export namespace AquaticTeam {
               fix: "compose the base's facing and support beat before the flyer",
             });
 
-          const foot: IAutoMovieResolvedBone = legs.get(`${side}Foot`)!;
-          const knee: IAutoMovieVector3 = legs.get(
-            `${side}LowerLeg`,
-          )!.worldPosition;
+          const foot: IAutoMovieResolvedBone =
+            legs[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+          const knee: IAutoMovieVector3 =
+            legs[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition;
           return AquaticTeamBase.transfer(
             foot,
             knee,

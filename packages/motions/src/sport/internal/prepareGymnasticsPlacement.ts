@@ -1,5 +1,16 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieHumanDigitGoal, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieResolveCenterOfMass, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanDigitGoal,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
@@ -52,20 +63,25 @@ export function prepareGymnasticsPlacement(
       joints: copyJoints(posture.joints),
       limbs: {},
     });
-  const requested: Set<AutoMovieHumanoidBone> = new Set();
-  for (const segment of model.segments) requested.add(segment.bone);
+  const requested: AutoMovieHumanoidBone[] = [];
+  for (const segment of model.segments)
+    if (!requested.includes(segment.bone)) requested.push(segment.bone);
   // The neutral canonical centre of mass, metres in the body's root frame.
-  const local: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-    model,
-    humanPosturePreparationBones(prepared, requested),
-  );
+  const local: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+      model,
+      humanPosturePreparationBones(prepared, requested),
+    );
   return (
     heading: Heading,
     centre: IAutoMovieVector3,
   ): IAutoMovieMotionHumanPosture => {
     const rotation: ReturnType<typeof humanPostureHeading> =
       humanPostureHeading(heading);
-    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, local);
+    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      local,
+    );
     return humanPosturePreparationRigid(
       prepared,
       {
