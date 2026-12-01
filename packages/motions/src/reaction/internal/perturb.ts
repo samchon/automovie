@@ -3,242 +3,527 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanActionName,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanImpulse,
+  IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanPerturb,
-  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanStagger,
+  IAutoMovieMotionHumanSupportFrame,
+  IAutoMovieMotionTarget,
+  IAutoMovieResolveBalanceOutcome,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
+import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanForce } from "../../authoring/AutoMovieMotionHumanForce";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
+import { HumanForceResponse } from "../../grappling/internal/HumanForceResponse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanColliders } from "../../posture/internal/HumanColliders";
+import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { poseBones } from "../../posture/internal/poseBones";
+import { StrikingStance } from "../../striking/internal/StrikingStance";
+import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { collapse } from "./collapse";
 import { knockdown } from "./knockdown";
+import { stagger } from "./stagger";
+import { staggerBounds } from "./staggerBounds";
+import { staggerRecovery } from "./staggerRecovery";
 
 /*
- * One perturbation law whose response follows from the forces on its performer
- * (`IAutoMovieMotionHumanPerturb`), as the author states it or the push decides
- * it:
+ * One perturbation law whose response follows from the forces on its performer:
+ * the body absorbs an impulse within its base, catches it with capture steps,
+ * or falls, as the engine's balance outcome decides from the impulse, the
+ * body's mass and its support (`resolveBalanceOutcome`), or as the
+ * author fixes the outcome.
  *
- * - `auto`, `absorb`, `step`: the impulses on the performer from one pendulum
- *   time constant before the start (`context.forces`) are caught by capture
- *   steps (`AutoMovieMotionHumanStep.capture`, Hof, Gazendam and Sinke 2005);
- *   a push the base absorbs moves nothing.
- * - `fall`: the way the push goes in the body's frame
- *   (`AutoMovieMotionHumanFrame.relative`): from behind a forward `collapse`,
- *   from a side a sideways `collapse` away from it, from ahead a `knockdown`.
- * - `resist`, `yield`: the answer to the sustained pull on the body
- *   (`AutoMovieMotionHumanForce.respond`), braced or drawn.
- * - `thrown`: the drawn body turned over the partner's fulcrum and thrown
- *   (`AutoMovieMotionHumanForce.pivot`).
+ * The impulse is the sum of the impulses on the performer
+ * (`IHumanActionContext.forces`) from one pendulum time constant `1 / ω0`
+ * before the action's start, the span within which the body has not yet moved
+ * by more than its own response, to the start. Its outcome:
+ *
+ * - **absorb**: the hips travel along the push and come back over the feet as a
+ *   critically damped pendulum at the body's own frequency, `x(t) = v t exp(-ω0
+ *   t)` with `v` the centre's speed after the impulse, its peak `v / (e ω0)` at
+ *   `t = 1 / ω0`; the feet stay planted.
+ * - **step**: `stagger`'s capture step at the centre's speed after the impulse,
+ *   from the side the impulse comes from (Hof, Gazendam and Sinke 2005; the
+ *   step's landing from Maki and McIlroy 1997, as `stagger` cites).
+ * - **fall**: the way the impulse pushes in the body's frame: a push from behind
+ *   a forward `collapse`, one from a side a sideways `collapse` away from it,
+ *   and one from ahead the `knockdown`, from the side it comes from.
+ *
+ * A prop-backed reaction reads velocity relative to its bearing frame. The
+ * acceleration of that frame contributes an inertial load at the cue.
+ * An unforced quiet stance continues on its current support.
+ *
+ * First pass: the step outcome lays one capture step, `stagger`'s; the engine's
+ * outcome may ask for more, which this law refuses naming the fall instead
+ * until the multi-step plan lands (A folds `stagger` into this law's step). The
+ * absorb shows no trunk motion beyond the hips' travel; the ankle and hip
+ * strategies (Horak and Nashner 1986) are not yet split.
  */
-export const perturb: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPerturb.IParams> =
-  {
-    ...AutoMovieMotionHumanAuthoring.law({
-      name: "perturb",
-      physical: true,
-      // A perturbation flows into a guard or a knockdown, as a stagger does.
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          { target: "guard", window: "fromStroke", blend: "smooth" },
-          { target: "knockdown", window: "anytime", blend: "quick" },
-        ],
-      }),
-      // A reaction interrupts whatever the body was doing, at any instant.
-      accepts: AutoMovieMotionHumanCut.table({
-        rows: [{ target: "any", window: "anytime", blend: "reflex" }],
-      }),
-      plan: planCaught,
-    }),
-    plan: planPerturb,
-  };
+export namespace perturb {
+  /*
+   * The action's name.
+   */
+  export const name: AutoMovieMotionHumanActionName = "perturb";
 
-/*
- * The capture steps the act leaves room for, in step periods, and the
- * righting after them, seconds (as `stagger`'s).
- */
-const STEPS: number = 4;
-const RIGHTING: number = 0.45;
+  /*
+   * A perturbation's content is the body's physical answer to a force (a shove,
+   * a pull, a throw), so its balance is judged
+   * (`IAutoMovieMotionHumanActionLaw.physical`).
+   */
+  export const physical: boolean = true;
 
-type CaughtInstant = "start" | "push" | "caught" | "relax" | "end";
-type ResponseInstant = "start" | "answer" | "throw" | "end";
-
-function planPerturb(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
-): IAutoMovieMotionHumanActionPlan {
-  const outcome: NonNullable<IAutoMovieMotionHumanPerturb.IParams["outcome"]> =
-    context.params.outcome ?? "auto";
-  if (outcome === "resist" || outcome === "yield" || outcome === "thrown")
-    return AutoMovieMotionHumanAuthoring.act(context, answer(context, outcome));
-  if (outcome === "fall") return fall(context);
-  return AutoMovieMotionHumanAuthoring.act(context, planCaught(context));
-}
-
-/*
- * The push caught on the feet: the capture steps the impulse asks for.
- */
-function planCaught(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
-  const period: number = AutoMovieMotionHumanDefaults.number(context, {
-    key: "step.period",
-  }).value;
-  const phases: IAutoMovieMotionHumanPhases<CaughtInstant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "push", length: STEPS * period, fixed: true, event: false },
-        { name: "caught", length: 0 },
-        { name: "relax", length: RIGHTING },
+  /*
+   * Cancel table: a perturbation flows into a guard or a knockdown, as a
+   * stagger does.
+   */
+  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "guard", window: "fromStroke", blend: "smooth" },
+        { target: "knockdown", window: "anytime", blend: "quick" },
       ],
     });
-  return {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    decisive: "caught",
-    parts: [
-      AutoMovieMotionHumanStep.capture(context, {
-        phases,
-        impulse: impulse(context),
-        at: "start",
-      }),
-    ],
-  };
-}
 
-/*
- * The answer to a sustained pull, braced (`resist`) or drawn (`yield`), and for
- * `thrown` the turn over the partner's fulcrum, its phases the pull's own
- * instants (`AutoMovieMotionHumanForce.response`).
- */
-function answer(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
-  outcome: "resist" | "yield" | "thrown",
-): IAutoMovieMotionHumanAuthoring.IAct {
-  const pivot: IAutoMovieMotionHumanForce.IFulcrum | undefined =
-    outcome === "thrown" ? fulcrum(context) : undefined;
-  const stated: IAutoMovieMotionHumanForce.Outcome =
-    outcome === "resist" ? "resist" : "drawn";
-  const read: IAutoMovieMotionHumanForce.IResponse =
-    AutoMovieMotionHumanForce.response(context, {
-      from: 0,
-      outcome: stated,
-      ...(pivot === undefined ? {} : { pivot }),
+  /*
+   * A reaction interrupts whatever the body was doing, at any instant, as a
+   * reflex.
+   */
+  export const accepts: IAutoMovieMotionHumanActionLaw["accepts"] =
+    AutoMovieMotionHumanCut.table({
+      rows: [{ target: "any", window: "anytime", blend: "reflex" }],
     });
-  const phases: IAutoMovieMotionHumanPhases<ResponseInstant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "answer",
-          length: outcome === "resist" ? Math.max(read.ends, read.braced) : read.broken,
-          fixed: true,
-        },
-        ...(pivot === undefined || read.land === undefined
-          ? []
-          : [{ name: "throw" as const, length: read.land - read.broken, fixed: true }]),
-      ],
-    });
-  return {
-    phases,
-    base: AutoMovieMotionHumanBase.stand(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanForce.respond(context, {
-        phases,
-        from: "start",
-        to: pivot === undefined ? "end" : "throw",
-        outcome: stated,
-      }),
-      ...(pivot === undefined
-        ? []
-        : [AutoMovieMotionHumanForce.pivot(context, { phases, from: "start", ...pivot })]),
-    ],
-  };
-}
 
-/*
- * A fall the push sends the body into: the shipped `collapse` forward or
- * sideways, or the shipped `knockdown` for a push from ahead.
- */
-function fall(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
-): IAutoMovieMotionHumanActionPlan {
-  const push: IAutoMovieVector3 = impulse(context);
-  const root: IAutoMovieVector3 = context.entry.posture.root;
-  // Where the push points, read in the body's own frame.
-  const local: IAutoMovieVector3 = AutoMovieMotionHumanFrame.relative(context, {
-    target: {
-      type: "world",
-      transform: {
-        position: AutoMovieEngineVector3.add(root, { x: push.x, y: 0, z: push.z }),
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-      },
-    },
-    in: { type: "root" },
-    seconds: 0,
-  }).position;
-  if (local.z < -Math.abs(local.x))
-    return knockdown.plan({ ...context, params: {} });
-  return collapse.plan({
-    ...context,
-    params: {
-      direction: local.z >= Math.abs(local.x) ? "forward" : "sideways",
-      side: local.x >= 0 ? "left" : "right",
-    },
-  });
-}
+  /*
+   * The recovery step's swing time for a push: `stagger`'s step time for a step
+   * forward when the push lies within 45 degrees of the heading, backward when
+   * within 45 degrees of behind, and to the side otherwise; a push of no level
+   * size steps forward.
+   * Parameter impulse: The push's impulse, N s.
+   * Parameter yaw: The body's heading, degrees.
+   * Returns: The swing's seconds.
+   */
+  export function stepTime(impulse: IAutoMovieVector3, yaw: number): number {
+    const facing: IAutoMovieVector3 = {
+      x: Math.sin((yaw * Math.PI) / 180),
+      y: 0,
+      z: Math.cos((yaw * Math.PI) / 180),
+    };
+    const pushedAt: number = Math.hypot(impulse.x, impulse.z);
+    const ahead: number =
+      pushedAt > 0
+        ? (impulse.x * facing.x + impulse.z * facing.z) / pushedAt
+        : 1;
+    return staggerBounds.STEP_TIME[
+      ahead >= Math.SQRT1_2
+        ? "forward"
+        : ahead <= -Math.SQRT1_2
+          ? "backward"
+          : "side"
+    ];
+  }
+  /*
+   * Plan a perturbation.
+   * Parameter context: The action's context.
+   * Returns: The plan.
+   * When the author's outcome is not what the impulse
+   * can produce, or the impulse needs more than one capture step.
+   */
+  export function plan(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
+  ): IAutoMovieMotionHumanActionPlan {
+    const body: IAutoMovieMotionHumanBody = context.body;
+    const material: IAutoMovieMotionHumanContactWindow.Support =
+      HumanSupportFrame.entered(context);
+    // A prop-borne entry is read relative to the bearing frame's motion at
+    // the onset; ground and partner supports keep the world entry.
+    const frame: IAutoMovieMotionHumanSupportFrame.IFrame | undefined =
+      material.kind === "prop"
+        ? HumanSupportFrame.at(context, context.entry.seconds, material)
+        : undefined;
+    const entry: IAutoMovieMotionHumanEntryState =
+      frame === undefined
+        ? context.entry
+        : HumanSupportCarry.entry(context, frame);
+    const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
+    const length: number =
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+        body.measure.hipHeight,
+      );
+    const w0: number =
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(length);
 
-/*
- * The impulse on the performer: the sum of the impulses `context.forces` opens
- * within one pendulum time constant `1 / ω0` before the start, the span within
- * which the body has not yet moved by more than its own response.
- */
-function impulse(context: IAutoMovieMotionHumanActionContext): IAutoMovieVector3 {
-  const frequency: number = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
-      context.body.measure.hipHeight,
-    ),
-  );
-  return (context.forces?.(-1 / frequency, 0) ?? [])
-    .filter(
+    // The impulses within one pendulum time constant before the start.
+    const impulses: IAutoMovieMotionHumanImpulse[] = (
+      context.forces?.(-1 / w0, 0) ?? []
+    ).filter(
       (f: IAutoMovieMotionHumanForce): f is IAutoMovieMotionHumanImpulse =>
         f.kind === "impulse",
-    )
-    .reduce(
-      (sum: IAutoMovieVector3, f: IAutoMovieMotionHumanImpulse): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(sum, f.impulse),
+    );
+    const applied: IAutoMovieVector3 = impulses.reduce(
+      (
+        sum: IAutoMovieVector3,
+        f: IAutoMovieMotionHumanImpulse,
+      ): IAutoMovieVector3 => AutoMovieEngineVector3.add(sum, f.impulse),
       { x: 0, y: 0, z: 0 },
     );
+    // In the accelerating bearing frame the body feels the inertial load
+    // -mass * acceleration. Apply its onset value for the same pendulum time
+    // constant as the explicit impulse window. Uniform travel contributes no
+    // load, and the entry velocity has already removed that travel.
+    const impulse: IAutoMovieVector3 =
+      frame === undefined
+        ? applied
+        : AutoMovieEngineVector3.add(
+            applied,
+            AutoMovieEngineVector3.scale(frame.acceleration, -model.mass / w0),
+          );
+    const requestedBones: Set<AutoMovieHumanoidBone> = new Set(
+      HumanColliders.bones(body),
+    );
+
+    // Prepare both sides' fixed socket demand without observing planted
+    // state before the original pose admission and centre measurement.
+    for (const side of ["left", "right"] as const) {
+      const suffix: PlanSuffix = side === "left" ? "Left" : "Right";
+      for (const socket of ["heel", "ball", "toe"] as const)
+        requestedBones.add(body.surfaces.sockets[`${socket}${suffix}`].bone);
+    }
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+      body,
+      entry.pose,
+      undefined,
+      requestedBones,
+    );
+    const centre: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones);
+    const planted: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
+      (side: AutoMovieHumanSide): boolean => entry.feet[side].planted,
+    );
+    const bearing: readonly AutoMovieHumanSide[] =
+      planted.length === 0 ? ["left", "right"] : planted;
+    const support: IAutoMovieVector3[] = HumanFoot.base(body, bones, bearing);
+    // The steps' times are `stagger`'s: each later one after the swing of a
+    // recovery step in the push's direction from the heading, the first at
+    // the landing of the step `stagger` itself takes, read from its plan.
+    const swing: number = stepTime(impulse, entry.posture.yaw);
+
+    function decide(first: number): IAutoMovieResolveBalanceOutcome.IOutcome {
+      return AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome({
+        centre,
+        velocity: entry.velocity.linear,
+        mass: model.mass,
+        impulse,
+        length,
+        support,
+        reach: body.measure.thigh + body.measure.shank,
+        margin: body.measure.footLength / 2,
+        step: swing,
+        first,
+      });
+    }
+
+    // The absorb's bound and the velocity after the impulse do not depend on
+    // the step's landing; past the absorb, the landing is the one `stagger`
+    // lays for this push, and a push it cannot catch is a fall.
+    const balanced: IAutoMovieResolveBalanceOutcome.IOutcome = decide(
+      motionHumanTiming.seconds(stagger.LANDING),
+    );
+    const magnitude: number = Math.hypot(impulse.x, impulse.z);
+    const speed: number = Math.hypot(balanced.velocity.x, balanced.velocity.z);
+    const push: IAutoMovieVector3 =
+      magnitude > 0
+        ? { x: impulse.x / magnitude, y: 0, z: impulse.z / magnitude }
+        : { x: 0, y: 0, z: 0 };
+    // The side the impulse comes from: a point behind the push.
+    const from: IAutoMovieMotionTarget = {
+      kind: "point",
+      at: AutoMovieEngineVector3.subtract(entry.posture.root, push),
+      frame: "world",
+    };
+    // Past the absorb, the stagger's own admission decides whether its
+    // recovery steps catch this push (`staggerRecovery`); a push they do not
+    // catch is a fall, and any other refusal of the stagger is this law's.
+    const staggered: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStagger.IParams> =
+      {
+        ...context,
+        entry,
+        params: { target: from, speed: Math.max(speed, Number.MIN_VALUE) },
+      };
+    const admitted: staggerRecovery.IAdmitted | null =
+      balanced.outcome === "absorb" ? null : staggerRecovery(staggered);
+    const caught: IAutoMovieMotionHumanActionPlan | null =
+      admitted === null || admitted.recovery === null
+        ? null
+        : stagger.recovered(staggered, admitted.recovery, admitted.fixed);
+    const landing: IAutoMovieMotionEvent | undefined = caught?.events.find(
+      (e: IAutoMovieMotionEvent): boolean => e.name === "caught",
+    );
+    const outcome: IAutoMovieResolveBalanceOutcome.IOutcome =
+      balanced.outcome === "absorb"
+        ? balanced
+        : caught === null || landing === undefined
+          ? { ...balanced, outcome: "fall" }
+          : decide(landing.share * caught.duration);
+    const requested: NonNullable<
+      IAutoMovieMotionHumanPerturb.IParams["outcome"]
+    > = context.params.outcome ?? "auto";
+
+    // The two-body outcomes are the two-body response's, which
+    // answers them before this law plans its own.
+    if (
+      requested === "resist" ||
+      requested === "yield" ||
+      requested === "thrown"
+    )
+      return HumanForceResponse.plan(context, requested, outcome);
+    const asked: PlanAsked = requested;
+    const chosen: PlanChosen = asked === "auto" ? outcome.outcome : asked;
+    if (asked !== "auto" && asked !== outcome.outcome)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "outcome",
+        value: asked,
+        feasible: {
+          kind: "range",
+          minimum:
+            asked === "absorb"
+              ? 0
+              : asked === "step"
+                ? outcome.bounds.absorb
+                : outcome.bounds.step,
+          maximum:
+            asked === "absorb"
+              ? outcome.bounds.absorb
+              : asked === "step"
+                ? outcome.bounds.step
+                : null,
+          unit: "N s",
+        },
+        reason: `${frame === undefined ? "an impulse" : "a net balance impulse"} of ${magnitude.toFixed(1)} N s on ${model.mass.toFixed(1)} kg ends in ${outcome.outcome}, not ${asked}`,
+        fix: `give an impulse in the feasible range, or the outcome ${outcome.outcome}`,
+      });
+
+    // Every outcome is planned on the support as it stands at the onset,
+    // then carried by the support's motion. Each contact the plan lays on the
+    // ground lies on the bearing material instead, so a fall's seat and back
+    // land support-local on a moving deck.
+    function carry(
+      plan: IAutoMovieMotionHumanActionPlan,
+    ): IAutoMovieMotionHumanActionPlan {
+      if (material.kind !== "prop") return plan;
+      const carried: IAutoMovieMotionHumanActionPlan = HumanSupportCarry.on(
+        context,
+        plan,
+        material.subject,
+        material.point,
+      );
+      return {
+        ...carried,
+        contacts: carried.contacts.map(
+          (
+            contact: IAutoMovieMotionHumanContactWindow,
+          ): IAutoMovieMotionHumanContactWindow =>
+            contact.support.kind === "ground"
+              ? { ...contact, support: material }
+              : contact,
+        ),
+      };
+    }
+    if (chosen === "step") {
+      if (outcome.steps.length > 1)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: "outcome",
+          value: "step",
+          feasible: null,
+          reason: `the impulse needs ${outcome.steps.length} capture steps; this first pass lays one`,
+          fix: "give a smaller impulse, or the outcome fall",
+        });
+      return carry(caught!);
+    }
+    // A fall goes the way the push goes in the body's frame: a push from
+    // behind pitches it forward, one from the side topples it to the other
+    // side, and one from ahead knocks it down backward as before.
+    if (chosen === "fall") {
+      const local: IAutoMovieVector3 = HumanFrame.local(
+        { origin: { x: 0, y: 0, z: 0 }, yaw: entry.posture.yaw },
+        push,
+      );
+      if (local.z >= -Math.abs(local.x) && Math.hypot(local.x, local.z) > 0)
+        return carry(
+          collapse.plan({
+            ...context,
+            entry,
+            params: {
+              direction: local.z >= Math.abs(local.x) ? "forward" : "sideways",
+              side: local.x >= 0 ? "left" : "right",
+              target: from,
+            },
+          }),
+        );
+      return carry(
+        knockdown.plan({ ...context, entry, params: { target: from } }),
+      );
+    }
+    return carry(absorb(context, outcome, push));
+  }
+
+  /*
+   * The absorb: the hips carried along the push and back over the feet by the
+   * critically damped pendulum at the body's frequency, the feet planted.
+   * Parameter context: The action's context.
+   * Parameter outcome: The engine's outcome, for the centre's velocity after the
+   * impulse.
+   * Parameter push: The push's horizontal direction, world.
+   * Returns: The plan.
+   */
+  function absorb(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
+    outcome: IAutoMovieResolveBalanceOutcome.IOutcome,
+    push: IAutoMovieVector3,
+  ): IAutoMovieMotionHumanActionPlan {
+    const body: IAutoMovieMotionHumanBody = context.body;
+    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const w0: number =
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
+        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+          body.measure.hipHeight,
+        ),
+      );
+    const speed: number = AutoMovieEngineVector3.dot(outcome.velocity, push);
+
+    // Settled to within e^-4 (under 2 %) of the peak: x(t) / x(1 / ω0) =
+    // τ e^(1 - τ) at τ = ω0 t, which falls to e^-4 where τ - ln τ = 5.
+    const duration: number = SETTLED / w0;
+    const clock: IAutoMovieMotionClock = motionClock(duration, [
+      { name: "peak", seconds: 1 / w0 },
+    ]);
+    const local: IAutoMovieVector3 = HumanFrame.local(
+      { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
+      push,
+    );
+    const feet: Record<
+      AutoMovieHumanSide,
+      IAutoMovieMotionHumanFoot.IPlacement
+    > = StrikingTarget.feet(context.entry);
+    const legsAt: ReturnType<typeof StrikingStance.prepareLegs> =
+      StrikingStance.prepareLegs(body, feet);
+    const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: AutoMovieMotionHumanBase.still(duration, {
+        root: entry.root,
+        yaw: entry.yaw,
+        pitch: entry.pitch,
+        roll: entry.roll,
+        joints: entry.joints,
+        limbs: {},
+      }),
+      clock,
+      primitives: [
+        HumanTrunkPose.sway({
+          body,
+          from: 0,
+          to: duration,
+          angles: (): IAutoMovieMotionHumanLean.IAngles => ({
+            pitch: 0,
+            roll: 0,
+          }),
+          shift: (seconds: number): IAutoMovieVector3 =>
+            AutoMovieEngineVector3.scale(
+              local,
+              speed * seconds * Math.exp(-w0 * seconds),
+            ),
+          legs: legsAt,
+        }),
+
+        // The sway reads the legs for the hips' height only; the legs stand
+        // on the entry's feet through their own channels.
+        {
+          channels: ["leftLeg", "rightLeg"],
+          from: 0,
+          to: duration,
+          write: (
+            posture: IAutoMovieMotionHumanPosture,
+          ): IAutoMovieMotionHumanPosture => ({
+            ...posture,
+            limbs: { ...posture.limbs, ...legsAt() },
+          }),
+        },
+      ],
+    });
+
+    // Both feet stay planted through the absorb.
+    function plant(part: AbsorbPlantPart): IAutoMovieMotionHumanContactWindow {
+      return {
+        part,
+        kind: "plant",
+        from: 0,
+        to: 1,
+        support: { kind: "ground" },
+      };
+    }
+    return {
+      ...composed,
+      contacts: [plant("leftFoot"), plant("rightFoot")],
+      physicalWindow: speed === 0 ? null : { from: 0, to: duration },
+    };
+  }
+
+  /*
+   * The absorb's settling time in pendulum time constants: the root of τ - ln τ
+   * = 5 past the peak at τ = 1, where the critically damped travel τ e^(1 - τ)
+   * of the peak has fallen to e^-4. Newton's method on the convex g(τ) = τ - ln
+   * τ - 5 from τ = 7, right of the root, decreases monotonically onto it; eight
+   * steps reach the double's precision.
+   */
+  const SETTLED: number = ((): number => {
+    let tau: number = 7;
+    for (let i: number = 0; i < 8; i++)
+      tau -= (tau - Math.log(tau) - 5) / (1 - 1 / tau);
+    return tau;
+  })();
 }
 
 /*
- * The thrower and its fulcrum a throw names; refused when either is absent.
+ * The alternatives of `AbsorbPlantPart`'s site.
  */
-function fulcrum(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
-): IAutoMovieMotionHumanForce.IFulcrum {
-  const p: IAutoMovieMotionHumanPerturb.IParams = context.params;
-  if (p.partner === undefined || p.fulcrum === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "participant",
-      axis: "fulcrum",
-      value: p.fulcrum ?? null,
-      reason:
-        "a throw turns the body over the thrower's fulcrum, and no thrower and fulcrum region are named",
-      fix: "name the thrower (partner) and the region of theirs the body turns over (fulcrum)",
-    });
-  return {
-    by: p.partner,
-    fulcrum: p.fulcrum,
-    ...(p.on === undefined ? {} : { on: p.on }),
-  };
-}
+type AbsorbPlantPart = "leftFoot" | "rightFoot";
+
+/*
+ * The alternatives of `PlanChosen`'s site.
+ */
+type PlanChosen = "absorb" | "step" | "fall";
+
+/*
+ * The alternatives of `PlanAsked`'s site.
+ */
+type PlanAsked = "auto" | "absorb" | "step" | "fall";
+
+/*
+ * The alternatives of `PlanSuffix`'s site.
+ */
+type PlanSuffix = "Left" | "Right";
