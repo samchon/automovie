@@ -6,12 +6,12 @@ export interface IVehiclePark {
   /*
    * The correction's first second.
    */
-  from: number;
+  start: number;
 
   /*
-   * Its last second.
+   * Its last second, out of the interval.
    */
-  to: number;
+  end: number;
 
   /*
    * The correction, degrees.

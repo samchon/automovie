@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { walkApproachChest } from "../../compose/locomotion/walkApproach";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
 import { WALK_APPROACH_CLEARANCE } from "../../compose/locomotion/walkApproach";
 import { WALK_APPROACH_HORIZON } from "../../compose/locomotion/walkApproach";
@@ -35,7 +34,6 @@ export namespace approach {
   export const REST_TURN: number = WALK_APPROACH_REST_TURN;
   export const BEND: number = WALK_APPROACH_CLEARANCE;
   export const LAG: number = WALK_APPROACH_LAG;
-  export const chest: typeof walkApproachChest = walkApproachChest;
 
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanApproach.IParams>,

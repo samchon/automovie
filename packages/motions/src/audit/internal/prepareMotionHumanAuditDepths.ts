@@ -15,35 +15,32 @@ import type {
 import { HumanColliderBound } from "../../posture/internal/HumanColliderBound";
 
 /*
- * Prepare one placed collider segment as the segment other segments' probes are
- * read in (`AutoMovieMotionHumanAuditTangleModel.depths`).
+ * Prepare one collider segment as the segment other segments' probes are read
+ * in: its shapes, then its placement of one pose.
  *
  * A reading may be handed an array to receive each probe's room: the most, over
- * `b`'s shapes, of the shape's bounding-sphere radius less the probe's distance
+ * the shapes, of the shape's bounding-sphere radius less the probe's distance
  * from its centre. A shape lies inside its bounding sphere, so a point's depth
  * in it is no more than its depth in the sphere, and the room bounds the
  * probe's depth from above where it is positive; it is a distance difference,
  * so it moves no faster than the probe and the segment move apart, which is
  * what a conservative-advancement certificate needs.
- * Parameter b: The placed segment the probes are read in. Its pose and its shapes'
- * transforms stay unchanged while the reader is used: the reader belongs to
- * one reading of one pose.
- * Returns: A reader of how deep each probe of another placed segment lies in
- * `b`: the probes in that segment's frame, the segment and the optional room
- * array, giving metres per probe, zero outside.
+ * Parameter shapes: The shapes of the segment the probes are read in, in its
+ * frame.
+ * Returns: The reader, at the segment's placement, of how deep each probe of
+ * another placed segment lies in it: the probes in that segment's frame, the
+ * segment and the optional room array, giving metres per probe, zero outside.
  */
 export function prepareMotionHumanAuditDepths(
-  b: IAutoMovieMotionHumanColliders.IPlaced,
-): (
+  shapes: readonly IAutoMoviePhysicalShape[],
+): (placed: IAutoMovieMotionHumanColliders.IPlaced) => (
   probes: readonly IAutoMovieVector3[],
   a: IAutoMovieMotionHumanColliders.IPlaced,
   room?: Float64Array,
 ) => Float64Array {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(b.pose.rotation);
-
   // Each shape's bounding sphere in the segment's frame: a probe outside it
   // is outside the shape, which then adds no depth.
-  const balls: IProbeBall[] = b.shapes.map(
+  const balls: IProbeBall[] = shapes.map(
     (shape: IAutoMoviePhysicalShape): IProbeBall => {
       const ball: IAutoMovieMotionHumanColliders.IBall =
         HumanColliderBound(shape);
@@ -66,19 +63,21 @@ export function prepareMotionHumanAuditDepths(
 
   // Each hull's inverse turn and faces, read off the engine's hull of its
   // points, here, so a probe reads them only.
-  const inverses: (IAutoMovieQuaternion | undefined)[] = b.shapes.map(
+  const inverses: (IAutoMovieQuaternion | undefined)[] = shapes.map(
     (shape: IAutoMoviePhysicalShape): IAutoMovieQuaternion | undefined =>
       shape.kind === "hull"
         ? AutoMovieEngineQuaternion.inverse(shape.transform.rotation)
         : undefined,
   );
   const hulls: (IAutoMoviePhysicalHullFaces.IFace[] | undefined)[] =
-    b.shapes.map(
+    shapes.map(
       (
         shape: IAutoMoviePhysicalShape,
       ): IAutoMoviePhysicalHullFaces.IFace[] | undefined =>
         shape.kind === "hull" ? AutoMovieEnginePhysics.physicalShapeHull(shape).faces : undefined,
     );
+  return ({ pose }: IAutoMovieMotionHumanColliders.IPlaced) => {
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(pose.rotation);
   return (
     probes: readonly IAutoMovieVector3[],
     a: IAutoMovieMotionHumanColliders.IPlaced,
@@ -90,7 +89,7 @@ export function prepareMotionHumanAuditDepths(
     );
     const position: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(a.pose.position, b.pose.position),
+      AutoMovieEngineVector3.subtract(a.pose.position, pose.position),
     );
     const out: Float64Array = new Float64Array(probes.length);
     const rx: number = rotation.x;
@@ -111,8 +110,8 @@ export function prepareMotionHumanAuditDepths(
       const local: IAutoMovieVector3 = { x: lx, y: ly, z: lz };
       let deepest: number = 0;
       let roomy: number = -Infinity;
-      for (let s: number = 0; s < b.shapes.length; s++) {
-        const shape: IAutoMoviePhysicalShape = b.shapes[s]!;
+      for (let s: number = 0; s < shapes.length; s++) {
+        const shape: IAutoMoviePhysicalShape = shapes[s]!;
         const ball: IProbeBall = balls[s]!;
         const bx: number = lx - ball.centre.x;
         const by: number = ly - ball.centre.y;
@@ -162,6 +161,7 @@ export function prepareMotionHumanAuditDepths(
       if (room !== undefined) room[k] = roomy;
     }
     return out;
+  };
   };
 }
 

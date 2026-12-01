@@ -1,10 +1,15 @@
 import type {
   IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalJointAxis,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
+import { prepareReachesXpbdJointBound } from "./internal/reachesXpbdJointBound";
+import { prepareReadXpbdJointCoordinate } from "./internal/readXpbdJointCoordinate";
 import { solveXpbdJoints } from "./internal/solveXpbdJoints";
 
 /**
@@ -32,6 +37,8 @@ export class AutoMovieEngineXpbdJoint {
 
   /** The profile's joint: frames, axes and limits. */
   public readonly joint: IAutoMoviePhysicalJoint;
+  /** Its free axes, in the profile's order. */
+  public readonly axes: readonly AutoMovieEngineXpbdJoint.IAxis[];
   /** Velocity motors by free axis. */
   public readonly motors: (AutoMovieEngineXpbdJoint.IMotor | undefined)[] = [];
 
@@ -53,6 +60,19 @@ export class AutoMovieEngineXpbdJoint {
     this.parent = parent;
     this.child = child;
     this.joint = joint;
+    this.axes = joint.axes.map(
+      (declared): AutoMovieEngineXpbdJoint.IAxis => ({
+        declared,
+        unit: {
+          x: declared.axis === "x" ? 1 : 0,
+          y: declared.axis === "y" ? 1 : 0,
+          z: declared.axis === "z" ? 1 : 0,
+        },
+        turn: joint.order?.indexOf(declared.axis),
+        coordinate: prepareReadXpbdJointCoordinate(joint, declared),
+        reaches: prepareReachesXpbdJointBound(declared),
+      }),
+    );
   }
 
   /**
@@ -76,6 +96,24 @@ export class AutoMovieEngineXpbdJoint {
 
 /** Companion types of {@link AutoMovieEngineXpbdJoint}. */
 export namespace AutoMovieEngineXpbdJoint {
+  /** One free axis of the joint and its fixed values. */
+  export interface IAxis {
+    /** The profile's axis. */
+    declared: IAutoMoviePhysicalJointAxis;
+
+    /** Its unit vector in the joint frame. */
+    unit: IAutoMovieVector3;
+
+    /** Its place in a sequential chart's order; absent without a chart. */
+    turn: number | undefined;
+
+    /** Its coordinate in the child frame's rotation relative to the parent's. */
+    coordinate: (relative: IAutoMovieQuaternion) => number | null;
+
+    /** Whether a coordinate lies on or past one of its bounds, radians. */
+    reaches: (coordinate: number) => boolean;
+  }
+
   /** One free axis's velocity motor. */
   export interface IMotor {
     /** Target relative angular speed about the axis, radians per second. */
@@ -104,25 +142,21 @@ export namespace AutoMovieEngineXpbdJoint {
   }
 
   /**
-   * A motor's cap on an impulse's direction over a substep: the positive
-   * direction's for a positive impulse, the negative direction's otherwise.
+   * Prepare a motor's cap on an impulse's direction over a substep: the
+   * positive direction's for a positive impulse, the negative direction's
+   * otherwise.
    *
-   * @param motor The motor.
-   * @param impulse The impulse whose direction picks the cap, newton metre
-   *   seconds.
    * @param h The substep, seconds.
-   * @returns The cap, newton metre seconds, never negative.
+   * @returns The cap of a motor and the impulse whose direction picks it,
+   *   newton metre seconds, never negative.
    */
-  export function cap(
-    motor: AutoMovieEngineXpbdJoint.IMotor,
-    impulse: number,
+  export function prepareCap(
     h: number,
-  ): number {
-    return (
+  ): (motor: AutoMovieEngineXpbdJoint.IMotor, impulse: number) => number {
+    return (motor, impulse) =>
       (impulse < 0
         ? (motor.reverseTorque ?? motor.maximumTorque)
-        : motor.maximumTorque) * h
-    );
+        : motor.maximumTorque) * h;
   }
 
   /**
@@ -131,14 +165,13 @@ export namespace AutoMovieEngineXpbdJoint {
    * each joint outside the forest (closing a loop, or with a kinematic child)
    * by its own block correction.
    *
-   * @param joints The joints, in creation order.
    * @param h The substep, seconds.
+   * @returns One pass over the joints, in creation order.
    */
-  export function positions(
-    joints: readonly AutoMovieEngineXpbdJoint[],
+  export function preparePositions(
     h: number,
-  ): void {
-    solveXpbdJoints.positions(joints, h);
+  ): (joints: readonly AutoMovieEngineXpbdJoint[]) => void {
+    return solveXpbdJoints.preparePositions(h);
   }
 
   /**
@@ -153,18 +186,17 @@ export namespace AutoMovieEngineXpbdJoint {
    * (h c_i) = s_i`. A motor whose impulse exceeds its cap `tau_i h` is held at
    * the cap and the rest re-solved.
    *
-   * @param joints The joints, in creation order.
    * @param h The substep, seconds.
-   * @param contacts The step's contacts, which hold each tree at its supports.
-   * @param tasks The root tasks the trees' supports should meet, by root body.
-   * @param warm Each tree's warm start for its supports' cascade, by root body,
-   *   kept across steps.
+   * @returns One pass over the joints, in creation order, with the step's
+   *   contacts, which hold each tree at its supports. A root body carries the
+   *   task its tree's supports should meet and their cascade's warm start.
    */
-  export function motors(
-    joints: readonly AutoMovieEngineXpbdJoint[],
+  export function prepareMotors(
     h: number,
+  ): (
+    joints: readonly AutoMovieEngineXpbdJoint[],
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-  ): void {
-    solveXpbdJoints.motors(joints, h, contacts);
+  ) => void {
+    return solveXpbdJoints.prepareMotors(h);
   }
 }

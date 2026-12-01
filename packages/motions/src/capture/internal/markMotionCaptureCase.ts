@@ -54,66 +54,49 @@ export function markMotionCaptureCase(
   }
 
   const marks: IAutoMovieMark[] = [];
-  props.trails.forEach(
-    (
-      trail: IAutoMovieMotionHumanMotionCaptureOverlays["trails"][number],
-      index: number,
-    ): void => {
-      if (trail.points.length === 0) return;
+  for (const [index, trail] of props.trails.entries()) {
+    if (trail.points.length === 0) continue;
+    marks.push({
+      path: `case/trail/${index}`,
+      ...kind(trail.color),
+      shape:
+        trail.points.length === 1
+          ? { type: "points", points: flat(trail.points) }
+          : { type: "polyline", points: flat(trail.points), closed: false },
+      flagged: false,
+      anchor: null,
+    });
+  }
+  for (const [index, target] of props.targets.entries())
+    marks.push({
+      path: `case/target/${index}`,
+      ...kind(target.color),
+      shape: { type: "points", points: flat([target.at]) },
+      flagged: false,
+      anchor: null,
+    });
+  for (const [index, set] of props.drift.entries())
+    for (const beyond of [false, true]) {
+      const samples: IAutoMovieVector3[] = set.samples
+        .filter(
+          (sample: IMarkMotionCaptureCaseSamplesSample): boolean =>
+            sample.drift > set.limit === beyond,
+        )
+        .map(
+          (sample: IMarkMotionCaptureCaseSamplesSample2): IAutoMovieVector3 =>
+            sample.at,
+        );
+      if (samples.length === 0) continue;
       marks.push({
-        path: `case/trail/${index}`,
-        ...kind(trail.color),
-        shape:
-          trail.points.length === 1
-            ? { type: "points", points: flat(trail.points) }
-            : { type: "polyline", points: flat(trail.points), closed: false },
-        flagged: false,
+        path: `case/drift/${index}/${beyond ? "beyond" : "within"}`,
+        kind: "case/drift",
+        label: "drift",
+        color: DRIFT,
+        shape: { type: "points", points: flat(samples) },
+        flagged: beyond,
         anchor: null,
       });
-    },
-  );
-  props.targets.forEach(
-    (
-      target: IAutoMovieMotionHumanMotionCaptureOverlays["targets"][number],
-      index: number,
-    ): void => {
-      marks.push({
-        path: `case/target/${index}`,
-        ...kind(target.color),
-        shape: { type: "points", points: flat([target.at]) },
-        flagged: false,
-        anchor: null,
-      });
-    },
-  );
-  props.drift.forEach(
-    (
-      set: IAutoMovieMotionHumanMotionCaptureOverlays["drift"][number],
-      index: number,
-    ): void => {
-      for (const beyond of [false, true]) {
-        const samples: IAutoMovieVector3[] = set.samples
-          .filter(
-            (sample: IMarkMotionCaptureCaseSamplesSample): boolean =>
-              sample.drift > set.limit === beyond,
-          )
-          .map(
-            (sample: IMarkMotionCaptureCaseSamplesSample2): IAutoMovieVector3 =>
-              sample.at,
-          );
-        if (samples.length === 0) continue;
-        marks.push({
-          path: `case/drift/${index}/${beyond ? "beyond" : "within"}`,
-          kind: "case/drift",
-          label: "drift",
-          color: DRIFT,
-          shape: { type: "points", points: flat(samples) },
-          flagged: beyond,
-          anchor: null,
-        });
-      }
-    },
-  );
+    }
   return marks;
 }
 /*

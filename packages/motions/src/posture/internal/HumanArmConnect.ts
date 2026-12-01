@@ -162,6 +162,8 @@ export namespace HumanArmConnect {
     const sampling: IHumanMersenneTwisterState = humanMersenneTwisterCreate(nextHumanRandomSeed(seeds));
     const fired: ReturnType<typeof HumanArmPathSimplify.prepareFired> =
       HumanArmPathSimplify.prepareFired(ITERATIONS);
+    const smooth: ReturnType<typeof HumanArmPathSimplify.prepareSmooth> =
+      HumanArmPathSimplify.prepareSmooth(space, fired);
     let calls: number = 0;
     if (!query.valid(query.goal)) return null;
     const repaired: boolean = !query.valid(query.start);
@@ -202,7 +204,7 @@ export namespace HumanArmConnect {
       const startEnd: number = start.nodes.length - 1;
       const goalEnd: number = goal.nodes.length - 1;
       const before: number = start.nodes[startEnd]!.parent;
-      const path: number[][] = HumanArmPathSimplify.prepareSmooth(space, fired)(
+      const path: number[][] = smooth(
         [
           ...branch(start, before >= 0 ? before : startEnd).reverse(),
           ...branch(goal, before >= 0 ? goalEnd : goal.nodes[goalEnd]!.parent),
@@ -237,8 +239,9 @@ export namespace HumanArmConnect {
    * Returns: The reader of the sequence's number at its place, from zero.
    */
   export function prepareGenerator(seed: number): (place: number) => number {
+    const first: number = seed >>> 0;
     return (place: number): number => {
-      const s: number = (seed + Math.imul(place + 1, 0x6d2b79f5)) >>> 0;
+      const s: number = (first + Math.imul(place + 1, 0x6d2b79f5)) >>> 0;
       const once: number = Math.imul(s ^ (s >>> 15), s | 1);
       const twice: number =
         once ^ (once + Math.imul(once ^ (once >>> 7), once | 61));

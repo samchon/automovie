@@ -246,6 +246,7 @@ function prepareMeasurePair(
 ): MeasurePair {
   const fixed: Omit<IHumanFitExteriorPair, "contact"> = {
     key: `exterior:${s}:${i}:${obstacle.index}`,
+    segment: s,
     bone,
     subject: obstacle.subject,
     part: obstacle.part,

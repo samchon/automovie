@@ -113,12 +113,15 @@ export function prepareGlideSlope(
         return refuse(
           `${subject}/${named.id} needs a convex supporting outline`,
         );
+      const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        face.frame.rotation,
+        positive ? local : AutoMovieEngineVector3.scale(local, -1),
+      );
       return {
         point: humanMaterialContactWorld(face, a),
-        normal: AutoMovieEngineQuaternion.rotateVector(
-          face.frame.rotation,
-          positive ? local : AutoMovieEngineVector3.scale(local, -1),
-        ),
+        normal,
+        across: AutoMovieEngineVector3.dot(normal, right),
+        along: AutoMovieEngineVector3.dot(normal, ahead),
       };
     },
   );
@@ -139,8 +142,8 @@ export function prepareGlideSlope(
     travel: (start, local, distance, curvature): void => {
       const turn: number = curvature * distance;
       for (const edge of bounds) {
-        const x: number = AutoMovieEngineVector3.dot(edge.normal, right);
-        const z: number = AutoMovieEngineVector3.dot(edge.normal, ahead);
+        const x: number = edge.across;
+        const z: number = edge.along;
         const base: number = AutoMovieEngineVector3.dot(
           edge.normal,
           AutoMovieEngineVector3.subtract(start, edge.point),
@@ -191,6 +194,14 @@ export namespace prepareGlideSlope {
      * The edge's inward tangent direction.
      */
     normal: IAutoMovieVector3;
+    /*
+     * The normal's component along the slope's right.
+     */
+    across: number;
+    /*
+     * The normal's component along the slope's heading.
+     */
+    along: number;
   }
 
   /*

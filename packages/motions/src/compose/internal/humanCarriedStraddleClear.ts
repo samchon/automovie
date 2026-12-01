@@ -21,25 +21,27 @@ import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 /*
  * The measured knee clearance when the side envelope is inconclusive.
  */
-export function humanCarriedStraddleClear(
+export function prepareHumanCarriedStraddleClear(
   bearer: IAutoMovieMotionHumanBody,
-  reading: IHumanCarriedCouplingFitRead,
-): boolean {
-  const shapes: IAutoMovieResolvedBones = listResolvedBones([
-    reading.theirs[AutoMovieEngineBoneIndex.hips]!,
-    reading.theirs[AutoMovieEngineBoneIndex.leftUpperLeg]!,
-    reading.theirs[AutoMovieEngineBoneIndex.rightUpperLeg]!,
-  ]);
-  const distance: ReturnType<typeof humanCollidersReading>["segment"] =
-    humanCollidersReading(bearer, shapes).segment;
-  return HUMAN_CARRIED_STRADDLE_KNEES.every(
-    (knee: AutoMovieHumanoidBone): boolean => {
+): (reading: IHumanCarriedCouplingFitRead) => boolean {
+  const knees: readonly number[] = HUMAN_CARRIED_STRADDLE_KNEES.map(
+    (knee: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[knee],
+  );
+  return (reading: IHumanCarriedCouplingFitRead): boolean => {
+    const shapes: IAutoMovieResolvedBones = listResolvedBones([
+      reading.theirs[AutoMovieEngineBoneIndex.hips]!,
+      reading.theirs[AutoMovieEngineBoneIndex.leftUpperLeg]!,
+      reading.theirs[AutoMovieEngineBoneIndex.rightUpperLeg]!,
+    ]);
+    const distance: ReturnType<typeof humanCollidersReading>["segment"] =
+      humanCollidersReading(bearer, shapes).segment;
+    return knees.every((knee: number): boolean => {
       const point: IAutoMovieVector3 = reading.fit.place(
-        reading.mine[AutoMovieEngineBoneIndex[knee]]!.worldPosition,
+        reading.mine[knee]!.worldPosition,
       );
       return (
         distance(point, point).distance >= -AutoMovieEngineFilmTolerance.SELF
       );
-    },
-  );
+    });
+  };
 }

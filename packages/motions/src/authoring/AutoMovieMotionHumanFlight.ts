@@ -83,18 +83,17 @@ export namespace AutoMovieMotionHumanFlight {
           "a flight between two points is fixed by its apex or by its time, and exactly one must be given",
         fix: "give either apex or seconds",
       });
-    const from: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-      target: props.from,
-      seconds: 0,
-    }).position;
-    const to: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+    const from: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(
+      context,
+      { target: props.from },
+    )(0).position;
+    const to: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
       target: props.to,
-      seconds: 0,
-    }).position;
+    })(0).position;
     const g: number = AutoMovieEngineGravity.STANDARD;
     const rise: number = to.y - from.y;
     let vy: number;
-    let seconds: number;
+    let duration: number;
     if (props.apex !== undefined) {
       positive("apex", props.apex, "m");
       if (props.apex < rise)
@@ -112,19 +111,19 @@ export namespace AutoMovieMotionHumanFlight {
           fix: "jump higher, or aim lower",
         });
       vy = Math.sqrt(2 * g * props.apex);
-      seconds = (vy + Math.sqrt(Math.max(0, vy * vy - 2 * g * rise))) / g;
+      duration = (vy + Math.sqrt(Math.max(0, vy * vy - 2 * g * rise))) / g;
     } else {
-      seconds = props.seconds!;
-      positive("seconds", seconds, "s");
-      vy = (rise + (g * seconds * seconds) / 2) / seconds;
+      duration = props.seconds!;
+      positive("seconds", duration, "s");
+      vy = (rise + (g * duration * duration) / 2) / duration;
     }
     return {
       velocity: {
-        x: (to.x - from.x) / seconds,
+        x: (to.x - from.x) / duration,
         y: vy,
-        z: (to.z - from.z) / seconds,
+        z: (to.z - from.z) / duration,
       },
-      seconds,
+      seconds: duration,
     };
   }
 
@@ -159,14 +158,14 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IArc<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const from: number = props.phases.at(props.from);
-    const to: number = props.phases.at(props.to);
-    if (to <= from)
+    const start: number = props.phases.at(props.from);
+    const end: number = props.phases.at(props.to);
+    if (end <= start)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
-        value: to,
-        reason: `the arc ends at ${to.toFixed(3)} s, not after its take-off at ${from.toFixed(3)} s`,
+        value: end,
+        reason: `the arc ends at ${end.toFixed(3)} s, not after its take-off at ${start.toFixed(3)} s`,
         fix: "end the arc at an instant after its take-off",
       });
     const g: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
@@ -181,40 +180,37 @@ export namespace AutoMovieMotionHumanFlight {
     // The root at take-off and the take-off velocity, fixed once from the
     // body beneath: the velocity as given, or the projectile's from the root
     // there to where that body holds it at the arc's end.
-    const beneath: (seconds: number) => IAutoMovieMotionHumanPosture =
+    const beneath: (t: number) => IAutoMovieMotionHumanPosture =
       prepareHumanBeneath(context);
-    const origin: IAutoMovieVector3 = beneath(from).root;
+    const origin: IAutoMovieVector3 = beneath(start).root;
     const v: IAutoMovieVector3 = props.velocity ?? projected();
     function projected(): IAutoMovieVector3 {
-      const end: IAutoMovieVector3 = beneath(to).root;
-      const span: number = to - from;
+      const last: IAutoMovieVector3 = beneath(end).root;
+      const span: number = end - start;
       return {
-        x: (end.x - origin.x) / span,
-        y: (end.y - origin.y + (g * span * span) / 2) / span,
-        z: (end.z - origin.z) / span,
+        x: (last.x - origin.x) / span,
+        y: (last.y - origin.y + (g * span * span) / 2) / span,
+        z: (last.z - origin.z) / span,
       };
     }
-    function displacement(seconds: number): IAutoMovieVector3 {
-      const tau: number = seconds - from;
-      return {
-        x: v.x * tau,
-        y: v.y * tau - (g * tau * tau) / 2,
-        z: v.z * tau,
-      };
-    }
-    function flown(seconds: number): IAutoMovieRigidTransform {
-      return {
-        position: AutoMovieEngineVector3.add(origin, displacement(seconds)),
-        rotation: STILL,
-      };
-    }
+    const displacement: (t: number) => IAutoMovieVector3 = prepareDisplacement(
+      start,
+      v,
+      g,
+    );
+    const flown: (t: number) => IAutoMovieRigidTransform = prepareFlown(
+      origin,
+      displacement,
+    );
     if (props.land !== undefined) {
-      const flying: IAutoMovieVector3 = prepareHumanFrame(context, props.takeoff ?? { type: "root" }).at(from, beneath).position;
-      const height: number = AutoMovieMotionHumanFrame.at(context, {
+      const flying: IAutoMovieVector3 = prepareHumanFrame(
+        context,
+        props.takeoff ?? { type: "root" },
+      ).at(start, beneath).position;
+      const height: number = AutoMovieMotionHumanFrame.prepareAt(context, {
         target: props.land,
-        seconds: to,
-      }).position.y;
-      const reached: number = flying.y + displacement(to).y;
+      })(end).position.y;
+      const reached: number = flying.y + displacement(end).y;
       if (Math.abs(reached - height) > LAND_TOLERANCE)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
@@ -233,8 +229,8 @@ export namespace AutoMovieMotionHumanFlight {
     // The parabola is keyed as closely as the film's refinement needs; the
     // attitude is the body beneath's, read at each key.
     const times: readonly number[] = placeHumanKeys({
-      times: [from, to],
-      error: (keys: readonly number[]): ((seconds: number) => number) =>
+      times: [start, end],
+      error: (keys: readonly number[]): ((t: number) => number) =>
         prepareHumanPathError(flown, keys),
     });
     const kinds: readonly ("stop" | "pass")[] = times.map(
@@ -245,8 +241,8 @@ export namespace AutoMovieMotionHumanFlight {
     return prepareHumanPart({
       tracks: [
         prepareHumanRootTrack({
-          from,
-          to,
+          from: start,
+          to: end,
           position: times.map(
             (
               time: number,
@@ -272,7 +268,7 @@ export namespace AutoMovieMotionHumanFlight {
       events:
         props.land === undefined
           ? []
-          : [{ name: "land", share: to / duration }],
+          : [{ name: "land", share: end / duration }],
       flights: props.momentum === undefined ? 0 : 1,
     });
   }
@@ -859,6 +855,37 @@ const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
  * touchdown.
  */
 const LAND_TOLERANCE: number = 0.01;
+
+/*
+ * A projectile's displacement since its take-off.
+ */
+function prepareDisplacement(
+  start: number,
+  v: IAutoMovieVector3,
+  g: number,
+): (t: number) => IAutoMovieVector3 {
+  return (t: number): IAutoMovieVector3 => {
+    const tau: number = t - start;
+    return {
+      x: v.x * tau,
+      y: v.y * tau - (g * tau * tau) / 2,
+      z: v.z * tau,
+    };
+  };
+}
+
+/*
+ * The flying root from its place at take-off.
+ */
+function prepareFlown(
+  origin: IAutoMovieVector3,
+  displacement: (t: number) => IAutoMovieVector3,
+): (t: number) => IAutoMovieRigidTransform {
+  return (t: number): IAutoMovieRigidTransform => ({
+    position: AutoMovieEngineVector3.add(origin, displacement(t)),
+    rotation: STILL,
+  });
+}
 
 /*
  * Refuse a value that is not positive.

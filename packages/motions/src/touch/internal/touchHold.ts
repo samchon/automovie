@@ -63,15 +63,15 @@ export namespace touchHold {
   /*
    * Whether the hand lies on its region at a time.
    * Parameter clock: The touch's clock.
-   * Returns: For a time since the action's start, true strictly between `ready`
-   * and `relax`.
+   * Returns: For a time since the action's start, true from `ready` up to,
+   * not including, `relax`.
    */
   export function prepareHolding(
     clock: IAutoMovieMotionClock,
   ): (t: number) => boolean {
     const ready: number = clock.at("ready");
     const relax: number = clock.at("relax");
-    return (t: number): boolean => t > ready && t < relax;
+    return (t: number): boolean => ready <= t && t < relax;
   }
 
   /*

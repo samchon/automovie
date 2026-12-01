@@ -34,8 +34,8 @@ import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { PrecisionStrokeForms } from "./PrecisionStrokeForms";
 import { PrecisionStrokeKeys } from "./PrecisionStrokeKeys";
-import { addressPrecisionStroke } from "./addressPrecisionStroke";
-import { trajectoryPrecisionStroke } from "./trajectoryPrecisionStroke";
+import { prepareAddressPrecisionStroke } from "./addressPrecisionStroke";
+import { prepareTrajectoryPrecisionStroke } from "./trajectoryPrecisionStroke";
 import { precisionStrokeTool } from "./precisionStrokeTool";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
@@ -62,20 +62,22 @@ export function createPrecisionSportStroke<P extends Stroke>(
       const cue: boolean = form.point === "tip";
       const impact: number = positive("impact", params.impact ?? form.impact);
       const speed: number = positive("speed", params.speed);
-      const seconds: number = context.start + impact;
+      const time: number = context.start + impact;
+      const sideBones: ISideBones = side === "left" ? LEFT : RIGHT;
+      const guideBones: ISideBones = guide === "left" ? LEFT : RIGHT;
       const clock: IAutoMovieMotionClock = PrecisionStrokeForms.clock(
         impact,
         form.tempo,
       );
       const prop = context.prop(params.ball);
-      const incoming: IAutoMovieRigidTransform = prop.frame(seconds);
+      const incoming: IAutoMovieRigidTransform = prop.frame(time);
       const ball: HumanBall.IBall = HumanBall.placed(
         prop.prop,
         (): IAutoMovieRigidTransform => incoming,
         "ball",
       );
       const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        context.aim(params.target, seconds).point,
+        context.aim(params.target, time).point,
         ball.centre,
       );
       const horizontal: IAutoMovieVector3 = { ...toward, y: 0 };
@@ -99,7 +101,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
       const entryBones: IAutoMovieResolvedBones = poseBones(
         body,
         context.entry.pose,
-        [`${side}Hand`, `${side}UpperArm`],
+        [sideBones.hand, sideBones.upperArm],
       );
       const { tool, face, support }: precisionStrokeTool.IStrokeTool =
         precisionStrokeTool(body, side, form, held, context.entry.pose);
@@ -116,13 +118,13 @@ export function createPrecisionSportStroke<P extends Stroke>(
           ),
         ),
       );
-      // The swing as the address judged it (`PrecisionStrokeForms.swing`):
+      // The swing as the address judged it (`PrecisionStrokeForms.prepareSwing`):
       // the backswing and the follow-through held in front of the trunk and
       // within reach, linear rows as much as swinging ones.
       const swept: (
-        progress: number,
+        ratio: number,
       ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-        PrecisionStrokeForms.swing({
+        PrecisionStrokeForms.prepareSwing({
           body,
           form,
           side,
@@ -130,9 +132,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
           contact,
           direction,
           entry: context.entry.posture,
-          shoulder:
-            entryBones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!
-              .worldPosition,
+          shoulder: entryBones[sideBones.upperArmIndex]!.worldPosition,
         });
 
       const plan: IAutoMovieMotionHumanActionPlan = StrikingBlade.plan(
@@ -156,7 +156,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
       const bridge: IAutoMovieVector3 | undefined =
         params.bridge === undefined
           ? undefined
-          : context.aim(params.bridge, seconds).point;
+          : context.aim(params.bridge, time).point;
       const bridgeRotation: IAutoMovieQuaternion = HumanHand.rotation(guide, {
         fingers: direction,
         palm: AutoMovieEngineVector3.scale(up, -1),
@@ -164,7 +164,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
       const bridgeBones: IAutoMovieResolvedBones | undefined =
         bridge === undefined
           ? undefined
-          : poseBones(body, context.entry.pose, [`${guide}Hand`]);
+          : poseBones(body, context.entry.pose, [guideBones.hand]);
       const bridgeEntry: IAutoMovieVector3 | undefined =
         bridgeBones === undefined
           ? undefined
@@ -172,8 +172,8 @@ export function createPrecisionSportStroke<P extends Stroke>(
       // A ball below the standing hand's reach, a golf ball on the ground or
       // a cue ball on the bed, is played from an address stance. A bridged
       // cue keeps at least its lean over the bed with the pelvis upright.
-      const address: ReturnType<typeof addressPrecisionStroke> =
-        addressPrecisionStroke(
+      const address: ReturnType<typeof prepareAddressPrecisionStroke> =
+        prepareAddressPrecisionStroke(
           body,
           context.entry.posture,
           context.entry.feet,
@@ -200,25 +200,29 @@ export function createPrecisionSportStroke<P extends Stroke>(
         held !== undefined &&
         context.entry.holds[guide] !== implement(params)
           ? poseBones(body, context.entry.pose, [
-              `${guide}Hand`,
-              `${guide}LowerArm`,
+              guideBones.hand,
+              guideBones.lowerArm,
             ])
           : undefined;
+      const freedHand: IAutoMovieResolvedBone | undefined =
+        freedBones?.[guideBones.handIndex];
+      const freedLower: IAutoMovieResolvedBone | undefined =
+        freedBones?.[guideBones.lowerArmIndex];
       function joined(
         current: IAutoMovieMotionHumanPosture,
         influence: number,
       ): IAutoMovieMotionHumanPosture {
-        const goal: IAutoMovieHumanLimbGoal | undefined =
-          current.limbs[`${guide}Arm`];
+        const goal: IAutoMovieHumanLimbGoal | undefined = guideBones.goal(
+          current.limbs,
+        );
         if (freedBones === undefined || goal === undefined || influence >= 1)
           return current;
-        const hand: IAutoMovieResolvedBone =
-          freedBones[AutoMovieEngineBoneIndex[`${guide}Hand`]]!;
+        const hand: IAutoMovieResolvedBone = freedHand!;
         return {
           ...current,
           limbs: {
             ...current.limbs,
-            [`${guide}Arm`]: {
+            ...guideBones.arm({
               ...goal,
               point: AutoMovieEngineVector3.lerp(
                 hand.worldPosition,
@@ -231,25 +235,22 @@ export function createPrecisionSportStroke<P extends Stroke>(
                 influence,
               ),
               bend: AutoMovieEngineVector3.lerp(
-                freedBones[AutoMovieEngineBoneIndex[`${guide}LowerArm`]]!
-                  .worldPosition,
+                freedLower!.worldPosition,
                 goal.bend,
                 influence,
               ),
-            },
+            }),
           },
         };
       }
+      const rising: readonly [string, string] = ["start", "ready"];
+      const falling: readonly [string, string] = ["relax", "end"];
       const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
         t,
         channels,
         projection,
       ): IAutoMovieMotionHumanPosture => {
-        const influence: number = clock.envelope(
-          ["start", "ready"],
-          ["relax", "end"],
-          t,
-        );
+        const influence: number = clock.envelope(rising, falling, t);
         // A bare hand meets the ball open and firm, with the heel and palm of
         // a float serve or the fingers of a set, never the fist a bare strike
         // closes, whose curled fingers stand off the palm into the thigh the
@@ -299,8 +300,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
           shape: "relaxed",
           point: AutoMovieEngineVector3.lerp(bridgeEntry, bridge, influence),
           rotation: AutoMovieEngineQuaternion.slerp(
-            bridgeBones[AutoMovieEngineBoneIndex[`${guide}Hand`]]!
-              .worldRotation,
+            bridgeBones[guideBones.handIndex]!.worldRotation,
             bridgeRotation,
             influence,
           ),
@@ -308,11 +308,13 @@ export function createPrecisionSportStroke<P extends Stroke>(
         });
         return {
           ...current,
-          limbs: { ...current.limbs, [`${guide}Arm`]: goal },
+          limbs: { ...current.limbs, ...guideBones.arm(goal) },
         };
       };
       const requested: readonly AutoMovieHumanoidBone[] = (
-        bridge === undefined ? [`${side}Hand`] : [`${side}Hand`, `${guide}Hand`]
+        bridge === undefined
+          ? [sideBones.hand]
+          : [sideBones.hand, guideBones.hand]
       );
       const posed: IAutoMovieResolvedBones = poseBones(
         body,
@@ -322,7 +324,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
       );
       const achieved: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
         point: HumanHand.frame(body, posed, side, "grip").point,
-        rotation: posed[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
+        rotation: posed[sideBones.handIndex]!.worldRotation,
       };
       const actual: IAutoMovieVector3 = StrikingHeld.point(tool, achieved);
       const error: number = AutoMovieEngineVector3.length(
@@ -419,7 +421,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
       // trajectory on the stroke's goals, both hands on a two-handed grip.
       return cue
         ? goals
-        : trajectoryPrecisionStroke(
+        : prepareTrajectoryPrecisionStroke(
             goals,
             body,
             side,
@@ -456,6 +458,45 @@ function implement(params: Stroke): string {
     fix: "name the held implement in tool",
   });
 }
+
+/*
+ * One hand's bones: their names for a pose read, their indices into the read,
+ * and the arm goal of the posture's limbs that lies at its side.
+ */
+interface ISideBones {
+  hand: "leftHand" | "rightHand";
+  lowerArm: "leftLowerArm" | "rightLowerArm";
+  upperArm: "leftUpperArm" | "rightUpperArm";
+  handIndex: number;
+  lowerArmIndex: number;
+  upperArmIndex: number;
+  goal(
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+  ): IAutoMovieHumanLimbGoal | undefined;
+  arm(goal: IAutoMovieHumanLimbGoal): IAutoMovieMotionHumanPosture["limbs"];
+}
+
+const LEFT: ISideBones = {
+  hand: "leftHand",
+  lowerArm: "leftLowerArm",
+  upperArm: "leftUpperArm",
+  handIndex: AutoMovieEngineBoneIndex.leftHand,
+  lowerArmIndex: AutoMovieEngineBoneIndex.leftLowerArm,
+  upperArmIndex: AutoMovieEngineBoneIndex.leftUpperArm,
+  goal: (limbs): IAutoMovieHumanLimbGoal | undefined => limbs.leftArm,
+  arm: (goal): IAutoMovieMotionHumanPosture["limbs"] => ({ leftArm: goal }),
+};
+
+const RIGHT: ISideBones = {
+  hand: "rightHand",
+  lowerArm: "rightLowerArm",
+  upperArm: "rightUpperArm",
+  handIndex: AutoMovieEngineBoneIndex.rightHand,
+  lowerArmIndex: AutoMovieEngineBoneIndex.rightLowerArm,
+  upperArmIndex: AutoMovieEngineBoneIndex.rightUpperArm,
+  goal: (limbs): IAutoMovieHumanLimbGoal | undefined => limbs.rightArm,
+  arm: (goal): IAutoMovieMotionHumanPosture["limbs"] => ({ rightArm: goal }),
+};
 
 /*
  * The cue's least lean over the bed while the bridge hand bears on it, degrees;

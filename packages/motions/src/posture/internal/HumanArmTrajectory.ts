@@ -109,7 +109,7 @@ export namespace HumanArmTrajectory {
      * The share of the reach made at a second of the reach, and of the return
      * left at a second of the return: 0 at rest, 1 on the hold.
      */
-    share: (seconds: number) => number;
+    share: (t: number) => number;
   }
 
   /*

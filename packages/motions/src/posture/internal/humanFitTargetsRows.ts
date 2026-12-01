@@ -31,7 +31,7 @@ export function prepareHumanFitTargetsRows(
 ) => IHumanFitTargetsRead[] {
   const units: readonly number[] = step.units;
   const targets: TargetRows[] = step.targets.map((target, k) =>
-    prepareTarget(step.index, moves, target, k),
+    prepareTarget(step.index, moves, target, k, scaled, mm),
   );
   function scaled(
     motions: readonly IAutoMovieMotionHumanJacobian.ITwist[],
@@ -46,7 +46,7 @@ export function prepareHumanFitTargetsRows(
     step: Pick<IHumanFitTargetsStep, LiveStep>,
     equal: Equal,
   ): IHumanFitTargetsRead[] =>
-    targets.flatMap((rows) => rows(step, equal, scaled, mm));
+    targets.flatMap((rows) => rows(step, equal));
 }
 
 /*
@@ -57,25 +57,36 @@ function prepareTarget(
   moves: readonly IAutoMovieMotionHumanJacobian.IMotion["moves"][],
   target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
   k: number,
+  scaled: Scaled,
+  mm: number,
 ): TargetRows {
   const frame = prepareHumanFitTargetsFrame(target, k);
   const relative = moves.map((moved) => prepareRelative(target, k, moved));
   const axes: readonly RowsAxesItem[] = target.axes ?? ["x", "y", "z"];
   const point: PointRows =
     target.bound === undefined
-      ? preparePoint(target, axes, k, frame)
+      ? preparePoint(target, axes, k, frame, scaled)
       : axes.length === 1
-        ? prepareInterval(index, target, target.bound, axes[0]!, k, frame)
-        : prepareBall(index, target, target.bound, k, frame);
+        ? prepareInterval(
+            index,
+            target,
+            target.bound,
+            axes[0]!,
+            k,
+            frame,
+            scaled,
+            mm,
+          )
+        : prepareBall(index, target, target.bound, k, frame, scaled, mm);
   const rotation =
     target.rotation === undefined
       ? undefined
-      : prepareRotation(target.rotation, k, frame);
+      : prepareRotation(target.rotation, k, frame, scaled);
   const normal =
     target.normal === undefined
       ? undefined
-      : prepareNormal(target, target.normal, k, frame);
-  return (step, equal, scaled, mm): IHumanFitTargetsRead[] => {
+      : prepareNormal(target, target.normal, k, frame, scaled);
+  return (step, equal): IHumanFitTargetsRead[] => {
     const current: IHumanFitTargetsReading = step.at;
     const at: IHumanFitTargetsFrame = frame(current);
     const motions: IAutoMovieMotionHumanJacobian.ITwist[] = step.motions.map(
@@ -92,9 +103,9 @@ function prepareTarget(
       price:
         target.required === true ? undefined : (target.price ?? step.price),
     };
-    const rows: IHumanFitTargetsRead[] = point(moment, equal, scaled, mm);
-    rotation?.(moment, equal, scaled);
-    normal?.(moment, equal, scaled);
+    const rows: IHumanFitTargetsRead[] = point(moment, equal);
+    rotation?.(moment, equal);
+    normal?.(moment, equal);
     return rows;
   };
 }
@@ -107,13 +118,14 @@ function preparePoint(
   axes: readonly RowsAxesItem[],
   k: number,
   frame: Frame,
+  scaled: Scaled,
 ): PointRows {
   const rows = axes.map((axis: RowsAxesItem) => ({
     axis,
     key: `${axis}:${k}`,
     goal: target.goal[axis],
   }));
-  return ({ current, at, motions, price }, equal, scaled) => {
+  return ({ current, at, motions, price }, equal) => {
     for (const { axis, key, goal } of rows)
       equal(
         key,
@@ -141,11 +153,13 @@ function prepareInterval(
   axis: RowsAxesItem,
   k: number,
   frame: Frame,
+  scaled: Scaled,
+  mm: number,
 ): PointRows {
   const error = prepareHumanFitTargetsError(target);
   const key: string = `point-interval:${k}`;
   const goal: number = target.goal[axis];
-  return ({ current, at, motions, price }, _equal, scaled, mm) => {
+  return ({ current, at, motions, price }) => {
     const delta: number = error(at.point)[axis];
     return [
       {
@@ -177,10 +191,12 @@ function prepareBall(
   bound: number,
   k: number,
   frame: Frame,
+  scaled: Scaled,
+  mm: number,
 ): PointRows {
   const error = prepareHumanFitTargetsError(target);
   const key: string = `point-ball:${k}`;
-  return ({ current, at, motions, price }, _equal, scaled, mm) => {
+  return ({ current, at, motions, price }) => {
     const delta: IAutoMovieVector3 = error(at.point);
     const distance: number = AutoMovieEngineVector3.length(delta);
     return [
@@ -215,13 +231,14 @@ function prepareRotation(
   goal: IAutoMovieQuaternion,
   k: number,
   frame: Frame,
+  scaled: Scaled,
 ): TurnRows {
   const turn = prepareHumanFitTargetsTurn(goal);
   const rows = (["x", "y", "z"] as const).map((axis) => ({
     axis,
     key: `r${axis}:${k}`,
   }));
-  return ({ current, at, motions, price }, equal, scaled) => {
+  return ({ current, at, motions, price }, equal) => {
     const e: IAutoMovieVector3 = turn(at.turn);
     const columns: IAutoMovieVector3[] = humanFitTargetSlopesRotation(
       e,
@@ -251,6 +268,7 @@ function prepareNormal(
   normal: NonNullable<IAutoMovieMotionHumanBodyFitTypes.ITarget["normal"]>,
   k: number,
   frame: Frame,
+  scaled: Scaled,
 ): TurnRows {
   const tilt = prepareHumanFitTargetsTilt(target);
   const slopes = prepareHumanFitTargetSlopesNormal(normal);
@@ -258,7 +276,7 @@ function prepareNormal(
     axis,
     key: `n${j}:${k}`,
   }));
-  return ({ current, at, motions, price }, equal, scaled) => {
+  return ({ current, at, motions, price }, equal) => {
     const columns: IAutoMovieVector3[] = slopes(at.turn, motions);
     const normalAt: IAutoMovieVector3 = tilt(at.turn);
     for (const { axis, key } of rows)
@@ -368,15 +386,8 @@ interface IMoment {
 type TargetRows = (
   step: Pick<IHumanFitTargetsStep, LiveStep>,
   equal: Equal,
-  scaled: Scaled,
-  mm: number,
 ) => IHumanFitTargetsRead[];
 
-type PointRows = (
-  moment: IMoment,
-  equal: Equal,
-  scaled: Scaled,
-  mm: number,
-) => IHumanFitTargetsRead[];
+type PointRows = (moment: IMoment, equal: Equal) => IHumanFitTargetsRead[];
 
-type TurnRows = (moment: IMoment, equal: Equal, scaled: Scaled) => void;
+type TurnRows = (moment: IMoment, equal: Equal) => void;

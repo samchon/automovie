@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareWalkLegHeelRise } from "./walkLeg";
 import { WALK_FOOT_STANCE_STRIKE } from "./walkFootStance";
@@ -101,16 +101,15 @@ interface IStanceBob {
 /*
  * A cruising stance of a gait with a flight.
  * Parameter body: The body.
- * Parameter props: The cruising step in metres, the swing in step periods, how
- * far ahead of the pelvis the landing ankle lies in steps, how far ahead of
- * the ankle the middle of the contact lies in metres, and how far the heel
- * is held up through stance, degrees (0 for a heel strike).
- * Returns: The oscillation and the push.
+ * Returns: The oscillation and the push, by the cruising step in metres, the
+ * swing in step periods, how far ahead of the pelvis the landing ankle lies in
+ * steps, how far ahead of the ankle the middle of the contact lies in metres,
+ * and how far the heel is held up through stance, degrees (0 for a heel
+ * strike).
  */
-export function planRunStance(
+export function preparePlanRunStance(
   body: IAutoMovieMotionHumanBody,
-  props: IPlanProps,
-): IRunStanceStance {
+): (props: IPlanProps) => IRunStanceStance {
   const hip: IAutoMovieVector3 =
     body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
   const knee: IAutoMovieVector3 =
@@ -129,33 +128,55 @@ export function planRunStance(
         twiceProduct * Math.cos((flexion * Math.PI) / 180),
     );
   }
-  const heel: IAutoMovieVector3 = humanFootOffset(body, "left", "heel");
-  const mtp: IAutoMovieVector3 = humanFootOffset(body, "left", "mtp");
+  const heel: IAutoMovieVector3 = prepareHumanFootOffset(
+    body,
+    "left",
+    "heel",
+  )();
+  const mtp: IAutoMovieVector3 = prepareHumanFootOffset(
+    body,
+    "left",
+    "mtp",
+  )();
 
   // The ankle about a point fixed on the floor, the foot pitched toes-up by
   // `degrees`: its height over the floor and how far ahead of the point.
-  function about(point: IAutoMovieVector3, degrees: number): IPlanAbout {
-    const r: number = (degrees * Math.PI) / 180;
+  function prepareAbout(
+    point: IAutoMovieVector3,
+  ): (degrees: number) => IPlanAbout {
     const z: number = -point.z;
     const y: number = -point.y;
+    const height: number = point.y - heel.y;
+    return (degrees: number): IPlanAbout => {
+    const r: number = (degrees * Math.PI) / 180;
     const cosine: number = Math.cos(r);
     const sine: number = Math.sin(r);
     return {
       z: z * cosine - y * sine,
-      y: point.y - heel.y + (z * sine + y * cosine),
+      y: height + (z * sine + y * cosine),
+    };
     };
   }
+  const aboutHeel: (degrees: number) => IPlanAbout = prepareAbout(heel);
+  const aboutMtp: (degrees: number) => IPlanAbout = prepareAbout(mtp);
+  const contact: number = leg(RUN_STANCE_CONTACT);
+  const bracket: number = leg(RUN_STANCE_BRACKET);
+  const rise: ReturnType<typeof prepareWalkLegHeelRise> =
+    prepareWalkLegHeelRise(body, "left");
+  const pivotOf: ReturnType<typeof prepareHumanFootPivot> =
+    prepareHumanFootPivot(body, "left", "mtp");
+  const l: number = body.measure.hipHeight;
+  return (props: IPlanProps): IRunStanceStance => {
   const above: number = -heel.y;
 
   // Contact: the ankle `front` steps ahead of the pelvis when flat, struck
   // on the heel, or on the ball with the heel held up `heels` degrees.
   const struck: IPlanStruck =
     props.heels > 0
-      ? about(mtp, -props.heels)
-      : about(heel, WALK_FOOT_STANCE_STRIKE);
+      ? aboutMtp(-props.heels)
+      : aboutHeel(WALK_FOOT_STANCE_STRIKE);
   const ahead: number =
     props.front * props.stride + (props.heels > 0 ? mtp.z : heel.z) + struck.z;
-  const contact: number = leg(RUN_STANCE_CONTACT);
   const landing: number =
     struck.y + Math.sqrt(Math.max(0, contact * contact - ahead * ahead));
   // Mid-stance: the hip over the middle of the contact, the foot on its
@@ -171,17 +192,11 @@ export function planRunStance(
     hip: IAutoMovieVector3,
     pitch: number,
     dorsalAt?: number,
-  ) => number = prepareWalkLegHeelRise(body, "left", ball, 0, WALK_LEG_ROCKER);
+  ) => number = rise(ball, 0, WALK_LEG_ROCKER);
   const pivot: (
     pitch: number,
     contact?: IAutoMovieVector3,
-  ) => IAutoMovieMotionHumanFoot.IPlacement = prepareHumanFootPivot(
-    body,
-    "left",
-    "mtp",
-    ball,
-    0,
-  );
+  ) => IAutoMovieMotionHumanFoot.IPlacement = pivotOf(ball, 0);
   function bent(height: number): number {
     const at: IAutoMovieVector3 = { x: hip.x, y: height, z: ankle.z };
     const pitch: number = rocker(at, -props.heels);
@@ -199,7 +214,7 @@ export function planRunStance(
   }
   // The bracket's low end bends the knee far past any running stance's
   // (`MIDDLE`), so the height sought lies inside it.
-  let deep: number = above + leg(RUN_STANCE_BRACKET);
+  let deep: number = above + bracket;
   let tall: number = above + thigh + shank;
   for (let i: number = 0; i < 40; i++) {
     const mid: number = (deep + tall) / 2;
@@ -218,7 +233,7 @@ export function planRunStance(
   // stance after the pelvis passed it, the heel raised about the ball.
   const trail: number = (2 - props.share - props.front) * props.stride;
   function reach(push: number): number {
-    const at: IPlanReachAt = about(mtp, -push);
+    const at: IPlanReachAt = aboutMtp(-push);
     const z: number = -trail + mtp.z + at.z;
     const y: number = landing - at.y;
     return Math.hypot(z, y);
@@ -232,10 +247,10 @@ export function planRunStance(
       if (reach(mid) > contact) low = mid;
       else high = mid;
     }
-  const l: number = body.measure.hipHeight;
   return {
     bob: { mean: mean / l, amplitude: amplitude / l },
     push: low,
+  };
   };
 }
 
@@ -247,17 +262,19 @@ export function planRunStance(
  * with its rate through both contact events.
  * Parameter ends: The lowering the leg claims at its toe-off and at its heel
  * strike, metres.
- * Parameter u: The share of the swing.
- * Returns: The claim, metres.
+ * Returns: The claim at a ratio of the swing, metres.
  */
-export function runStanceAirborne(
+export function prepareRunStanceAirborne(
   ends: readonly [number, number],
-  u: number,
-): number {
-  const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-    Math.min(1, Math.max(0, u)),
-  );
-  return ends[0] + (ends[1] - ends[0]) * s;
+): (u: number) => number {
+  const left: number = ends[0];
+  const gap: number = ends[1] - ends[0];
+  return (u: number): number => {
+    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      Math.min(1, Math.max(0, u)),
+    );
+    return left + gap * s;
+  };
 }
 
 /*

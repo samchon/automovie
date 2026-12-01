@@ -16,7 +16,7 @@ import { HumanArmSeed } from "../../posture/internal/HumanArmSeed";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryRetime } from "../../posture/internal/HumanArmTrajectoryRetime";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { humanArmTrajectoryTrajectory } from "./humanArmTrajectoryTrajectory";
+import { prepareHumanArmTrajectoryTrajectory } from "./humanArmTrajectoryTrajectory";
 import { HUMAN_ARM_PLANNED_PEAK } from "./HUMAN_ARM_PLANNED_PEAK";
 import { HUMAN_ARM_PLANNED_SPACING } from "./HUMAN_ARM_PLANNED_SPACING";
 import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
@@ -64,9 +64,9 @@ export interface IHumanArmPlannedStill {
   carries: readonly IAutoMovieMotionHumanArmPlanned.IPlanned[];
 
   /*
-   * The second, the plan's own.
+   * The instant's time, seconds, the plan's own.
    */
-  seconds: number;
+  time: number;
 }
 
 /*
@@ -82,31 +82,26 @@ export const HUMAN_ARM_PLANNED_LEAST: number = Math.ceil(
  * A group for arms moved together.
  * Parameter handover: The action's handover between its plans
  * (`IHumanActionContext.handover`): the group reads the last plan's
- * solutions from it and writes its own into it. Absent, the group takes the
- * handover of the action whose plan is in scope (`within`), and hands
- * nothing on outside one.
+ * solutions from it and writes its own into it. Absent, the group hands
+ * nothing on.
  * Parameter stretches: Whether the group's span is its law's own, lengthened by a
  * slower tempo (`ITogether.stretches`).
  * Parameter tempo: The explicit replanning multiplier on elapsed time, 1 by
  * default.
+ * Parameter ordinal: The group's place among its plan's groups, which keys what
+ * it hands on; absent, it is keyed by its arms alone.
  * Returns: The empty group.
  */
 export function humanArmPlannedTogether(
   handover?: IAutoMovieMotionHumanActionContext.IHandover,
   stretches?: boolean,
   tempo?: number,
+  ordinal?: number,
 ): IAutoMovieMotionHumanArmPlanned.ITogether {
-  // Inside an action's plan (`within`) every group takes the action's
-  // handover and its place among the plan's groups, whether or not its
-  // law names the handover.
-  const handed: IAutoMovieMotionHumanActionContext.IHandover | undefined =
-    handover ?? scope?.handover;
-  const ordinal: number | undefined =
-    scope === undefined ? undefined : scope.made++;
   return {
     carries: [],
-    ...(handed?.warm === undefined ? {} : { warm: handed.warm }),
-    ...(handed === undefined ? {} : { last: handed.last }),
+    ...(handover?.warm === undefined ? {} : { warm: handover.warm }),
+    ...(handover === undefined ? {} : { last: handover.last }),
     ...(stretches === true ? { stretches } : {}),
     ...(tempo === undefined ? {} : { tempo }),
     ...(ordinal === undefined ? {} : { ordinal }),
@@ -114,9 +109,12 @@ export function humanArmPlannedTogether(
 }
 
 /*
- * A choice of goals' families decided above the plans that read them
- * (`decided`): a plan whose every family it names reads its goals at these
- * values and searches none of them.
+ * A choice of goals' families decided above the plans that read them: a plan
+ * of several trajectories of one arm (`trajectoryArmGoal.transports`) chooses all
+ * of its trajectories' families as one, a choice admitted only where every
+ * trajectory is (a pinch's turn that leaves the palm grip no admitted turn is no
+ * choice), and lays each trajectory at it. A plan whose every family it names
+ * reads its goals at these values and searches none of them.
  */
 export interface IHumanArmPlannedDecision {
   /*
@@ -138,71 +136,48 @@ export interface IHumanArmPlannedDecision {
 }
 
 /*
- * Run plans with their goals' families decided above them: a plan of
- * several trajectories of one arm (`trajectoryArmGoal.transports`) chooses all of
- * its trajectories' families as one, a choice admitted only where every trajectory
- * is (a pinch's turn that leaves the palm grip no admitted turn is no
- * choice), and lays each trajectory at it. Scopes nest, and the enclosing one is
- * restored on return or throw.
- * Parameter decision: The choice.
- * Parameter run: The plans.
- * Returns: What `run` returns.
- */
-export function humanArmPlannedDecided<T>(
-  decision: IHumanArmPlannedDecision,
-  run: () => T,
-): T {
-  const enclosing: IHumanArmPlannedDecision | undefined = current;
-  current = decision;
-  try {
-    return run();
-  } finally {
-    current = enclosing;
-  }
-}
-
-/*
  * Whether the arms can hold at one instant: the trajectory's own still problem
  * there (`HumanArmSeed.held`), on the bases, sites and starts the trajectory
  * would read at that instant (`planned` with `still`), so what a law admits
  * by it is what the trajectory can place.
  * Parameter body: The body.
- * Parameter still: The arms and the second.
- * Parameter before: The prefix posture at any second, the arms' goals read off
- * it.
- * Returns: Whether a configuration holds every hand on its site with every
- * arm clear there.
+ * Parameter still: The arms and the instant.
+ * Returns: The reader, at the prefix posture at any time, the arms' goals read
+ * off it, of whether a configuration holds every hand on its site with every arm
+ * clear there.
  */
-export function humanArmPlannedStands(
+export function prepareHumanArmPlannedStands(
   body: IAutoMovieMotionHumanBody,
   still: IHumanArmPlannedStill,
-  before: IAutoMovieMotionHumanActionPlan["posture"],
-): boolean {
+): (before: IAutoMovieMotionHumanActionPlan["posture"]) => boolean {
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
-    start: still.seconds - STEP,
-    ready: still.seconds,
-    relax: still.seconds,
-    end: still.seconds + STEP,
+    start: still.time - STEP,
+    ready: still.time,
+    relax: still.time,
+    end: still.time + STEP,
   };
-  try {
-    humanArmPlannedPlanned(
-      body,
-      span,
-      still.carries.map(
-        (
-          c: IAutoMovieMotionHumanArmPlanned.IPlanned,
-        ): IAutoMovieMotionHumanArmPlanned.IPlanned => ({ ...c, span }),
-      ),
-      before,
-      undefined,
-      undefined,
-      true,
-    );
-    return true;
-  } catch (error: unknown) {
-    if (error instanceof AutoMovieMotionHumanRefusal) return false;
-    throw error;
-  }
+  const carries: IAutoMovieMotionHumanArmPlanned.IPlanned[] = still.carries.map(
+    (
+      c: IAutoMovieMotionHumanArmPlanned.IPlanned,
+    ): IAutoMovieMotionHumanArmPlanned.IPlanned => ({ ...c, span }),
+  );
+  return (before: IAutoMovieMotionHumanActionPlan["posture"]): boolean => {
+    try {
+      humanArmPlannedPlanned(
+        body,
+        span,
+        carries,
+        before,
+        undefined,
+        undefined,
+        true,
+      );
+      return true;
+    } catch (error: unknown) {
+      if (error instanceof AutoMovieMotionHumanRefusal) return false;
+      throw error;
+    }
+  };
 }
 /*
  * Arms solved as one trajectory problem over their span
@@ -240,6 +215,9 @@ export function humanArmPlannedStands(
  * Parameter still: Whether only the hold's instant (`span.ready`) is solved as
  * the trajectory's still problem, refusing as the trajectory would there, and no
  * trajectory is laid (`stands`).
+ * Parameter decision: A choice decided above this plan for its families.
+ * Parameter refusal: Where the group whose solve refused is named; absent, none
+ * is named.
  * Returns: Each arm's trajectory.
  * When no trajectory meets the constraints
  * (`HumanArmTrajectory.solve`).
@@ -253,8 +231,10 @@ export function humanArmPlannedPlanned(
     IAutoMovieMotionHumanArmPlanned.ITogether,
     "warm" | "last" | "stretches" | "tempo" | "ordinal"
   >,
-  inheritedPace?: (seconds: number) => number,
+  inheritedPace?: (t: number) => number,
   still?: boolean,
+  decision?: IHumanArmPlannedDecision,
+  refusal?: IHumanArmPlannedRefusal,
 ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
   const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const written: IHumanArmPlannedReads = motionHumanArmPlannedReads({
@@ -300,8 +280,8 @@ export function humanArmPlannedPlanned(
   // the optimiser's seed.
   function lay(
     chosen: IChosen,
-  ): ReturnType<typeof humanArmTrajectoryTrajectory> {
-    return humanArmTrajectoryTrajectory(
+  ): ReturnType<typeof prepareHumanArmTrajectoryTrajectory> {
+    return prepareHumanArmTrajectoryTrajectory(
       {
         body,
         span,
@@ -318,32 +298,40 @@ export function humanArmPlannedPlanned(
   // own still problem (`HumanArmSeed.held`), on the trajectory's own bases and
   // sites, from each arm's own fit there, and lays no trajectory; it refuses
   // as the trajectory would there.
-  function stands(chosen: IChosen): void {
-    const instants: number[] = [span.start, span.ready, span.end];
-    const read: HumanArmTrajectory.IProblem = chosen.readers.problem(instants);
-    const context: ReturnType<
-      (
+  const instants: readonly number[] = [span.start, span.ready, span.end];
+  const contextOf:
+    | ((
         problem: IHumanArmTrajectoryContextProblem,
         previous?: HumanArmTrajectoryModel.IContext,
-      ) => HumanArmTrajectoryModel.IContext
-    > = prepareHumanArmTrajectoryContext(
-      body,
-      carries.map(
-        (c: IAutoMovieMotionHumanArmPlanned.IPlanned): AutoMovieHumanSide =>
-          c.side,
-      ),
-    )(read);
+      ) => HumanArmTrajectoryModel.IContext)
+    | undefined =
+    still === true
+      ? prepareHumanArmTrajectoryContext(
+          body,
+          carries.map(
+            (c: IAutoMovieMotionHumanArmPlanned.IPlanned): AutoMovieHumanSide =>
+              c.side,
+          ),
+        )
+      : undefined;
+  function stands(chosen: IChosen): void {
+    const read: HumanArmTrajectory.IProblem = chosen.readers.problem(instants);
+    const context: HumanArmTrajectoryModel.IContext = contextOf!(read);
     HumanArmSeed.held(
       read,
       context,
       carries.map(
-        (c: IAutoMovieMotionHumanArmPlanned.IPlanned, a: number): number[][] =>
-          instants.map((t: number): number[] =>
-            encodeHumanArm(
-              context.setups[a]!,
-              t === span.ready ? chosen.reads.fitted(a, t) : c.rest,
-            ),
-          ),
+        (
+          c: IAutoMovieMotionHumanArmPlanned.IPlanned,
+          a: number,
+        ): number[][] => {
+          const setup: (typeof context.setups)[number] = context.setups[a]!;
+          return [
+            encodeHumanArm(setup, c.rest),
+            encodeHumanArm(setup, chosen.reads.fitted(a, span.ready)),
+            encodeHumanArm(setup, c.rest),
+          ];
+        },
       ),
     );
   }
@@ -352,29 +340,34 @@ export function humanArmPlannedPlanned(
   // or the laid trajectory (`motionHumanArmPlannedChoice`), and tells each
   // family its choice.
   const families: IAutoMovieHumanLimbGoal.IFamily[] = [];
-  carries.forEach(
-    (_: IAutoMovieMotionHumanArmPlanned.IPlanned, a: number): void => {
-      const family: IAutoMovieHumanLimbGoal.IFamily | undefined = written.aimed(
-        a,
-        span.ready,
-      ).family;
-      if (family !== undefined && placeHumanArmFamily(families, family) < 0)
-        families.push(family);
-    },
-  );
+  for (let a: number = 0; a < carries.length; ++a) {
+    const family: IAutoMovieHumanLimbGoal.IFamily | undefined = written.aimed(
+      a,
+      span.ready,
+    ).family;
+    if (family !== undefined && placeHumanArmFamily(families, family) < 0)
+      families.push(family);
+  }
   let chosen: IChosen;
-  let laid: ReturnType<typeof humanArmTrajectoryTrajectory>;
-  // A choice decided above this plan (`decided`) for every one of its
-  // families is read, not searched.
-  const decision: IHumanArmPlannedDecision | undefined = current;
-  const fixed: IHumanArmPlannedDecision | undefined =
+  let laid: ReturnType<typeof prepareHumanArmTrajectoryTrajectory>;
+  // A choice decided above this plan for every one of its families is read,
+  // not searched: each family's values there, resolved by its key once.
+  const decided: (readonly number[] | undefined)[] =
+    decision === undefined
+      ? []
+      : families.map(
+          (
+            family: IAutoMovieHumanLimbGoal.IFamily,
+          ): readonly number[] | undefined =>
+            decision.values[placeHumanArmFamily(decision.families, family)],
+        );
+  const fixed: readonly (readonly number[])[] | undefined =
     decision !== undefined &&
     families.length > 0 &&
-    families.every(
-      (family: IAutoMovieHumanLimbGoal.IFamily): boolean =>
-        placeHumanArmFamily(decision.families, family) >= 0,
+    decided.every(
+      (values: readonly number[] | undefined): boolean => values !== undefined,
     )
-      ? decision
+      ? (decided as readonly (readonly number[])[])
       : undefined;
   if (families.length === 0) {
     chosen = readAt();
@@ -414,7 +407,8 @@ export function humanArmPlannedPlanned(
     // choice's to find elsewhere, not a replan's to stretch.
     function admitted(tried: ITrial): boolean {
       if (still === true) return tried.refused === undefined;
-      const laid: ReturnType<typeof humanArmTrajectoryTrajectory> = tried.laid;
+      const laid: ReturnType<typeof prepareHumanArmTrajectoryTrajectory> =
+        tried.laid;
       if (laid === undefined) return false;
       if (laid.admitted) return true;
       if (
@@ -445,27 +439,21 @@ export function humanArmPlannedPlanned(
       const tried: ITrial = trial(first);
       if (tried.refused === undefined && !admitted(tried)) {
         // A refused attempt leaves the record of the refusing group as it
-        // was (`within`): the plan's refusal is the final solve's.
-        const record: IHumanArmPlannedRefusal | undefined = scope?.refusal;
-        const kept: IHumanArmPlannedRefusal | undefined =
-          record === undefined ? undefined : { ...record };
+        // was: the plan's refusal is the final solve's.
+        const attempt: IHumanArmPlannedRefusal = {};
         try {
-          return solve(tried.chosen, tried.laid);
+          return solve(tried.chosen, tried.laid, attempt);
         } catch (error: unknown) {
-          if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-          if (record !== undefined) {
-            delete record.group;
-            delete record.error;
-            Object.assign(record, kept);
+          if (!(error instanceof AutoMovieMotionHumanRefusal)) {
+            if (refusal !== undefined) Object.assign(refusal, attempt);
+            throw error;
           }
         }
       }
     }
     const values: number[][] =
       fixed !== undefined
-        ? families.map((family: IAutoMovieHumanLimbGoal.IFamily): number[] => [
-            ...fixed.values[placeHumanArmFamily(fixed.families, family)]!,
-          ])
+        ? fixed.map((own: readonly number[]): number[] => [...own])
         : motionHumanArmPlannedChoice(
             families,
             (choice: readonly (readonly number[])[]): boolean =>
@@ -477,7 +465,7 @@ export function humanArmPlannedPlanned(
     if (taken.refused !== undefined) throw taken.refused;
     // A trial of a choice decided above admits this trajectory by the same
     // admission its own search reads, or refuses it, with no solve.
-    if (fixed?.trial === true && !admitted(taken))
+    if (fixed !== undefined && decision!.trial && !admitted(taken))
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: families
@@ -493,18 +481,20 @@ export function humanArmPlannedPlanned(
     chosen = taken.chosen;
     laid = taken.laid;
   }
-  return solve(chosen, laid);
+  return solve(chosen, laid, refusal);
 
   /*
-   * The plan solved on a reading and its laid trajectory.
+   * The plan solved on a reading and its laid trajectory, naming the group in a
+   * record where the solve refuses.
    */
   function solve(
     chosen: IChosen,
-    laid: ReturnType<typeof humanArmTrajectoryTrajectory>,
+    laid: ReturnType<typeof prepareHumanArmTrajectoryTrajectory>,
+    record: IHumanArmPlannedRefusal | undefined,
   ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
     const { without, read, aimed, fitted, instants }: IHumanArmPlannedReads =
       chosen.reads;
-    const { times, waypoints, problem, guess }: IHumanArmPlannedProblemReaders =
+    const { waypoints, problem }: IHumanArmPlannedProblemReaders =
       chosen.readers;
     return motionHumanArmPlannedSolve({
       body,
@@ -517,45 +507,12 @@ export function humanArmPlannedPlanned(
       without,
       read,
       instants,
-      times,
       waypoints,
       problem,
-      guess,
-      refusal: (): IHumanArmPlannedRefusal | undefined => scope?.refusal,
+      refusal: (): IHumanArmPlannedRefusal | undefined => record,
       planned: humanArmPlannedPlanned,
     });
   }
-}
-
-/*
- * The plan in scope, while one runs (`within`).
- */
-let scope: IScope | undefined;
-
-/*
- * The choice decided above the plans running, while one is (`decided`).
- */
-let current: IHumanArmPlannedDecision | undefined;
-
-/*
- * The plan in scope (`within`): its action's handover, how many groups it has
- * made and where a refusing group is named.
- */
-interface IScope {
-  /*
-   * The action's handover.
-   */
-  handover: IAutoMovieMotionHumanActionContext.IHandover;
-
-  /*
-   * The groups the plan has made so far.
-   */
-  made: number;
-
-  /*
-   * Where a refusing group is named.
-   */
-  refusal?: IHumanArmPlannedRefusal;
 }
 
 /*
@@ -592,7 +549,7 @@ interface ITrial {
   /*
    * The trajectory, none where none was laid.
    */
-  laid: ReturnType<typeof humanArmTrajectoryTrajectory>;
+  laid: ReturnType<typeof prepareHumanArmTrajectoryTrajectory>;
 
   /*
    * The refusal laying the trajectory gave, if any.

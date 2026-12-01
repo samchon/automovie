@@ -41,70 +41,55 @@ import { SeededSmoothNoiseInternal } from "./internal/SeededSmoothNoiseInternal"
 /** Public operations for Auto Movie Engine Motion Sampling. */
 export namespace AutoMovieEngineMotionSampling {
   /**
-   * The quintic displacement per unit initial velocity, carried into a path
-   * that starts at rest. The value and its first derivative vanish at the cut
-   * and at the end; the initial slope is one.
+   * Prepare the quintic displacement per unit initial velocity, carried into a
+   * path that starts at rest, by the seconds since the cut. The value and its
+   * first derivative vanish at the cut and at the end; the initial slope is
+   * one.
    */
-  export function carriedRate(duration: number, elapsed: number): number {
-    const u: number = carriedClockShare(duration, elapsed, "rate");
-    const u3: number = u * u * u;
-    return duration * (u - 6 * u3 + 8 * u3 * u - 3 * u3 * u * u);
+  export function prepareCarriedRate(duration: number): (t: number) => number {
+    return (t: number): number => {
+      const u: number = carriedClockShare(duration, t, "rate");
+      const u3: number = u * u * u;
+      return duration * (u - 6 * u3 + 8 * u3 * u - 3 * u3 * u * u);
+    };
   }
 
-  /** The peak of {@link carriedRate}, in durations. */
+  /** The peak of {@link prepareCarriedRate}, in durations. */
   export function carriedRatePeak(): number {
     return 16 / 81;
   }
 
-  /** The quintic displacement per unit initial acceleration, carried into rest. */
-  export function carriedAcceleration(
+  /**
+   * Prepare the quintic displacement per unit initial acceleration, carried into
+   * rest, by the seconds since the cut.
+   */
+  export function prepareCarriedAcceleration(
     duration: number,
-    elapsed: number,
-  ): number {
-    const u: number = carriedClockShare(duration, elapsed, "acceleration");
-    const rest: number = 1 - u;
-    return (duration * duration * u * u * rest * rest * rest) / 2;
+  ): (t: number) => number {
+    const square: number = duration * duration;
+    return (t: number): number => {
+      const u: number = carriedClockShare(duration, t, "acceleration");
+      const rest: number = 1 - u;
+      return (square * u * u * rest * rest * rest) / 2;
+    };
   }
 
-  /** The peak of {@link carriedAcceleration}, in squared durations. */
+  /** The peak of {@link prepareCarriedAcceleration}, in squared durations. */
   export function carriedAccelerationPeak(): number {
     return 54 / 3125;
   }
 
   /**
-   * Read deterministic seeded smooth variation over one fixed action window. It
-   * vanishes with its first two derivatives at both endpoints.
+   * Prepare deterministic seeded smooth variation over one fixed action window,
+   * by the window's ratio. It vanishes with its first two derivatives at both
+   * endpoints.
    */
-  export function seededSmoothNoise(
-    random: IAutoMovieRandom,
-    u: number,
-    duration: number,
-    maxFrequency: number,
-    terms: number = 4,
-  ): number {
-    SeededSmoothNoiseInternal.admit(duration, maxFrequency, terms);
-    if (u <= 0 || u >= 1) return 0;
-    let sum: number = 0;
-    for (let k: number = 0; k < terms; k++) {
-      const frequency: number = maxFrequency * (0.3 + 0.7 * random.float(2 * k));
-      const phase: number = 2 * Math.PI * random.float(2 * k + 1);
-      sum += SeededSmoothNoiseInternal.oscillation(
-        2 * Math.PI * frequency,
-        phase,
-        u,
-        duration,
-      );
-    }
-    return SeededSmoothNoiseInternal.windowed(sum, u, Math.sqrt(terms));
-  }
-
-  /** Prepare a repeated seeded smooth-noise read over fixed window parameters. */
-  export function seededSmoothNoisePrepare(
+  export function prepareSeededSmoothNoise(
     random: IAutoMovieRandom,
     duration: number,
     maxFrequency: number,
     terms: number = 4,
-  ): (u: number) => number {
+  ): (ratio: number) => number {
     SeededSmoothNoiseInternal.admit(duration, maxFrequency, terms);
     const rates: number[] = [];
     const phases: number[] = [];
@@ -115,23 +100,23 @@ export namespace AutoMovieEngineMotionSampling {
       phases.push(2 * Math.PI * random.float(2 * k + 1));
     }
     const normalizer: number = Math.sqrt(terms);
-    return (u: number): number => {
-      if (u <= 0 || u >= 1) return 0;
+    return (ratio: number): number => {
+      if (ratio <= 0 || ratio >= 1) return 0;
       let sum: number = 0;
       for (let k: number = 0; k < terms; ++k)
         sum += SeededSmoothNoiseInternal.oscillation(
           rates[k]!,
           phases[k]!,
-          u,
+          ratio,
           duration,
         );
-      return SeededSmoothNoiseInternal.windowed(sum, u, normalizer);
+      return SeededSmoothNoiseInternal.windowed(sum, ratio, normalizer);
     };
   }
 
   /**
-   * A pose and its rate of change at one instant, read from the pure function of
-   * time that produces it.
+   * Prepare a pose and its rate of change at one instant, read from the pure
+   * function of time that produces it.
    *
    * Read from both sides, the rate is the symmetric difference `(f(t + h) - f(t -
    * h)) / 2h` of every clinical angle and of the root translation, and the root's
@@ -148,9 +133,9 @@ export namespace AutoMovieEngineMotionSampling {
    *
    * Each joint's angular velocity (`spins`) is read the way the root's is, from
    * the rotation vectors of its articulation at the same samples
-   * (AutoMovieEngineKinematics.poseJointCodec), never from the angle rates: at an angle chart's
-   * gimbal the angle rates of a smooth rotation are unbounded, while its angular
-   * velocity is not.
+   * (AutoMovieEngineKinematics.preparePoseJointCodec), never from the angle
+   * rates: at an angle chart's gimbal the angle rates of a smooth rotation are
+   * unbounded, while its angular velocity is not.
    *
    * A pose whose limbs are fitted to targets carries each fit's resolution into
    * the difference, divided by `h`. With `continued`, the rate is read from the

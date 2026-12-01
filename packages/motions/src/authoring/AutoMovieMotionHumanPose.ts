@@ -49,9 +49,9 @@ import { lowerHumanPosture } from "../posture/internal/lowerHumanPosture";
 import { prepareHumanFloorRest } from "../posture/internal/prepareHumanFloorRest";
 import { prepareHumanSampledTrajectory } from "../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
+import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import { humanFootOffset } from "../posture/internal/humanFootOffset";
 import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeadingAngles";
 import { humanFloorRestHeight } from "../posture/internal/humanFloorRestHeight";
@@ -117,16 +117,16 @@ export namespace AutoMovieMotionHumanPose {
    * Modeled on ozz-animation `LocalToModelJob` after Godot `TwoBoneIK3D` per limb.
    *
    * @param context The action's context.
-   * @param posture The posture.
    * @param base The pose for unset bones; clinical zero when absent.
-   * @returns The pose.
+   * @returns The reader of a posture: the pose.
    */
-  export function resolve(
+  export function prepareResolve(
     context: IAutoMovieMotionHumanActionContext,
-    posture: IAutoMovieMotionHumanPosture,
     base?: IAutoMoviePose,
-  ): IAutoMoviePose {
-    return resolveHumanPosture(context.body, posture, { base }).pose;
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose {
+    const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
+    return (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose =>
+      resolveHumanPosture(body, posture, { base }).pose;
   }
 
   /**
@@ -186,18 +186,19 @@ export namespace AutoMovieMotionHumanPose {
    * Modeled on Final IK `GrounderFBBIK`'s pelvis lowering over planted feet.
    *
    * @param context The action's context.
-   * @param posture The posture; legs whose goals are `planted` are kept
-   *   reachable.
    * @param knee The least knee flexion, degrees; 5 when absent.
-   * @returns The posture, its root lowered where needed, a fresh posture or
+   * @returns The reader of a posture, whose legs with `planted` goals are kept
+   *   reachable: the posture, its root lowered where needed, a fresh posture or
    *   the same one when nothing lowers.
    */
-  export function lower(
+  export function prepareLower(
     context: IAutoMovieMotionHumanActionContext,
-    posture: IAutoMovieMotionHumanPosture,
     knee?: number,
-  ): IAutoMovieMotionHumanPosture {
-    return lowerHumanPosture(context.body, posture, knee);
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
+    const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture => lowerHumanPosture(body, posture, knee);
   }
 
   /**
@@ -214,15 +215,15 @@ export namespace AutoMovieMotionHumanPose {
    *
    * @param posture The posture when the frame was at `origin`.
    * @param origin The carrying frame then, world metres.
-   * @param now The carrying frame at the instant read, world metres.
-   * @returns The carried posture, a fresh posture.
+   * @returns The reader of the carrying frame at the instant read, world
+   *   metres: the carried posture, a fresh posture.
    */
-  export function carry(
+  export function prepareCarry(
     posture: IAutoMovieMotionHumanPosture,
     origin: IAutoMovieRigidTransform,
-    now: IAutoMovieRigidTransform,
-  ): IAutoMovieMotionHumanPosture {
-    return carryHumanPosture(posture, origin, now);
+  ): (now: IAutoMovieRigidTransform) => IAutoMovieMotionHumanPosture {
+    return (now: IAutoMovieRigidTransform): IAutoMovieMotionHumanPosture =>
+      carryHumanPosture(posture, origin, now);
   }
 
   /**
@@ -236,19 +237,23 @@ export namespace AutoMovieMotionHumanPose {
    * Modeled on ozz-animation `LocalToModelJob` limited to the root and the hips.
    *
    * @param context The action's context.
-   * @param posture The posture.
-   * @returns Each hip joint, world metres.
+   * @returns The reader of a posture: each hip joint, world metres.
    */
-  export function hips(
+  export function prepareHips(
     context: IAutoMovieMotionHumanActionContext,
+  ): (
     posture: IAutoMovieMotionHumanPosture,
-  ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
-    return hipJoints(
-      context.body,
-      posture.root,
-      humanPostureHeading(posture),
-      posture.joints.hips,
-    );
+  ) => Record<AutoMovieHumanSide, IAutoMovieVector3> {
+    const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): Record<AutoMovieHumanSide, IAutoMovieVector3> =>
+      hipJoints(
+        body,
+        posture.root,
+        humanPostureHeading(posture),
+        posture.joints.hips,
+      );
   }
 
   /**
@@ -298,7 +303,7 @@ export namespace AutoMovieMotionHumanPose {
    */
   export function trajectory(
     props: IAutoMovieMotionHumanPose.ITrajectory,
-  ): (seconds: number) => number[] {
+  ): (t: number) => number[] {
     return prepareHumanSampledTrajectory({
       from: props.from,
       to: props.to,
@@ -503,6 +508,10 @@ export namespace AutoMovieMotionHumanPose {
       props.support === undefined && props.pivot === undefined
         ? undefined
         : prepareHumanFloorRest(context.body, props.pivot);
+    const support: ((t: number) => IAutoMovieRigidTransform) | undefined =
+      props.support === undefined
+        ? undefined
+        : prepareHumanFrame(context, props.support)().at;
     const postures: readonly IHumanGoalKey[] = coordinates.map(
       (x: readonly number[], k: number): IHumanGoalKey => {
         const root: IAutoMovieVector3 = { x: x[0]!, y: x[1]!, z: x[2]! };
@@ -524,13 +533,9 @@ export namespace AutoMovieMotionHumanPose {
                   root: {
                     x: root.x - (rested.pivot?.x ?? 0),
                     y:
-                      props.support === undefined
+                      support === undefined
                         ? root.y
-                        : rested.floor +
-                          AutoMovieMotionHumanFrame.at(context, {
-                            target: props.support,
-                            seconds: times[k]!,
-                          }).position.y,
+                        : rested.floor + support(times[k]!).position.y,
                     z: root.z - (rested.pivot?.z ?? 0),
                   },
                 },
@@ -563,14 +568,14 @@ export namespace AutoMovieMotionHumanPose {
               _unused: unknown,
               j: number,
             ): AutoMovieEngineMotionKeyCurve.IRotationKey => {
-              const seconds: number =
+              const time: number =
                 times[k]! + (((times[k + 1] ?? times[k]!) - times[k]!) * j) / pieces;
               return {
                 type: j === 0 ? type(k) : "pass",
-                time: seconds,
+                time,
                 value: turnHumanPosture({
                   ...postures[k]!.posture,
-                  ...attitude(j === 0 ? x : spline(seconds)),
+                  ...attitude(j === 0 ? x : spline.at(time)),
                   limbs: {},
                 }).rotation,
               };
@@ -655,7 +660,7 @@ export namespace AutoMovieMotionHumanPose {
       AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.multiply(
           AutoMovieEngineQuaternion.fromAxisAngle(UP, props.yaw),
-          AutoMovieEngineQuaternion.fromAxisAngle(ACROSS, -90),
+          LAID,
         ),
         AutoMovieEngineQuaternion.fromAxisAngle(UP, props.turn),
       ),
@@ -713,28 +718,27 @@ export namespace AutoMovieMotionHumanPose {
    * Skill and seed change nothing here.
    *
    * @example
-   *   const y = AutoMovieMotionHumanPose.rest(context, {
-   *     posture: supine,
+   *   const height = AutoMovieMotionHumanPose.prepareRest(context, {
    *     support: { type: "surface", under: supine.root },
    *   });
+   *   const y = height(supine);
    *
    * @param context The occurrence's context.
-   * @param props The posture and the support.
-   * @returns The root's world height.
+   * @param props The support.
+   * @returns The reader of a posture: the root's world height.
    * @throws {Error} When `support` names an entity or a site the performance
    *   does not have (`AutoMovieMotionHumanFrame.at`).
    */
-  export function rest(
+  export function prepareRest(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanPose.IRest,
-  ): number {
-    return (
-      humanFloorRestHeight(context.body)(props.posture) +
-      AutoMovieMotionHumanFrame.at(context, {
-        target: props.support,
-        seconds: 0,
-      }).position.y
-    );
+    props: Omit<IAutoMovieMotionHumanPose.IRest, "posture">,
+  ): (posture: IAutoMovieMotionHumanPosture) => number {
+    const height: ReturnType<typeof humanFloorRestHeight> =
+      humanFloorRestHeight(context.body);
+    const floor: number = prepareHumanFrame(context, props.support)().at(0)
+      .position.y;
+    return (posture: IAutoMovieMotionHumanPosture): number =>
+      height(posture) + floor;
   }
 
   /**
@@ -776,23 +780,10 @@ export namespace AutoMovieMotionHumanPose {
     const window: IHumanTrackKeys = humanInfluenceKeys(
       props.phases.influence(props),
     );
-    const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
-    const angles: IAutoMovieMotionHumanJoints.Angles = degrees(
-      context,
-      props.angles,
-      variations,
-    );
+    const added: readonly IAdded[] = degrees(context, props.angles);
     return prepareHumanPart({
-      tracks: (
-        Object.entries(angles) as [
-          AutoMovieHumanoidBone,
-          readonly [number, number, number],
-        ][]
-      ).map(
-        ([bone, more]: [
-          AutoMovieHumanoidBone,
-          readonly [number, number, number],
-        ]): IAutoMovieMotionHumanPreparedJoint =>
+      tracks: added.map(
+        ({ bone, angles }: IAdded): IAutoMovieMotionHumanPreparedJoint =>
           prepareHumanJointTrack({
             ...window,
             bone,
@@ -801,12 +792,19 @@ export namespace AutoMovieMotionHumanPose {
               {
                 type: "stop",
                 time: window.from,
-                value: { x: more[0], y: more[1], z: more[2] },
+                value: {
+                  x: angles[0].value,
+                  y: angles[1].value,
+                  z: angles[2].value,
+                },
               },
             ],
           }),
       ),
-      variations,
+      variations: added.flatMap(
+        ({ angles }: IAdded): IAutoMovieMotionHumanVariation.IUse[] =>
+          angles.flatMap(({ uses }: IRead) => [...uses]),
+      ),
     });
   }
 
@@ -1053,10 +1051,7 @@ export namespace AutoMovieMotionHumanPose {
     const centreFrame: IAutoMovieRigidTransform | undefined =
       props.centre === undefined
         ? undefined
-        : AutoMovieMotionHumanFrame.at(context, {
-            target: props.centre.of,
-            seconds: 0,
-          });
+        : prepareHumanFrame(context, props.centre.of)().at(0);
     const ahead: IAutoMovieVector3 | undefined =
       centreFrame === undefined
         ? undefined
@@ -1162,19 +1157,20 @@ function fitTarget(
   hold: IAutoMovieMotionHumanPose.IFitHold,
   hands: IAutoMovieMotionHumanPose.IFit["hands"],
 ): IAutoMovieMotionHumanBodyFitTypes.ITarget {
-  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target: hold.target,
-    seconds: 0,
-  });
+  const frame: IAutoMovieRigidTransform = prepareHumanFrame(
+    context,
+    hold.target,
+  )().at(0);
   const slide: readonly ("x" | "y" | "z")[] = hold.slide ?? [];
   const axes: ("x" | "y" | "z")[] = (["x", "y", "z"] as const).filter(
     (axis: "x" | "y" | "z"): boolean => !slide.includes(axis),
   );
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const effector: IAutoMovieMotionHumanPose.IFitHold["effector"] = hold.effector;
+  const left: boolean = effector.side === "left";
   if (effector.type === "foot")
     return {
-      bone: `${effector.side}Foot`,
+      bone: left ? "leftFoot" : "rightFoot",
       point: humanFootOffset(context.body, effector.side, effector.point ?? "sole"),
       frame,
       goal: origin,
@@ -1186,10 +1182,10 @@ function fitTarget(
       context.body,
       effector.side,
       effector.surface ?? "palm",
-      hands?.[effector.side] ?? "relaxed",
+      (left ? hands?.left : hands?.right) ?? "relaxed",
     );
     return {
-      bone: `${effector.side}Hand`,
+      bone: left ? "leftHand" : "rightHand",
       point: surface.point,
       frame,
       goal: origin,
@@ -1198,7 +1194,12 @@ function fitTarget(
       normal: { local: surface.normal, world: { x: 0, y: -1, z: 0 } },
     };
   }
-  return { bone: `${effector.side}LowerLeg`, frame, goal: origin, axes };
+  return {
+    bone: left ? "leftLowerLeg" : "rightLowerLeg",
+    frame,
+    goal: origin,
+    axes,
+  };
 }
 
 /*
@@ -1281,44 +1282,51 @@ const RANGE_TOLERANCE: number = AutoMovieEngineRomTolerance;
 const TRAJECTORY_STEP: number = 1 / 120;
 
 /*
- * The clinical axes' names, for the refusal.
- */
-const AXES: readonly string[] = ["flexion", "abduction", "twist"];
-
-/*
  * The angles of a bone the posture holds none for.
  */
 const ZERO: readonly [number, number, number] = [0, 0, 0];
 
 /*
  * The angles in degrees, each ranged angle read once at the performer's skill
- * (`AutoMovieMotionHumanVariation.quantity`) and its reading recorded.
+ * (`AutoMovieMotionHumanVariation.quantity`), with its reading.
  */
 function degrees(
   context: IAutoMovieMotionHumanActionContext,
   angles: IAutoMovieMotionHumanPose.Angles,
-  variations: IAutoMovieMotionHumanVariation.IUse[],
-): IAutoMovieMotionHumanJoints.Angles {
-  function read(angle: IAutoMovieMotionHumanPose.Angle): number {
-    if (typeof angle === "number") return angle;
+): IAdded[] {
+  function read(angle: IAutoMovieMotionHumanPose.Angle): IRead {
+    if (typeof angle === "number") return { value: angle, uses: [] };
     const quantified: IAutoMovieMotionHumanVariation.IQuantified =
       AutoMovieMotionHumanVariation.quantity(context, { range: angle });
-    variations.push(quantified.use);
-    return quantified.value;
+    return { value: quantified.value, uses: [quantified.use] };
   }
-  const result: Partial<
-    Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-  > = {};
-  for (const [bone, triple] of Object.entries(angles) as [
-    AutoMovieHumanoidBone,
-    readonly [
-      IAutoMovieMotionHumanPose.Angle,
-      IAutoMovieMotionHumanPose.Angle,
-      IAutoMovieMotionHumanPose.Angle,
-    ],
-  ][])
-    result[bone] = [read(triple[0]), read(triple[1]), read(triple[2])];
-  return result;
+  return (
+    Object.entries(angles) as [
+      AutoMovieHumanoidBone,
+      readonly [
+        IAutoMovieMotionHumanPose.Angle,
+        IAutoMovieMotionHumanPose.Angle,
+        IAutoMovieMotionHumanPose.Angle,
+      ],
+    ][]
+  ).map(
+    ([bone, triple]): IAdded => ({
+      bone,
+      angles: [read(triple[0]), read(triple[1]), read(triple[2])],
+    }),
+  );
+}
+
+/* An angle, degrees, and the readings it took. */
+interface IRead {
+  value: number;
+  uses: readonly IAutoMovieMotionHumanVariation.IUse[];
+}
+
+/* A bone and the angles added to it. */
+interface IAdded {
+  bone: AutoMovieHumanoidBone;
+  angles: readonly [IRead, IRead, IRead];
 }
 
 /*
@@ -1334,6 +1342,12 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const ACROSS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+
+/* The quarter turn back that lays a standing body down. */
+const LAID: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  ACROSS,
+  -90,
+);
 
 /*
  * A key's instant, which every keyed command orders.
@@ -1362,8 +1376,8 @@ function timed<Instant extends string>(
   const times: number[] = keys.map((key: IKeyed<Instant>): number =>
     phases.at(key.at),
   );
-  times.forEach((seconds: number, i: number): void => {
-    if (i > 0 && !(seconds > times[i - 1]!))
+  times.forEach((time: number, i: number): void => {
+    if (i > 0 && !(time > times[i - 1]!))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: `keys[${i}].at`,
@@ -1375,7 +1389,7 @@ function timed<Instant extends string>(
           unit: "s",
           open: "minimum",
         },
-        reason: `"${keys[i]!.at}" falls at ${seconds} s, not after the key before at ${times[i - 1]} s`,
+        reason: `"${keys[i]!.at}" falls at ${time} s, not after the key before at ${times[i - 1]} s`,
         fix: "order the keys by their instants, each after the one before",
       });
   });
@@ -1396,10 +1410,10 @@ function prepareViaPoints(
   coordinates: readonly (readonly number[])[],
 ): IViaPoints {
   const last: number = times.length - 1;
-  const columns: number = coordinates[0]?.length ?? 0;
-  const curves: AutoMovieEngineMotionKeyCurve.IPrepared[] = [];
-  for (let c: number = 0; c < columns; ++c)
-    curves.push(
+  const curves: readonly AutoMovieEngineMotionKeyCurve.IPrepared[] = (
+    coordinates[0] ?? []
+  ).map(
+    (_: number, c: number): AutoMovieEngineMotionKeyCurve.IPrepared =>
       AutoMovieEngineMotionKeyCurve.prepare(
         times.map(
           (time: number, k: number): AutoMovieEngineMotionKeyCurve.IKey => ({
@@ -1409,14 +1423,14 @@ function prepareViaPoints(
           }),
         ),
       ),
-    );
-  return Object.assign(
-    (seconds: number): number[] =>
-      curves.map((curve: AutoMovieEngineMotionKeyCurve.IPrepared): number =>
-        curve(seconds),
-      ),
-    { curves },
   );
+  return {
+    at: (t: number): number[] =>
+      curves.map((curve: AutoMovieEngineMotionKeyCurve.IPrepared): number =>
+        curve(t),
+      ),
+    curves,
+  };
 }
 
 /*
@@ -1424,7 +1438,7 @@ function prepareViaPoints(
  * second, and each coordinate's prepared curve, whose rate the range bound reads.
  */
 interface IViaPoints {
-  (seconds: number): number[];
+  at: (t: number) => number[];
   readonly curves: readonly AutoMovieEngineMotionKeyCurve.IPrepared[];
 }
 
@@ -1462,7 +1476,13 @@ function admitRanges(
             ? limits?.abduction
             : limits?.twist;
       if (range === null || range === undefined) return;
-      const { min, max }: IAutoMovieAngleRange = range;
+      const least: number = range.min - RANGE_TOLERANCE;
+      const most: number = range.max + RANGE_TOLERANCE;
+      function within(q: readonly number[]): boolean {
+        return q.every((v: number): boolean => v >= least && v <= most);
+      }
+      const name: string =
+        axis === 0 ? "flexion" : axis === 1 ? "abduction" : "twist";
       const curve: AutoMovieEngineMotionKeyCurve.IPrepared =
         path.curves[6 + 3 * b + axis]!;
       for (let s: number = 0; s + 1 < times.length; ++s) {
@@ -1477,12 +1497,6 @@ function admitRanges(
           curve(t1) - curve.rate(t1 - (t1 - t0) * 1e-9) * third,
           curve(t1),
         ];
-        function within(q: readonly number[]): boolean {
-          return q.every(
-            (v: number): boolean =>
-              v >= min - RANGE_TOLERANCE && v <= max + RANGE_TOLERANCE,
-          );
-        }
         if (within(p)) continue;
         // de Casteljau at the middle.
         const m01: number = (p[0]! + p[1]!) / 2;
@@ -1494,9 +1508,9 @@ function admitRanges(
         if (within([p[0]!, m01, l2, mid]) && within([mid, r1, m23, p[3]!]))
           continue;
         const extreme: number = Math.max(...p.map((v: number): number => v));
-        const least: number = Math.min(...p.map((v: number): number => v));
-        const high: boolean = extreme > range.max + RANGE_TOLERANCE;
-        const reached: number = high ? extreme : least;
+        const lowest: number = Math.min(...p.map((v: number): number => v));
+        const high: boolean = extreme > most;
+        const reached: number = high ? extreme : lowest;
         const nearest: number =
           Math.abs(reached - p[0]!) <= Math.abs(reached - p[3]!) ? s : s + 1;
         throw new AutoMovieMotionHumanRefusal({
@@ -1509,7 +1523,7 @@ function admitRanges(
             maximum: range.max,
             unit: "degrees",
           },
-          reason: `between "${keyed[s]!.at}" and "${keyed[s + 1]!.at}" the ${bone}'s ${AXES[axis]} may reach ${reached.toFixed(2)} degrees, past its ${high ? "maximum" : "minimum"} of ${(high ? range.max : range.min).toFixed(2)}`,
+          reason: `between "${keyed[s]!.at}" and "${keyed[s + 1]!.at}" the ${bone}'s ${name} may reach ${reached.toFixed(2)} degrees, past its ${high ? "maximum" : "minimum"} of ${(high ? range.max : range.min).toFixed(2)}`,
           fix: "keep the keys' angles farther from the range's end, space the keys farther apart, or stop at the key with a second key of the same posture",
         });
       }

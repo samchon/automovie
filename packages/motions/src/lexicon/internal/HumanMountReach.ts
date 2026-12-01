@@ -5,7 +5,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
@@ -53,68 +52,38 @@ export namespace HumanMountReach {
    */
   export function prepareReach(
     body: IAutoMovieMotionHumanBody,
-    seated: IAutoMovieMotionHumanPosture,
-    sides: readonly AutoMovieHumanSide[],
-    bow: (degrees: number) => IAutoMovieMotionHumanPosture = (
-      degrees: number,
-    ): IAutoMovieMotionHumanPosture => HumanMountRider.leant(seated, degrees),
     span: readonly [number, number] = [0, HumanMountRider.LEAN],
   ): (
-    points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
-  ) => number {
-    if (sides.length === 0) return (): number => 0;
+    seated: IAutoMovieMotionHumanPosture,
+    sides: readonly AutoMovieHumanSide[],
+    bow?: (degrees: number) => IAutoMovieMotionHumanPosture,
+  ) => (points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>) => number {
     // The shoulders at three flexions, 0, half and the whole of `LEAN`.
     const angles: readonly [number, number, number] = [
       0,
       HumanMountRider.LEAN / 2,
       HumanMountRider.LEAN,
     ];
-    const read: IAutoMovieResolvedBones[] = prepareSamples(
-      body,
-      bow,
-      angles,
-      sides,
-    );
+    // The first resolution reads the shoulders, elbows and wrists, the others
+    // the shoulders alone, through one forward-kinematics reader each.
+    const shoulderRead: IHumanPoseBones = preparePoseBones(body, [
+      "leftUpperArm",
+      "rightUpperArm",
+    ]);
+    const measuredRead: IHumanPoseBones = preparePoseBones(body, [
+      "leftUpperArm",
+      "rightUpperArm",
+      "leftLowerArm",
+      "leftHand",
+      "rightLowerArm",
+      "rightHand",
+    ]);
     const frame: ReturnType<typeof prepareCircle> = prepareCircle(
       angles.map((degrees: number): number => (degrees * Math.PI) / 180) as [
         number,
         number,
         number,
       ],
-    );
-    const circles: ICircle[] = sides.map(
-      (side: AutoMovieHumanSide): ICircle => {
-        const left: boolean = side === "left";
-        const upper: number = left
-          ? AutoMovieEngineBoneIndex.leftUpperArm
-          : AutoMovieEngineBoneIndex.rightUpperArm;
-        const at = (k: number): IAutoMovieVector3 =>
-          read[k]![upper]!.worldPosition;
-        const elbow: IAutoMovieVector3 =
-          read[0]![
-            left
-              ? AutoMovieEngineBoneIndex.leftLowerArm
-              : AutoMovieEngineBoneIndex.rightLowerArm
-          ]!.worldPosition;
-        const wrist: IAutoMovieVector3 =
-          read[0]![
-            left
-              ? AutoMovieEngineBoneIndex.leftHand
-              : AutoMovieEngineBoneIndex.rightHand
-          ]!.worldPosition;
-        return {
-          ...frame([at(0), at(1), at(2)]),
-          side,
-          reach:
-            HumanMountRider.ARM *
-            (AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(elbow, at(0)),
-            ) +
-              AutoMovieEngineVector3.length(
-                AutoMovieEngineVector3.subtract(wrist, elbow),
-              )),
-        };
-      },
     );
     const least: number = (span[0] * Math.PI) / 180;
     const most: number = (span[1] * Math.PI) / 180;
@@ -132,8 +101,62 @@ export namespace HumanMountReach {
       return [...within(phase - turn), ...within(phase + turn)];
     };
     return (
+      seated: IAutoMovieMotionHumanPosture,
+      sides: readonly AutoMovieHumanSide[],
+      bow: (degrees: number) => IAutoMovieMotionHumanPosture = (
+        degrees: number,
+      ): IAutoMovieMotionHumanPosture =>
+        HumanMountRider.leant(seated, degrees),
+    ): ((
       points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
-    ): number => {
+    ) => number) => {
+      if (sides.length === 0) return (): number => 0;
+      const read: IAutoMovieResolvedBones[] = angles.map(
+        (degrees: number, index: number): IAutoMovieResolvedBones => {
+          const pose: IAutoMoviePose = resolveHumanPosture(body, {
+            ...bow(degrees),
+            limbs: {},
+          }).pose;
+          return (index === 0 ? measuredRead : shoulderRead)(pose);
+        },
+      );
+      const circles: ICircle[] = sides.map(
+        (side: AutoMovieHumanSide): ICircle => {
+          const left: boolean = side === "left";
+          const upper: number = left
+            ? AutoMovieEngineBoneIndex.leftUpperArm
+            : AutoMovieEngineBoneIndex.rightUpperArm;
+          const at = (k: number): IAutoMovieVector3 =>
+            read[k]![upper]!.worldPosition;
+          const elbow: IAutoMovieVector3 =
+            read[0]![
+              left
+                ? AutoMovieEngineBoneIndex.leftLowerArm
+                : AutoMovieEngineBoneIndex.rightLowerArm
+            ]!.worldPosition;
+          const wrist: IAutoMovieVector3 =
+            read[0]![
+              left
+                ? AutoMovieEngineBoneIndex.leftHand
+                : AutoMovieEngineBoneIndex.rightHand
+            ]!.worldPosition;
+          return {
+            ...frame([at(0), at(1), at(2)]),
+            side,
+            reach:
+              HumanMountRider.ARM *
+              (AutoMovieEngineVector3.length(
+                AutoMovieEngineVector3.subtract(elbow, at(0)),
+              ) +
+                AutoMovieEngineVector3.length(
+                  AutoMovieEngineVector3.subtract(wrist, elbow),
+                )),
+          };
+        },
+      );
+      return (
+        points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
+      ): number => {
       const arms: IArc[] = [];
       for (const c of circles) {
         const point: IAutoMovieVector3 | undefined =
@@ -201,6 +224,7 @@ export namespace HumanMountReach {
       if (best === least) return span[0];
       if (best === most) return span[1];
       return (best * 180) / Math.PI;
+      };
     };
   }
 
@@ -211,44 +235,6 @@ export namespace HumanMountReach {
     k: number;
     cos: number;
     sin: number;
-  }
-
-  /*
-   * The bones of the seated posture leant by each angle: the first resolution
-   * reads the shoulders, elbows and wrists, the others the shoulders alone, all
-   * through one forward-kinematics reader and one range-of-motion projector.
-   */
-  function prepareSamples(
-    body: IAutoMovieMotionHumanBody,
-    bow: (degrees: number) => IAutoMovieMotionHumanPosture,
-    angles: readonly [number, number, number],
-    sides: readonly AutoMovieHumanSide[],
-  ): IAutoMovieResolvedBones[] {
-    const distinct: AutoMovieHumanSide[] = [];
-    let left: boolean = false;
-    let right: boolean = false;
-    for (const side of sides) {
-      if (side === "left" ? left : right) continue;
-      if (side === "left") left = true;
-      else right = true;
-      distinct.push(side);
-    }
-    const shoulders: AutoMovieHumanoidBone[] = distinct.map(
-      (side: AutoMovieHumanSide): AutoMovieHumanoidBone => `${side}UpperArm`,
-    );
-    const measured: AutoMovieHumanoidBone[] = [...shoulders];
-    for (const side of distinct) measured.push(`${side}LowerArm`, `${side}Hand`);
-    const shoulderRead: IHumanPoseBones = preparePoseBones(body, shoulders);
-    const measuredRead: IHumanPoseBones = preparePoseBones(body, measured);
-    return angles.map(
-      (degrees: number, index: number): IAutoMovieResolvedBones => {
-        const pose: IAutoMoviePose = resolveHumanPosture(
-          body,
-          { ...bow(degrees), limbs: {} },
-        ).pose;
-        return (index === 0 ? measuredRead : shoulderRead)(pose);
-      },
-    );
   }
 
   /*

@@ -51,50 +51,53 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
  * pendulum a carrier's balance turns. The planted leg goals stay in the
  * world, so the ankles take the tip and the joints the posture holds are
  * kept.
- * Parameter posture: The posture.
  * Parameter pitch: Degrees added forward.
  * Parameter roll: Degrees added toward the body's right.
- * Returns: The tipped posture; about the root when no leg is planted.
+ * Returns: The reader of a posture tipped; about the root when no leg is
+ * planted.
  */
-export function humanCarriedLeanTipped(
-  posture: IAutoMovieMotionHumanPosture,
+export function prepareHumanCarriedLeanTipped(
   pitch: number,
   roll: number,
-): IAutoMovieMotionHumanPosture {
-  const legs: IAutoMovieHumanLimbGoal[] = [
-    posture.limbs.leftLeg,
-    posture.limbs.rightLeg,
-  ].filter((g): g is IAutoMovieHumanLimbGoal => g !== undefined);
-  const pivot: IAutoMovieVector3 =
-    legs.length === 0
-      ? posture.root
-      : AutoMovieEngineVector3.scale(
-          legs.reduce(
-            (
-              s: IAutoMovieVector3,
-              g: IAutoMovieHumanLimbGoal,
-            ): IAutoMovieVector3 => AutoMovieEngineVector3.add(s, g.point),
-            { x: 0, y: 0, z: 0 },
-          ),
-          1 / legs.length,
-        );
-  const own: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(humanPostureHeading(posture)),
-    AutoMovieEngineVector3.subtract(pivot, posture.root),
-  );
-  const turned: IAutoMovieMotionHumanPosture = {
-    ...posture,
-    pitch: posture.pitch + pitch,
-    roll: posture.roll + roll,
-  };
-  return {
-    ...turned,
-    root: AutoMovieEngineVector3.subtract(
-      pivot,
-      AutoMovieEngineQuaternion.rotateVector(
-        humanPostureHeading(turned),
-        own,
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPosture => {
+    const legs: IAutoMovieHumanLimbGoal[] = [
+      posture.limbs.leftLeg,
+      posture.limbs.rightLeg,
+    ].filter((g): g is IAutoMovieHumanLimbGoal => g !== undefined);
+    const pivot: IAutoMovieVector3 =
+      legs.length === 0
+        ? posture.root
+        : AutoMovieEngineVector3.scale(
+            legs.reduce(
+              (
+                s: IAutoMovieVector3,
+                g: IAutoMovieHumanLimbGoal,
+              ): IAutoMovieVector3 => AutoMovieEngineVector3.add(s, g.point),
+              { x: 0, y: 0, z: 0 },
+            ),
+            1 / legs.length,
+          );
+    const own: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(humanPostureHeading(posture)),
+      AutoMovieEngineVector3.subtract(pivot, posture.root),
+    );
+    const turned: IAutoMovieMotionHumanPosture = {
+      ...posture,
+      pitch: posture.pitch + pitch,
+      roll: posture.roll + roll,
+    };
+    return {
+      ...turned,
+      root: AutoMovieEngineVector3.subtract(
+        pivot,
+        AutoMovieEngineQuaternion.rotateVector(
+          humanPostureHeading(turned),
+          own,
+        ),
       ),
-    ),
+    };
   };
 }

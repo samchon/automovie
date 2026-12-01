@@ -37,26 +37,26 @@ import { LEG_RISE_RESOLVED } from "./LEG_RISE_RESOLVED";
  * the smooth maximum is already continuous in rate with the least acceleration
  * a rounding of that width can have; the weight would only steepen it. Such a
  * rule says so with `folds` and takes that pitch itself.
- * Parameter room: The room a pitch leaves, degrees; `Infinity` where the rule asks
- * nothing of that pitch, `-Infinity` where the leg cannot stand on it.
- * Parameter pitch: The asked pitch, degrees, negative toes-down.
  * Parameter width: The room, degrees, under which the heel begins to rise; zero
  * keeps the asked pitch until the room is none.
  * Parameter folds: Whether the room may dip before it grows as the heel rises.
- * Parameter beyond: The native reach-only reading equivalent to negative infinite
- * room, when available.
- * Parameter boundary: The native circular reach boundary rounded onto the original
- * bracket lattice, if certified.
- * Returns: The pitch, no higher than the asked one.
+ * Returns: The pitch, no higher than the asked one, by the room a pitch leaves,
+ * degrees, `Infinity` where the rule asks nothing of that pitch, `-Infinity`
+ * where the leg cannot stand on it; the asked pitch, degrees, negative
+ * toes-down; the native reach-only reading equivalent to negative infinite
+ * room, when available; and the native circular reach boundary rounded onto the
+ * original bracket lattice, if certified.
  */
-export function walkLegRise(
-  room: (degrees: number) => number,
-  pitch: number,
+export function prepareWalkLegRise(
   width: number,
   folds: boolean = true,
+): (
+  room: (degrees: number) => number,
+  pitch: number,
   beyond?: (degrees: number) => boolean,
   boundary?: (low: number, high: number) => number | undefined,
-): number {
+) => number {
+  return (room, pitch, beyond, boundary) => {
   // An asked pitch the leg cannot stand on is first raised to the least
   // rise that brings its ankle within the leg's reach, which is continuous
   // with the asked pitch as the reach is lost; the rule then reads that
@@ -164,12 +164,13 @@ export function walkLegRise(
     }
   }
   if (!folds) return low;
-  const share: number =
+  const ratio: number =
     width > 0 ? Math.min(1, Math.max(0, (width - asked) / width)) : 1;
   return (
     pitch +
-    (low - pitch) * AutoMovieEngineMotionSampling.minimumJerkShare(share)
+    (low - pitch) * AutoMovieEngineMotionSampling.minimumJerkShare(ratio)
   );
+  };
 }
 
 /*

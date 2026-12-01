@@ -3,7 +3,8 @@ import { AutoMovieEngineMath } from "../AutoMovieEngineMath";
 
 /*
  * Prepare the isolated swivels proposed where a quaternion circle has two-axis
- * rank one. The inputs of the reader are C^T qCos and C^T qSin, in mask 0,1,2,3 order, for
+ * rank one. The inputs of the reader are C^T qCos and C^T qSin, in mask 0,1,2,3
+ * order, for
  * q(psi)=qCos_cos(psi/2)+qSin_sin(psi/2). The caller supplies unit coefficient
  * columns with C1.C2=cross=-C0.C3 and all other cross-dots zero.
  *

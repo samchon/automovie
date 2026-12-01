@@ -263,25 +263,25 @@ export namespace HumanPropDynamics {
       }
       // One sliding step from a knot to an instant inside its step.
       function step(
-        from: number,
+        start: number,
         x: readonly number[],
         until: number,
       ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
         return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
           f: sliding,
           x0: x,
-          t0: from,
+          t0: start,
           t1: until,
-          h: until - from,
+          h: until - start,
         });
       }
-      let from: number = start;
+      let t0: number = start;
       for (;;) {
         const path: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
           AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
             f: law,
             x0,
-            t0: from,
+            t0,
             t1: end,
           });
         function knot(k: number): number {
@@ -294,7 +294,7 @@ export namespace HumanPropDynamics {
         )
           k++;
         if (k === path.knots) {
-          pieces.push({ to: end, path });
+          pieces.push({ end, path });
           x0 = path.at(end).x;
           break;
         }
@@ -315,10 +315,10 @@ export namespace HumanPropDynamics {
           begin,
           hi,
         );
-        pieces.push({ to: a, path }, { to: hi, path: tail });
+        pieces.push({ end: a, path }, { end: hi, path: tail });
         x0 = [tail.at(hi).x[0]!, 0];
         if (hi >= end) break;
-        from = hi;
+        t0 = hi;
       }
     }
     return joined(props.from, props.to, pieces);
@@ -330,22 +330,22 @@ export namespace HumanPropDynamics {
    * side's limit.
    * Parameter inertia: The moment of inertia about the hinge, kg m².
    * Parameter torque: The torque about the hinge at a second, N m. Pure.
-   * Parameter from: Start, seconds.
-   * Parameter to: End, seconds.
+   * Parameter start: Start, seconds.
+   * Parameter end: End, seconds.
    * Parameter breaks: The seconds the torque jumps at, none when absent.
    * Returns: The trajectory of `[angle, angular speed]`, radians.
    */
   export function hinge(
     inertia: number,
-    torque: (seconds: number) => number,
-    from: number,
-    to: number,
+    torque: (t: number) => number,
+    start: number,
+    end: number,
     breaks?: readonly number[],
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
     const pieces: IPiece[] = [];
     let x0: readonly number[] = [0, 0];
-    for (const [start, end] of spans(from, to, breaks)) {
-      const inside: (t: number) => number = prepareInside(start, end);
+    for (const [from, to] of spans(start, end, breaks)) {
+      const inside: (t: number) => number = prepareInside(from, to);
       const path: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
         AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
           f: (
@@ -355,13 +355,13 @@ export namespace HumanPropDynamics {
             dx: [x[1]!, torque(inside(t)) / inertia],
           }),
           x0,
-          t0: start,
-          t1: end,
+          t0: from,
+          t1: to,
         });
-      pieces.push({ to: end, path });
-      x0 = path.at(end).x;
+      pieces.push({ end: to, path });
+      x0 = path.at(to).x;
     }
-    return joined(from, to, pieces);
+    return joined(start, end, pieces);
   }
 
   /*
@@ -389,7 +389,7 @@ export namespace HumanPropDynamics {
    * One integrated stretch of a drive, read up to its last second.
    */
   interface IPiece {
-    to: number;
+    end: number;
     path: IAutoMovieIntegrateMotionTrajectory.ITrajectory;
   }
 
@@ -398,24 +398,24 @@ export namespace HumanPropDynamics {
    * inside it, ascending and distinct.
    */
   function spans(
-    from: number,
-    to: number,
+    start: number,
+    end: number,
     breaks: readonly number[] = [],
   ): [number, number][] {
     const cuts: number[] = [
-      from,
+      start,
       ...[...breaks]
-        .filter((t: number): boolean => t > from && t < to)
+        .filter((t: number): boolean => t > start && t < end)
         .sort((a: number, b: number): number => a - b)
         .filter(
           (t: number, i: number, all: number[]): boolean =>
             i === 0 || t > all[i - 1]!,
         ),
-      to,
+      end,
     ];
     return cuts
       .slice(1)
-      .map((end: number, i: number): [number, number] => [cuts[i]!, end]);
+      .map((to: number, i: number): [number, number] => [cuts[i]!, to]);
   }
 
   /*
@@ -440,26 +440,26 @@ export namespace HumanPropDynamics {
    * The stretches' trajectories as one, each piece's knots within its span.
    */
   function joined(
-    from: number,
-    to: number,
+    start: number,
+    end: number,
     pieces: readonly IPiece[],
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
     const last: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
       pieces[pieces.length - 1]!.path;
     const times: number[] = pieces.flatMap((p: IPiece, i: number): number[] =>
       p.path.times.filter(
-        (t: number): boolean => t <= p.to && (i === 0 || t > pieces[i - 1]!.to),
+        (t: number): boolean => t <= p.end && (i === 0 || t > pieces[i - 1]!.end),
       ),
     );
     return {
-      t0: from,
-      t1: to,
+      t0: start,
+      t1: end,
       h: pieces[0]!.path.h,
       knots: times.length,
       times,
-      at: (time: number): IAutoMovieIntegrateMotionTrajectory.IState =>
-        (pieces.find((p: IPiece): boolean => time <= p.to)?.path ?? last).at(
-          time,
+      at: (t: number): IAutoMovieIntegrateMotionTrajectory.IState =>
+        (pieces.find((p: IPiece): boolean => t <= p.end)?.path ?? last).at(
+          t,
         ),
     };
   }

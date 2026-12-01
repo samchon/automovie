@@ -184,11 +184,11 @@ export namespace kickBall {
       context.params.ball,
     );
     const ballFrame: IAutoMovieRigidTransform = ballReader.frame(sampleAt);
-    const ball: HumanBall.IBall = HumanBall.placed(
+    const placed: HumanBall.IPlaced = HumanBall.preparePlaced(
       ballReader.prop,
-      () => ballFrame,
       "ball",
     );
+    const ball: HumanBall.IBall = placed.read(ballFrame);
     const centre: IAutoMovieVector3 = ball.centre;
     const radius: number = ball.radius;
     const heading: IAutoMovieVector3 = humanFramePoint(
@@ -330,7 +330,7 @@ export namespace kickBall {
           chamber: (): IAutoMovieMotionHumanFoot.IPlacement => chamber,
           target: (
             _posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
+            t: number,
           ): IAutoMovieMotionHumanFoot.IPlacement => {
             // Past the contact the swing reads its placement on the line
             // from the chamber through this target at its overshoot
@@ -340,7 +340,7 @@ export namespace kickBall {
             const p: number = motionClockThrough(
               clock,
               ["strokeStart", "stroke", "strokeEnd"],
-              seconds,
+              t,
             );
             if (p <= 1) return hit;
             const arc: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -368,7 +368,7 @@ export namespace kickBall {
               rotation: AutoMovieEngineQuaternion.slerp(
                 hit.rotation,
                 chamber.rotation,
-                clock.progress("relax", "end", seconds),
+                clock.progress("relax", "end", t),
               ),
             };
           },
@@ -392,9 +392,7 @@ export namespace kickBall {
       rotation: ballFrame.rotation,
       sphere: {
         radius: ball.radius,
-        centre: ballReader.prop.affordances!.find(
-          (point) => point.id === "grip",
-        )!.frame.translation,
+        centre: placed.grip,
       },
       velocity: {
         x: direction.x * speed,

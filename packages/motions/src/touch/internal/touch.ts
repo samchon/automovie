@@ -179,7 +179,9 @@ function act(
       fix: "give clear in hand lengths above 0, or omit it for a touch that lands",
     });
   const kind: IAutoMovieMotionHumanTouchForm.Kind = p.kind ?? "pat";
-  const still: boolean = STILL.includes(kind);
+  // The kind's stroke on the region, in hand lengths (the touch form table).
+  const form: IForm = FORMS[kind];
+  const still: boolean = form.still;
   const count: number = p.count ?? (kind === "stroke" || still ? 1 : 3);
   const hold: number = p.hold ?? (still ? 1.2 : 0.4);
   if (!Number.isInteger(count) || count < 1)
@@ -252,18 +254,12 @@ function act(
       };
     return goal;
   };
-  const goals: readonly [AutoMovieHumanSide, IAutoMovieMotionHumanEffectorGoal][] = [
-    [first, goalOf(first, target)],
-    ...(p.other === undefined
-      ? []
-      : [[second, goalOf(second, frameOf(context, p.other))] as [
-          AutoMovieHumanSide,
-          IAutoMovieMotionHumanEffectorGoal,
-        ]]),
-  ];
+  const firstGoal: IAutoMovieMotionHumanEffectorGoal = goalOf(first, target);
+  const otherGoal: IAutoMovieMotionHumanEffectorGoal | undefined =
+    p.other === undefined
+      ? undefined
+      : goalOf(second, frameOf(context, p.other));
 
-  // The kind's stroke on the region, in hand lengths (the touch form table).
-  const form: IForm = FORMS[kind];
   const strokeOf = (
     goal: IAutoMovieMotionHumanEffectorGoal,
   ): IAutoMovieMotionHumanRepeat.IStroke | null =>
@@ -287,7 +283,7 @@ function act(
             travel: form.travel * context.body.measure.hand,
           }
         : null;
-  const stroke: IAutoMovieMotionHumanRepeat.IStroke | null = strokeOf(goals[0]![1]);
+  const stroke: IAutoMovieMotionHumanRepeat.IStroke | null = strokeOf(firstGoal);
 
   // The approach and the return over the first hand's travel.
   const travel: number = AutoMovieMotionHumanReach.measure(context, {
@@ -295,7 +291,7 @@ function act(
     side: first,
     target,
     seconds: 0,
-    effector: goals[0]![1].effector,
+    effector: firstGoal.effector,
   }).travel;
   const strokes: number =
     stroke === null
@@ -325,6 +321,9 @@ function act(
     grounded && p.target.kind !== "self"
       ? ["rise", "lean", "turn", "step"]
       : ["lean"];
+  // The declared rests of each arm, its side exchanged when the left hand
+  // leads.
+  const carried: ICarried = restsOf(p.rests, first);
   const armOf = (
     side: AutoMovieHumanSide,
     goal: IAutoMovieMotionHumanEffectorGoal,
@@ -358,20 +357,17 @@ function act(
       elbow: p.elbow === "level" ? { type: "level" } : { type: "strain" },
     };
     if (p.prop === undefined || side !== first) arm.shape = used.shape;
-    const rests: IAutoMovieMotionHumanArmCarry.ICarryRest[] = restsOf(
-      p.rests,
-      side === first ? "first" : "other",
-      first,
-    );
+    const rests: IAutoMovieMotionHumanArmCarry.ICarryRest[] =
+      side === first ? carried.first : carried.other;
     if (rests.length !== 0) arm.rests = rests;
     return arm;
   };
   const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [
-    goals.length === 1
-      ? AutoMovieMotionHumanReach.arm(context, armOf(first, goals[0]![1]))
+    otherGoal === undefined
+      ? AutoMovieMotionHumanReach.arm(context, armOf(first, firstGoal))
       : AutoMovieMotionHumanReach.both(context, {
-          left: armOf("left", goals.find(([s]) => s === "left")![1]),
-          right: armOf("right", goals.find(([s]) => s === "right")![1]),
+          left: armOf("left", first === "left" ? firstGoal : otherGoal),
+          right: armOf("right", first === "right" ? firstGoal : otherGoal),
         }),
   ];
   if (p.balance !== undefined)
@@ -479,16 +475,16 @@ function frameOf(
 }
 
 /*
- * The declared rests of one arm, its side exchanged when the left hand leads.
+ * The declared rests of both arms, its side exchanged when the left hand leads,
+ * read from the list once.
  */
 function restsOf(
   rests: readonly IAutoMovieMotionHumanTouchContacts.IDeclared[] | undefined,
-  hand: "first" | "other",
   first: AutoMovieHumanSide,
-): IAutoMovieMotionHumanArmCarry.ICarryRest[] {
-  return (rests ?? [])
-    .filter((r) => r.hand === hand)
-    .map((r) => ({
+): ICarried {
+  const carried: ICarried = { first: [], other: [] };
+  for (const r of rests ?? [])
+    (r.hand === "first" ? carried.first : carried.other).push({
       part: r.part,
       on:
         first === "right"
@@ -498,17 +494,17 @@ function restsOf(
             : r.on.startsWith("right")
               ? `left${r.on.slice(5)}`
               : r.on,
-    }));
+    });
+  return carried;
 }
 
 /*
- * The still kinds: the hand rests on the region without a stroke.
+ * The declared rests of the first hand's arm and of the other's.
  */
-const STILL: readonly IAutoMovieMotionHumanTouchForm.Kind[] = [
-  "press",
-  "squeeze",
-  "hold",
-];
+interface ICarried {
+  first: IAutoMovieMotionHumanArmCarry.ICarryRest[];
+  other: IAutoMovieMotionHumanArmCarry.ICarryRest[];
+}
 
 /*
  * One kind's stroke on the region, in hand lengths: the lift off the region
@@ -517,6 +513,7 @@ const STILL: readonly IAutoMovieMotionHumanTouchForm.Kind[] = [
 interface IForm {
   lift: number;
   travel: number;
+  still: boolean;
 }
 
 /*

@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysicalHullFaces,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanColliders,
@@ -141,11 +144,9 @@ export namespace HumanArmMirror {
   export function opposite(bone: string): string;
 
   export function opposite(bone: string): string {
-    return bone.startsWith("left")
-      ? `right${bone.slice(4)}`
-      : bone.startsWith("right")
-        ? `left${bone.slice(5)}`
-        : bone;
+    const index: number | undefined =
+      AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone];
+    return index === undefined ? otherSide(bone) : OPPOSITES[index]!;
   }
 
   /*
@@ -164,14 +165,16 @@ export namespace HumanArmMirror {
               rotation: turn(pose.root.rotation),
             },
       joints: pose.joints.map(
-        (joint: IHumanArmBase["pose"]["joints"][number]) =>
-          joint.bone.startsWith("left") || joint.bone.startsWith("right")
-            ? { ...joint, bone: opposite(joint.bone) }
+        (joint: IHumanArmBase["pose"]["joints"][number]) => {
+          const bone: AutoMovieHumanoidBone = opposite(joint.bone);
+          return bone !== joint.bone
+            ? { ...joint, bone }
             : {
                 ...joint,
                 abduction: joint.abduction === null ? null : -joint.abduction,
                 twist: joint.twist === null ? null : -joint.twist,
-              },
+              };
+        },
       ),
     };
   }
@@ -244,6 +247,28 @@ export namespace HumanArmMirror {
     hull?: IAutoMoviePhysicalHullFaces.IHull;
   }
 }
+
+/*
+ * A bone's name on the other side, by its name alone.
+ */
+function otherSide(bone: string): string {
+  return bone.startsWith("left")
+    ? `right${bone.slice(4)}`
+    : bone.startsWith("right")
+      ? `left${bone.slice(5)}`
+      : bone;
+}
+
+/*
+ * Each rig bone's name on the other side, at the bone's own index.
+ */
+const OPPOSITES: readonly string[] = Object.keys(AutoMovieEngineBoneIndex)
+  .sort(
+    (a: string, b: string): number =>
+      AutoMovieEngineBoneIndex[a as AutoMovieHumanoidBone] -
+      AutoMovieEngineBoneIndex[b as AutoMovieHumanoidBone],
+  )
+  .map(otherSide);
 
 /*
  * The alternatives of `MirroredOthersResult`'s site.

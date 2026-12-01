@@ -111,13 +111,6 @@ export namespace carry {
     // default (`IAutoMovieMotionHumanCarry.IParams.load`).
     const load: number = p.load ?? 0.1;
     AutoMovieMotionHumanRefusal.Bound.within("load", load, 0, 0.25, "of the body's mass");
-    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-    function read(key: IAutoMovieMotionHumanDefault.Key): number {
-      const numbered: IAutoMovieMotionHumanDefault.INumbered =
-        AutoMovieMotionHumanDefaults.number(context, { key });
-      uses.push(numbered.use);
-      return numbered.value;
-    }
 
     // The walk: to the point, facing along the way, slowed by a held load.
     const manner: IAutoMovieMotionManner = {
@@ -141,7 +134,9 @@ export namespace carry {
     const routed: IAutoMovieMotionHumanBase.IRouted =
       AutoMovieMotionHumanBase.route(context, route);
     // The hold grows in over the ramp, never past half the walk's steps.
-    const ramp: number = Math.min(read("carry.ramp"), routed.lastFootfall / 2);
+    const ramped: IAutoMovieMotionHumanDefault.INumbered =
+      AutoMovieMotionHumanDefaults.number(context, { key: "carry.ramp" });
+    const ramp: number = Math.min(ramped.value, routed.lastFootfall / 2);
     const phases: IAutoMovieMotionHumanPhases<Instant> =
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [
@@ -151,7 +146,8 @@ export namespace carry {
       });
 
     // The holds, each in the body's root frame.
-    const holds: readonly IHold[] = places(context.body, how, loaded, read);
+    const placed: IPlaces = places(context, how, loaded);
+    const holds: readonly IHold[] = placed.holds;
     const arms: IAutoMovieMotionHumanReach.IArm<Instant>[] = holds.map(
       (hold: IHold): IAutoMovieMotionHumanReach.IArm<Instant> => ({
         phases,
@@ -186,15 +182,19 @@ export namespace carry {
 
     // The lean into the load: its weight from the hands, or a cart's rolling
     // resistance against the push at the handle.
-    const force: IAutoMovieMotionHumanBalance.IForce =
+    const rolling: IAutoMovieMotionHumanDefault.INumbered | undefined =
       how === "push"
+        ? AutoMovieMotionHumanDefaults.number(context, { key: "carry.rolling" })
+        : undefined;
+    const force: IAutoMovieMotionHumanBalance.IForce =
+      rolling !== undefined
         ? {
             type: "force",
             newtons: {
               x: 0,
               y: 0,
               z:
-                -read("carry.rolling") *
+                -rolling.value *
                 load *
                 context.body.profile.mass *
                 AutoMovieEngineGravity.STANDARD,
@@ -229,7 +229,17 @@ export namespace carry {
         from: "start",
         to: "end",
       }),
-      parts: [reach, lean, AutoMovieMotionHumanAuthoring.part({ defaults: uses })],
+      parts: [
+        reach,
+        lean,
+        AutoMovieMotionHumanAuthoring.part({
+          defaults: [
+            ramped.use,
+            ...placed.uses,
+            ...(rolling === undefined ? [] : [rolling.use]),
+          ],
+        }),
+      ],
       yields: [
         "head",
         ...free.flatMap(
@@ -267,11 +277,11 @@ interface IHold {
  * hanging bag's hand is the `hang` place.
  */
 function places(
-  body: IAutoMovieMotionHumanBody,
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarry.IParams>,
   how: IAutoMovieMotionHumanCarry.How,
   loaded: AutoMovieHumanSide,
-  read: (key: IAutoMovieMotionHumanDefault.Key) => number,
-): IHold[] {
+): IPlaces {
+  const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const arm: number = m.upperArm + m.forearm;
   // The rest skeleton stands on the rig origin, the root frame's origin on

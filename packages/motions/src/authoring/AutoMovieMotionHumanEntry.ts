@@ -65,7 +65,10 @@ export namespace AutoMovieMotionHumanEntry {
     sides: readonly AutoMovieHumanSide[] = ["left", "right"],
   ): void {
     const off: AutoMovieHumanSide[] = sides.filter(
-      (side: AutoMovieHumanSide): boolean => !context.entry.feet[side].planted,
+      (side: AutoMovieHumanSide): boolean =>
+        side === "left"
+          ? !context.entry.feet.left.planted
+          : !context.entry.feet.right.planted,
     );
     if (off.length === 0) return;
     throw new AutoMovieMotionHumanRefusal({
@@ -112,9 +115,10 @@ export namespace AutoMovieMotionHumanEntry {
     context: IAutoMovieMotionHumanActionContext,
     prop: string,
   ): readonly AutoMovieHumanSide[] {
-    return (["left", "right"] as const).filter(
-      (side: AutoMovieHumanSide): boolean => context.entry.holds[side] === prop,
-    );
+    return [
+      ...(context.entry.holds.left === prop ? (["left"] as const) : []),
+      ...(context.entry.holds.right === prop ? (["right"] as const) : []),
+    ];
   }
 
   /**
@@ -132,13 +136,14 @@ export namespace AutoMovieMotionHumanEntry {
     context: IAutoMovieMotionHumanActionContext,
     props: AutoMovieMotionHumanEntry.IHeld,
   ): AutoMovieHumanSide {
-    const sides: readonly AutoMovieHumanSide[] = holding(context, props.prop);
+    const left: boolean = context.entry.holds.left === props.prop;
+    const right: boolean = context.entry.holds.right === props.prop;
     const side: AutoMovieHumanSide | undefined =
-      props.side === undefined
-        ? sides[sides.length - 1]
-        : sides.find(
-            (holder: AutoMovieHumanSide): boolean => holder === props.side,
-          );
+      right && props.side !== "left"
+        ? "right"
+        : left && props.side !== "right"
+          ? "left"
+          : undefined;
     if (side !== undefined) return side;
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -170,7 +175,10 @@ export namespace AutoMovieMotionHumanEntry {
     context: IAutoMovieMotionHumanActionContext,
     props: AutoMovieMotionHumanEntry.IFree,
   ): AutoMovieHumanSide {
-    const prop: string | undefined = context.entry.holds[props.side];
+    const prop: string | undefined =
+      props.side === "left"
+        ? context.entry.holds.left
+        : context.entry.holds.right;
     const borne: IAutoMovieMotionHumanEntryState.ISupport | null = support(
       context,
       `${props.side}Hand`,

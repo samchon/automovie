@@ -7,10 +7,10 @@ import {
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
+  IAutoMoviePlantChain,
   IAutoMoviePose,
   IAutoMoviePreparedChainPlant,
   IAutoMovieResolvedBone,
@@ -22,14 +22,13 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmClearance } from "./HumanArmClearance";
-import { readHumanArmObstacleBones } from "./readHumanArmObstacleBones";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { fitHumanLimbContact } from "./fitHumanLimbContact";
 import { humanLimbChain } from "./humanLimbChain";
 import { clearHumanLimbGoal, clearHumanLimbGoalExternal } from "./humanLimbGoalClear";
-import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
-import { poseBones } from "./poseBones";
+import { prepareHumanLimbGoalWorld } from "./humanLimbGoalWorld";
+import { preparePoseBones } from "./preparePoseBones";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanArmOvershoot } from "./HumanArmOvershoot";
 
@@ -39,167 +38,165 @@ import { prepareHumanArmOvershoot } from "./HumanArmOvershoot";
  * reduced pose of a right limb, or of a left limb's mirror image, after
  * moving it into the frame it solves in.
  * Parameter body: The performer's body.
- * Parameter pose: The pose the chain is solved in, holding at least the records
- * the fit reads (`HumanLimbView.of`).
  * Parameter limb: The limb whose own chain is solved.
- * Parameter attached: Its goal, attached or not.
- * Parameter placed: The arms already placed.
- * Parameter rival: Where the other arm's wrist will be, while it is still to be
- * fitted.
- * Parameter near: A nearby fit of the same limb to continue; omitted, the fit is
- * solved cold.
  * Parameter policy: The ordinary fit, or the owned continuous curve's current
  * hinged correction.
- * Parameter incumbent: A nearby target's seed that starts a swept fit's bounded
+ * Returns: The reader of the given pose with the limb fitted, and the seed that
+ * continues it, from: the pose the chain is solved in, holding at least the
+ * records the fit reads (`HumanLimbView.of`); its goal, attached or not; the
+ * arms already placed; where the other arm's wrist will be, while it is still
+ * to be fitted; a nearby fit of the same limb to continue, the fit solved cold
+ * when omitted; and a nearby target's seed that starts a swept fit's bounded
  * search and never changes its answer.
- * Returns: The given pose with the limb fitted, and the seed that continues
- * it.
  */
-export function solveHumanLimbChain(
+export function prepareSolveHumanLimbChain(
   body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
   limb: AutoMovieHumanLimb,
+  policy: HumanLimbFitPolicy,
+): (
+  pose: IAutoMoviePose,
   attached: IAutoMovieHumanLimbGoal,
   placed: readonly AutoMovieHumanSide[],
   rival: IAutoMovieVector3 | undefined,
   near: IAutoMovieSwivelNear | undefined,
-  policy: HumanLimbFitPolicy,
   incumbent?: IAutoMovieSwivelSeed,
-): IAutoMovieSeededChainFit {
-  const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
+) => IAutoMovieSeededChainFit {
+  const side: AutoMovieHumanSide =
+    limb === "leftArm" || limb === "leftLeg" ? "left" : "right";
+  const arm: boolean = limb === "leftArm" || limb === "rightArm";
+  const chain: IAutoMoviePlantChain = humanLimbChain(limb);
 
   // The chain as the rig alone fixes it: placed under this pose from the
   // frame of its root's parent, which the source's one read gives, in
   // place of a second read of the whole pose with the chain left out.
   const constants: IAutoMovieMotionHumanBody["chains"][AutoMovieHumanLimb] =
     body.chains[limb];
+  const plant =
+    constants === undefined ? undefined : preparePlant(constants);
 
   // Every consumer reads the one unchanged source pose: the body's bound
   // demand of the chain's bones (`IHumanBody.reads`) for a goal on no bone, or
   // on one the demand already holds; another attachment reads its own set.
-  const others: readonly AutoMovieHumanSide[] = placed.filter(
-    (other: AutoMovieHumanSide): boolean => other !== side,
-  );
-  const arm: boolean = limb.endsWith("Arm");
-  const kept: IAutoMovieMotionHumanBody["reads"][AutoMovieHumanLimb][number] =
-    body.reads[limb][arm && others.length !== 0 ? 1 : 0];
-  const authored: IAutoMovieResolvedBones =
-    attached.on === undefined || kept.requested.includes(attached.on)
-      ? kept.demand.map(pose)
-      : poseBones(
-          body,
-          pose,
-          [
-            ...(arm ? readHumanArmObstacleBones(others) : []),
-            humanLimbChain(limb).effector,
-            attached.on,
-            ...(constants === undefined || constants.parent === null
-              ? []
-              : [constants.parent]),
-          ].filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-),
-        );
-  function readAuthored(): IAutoMovieResolvedBones {
-    return authored;
-  }
-  const goal: IAutoMovieHumanLimbGoal = humanLimbGoalWorld(
-    body,
-    pose,
-    limb,
-    attached,
-    readAuthored,
-  );
-  // An arm's forearm stays clear of the trunk, the thighs and an arm fitted
-  // before it as the pose being fitted places them (`HumanArmClearance`),
-  // whatever the hint or the hand's turn prefer.
-  const trunk: IAutoMovieMotionHumanColliders.IPlaced[] | null =
-    arm ? HumanArmClearance.obstacles(body, authored, others) : null;
-  const clear: IObstruction | undefined =
-    trunk === null
-      ? undefined
-      : prepareHumanArmOvershoot(
-          body,
-          trunk,
-          side,
-          // Another body's colliders and those of what no human body carries
-          // (a prop, an animal) alike.
-          goal.clearExternal === undefined
-            ? clearHumanLimbGoal(goal)
-            : [
-                ...clearHumanLimbGoal(goal),
-                ...clearHumanLimbGoalExternal(goal),
-              ],
-          true,
-          rival,
-          goal.bend,
-          goal.rests ?? [],
-        );
-  const fitter: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace = prepareHumanLimbFit(
-    body,
-    pose,
-    humanLimbChain(limb),
-    goal,
-    clear,
-    near,
-    readAuthored,
-    constants === undefined
-      ? undefined
-      : (): IAutoMoviePreparedChainPlant | null => {
-          const parent:
-            | Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
-            | undefined =
-            constants.parent === null
-              ? {
-                  worldPosition: pose.root?.translation ?? {
-                    x: 0,
-                    y: 0,
-                    z: 0,
-                  },
-                  worldRotation:
-                    pose.root?.rotation ??
-                    AutoMovieEngineQuaternion.identity(),
-                }
-              : authored[AutoMovieEngineBoneIndex[constants.parent]];
-          return parent === undefined
-            ? null
-            : AutoMovieEngineMotionPlanting.placeChainPlant(
-                constants,
-                parent,
-              );
-        },
-  );
-  const fitted: IAutoMovieSeededChainFit = fitHumanLimbContact(
-    fitter,
-    goal,
-    side,
-    limb.endsWith("Leg"),
-    (
-      point: IAutoMovieVector3,
-      continued?: IAutoMovieSwivelNear,
-      capture?: AutoMovieEngineMotionKinematics.IChainEffectorReading,
-    ): IAutoMovieSeededChainFit =>
-      pass(policy, fitter, point, near, continued, incumbent, capture),
-    // A leg continuing a seed starts its re-aim where that seed's fit held
-    // the contact (`IAutoMovieSwivelSeed.aim`).
-    near,
-  );
-  // A continued arm whose admitted arc vanished while another arc takes
-  // the hand's requested turn could keep it only by jumping to that elbow
-  // path: refused. Where no swivel takes the turn at all (`unreached`),
-  // the fit has refined its own seed, so the arm continues without a jump
-  // and the rotation gives way, as the goal's contract states
-  // (`IAutoMovieHumanLimbGoal.contact`): a sheathing hand 1.6 degrees and a
-  // shoe pickup 0.025 degrees short of their turns were refused. A leg
-  // returns its solved pose and seed so the caller can check the actual
-  // ankle and support constraints.
-  if (
-    fitted.seed?.vanished === true &&
-    fitted.seed.unreached !== true &&
-    (limb === "leftArm" || limb === "rightArm")
-  )
-    throw new HumanLimbVanishedRefusal(limb);
-  return fitted;
+  const [alone, beside] = body.reads[limb];
+  const world = prepareHumanLimbGoalWorld(body, limb);
+  const fit = prepareHumanLimbFit(body, chain);
+  const pass = preparePass(policy);
+  return (
+    pose: IAutoMoviePose,
+    attached: IAutoMovieHumanLimbGoal,
+    placed: readonly AutoMovieHumanSide[],
+    rival: IAutoMovieVector3 | undefined,
+    near: IAutoMovieSwivelNear | undefined,
+    incumbent?: IAutoMovieSwivelSeed,
+  ): IAutoMovieSeededChainFit => {
+    const others: readonly AutoMovieHumanSide[] = placed.filter(
+      (other: AutoMovieHumanSide): boolean => other !== side,
+    );
+    const kept: typeof alone = arm && others.length !== 0 ? beside : alone;
+    const authored: IAutoMovieResolvedBones =
+      attached.on === undefined || kept.requested.includes(attached.on)
+        ? kept.demand.map(pose)
+        : preparePoseBones(body, [...kept.requested, attached.on])(pose);
+    function readAuthored(): IAutoMovieResolvedBones {
+      return authored;
+    }
+    const goal: IAutoMovieHumanLimbGoal = world(pose, attached, readAuthored);
+    // An arm's forearm stays clear of the trunk, the thighs and an arm fitted
+    // before it as the pose being fitted places them (`HumanArmClearance`),
+    // whatever the hint or the hand's turn prefer.
+    const trunk: IAutoMovieMotionHumanColliders.IPlaced[] | null =
+      arm ? HumanArmClearance.obstacles(body, authored, others) : null;
+    const clear: IObstruction | undefined =
+      trunk === null
+        ? undefined
+        : prepareHumanArmOvershoot(
+            body,
+            trunk,
+            side,
+            // Another body's colliders and those of what no human body carries
+            // (a prop, an animal) alike.
+            goal.clearExternal === undefined
+              ? clearHumanLimbGoal(goal)
+              : [
+                  ...clearHumanLimbGoal(goal),
+                  ...clearHumanLimbGoalExternal(goal),
+                ],
+            true,
+            rival,
+            goal.bend,
+            goal.rests ?? [],
+          );
+    const fitter: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace =
+      fit(
+        pose,
+        goal,
+        clear,
+        near,
+        readAuthored,
+        plant === undefined
+          ? undefined
+          : (): IAutoMoviePreparedChainPlant | null => plant(pose, authored),
+      );
+    const fitted: IAutoMovieSeededChainFit = fitHumanLimbContact(
+      fitter,
+      goal,
+      side,
+      !arm,
+      (
+        point: IAutoMovieVector3,
+        continued?: IAutoMovieSwivelNear,
+        capture?: AutoMovieEngineMotionKinematics.IChainEffectorReading,
+      ): IAutoMovieSeededChainFit =>
+        pass(fitter, point, near, continued, incumbent, capture),
+      // A leg continuing a seed starts its re-aim where that seed's fit held
+      // the contact (`IAutoMovieSwivelSeed.aim`).
+      near,
+    );
+    // A continued arm whose admitted arc vanished while another arc takes
+    // the hand's requested turn could keep it only by jumping to that elbow
+    // path: refused. Where no swivel takes the turn at all (`unreached`),
+    // the fit has refined its own seed, so the arm continues without a jump
+    // and the rotation gives way, as the goal's contract states
+    // (`IAutoMovieHumanLimbGoal.contact`): a sheathing hand 1.6 degrees and a
+    // shoe pickup 0.025 degrees short of their turns were refused. A leg
+    // returns its solved pose and seed so the caller can check the actual
+    // ankle and support constraints.
+    if (
+      fitted.seed?.vanished === true &&
+      fitted.seed.unreached !== true &&
+      (limb === "leftArm" || limb === "rightArm")
+    )
+      throw new HumanLimbVanishedRefusal(limb);
+    return fitted;
+  };
+}
+
+/*
+ * The chain's constants placed under a pose's frame of its root's parent.
+ */
+function preparePlant(
+  constants: AutoMovieEngineMotionPlanting.IChainConstants,
+): (
+  pose: IAutoMoviePose,
+  authored: IAutoMovieResolvedBones,
+) => IAutoMoviePreparedChainPlant | null {
+  if (constants.parent === null)
+    return (pose: IAutoMoviePose): IAutoMoviePreparedChainPlant | null =>
+      AutoMovieEngineMotionPlanting.placeChainPlant(constants, {
+        worldPosition: pose.root?.translation ?? { x: 0, y: 0, z: 0 },
+        worldRotation:
+          pose.root?.rotation ?? AutoMovieEngineQuaternion.identity(),
+      });
+  const index: number = AutoMovieEngineBoneIndex[constants.parent];
+  return (
+    _pose: IAutoMoviePose,
+    authored: IAutoMovieResolvedBones,
+  ): IAutoMoviePreparedChainPlant | null => {
+    const parent: IAutoMovieResolvedBone | undefined = authored[index];
+    return parent === undefined
+      ? null
+      : AutoMovieEngineMotionPlanting.placeChainPlant(constants, parent);
+  };
 }
 
 /*
@@ -210,37 +207,48 @@ export function solveHumanLimbChain(
  * settled on: re-aiming moves the target, never the swivel the trajectory
  * chose. A held seed only starts a swept fit's bounded search.
  */
-function pass(
-  policy: HumanLimbFitPolicy,
+function preparePass(policy: HumanLimbFitPolicy): Pass {
+  if (policy === "continuous")
+    return (workspace, point, near, continued): IAutoMovieSeededChainFit => {
+      const from: IAutoMovieSwivelNear | undefined = continued ?? near;
+      return from === undefined
+        ? AutoMovieEngineMotionKinematics.solveSeededChainFit(workspace, point)
+        : AutoMovieEngineMotionKinematics.solveContinuedChainFit(
+            workspace,
+            point,
+            from,
+          );
+    };
+  return (
+    workspace,
+    point,
+    near,
+    continued,
+    incumbent,
+    capture,
+  ): IAutoMovieSeededChainFit => {
+    const from: IAutoMovieSwivelNear | undefined =
+      continued !== undefined && near?.prescribed === true
+        ? { ...continued, prescribed: true }
+        : continued;
+    return AutoMovieEngineMotionKinematics.solveSeededChainFit(
+      workspace,
+      point,
+      from,
+      from === undefined ? incumbent : undefined,
+      capture,
+    );
+  };
+}
+
+type Pass = (
   workspace: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace,
   point: IAutoMovieVector3,
   near: IAutoMovieSwivelNear | undefined,
   continued: IAutoMovieSwivelNear | undefined,
   incumbent: IAutoMovieSwivelSeed | undefined,
   capture: AutoMovieEngineMotionKinematics.IChainEffectorReading | undefined,
-): IAutoMovieSeededChainFit {
-  if (policy === "continuous") {
-    const from: IAutoMovieSwivelNear | undefined = continued ?? near;
-    return from === undefined
-      ? AutoMovieEngineMotionKinematics.solveSeededChainFit(workspace, point)
-      : AutoMovieEngineMotionKinematics.solveContinuedChainFit(
-          workspace,
-          point,
-          from,
-        );
-  }
-  const from: IAutoMovieSwivelNear | undefined =
-    continued !== undefined && near?.prescribed === true
-      ? { ...continued, prescribed: true }
-      : continued;
-  return AutoMovieEngineMotionKinematics.solveSeededChainFit(
-    workspace,
-    point,
-    from,
-    from === undefined ? incumbent : undefined,
-    capture,
-  );
-}
+) => IAutoMovieSeededChainFit;
 
 /*
  * What a limb's fit must keep clear of: the degrees a mid joint and an end

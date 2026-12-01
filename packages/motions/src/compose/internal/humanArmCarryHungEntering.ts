@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanPosture,
@@ -7,7 +6,7 @@ import type {
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanArmSwingEntered } from "../../posture/internal/HumanArmSwingEntered";
-import { humanArmCarryHungRested } from "./humanArmCarryHungRested";
+import { prepareHumanArmCarryHungRested } from "./humanArmCarryHungRested";
 
 /*
  * A carry's arm's room as it enters its action.
@@ -19,21 +18,23 @@ import { humanArmCarryHungRested } from "./humanArmCarryHungRested";
  * thigh enters deeper than it hangs in the quiet stance; the carry starts on
  * that arm, so its let-out reads that depth as the arm's own.
  * Parameter member: The carry.
- * Parameter posture: The posture of the action's first second.
- * Returns: The room, by the carry's side.
+ * Returns: The reader of the room, by the carry's side, at the posture of the
+ * action's first instant.
  */
-export function humanArmCarryHungEntering(
+export function prepareHumanArmCarryHungEntering(
   member: IAutoMovieMotionHumanArmCarry.ICarry,
-  posture: IAutoMovieMotionHumanPosture,
-): HumanArmSwingEntered {
-  const out: Partial<
-    Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmClearance.IBaseline>
-  > = {};
-  out[member.side] = HumanArmClearance.baseline(
-    member.body,
-    resolveHumanPosture(member.body, humanArmCarryHungRested(member, posture)).pose,
-    member.side,
-    member.rest,
-  );
-  return out;
+): (posture: IAutoMovieMotionHumanPosture) => HumanArmSwingEntered {
+  const { body, side, rest }: IAutoMovieMotionHumanArmCarry.ICarry = member;
+  const rested: ReturnType<typeof prepareHumanArmCarryHungRested> =
+    prepareHumanArmCarryHungRested(member);
+  return (posture: IAutoMovieMotionHumanPosture): HumanArmSwingEntered => {
+    const room: IAutoMovieMotionHumanArmClearance.IBaseline =
+      HumanArmClearance.baseline(
+        body,
+        resolveHumanPosture(body, rested(posture)).pose,
+        side,
+        rest,
+      );
+    return side === "left" ? { left: room } : { right: room };
+  };
 }

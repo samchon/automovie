@@ -6,12 +6,12 @@ export interface IVehicleWindow {
   /*
    * The stretch's first second.
    */
-  from: number;
+  start: number;
 
   /*
-   * Its last second.
+   * Its last second, out of the interval.
    */
-  to: number;
+  end: number;
 
   /*
    * The crank angle modulo 360 the outside pedal is down at; none for a coast.

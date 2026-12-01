@@ -15,10 +15,11 @@ import { humanCarriedWristCircle } from "./HumanCarriedWristCircle";
 import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
 
 /*
- * The changing palm normal places its wrist while the fixed hand geometry is
- * shared.
+ * Distance in metres beyond the bearing arm's real wrist reach, or at most
+ * zero within reach. The changing palm normal places its wrist while the fixed
+ * hand geometry is shared.
  */
-export function humanCarriedGripGapsPrepareGap(
+export function prepareHumanCarriedGripGapsGap(
   bearer: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   shape?: IAutoMovieMotionHumanCarried.IHold["shape"],
@@ -33,6 +34,10 @@ export function humanCarriedGripGapsPrepareGap(
       shape === undefined ? undefined : { shape },
     ).wrist;
   const arm: number = bearer.measure.upperArm + bearer.measure.forearm;
+  const upper: number =
+    side === "left"
+      ? AutoMovieEngineBoneIndex.leftUpperArm
+      : AutoMovieEngineBoneIndex.rightUpperArm;
   return (
     bones: IAutoMovieResolvedBones,
     place: IAutoMovieMotionHumanCarriedCouplingPose.IHold,
@@ -42,8 +47,7 @@ export function humanCarriedGripGapsPrepareGap(
       place,
       place.forward,
     ).point;
-    const shoulder: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+    const shoulder: IAutoMovieVector3 = bones[upper]!.worldPosition;
     if (place.forward !== undefined)
       return AutoMovieEngineVector3.distance(wrist, shoulder) - arm;
     return (

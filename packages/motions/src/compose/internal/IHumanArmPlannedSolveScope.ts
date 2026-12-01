@@ -6,7 +6,7 @@ import type {
   IHumanArmPlannedRefusal,
   humanArmPlannedPlanned,
 } from "./AutoMovieMotionHumanArmPlanned";
-import type { humanArmTrajectoryTrajectory } from "./humanArmTrajectoryTrajectory";
+import type { prepareHumanArmTrajectoryTrajectory } from "./humanArmTrajectoryTrajectory";
 import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
 import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
 
@@ -35,9 +35,9 @@ export interface IHumanArmPlannedSolveScope {
   plan: Parameters<typeof humanArmPlannedPlanned>[4];
 
   /*
-   * The laid trajectory (`humanArmTrajectoryTrajectory`).
+   * The laid trajectory (`prepareHumanArmTrajectoryTrajectory`).
    */
-  laid: ReturnType<typeof humanArmTrajectoryTrajectory>;
+  laid: ReturnType<typeof prepareHumanArmTrajectoryTrajectory>;
 
   /*
    * An arm's own fit (`motionHumanArmPlannedReads`).
@@ -66,29 +66,19 @@ export interface IHumanArmPlannedSolveScope {
   instants: IHumanArmPlannedReads["instants"];
 
   /*
-   * The optimiser's waypoints (`motionHumanArmPlannedProblem`).
-   */
-  times: IHumanArmPlannedProblemReaders["times"];
-
-  /*
-   * The waypoints' cut (`motionHumanArmPlannedProblem`).
+   * The optimiser's first waypoints' cut (`motionHumanArmPlannedProblem`).
    */
   waypoints: IHumanArmPlannedProblemReaders["waypoints"];
 
   /*
-   * The problem (`motionHumanArmPlannedProblem`).
+   * The problem, of waypoints and each arm's own fit at the hold's start
+   * (`motionHumanArmPlannedProblem`).
    */
   problem: IHumanArmPlannedProblemReaders["problem"];
 
   /*
-   * The guesses' setter (`motionHumanArmPlannedProblem`).
-   */
-  guess: IHumanArmPlannedProblemReaders["guess"];
-
-  /*
-   * Where the plan in scope names a refusing group
-   * (`humanArmPlannedWithin`).
-   * Returns: The refusal record; none outside a plan or when none is asked.
+   * Where the plan names a refusing group.
+   * Returns: The refusal record; none when none is asked.
    */
   refusal: () => IHumanArmPlannedRefusal | undefined;
 

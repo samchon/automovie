@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanLimits,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMoviePose,
   IAutoMovieQuaternion,
@@ -153,32 +154,37 @@ export namespace AutoMovieMotionHumanFoot {
   }
 
   /**
-   * Read where a foot's three sole sockets are on a posture: the heel, the
+   * Prepare reading where a foot's three sole sockets are on a posture: the heel, the
    * ball and the toe, heel first, each on the bone it rides, so the toe socket
    * of jointed toes moves with the toes.
    *
    * Use it to test where a foot stands, such as whether its sole lies on a
-   * platform or how high its lowest point is. Inputs: `side`, the foot; `posture`,
-   * the posture to read, the action's entry pose when absent. Result: world
-   * metres. No refusal; skill and seed change nothing here.
+   * platform or how high its lowest point is. Inputs: `side`, the foot. Result:
+   * world metres. No refusal; skill and seed change nothing here.
    *
    * Modeled on Unity `Animator.GetBoneTransform` for the foot's sole sockets.
    *
    * @param context The action's context.
-   * @param props The foot and the posture.
-   * @returns The heel, ball and toe sockets, world metres.
+   * @param props The foot.
+   * @returns The reader, of a posture, the action's entry pose when absent: the
+   *   heel, ball and toe sockets, world metres.
    */
-  export function sockets(
+  export function prepareSockets(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFoot.ISocketsProps,
-  ): IAutoMovieMotionHumanFoot.ISocket[] {
-    const pose: IAutoMoviePose =
-      props.posture === undefined
-        ? context.entry.pose
-        : resolveHumanPosture(context.body, props.posture).pose;
-    const bones: IAutoMovieResolvedBones =
-      poseBones(context.body, pose);
-    return humanFootSockets(context.body, bones, props.side);
+    props: Pick<IAutoMovieMotionHumanFoot.ISocketsProps, "side">,
+  ): (
+    posture?: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanFoot.ISocket[] {
+    return (
+      posture?: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanFoot.ISocket[] => {
+      const pose: IAutoMoviePose =
+        posture === undefined
+          ? context.entry.pose
+          : resolveHumanPosture(context.body, posture).pose;
+      const bones: IAutoMovieResolvedBones = poseBones(context.body, pose);
+      return humanFootSockets(context.body, bones, props.side);
+    };
   }
 
   /**
@@ -250,18 +256,17 @@ export namespace AutoMovieMotionHumanFoot {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFoot.IPlant<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const from: number = props.phases.at(props.from);
-    const to: number = props.phases.at(props.to);
-    forward(props.to, from, to);
+    const start: number = props.phases.at(props.from);
+    const end: number = props.phases.at(props.to);
+    forward(props.to, start, end);
     const offset: IAutoMovieVector3 = humanFootOffset(
       context.body,
       props.side,
       props.point ?? "sole",
     );
-    const opening: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-      context,
-      { target: props.target, seconds: from },
-    );
+    const target: (t: number) => IAutoMovieRigidTransform =
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target });
+    const opening: IAutoMovieRigidTransform = target(start);
     const placed: IAutoMovieMotionHumanFoot.IPlacement = {
       ankle: AutoMovieEngineVector3.subtract(
         opening.position,
@@ -269,7 +274,7 @@ export namespace AutoMovieMotionHumanFoot {
       ),
       rotation: opening.rotation,
     };
-    reachable(context, props.side, placed.ankle);
+    prepareReachable(context, props.side)(placed.ankle);
     const goal: IAutoMovieHumanLimbGoal = humanLegGoal(
       context.body,
       context.entry.posture,
@@ -300,20 +305,13 @@ export namespace AutoMovieMotionHumanFoot {
           ),
           command: "AutoMovieMotionHumanFoot.plant",
           ...(context.work === undefined ? {} : { work: context.work }),
-          keys: [from, to].map(
-            (seconds: number): IHumanLimbKey => ({
+          keys: [start, end].map(
+            (time: number): IHumanLimbKey => ({
               type: "stop",
-              time: seconds,
+              time,
               goal: held,
               pose: context.entry.pose,
-              ...(live
-                ? {
-                    frame: AutoMovieMotionHumanFrame.at(context, {
-                      target: props.target,
-                      seconds,
-                    }),
-                  }
-                : {}),
+              ...(live ? { frame: target(time) } : {}),
             }),
           ),
         }),
@@ -324,8 +322,8 @@ export namespace AutoMovieMotionHumanFoot {
           part: `${props.side}Foot`,
           kind: "plant",
           support: support(context, props.target),
-          from: from / props.phases.duration,
-          to: to / props.phases.duration,
+          from: start / props.phases.duration,
+          to: end / props.phases.duration,
         },
       ],
     });
@@ -355,11 +353,13 @@ export namespace AutoMovieMotionHumanFoot {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFoot.IKeep<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const from: number = props.phases.at("start");
-    const to: number = props.phases.at(props.to);
-    forward(props.to, from, to);
+    const start: number = props.phases.at("start");
+    const end: number = props.phases.at(props.to);
+    forward(props.to, start, end);
     const foot: IAutoMovieMotionHumanEntryState.IFoot =
-      context.entry.feet[props.side];
+      props.side === "left"
+        ? context.entry.feet.left
+        : context.entry.feet.right;
     const support: IAutoMovieMotionHumanEntryState.ISupport | undefined =
       context.entry.supports.find(
         (entry: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
@@ -380,14 +380,14 @@ export namespace AutoMovieMotionHumanFoot {
         prepareHumanLimbTrack({
           body: context.body,
           limb: `${props.side}Leg`,
-          from,
-          to,
+          from: start,
+          to: end,
           command: "AutoMovieMotionHumanFoot.keep",
           ...(context.work === undefined ? {} : { work: context.work }),
-          keys: [from, to].map(
-            (seconds: number): IHumanLimbKey => ({
+          keys: [start, end].map(
+            (time: number): IHumanLimbKey => ({
               type: "stop",
-              time: seconds,
+              time,
               goal: { ...goal, rotation: foot.rotation },
               pose: context.entry.pose,
             }),
@@ -397,8 +397,8 @@ export namespace AutoMovieMotionHumanFoot {
       contacts: [
         {
           ...support,
-          from: from / props.phases.duration,
-          to: to / props.phases.duration,
+          from: start / props.phases.duration,
+          to: end / props.phases.duration,
         },
       ],
     });
@@ -446,9 +446,11 @@ export namespace AutoMovieMotionHumanFoot {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFoot.IRock<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const ankle: IAutoMovieMotionHumanLimits.IRange | undefined =
-      AutoMovieMotionHumanLimits.of(context).joints[`${props.side}Foot`]
-        ?.flexion;
+    const joints: IAutoMovieMotionHumanLimits["joints"] =
+      AutoMovieMotionHumanLimits.of(context).joints;
+    const ankle: IAutoMovieMotionHumanLimits.IRange | undefined = (
+      props.side === "left" ? joints.leftFoot : joints.rightFoot
+    )?.flexion;
     // A heel raised over the ball plantar-flexes the ankle (negative
     // flexion); toes raised over the heel dorsiflex it (positive).
     const room: number =
@@ -474,13 +476,13 @@ export namespace AutoMovieMotionHumanFoot {
     // Toes up is positive pitch: the heel raised over the ball pitches the
     // toes down, the toes raised over the heel pitch them up.
     const sign: number = props.point === "ball" ? -1 : 1;
-    const from: number = props.phases.at(props.from);
-    const to: number = props.phases.at(props.to);
+    const start: number = props.phases.at(props.from);
+    const end: number = props.phases.at(props.to);
     const peak: number =
-      props.peak === undefined ? (from + to) / 2 : props.phases.at(props.peak);
-    const until: number =
+      props.peak === undefined ? (start + end) / 2 : props.phases.at(props.peak);
+    const fall: number =
       props.until === undefined ? peak : props.phases.at(props.until);
-    if (!(from <= peak && peak <= until && until <= to && from < to))
+    if (!(start <= peak && peak <= fall && fall <= end && start < end))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: props.until === undefined ? "peak" : "until",
@@ -491,24 +493,8 @@ export namespace AutoMovieMotionHumanFoot {
     return turned(context, props, {
       command: "AutoMovieMotionHumanFoot.rock",
       axis: "pitch",
-      stops: [from, peak, until, to],
-      turn: (seconds: number): number =>
-        sign *
-        props.angle *
-        (seconds < peak
-          ? AutoMovieMotionHumanPhases.progress({
-              value: seconds,
-              from,
-              to: peak,
-            })
-          : seconds <= until
-            ? 1
-            : 1 -
-              AutoMovieMotionHumanPhases.progress({
-                value: seconds,
-                from: until,
-                to,
-              })),
+      stops: [start, peak, fall, end],
+      turn: prepareRocked(sign, props.angle, { start, peak, fall, end }),
     });
   }
 
@@ -552,9 +538,11 @@ export namespace AutoMovieMotionHumanFoot {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFoot.IPivot<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const hip: IAutoMovieMotionHumanLimits.IRange | undefined =
-      AutoMovieMotionHumanLimits.of(context).joints[`${props.side}UpperLeg`]
-        ?.twist;
+    const joints: IAutoMovieMotionHumanLimits["joints"] =
+      AutoMovieMotionHumanLimits.of(context).joints;
+    const hip: IAutoMovieMotionHumanLimits.IRange | undefined = (
+      props.side === "left" ? joints.leftUpperLeg : joints.rightUpperLeg
+    )?.twist;
     // Positive twist is external rotation, the toes turned outward.
     const minimum: number = hip?.minimum ?? -Infinity;
     const maximum: number = hip?.maximum ?? Infinity;
@@ -572,18 +560,18 @@ export namespace AutoMovieMotionHumanFoot {
         reason: `a ${props.yaw} degree pivot is beyond the hip's rotation range`,
         fix: "turn the pelvis with the foot (Trunk.turn) or ask for less",
       });
-    const from: number = props.phases.at(props.from);
-    const to: number = props.phases.at(props.to);
-    forward(props.to, from, to);
+    const start: number = props.phases.at(props.from);
+    const end: number = props.phases.at(props.to);
+    forward(props.to, start, end);
     // +X is the body's left, so a left foot turns outward with +yaw about +Y
     // and a right foot with -yaw.
     const outward: number = props.side === "left" ? 1 : -1;
     return turned(context, props, {
       command: "AutoMovieMotionHumanFoot.pivot",
       axis: "heading",
-      stops: [from, to, props.phases.duration],
-      turn: (seconds: number): number =>
-        outward * props.yaw * props.phases.share(props.from, props.to, seconds),
+      stops: [start, end, props.phases.duration],
+      turn: (t: number): number =>
+        outward * props.yaw * props.phases.share(props.from, props.to, t),
     });
   }
 }
@@ -591,15 +579,42 @@ export namespace AutoMovieMotionHumanFoot {
 /*
  * Refuses a window that does not run forward, on the instant that ends it.
  */
-function forward(instant: string, from: number, to: number): void {
-  if (!(to > from))
+function forward(instant: string, start: number, end: number): void {
+  if (!(end > start))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "to",
       value: instant,
-      reason: `the window ends at ${to.toFixed(3)} s, not after its start at ${from.toFixed(3)} s`,
+      reason: `the window ends at ${end.toFixed(3)} s, not after its start at ${start.toFixed(3)} s`,
       fix: "end the window after its start",
     });
+}
+
+/*
+ * A rock's angle at a second: risen to its peak, held, and fallen flat again.
+ */
+function prepareRocked(
+  sign: number,
+  angle: number,
+  stops: { start: number; peak: number; fall: number; end: number },
+): (t: number) => number {
+  return (t: number): number =>
+    sign *
+    angle *
+    (t < stops.peak
+      ? AutoMovieMotionHumanPhases.progress({
+          value: t,
+          from: stops.start,
+          to: stops.peak,
+        })
+      : t < stops.fall || stops.fall === stops.end
+        ? 1
+        : 1 -
+          AutoMovieMotionHumanPhases.progress({
+            value: t,
+            from: stops.fall,
+            to: stops.end,
+          }));
 }
 
 /*
@@ -607,28 +622,42 @@ function forward(instant: string, from: number, to: number): void {
  * hip's place on the entry pose against the leg's rest length from hip to
  * ankle.
  */
-function reachable(
+function prepareReachable(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-  ankle: IAutoMovieVector3,
-): void {
+): (ankle: IAutoMovieVector3) => void {
+  const upper: number =
+    side === "left"
+      ? AutoMovieEngineBoneIndex.leftUpperLeg
+      : AutoMovieEngineBoneIndex.rightUpperLeg;
+  const foot: number =
+    side === "left"
+      ? AutoMovieEngineBoneIndex.leftFoot
+      : AutoMovieEngineBoneIndex.rightFoot;
   const hip: IAutoMovieVector3 = poseBones(context.body, context.entry.pose)[
-    AutoMovieEngineBoneIndex[`${side}UpperLeg`]
+    upper
   ]!.worldPosition;
   const length: number = AutoMovieEngineVector3.distance(
-    context.body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!,
-    context.body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!,
+    context.body.rest[upper]!,
+    context.body.rest[foot]!,
   );
-  const distance: number = AutoMovieEngineVector3.distance(hip, ankle);
-  if (distance > length)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "target",
-      value: distance,
-      feasible: { kind: "range", minimum: 0, maximum: length, unit: "metres" },
-      reason: `the ${side} ankle would lie ${distance.toFixed(3)} m from the hip, beyond the ${length.toFixed(3)} m leg`,
-      fix: "bring the target nearer or move the base first",
-    });
+  return (ankle: IAutoMovieVector3): void => {
+    const distance: number = AutoMovieEngineVector3.distance(hip, ankle);
+    if (distance > length)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "target",
+        value: distance,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: length,
+          unit: "metres",
+        },
+        reason: `the ${side} ankle would lie ${distance.toFixed(3)} m from the hip, beyond the ${length.toFixed(3)} m leg`,
+        fix: "bring the target nearer or move the base first",
+      });
+  };
 }
 
 /*
@@ -669,7 +698,7 @@ function turned<Instant extends string>(
   turning: ITurning,
 ): IAutoMovieMotionHumanPreparedPart {
   const foot: IAutoMovieMotionHumanEntryState.IFoot =
-    context.entry.feet[props.side];
+    props.side === "left" ? context.entry.feet.left : context.entry.feet.right;
   if (!foot.planted)
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
@@ -702,6 +731,10 @@ function turned<Instant extends string>(
       ) *
       180) /
     Math.PI;
+  const split: (start: number, end: number) => number = prepareSplit(
+    turning,
+    step,
+  );
   const stops: number[] = turning.stops.filter(
     (time: number, i: number): boolean =>
       i === 0 || time > turning.stops[i - 1]!,
@@ -710,7 +743,7 @@ function turned<Instant extends string>(
     (time: number, i: number): { type: "stop" | "pass"; time: number }[] => {
       if (i === 0) return [{ type: "stop", time }];
       const start: number = stops[i - 1]!;
-      const count: number = split(turning, start, time, step);
+      const count: number = split(start, time);
       return Array.from(
         { length: count },
         (_: unknown, k: number): { type: "stop" | "pass"; time: number } => ({
@@ -771,22 +804,22 @@ function turned<Instant extends string>(
  * The fewest equal pieces of a turning segment, from `start` to `end`
  * seconds, whose neighbouring keys turn at most `step` degrees apart.
  */
-function split(
+function prepareSplit(
   turning: ITurning,
-  start: number,
-  end: number,
   step: number,
-): number {
-  for (let count: number = 1; ; ++count) {
-    let within: boolean = true;
-    for (let k: number = 0; k < count && within; ++k)
-      within =
-        Math.abs(
-          turning.turn(start + ((k + 1) * (end - start)) / count) -
-            turning.turn(start + (k * (end - start)) / count),
-        ) <= step;
-    if (within) return count;
-  }
+): (start: number, end: number) => number {
+  return (start: number, end: number): number => {
+    for (let count: number = 1; ; ++count) {
+      let within: boolean = true;
+      for (let k: number = 0; k < count && within; ++k)
+        within =
+          Math.abs(
+            turning.turn(start + ((k + 1) * (end - start)) / count) -
+              turning.turn(start + (k * (end - start)) / count),
+          ) <= step;
+      if (within) return count;
+    }
+  };
 }
 
 /*
@@ -797,5 +830,5 @@ interface ITurning {
   command: string;
   axis: "heading" | "pitch";
   stops: readonly number[];
-  turn: (seconds: number) => number;
+  turn: (t: number) => number;
 }

@@ -29,17 +29,22 @@ export function prepareHumanMountRiderFreeHands(
 ): (
   posture: IAutoMovieMotionHumanPosture,
 ) => readonly (HumanMountRider.IFree | undefined)[] {
-  const wrists: IWrist[] = [];
-  for (const bone of requested) {
-    if (wrists.some((wrist: IWrist): boolean => wrist.bone === bone)) continue;
+  const wrists: IWrist[] = requested.map((bone: AutoMovieHumanoidBone): IWrist => {
     const left: boolean = bone.startsWith("left");
-    wrists.push({
+    return {
       bone,
       left,
       index: AutoMovieEngineBoneIndex[bone],
       elbow: left ? "leftLowerArm" : "rightLowerArm",
-    });
-  }
+      elbowIndex: left
+        ? AutoMovieEngineBoneIndex.leftLowerArm
+        : AutoMovieEngineBoneIndex.rightLowerArm,
+    };
+  });
+  // The arms a posture already places are taken out of the posture the others are read from.
+  const withoutLeft = prepareOmitHumanLimbs(["leftArm"]);
+  const withoutRight = prepareOmitHumanLimbs(["rightArm"]);
+  const withoutBoth = prepareOmitHumanLimbs(["leftArm", "rightArm"]);
   const read = preparePoseBones(body, [
     ...wrists.map((wrist: IWrist): AutoMovieHumanoidBone => wrist.bone),
     ...wrists.map((wrist: IWrist): AutoMovieHumanoidBone => wrist.elbow),
@@ -70,13 +75,13 @@ export function prepareHumanMountRiderFreeHands(
       } else rest.push(wrist);
     }
     if (rest.length === 0) return out;
-    const { leftArm, rightArm, ...others }: IAutoMovieMotionHumanPosture["limbs"] =
-      posture.limbs;
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
-      ...others,
-      ...(givenLeft || leftArm === undefined ? {} : { leftArm }),
-      ...(givenRight || rightArm === undefined ? {} : { rightArm }),
-    };
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = givenLeft
+      ? givenRight
+        ? withoutBoth(posture.limbs)
+        : withoutLeft(posture.limbs)
+      : givenRight
+        ? withoutRight(posture.limbs)
+        : { ...posture.limbs };
     const bones: IAutoMovieResolvedBones = read(
       resolveHumanPosture(
         body,
@@ -89,7 +94,7 @@ export function prepareHumanMountRiderFreeHands(
     for (const wrist of rest) {
       const found: IAutoMovieResolvedBone = bones[wrist.index]!;
       const elbow: IAutoMovieResolvedBone | undefined =
-        bones[AutoMovieEngineBoneIndex[wrist.elbow]];
+        bones[wrist.elbowIndex];
       out[wrist.index] = {
         position: found.worldPosition,
         rotation: found.worldRotation,
@@ -108,4 +113,5 @@ interface IWrist {
   left: boolean;
   index: number;
   elbow: AutoMovieHumanoidBone;
+  elbowIndex: number;
 }

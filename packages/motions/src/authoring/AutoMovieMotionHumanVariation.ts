@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineRandom,
 } from "@automovie/engine";
@@ -284,7 +285,7 @@ export namespace AutoMovieMotionHumanVariation {
     const value: number =
       cv === 0
         ? mean
-        : mean * (1 + cv * draw(context, range, props.repeat ?? 0));
+        : mean * (1 + cv * prepareDraw(context, range)(props.repeat ?? 0));
     return { value, use: { key: range.key, value, source: range.source } };
   }
 
@@ -562,47 +563,50 @@ export namespace AutoMovieMotionHumanVariation {
     nonNegative("target", props.target, "m");
     positive("seconds", props.seconds);
     const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
-    const impulse: IAutoMovieMotionHumanVariation.IRange = mechanism(
-      context,
-      props.discipline,
-      "submovements",
-    );
+    const own: IAutoMovieMotionHumanVariation.IMechanisms | undefined =
+      mechanisms(context, props.discipline);
+    const impulse: IAutoMovieMotionHumanVariation.IRange =
+      own?.submovements ?? MECHANISMS.submovements;
     const k: number = read(skill, impulse);
-    const undershoot: IAutoMovieMotionHumanVariation.IRange = mechanism(
-      context,
-      props.discipline,
-      "undershoot",
-    );
+    const undershoot: IAutoMovieMotionHumanVariation.IRange =
+      own?.undershoot ?? MECHANISMS.undershoot;
     const under: number = read(skill, undershoot);
-    const fitts: IFitts = law(context, props.discipline, skill);
+    const fitts: IFitts = prepareLaw(own, skill);
     const uses: IAutoMovieMotionHumanVariation.IUse[] = [
       { key: impulse.key, value: k, source: impulse.source },
       { key: undershoot.key, value: under, source: undershoot.source },
       ...fitts.uses,
     ];
     if (props.distance === 0)
-      return movement([{ amplitude: 0, seconds: props.seconds }], uses);
+      return movement([{ amplitude: 0, duration: props.seconds }], uses);
     // Each submovement aims at the error left, short by the undershoot and
     // scattered by impulse variability, in the performer's own aimed time for
     // that error, the primary as every correction (Meyer et al. 1988). Timed
     // by the whole duration while its corrections took their own times, a
     // primary was left the smaller share the shorter the duration: a held
     // mug's 178 mm carry over 0.265 s got 59% of it.
+    const durationOf: (distance: number) => number = fitts.prepareDuration(
+      props.target,
+    );
+    const drawn: (index: number) => number = prepareInstance(
+      context,
+      `${props.key}/stroke`,
+    );
+    const goal: number = props.target / 2;
+    const kept: number = 1 - under;
     const strokes: ISpan[] = [];
     let left: number = props.distance;
     for (let i: number = 0; i < STROKES; ++i) {
-      const seconds: number = fitts.seconds(Math.abs(left), props.target);
-      if (i === STROKES - 1 || Math.abs(left) <= props.target / 2) {
-        strokes.push({ amplitude: left, seconds });
+      const duration: number = durationOf(Math.abs(left));
+      if (i === STROKES - 1 || Math.abs(left) <= goal) {
+        strokes.push({ amplitude: left, duration });
         break;
       }
-      const sigma: number = (k * Math.abs(left)) / seconds;
-      const covered: number =
-        left * (1 - under) +
-        sigma * instance(context, `${props.key}/stroke`, i);
-      strokes.push({ amplitude: covered, seconds });
+      const sigma: number = (k * Math.abs(left)) / duration;
+      const covered: number = left * kept + sigma * drawn(i);
+      strokes.push({ amplitude: covered, duration });
       left -= covered;
-      if (Math.abs(left) <= props.target / 2) break;
+      if (Math.abs(left) <= goal) break;
     }
     // A primary that already lands within the goal is the whole movement; a
     // correction otherwise closes the residual on the goal.
@@ -614,7 +618,7 @@ export namespace AutoMovieMotionHumanVariation {
     return movement(
       strokes.map((s: ISpan): ISpan => ({
         amplitude: s.amplitude / props.distance,
-        seconds: s.seconds,
+        duration: s.duration,
       })),
       uses,
     );
@@ -660,23 +664,16 @@ export namespace AutoMovieMotionHumanVariation {
       });
     positive("seconds", props.seconds);
     const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
-    const freezing: IAutoMovieMotionHumanVariation.IRange = mechanism(
-      context,
-      props.discipline,
-      "freezing",
-    );
-    const lagging: IAutoMovieMotionHumanVariation.IRange = mechanism(
-      context,
-      props.discipline,
-      "lag",
-    );
+    const own: IAutoMovieMotionHumanVariation.IMechanisms | undefined =
+      mechanisms(context, props.discipline);
+    const freezing: IAutoMovieMotionHumanVariation.IRange =
+      own?.freezing ?? MECHANISMS.freezing;
+    const lagging: IAutoMovieMotionHumanVariation.IRange =
+      own?.lag ?? MECHANISMS.lag;
     const frozen: number = read(skill, freezing);
     const lag: number = read(skill, lagging);
-    const coupled: IAutoMovieMotionHumanVariation.IRange = mechanism(
-      context,
-      props.discipline,
-      "coupling",
-    );
+    const coupled: IAutoMovieMotionHumanVariation.IRange =
+      own?.coupling ?? MECHANISMS.coupling;
     const coupling: number = read(skill, coupled);
     const last: number = Math.max(1, props.segments - 1);
     return {
@@ -722,17 +719,18 @@ export namespace AutoMovieMotionHumanVariation {
     nonNegative("distance", props.distance, "m");
     nonNegative("target", props.target, "m");
     const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
-    const impulse: IAutoMovieMotionHumanVariation.IRange = mechanism(
-      context,
-      props.discipline,
-      "submovements",
-    );
+    const own: IAutoMovieMotionHumanVariation.IMechanisms | undefined =
+      mechanisms(context, props.discipline);
+    const impulse: IAutoMovieMotionHumanVariation.IRange =
+      own?.submovements ?? MECHANISMS.submovements;
     const k: number = read(skill, impulse);
-    const fitts: IFitts = law(context, props.discipline, skill);
-    const seconds: number = fitts.seconds(props.distance, props.target);
+    const fitts: IFitts = prepareLaw(own, skill);
+    const duration: number = fitts.prepareDuration(props.target)(
+      props.distance,
+    );
     return {
-      seconds,
-      scatter: (k * props.distance) / seconds,
+      seconds: duration,
+      scatter: (k * props.distance) / duration,
       uses: [{ key: impulse.key, value: k, source: impulse.source }, ...fitts.uses],
     };
   }
@@ -757,13 +755,17 @@ export namespace AutoMovieMotionHumanVariation {
   ): IAutoMovieMotionHumanVariation.IAccurate {
     nonNegative("distance", props.distance, "m");
     const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
-    const fitts: IFitts = law(context, props.discipline, skill);
+    const fitts: IFitts = prepareLaw(
+      mechanisms(context, props.discipline),
+      skill,
+    );
     return {
-      seconds: fitts.seconds(props.distance, FREE),
+      seconds: fitts.prepareDuration(FREE)(props.distance),
       scatter: 0,
       uses: fitts.uses,
     };
   }
+
   /**
    * How early a performer prepares a movement: the posture's anticipatory
    * adjustment before it (Aruin and Latash 1995; `MECHANISMS.anticipation`)
@@ -784,16 +786,12 @@ export namespace AutoMovieMotionHumanVariation {
     props: IAutoMovieMotionHumanVariation.IAnticipation,
   ): IAutoMovieMotionHumanVariation.IAnticipated {
     const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
-    const preparing: IAutoMovieMotionHumanVariation.IRange = mechanism(
-      context,
-      props.discipline,
-      "anticipation",
-    );
-    const resting: IAutoMovieMotionHumanVariation.IRange = mechanism(
-      context,
-      props.discipline,
-      "quietEye",
-    );
+    const own: IAutoMovieMotionHumanVariation.IMechanisms | undefined =
+      mechanisms(context, props.discipline);
+    const preparing: IAutoMovieMotionHumanVariation.IRange =
+      own?.anticipation ?? MECHANISMS.anticipation;
+    const resting: IAutoMovieMotionHumanVariation.IRange =
+      own?.quietEye ?? MECHANISMS.quietEye;
     const posture: number = read(skill, preparing);
     const gaze: number = read(skill, resting);
     return {
@@ -847,25 +845,28 @@ export namespace AutoMovieMotionHumanVariation {
     const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
     const sense: keyof IAutoMovieMotionHumanVariation.IReactions =
       props.sense ?? "seen";
+    const bands: IAutoMovieMotionHumanVariation.IReactions | undefined =
+      mechanisms(context, props.discipline)?.reaction;
     const range: IAutoMovieMotionHumanVariation.IRange =
-      (props.discipline ?? context.discipline)?.mechanisms?.reaction?.[
-        sense
-      ] ?? MECHANISMS.reaction[sense];
-    const seconds: number = humanReactionSeconds(
+      sense === "seen"
+        ? (bands?.seen ?? MECHANISMS.reaction.seen)
+        : sense === "heard"
+          ? (bands?.heard ?? MECHANISMS.reaction.heard)
+          : (bands?.touch ?? MECHANISMS.reaction.touch);
+    const duration: number = humanReactionSeconds(
       skill,
       range,
-      draw(
+      prepareDraw(
         context,
         range,
-        props.repeat ?? 0,
         props.stimulus === undefined
           ? range.key
           : `${range.key}:${props.stimulus}`,
-      ),
+      )(props.repeat ?? 0),
     );
     return {
-      seconds,
-      uses: [{ key: range.key, value: seconds, source: range.source }],
+      seconds: duration,
+      uses: [{ key: range.key, value: duration, source: range.source }],
     };
   }
 
@@ -917,7 +918,7 @@ interface ISpan {
   /*
    * Its own seconds, before the movement's are shared out.
    */
-  seconds: number;
+  duration: number;
 }
 
 /*
@@ -926,9 +927,9 @@ interface ISpan {
  */
 interface IFitts {
   /*
-   * The time of a movement, seconds.
+   * The time of a movement to a goal of a width by its distance, seconds.
    */
-  seconds: (distance: number, width: number) => number;
+  prepareDuration: (width: number) => (distance: number) => number;
 
   /*
    * The two ranges read.
@@ -940,36 +941,29 @@ interface IFitts {
  * The performer's Fitts law in its Shannon form, the goal at least `POINT`
  * wide.
  */
-function law(
-  context: IAutoMovieMotionHumanActionContext,
-  discipline: IAutoMovieMotionHumanVariation.IDiscipline | undefined,
+function prepareLaw(
+  own: IAutoMovieMotionHumanVariation.IMechanisms | undefined,
   skill: IAutoMovieMotionHumanSkill,
 ): IFitts {
-  const intercept: IAutoMovieMotionHumanVariation.IRange = mechanism(
-    context,
-    discipline,
-    "intercept",
-  );
-  const slope: IAutoMovieMotionHumanVariation.IRange = mechanism(
-    context,
-    discipline,
-    "slope",
-  );
+  const intercept: IAutoMovieMotionHumanVariation.IRange =
+    own?.intercept ?? AutoMovieMotionHumanVariation.MECHANISMS.intercept;
+  const slope: IAutoMovieMotionHumanVariation.IRange =
+    own?.slope ?? AutoMovieMotionHumanVariation.MECHANISMS.slope;
   const a: number = read(skill, intercept);
   const b: number = read(skill, slope);
   return {
-    seconds: (distance: number, width: number): number =>
-      a +
-      b *
-        Math.log2(
-          distance / Math.max(AutoMovieMotionHumanVariation.POINT, width) + 1,
-        ),
+    prepareDuration: (width: number): ((distance: number) => number) => {
+      const goal: number = Math.max(AutoMovieMotionHumanVariation.POINT, width);
+      return (distance: number): number =>
+        a + b * Math.log2(distance / goal + 1);
+    },
     uses: [
       { key: intercept.key, value: a, source: intercept.source },
       { key: slope.key, value: b, source: slope.source },
     ],
   };
 }
+
 /*
  * A range read at a skill on its axis.
  */
@@ -982,17 +976,14 @@ function read(
 }
 
 /*
- * A mechanism's range: the discipline's own, else the generic one.
+ * The discipline's own ranges of the mechanisms, which replace the generic
+ * ones.
  */
-function mechanism(
+function mechanisms(
   context: IAutoMovieMotionHumanActionContext,
   discipline: IAutoMovieMotionHumanVariation.IDiscipline | undefined,
-  name: Exclude<keyof IAutoMovieMotionHumanVariation.IMechanisms, "reaction">,
-): IAutoMovieMotionHumanVariation.IRange {
-  return (
-    (discipline ?? context.discipline)?.mechanisms?.[name] ??
-    AutoMovieMotionHumanVariation.MECHANISMS[name]
-  );
+): IAutoMovieMotionHumanVariation.IMechanisms | undefined {
+  return (discipline ?? context.discipline)?.mechanisms;
 }
 
 /*
@@ -1019,19 +1010,19 @@ function scatter(
  * range's own unless a reader names a stimulus), weighed by the range's style
  * share so the sum has unit variance before truncation.
  */
-function draw(
+function prepareDraw(
   context: IAutoMovieMotionHumanActionContext,
   range: IAutoMovieMotionHumanVariation.IRange,
-  repeat: number,
   key: string = range.key,
-): number {
+): (repeat: number) => number {
   const share: number = range.style ?? AutoMovieMotionHumanVariation.STYLE;
-  if (share === 0) return instance(context, key, repeat);
-  if (share === 1) return style(context, range.key);
-  return (
-    Math.sqrt(share) * style(context, range.key) +
-    Math.sqrt(1 - share) * instance(context, key, repeat)
-  );
+  const instance: (repeat: number) => number = prepareInstance(context, key);
+  if (share === 0) return instance;
+  const own: number = style(context, range.key);
+  if (share === 1) return (): number => own;
+  const styled: number = Math.sqrt(share) * own;
+  const scattered: number = Math.sqrt(1 - share);
+  return (repeat: number): number => styled + scattered * instance(repeat);
 }
 
 /*
@@ -1062,15 +1053,15 @@ function style(
  * film's seed, the performer, the action, its instance, the key and the index
  * (a repeat, or a submovement).
  */
-function instance(
+function prepareInstance(
   context: IAutoMovieMotionHumanActionContext,
   key: string,
-  index: number,
-): number {
-  return humanVariationDrawNormals(
-    { random: context.random(`variation/${key}/${index}`), index: 0 },
-    1,
-  )[0]!;
+): (index: number) => number {
+  return (index: number): number =>
+    humanVariationDrawNormals(
+      { random: context.random(`variation/${key}/${index}`), index: 0 },
+      1,
+    )[0]!;
 }
 
 /*
@@ -1082,34 +1073,59 @@ function movement(
   uses: readonly IAutoMovieMotionHumanVariation.IUse[],
 ): IAutoMovieMotionHumanVariation.IMovement {
   const total: number = parts.reduce(
-    (sum: number, p: ISpan): number => sum + p.seconds,
+    (sum: number, p: ISpan): number => sum + p.duration,
     0,
   );
-  let at: number = 0;
-  const strokes: IAutoMovieMotionHumanVariation.IStroke[] = parts.map(
-    (p: ISpan): IAutoMovieMotionHumanVariation.IStroke => {
-      const from: number = at;
-      at += p.seconds / total;
-      return { from, to: at, amplitude: p.amplitude };
-    },
+  const last: number = parts.length - 1;
+  const ends: readonly number[] = parts.reduce(
+    (ends: readonly number[], p: ISpan): readonly number[] => [
+      ...ends,
+      (ends.at(-1) ?? 0) + p.duration / total,
+    ],
+    [],
   );
-  strokes[strokes.length - 1] = { ...strokes.at(-1)!, to: 1 };
+  const strokes: IAutoMovieMotionHumanVariation.IStroke[] = parts.map(
+    (p: ISpan, i: number): IAutoMovieMotionHumanVariation.IStroke => ({
+      from: i === 0 ? 0 : ends[i - 1]!,
+      to: i === last ? 1 : ends[i]!,
+      amplitude: p.amplitude,
+    }),
+  );
+  // What the submovements before each one cover.
+  const before: readonly number[] = strokes.reduce(
+    (
+      sums: readonly number[],
+      s: IAutoMovieMotionHumanVariation.IStroke,
+    ): readonly number[] => [...sums, sums.at(-1)! + s.amplitude],
+    [0],
+  );
+  function startAt(index: number): number {
+    return strokes[index]!.from;
+  }
   return {
     strokes,
-    progress: (share: number): number =>
-      strokes.reduce(
-        (sum: number, s: IAutoMovieMotionHumanVariation.IStroke): number =>
-          sum +
-          s.amplitude *
-            (s.to > s.from
-              ? AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (share - s.from) / (s.to - s.from),
-                )
-              : share >= s.from
-                ? 1
-                : 0),
+    progress: (ratio: number): number => {
+      const i: number = Math.max(
         0,
-      ),
+        AutoMovieEngineKeyframeSearch.firstAfter(
+          strokes.length,
+          startAt,
+          ratio,
+        ) - 1,
+      );
+      const { from: start, to: end, amplitude } = strokes[i]!;
+      return (
+        before[i]! +
+        amplitude *
+          (end > start
+            ? AutoMovieEngineMotionSampling.minimumJerkShare(
+                (ratio - start) / (end - start),
+              )
+            : ratio >= start
+              ? 1
+              : 0)
+      );
+    },
     uses,
   };
 }

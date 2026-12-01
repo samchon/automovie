@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walkFootTakeoff } from "./walkFootTakeoff";
+import { prepareWalkFootTakeoff } from "./walkFootTakeoff";
 import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootHeight";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
@@ -95,7 +95,7 @@ export interface IWalkFootSwing {
   /*
    * The swing's duration, seconds.
    */
-  seconds: number;
+  duration: number;
 
   /*
    * The mid-swing lift, hip heights.
@@ -175,18 +175,18 @@ interface ISwingRates { pitch: number; toes: number }
 
 /*
  * Prepare a swing whose body, endpoint stances and initial rates are fixed.
- * The returned reader accepts its share in any order and owns no sample
+ * The returned reader accepts its ratio in any order and owns no sample
  * cache.
  * Parameter body: The body whose hip height scales the authored lift.
  * Parameter side: The swinging foot.
  * Parameter props: The swing's fixed inputs.
- * Returns: The swinging foot at each share of the swing.
+ * Returns: The swinging foot at each ratio of the swing.
  */
 export function prepareWalkFootSwing(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   props: IWalkFootSwing,
-): (share: number) => IAutoMovieMotionHumanWalkFoot.IFoot {
+): (ratio: number) => IAutoMovieMotionHumanWalkFoot.IFoot {
   const stiff: boolean = props.stiff === true;
 
   // Terminal swing: the travel ends where the lift, `sin²(π u)` of its
@@ -234,18 +234,31 @@ export function prepareWalkFootSwing(
           Math.sqrt(1 - HUMAN_FOOT_BEARING / height)) /
         2
       : settle;
-  const carriedSeconds: number = (1 - landing) * props.seconds;
-  const turnSeconds: number = (stiff ? WALK_FOOT_LEVEL : 0.5) * props.seconds;
-  const levelSeconds: number = WALK_FOOT_LEVEL * props.seconds;
+  const duration: number = props.duration;
+  const carriedTime: number = (1 - landing) * duration;
+  const turnTime: number = (stiff ? WALK_FOOT_LEVEL : 0.5) * duration;
+  const levelTime: number = WALK_FOOT_LEVEL * duration;
   const departure: IWalkFootTakeoffDeparture | undefined =
-    settle > 0 ? walkFootTakeoff(body, side, props.from) : undefined;
-  return (share: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
-    const u: number = Math.min(1, Math.max(0, share));
+    settle > 0 ? prepareWalkFootTakeoff(body, side)(props.from) : undefined;
+  const sole: ReturnType<typeof prepareHumanFootPoint> | undefined =
+    departure === undefined
+      ? undefined
+      : prepareHumanFootPoint(body, side, departure.socket);
+  const { ankle: a, toes: fromToes }: IWalkFootEnd = props.from;
+  const { toes: toToes }: IWalkFootEnd = props.to;
+  const velocity: IAutoMovieVector3 = props.velocity;
+  const bowX: number = props.bow?.x ?? 0;
+  const bowZ: number = props.bow?.z ?? 0;
+  const toesRate: number = props.rates?.toes ?? 0;
+  const pitchRate: number = props.rates?.pitch ?? 0;
+  const least: number = props.clearance ?? WALK_FOOT_CLEARANCE;
+  return (ratio: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
+    const u: number = Math.min(1, Math.max(0, ratio));
     const travel: number = Math.min(1, u / (1 - landing));
     const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(travel);
     const carried: number = AutoMovieEngineMotionSampling.carriedRate(
-      carriedSeconds,
-      travel * carriedSeconds,
+      carriedTime,
+      travel * carriedTime,
     );
     const bump: number =
       heelImpact && u > 0.5
@@ -257,29 +270,28 @@ export function prepareWalkFootSwing(
       ? AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, u / WALK_FOOT_LEVEL))
       : s;
     const rising: number = stiff
-      ? AutoMovieEngineMotionSampling.carriedRate(levelSeconds, u * props.seconds)
+      ? AutoMovieEngineMotionSampling.carriedRate(levelTime, u * duration)
       : carried;
-    const a: IAutoMovieVector3 = props.from.ankle;
     const bowed: number = Math.sin(Math.PI * s) ** 2;
     const ankle: IAutoMovieVector3 = {
       x:
         a.x +
         delta.x * s +
-        props.velocity.x * carried +
-        (props.bow?.x ?? 0) * bowed,
-      y: a.y + delta.y * level + props.velocity.y * rising + height * bump,
+        velocity.x * carried +
+        bowX * bowed,
+      y: a.y + delta.y * level + velocity.y * rising + height * bump,
       z:
         a.z +
         delta.z * s +
-        props.velocity.z * carried +
-        (props.bow?.z ?? 0) * bowed,
+        velocity.z * carried +
+        bowZ * bowed,
     };
     const heading: number = leaving + headingDelta * s;
-    const turning: number = AutoMovieEngineMotionSampling.carriedRate(turnSeconds, u * props.seconds);
+    const turning: number = AutoMovieEngineMotionSampling.carriedRate(turnTime, u * duration);
     const toes: number =
-      props.from.toes * (1 - AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, 2 * u))) +
-      props.to.toes * AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, 2 * u - 1)) +
-      (props.rates?.toes ?? 0) * turning;
+      fromToes * (1 - AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, 2 * u))) +
+      toToes * AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, 2 * u - 1)) +
+      toesRate * turning;
 
     // A foot that leaves or lands on its edge rolls between the two as its
     // pitch does.
@@ -287,7 +299,7 @@ export function prepareWalkFootSwing(
       ankle,
       rotation: HumanFootRotation(
         heading,
-        left + pitchDelta * level + (props.rates?.pitch ?? 0) * turning,
+        left + pitchDelta * level + pitchRate * turning,
         rolled + rollDelta * level,
       ),
     };
@@ -299,19 +311,22 @@ export function prepareWalkFootSwing(
     // over the floor's contact height from the share the travel is
     // released at (`settle`, where the lift reaches that height), so no
     // sole is on the floor while it travels.
-    const least: number = props.clearance ?? WALK_FOOT_CLEARANCE;
     const clearance: number = Math.max(
       least * bump,
       Math.min(height * bump, least),
     );
     if (low < clearance) ankle.y += clearance - low;
-    if (departure !== undefined && u < settle + settle) {
-      const sole: IAutoMovieVector3 = prepareHumanFootPoint(body, side, departure.socket, toes)(placement);
+    if (
+      departure !== undefined &&
+      sole !== undefined &&
+      u < settle + settle
+    ) {
+      const point: IAutoMovieVector3 = sole(toes)(placement);
       const released: number = AutoMovieEngineMotionSampling.minimumJerkShare(
         Math.max(0, (u - settle) / settle),
       );
-      ankle.x += (departure.point.x - sole.x) * (1 - released);
-      ankle.z += (departure.point.z - sole.z) * (1 - released);
+      ankle.x += (departure.point.x - point.x) * (1 - released);
+      ankle.z += (departure.point.z - point.z) * (1 - released);
     }
     return { placement, toes };
   };

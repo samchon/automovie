@@ -3,9 +3,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
  * Prepare Hof's pendulum over a weight shift in closed form: the centre of
- * pressure runs from `p` to `q` on a minimum-jerk trajectory over `span` seconds (`p(t) = p
+ * pressure runs from `p` to `q` on a minimum-jerk trajectory over `duration` seconds (`p(t) = p
  *
- * - (q - p) s(t / span)`, `s`the quintic`10 u^3 - 15 u^4 + 6 u^5`, Flash and
+ * - (q - p) s(t / duration)`, `s`the quintic`10 u^3 - 15 u^4 + 6 u^5`, Flash and
  *   Hogan 1985), and the centre of mass follows `x'' = omega^2 (x - p(t))`. A
  *   quintic's sixth derivative is zero, so `x_p = p + p'' / omega^2
  *
@@ -14,7 +14,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * Parameter from: The span's centre of pressure at its start, travel `s0` and
  * velocity `v0`, entry-relative world metres and metres per second.
  * Parameter to: The centre of pressure at the span's end.
- * Parameter span: The span's seconds.
+ * Parameter duration: The span's seconds.
  * Parameter w: The pendulum's frequency, radians per second.
  * Returns: The reader of the travel, the velocity and the centre of pressure at
  * the seconds into the span, clamped to it.
@@ -22,11 +22,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 export function prepareStaggerTransfer(
   from: IStaggerTransferFrom,
   to: IAutoMovieVector3,
-  span: number,
+  duration: number,
   w: number,
 ): (t: number) => IStaggerTransferResult {
   const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from.p);
-  const T: number = Math.max(span, 1e-12);
+  const T: number = Math.max(duration, 1e-12);
 
   // The quintic's share and its derivatives in seconds at a time.
   function shares(t: number): number[] {

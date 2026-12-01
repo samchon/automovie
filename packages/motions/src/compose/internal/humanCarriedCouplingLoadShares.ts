@@ -92,3 +92,12 @@ function leastNorm(
     (p: IAutoMovieVector3): number => 1 / n + ls * along(p.x - mx, p.z - mz),
   );
 }
+
+/*
+ * A plan offset's part along the line at an angle, radians.
+ */
+function prepareAlong(angle: number): (x: number, z: number) => number {
+  const ux: number = Math.cos(angle);
+  const uz: number = Math.sin(angle);
+  return (x: number, z: number): number => x * ux + z * uz;
+}

@@ -78,7 +78,7 @@ export interface StaggerPendulum extends staggerPendulumEntry.IFixed {
   readonly bear: (
     state: staggerRecover.IState,
     sides: readonly AutoMovieHumanSide[],
-    seconds: number,
+    duration: number,
   ) => staggerRecover.IState;
 
   /*
@@ -116,26 +116,26 @@ export interface StaggerPendulum extends staggerPendulumEntry.IFixed {
   readonly transfer: (
     state: staggerRecover.IState,
     stance: AutoMovieHumanSide,
-    seconds: number,
+    duration: number,
   ) => staggerRecover.IState;
 
   /*
    * Where a landing foot must take the centre of pressure for the body to be
    * held there once it has taken the weight: the point the extrapolated centre
    * of mass reaches at the end of a weight shift onto it, the shift running
-   * from where the pressure stands (`pressure`) over `seconds`. A foot takes no
+   * from where the pressure stands (`pressure`) over `duration`. A foot takes no
    * weight as it touches down, so the extrapolated centre of mass runs on over
    * its loading, and a capture step aims where it will be then, the divergent
    * component's continuous double support (Englsberger, Ott and Albu-Schaffer
    * 2015, IEEE Trans Robot 31:355). The extrapolated centre of mass at the
    * shift's end is affine in its target, `a + c q` with one scalar `c`
    * (`transfer`), so the point is `a / (1 - c)` in closed form.
-   * Parameter seconds: The weight shift's span.
+   * Parameter duration: The weight shift's span.
    * Returns: The point, from the entry's centre of mass, on the floor.
    */
   readonly loaded: (
     state: staggerRecover.IState,
-    seconds: number,
+    duration: number,
   ) => IAutoMovieVector3;
 
   /*
@@ -145,7 +145,7 @@ export interface StaggerPendulum extends staggerPendulumEntry.IFixed {
    */
   readonly hold: (
     state: staggerRecover.IState,
-    seconds: number,
+    duration: number,
   ) => staggerRecover.IState;
 
   /*
@@ -154,7 +154,7 @@ export interface StaggerPendulum extends staggerPendulumEntry.IFixed {
   readonly advance: (
     state: staggerRecover.IState,
     p: IAutoMovieVector3,
-    seconds: number,
+    duration: number,
   ) => staggerRecover.IState;
 
   /*
@@ -247,15 +247,15 @@ export namespace StaggerPendulum {
     function advance(
       state: staggerRecover.IState,
       p: IAutoMovieVector3,
-      seconds: number,
+      duration: number,
     ): staggerRecover.IState {
-      const ch: number = Math.cosh(w * seconds);
-      const sh: number = Math.sinh(w * seconds);
+      const ch: number = Math.cosh(w * duration);
+      const sh: number = Math.sinh(w * duration);
       return {
         feet: state.feet,
         phases: [
           ...state.phases,
-          { from: state.t, p, s: state.s, v: state.v },
+          { start: state.t, p, s: state.s, v: state.v },
         ],
         steps: state.steps,
         s: AutoMovieEngineVector3.add(
@@ -275,30 +275,30 @@ export namespace StaggerPendulum {
           ),
           AutoMovieEngineVector3.scale(state.v, ch),
         ),
-        t: state.t + seconds,
+        t: state.t + duration,
       };
     }
     function hold(
       state: staggerRecover.IState,
-      seconds: number,
+      duration: number,
     ): staggerRecover.IState {
-      return advance(state, pressure(state), seconds);
+      return advance(state, pressure(state), duration);
     }
     function bear(
       state: staggerRecover.IState,
       sides: readonly AutoMovieHumanSide[],
-      seconds: number,
+      duration: number,
     ): staggerRecover.IState {
       return advance(
         state,
         staggerNearest.prepare(bearing(state, sides))(xi(state)),
-        seconds,
+        duration,
       );
     }
     function transfer(
       state: staggerRecover.IState,
       stance: AutoMovieHumanSide,
-      seconds: number,
+      duration: number,
     ): staggerRecover.IState {
       // It leaves from where the centre of pressure stands, so the weight
       // reaches a foot that has just landed over this transfer, its loading,
@@ -315,9 +315,9 @@ export namespace StaggerPendulum {
           prepareStaggerTransfer(
             { p: p0, s: state.s, v: state.v },
             q,
-            seconds,
+            duration,
             w,
-          )(seconds);
+          )(duration);
         return AutoMovieEngineVector3.add(
           end.s,
           AutoMovieEngineVector3.scale(end.v, 1 / w),
@@ -336,31 +336,31 @@ export namespace StaggerPendulum {
         prepareStaggerTransfer(
           { p: p0, s: state.s, v: state.v },
           p1,
-          seconds,
+          duration,
           w,
-        )(seconds);
+        )(duration);
       return {
         feet: state.feet,
         phases: [
           ...state.phases,
           {
-            from: state.t,
+            start: state.t,
             p: p0,
             s: state.s,
             v: state.v,
             to: p1,
-            span: seconds,
+            duration,
           },
         ],
         steps: state.steps,
         s: end.s,
         v: end.v,
-        t: state.t + seconds,
+        t: state.t + duration,
       };
     }
     function loaded(
       state: staggerRecover.IState,
-      seconds: number,
+      duration: number,
     ): IAutoMovieVector3 {
       const p0: IAutoMovieVector3 = pressure(state);
       const xiAt = (q: IAutoMovieVector3): IAutoMovieVector3 => {
@@ -368,9 +368,9 @@ export namespace StaggerPendulum {
           prepareStaggerTransfer(
             { p: p0, s: state.s, v: state.v },
             q,
-            seconds,
+            duration,
             w,
-          )(seconds);
+          )(duration);
         return flat(
           AutoMovieEngineVector3.add(
             end.s,

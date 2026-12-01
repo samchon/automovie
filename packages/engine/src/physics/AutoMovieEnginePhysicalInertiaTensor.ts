@@ -21,25 +21,48 @@ export namespace AutoMovieEnginePhysicalInertiaTensor {
    * such as a held load; the caller admits its inputs, since what counts as
    * admissible differs between them.
    *
-   * @param parts The parts, each with its mass, centre and principal frame in
-   *   the common frame.
-   * @param about The point the tensor is taken about, in the common frame.
-   * @returns The symmetric tensor, three rows of three, in the parts' mass and
-   *   length units (kg m² for SI parts).
+   * @param parts The parts' masses and principal moments.
+   * @returns From each part's centre and principal frame in the common frame,
+   *   in the parts' order, and the point the tensor is taken about, in the
+   *   common frame, the symmetric tensor, three rows of three, in the parts'
+   *   mass and length units (kg m² for SI parts).
    */
-  export function compute(
-    parts: readonly IAutoMovieCombinePhysicalMassProperties.IPart[],
-    about: IAutoMovieVector3,
-  ): number[][] {
-    const tensor: number[][] = [
-      [0, 0, 0],
-      [0, 0, 0],
-      [0, 0, 0],
-    ];
-    for (const part of parts)
-      components(part, about, part.inertiaRotation, addTensor, tensor);
-    return tensor;
+  export function prepareCompute(
+    parts: readonly IMass[],
+  ): (placed: readonly IPlacement[], about: IAutoMovieVector3) => number[][] {
+    const turned: readonly ((rotation: IAutoMovieQuaternion) => Entries)[] =
+      parts.map(preparePrincipal);
+    return (
+      placed: readonly IPlacement[],
+      about: IAutoMovieVector3,
+    ): number[][] => {
+      const tensor: number[][] = [
+        [0, 0, 0],
+        [0, 0, 0],
+        [0, 0, 0],
+      ];
+      for (let i: number = 0; i < turned.length; i++) {
+        const { centerOfMass, inertiaRotation }: IPlacement = placed[i]!;
+        const own: Entries = turned[i]!(inertiaRotation);
+        const moved: Entries = parallel(parts[i]!.mass, centerOfMass, about);
+        for (let k: number = 0; k < 9; k++)
+          tensor[Math.floor(k / 3)]![k % 3]! += own[k]! + moved[k]!;
+      }
+      return tensor;
+    };
   }
+
+  /** A part's mass and principal moments. */
+  export type IMass = Pick<
+    IAutoMovieCombinePhysicalMassProperties.IPart,
+    "mass" | "inertia"
+  >;
+
+  /** A part's centre and principal frame in the common frame. */
+  export type IPlacement = Pick<
+    IAutoMovieCombinePhysicalMassProperties.IPart,
+    "centerOfMass" | "inertiaRotation"
+  >;
 
   /**
    * A rigid part's intrinsic angular momentum at its supplied principal
@@ -53,79 +76,56 @@ export namespace AutoMovieEnginePhysicalInertiaTensor {
    * input propagation. Admission remains with the caller as in tensor assembly.
    * The result retains neither the part nor the velocity.
    */
-  export function spin(
+  export function prepareSpin(
     part: IAutoMovieCombinePhysicalMassProperties.IPart,
+  ): (
     rotation: IAutoMovieQuaternion,
     velocity: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return components(part, part.centerOfMass, rotation, spinVector, velocity);
+  ) => IAutoMovieVector3 {
+    const turned: (rotation: IAutoMovieQuaternion) => Entries =
+      preparePrincipal(part);
+    const moved: Entries = parallel(
+      part.mass,
+      part.centerOfMass,
+      part.centerOfMass,
+    );
+    return (
+      rotation: IAutoMovieQuaternion,
+      velocity: IAutoMovieVector3,
+    ): IAutoMovieVector3 => {
+      const own: Entries = turned(rotation);
+      return {
+        x:
+          (0 + (own[0] + moved[0])) * velocity.x +
+          (0 + (own[1] + moved[1])) * velocity.y +
+          (0 + (own[2] + moved[2])) * velocity.z,
+        y:
+          (0 + (own[3] + moved[3])) * velocity.x +
+          (0 + (own[4] + moved[4])) * velocity.y +
+          (0 + (own[5] + moved[5])) * velocity.z,
+        z:
+          (0 + (own[6] + moved[6])) * velocity.x +
+          (0 + (own[7] + moved[7])) * velocity.y +
+          (0 + (own[8] + moved[8])) * velocity.z,
+      };
+    };
   }
 }
 
 /*
- * A row-major scalar tensor consumer that needs no intermediate row arrays.
+ * The nine entries of a tensor, row by row.
  */
-type Consume<T, Context> = (
-  context: Context,
-  xx: number,
-  xy: number,
-  xz: number,
-  yx: number,
-  yy: number,
-  yz: number,
-  zx: number,
-  zy: number,
-  zz: number,
-) => T;
-
-/*
- * Add one part in model order to this call's exclusively owned tensor.
- */
-function addTensor(
-  tensor: number[][],
-  xx: number,
-  xy: number,
-  xz: number,
-  yx: number,
-  yy: number,
-  yz: number,
-  zx: number,
-  zy: number,
-  zz: number,
-): undefined {
-  tensor[0]![0]! += xx;
-  tensor[0]![1]! += xy;
-  tensor[0]![2]! += xz;
-  tensor[1]![0]! += yx;
-  tensor[1]![1]! += yy;
-  tensor[1]![2]! += yz;
-  tensor[2]![0]! += zx;
-  tensor[2]![1]! += zy;
-  tensor[2]![2]! += zz;
-  return undefined;
-}
-
-/*
- * Borrow the interval's velocity and return the original three row products.
- */
-function spinVector(
-  velocity: IAutoMovieVector3,
-  xx: number,
-  xy: number,
-  xz: number,
-  yx: number,
-  yy: number,
-  yz: number,
-  zx: number,
-  zy: number,
-  zz: number,
-): IAutoMovieVector3 {
-  return {
-    x: (0 + xx) * velocity.x + (0 + xy) * velocity.y + (0 + xz) * velocity.z,
-    y: (0 + yx) * velocity.x + (0 + yy) * velocity.y + (0 + yz) * velocity.z,
-    z: (0 + zx) * velocity.x + (0 + zy) * velocity.y + (0 + zz) * velocity.z,
-  };
-}
+type Entries = readonly [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+];
 
 /*
  * Immutable canonical columns, read only by pure quaternion rotation.
@@ -143,57 +143,76 @@ const BASIS_Y: Readonly<IAutoMovieVector3> = { x: 0, y: 1, z: 0 };
 const BASIS_Z: Readonly<IAutoMovieVector3> = { x: 0, y: 0, z: 1 };
 
 /*
- * Read one part's nine entries with the same association as tensor assembly.
- * The consumer runs once and retains no part or scratch owned by this call.
+ * One part's nine entries about its own centre at a principal rotation.
  */
-function components<T, Context>(
-  part: IAutoMovieCombinePhysicalMassProperties.IPart,
+function preparePrincipal(
+  part: AutoMovieEnginePhysicalInertiaTensor.IMass,
+): (rotation: IAutoMovieQuaternion) => Entries {
+  const { x: ix, y: iy, z: iz }: IAutoMovieVector3 = part.inertia;
+  return (rotation: IAutoMovieQuaternion): Entries => {
+    const a: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      BASIS_X,
+    );
+    const b: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      BASIS_Y,
+    );
+    const c: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      BASIS_Z,
+    );
+
+    // In I_k a_k[row] a_k[column], the first product is identical for every
+    // column. Sharing it preserves the original left-associated product.
+    const ax: number = ix * a.x;
+    const ay: number = ix * a.y;
+    const az: number = ix * a.z;
+    const bx: number = iy * b.x;
+    const by: number = iy * b.y;
+    const bz: number = iy * b.z;
+    const cx: number = iz * c.x;
+    const cy: number = iz * c.y;
+    const cz: number = iz * c.z;
+
+    // Keep the initial zero and the x/y/z sum order from the axis reduction.
+    // Off-diagonal orders are independent because their rounding can differ.
+    return [
+      0 + ax * a.x + bx * b.x + cx * c.x,
+      0 + ax * a.y + bx * b.y + cx * c.y,
+      0 + ax * a.z + bx * b.z + cx * c.z,
+      0 + ay * a.x + by * b.x + cy * c.x,
+      0 + ay * a.y + by * b.y + cy * c.y,
+      0 + ay * a.z + by * b.z + cy * c.z,
+      0 + az * a.x + bz * b.x + cz * c.x,
+      0 + az * a.y + bz * b.y + cz * c.y,
+      0 + az * a.z + bz * b.z + cz * c.z,
+    ];
+  };
+}
+
+/*
+ * The nine entries a mass at a centre adds about a point, the parallel-axis
+ * theorem.
+ */
+function parallel(
+  mass: number,
+  center: IAutoMovieVector3,
   about: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion,
-  consume: Consume<T, Context>,
-  context: Context,
-): T {
-  const a: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    rotation,
-    BASIS_X,
-  );
-  const b: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    rotation,
-    BASIS_Y,
-  );
-  const c: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    rotation,
-    BASIS_Z,
-  );
-  const x: number = part.centerOfMass.x - about.x;
-  const y: number = part.centerOfMass.y - about.y;
-  const z: number = part.centerOfMass.z - about.z;
+): Entries {
+  const x: number = center.x - about.x;
+  const y: number = center.y - about.y;
+  const z: number = center.z - about.z;
   const squared: number = x * x + y * y + z * z;
-
-  // In I_k a_k[row] a_k[column], the first product is identical for every
-  // column. Sharing it preserves the original left-associated product.
-  const ax: number = part.inertia.x * a.x;
-  const ay: number = part.inertia.x * a.y;
-  const az: number = part.inertia.x * a.z;
-  const bx: number = part.inertia.y * b.x;
-  const by: number = part.inertia.y * b.y;
-  const bz: number = part.inertia.y * b.z;
-  const cx: number = part.inertia.z * c.x;
-  const cy: number = part.inertia.z * c.y;
-  const cz: number = part.inertia.z * c.z;
-
-  // Keep the initial zero and the x/y/z sum order from the axis reduction.
-  // Off-diagonal orders are independent because their rounding can differ.
-  return consume(
-    context,
-    0 + ax * a.x + bx * b.x + cx * c.x + part.mass * (squared - x * x),
-    0 + ax * a.y + bx * b.y + cx * c.y + part.mass * (0 - x * y),
-    0 + ax * a.z + bx * b.z + cx * c.z + part.mass * (0 - x * z),
-    0 + ay * a.x + by * b.x + cy * c.x + part.mass * (0 - y * x),
-    0 + ay * a.y + by * b.y + cy * c.y + part.mass * (squared - y * y),
-    0 + ay * a.z + by * b.z + cy * c.z + part.mass * (0 - y * z),
-    0 + az * a.x + bz * b.x + cz * c.x + part.mass * (0 - z * x),
-    0 + az * a.y + bz * b.y + cz * c.y + part.mass * (0 - z * y),
-    0 + az * a.z + bz * b.z + cz * c.z + part.mass * (squared - z * z),
-  );
+  return [
+    mass * (squared - x * x),
+    mass * (0 - x * y),
+    mass * (0 - x * z),
+    mass * (0 - y * x),
+    mass * (squared - y * y),
+    mass * (0 - y * z),
+    mass * (0 - z * x),
+    mass * (0 - z * y),
+    mass * (squared - z * z),
+  ];
 }

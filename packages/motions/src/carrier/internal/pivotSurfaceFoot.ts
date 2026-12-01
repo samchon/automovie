@@ -17,6 +17,8 @@ export function preparePivotSurfaceFoot(
   contact: IAutoMovieVector3,
   axis: IAutoMovieVector3,
 ): (goal: IAutoMovieHumanLimbGoal, degrees: number) => IAutoMovieHumanLimbGoal {
+  const turn: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
   return (
     goal: IAutoMovieHumanLimbGoal,
     degrees: number,
@@ -24,7 +26,7 @@ export function preparePivotSurfaceFoot(
     const before: IAutoMovieQuaternion = goal.rotation!;
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       before,
-      AutoMovieEngineQuaternion.fromAxisAngle(axis, degrees),
+      turn(degrees),
     );
     const correction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       AutoMovieEngineQuaternion.rotateVector(before, contact),

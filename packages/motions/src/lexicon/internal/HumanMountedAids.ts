@@ -166,7 +166,7 @@ export namespace HumanMountedAids {
   export function prepareWeight(aid: IGiven): (t: number) => number {
     const released: number = aid.time + RELEASE;
     return (t: number): number => {
-      if (t <= aid.onset || t >= released) return 0;
+      if (!(aid.onset <= t && t < released)) return 0;
       if (t < aid.time)
         return AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, (t - aid.onset) / RISE));
       return AutoMovieEngineMotionSampling.minimumJerkShare(1 - (t - aid.time) / RELEASE);
@@ -190,60 +190,82 @@ export namespace HumanMountedAids {
     t: number,
     grip: HumanRideHands.IMaterialGrip,
   ) => HumanRideHands.IMaterialGrip {
-    const own: IGiven[] = aids.filter(
-      (aid: IGiven): boolean => aid.side === undefined || aid.side === side,
-    );
-    const weights: IWeighed[] = own.map(
-      (aid: IGiven): IWeighed => ({ aid, weight: prepareWeight(aid) }),
-    );
     const takeUp: number = -TAKE_UP * forearm;
     const shake: number = SHAKE * forearm;
     const flick: number = FLICK * forearm;
     const across: number = ACROSS * forearm;
+    const steps: IReinStep[] = [];
+    for (const aid of aids) {
+      if (aid.side !== undefined && aid.side !== side) continue;
+      const weight: (t: number) => number = prepareWeight(aid);
+      if (aid.kind === "takeUp")
+        steps.push({
+          weight,
+          move: (point, grip, _t, w) =>
+            grip.axis === undefined
+              ? point
+              : AutoMovieEngineVector3.add(
+                  point,
+                  AutoMovieEngineVector3.scale(grip.axis, takeUp * w),
+                ),
+        });
+      else if (aid.kind === "shake") {
+        const duration: number = Math.max(1e-6, aid.time - aid.onset);
+        steps.push({
+          weight,
+          move: (point, _grip, t, w) =>
+            AutoMovieEngineVector3.add(point, {
+              x: 0,
+              y:
+                shake *
+                w *
+                Math.sin(2 * Math.PI * WAVES * Math.min(1, (t - aid.onset) / duration)),
+              z: 0,
+            }),
+        });
+      } else if (aid.kind === "whipTouch")
+        steps.push({
+          weight,
+          move: (point, grip, _t, w) =>
+            grip.axis === undefined
+              ? point
+              : AutoMovieEngineVector3.add(
+                  point,
+                  AutoMovieEngineVector3.scale(
+                    AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.add(grip.axis, { x: 0, y: 1, z: 0 })),
+                    flick * w,
+                  ),
+                ),
+        });
+      else if (aid.kind === "openRein" || aid.kind === "neckRein") {
+        const sign: number =
+          (side === "left" ? 1 : -1) * (aid.kind === "openRein" ? 1 : -1);
+        steps.push({
+          weight,
+          move: (point, grip, _t, w) =>
+            grip.axis === undefined
+              ? point
+              : AutoMovieEngineVector3.add(
+                  point,
+                  AutoMovieEngineVector3.scale(
+                    AutoMovieEngineVector3.normalize(
+                      AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, grip.axis),
+                    ),
+                    sign * across * w,
+                  ),
+                ),
+        });
+      }
+    }
     return (
       t: number,
       grip: HumanRideHands.IMaterialGrip,
     ): HumanRideHands.IMaterialGrip => {
       let point: IAutoMovieVector3 = grip.point;
-      for (const { aid, weight } of weights) {
+      for (const { weight, move } of steps) {
         const w: number = weight(t);
         if (w === 0) continue;
-        if (aid.kind === "takeUp" && grip.axis !== undefined)
-          point = AutoMovieEngineVector3.add(
-            point,
-            AutoMovieEngineVector3.scale(grip.axis, takeUp * w),
-          );
-        if (aid.kind === "shake") {
-          const phase: number =
-            (t - aid.onset) / Math.max(1e-6, aid.time - aid.onset);
-          point = AutoMovieEngineVector3.add(point, {
-            x: 0,
-            y: shake * w * Math.sin(2 * Math.PI * WAVES * Math.min(1, phase)),
-            z: 0,
-          });
-        }
-        if (aid.kind === "whipTouch" && grip.axis !== undefined)
-          point = AutoMovieEngineVector3.add(
-            point,
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.add(grip.axis, { x: 0, y: 1, z: 0 })),
-              flick * w,
-            ),
-          );
-        if (
-          (aid.kind === "openRein" || aid.kind === "neckRein") &&
-          grip.axis !== undefined
-        ) {
-          const out: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-            AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, grip.axis),
-          );
-          const sign: number =
-            (side === "left" ? 1 : -1) * (aid.kind === "openRein" ? 1 : -1);
-          point = AutoMovieEngineVector3.add(
-            point,
-            AutoMovieEngineVector3.scale(out, sign * across * w),
-          );
-        }
+        point = move(point, grip, t, w);
       }
       return point === grip.point ? grip : { ...grip, point };
     };
@@ -263,67 +285,88 @@ export namespace HumanMountedAids {
     t: number,
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture {
-    const weights: IWeighed[] = aids.map(
-      (aid: IGiven): IWeighed => ({ aid, weight: prepareWeight(aid) }),
-    );
+    // The seat aids tip the pelvis; each leg aid turns one foot, in the aids' order.
+    const seats: ((t: number) => number)[] = [];
+    const legs: ILegStep[] = [];
+    for (const aid of aids) {
+      const weight: (t: number) => number = prepareWeight(aid);
+      if (aid.kind === "seat") seats.push(weight);
+      if (aid.kind !== "squeeze" && aid.kind !== "kick") continue;
+      for (const side of ["left", "right"] as const) {
+        if (aid.side !== undefined && aid.side !== side) continue;
+        legs.push({ weight, left: side === "left", kick: aid.kind === "kick" });
+      }
+    }
     return (
       t: number,
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture => {
       let out: IAutoMovieMotionHumanPosture = posture;
-      for (const { aid, weight } of weights) {
+      for (const weight of seats) {
+        const w: number = weight(t);
+        if (w !== 0) out = { ...out, pitch: out.pitch - SEAT * w };
+      }
+      for (const { weight, left, kick } of legs) {
         const w: number = weight(t);
         if (w === 0) continue;
-        if (aid.kind === "seat") out = { ...out, pitch: out.pitch - SEAT * w };
-        if (aid.kind !== "squeeze" && aid.kind !== "kick") continue;
-        for (const side of ["left", "right"] as const) {
-          if (aid.side !== undefined && aid.side !== side) continue;
-          const goal: IAutoMovieHumanLimbGoal | undefined =
-            side === "left" ? out.limbs.leftLeg : out.limbs.rightLeg;
-          if (goal?.contact === undefined || goal.rotation === undefined)
-            continue;
-          const axis: IAutoMovieVector3 =
-            aid.kind === "kick"
-              ? AutoMovieEngineQuaternion.rotateVector(goal.rotation, { x: 1, y: 0, z: 0 })
-              : { x: 0, y: side === "left" ? -1 : 1, z: 0 };
-          const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-            axis,
-            (aid.kind === "kick" ? HEEL : -HEEL) * w,
-          );
-          const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-            goal.point,
-            AutoMovieEngineQuaternion.rotateVector(goal.rotation, goal.contact),
-          );
-          const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-            turn,
-            goal.rotation,
-          );
-          const moved: IAutoMovieHumanLimbGoal = {
-            ...goal,
-            rotation,
-            point: AutoMovieEngineVector3.subtract(
-              ball,
-              AutoMovieEngineQuaternion.rotateVector(rotation, goal.contact),
-            ),
-          };
-          out = {
-            ...out,
-            limbs:
-              side === "left"
-                ? { ...out.limbs, leftLeg: moved }
-                : { ...out.limbs, rightLeg: moved },
-          };
-        }
+        const goal: IAutoMovieHumanLimbGoal | undefined = left
+          ? out.limbs.leftLeg
+          : out.limbs.rightLeg;
+        if (goal?.contact === undefined || goal.rotation === undefined)
+          continue;
+        const axis: IAutoMovieVector3 = kick
+          ? AutoMovieEngineQuaternion.rotateVector(goal.rotation, { x: 1, y: 0, z: 0 })
+          : { x: 0, y: left ? -1 : 1, z: 0 };
+        const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+          axis,
+          (kick ? HEEL : -HEEL) * w,
+        );
+        const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          goal.point,
+          AutoMovieEngineQuaternion.rotateVector(goal.rotation, goal.contact),
+        );
+        const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          turn,
+          goal.rotation,
+        );
+        const moved: IAutoMovieHumanLimbGoal = {
+          ...goal,
+          rotation,
+          point: AutoMovieEngineVector3.subtract(
+            ball,
+            AutoMovieEngineQuaternion.rotateVector(rotation, goal.contact),
+          ),
+        };
+        out = {
+          ...out,
+          limbs: left
+            ? { ...out.limbs, leftLeg: moved }
+            : { ...out.limbs, rightLeg: moved },
+        };
       }
       return out;
     };
   }
 
   /*
-   * An aid with the reader of its weight.
+   * A rein aid's weight and the point it moves.
    */
-  interface IWeighed {
-    aid: IGiven;
+  interface IReinStep {
     weight: (t: number) => number;
+    move: (
+      point: IAutoMovieVector3,
+      grip: HumanRideHands.IMaterialGrip,
+      t: number,
+      w: number,
+    ) => IAutoMovieVector3;
+  }
+
+  /*
+   * A leg aid's weight, the foot it turns and whether it kicks.
+   */
+  interface ILegStep {
+    weight: (t: number) => number;
+    left: boolean;
+    kick: boolean;
   }
 }

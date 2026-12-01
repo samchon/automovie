@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMath } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
@@ -69,15 +69,23 @@ export interface IWalkHeadingSeparated {
 export function walkHeadingStep(amplitude: number): number {
   const a: number = Math.abs(amplitude);
   if (a <= WALK_HEADING_STEP[0]![0]) return WALK_HEADING_STEP[0]![1];
-  for (let i: number = 1; i < WALK_HEADING_STEP.length; i++) {
-    const [x1, y1]: readonly [number, number] = WALK_HEADING_STEP[i]!;
-    if (a <= x1) {
-      const [x0, y0]: readonly [number, number] = WALK_HEADING_STEP[i - 1]!;
-      return y0 + ((y1 - y0) * (a - x0)) / (x1 - x0);
-    }
-  }
-  return WALK_HEADING_STEP.at(-1)![1];
+  if (a > WALK_HEADING_STEP.at(-1)![0]) return WALK_HEADING_STEP.at(-1)![1];
+  const k: number = STEP_AT(a);
+  const [x0, y0]: readonly [number, number] = WALK_HEADING_STEP[k]!;
+  const [x1, y1]: readonly [number, number] = WALK_HEADING_STEP[k + 1]!;
+  return y0 + ((y1 - y0) * (a - x0)) / (x1 - x0);
 }
+
+/*
+ * The index of the table's span that holds an amplitude, degrees, the earlier
+ * one at a shared row.
+ */
+const STEP_AT: (amplitude: number) => number =
+  AutoMovieEngineKeyframeSearch.prepareSegment(
+    WALK_HEADING_STEP.length,
+    (index: number): number => WALK_HEADING_STEP[index]![0],
+    "previous",
+  );
 
 /*
  * The footfalls a walk turns its arrival over: `CLOSING`, or, for an arrival
@@ -85,12 +93,15 @@ export function walkHeadingStep(amplitude: number): number {
  * it needs, the extra ones taken in place at the arrival, so no footfall
  * turns further from the one before than a step turn and the feet never cross
  * (a step turn, Hase and Stein 1999).
- * Parameter turn: The arrival's heading less the way in, degrees.
  * Parameter stepTurn: The most one footfall turns from the one before, degrees.
- * Returns: The footfalls, at least `CLOSING`.
+ * Returns: The footfalls, at least `CLOSING`, by the arrival's heading less the
+ * way in, degrees.
  */
-export function walkHeadingClosing(turn: number, stepTurn: number): number {
-  return Math.max(WALK_HEADING_CLOSING, Math.ceil(Math.abs(turn) / stepTurn));
+export function prepareWalkHeadingClosing(
+  stepTurn: number,
+): (turn: number) => number {
+  return (turn: number): number =>
+    Math.max(WALK_HEADING_CLOSING, Math.ceil(Math.abs(turn) / stepTurn));
 }
 
 /*
@@ -98,13 +109,16 @@ export function walkHeadingClosing(turn: number, stepTurn: number): number {
  * footfall of a walk facing off its entry turns from the entry by at most as
  * many step turns as it is footfalls in.
  * Parameter from: The heading turned from, degrees.
- * Parameter target: The heading asked, degrees, unwrapped near `from`.
- * Parameter most: The largest turn, degrees.
- * Returns: The heading, degrees.
+ * Returns: The heading, degrees, by the heading asked, degrees, unwrapped near
+ * `from`, and the largest turn, degrees.
  */
-export function walkHeadingCapped(from: number, target: number, most: number): number {
-  const turn: number = target - from;
-  return from + Math.sign(turn) * Math.min(Math.abs(turn), most);
+export function prepareWalkHeadingCapped(
+  from: number,
+): (target: number, most: number) => number {
+  return (target: number, most: number): number => {
+    const turn: number = target - from;
+    return from + Math.sign(turn) * Math.min(Math.abs(turn), most);
+  };
 }
 
 /*
@@ -113,91 +127,102 @@ export function walkHeadingCapped(from: number, target: number, most: number): n
  * `step` of the turn), the feet alternate in place, each turning at most that
  * far, until both face within `twist` of the way, so the walk sets off from
  * feet the pelvis can face between.
- * Parameter heading: The way the walk sets off, degrees, unwrapped about `yaw`.
- * Parameter lead: The foot that steps first; the feet alternate.
- * Parameter start: Each foot's facing before the walk, degrees.
- * Parameter yaw: The heading the walk starts from, degrees.
  * Parameter twist: How far the pelvis turns from a foot it stands on, degrees
  * (`walkReach.TWIST`).
- * Parameter stepped: Whether the walk opens with a step turn (`uncrossed`), whose
- * stance foot stands behind the way's start: its feet turn in place before
- * it sets off however far a swing could turn them, so the pelvis never sets
- * off from a foot behind it.
- * Returns: The count; 0 when the first swing of each foot faces the way and
- * the walk is no step turn.
+ * Returns: The count, by the way the walk sets off, degrees, unwrapped about the
+ * heading it starts from; the foot that steps first, the feet alternating; each
+ * foot's facing before the walk, degrees; the heading the walk starts from,
+ * degrees; and whether the walk opens with a step turn (`uncrossed`), whose
+ * stance foot stands behind the way's start: its feet turn in place before it
+ * sets off however far a swing could turn them, so the pelvis never sets off
+ * from a foot behind it. The count is 0 when the first swing of each foot faces
+ * the way and the walk is no step turn.
  */
-export function walkHeadingOpening(
+export function prepareWalkHeadingOpening(
+  twist: number,
+): (
   heading: number,
   lead: AutoMovieHumanSide,
   start: Record<AutoMovieHumanSide, number>,
   yaw: number,
-  twist: number,
-  stepped: boolean = false,
-): number {
-  const limit: number = walkHeadingStep(heading - yaw);
-  const last: Record<AutoMovieHumanSide, number> = {
-    left: yaw + AutoMovieEngineMath.wrapDegrees(start.left - yaw),
-    right: yaw + AutoMovieEngineMath.wrapDegrees(start.right - yaw),
+  stepped?: boolean,
+) => number {
+  return (heading, lead, start, yaw, stepped = false) => {
+    const limit: number = walkHeadingStep(heading - yaw);
+    let left: number = yaw + AutoMovieEngineMath.wrapDegrees(start.left - yaw);
+    let right: number =
+      yaw + AutoMovieEngineMath.wrapDegrees(start.right - yaw);
+    if (
+      !stepped &&
+      Math.abs(heading - left) <= limit &&
+      Math.abs(heading - right) <= limit
+    )
+      return 0;
+    let side: AutoMovieHumanSide = lead;
+    let count: number = 0;
+    // A foot already within the twist of the way turns no more in place.
+    while (
+      Math.abs(heading - left) > twist ||
+      Math.abs(heading - right) > twist
+    ) {
+      const off: number = heading - (side === "left" ? left : right);
+      const turn: number = Math.sign(off) * Math.min(limit, Math.abs(off));
+      if (side === "left") left += turn;
+      else right += turn;
+      count++;
+      side = side === "left" ? "right" : "left";
+    }
+    return count;
   };
-  // A foot already within the twist of the way turns no more in place.
-  function far(s: AutoMovieHumanSide): boolean {
-    return Math.abs(heading - last[s]) > twist;
-  }
-  if (
-    !stepped &&
-    Math.abs(heading - last.left) <= limit &&
-    Math.abs(heading - last.right) <= limit
-  )
-    return 0;
-  let side: AutoMovieHumanSide = lead;
-  let count: number = 0;
-  while (far("left") || far("right")) {
-    const off: number = heading - last[side];
-    last[side] += Math.sign(off) * Math.min(limit, Math.abs(off));
-    count++;
-    side = side === "left" ? "right" : "left";
-  }
-  return count;
 }
 
 /*
  * The footfalls' facings with each foot turning at most `step` of the walk's
  * largest turn from its own last footprint, in order.
- * Parameter towards: Each footfall's facing as the way asks it, degrees,
- * unwrapped about the starting heading.
- * Parameter lead: The foot of the first footfall; the feet alternate.
- * Parameter start: Each foot's facing before the walk, degrees.
- * Parameter yaw: The heading the walk starts from, degrees.
  * Parameter kept: How many footfalls at the end keep their asked facing (the
  * closing pair).
- * Returns: The facings, degrees.
+ * Returns: The facings, degrees, by each footfall's facing as the way asks it,
+ * degrees, unwrapped about the starting heading; the foot of the first footfall,
+ * the feet alternating; each foot's facing before the walk, degrees; and the
+ * heading the walk starts from, degrees.
  */
-export function walkHeadingAbout(
+export function prepareWalkHeadingAbout(
+  kept: number,
+): (
   towards: readonly number[],
   lead: AutoMovieHumanSide,
   start: Record<AutoMovieHumanSide, number>,
   yaw: number,
-  kept: number,
-): number[] {
-  const amplitude: number = Math.max(
-    0,
-    ...towards.map((t: number): number => Math.abs(t - yaw)),
-  );
-  const limit: number = walkHeadingStep(amplitude);
-  const last: Record<AutoMovieHumanSide, number> = {
-    left: yaw + AutoMovieEngineMath.wrapDegrees(start.left - yaw),
-    right: yaw + AutoMovieEngineMath.wrapDegrees(start.right - yaw),
+) => number[] {
+  return (towards, lead, start, yaw) => {
+    const amplitude: number = Math.max(
+      0,
+      ...towards.map((toward: number): number => Math.abs(toward - yaw)),
+    );
+    const limit: number = walkHeadingStep(amplitude);
+    const first: number =
+      yaw +
+      AutoMovieEngineMath.wrapDegrees(
+        (lead === "left" ? start.left : start.right) - yaw,
+      );
+    const second: number =
+      yaw +
+      AutoMovieEngineMath.wrapDegrees(
+        (lead === "left" ? start.right : start.left) - yaw,
+      );
+    const facings: number[] = [];
+    for (let j: number = 0; j < towards.length; ++j) {
+      const toward: number = towards[j]!;
+      const last: number =
+        j === 0 ? first : j === 1 ? second : facings[j - 2]!;
+      facings.push(
+        j >= towards.length - kept || Math.abs(toward - last) <= limit
+          ? toward
+          : last + Math.sign(toward - last) * limit,
+      );
+    }
+    return facings;
   };
-  return towards.map((toward: number, j: number): number => {
-    const side: AutoMovieHumanSide =
-      j % 2 === 0 ? lead : lead === "left" ? "right" : "left";
-    const turned: number =
-      j >= towards.length - kept || Math.abs(toward - last[side]) <= limit
-        ? toward
-        : last[side] + Math.sign(toward - last[side]) * limit;
-    last[side] = turned;
-    return turned;
-  });
 }
 
 /*
@@ -207,53 +232,56 @@ export function walkHeadingAbout(
  * standing foot's side is a crossover through the stance leg; then the other
  * foot leads, the step turn a turn is taken with, the turning foot moving
  * first (Hase and Stein 1999).
- * Parameter behind: The foot further behind along the way, the lead a straight
- * walk takes.
- * Parameter ankles: Each foot's ankle before the walk, world metres.
- * Parameter facings: Each foot's facing before the walk, degrees.
- * Parameter way: The way's point under the first footprint, world metres.
- * Parameter heading: The first footprint's facing, degrees.
  * Parameter lateral: How far either side of the way a first footprint lies,
  * metres.
- * Returns: The lead.
+ * Returns: The lead, by the foot further behind along the way, the lead a
+ * straight walk takes; each foot's ankle before the walk, world metres; each
+ * foot's facing before the walk, degrees; the way's point under the first
+ * footprint, world metres; and the first footprint's facing, degrees.
  */
-export function walkHeadingUncrossed(
+export function prepareWalkHeadingUncrossed(
+  lateral: number,
+): (
   behind: AutoMovieHumanSide,
   ankles: Record<AutoMovieHumanSide, IAutoMovieVector3>,
   facings: Record<AutoMovieHumanSide, number>,
   way: IAutoMovieVector3,
   heading: number,
-  lateral: number,
-): AutoMovieHumanSide {
-  // A footprint lies `lateral` to its side of the way, along the heading's `+X`.
-  const turn: number = (heading * Math.PI) / 180;
-  function landing(side: AutoMovieHumanSide): IAutoMovieVector3 {
-    const x: number = (side === "left" ? 1 : -1) * lateral;
-    return {
-      x: way.x + x * Math.cos(turn),
-      y: 0,
-      z: way.z - x * Math.sin(turn),
-    };
-  }
-  function crosses(side: AutoMovieHumanSide): boolean {
-    const stance: AutoMovieHumanSide = side === "left" ? "right" : "left";
-    const yaw: number = (facings[stance] * Math.PI) / 180;
-    // The standing foot's right, `+X` turned by its facing's yaw.
-    const right: IAutoMovieVector3 = {
-      x: -Math.cos(yaw),
-      y: 0,
-      z: Math.sin(yaw),
-    };
-    function across(point: IAutoMovieVector3): number {
+) => AutoMovieHumanSide {
+  return (behind, ankles, facings, way, heading) => {
+    // A footprint lies `lateral` to its side of the way, along the heading's `+X`.
+    const turn: number = (heading * Math.PI) / 180;
+    function crosses(side: AutoMovieHumanSide): boolean {
+      const left: boolean = side === "left";
+      const x: number = (left ? 1 : -1) * lateral;
+      const stance: IAutoMovieVector3 = left ? ankles.right : ankles.left;
+      const swinging: IAutoMovieVector3 = left ? ankles.left : ankles.right;
+      const yaw: number =
+        ((left ? facings.right : facings.left) * Math.PI) / 180;
+      // The standing foot's right, `+X` turned by its facing's yaw.
+      const right: IAutoMovieVector3 = {
+        x: -Math.cos(yaw),
+        y: 0,
+        z: Math.sin(yaw),
+      };
+      function across(point: IAutoMovieVector3): number {
+        return (
+          (point.x - stance.x) * right.x + (point.z - stance.z) * right.z
+        );
+      }
       return (
-        (point.x - ankles[stance].x) * right.x +
-        (point.z - ankles[stance].z) * right.z
+        across(swinging) *
+          across({
+            x: way.x + x * Math.cos(turn),
+            y: 0,
+            z: way.z - x * Math.sin(turn),
+          }) <
+        0
       );
     }
-    return across(ankles[side]) * across(landing(side)) < 0;
-  }
-  const other: AutoMovieHumanSide = behind === "left" ? "right" : "left";
-  return crosses(behind) && !crosses(other) ? other : behind;
+    const other: AutoMovieHumanSide = behind === "left" ? "right" : "left";
+    return crosses(behind) && !crosses(other) ? other : behind;
+  };
 }
 
 /*
@@ -263,34 +291,36 @@ export function walkHeadingUncrossed(
  * separations would land the trailing foot past the leading one, a crossover
  * through the stance leg. The footprint then closes up to the other foot
  * instead, the step-close of a sidestep.
- * Parameter point: The footprint's ankle, world metres.
- * Parameter other: The other foot's last footprint and its own offset across the
- * facing, or undefined before it has one.
- * Parameter toward: The footprint's facing, degrees.
  * Parameter side: The footprint's foot.
  * Parameter lateral: The footprint's own offset across the facing, metres.
  * Returns: The footprint, moved across the facing only as far as keeps the
- * two feet their offsets apart.
+ * two feet their offsets apart, by its ankle, world metres; the other foot's
+ * last footprint and its own offset across the facing, or undefined before it
+ * has one; and the footprint's facing, degrees.
  */
-export function walkHeadingSeparated(
+export function prepareWalkHeadingSeparated(
+  side: AutoMovieHumanSide,
+  lateral: number,
+): (
   point: IAutoMovieVector3,
   other: IWalkHeadingSeparated | undefined,
   toward: number,
-  side: AutoMovieHumanSide,
-  lateral: number,
-): IAutoMovieVector3 {
-  if (other === undefined) return point;
-  const a: number = (toward * Math.PI) / 180;
-  // The facing's +X, the body's left.
-  const lx: number = Math.cos(a);
-  const lz: number = -Math.sin(a);
+) => IAutoMovieVector3 {
   const sign: number = side === "left" ? 1 : -1;
-  const gap: number = Math.abs(lateral) + Math.abs(other.lateral);
-  const apart: number =
-    sign * ((point.x - other.point.x) * lx + (point.z - other.point.z) * lz);
-  if (apart >= gap) return point;
-  const shift: number = sign * (gap - apart);
-  return { x: point.x + shift * lx, y: point.y, z: point.z + shift * lz };
+  const own: number = Math.abs(lateral);
+  return (point, other, toward) => {
+    if (other === undefined) return point;
+    const a: number = (toward * Math.PI) / 180;
+    // The facing's +X, the body's left.
+    const lx: number = Math.cos(a);
+    const lz: number = -Math.sin(a);
+    const gap: number = own + Math.abs(other.lateral);
+    const apart: number =
+      sign * ((point.x - other.point.x) * lx + (point.z - other.point.z) * lz);
+    if (apart >= gap) return point;
+    const shift: number = sign * (gap - apart);
+    return { x: point.x + shift * lx, y: point.y, z: point.z + shift * lz };
+  };
 }
 
 /*
@@ -299,62 +329,64 @@ export function walkHeadingSeparated(
  * the two feet their offsets apart across that facing, so a walk turning
  * about before it sets off pivots on the standing foot (an arrival's step
  * turns stay centred on the arrival point instead, `walkStepsFootprints`).
- * Parameter other: The standing foot's last footprint and its own offset across
- * the facing.
- * Parameter toward: The footprint's facing, degrees.
  * Parameter side: The stepping foot.
  * Parameter lateral: The footprint's own offset across the facing, metres.
- * Parameter height: The footprint's ankle height, world metres.
- * Returns: The footprint's ankle, world metres.
+ * Returns: The footprint's ankle, world metres, by the standing foot's last
+ * footprint and its own offset across the facing; the footprint's facing,
+ * degrees; and its ankle height, world metres.
  */
-export function walkHeadingAround(
-  other: IWalkHeadingSeparated,
-  toward: number,
+export function prepareWalkHeadingAround(
   side: AutoMovieHumanSide,
   lateral: number,
+): (
+  other: IWalkHeadingSeparated,
+  toward: number,
   height: number,
-): IAutoMovieVector3 {
-  const a: number = (toward * Math.PI) / 180;
-  // The facing's +X, the body's left.
-  const lx: number = Math.cos(a);
-  const lz: number = -Math.sin(a);
+) => IAutoMovieVector3 {
   const sign: number = side === "left" ? 1 : -1;
-  const gap: number = Math.abs(lateral) + Math.abs(other.lateral);
-  return {
-    x: other.point.x + sign * gap * lx,
-    y: height,
-    z: other.point.z + sign * gap * lz,
+  const own: number = Math.abs(lateral);
+  return (other, toward, height) => {
+    const a: number = (toward * Math.PI) / 180;
+    // The facing's +X, the body's left.
+    const lx: number = Math.cos(a);
+    const lz: number = -Math.sin(a);
+    const gap: number = own + Math.abs(other.lateral);
+    return {
+      x: other.point.x + sign * gap * lx,
+      y: height,
+      z: other.point.z + sign * gap * lz,
+    };
   };
 }
 
 /*
  * A footprint's heading turned no further from the line to its hip than the
  * ankle can lean sideways when the foot lifts.
- * Parameter heading: The footprint's heading, degrees.
- * Parameter point: The footprint's ankle, world metres.
- * Parameter hip: The hip over it when the foot lifts, world metres.
  * Parameter leeway: How far across the foot the hip may lie, metres: the leg's
  * height times the tangent of `ROLL`.
- * Parameter behind: Whether a hip behind the foot (a backward step) leans the leg
- * the other way.
- * Returns: The heading, degrees.
+ * Returns: The heading, degrees, by the footprint's heading, degrees; its ankle,
+ * world metres; the hip over it when the foot lifts, world metres; and whether a
+ * hip behind the foot (a backward step) leans the leg the other way.
  */
-export function walkHeadingLeaned(
+export function prepareWalkHeadingLeaned(
+  leeway: number,
+): (
   heading: number,
   point: IAutoMovieVector3,
   hip: IAutoMovieVector3,
-  leeway: number,
   behind: boolean,
-): number {
-  const reach: number = Math.hypot(hip.x - point.x, hip.z - point.z);
-  if (reach <= leeway) return heading;
-  const band: number = (Math.asin(leeway / reach) * 180) / Math.PI;
-  const line: number = AutoMovieEngineMath.wrapDegrees(
-    heading - (Math.atan2(hip.x - point.x, hip.z - point.z) * 180) / Math.PI,
-  );
-  const off: number =
-    behind && Math.abs(line) > 90
-      ? AutoMovieEngineMath.wrapDegrees(line - 180)
-      : line;
-  return heading + Math.max(-band, Math.min(band, off)) - off;
+) => number {
+  return (heading, point, hip, behind) => {
+    const reach: number = Math.hypot(hip.x - point.x, hip.z - point.z);
+    if (reach <= leeway) return heading;
+    const band: number = (Math.asin(leeway / reach) * 180) / Math.PI;
+    const line: number = AutoMovieEngineMath.wrapDegrees(
+      heading - (Math.atan2(hip.x - point.x, hip.z - point.z) * 180) / Math.PI,
+    );
+    const off: number =
+      behind && Math.abs(line) > 90
+        ? AutoMovieEngineMath.wrapDegrees(line - 180)
+        : line;
+    return heading + Math.max(-band, Math.min(band, off)) - off;
+  };
 }

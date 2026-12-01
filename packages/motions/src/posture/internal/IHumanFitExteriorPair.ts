@@ -10,6 +10,11 @@ export interface IHumanFitExteriorPair {
   key: string;
 
   /*
+   * The index of the moving segment among the prepared segments.
+   */
+  segment: number;
+
+  /*
    * The moving bone that carries the body's collider.
    */
   bone: AutoMovieHumanoidBone;

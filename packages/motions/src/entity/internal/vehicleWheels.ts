@@ -64,8 +64,8 @@ export namespace vehicleWheels {
       AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig).read();
     const grid: vehicleRoll.IPreparedGrid = vehicleRoll.prepareGrid(trajectory);
     // Each wheel's joint, its signed roll and the path it covers.
-    const rolling: IRolling[] = wheels.map(
-      (wheel: IAutoMovieVehicle.IWheel<Link>): IRolling => {
+    const rolling: IRolling<Link>[] = wheels.map(
+      (wheel: IAutoMovieVehicle.IWheel<Link>): IRolling<Link> => {
         const at: number = entity.rig.bones.findIndex(
           (bone: IAutoMovieEntity<Link>["rig"]["bones"][number]): boolean =>
             bone.bone === wheel.spin,
@@ -75,6 +75,8 @@ export namespace vehicleWheels {
           frames[at]!.translation,
         );
         return {
+          spin: wheel.spin,
+          radius: wheel.radius,
           travel: prepareTravel(entity.rig.bones[at]!.joint),
           roll: vehicleRoll.prepare(grid, along, true),
           covered: vehicleRoll.prepare(grid, along, false),
@@ -83,39 +85,30 @@ export namespace vehicleWheels {
     );
     // The wheel a link names is found once, where a reader is prepared.
     function of(link: Link): vehicleRoll.IPrepared {
-      return rolling[
-        wheels.findIndex(
-          (wheel: IAutoMovieVehicle.IWheel<Link>): boolean =>
-            wheel.spin === link,
-        )
-      ]!.roll;
+      return rolling.find(
+        (each: IRolling<Link>): boolean => each.spin === link,
+      )!.roll;
     }
     return {
       frames,
       spins: (t: number): Partial<Record<Link, number>> => {
         const spins: Partial<Record<Link, number>> = {};
-        wheels.forEach(
-          (wheel: IAutoMovieVehicle.IWheel<Link>, i: number): void => {
-            spins[wheel.spin] = rolling[i]!.travel(
-              (rolling[i]!.roll.at(t) / wheel.radius) * DEGREES,
-            );
-          },
-        );
+        for (const each of rolling)
+          spins[each.spin] = each.travel(
+            (each.roll.at(t) / each.radius) * DEGREES,
+          );
         return spins;
       },
       prepareRoll: (link: Link): ((t: number) => number) => of(link).at,
       prepareRate: (link: Link): ((t: number) => number) => of(link).rate,
       // A cycle's turns never decrease, so it counts the path covered: on a
       // trajectory that never reverses its phase is the spin's own.
-      cycles: wheels.map(
-        (
-          wheel: IAutoMovieVehicle.IWheel<Link>,
-          i: number,
-        ): IAutoMovieMotionCycle => {
-          const roll: vehicleRoll.IPrepared = rolling[i]!.covered;
-          const circumference: number = 2 * Math.PI * wheel.radius;
+      cycles: rolling.map(
+        (each: IRolling<Link>): IAutoMovieMotionCycle => {
+          const roll: vehicleRoll.IPrepared = each.covered;
+          const circumference: number = 2 * Math.PI * each.radius;
           return AutoMovieEngineMotionCycle.fromTurns({
-            name: `spin:${wheel.spin}`,
+            name: `spin:${each.spin}`,
             turns: (t: number): number => roll.at(t) / circumference,
             period: (t: number): number => {
               const speed: number = roll.rate(t);
@@ -175,9 +168,12 @@ export namespace vehicleWheels {
 }
 
 /*
- * A wheel's joint value for a roll, its signed roll and the path it covers.
+ * A wheel's spin link and radius, its joint value for a roll, its signed roll
+ * and the path it covers.
  */
-interface IRolling {
+interface IRolling<Link extends string> {
+  spin: Link;
+  radius: number;
   travel: (degrees: number) => number;
   roll: vehicleRoll.IPrepared;
   covered: vehicleRoll.IPrepared;

@@ -58,31 +58,35 @@ export namespace solveXpbdJointTree {
    * Prepare the projection of one tree's joints onto their anchors and admitted
    * rotations.
    * Parameter h: The substep, seconds.
-   * Returns: The projection of a tree at its present poses, given its root node
-   * (`AutoMovieEngineXpbdArticulation.forest`).
+   * Returns: The stage of a tree, given its root node
+   * (`AutoMovieEngineXpbdArticulation.forest`), which holds while no body of it
+   * turns dynamic or kinematic; its reader projects the tree at its present
+   * poses, at one substep.
    */
   export function prepareProject(
     h: number,
-  ): (top: AutoMovieEngineXpbdArticulation.INode) => void {
+  ): (top: AutoMovieEngineXpbdArticulation.INode) => () => void {
     const acceleration: number = h ** 4;
-    return (top: AutoMovieEngineXpbdArticulation.INode): void => {
+    return (top: AutoMovieEngineXpbdArticulation.INode): (() => void) => {
       const order: IVisit[] = visit(top);
-      if (order.length === 0) return;
       const rowsOf: (() => IJointRows)[] = order.map(prepareRowsOf);
-      const solve: (rows: readonly IJointRows[]) => IStep | null = prepareSolve(
-        top,
-        order,
-      );
-      for (let iteration: number = 0; iteration < ITERATIONS; ++iteration) {
-        const step: IStep | null = solve(
-          rowsOf.map((read: () => IJointRows): IJointRows => read()),
-        );
-        if (step === null) return;
-        if (step.decrement / acceleration < TOLERANCE) return;
-        step.apply();
-      }
+      const prepareStep: () => (rows: readonly IJointRows[]) => IStep | null =
+        prepareSolve(top, order);
+      return (): void => {
+        const solve: (rows: readonly IJointRows[]) => IStep | null =
+          prepareStep();
+        for (let iteration: number = 0; iteration < ITERATIONS; ++iteration) {
+          const step: IStep | null = solve(
+            rowsOf.map((read: () => IJointRows): IJointRows => read()),
+          );
+          if (step === null) return;
+          if (step.decrement / acceleration < TOLERANCE) return;
+          step.apply();
+        }
+      };
     };
   }
+
   /*
    * A joint of the tree with its parent and child nodes.
    */
@@ -364,40 +368,58 @@ function inverse(
  * Prepare the Newton steps over one tree: its nodes are each dynamic body (6)
  * and each joint (its rows), the root body first, then each joint followed by
  * its child body, so joint `j`'s node is `base + 2 j` and its child's the next.
- * A step is the KKT system over the tree eliminated leaves first and
- * back-substituted, with its decrement; none when a block is singular.
+ * A substep fixes the bodies' mass blocks, and a step of it is the KKT system
+ * over the tree eliminated leaves first and back-substituted, with its
+ * decrement; none when a block is singular.
  */
 function prepareSolve(
   top: AutoMovieEngineXpbdArticulation.INode,
   order: readonly solveXpbdJointTree.IVisit[],
-): (
+): () => (
   rows: readonly solveXpbdJointTree.IJointRows[],
 ) => solveXpbdJointTree.IStep | null {
   const base: number = top.body.dynamic ? 1 : 0;
-  const root: number[][] | undefined = top.body.dynamic
-    ? mass(top.body)
-    : undefined;
   const joints: ITreeJoint[] = order.map(
     (v: solveXpbdJointTree.IVisit, j: number): ITreeJoint => ({
       body: v.child,
-      mass: mass(v.child),
       index: base + 2 * j,
       // A joint's parent is its parent body when that is dynamic, else none
       // (the fixed base).
       parent: v.above >= 0 ? base + 2 * v.above + 1 : base === 1 ? 0 : -1,
     }),
   );
-  let trace: number = 0;
-  for (const block of [
-    ...(root === undefined ? [] : [root]),
-    ...joints.map((joint: ITreeJoint): number[][] => joint.mass),
-  ])
-    for (let a: number = 0; a < 6; ++a) trace += block[a]![a]!;
+  return (): ((
+    rows: readonly solveXpbdJointTree.IJointRows[],
+  ) => solveXpbdJointTree.IStep | null) => {
+    const root: number[][] | undefined =
+      base === 1 ? mass(top.body) : undefined;
+    const masses: number[][][] = joints.map(
+      (joint: ITreeJoint): number[][] => mass(joint.body),
+    );
+    let trace: number = 0;
+    for (const block of [...(root === undefined ? [] : [root]), ...masses])
+      for (let a: number = 0; a < 6; ++a) trace += block[a]![a]!;
+    return prepareStep(top.body, joints, root, masses, trace);
+  };
+}
+
+/*
+ * Prepare one substep's Newton steps, its mass blocks given.
+ */
+function prepareStep(
+  body: AutoMovieEngineXpbdBody,
+  joints: readonly ITreeJoint[],
+  root: number[][] | undefined,
+  masses: readonly number[][][],
+  trace: number,
+): (
+  rows: readonly solveXpbdJointTree.IJointRows[],
+) => solveXpbdJointTree.IStep | null {
   return (
     rows: readonly solveXpbdJointTree.IJointRows[],
   ): solveXpbdJointTree.IStep | null => {
     const nodes: INode[] = [
-      ...(root === undefined ? [] : [bodyNode(top.body, root, -1, [])]),
+      ...(root === undefined ? [] : [bodyNode(body, root, -1, [])]),
       ...joints.flatMap((joint: ITreeJoint, j: number): INode[] => {
         const { parent, child, right }: solveXpbdJointTree.IJointRows =
           rows[j]!;
@@ -410,7 +432,7 @@ function prepareSolve(
             coupling: joint.parent < 0 ? [] : parent,
           },
           // The child body hangs from the joint: H_{child, joint} = J_c^T.
-          bodyNode(joint.body, joint.mass, joint.index, transpose(child)),
+          bodyNode(joint.body, masses[j]!, joint.index, transpose(child)),
         ];
       }),
     ];
@@ -495,11 +517,6 @@ interface ITreeJoint {
    * Its child body.
    */
   body: AutoMovieEngineXpbdBody;
-
-  /*
-   * The child body's mass block.
-   */
-  mass: number[][];
 
   /*
    * The joint's node.

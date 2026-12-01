@@ -25,82 +25,119 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
    * pose instead of a robot's number. A joint whose axis the force does not
    * turn bounds nothing; a leg no force turns bounds nothing.
    *
-   * @param input The profile; the body's segments; the leg's chain, root to
-   *   foot; the point the force acts at, world metres; and the floor's unit
-   *   normal, up when absent.
-   * @returns The force, newtons; infinite when no joint bounds it.
+   * @param prepared The profile; the leg's chain, root to foot; and the floor's
+   *   unit normal, up when absent.
+   * @returns From the body's segments and the point the force acts at, world
+   *   metres, the force, newtons; infinite when no joint bounds it.
    */
-  export function compute(
-    input: AutoMovieEnginePhysicalLegCapacity.IInput,
-  ): number {
-    const normal: IAutoMovieVector3 = input.normal ?? { x: 0, y: 1, z: 0 };
-    let force: number = Infinity;
-    for (const bone of input.chain) {
-      const joint: IAutoMoviePhysicalJoint | undefined =
-        input.profile.joints.find(
-          (candidate: IAutoMoviePhysicalJoint): boolean =>
-            candidate.child === bone,
+  export function prepareCompute(
+    prepared: IPrepareInput,
+  ): (input: IInput) => number {
+    const normal: IAutoMovieVector3 = prepared.normal ?? { x: 0, y: 1, z: 0 };
+    const joints: readonly IComputeJoint[] = prepared.chain.flatMap(
+      (bone: string): IComputeJoint[] => {
+        const joint: IAutoMoviePhysicalJoint | undefined =
+          prepared.profile.joints.find(
+            (candidate: IAutoMoviePhysicalJoint): boolean =>
+              candidate.child === bone,
+          );
+        return joint === undefined
+          ? []
+          : [
+              {
+                parent: physicalSegmentIndex(prepared.profile, joint.parent),
+                frame: joint.parentFrame,
+                axes: joint.axes.map(
+                  (axis): IComputeAxis => ({
+                    unit: {
+                      x: axis.axis === "x" ? 1 : 0,
+                      y: axis.axis === "y" ? 1 : 0,
+                      z: axis.axis === "z" ? 1 : 0,
+                    },
+                    forward: Math.max(0, axis.maximumTorque),
+                    reverse: Math.max(
+                      0,
+                      axis.reverseTorque ?? axis.maximumTorque,
+                    ),
+                  }),
+                ),
+              },
+            ];
+      },
+    );
+    return (input: IInput): number => {
+      let force: number = Infinity;
+      for (const joint of joints) {
+        const parent:
+          | Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
+          | undefined = input.segments[joint.parent];
+        if (!parent) continue;
+        const rotation: IAutoMovieQuaternion = parent.rotation();
+        const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          rotation,
+          joint.frame.rotation,
         );
-      const parent:
-        | Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
-        | undefined = joint ? input.segments[physicalSegmentIndex(input.profile, joint.parent)] : undefined;
-      if (!joint || !parent) continue;
-      const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        parent.rotation(),
-        joint.parentFrame.rotation,
-      );
-      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        parent.translation(),
-        AutoMovieEngineQuaternion.rotateVector(
-          parent.rotation(),
-          joint.parentFrame.position,
-        ),
-      );
-      const moment: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-        AutoMovieEngineVector3.subtract(input.point, centre),
-        normal,
-      );
-      for (const axis of joint.axes) {
-        const turn: number = AutoMovieEngineVector3.dot(
-          AutoMovieEngineQuaternion.rotateVector(frame, {
-            x: axis.axis === "x" ? 1 : 0,
-            y: axis.axis === "y" ? 1 : 0,
-            z: axis.axis === "z" ? 1 : 0,
-          }),
-          moment,
+        const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          parent.translation(),
+          AutoMovieEngineQuaternion.rotateVector(
+            rotation,
+            joint.frame.position,
+          ),
         );
-        if (Math.abs(turn) <= 1e-9) continue;
-        // The motor's torque per newton is -turn: positive needs the axis's
-        // forward cap, negative its reverse one.
-        const cap: number =
-          -turn > 0
-            ? axis.maximumTorque
-            : (axis.reverseTorque ?? axis.maximumTorque);
-        force = Math.min(force, Math.max(0, cap) / Math.abs(turn));
+        const moment: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+          AutoMovieEngineVector3.subtract(input.point, centre),
+          normal,
+        );
+        for (const axis of joint.axes) {
+          const turn: number = AutoMovieEngineVector3.dot(
+            AutoMovieEngineQuaternion.rotateVector(frame, axis.unit),
+            moment,
+          );
+          if (Math.abs(turn) <= 1e-9) continue;
+          // The motor's torque per newton is -turn: positive needs the axis's
+          // forward cap, negative its reverse one.
+          const cap: number = -turn > 0 ? axis.forward : axis.reverse;
+          force = Math.min(force, cap / Math.abs(turn));
+        }
       }
-    }
-    return force;
+      return force;
+    };
   }
 
-  /** The leg, its pose and the point its force acts at. */
-  export interface IInput {
+  /** The leg a force is bounded for. */
+  export interface IPrepareInput {
     /** The profile whose joint limits bound the force. */
     profile: Pick<IAutoMoviePhysicalProfile, "joints" | "segments">;
 
-    /** Each body segment's pose by name, world metres. */
+    /** The leg's chain of segment names, root to foot. */
+    chain: readonly string[];
+
+    /** The floor's unit normal; up when absent. */
+    normal?: IAutoMovieVector3;
+  }
+
+  /** The body's pose and the point the leg's force acts at. */
+  export interface IInput {
+    /** Each body segment's pose by its index in the profile, world metres. */
     segments: readonly Pick<
       AutoMovieEngineXpbdBody,
       "translation" | "rotation"
     >[];
 
-    /** The leg's chain of segment names, root to foot. */
-    chain: readonly string[];
-
     /** The point the force acts at, world metres. */
     point: IAutoMovieVector3;
+  }
 
-    /** The floor's unit normal; up when absent. */
-    normal?: IAutoMovieVector3;
+  interface IComputeJoint {
+    parent: number;
+    frame: IAutoMoviePhysicalJoint["parentFrame"];
+    axes: readonly IComputeAxis[];
+  }
+
+  interface IComputeAxis {
+    unit: IAutoMovieVector3;
+    forward: number;
+    reverse: number;
   }
 
   /**

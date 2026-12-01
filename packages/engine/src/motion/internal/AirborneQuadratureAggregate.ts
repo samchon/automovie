@@ -10,22 +10,22 @@ import type { AirborneQuadratureAggregateTypes } from "./AirborneQuadratureAggre
  * Parameter first: The first actual Simpson panel.
  * Parameter components: Fixed nonnegative error components, independent of the
  * whole integral.
- * Returns: A call-owned tree with fresh integral snapshots and borrowed
- * read-only roundoff totals.
+ * Returns: The first panel's tree and the operations that read a tree or return
+ * the next one.
  */
-export function AirborneQuadratureAggregate<
+export function prepareAirborneQuadratureAggregate<
   Panel extends AirborneQuadratureAggregateTypes.IPanel,
 >(
   first: Panel,
   components: (error: readonly number[]) => readonly number[],
-): AirborneQuadratureAggregateTypes.ITree<Panel> {
+): AirborneQuadratureAggregateTypes.IAggregate<Panel> {
   type ILeaf = AirborneQuadratureAggregateTypes.ILeaf<Panel>;
   type IBranch = AirborneQuadratureAggregateTypes.IBranch<Panel>;
   type INode = AirborneQuadratureAggregateTypes.INode<Panel>;
-  let width: number | undefined;
-  function leaf(panel: Panel): ILeaf {
-    const error: number[] = [...components(panel.error)];
-    width ??= error.length;
+  type IPlace = AirborneQuadratureAggregateTypes.IPlace<Panel>;
+  const initial: readonly number[] = [...components(first.error)];
+  const width: number = initial.length;
+  function leaf(panel: Panel, error: readonly number[]): ILeaf {
     if (
       width === 0 ||
       error.length !== width ||
@@ -37,34 +37,44 @@ export function AirborneQuadratureAggregate<
     return {
       kind: "leaf",
       panel,
-      parent: null,
       value: [...panel.value],
       roundoff: panel.value.map((): number => 0),
       sum: error,
       maximum: [...error],
-      first: panel.a,
+      start: panel.a,
     };
   }
-  let root: INode = leaf(first);
-  function refresh(node: IBranch): void {
-    const { left, right }: IBranch = node;
-    for (let i: number = 0; i < node.value.length; i++) {
+  function join(left: INode, right: INode, length: number): IBranch {
+    const value: number[] = [];
+    const roundoff: number[] = [];
+    for (let i: number = 0; i < length; i++) {
       const a: number = left.value[i]!;
       const b: number = right.value[i]!;
       const sum: number = a + b;
       const back: number = sum - a;
       const lost: number = a - (sum - back) + (b - back);
-      node.value[i] = sum;
-      node.roundoff[i] = upperSum(
+      value[i] = sum;
+      roundoff[i] = upperSum(
         upperSum(left.roundoff[i]!, right.roundoff[i]!),
         Math.abs(lost),
       );
     }
-    for (let i: number = 0; i < width!; i++) {
-      node.sum[i] = upperSum(left.sum[i]!, right.sum[i]!);
-      node.maximum[i] = Math.max(left.maximum[i]!, right.maximum[i]!);
+    const sum: number[] = [];
+    const maximum: number[] = [];
+    for (let i: number = 0; i < width; i++) {
+      sum[i] = upperSum(left.sum[i]!, right.sum[i]!);
+      maximum[i] = Math.max(left.maximum[i]!, right.maximum[i]!);
     }
-    node.first = Math.min(left.first, right.first);
+    return {
+      kind: "branch",
+      left,
+      right,
+      value,
+      roundoff,
+      sum,
+      maximum,
+      start: Math.min(left.start, right.start),
+    };
   }
   function weightsValid(weights: readonly number[]): void {
     if (
@@ -76,16 +86,21 @@ export function AirborneQuadratureAggregate<
       );
   }
   return {
-    read: (): AirborneQuadratureAggregateTypes.IRead => ({
+    root: leaf(first, initial),
+    read: (root: INode): AirborneQuadratureAggregateTypes.IRead => ({
       value: [...root.value],
       roundoff: root.roundoff,
     }),
-    estimate: (weights: readonly number[], roundoff: number): number => {
+    estimate: (
+      root: INode,
+      weights: readonly number[],
+      roundoff: number,
+    ): number => {
       weightsValid(weights);
       if (roundoff < 0)
         throw new Error("A quadrature roundoff measure must be nonnegative");
       let total: number = roundoff;
-      for (let i: number = 0; i < width!; i++) {
+      for (let i: number = 0; i < width; i++) {
         const component: number = root.sum[i]!;
         const weight: number = weights[i]!;
         if (component === 0 || weight === 0) continue;
@@ -98,71 +113,78 @@ export function AirborneQuadratureAggregate<
       }
       return total;
     },
-    worst: (weights: readonly number[]): ILeaf => {
+    worst: (root: INode, weights: readonly number[]): IPlace => {
       weightsValid(weights);
-      let best: ILeaf | undefined;
-      let largest: number = -1;
-      function visit(node: INode, bound: number): void {
+      interface IBest {
+        readonly place: IPlace | undefined;
+        readonly largest: number;
+      }
+      function visit(
+        best: IBest,
+        node: INode,
+        bound: number,
+        branches: readonly IBranch[],
+      ): IBest {
         if (
-          bound < largest ||
-          (bound === largest && best !== undefined && node.first >= best.first)
+          bound < best.largest ||
+          (bound === best.largest &&
+            best.place !== undefined &&
+            node.start >= best.place.leaf.start)
         )
-          return;
+          return best;
         if (node.kind === "leaf") {
           const score: number = weighted(node.sum, weights);
-          if (
-            score > largest ||
-            (score === largest &&
-              (best === undefined || node.first < best.first))
-          ) {
-            largest = score;
-            best = node;
-          }
-          return;
+          return score > best.largest ||
+            (score === best.largest &&
+              (best.place === undefined ||
+                node.start < best.place.leaf.start))
+            ? { place: { leaf: node, branches }, largest: score }
+            : best;
         }
         const left: number = weighted(node.left.maximum, weights);
         const right: number = weighted(node.right.maximum, weights);
-        if (
-          left > right ||
-          (left === right && node.left.first <= node.right.first)
-        ) {
-          visit(node.left, left);
-          visit(node.right, right);
-        } else {
-          visit(node.right, right);
-          visit(node.left, left);
-        }
+        const path: readonly IBranch[] = [...branches, node];
+        return left > right ||
+          (left === right && node.left.start <= node.right.start)
+          ? visit(visit(best, node.left, left, path), node.right, right, path)
+          : visit(visit(best, node.right, right, path), node.left, left, path);
       }
-      visit(root, weighted(root.maximum, weights));
-      return best!;
+      return visit(
+        { place: undefined, largest: -1 },
+        root,
+        weighted(root.maximum, weights),
+        [],
+      ).place!;
     },
-    replace: (old: ILeaf, leftPanel: Panel, rightPanel: Panel): void => {
+    replace: (
+      root: INode,
+      { leaf: old, branches }: IPlace,
+      leftPanel: Panel,
+      rightPanel: Panel,
+    ): INode => {
       if (
-        old.parent === null
-          ? root !== old
-          : old.parent.left !== old && old.parent.right !== old
+        (branches[0] ?? old) !== root ||
+        branches.some(
+          ({ left, right }: IBranch, i: number): boolean =>
+            left !== (branches[i + 1] ?? old) &&
+            right !== (branches[i + 1] ?? old),
+        )
       )
         throw new Error("Only a live quadrature panel can be replaced");
-      const left: ILeaf = leaf(leftPanel);
-      const right: ILeaf = leaf(rightPanel);
-      const parent: IBranch = {
-        kind: "branch",
-        parent: old.parent,
-        left,
-        right,
-        value: Array.from({ length: old.value.length }, (): number => 0),
-        roundoff: Array.from({ length: old.value.length }, (): number => 0),
-        sum: Array.from({ length: width! }, (): number => 0),
-        maximum: Array.from({ length: width! }, (): number => 0),
-        first: old.first,
-      };
-      left.parent = parent;
-      right.parent = parent;
-      if (old.parent === null) root = parent;
-      else if (old.parent.left === old) old.parent.left = parent;
-      else old.parent.right = parent;
-      for (let node: IBranch | null = parent; node !== null; node = node.parent)
-        refresh(node);
+      const left: ILeaf = leaf(leftPanel, [...components(leftPanel.error)]);
+      const right: ILeaf = leaf(rightPanel, [...components(rightPanel.error)]);
+      const length: number = old.value.length;
+      let node: INode = join(left, right, length);
+      let replaced: INode = old;
+      for (let i: number = branches.length - 1; i >= 0; i--) {
+        const branch: IBranch = branches[i]!;
+        node =
+          branch.left === replaced
+            ? join(node, branch.right, length)
+            : join(branch.left, node, length);
+        replaced = branch;
+      }
+      return node;
     },
   };
 }

@@ -38,18 +38,11 @@ export function RideRestingHands(
   const bones: IAutoMovieResolvedBones = poseBones(
     body,
     entry,
-    sides
-      .flatMap((side: AutoMovieHumanSide): AutoMovieHumanoidBone[] => [
-        `${side}LowerArm`,
-        `${side}Hand`,
-      ])
-      .filter(
-        (
-          value: AutoMovieHumanoidBone,
-          at: number,
-          list: readonly AutoMovieHumanoidBone[],
-        ): boolean => list.indexOf(value) === at,
-      ),
+    sides.flatMap((side: AutoMovieHumanSide): AutoMovieHumanoidBone[] =>
+      side === "left"
+        ? ["leftLowerArm", "leftHand"]
+        : ["rightLowerArm", "rightHand"],
+    ),
   );
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     humanPostureHeading(seated),
@@ -63,14 +56,24 @@ export function RideRestingHands(
   const rests: RideRestingHands.Rests = {};
   for (const side of sides) {
     const hand: IAutoMovieResolvedBone =
-      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-    rests[side] = {
+      bones[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftHand
+          : AutoMovieEngineBoneIndex.rightHand
+      ]!;
+    const rest: RideRestingHands.IRest = {
       offset: local(hand.worldPosition),
       turn: AutoMovieEngineQuaternion.multiply(back, hand.worldRotation),
       elbow: local(
-        bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+        bones[
+          side === "left"
+            ? AutoMovieEngineBoneIndex.leftLowerArm
+            : AutoMovieEngineBoneIndex.rightLowerArm
+        ]!.worldPosition,
       ),
     };
+    if (side === "left") rests.left = rest;
+    else rests.right = rest;
   }
   return rests;
 }
@@ -117,27 +120,28 @@ export namespace RideRestingHands {
   export type Rests = Partial<Record<AutoMovieHumanSide, IRest>>;
 
   /*
-   * A resting hand's arm goal on a posture: its wrist, its turn and its elbow
-   * carried by the posture's root and heading.
+   * Prepare a resting hand's arm goal on a posture: its wrist, its turn and its
+   * elbow carried by the posture's root and heading.
    * Parameter rest: The hand's wrist and elbow in the seated root frame.
-   * Parameter posture: The ride's posture at the second, articulated.
-   * Returns: The arm's goal, world metres.
+   * Returns: The reader of the arm's goal, world metres, from the ride's
+   * posture at the second, articulated.
    */
-  export function place(
+  export function preparePlace(
     rest: IRest,
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieHumanLimbGoal {
-    const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
-    return {
-      point: AutoMovieEngineVector3.add(
-        posture.root,
-        AutoMovieEngineQuaternion.rotateVector(heading, rest.offset),
-      ),
-      rotation: AutoMovieEngineQuaternion.multiply(heading, rest.turn),
-      bend: AutoMovieEngineVector3.add(
-        posture.root,
-        AutoMovieEngineQuaternion.rotateVector(heading, rest.elbow),
-      ),
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieHumanLimbGoal {
+    return (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal => {
+      const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
+      return {
+        point: AutoMovieEngineVector3.add(
+          posture.root,
+          AutoMovieEngineQuaternion.rotateVector(heading, rest.offset),
+        ),
+        rotation: AutoMovieEngineQuaternion.multiply(heading, rest.turn),
+        bend: AutoMovieEngineVector3.add(
+          posture.root,
+          AutoMovieEngineQuaternion.rotateVector(heading, rest.elbow),
+        ),
+      };
     };
   }
 }

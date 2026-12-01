@@ -17,37 +17,49 @@ import { HUMAN_POSTURE_DIGITS } from "./HUMAN_POSTURE_DIGITS";
  * an attached goal can depend on another fitted digit and keeps the order.
  * The body is the unchanged canonical producer's rig/surface snapshot.
  */
-export function selectHumanDigitGoals(
+export function prepareSelectHumanDigitGoals(
   body: IAutoMovieMotionHumanBody,
-  digits: NonNullable<IAutoMovieMotionHumanPosture["digits"]>,
   requested: readonly AutoMovieHumanoidBone[],
-): NonNullable<IAutoMovieMotionHumanPosture["digits"]> {
-  try {
-    // The requested bones and every ancestor of one, each once.
-    const ancestors: AutoMovieHumanoidBone[] = [];
-    for (const bone of requested) {
-      let current: AutoMovieHumanoidBone | null | undefined = bone;
-      while (
-        current !== undefined &&
-        current !== null &&
-        !ancestors.includes(current)
-      ) {
-        ancestors.push(current);
-        current = readHumanBone(body, current)?.parent;
-      }
-    }
-    const selected: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
+): (digits: Digits) => Digits {
+  const choices: IChoice[] | undefined = prepareChoices(body, requested);
+  if (choices === undefined) return (digits: Digits): Digits => digits;
+  return (digits: Digits): Digits => {
+    const selected: Digits = {};
     let omitted: boolean = false;
-    for (const digit of HUMAN_POSTURE_DIGITS) {
+    for (const { digit, pad, tip, moves } of choices) {
       const goal: IAutoMovieHumanDigitGoal | undefined = digits[digit];
       if (goal === undefined) continue;
       if (
         goal.on !== undefined ||
         goal.contact !== undefined ||
         (goal.normal !== undefined &&
-          Math.hypot(goal.normal.x, goal.normal.y, goal.normal.z) === 0)
+          Math.hypot(goal.normal.x, goal.normal.y, goal.normal.z) === 0) ||
+        !(goal.surface === "tip" ? tip : pad)
       )
         return digits;
+      if (moves) selected[digit] = goal;
+      else omitted = true;
+    }
+    return omitted ? selected : digits;
+  };
+}
+
+/*
+ * Each digit's supported surfaces and whether a requested bone stands on it;
+ * undefined when the body's digits cannot be read.
+ */
+function prepareChoices(
+  body: IAutoMovieMotionHumanBody,
+  requested: readonly AutoMovieHumanoidBone[],
+): IChoice[] | undefined {
+  try {
+    const reachable: readonly AutoMovieHumanoidBone[] =
+      body.topology.reachableBones;
+    // The requested bones and every ancestor of one.
+    const ancestors: AutoMovieHumanoidBone[] = requested.flatMap(
+      (bone): AutoMovieHumanoidBone[] => lineage(body, bone),
+    );
+    return HUMAN_POSTURE_DIGITS.map((digit): IChoice => {
       const side: AutoMovieHumanSide = digit.startsWith("left")
         ? "left"
         : "right";
@@ -56,35 +68,55 @@ export function selectHumanDigitGoals(
         side,
         name,
       );
-      if (
-        chain.some(
-          (bone: AutoMovieHumanoidBone): boolean =>
-            !body.topology.reachableBones.includes(bone),
-        )
-      )
-        return digits;
+      const whole: boolean = chain.every((bone): boolean =>
+        reachable.includes(bone),
+      );
 
       // The same closed digit/surface/side product the digit fit
       // (`fitHumanDigits`) uses names its canonical region.
-      const key: AutoMovieHumanoidRegion =
-        `${name.toLowerCase()}${goal.surface === "tip" ? "Tip" : "Pad"}${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidRegion;
-      const region: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
-        body.surfaces.regions[key];
-      if (
-        region === undefined ||
-        !body.topology.reachableBones.includes(region.bone)
-      )
-        return digits;
-      if (
-        chain.some((bone: AutoMovieHumanoidBone): boolean =>
-          ancestors.includes(bone),
-        )
-      )
-        selected[digit] = goal;
-      else omitted = true;
-    }
-    return omitted ? selected : digits;
+      function supported(surface: "Tip" | "Pad"): boolean {
+        const region: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
+          body.surfaces.regions[
+            `${name.toLowerCase()}${surface}${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidRegion
+          ];
+        return whole && region !== undefined && reachable.includes(region.bone);
+      }
+      return {
+        digit,
+        pad: supported("Pad"),
+        tip: supported("Tip"),
+        moves: chain.some((bone): boolean => ancestors.includes(bone)),
+      };
+    });
   } catch {
-    return digits;
+    return undefined;
   }
+}
+
+/*
+ * A bone and every ancestor of it.
+ */
+function lineage(
+  body: IAutoMovieMotionHumanBody,
+  bone: AutoMovieHumanoidBone,
+): AutoMovieHumanoidBone[] {
+  const parent: AutoMovieHumanoidBone | null | undefined = readHumanBone(
+    body,
+    bone,
+  )?.parent;
+  return parent === undefined || parent === null
+    ? [bone]
+    : [bone, ...lineage(body, parent)];
+}
+
+type Digits = NonNullable<IAutoMovieMotionHumanPosture["digits"]>;
+
+/*
+ * A digit's supported surfaces and whether a requested bone stands on it.
+ */
+interface IChoice {
+  digit: keyof Digits;
+  pad: boolean;
+  tip: boolean;
+  moves: boolean;
 }

@@ -247,19 +247,24 @@ export namespace HumanMountRider {
       // An acquiring hand starts from its free wrist, read once for this query.
       const wrists: readonly (IFree | undefined)[] | undefined =
         ratio < 1 ? free(posture) : undefined;
-      return (side, grip, closed) =>
-        (side === "left" ? left : right)(
-          posture,
-          grip,
-          ratio,
-          closed,
-          (): IFree =>
-            wrists![
-              side === "left"
-                ? AutoMovieEngineBoneIndex.leftHand
-                : AutoMovieEngineBoneIndex.rightHand
-            ]!,
-        );
+      return {
+        left: (grip, closed) =>
+          left(
+            posture,
+            grip,
+            ratio,
+            closed,
+            (): IFree => wrists![AutoMovieEngineBoneIndex.leftHand]!,
+          ),
+        right: (grip, closed) =>
+          right(
+            posture,
+            grip,
+            ratio,
+            closed,
+            (): IFree => wrists![AutoMovieEngineBoneIndex.rightHand]!,
+          ),
+      };
     };
   }
 
@@ -282,52 +287,58 @@ export namespace HumanMountRider {
    * Parameter frame: The support's world frame.
    * Returns: The closed finger joints, clinical degrees.
    */
-  export function closed(
+  export function prepareClosed(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
+    shapes: readonly IAutoMoviePhysicalShape[],
+  ): (
     posture: IAutoMovieMotionHumanPosture,
     grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
-    shapes: readonly IAutoMoviePhysicalShape[],
     frame: IAutoMovieRigidTransform,
-  ): IAutoMovieMotionHumanPosture["joints"] {
-    const arm: IAutoMovieHumanLimbGoal = prepareHold(body, side)(
-      posture,
-      grip,
-      1,
-      {},
-    ).arm;
-
-    // The handle is the collider nearest the held point, as a grasp takes a mug by its handle and not its body: the fingers close on it, not on the leaf or the frame behind it.
-    function near(shape: IAutoMoviePhysicalShape): number {
-      return AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-        frame,
-        shape,
-        grip.point,
-        grip.point,
-      );
-    }
-    let handle: IAutoMoviePhysicalShape | undefined;
-    let distance: number = Infinity;
-    for (const shape of shapes) {
-      const candidate: number = near(shape);
-      if (handle === undefined || candidate < distance) {
-        handle = shape;
-        distance = candidate;
-      }
-    }
-    if (handle === undefined) return {};
-    const material: HumanRideHands.IMaterialGrip = grip;
-    return closeHumanGrip(
-      body,
+  ) => IAutoMovieMotionHumanPosture["joints"] {
+    const hold = prepareHold(body, side);
+    const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
       side,
-      "power",
-      { point: arm.point, rotation: arm.rotation! },
-      [{ shape: handle, frame }],
-      HumanHandShape(
+      "relaxed",
+    );
+    const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
+      side,
+      "flat",
+    );
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
+      frame: IAutoMovieRigidTransform,
+    ): IAutoMovieMotionHumanPosture["joints"] => {
+      const arm: IAutoMovieHumanLimbGoal = hold(posture, grip, 1, {}).arm;
+
+      // The handle is the collider nearest the held point, as a grasp takes a mug by its handle and not its body: the fingers close on it, not on the leaf or the frame behind it.
+      let handle: IAutoMoviePhysicalShape | undefined;
+      let distance: number = Infinity;
+      for (const shape of shapes) {
+        const candidate: number =
+          AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+            frame,
+            shape,
+            grip.point,
+            grip.point,
+          );
+        if (handle === undefined || candidate < distance) {
+          handle = shape;
+          distance = candidate;
+        }
+      }
+      if (handle === undefined) return {};
+      const material: HumanRideHands.IMaterialGrip = grip;
+      return closeHumanGrip(
+        body,
         side,
-        material.palmDepth === undefined ? "relaxed" : "flat",
-      ),
-    ).joints;
+        "power",
+        { point: arm.point, rotation: arm.rotation! },
+        [{ shape: handle, frame }],
+        material.palmDepth === undefined ? relaxed : flat,
+      ).joints;
+    };
   }
 
   /*
@@ -368,6 +379,7 @@ export namespace HumanMountRider {
     seated: IAutoMovieMotionHumanPosture,
     points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
   ) => number {
+    const reach = HumanMountReach.prepareReach(body);
     return (
       seated: IAutoMovieMotionHumanPosture,
       points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
@@ -375,9 +387,7 @@ export namespace HumanMountRider {
       const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
         (side: AutoMovieHumanSide): boolean => points[side] !== undefined,
       );
-      return sides.length === 0
-        ? 0
-        : HumanMountReach.prepareReach(body, seated, sides)(points);
+      return sides.length === 0 ? 0 : reach(seated, sides)(points);
     };
   }
 
@@ -481,11 +491,13 @@ export namespace HumanMountRider {
    * Acquire the selected hand using this query's relaxed origin and current
    * grip.
    */
-  type Taking = (
-    side: AutoMovieHumanSide,
-    grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
-    closed: IAutoMovieMotionHumanPosture["joints"],
-  ) => IAutoMovieMotionHumanMountRider.IHoldResult;
+  type Taking = Record<
+    AutoMovieHumanSide,
+    (
+      grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
+      closed: IAutoMovieMotionHumanPosture["joints"],
+    ) => IAutoMovieMotionHumanMountRider.IHoldResult
+  >;
 }
 
 /*

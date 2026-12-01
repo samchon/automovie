@@ -44,71 +44,90 @@ export namespace solveXpbdJoints {
    * (`solveXpbdJointTree`), then each joint outside the forest (closing a loop,
    * or with a kinematic child) by its own block correction.
    * Parameter h: The substep, seconds.
-   * Returns: One pass over the joints, in creation order, at their present poses.
+   * Returns: The stage of the world's forest, which holds while no jointed body
+   * turns dynamic or kinematic and no joint is made; its reader is one pass over
+   * the joints, in creation order, at their present poses.
    */
   export function preparePositions(
     h: number,
-  ): (joints: readonly AutoMovieEngineXpbdJoint[]) => void {
-    const project: (top: AutoMovieEngineXpbdArticulation.INode) => void =
-      solveXpbdJointTree.prepareProject(h);
-    return (joints: readonly AutoMovieEngineXpbdJoint[]): void => {
-      const kept: AutoMovieEngineXpbdArticulation.IForest =
-        solveXpbdArticulation.forest(joints);
-      for (const node of kept.nodes)
-        if (node.parent === undefined && node.children.length !== 0)
-          project(node);
-      for (const joint of kept.loops) {
-        const parent: AutoMovieEngineXpbdBody = joint.parent;
-        const child: AutoMovieEngineXpbdBody = joint.child;
-        if (!parent.dynamic && !child.dynamic) continue;
+  ): (kept: AutoMovieEngineXpbdArticulation.IForest) => () => void {
+    const prepareProject: (
+      top: AutoMovieEngineXpbdArticulation.INode,
+    ) => () => void = solveXpbdJointTree.prepareProject(h);
+    return (kept: AutoMovieEngineXpbdArticulation.IForest): (() => void) => {
+      const trees: (() => void)[] = kept.nodes
+        .filter(
+          (node: AutoMovieEngineXpbdArticulation.INode): boolean =>
+            node.parent === undefined && node.children.length !== 0,
+        )
+        .map(prepareProject);
+      const loops: (() => void)[] = kept.loops.map(preparePosition);
+      return (): void => {
+        for (const project of trees) project();
+        for (const position of loops) position();
+      };
+    };
+  }
 
-        // The anchors coincide.
-        const pf: IAutoMovieRigidTransform = joint.parentFrame();
-        const cf: IAutoMovieRigidTransform = joint.childFrame();
-        const armP: IAutoMovieVector3 = anchorArm(parent, pf.position);
-        const armC: IAutoMovieVector3 = anchorArm(child, cf.position);
-        const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.add(parent.center, armP),
-          AutoMovieEngineVector3.add(child.center, armC),
-        );
-        if (AutoMovieEngineVector3.length(gap) > 0)
-          AutoMovieEngineXpbdMath.point(child, parent, gap, armC, armP);
+  /*
+   * Prepare the block correction of a joint outside the forest.
+   */
+  function preparePosition(joint: AutoMovieEngineXpbdJoint): () => void {
+    const { parent, child } = joint;
+    const { swingTwist } = joint.joint;
+    const armOfParent: () => IAutoMovieVector3 = prepareAnchorArm(
+      parent,
+      joint.parentFrame().position,
+    );
+    const armOfChild: () => IAutoMovieVector3 = prepareAnchorArm(
+      child,
+      joint.childFrame().position,
+    );
+    const parentRotation: IAutoMovieQuaternion = joint.parentFrame().rotation;
+    const childRotation: IAutoMovieQuaternion = joint.childFrame().rotation;
+    return (): void => {
+      if (!parent.dynamic && !child.dynamic) return;
 
-        // The child's anchor frame turns into the admitted rotation.
-        const base: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-          parent.orientation,
-          pf.rotation,
+      // The anchors coincide.
+      const armP: IAutoMovieVector3 = armOfParent();
+      const armC: IAutoMovieVector3 = armOfChild();
+      const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.add(parent.center, armP),
+        AutoMovieEngineVector3.add(child.center, armC),
+      );
+      if (AutoMovieEngineVector3.length(gap) > 0)
+        AutoMovieEngineXpbdMath.point(child, parent, gap, armC, armP);
+
+      // The child's anchor frame turns into the admitted rotation.
+      const base: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        parent.orientation,
+        parentRotation,
+      );
+      const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.inverse(base),
+        AutoMovieEngineQuaternion.multiply(child.orientation, childRotation),
+      );
+      const boxed: IAutoMovieQuaternion =
+        AutoMovieEnginePhysics.projectPhysicalJointRotation(
+          joint.joint,
+          relative,
         );
-        const relative: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.inverse(base),
-            AutoMovieEngineQuaternion.multiply(child.orientation, cf.rotation),
-          );
-        const boxed: IAutoMovieQuaternion =
-          AutoMovieEnginePhysics.projectPhysicalJointRotation(
-            joint.joint,
-            relative,
-          );
-        const admitted: IAutoMovieQuaternion =
-          joint.joint.swingTwist === undefined
-            ? boxed
-            : AutoMovieEnginePhysics.limitPhysicalSwingTwist(
-                joint.joint.swingTwist,
-                boxed,
-              );
-        const correction: IAutoMovieVector3 =
-          AutoMovieEngineQuaternion.rotateVector(
-            base,
-            AutoMovieEnginePhysicalRotationVector.log(
-              AutoMovieEngineQuaternion.multiply(
-                admitted,
-                AutoMovieEngineQuaternion.inverse(relative),
-              ),
+      const admitted: IAutoMovieQuaternion =
+        swingTwist === undefined
+          ? boxed
+          : AutoMovieEnginePhysics.limitPhysicalSwingTwist(swingTwist, boxed);
+      const correction: IAutoMovieVector3 =
+        AutoMovieEngineQuaternion.rotateVector(
+          base,
+          AutoMovieEnginePhysicalRotationVector.log(
+            AutoMovieEngineQuaternion.multiply(
+              admitted,
+              AutoMovieEngineQuaternion.inverse(relative),
             ),
-          );
-        if (AutoMovieEngineVector3.length(correction) > 0)
-          AutoMovieEngineXpbdMath.rotation(child, parent, correction);
-      }
+          ),
+        );
+      if (AutoMovieEngineVector3.length(correction) > 0)
+        AutoMovieEngineXpbdMath.rotation(child, parent, correction);
     };
   }
 

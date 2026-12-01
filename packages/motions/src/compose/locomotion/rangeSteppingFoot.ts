@@ -10,10 +10,10 @@ import type {
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { walkLegHeelRise } from "./walkLeg";
+import { prepareWalkLegHeelRise } from "./walkLeg";
 import { WALK_LEG_ROCKER } from "./walkLeg";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 
@@ -21,66 +21,75 @@ import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHe
  * Keep the forefoot on its authored path as the heel rises within the ankle's
  * range.
  * Parameter body: The performer's foot surface and measured leg segments.
- * Parameter posture: The lowered, balanced posture with the stepping leg's ankle
- * goal.
  * Parameter side: The foot taking the step.
- * Parameter dorsal: Available ankle dorsiflexion in degrees. Defaults to the
- * unloaded limit.
- * Parameter solved: The pitch the rule reaches here, solved in preparation
- * (`rangeSteppingFoot.pitch`); searched here when absent.
- * Returns: The posture with a ranged heel and reciprocal toe extension.
+ * Returns: The posture with a ranged heel and reciprocal toe extension, by the
+ * lowered, balanced posture with the stepping leg's ankle goal; the available
+ * ankle dorsiflexion in degrees, by default the unloaded limit; and the pitch
+ * the rule reaches here, solved in preparation (`rangeSteppingFoot.pitch`),
+ * searched here when absent.
  */
-export function rangeSteppingFoot(
+export function prepareRangeSteppingFoot(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
+): (
+  posture: IAutoMovieMotionHumanPosture,
   dorsal?: number,
   solved?: number,
-): IAutoMovieMotionHumanPosture {
-  const goal: IAutoMovieHumanLimbGoal = posture.limbs[`${side}Leg`]!;
-  const placement: IAutoMovieMotionHumanFoot.IPlacement = {
-    ankle: goal.point,
-    rotation: goal.rotation!,
-  };
-  const direction: IHumanFootHeadingPitch =
-    humanFootHeadingPitch(placement.rotation);
-  const forefoot: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")(placement);
-  const pitch: number =
-    solved ??
-    walkLegHeelRise(
-      body,
-      side,
-      hipOf(body, posture, side),
-      forefoot,
-      direction.heading,
-      direction.pitch,
-      WALK_LEG_ROCKER,
-      dorsal,
-    );
-  if (pitch === direction.pitch) return posture;
-  const foot: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
+) => IAutoMovieMotionHumanPosture {
+  const step: (posture: IAutoMovieMotionHumanPosture) => IStep = prepareStep(
     body,
     side,
-    { type: "socket", socket: "mtp" },
-    forefoot,
-    direction.heading,
-    pitch,
-    0,
-    humanFootRoll(placement.rotation),
   );
-  const toes: readonly [number, number, number] = posture.joints[
-    `${side}Toes`
-  ] ?? [0, 0, 0];
-  return {
-    ...posture,
-    joints: {
-      ...posture.joints,
-      [`${side}Toes`]: [toes[0] + direction.pitch - pitch, toes[1], toes[2]],
-    },
-    limbs: {
-      ...posture.limbs,
-      [`${side}Leg`]: { ...goal, point: foot.ankle, rotation: foot.rotation },
-    },
+  const rise: ReturnType<typeof prepareWalkLegHeelRise> =
+    prepareWalkLegHeelRise(body, side);
+  const hip: ReturnType<typeof prepareHip> = prepareHip(body, side);
+  const pivot: ReturnType<typeof prepareHumanFootPivotPlacement> =
+    prepareHumanFootPivotPlacement(body, side, {
+      type: "socket",
+      socket: "mtp",
+    });
+  return (posture, dorsal, solved) => {
+    const { goal, placement, direction, forefoot }: IStep = step(posture);
+    const pitch: number =
+      solved ??
+      rise(
+        forefoot,
+        direction.heading,
+        WALK_LEG_ROCKER,
+        dorsal,
+      )(hip(posture), direction.pitch);
+    if (pitch === direction.pitch) return posture;
+    const foot: IAutoMovieMotionHumanFoot.IPlacement = pivot(
+      forefoot,
+      direction.heading,
+      pitch,
+      0,
+      humanFootRoll(placement.rotation),
+    );
+    const toes: readonly [number, number, number] = (side === "left"
+      ? posture.joints.leftToes
+      : posture.joints.rightToes) ?? [0, 0, 0];
+    const extended: readonly [number, number, number] = [
+      toes[0] + direction.pitch - pitch,
+      toes[1],
+      toes[2],
+    ];
+    const leg: IAutoMovieHumanLimbGoal = {
+      ...goal,
+      point: foot.ankle,
+      rotation: foot.rotation,
+    };
+    return {
+      ...posture,
+      joints:
+        side === "left"
+          ? { ...posture.joints, leftToes: extended }
+          : { ...posture.joints, rightToes: extended },
+      limbs:
+        side === "left"
+          ? { ...posture.limbs, leftLeg: leg }
+          : { ...posture.limbs, rightLeg: leg },
+    };
   };
 }
 
@@ -89,19 +98,59 @@ export function rangeSteppingFoot(
  */
 
 /*
+ * A stepping foot on a posture.
+ */
+interface IStep {
+  goal: IAutoMovieHumanLimbGoal;
+  placement: IAutoMovieMotionHumanFoot.IPlacement;
+  direction: IHumanFootHeadingPitch;
+  forefoot: IAutoMovieVector3;
+}
+
+/*
+ * The stepping foot's goal, its heading and pitch, and its toes' joint, world
+ * metres.
+ */
+function prepareStep(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): (posture: IAutoMovieMotionHumanPosture) => IStep {
+  const point: (
+    foot: IAutoMovieMotionHumanFoot.IPlacement,
+  ) => IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")();
+  return (posture) => {
+    const goal: IAutoMovieHumanLimbGoal = (
+      side === "left" ? posture.limbs.leftLeg : posture.limbs.rightLeg
+    )!;
+    const placement: IAutoMovieMotionHumanFoot.IPlacement = {
+      ankle: goal.point,
+      rotation: goal.rotation!,
+    };
+    return {
+      goal,
+      placement,
+      direction: humanFootHeadingPitch(placement.rotation),
+      forefoot: point(placement),
+    };
+  };
+}
+
+/*
  * The stepping leg's hip joint on a posture, world metres.
  */
-function hipOf(
+function prepareHip(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
-): IAutoMovieVector3 {
-  return hipJoints(
-    body,
-    posture.root,
-    humanPostureHeading(posture),
-    posture.joints.hips,
-  )[side];
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+  return (posture) => {
+    const hips: ReturnType<typeof hipJoints> = hipJoints(
+      body,
+      posture.root,
+      humanPostureHeading(posture),
+      posture.joints.hips,
+    );
+    return side === "left" ? hips.left : hips.right;
+  };
 }
 
 /*
@@ -109,33 +158,29 @@ function hipOf(
  * (`walkLeg.heelRise`, a search): what a trajectory solved at knots keeps, so a
  * read passes it to `rangeSteppingFoot` and searches nothing.
  * Parameter body: The body.
- * Parameter posture: The posture whose leg goal is the stepping foot.
  * Parameter side: The stepping foot.
- * Parameter dorsal: The ankle's dorsal limit, degrees; an unloaded foot's when
- * absent.
- * Returns: The pitch, degrees, negative toes down.
+ * Returns: The pitch, degrees, negative toes down, by the posture whose leg
+ * goal is the stepping foot and the ankle's dorsal limit, degrees, an unloaded
+ * foot's when absent.
  */
-export function rangeSteppingFootPitch(
+export function prepareRangeSteppingFootPitch(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
-  dorsal?: number,
-): number {
-  const goal: IAutoMovieHumanLimbGoal = posture.limbs[`${side}Leg`]!;
-  const placement: IAutoMovieMotionHumanFoot.IPlacement = {
-    ankle: goal.point,
-    rotation: goal.rotation!,
-  };
-  const direction: IHumanFootHeadingPitch =
-    humanFootHeadingPitch(placement.rotation);
-  return walkLegHeelRise(
+): (posture: IAutoMovieMotionHumanPosture, dorsal?: number) => number {
+  const step: (posture: IAutoMovieMotionHumanPosture) => IStep = prepareStep(
     body,
     side,
-    hipOf(body, posture, side),
-    prepareHumanFootPoint(body, side, "mtp")(placement),
-    direction.heading,
-    direction.pitch,
-    WALK_LEG_ROCKER,
-    dorsal,
   );
+  const rise: ReturnType<typeof prepareWalkLegHeelRise> =
+    prepareWalkLegHeelRise(body, side);
+  const hip: ReturnType<typeof prepareHip> = prepareHip(body, side);
+  return (posture, dorsal) => {
+    const { direction, forefoot }: IStep = step(posture);
+    return rise(
+      forefoot,
+      direction.heading,
+      WALK_LEG_ROCKER,
+      dorsal,
+    )(hip(posture), direction.pitch);
+  };
 }

@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareWalkLegLean } from "./prepareWalkLegLean";
-import { walkLegRise } from "./walkLegRise";
+import { prepareWalkLegRise } from "./walkLegRise";
 import { walkRockerReachBoundary } from "./walkRockerReachBoundary";
 import { prepareHumanFootAnkle } from "../../posture/internal/prepareHumanFootAnkle";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
@@ -106,49 +106,34 @@ export function prepareWalkLegBehind(
 }
 
 /*
- * How far a leg's thigh trails behind vertical in the pelvis's sagittal
+ * Prepare how far a leg's thigh trails behind vertical in a pelvis's sagittal
  * plane: the hip-to-ankle line's angle less the knee's.
- * Parameter body: The body.
- * Parameter hip: The hip joint, world metres.
- * Parameter ankle: The ankle, world metres.
- * Parameter yaw: The pelvis's heading, degrees.
- * Returns: Degrees, positive trailing.
- */
-export function walkLegTrailing(
-  body: IWalkLegLegs,
-  hip: IAutoMovieVector3,
-  ankle: IAutoMovieVector3,
-  yaw: number,
-): number {
-  return prepareWalkLegTrailing(body, yaw)(hip, ankle);
-}
-
-/*
- * Prepare one pelvis heading for repeated trailing-thigh queries.
  * Parameter body: The unchanged body's measured leg lengths.
- * Parameter yaw: The unchanged pelvis heading, degrees.
- * Returns: The same trailing-positive degree angle for each actual
- * world-metre hip and ankle.
+ * Returns: By the pelvis's heading, degrees, the same trailing-positive degree
+ * angle for each actual world-metre hip and ankle.
  */
 export function prepareWalkLegTrailing(
   body: IWalkLegLegs,
+): (
   yaw: number,
-): (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number {
-  const forward: IAutoMovieVector3 = humanFramePoint(
-    { origin: { x: 0, y: 0, z: 0 }, yaw },
-    { x: 0, y: 0, z: 1 },
-  );
+) => (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number {
   const bend: (reach: number) => number = prepareWalkLegBehind(body);
-  return (hip: IAutoMovieVector3, ankle: IAutoMovieVector3): number =>
-    // The hip-to-ankle line's components and its length (`AutoMovieEngineVector3.distance`
-    // is the length of the difference), read without a vector record.
-    ((Math.atan2(
-      -((ankle.x - hip.x) * forward.x + (ankle.z - hip.z) * forward.z),
-      -(ankle.y - hip.y),
-    ) -
-      bend(AutoMovieEngineVector3.distance(ankle, hip))) *
-      180) /
-    Math.PI;
+  return (yaw: number) => {
+    const forward: IAutoMovieVector3 = humanFramePoint(
+      { origin: { x: 0, y: 0, z: 0 }, yaw },
+      { x: 0, y: 0, z: 1 },
+    );
+    return (hip: IAutoMovieVector3, ankle: IAutoMovieVector3): number =>
+      // The hip-to-ankle line's components and its length (`AutoMovieEngineVector3.distance`
+      // is the length of the difference), read without a vector record.
+      ((Math.atan2(
+        -((ankle.x - hip.x) * forward.x + (ankle.z - hip.z) * forward.z),
+        -(ankle.y - hip.y),
+      ) -
+        bend(AutoMovieEngineVector3.distance(ankle, hip))) *
+        180) /
+      Math.PI;
+  };
 }
 
 /*
@@ -157,80 +142,41 @@ export function prepareWalkLegTrailing(
  * range relative to its shank (`AutoMovieEngineAnkleDorsiflexion.unloaded` and `PLANTAR`),
  * less `ANKLE`.
  * Parameter body: The measured leg geometry, fixed through the trials.
- * Parameter heading: The foot heading in degrees at this trial loop's start.
- * Returns: The rotation clamp for a hip, an ankle and a foot rotation; a
- * rotation of another heading prepares its own lean instead of reusing the
- * fixed-heading geometry.
+ * Returns: By the foot heading in degrees at a trial loop's start, the rotation
+ * clamp for a hip, an ankle and a foot rotation; a rotation of another heading
+ * takes its own lean instead of the fixed heading's.
  */
 export function prepareWalkLegAnkleRange(
   body: IAutoMovieMotionHumanBody,
-  heading: number,
 ): (
+  heading: number,
+) => (
   hip: IAutoMovieVector3,
   ankle: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
 ) => IAutoMovieQuaternion {
-  const prepared: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number = prepareWalkLegLean(
-    body,
-    heading,
-  );
-  return (
-    hip: IAutoMovieVector3,
-    ankle: IAutoMovieVector3,
-    rotation: IAutoMovieQuaternion,
-  ): IAutoMovieQuaternion => {
-    const direction: IHumanFootHeadingPitch =
-      humanFootHeadingPitch(rotation);
-    return ankleRangeAt(
-      hip,
-      ankle,
-      rotation,
-      direction,
-      Object.is(direction.heading, heading)
-        ? prepared
-        : prepareWalkLegLean(body, direction.heading),
-    );
+  const leanOf: ReturnType<typeof prepareWalkLegLean> =
+    prepareWalkLegLean(body);
+  return (heading: number) => {
+    const prepared: ReturnType<typeof leanOf> = leanOf(heading);
+    return (
+      hip: IAutoMovieVector3,
+      ankle: IAutoMovieVector3,
+      rotation: IAutoMovieQuaternion,
+    ): IAutoMovieQuaternion => {
+      const direction: IHumanFootHeadingPitch =
+        humanFootHeadingPitch(rotation);
+      return ankleRangeAt(
+        hip,
+        ankle,
+        rotation,
+        direction,
+        Object.is(direction.heading, heading)
+          ? prepared
+          : leanOf(direction.heading),
+      );
+    };
   };
-}
-
-/*
- * The pitch a planted foot takes about its toes' joint once its shank leans
- * past the ankle's dorsal limit: the forefoot rocker begins where the ankle
- * can bend no further (Perry and Burnfield), so the ball never slides.
- *
- * The room is the ankle's distance from its dorsal limit, less `ANKLE`, and
- * the rise is `rise` on it.
- * Parameter body: The body.
- * Parameter side: The foot.
- * Parameter hip: The hip joint, world metres.
- * Parameter pivot: The toes' joint the foot turns about, world metres.
- * Parameter heading: The foot's heading, degrees.
- * Parameter pitch: The asked pitch, degrees, negative toes-down.
- * Parameter width: The room, degrees, under which the heel begins to rise; zero
- * keeps the asked pitch until the limit itself.
- * Parameter dorsal: The ankle's dorsal limit, degrees: an unloaded foot's
- * (`AutoMovieEngineAnkleDorsiflexion.unloaded`) when absent, more as the foot takes
- * weight (`dorsal`).
- * Returns: The pitch, no higher than the asked one.
- */
-export function walkLegHeelRise(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  hip: IAutoMovieVector3,
-  pivot: IAutoMovieVector3,
-  heading: number,
-  pitch: number,
-  width: number,
-  dorsal: number = AutoMovieEngineAnkleDorsiflexion.unloaded,
-): number {
-  return prepareWalkLegHeelRise(
-    body,
-    side,
-    pivot,
-    heading,
-    width,
-    dorsal,
-  )(hip, pitch);
 }
 
 /*
@@ -250,58 +196,67 @@ export function walkLegDorsal(share: number): number {
 }
 
 /*
- * Prepare one fixed sole contact's rocker search for varying hips and
- * pitches.
+ * Prepare a foot's rocker search: the pitch a planted foot takes about its
+ * toes' joint once its shank leans past the ankle's dorsal limit, for the
+ * forefoot rocker begins where the ankle can bend no further (Perry and
+ * Burnfield), so the ball never slides. The room is the ankle's distance from
+ * its dorsal limit, less `ANKLE`, and the rise is `rise` on it.
  * Parameter body: The body's fixed segment lengths and foot socket.
  * Parameter side: The foot.
- * Parameter pivot: The fixed toe-joint contact, world metres.
- * Parameter heading: The fixed foot heading, degrees.
- * Parameter width: The fixed dorsal-room onset, degrees.
- * Parameter dorsal: The ankle's fixed dorsal limit, degrees; the unloaded foot's
- * when absent (`dorsal`).
- * Returns: The heel-rise rule for a world-space hip, asked pitch and optional
- * current dorsal limit.
+ * Returns: By one sole contact, its toe-joint pivot in world metres, its foot
+ * heading in degrees, the room in degrees under which the heel begins to rise
+ * (zero keeps the asked pitch until the limit itself) and the ankle's dorsal
+ * limit in degrees (the unloaded foot's when absent, more as the foot takes
+ * weight, `dorsal`), the heel-rise rule for a world-space hip, asked pitch and
+ * optional current dorsal limit.
  */
 export function prepareWalkLegHeelRise(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+): (
   pivot: IAutoMovieVector3,
   heading: number,
   width: number,
-  dorsal: number = AutoMovieEngineAnkleDorsiflexion.unloaded,
-): (hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number {
-  const at: (degrees: number) => IAutoMovieVector3 = prepareHumanFootAnkle(
-    body,
-    side,
-    "mtp",
+  dorsal?: number,
+) => (hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number {
+  const ankleOf: ReturnType<typeof prepareHumanFootAnkle> =
+    prepareHumanFootAnkle(body, side, "mtp");
+  const leanOf: ReturnType<typeof prepareWalkLegLeanBounded> =
+    prepareWalkLegLeanBounded(body);
+  const span: number = body.measure.thigh + body.measure.shank;
+  return (
     pivot,
     heading,
-  );
-  const lean: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number | undefined =
-    prepareWalkLegLeanBounded(body, heading);
-  const span: number = body.measure.thigh + body.measure.shank;
-  const entry: ReturnType<typeof walkRockerReachBoundary> =
-    walkRockerReachBoundary(at, span);
-  return (
-    hip: IAutoMovieVector3,
-    pitch: number,
-    dorsalAt: number = dorsal,
-  ): number =>
-    walkLegRise(
-      (degrees: number): number => {
-        // The ankle record is the reader's own, read here before its next pitch.
-        const shank: number | undefined = lean(hip, at(degrees));
-        return shank === undefined
-          ? -Infinity
-          : roomValue(shank, degrees, dorsalAt);
-      },
-      pitch,
+    width,
+    dorsal = AutoMovieEngineAnkleDorsiflexion.unloaded,
+  ) => {
+    const at: (degrees: number) => IAutoMovieVector3 = ankleOf(pivot, heading);
+    const lean: ReturnType<typeof leanOf> = leanOf(heading);
+    const entry: ReturnType<typeof walkRockerReachBoundary> =
+      walkRockerReachBoundary(at, span);
+    const rise: ReturnType<typeof prepareWalkLegRise> = prepareWalkLegRise(
       width,
       true,
-      (degrees: number): boolean => AutoMovieEngineVector3.distance(at(degrees), hip) > span,
-      (low: number, high: number): number | undefined =>
-        entry(hip, low, high, WALK_LEG_RISE_REACHED),
     );
+    return (
+      hip: IAutoMovieVector3,
+      pitch: number,
+      dorsalAt: number = dorsal,
+    ): number =>
+      rise(
+        (degrees: number): number => {
+          // The ankle record is the reader's own, read here before its next pitch.
+          const shank: number | undefined = lean(hip, at(degrees));
+          return shank === undefined
+            ? -Infinity
+            : roomValue(shank, degrees, dorsalAt);
+        },
+        pitch,
+        (degrees: number): boolean => AutoMovieEngineVector3.distance(at(degrees), hip) > span,
+        (low: number, high: number): number | undefined =>
+          entry(hip, low, high, WALK_LEG_RISE_REACHED),
+      );
+  };
 }
 
 /*

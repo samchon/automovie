@@ -100,22 +100,22 @@ export namespace vehicleChain {
     // leaned at or past the strike angle, each parking the outside pedal down.
     const windows: IVehicleWindow[] = coasts.map(
       (coast: IAutoMovieMotionVehicleDrive.ICoast): IVehicleWindow => ({
-        from: trajectory.when(coast.from),
-        to: trajectory.when(coast.to),
+        start: trajectory.when(coast.from),
+        end: trajectory.when(coast.to),
         target: null,
       }),
     );
     if (chain.strike !== undefined) {
       const strike: number = chain.strike;
-      for (const [stretchStart, stretchEnd] of findVehicleStretchesAbove(
+      for (const stretch of findVehicleStretchesAbove(
         (t: number): number => Math.abs(lean(t)) - strike,
         edges,
       )) {
         // Leaned left, the right pedal is outside: it is down at whole turns.
-        const left: boolean = lean((stretchStart + stretchEnd) / 2) > 0;
+        const left: boolean = lean((stretch.start + stretch.end) / 2) > 0;
         windows.push({
-          from: stretchStart,
-          to: stretchEnd,
+          start: stretch.start,
+          end: stretch.end,
           target: left ? 0 : 180,
         });
       }
@@ -124,21 +124,22 @@ export namespace vehicleChain {
     // crank sampling and for the inverse searches that locate its instants.
     const still: IStill[] = mergeVehicleWindows(windows)
       .map((window: IVehicleWindow): IStill => {
-        const startRoll: number = roll(window.from);
-        return { ...window, startRoll, distance: roll(window.to) - startRoll };
+        const startRoll: number = roll(window.start);
+        return { ...window, startRoll, distance: roll(window.end) - startRoll };
       });
     // The stretches are sorted and disjoint, so the ones a time has entered
-    // are the first `entered(t)` of them.
+    // (`start <= t`) are the first `entered(t)` of them, and one holds `t`
+    // while `t < end`.
     function entered(t: number): number {
-      return AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+      return AutoMovieEngineKeyframeSearch.firstAfter(
         still.length,
-        (index: number): number => still[index]!.from,
+        (index: number): number => still[index]!.start,
         t,
       );
     }
     function stopped(t: number): boolean {
       const count: number = entered(t);
-      return count > 0 && t < still[count - 1]!.to;
+      return count > 0 && t < still[count - 1]!.end;
     }
     function pedalled(t: number): number {
       const current: number = roll(t);
@@ -146,7 +147,7 @@ export namespace vehicleChain {
       const count: number = entered(t);
       for (let i: number = 0; i < count; ++i) {
         const window: IStill = still[i]!;
-        total -= t < window.to ? current - window.startRoll : window.distance;
+        total -= t < window.end ? current - window.startRoll : window.distance;
       }
       return total;
     }
@@ -198,15 +199,15 @@ export namespace vehicleChain {
       );
     }
 
-    // Park the outside pedal down for each corner the crank stops in. The
-    // offset reads the parks as the loop has pushed them so far.
+    // Park the outside pedal down for each corner the crank stops in. Each
+    // park reads the parks of the corners before it.
     const parks: IVehiclePark[] = [];
-    const parked: (t: number) => number = prepareVehicleParkOffset(parks);
     let previous: number = start;
     for (const window of still) {
       if (window.target !== null) {
         const before: number =
-          360 * turns(window.from) + parked(window.from);
+          360 * turns(window.from) +
+          prepareVehicleParkOffset(parks)(window.from);
         const delta: number = wrapVehicleAngle(window.target - before);
         const goal: number = 360 * (turns(window.from) - 1);
         const from: number = Math.max(
@@ -223,6 +224,7 @@ export namespace vehicleChain {
       }
       previous = window.to;
     }
+    const parked: (t: number) => number = prepareVehicleParkOffset(parks);
     function crank(t: number): number {
       return 360 * turns(t) + parked(t);
     }
@@ -239,8 +241,9 @@ export namespace vehicleChain {
         name: k % 2 === 0 ? "leftTopDeadCentre" : "rightTopDeadCentre",
         seconds: crankWhen(180 * k),
       });
-    shifts.forEach((seconds: number, i: number): void => {
-      if (!stopped(seconds)) instants.push({ name: `shift${i + 1}`, seconds });
+    shifts.forEach((time: number, i: number): void => {
+      if (!stopped(time))
+        instants.push({ name: `shift${i + 1}`, seconds: time });
     });
     for (const window of windows)
       instants.push(

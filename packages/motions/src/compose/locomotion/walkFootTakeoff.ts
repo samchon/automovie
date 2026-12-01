@@ -14,26 +14,37 @@ import type { IWalkFootEnd } from "./walkFoot";
  * posture, the heel when they tie.
  * Parameter body: The body.
  * Parameter side: The swinging foot.
- * Parameter from: The foot's stance at release.
- * Returns: The lowest socket and its world point, metres.
+ * Returns: The lowest socket and its world point, metres, of the foot's stance
+ * at release.
  */
-export function walkFootTakeoff(
+export function prepareWalkFootTakeoff(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  from: IWalkFootEnd,
-): IWalkFootTakeoffDeparture {
-  const anchor: IWalkFootTakeoffDeparture = {
-    socket: "heel",
-    point: prepareHumanFootPoint(body, side, "heel")(from),
+): (from: IWalkFootEnd) => IWalkFootTakeoffDeparture {
+  const heel: (
+    foot: IAutoMovieMotionHumanFoot.IPlacement,
+  ) => IAutoMovieVector3 = prepareHumanFootPoint(body, side, "heel")();
+  const ball: ReturnType<typeof prepareHumanFootPoint> = prepareHumanFootPoint(
+    body,
+    side,
+    "ball",
+  );
+  const toe: ReturnType<typeof prepareHumanFootPoint> = prepareHumanFootPoint(
+    body,
+    side,
+    "toe",
+  );
+  return (from: IWalkFootEnd): IWalkFootTakeoffDeparture => {
+    const back: IWalkFootTakeoffDeparture = {
+      socket: "heel",
+      point: heel(from),
+    };
+    const middle: IAutoMovieVector3 = ball(from.toes)(from);
+    const lower: IWalkFootTakeoffDeparture =
+      middle.y < back.point.y ? { socket: "ball", point: middle } : back;
+    const front: IAutoMovieVector3 = toe(from.toes)(from);
+    return front.y < lower.point.y ? { socket: "toe", point: front } : lower;
   };
-  for (const socket of ["ball", "toe"] as const) {
-    const point: IAutoMovieVector3 = prepareHumanFootPoint(body, side, socket, from.toes)(from);
-    if (point.y < anchor.point.y) {
-      anchor.socket = socket;
-      anchor.point = point;
-    }
-  }
-  return anchor;
 }
 
 /*

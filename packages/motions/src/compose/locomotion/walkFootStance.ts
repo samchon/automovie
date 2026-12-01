@@ -25,6 +25,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * prepared here, so a read evaluates one minimum-jerk share and one pivot.
  * Parameter body: The foot's fixed body.
  * Parameter side: The foot.
+ * Returns: The stance of each footprint, given as follows, whose reader gives
+ * the planted foot at each second.
  * Parameter flat: The footprint.
  * Parameter heading: Its fixed heading, degrees.
  * Parameter strike: Its strike, seconds, or `-Infinity` for the opening stance,
@@ -49,21 +51,38 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * Parameter landing: The stance a raised gait's closing stance takes its
  * walking rockers' shares of, seconds (`walkFootStance.landing`); `typical`
  * when absent.
- * Returns: The planted foot at each second.
  */
-export function walkFootStance(
+export function prepareWalkFootStance(
   body: IHumanFootOffsetBody,
   side: AutoMovieHumanSide,
+): (
   flat: IAutoMovieMotionHumanFoot.IPlacement,
   heading: number,
   strike: number,
   toeOff: number,
   push: number,
   typical: number,
-  raised: number = 0,
-  backward: boolean = false,
-  landing: number = typical,
-): (seconds: number) => IAutoMovieMotionHumanWalkFoot.IFoot {
+  raised?: number,
+  backward?: boolean,
+  landing?: number,
+) => (t: number) => IAutoMovieMotionHumanWalkFoot.IFoot {
+  const heelPoint: Point = prepareHumanFootPoint(body, side, "heel")();
+  const mtpPoint: Point = prepareHumanFootPoint(body, side, "mtp")();
+  const heelPivot: ReturnType<typeof prepareHumanFootPivot> =
+    prepareHumanFootPivot(body, side, "heel");
+  const mtpPivot: ReturnType<typeof prepareHumanFootPivot> =
+    prepareHumanFootPivot(body, side, "mtp");
+  return (
+    flat,
+    heading,
+    strike,
+    toeOff,
+    push,
+    typical,
+    raised = 0,
+    backward = false,
+    landing = typical,
+  ) => {
   const struck: boolean = strike > -Infinity;
   const leaves: boolean = toeOff < Infinity;
   const length: number = walkFootStanceSpan(
@@ -89,33 +108,18 @@ export function walkFootStance(
   const heelStart: number = Math.max(begun, toeOff - heelSpan);
   const pushSpan: number = toeOff - rise;
   const level: IAutoMovieQuaternion = HumanFootRotation(heading, 0);
-  function pivotAbout(
-    about: WalkFootPivot,
-  ): (
-  pitch: number,
-  contact?: IAutoMovieVector3,
-) => IAutoMovieMotionHumanFoot.IPlacement {
-    return prepareHumanFootPivot(
-      body,
-      side,
-      about,
-      prepareHumanFootPoint(body, side, about)(flat),
-      heading,
-    );
-  }
-  const pivots: Record<
-    WalkFootPivot,
-    (
-  pitch: number,
-  contact?: IAutoMovieVector3,
-) => IAutoMovieMotionHumanFoot.IPlacement
-  > = { heel: pivotAbout("heel"), mtp: pivotAbout("mtp") };
-  function flatFoot(): IAutoMovieMotionHumanWalkFoot.IFoot {
-    return {
-      placement: { ankle: flat.ankle, rotation: { ...level } },
-      toes: 0,
-    };
-  }
+  const aboutHeel: ReturnType<typeof heelPivot> = heelPivot(
+    heelPoint(flat),
+    heading,
+  );
+  const aboutMtp: ReturnType<typeof mtpPivot> = mtpPivot(
+    mtpPoint(flat),
+    heading,
+  );
+  const flatFoot: IAutoMovieMotionHumanWalkFoot.IFoot = {
+    placement: { ankle: flat.ankle, rotation: level },
+    toes: 0,
+  };
   if (backward && raised <= 0)
     return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
       // The forward rockers in reverse: down from the ball after the strike,
@@ -127,17 +131,17 @@ export function walkFootStance(
             AutoMovieEngineMotionSampling.minimumJerkShare(
               (t - strike) / settle,
             ));
-        return { placement: pivots.mtp(degrees), toes: -degrees };
+        return { placement: aboutMtp(degrees), toes: -degrees };
       }
-      if (leaves && t > heelStart) {
+      if (leaves && t >= heelStart) {
         const degrees: number =
           WALK_FOOT_STANCE_STRIKE *
           AutoMovieEngineMotionSampling.minimumJerkShare(
             (t - heelStart) / (toeOff - heelStart),
           );
-        return { placement: pivots.heel(degrees), toes: 0 };
+        return { placement: aboutHeel(degrees), toes: 0 };
       }
-      return flatFoot();
+      return flatFoot;
     };
 
   // A closing stance of a gait on the balls of the feet lands as a walking
@@ -160,14 +164,14 @@ export function walkFootStance(
       // curve from the held heel to the push, or stays held where the push is
       // shallower, so its rate never jumps where the push takes over.
       const degrees: number =
-        t > rise
+        t >= rise
           ? -held +
             (Math.min(push, -held) + held) *
               AutoMovieEngineMotionSampling.minimumJerkShare(
                 (t - rise) / pushSpan,
               )
           : -held;
-      return { placement: pivots.mtp(degrees), toes: -degrees };
+      return { placement: aboutMtp(degrees), toes: -degrees };
     };
   return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
     if (struck && t < heelEnd) {
@@ -177,18 +181,19 @@ export function walkFootStance(
           AutoMovieEngineMotionSampling.minimumJerkShare(
             (t - strike) / heelSpan,
           ));
-      return { placement: pivots.heel(degrees), toes: 0 };
+      return { placement: aboutHeel(degrees), toes: 0 };
     }
-    if (leaves && t > rise) {
+    if (leaves && t >= rise) {
       const u: number = (t - rise) / pushSpan;
       const degrees: number =
         push *
         (AutoMovieEngineMotionSampling.minimumJerkShare(u) -
           WALK_FOOT_STANCE_LEAVE *
             AutoMovieEngineMotionSampling.carriedRate(1, 1 - u));
-      return { placement: pivots.mtp(degrees), toes: -degrees };
+      return { placement: aboutMtp(degrees), toes: -degrees };
     }
-    return flatFoot();
+    return flatFoot;
+  };
   };
 }
 
@@ -240,9 +245,11 @@ export const WALK_FOOT_STANCE_PUSH_SHARE: number = (60 - 30) / 60;
 export const WALK_FOOT_STANCE_WALKING_SWING: number = 0.8;
 
 /*
- * The foot point a stance rocker turns about.
+ * A fixed foot point's place at a placement.
  */
-type WalkFootPivot = "heel" | "mtp";
+type Point = (
+  foot: IAutoMovieMotionHumanFoot.IPlacement,
+) => IAutoMovieVector3;
 
 /*
  * The stance a raised gait's closing stance takes its rockers' shares of: it
@@ -332,8 +339,8 @@ export function walkFootStanceInstants(
   }
   return out
     .filter(
-      (t: number): boolean =>
-        t > begun && (!leaves || t < toeOff) && Number.isFinite(t),
+      (time: number): boolean =>
+        time > begun && (!leaves || time < toeOff) && Number.isFinite(time),
     )
     .sort((a: number, b: number): number => a - b);
 }

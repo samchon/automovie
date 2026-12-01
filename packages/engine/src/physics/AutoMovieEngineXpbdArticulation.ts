@@ -78,6 +78,9 @@ export namespace AutoMovieEngineXpbdArticulation {
     /** The child's index in the tree's states. */
     child: number;
 
+    /** The joint the edge is. */
+    joint: AutoMovieEngineXpbdJoint;
+
     /** The joint's free axes, in the profile's order. */
     axes: IAxis[];
   }
@@ -204,8 +207,6 @@ export namespace AutoMovieEngineXpbdArticulation {
   export interface IRoomInput {
     /** The support force bound, newtons. */
     force: number;
-    /** The substep, seconds. */
-    h: number;
     /** The impulse already given by contact passes, newton seconds. */
     given: number;
   }
@@ -396,8 +397,8 @@ export namespace AutoMovieEngineXpbdArticulation {
    * @param h The substep, seconds.
    * @returns The factor, or null when a joint or root inertia is singular.
    */
-  export function factor(tree: ITree, h: number): IFactor | null {
-    return solveXpbdArticulationResponse.factor(tree, h);
+  export function prepareFactor(h: number): (tree: ITree) => IFactor | null {
+    return solveXpbdArticulationResponse.prepareFactor(h);
   }
 
   /**
@@ -484,10 +485,10 @@ export namespace AutoMovieEngineXpbdArticulation {
    *   contact passes gave the group, newton seconds.
    * @returns The impulse left, newton seconds.
    */
-  export function room(
-    input: AutoMovieEngineXpbdArticulation.IRoomInput,
-  ): number {
-    return Math.max(0, Math.max(0, input.force) * input.h - input.given);
+  export function prepareRoom(
+    h: number,
+  ): (input: AutoMovieEngineXpbdArticulation.IRoomInput) => number {
+    return (input) => Math.max(0, Math.max(0, input.force) * h - input.given);
   }
 
   /**
@@ -531,16 +532,17 @@ export namespace AutoMovieEngineXpbdArticulation {
    * @returns The combined response with the impulses to record; `base` itself,
    *   recording nothing, when no support takes part or the rows are singular.
    */
-  export function solve(
+  export function prepareSolve(
+    h: number,
+  ): (
     tree: ITree,
     factored: IFactor,
     base: IResponse,
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-    h: number,
     task?: AutoMovieEngineXpbdWorld.IRootTask,
     warm?: AutoMovieEngineXpbdSupportRows.IWarm,
-  ): IHeld {
-    return solveXpbdArticulationContacts.solve(tree, factored, base, contacts, h, task, warm);
+  ) => IHeld {
+    return solveXpbdArticulationContacts.prepareSolve(h);
   }
 
   /**
@@ -605,16 +607,17 @@ export namespace AutoMovieEngineXpbdArticulation {
    * @returns The response with the impulses to record, or null when the cascade
    *   has no feasible point.
    */
-  export function solveTask(
+  export function prepareSolveTask(
+    h: number,
+  ): (
     tree: ITree,
     factored: IFactor,
     base: IResponse,
     set: ISet,
-    h: number,
     task: AutoMovieEngineXpbdWorld.IRootTask,
     warm: AutoMovieEngineXpbdSupportRows.IWarm,
-  ): IHeld | null {
-    return solveXpbdArticulationTask.solveTask(tree, factored, base, set, h, task, warm, propagate);
+  ) => IHeld | null {
+    return solveXpbdArticulationTask.prepareSolveTask(h, propagate);
   }
   /**
    * Solve every motor-driven tree's motors at once and return the joints
@@ -629,12 +632,13 @@ export namespace AutoMovieEngineXpbdArticulation {
    *   with its first task.
    * @returns The joints outside the forest, in creation order.
    */
-  export function motors(
-    joints: readonly AutoMovieEngineXpbdJoint[],
+  export function prepareMotors(
     h: number,
+  ): (
+    joints: readonly AutoMovieEngineXpbdJoint[],
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-  ): readonly AutoMovieEngineXpbdJoint[] {
-    return solveXpbdArticulation.motors(joints, h, contacts);
+  ) => readonly AutoMovieEngineXpbdJoint[] {
+    return solveXpbdArticulation.prepareMotors(h);
   }
 
   /**
@@ -655,13 +659,14 @@ export namespace AutoMovieEngineXpbdArticulation {
    * @param impulse The world linear impulse, newton seconds.
    * @throws {Error} When the struck body's tree has a singular inertia.
    */
-  export function impulse(
+  export function prepareImpulse(
     joints: readonly AutoMovieEngineXpbdJoint[],
+  ): (
     body: AutoMovieEngineXpbdBody,
     point: IAutoMovieVector3,
     impulse: IAutoMovieVector3,
-  ): void {
-    solveXpbdArticulation.impulse(joints, body, point, impulse);
+  ) => void {
+    return solveXpbdArticulation.prepareImpulse(joints);
   }
 
   /**
@@ -689,10 +694,7 @@ export namespace AutoMovieEngineXpbdArticulation {
    * A tree's states and edges, depth-first from its root so every edge follows
    * its parent's.
    */
-  export function build(
-    top: INode,
-    joints?: AutoMovieEngineXpbdJoint[],
-  ): ITree {
-    return solveXpbdArticulation.build(top, joints);
+  export function build(top: INode): ITree {
+    return solveXpbdArticulation.build(top);
   }
 }

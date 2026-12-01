@@ -20,7 +20,7 @@ import { mirrorHumanSide } from "./mirrorHumanSide";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { HumanLimbView } from "./HumanLimbView";
 import type { ISolveHumanLimbFitProps } from "./ISolveHumanLimbFitProps";
-import { solveHumanLimbChain } from "./solveHumanLimbChain";
+import { prepareSolveHumanLimbChain } from "./solveHumanLimbChain";
 import { admitHumanLimbPose } from "./HumanLimbView";
 import type { IHumanLimbView } from "./IHumanLimbView";
 import { frameHumanLimbPose } from "./HumanLimbFitFrame";
@@ -43,100 +43,105 @@ import { mergeHumanLimbView } from "./HumanLimbView";
  * into the whole pose (`HumanLimbView.merged`), whose other records and root
  * stay the caller's own objects. The whole pose is admitted first
  * unless the caller already admitted it (`HumanLimbView.admitted`).
- * Parameter props: The fit's inputs; its frame chooses the root-position frame or
- * the world frame the pose is given in.
- * Returns: The pose with the limb fitted, the seed that continues it and its
- * value; records the fit leaves unchanged are shared with the input pose,
- * which callers treat as immutable.
+ * Parameter props: The fit's fixed inputs; its frame chooses the root-position
+ * frame or the world frame the pose is given in.
+ * Returns: The reader of the pose with the limb fitted, the seed that continues
+ * it and its value; records the fit leaves unchanged are shared with the input
+ * pose, which callers treat as immutable.
  */
-export function solveHumanLimbFit(
-  props: ISolveHumanLimbFitProps,
-): IAutoMovieSeededChainFit {
-  const {
-    body,
+export function prepareSolveHumanLimbFit({
+  body,
+  limb,
+  policy,
+  frame,
+}: Pick<ISolveHumanLimbFitProps, Fixed>): (
+  props: Omit<ISolveHumanLimbFitProps, Fixed>,
+) => IAutoMovieSeededChainFit {
+  // A left limb is solved as the right limb in the mirror image of its
+  // world, so the two sides are mirror images to the bit.
+  const left: boolean = limb === "leftArm" || limb === "leftLeg";
+  const chain: AutoMovieHumanLimb = left ? mirrorHumanLimb(limb) : limb;
+  const solve = prepareSolveHumanLimbChain(body, chain, policy);
+
+  // The solved records go back into the whole pose, a left limb's renamed
+  // to its own side; a leg's toes are replaced where they stand.
+  const toes: AutoMovieHumanoidBone | null =
+    chain === "leftLeg"
+      ? "leftToes"
+      : chain === "rightLeg"
+        ? "rightToes"
+        : null;
+  const back: (joint: IAutoMovieJointPose) => IAutoMovieJointPose = left
+    ? mirrorHumanJoint
+    : (joint: IAutoMovieJointPose): IAutoMovieJointPose => joint;
+  return ({
     pose,
-    limb,
     goal,
     placed,
     rival,
     near,
-    policy,
-    frame,
     admitted = false,
     incumbent,
-  } = props;
-  if (!admitted) admitHumanLimbPose(body, pose);
-  const view: IHumanLimbView = HumanLimbView(
-    body,
-    pose,
-    limb,
-    goal,
-    placed,
-  );
-
-  // A left limb is solved as the right limb in the mirror image of its
-  // world, so the two sides are mirror images to the bit. The image is read
-  // through a fresh reader of its own, so
-  // neither the pose's rows nor its image's are recomputed for the other's
-  // sake.
-  const left: boolean = limb.startsWith("left");
-  const image: IAutoMoviePose = left
-    ? mirrorHumanPose(view.pose)
-    : view.pose;
-  const chain: AutoMovieHumanLimb = left ? mirrorHumanLimb(limb) : limb;
-  const asked: IAutoMovieHumanLimbGoal = left
-    ? mirrorHumanLimbGoal(goal)
-    : goal;
-  const others: readonly AutoMovieHumanSide[] = left
-    ? placed.map(mirrorHumanSide)
-    : placed;
-  const coming: IAutoMovieVector3 | undefined =
-    left && rival !== undefined ? HumanArmMirror.flip(rival) : rival;
-
-  // Solved in the root-position frame; the merge keeps the caller's root.
-  const framed: IAutoMovieMotionHumanLimbFitFrame.IFrame | null =
-    frame === "root" ? HumanLimbFitFrame(image, asked) : null;
-  const own: IAutoMoviePose =
-    framed === null ? image : frameHumanLimbPose(framed, image);
-  const aim: IAutoMovieHumanLimbGoal =
-    framed === null ? asked : frameHumanLimbGoal(framed, asked);
-  const away: IAutoMovieVector3 | undefined =
-    framed === null || coming === undefined
-      ? coming
-      : frameHumanLimbPoint(framed, coming);
-  let out: IAutoMovieSeededChainFit;
-  try {
-    out = solveHumanLimbChain(
+  }: Omit<ISolveHumanLimbFitProps, Fixed>): IAutoMovieSeededChainFit => {
+    if (!admitted) admitHumanLimbPose(body, pose);
+    const view: IHumanLimbView = HumanLimbView(
       body,
-      own,
-      chain,
-      aim,
-      others,
-      away,
-      near,
-      policy,
-      // A held seed starts a swept fit's bounded search; a continued fit has
-      // its own seed.
-      near === undefined ? incumbent : undefined,
+      pose,
+      limb,
+      goal,
+      placed,
     );
-  } catch (error) {
-    throw left ? HumanLimbVanishedRefusal.reflected(error) : error;
-  }
 
-  // The solved records go back into the whole pose, a left limb's renamed
-  // to its own side; a leg's toes are replaced where they stand.
-  const toes: AutoMovieHumanoidBone | null = chain.endsWith("Leg")
-    ? `${chain.startsWith("left") ? "left" : "right"}Toes`
-    : null;
-  const merged: IAutoMoviePose = mergeHumanLimbView(
-    pose,
-    view,
-    image.joints,
-    out.pose.joints,
-    toes,
-    left
-      ? mirrorHumanJoint
-      : (joint: IAutoMovieJointPose): IAutoMovieJointPose => joint,
-  );
-  return merged === out.pose ? out : { ...out, pose: merged };
+    // The image is read through a fresh reader of its own, so neither the
+    // pose's rows nor its image's are recomputed for the other's sake.
+    const image: IAutoMoviePose = left
+      ? mirrorHumanPose(view.pose)
+      : view.pose;
+    const asked: IAutoMovieHumanLimbGoal = left
+      ? mirrorHumanLimbGoal(goal)
+      : goal;
+    const others: readonly AutoMovieHumanSide[] = left
+      ? placed.map(mirrorHumanSide)
+      : placed;
+    const coming: IAutoMovieVector3 | undefined =
+      left && rival !== undefined ? HumanArmMirror.flip(rival) : rival;
+
+    // Solved in the root-position frame; the merge keeps the caller's root.
+    const framed: IAutoMovieMotionHumanLimbFitFrame.IFrame | null =
+      frame === "root" ? HumanLimbFitFrame(image, asked) : null;
+    const own: IAutoMoviePose =
+      framed === null ? image : frameHumanLimbPose(framed, image);
+    const aim: IAutoMovieHumanLimbGoal =
+      framed === null ? asked : frameHumanLimbGoal(framed, asked);
+    const away: IAutoMovieVector3 | undefined =
+      framed === null || coming === undefined
+        ? coming
+        : frameHumanLimbPoint(framed, coming);
+    let out: IAutoMovieSeededChainFit;
+    try {
+      out = solve(
+        own,
+        aim,
+        others,
+        away,
+        near,
+        // A held seed starts a swept fit's bounded search; a continued fit has
+        // its own seed.
+        near === undefined ? incumbent : undefined,
+      );
+    } catch (error) {
+      throw left ? HumanLimbVanishedRefusal.reflected(error) : error;
+    }
+    const merged: IAutoMoviePose = mergeHumanLimbView(
+      pose,
+      view,
+      image.joints,
+      out.pose.joints,
+      toes,
+      back,
+    );
+    return merged === out.pose ? out : { ...out, pose: merged };
+  };
 }
+
+type Fixed = "body" | "limb" | "policy" | "frame";

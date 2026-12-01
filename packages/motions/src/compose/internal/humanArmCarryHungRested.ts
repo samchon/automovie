@@ -1,26 +1,46 @@
 import type {
-  AutoMovieHumanSide,
+  IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+import { prepareHumanArmObservationLimbs } from "./humanArmObservationReaching";
 
 /*
  * A posture with a carry's rest written on its arm and the arm's goal removed:
  * the arm as the carry holds it at weight 0.
  * Parameter member: The carry.
- * Parameter posture: The posture.
- * Returns: The posture with the rest arm.
+ * Returns: The reader of the posture with the rest arm, at the posture.
  */
-export function humanArmCarryHungRested(
+export function prepareHumanArmCarryHungRested(
   member: IAutoMovieMotionHumanArmCarry.ICarry,
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieMotionHumanPosture {
-  const side: AutoMovieHumanSide = member.side;
-  const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-  joints[`${side}UpperArm`] = member.rest.upper;
-  joints[`${side}LowerArm`] = member.rest.lower;
-  joints[`${side}Hand`] = member.rest.hand;
-  delete limbs[`${side}Arm`];
-  return { ...posture, joints, limbs };
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
+  const without: ReturnType<typeof prepareHumanArmObservationLimbs> =
+    prepareHumanArmObservationLimbs(member.side);
+  const { upper, lower, hand }: IAutoMovieMotionHumanArmAngles.IAngles =
+    member.rest;
+  return member.side === "left"
+    ? (
+        posture: IAutoMovieMotionHumanPosture,
+      ): IAutoMovieMotionHumanPosture => ({
+        ...posture,
+        joints: {
+          ...posture.joints,
+          leftUpperArm: upper,
+          leftLowerArm: lower,
+          leftHand: hand,
+        },
+        limbs: without(posture.limbs),
+      })
+    : (
+        posture: IAutoMovieMotionHumanPosture,
+      ): IAutoMovieMotionHumanPosture => ({
+        ...posture,
+        joints: {
+          ...posture.joints,
+          rightUpperArm: upper,
+          rightLowerArm: lower,
+          rightHand: hand,
+        },
+        limbs: without(posture.limbs),
+      });
 }

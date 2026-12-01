@@ -79,19 +79,22 @@ export function walkLevelSupport(
   // above the floor with the ankle at the body's ankle height, so the top
   // lies that far below the entry's lowest socket: lowered by the sockets'
   // own height, the gait stood every footfall that much too high.
+  const placed: IAutoMovieMotionHumanFoot.IPlacement = {
+    ankle: { x: 0, y: context.body.measure.ankleHeight, z: 0 },
+    rotation: HumanFootRotation(0, 0),
+  };
   const flat: number = Math.min(
     ...HUMAN_FOOT_SOCKETS.map(
       (socket: IAutoMovieMotionHumanFoot.Socket): number =>
-        prepareHumanFootPoint(context.body, "left", socket)({
-          ankle: { x: 0, y: context.body.measure.ankleHeight, z: 0 },
-          rotation: HumanFootRotation(0, 0),
-        }).y,
+        prepareHumanFootPoint(context.body, "left", socket)()(placed).y,
     ),
   );
   const height: number = HumanSupportFrame.floor(context.body, entry) - flat;
   if (Math.abs(height) < 0.01) return plan(context);
 
-  function translate(dy: number): IAutoMovieMotionHumanSupportCarry.ICarry {
+  function prepareTranslate(
+    dy: number,
+  ): IAutoMovieMotionHumanSupportCarry.ICarry {
     return {
       point: (p: IAutoMovieVector3): IAutoMovieVector3 => ({
         ...p,
@@ -101,8 +104,10 @@ export function walkLevelSupport(
       yaw: 0,
     };
   }
-  const lower: IAutoMovieMotionHumanSupportCarry.ICarry = translate(-height);
-  const raise: IAutoMovieMotionHumanSupportCarry.ICarry = translate(height);
+  const lower: IAutoMovieMotionHumanSupportCarry.ICarry =
+    prepareTranslate(-height);
+  const raise: IAutoMovieMotionHumanSupportCarry.ICarry =
+    prepareTranslate(height);
   const ground: boolean = subject === undefined;
   const params: IAutoMovieMotionHumanWalkParams = context.params;
   const local: IAutoMovieMotionHumanActionPlan = plan({

@@ -1,25 +1,21 @@
 import type { IAutoMovieMotionHumanArmCarry } from "@automovie/interface";
 
 /*
- * The law's own speed bound over a group of carries: at each second the
+ * The law's own speed bound over a group of carries: at each time the
  * fastest any of them declares (`ICarry.pace`); none where no carry declares
  * one, and the planner reads its reach pace.
  * Parameter carries: The carries planned together.
  * Returns: The bound, metres per second by the action's seconds, or
  * undefined.
  */
-export function humanArmCarryPace(
+export function prepareHumanArmCarryPace(
   carries: readonly IAutoMovieMotionHumanArmCarry.ICarry[],
-): ((seconds: number) => number) | undefined {
-  const declared: IAutoMovieMotionHumanArmCarry.ICarry[] = carries.filter(
-    (c: IAutoMovieMotionHumanArmCarry.ICarry): boolean =>
-      c.pace !== undefined,
+): ((t: number) => number) | undefined {
+  const paces: ((t: number) => number)[] = carries.flatMap(
+    (c: IAutoMovieMotionHumanArmCarry.ICarry): ((t: number) => number)[] =>
+      c.pace === undefined ? [] : [c.pace],
   );
-  if (declared.length === 0) return undefined;
-  return (seconds: number): number =>
-    Math.max(
-      ...declared.map((c: IAutoMovieMotionHumanArmCarry.ICarry): number =>
-        c.pace!(seconds),
-      ),
-    );
+  if (paces.length === 0) return undefined;
+  return (t: number): number =>
+    Math.max(...paces.map((pace: (t: number) => number): number => pace(t)));
 }
