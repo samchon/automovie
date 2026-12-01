@@ -218,7 +218,7 @@ export namespace AutoMovieMotionHumanTrace {
       ...spans.flatMap(
         ([a, b]: readonly [number, number]): number[] => [a, b],
       ),
-    ]);
+    ];
     const times: readonly number[] = prepareHumanAdaptiveKnots({
       from,
       to,
