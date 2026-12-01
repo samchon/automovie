@@ -5,6 +5,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieGripKind,
   AutoMovieHumanDigit,
@@ -62,49 +63,39 @@ import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { fingerSites } from "./internal/fingerSites";
 import { humanFrameScope } from "./internal/humanFrameScope";
+import { humanLimbBeneath } from "./internal/humanLimbBeneath";
 import { influenceWeightKeys } from "./internal/influenceWeightKeys";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { preparePressShape } from "./internal/preparePressShape";
 import { preparePressWrist } from "./internal/preparePressWrist";
-
-type IClosingApproach = IAutoMovieMotionHumanHand.IAperture;
+import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
 
 type DigitAngles = NonNullable<IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone]>;
 
-interface IClosingDigitTrack {
-  bone: AutoMovieHumanoidBone;
-  entry: DigitAngles;
-  open: DigitAngles;
-  held: DigitAngles;
-}
-
 /*
- * Bind both ends of each digit segment and fit their shared aperture instant.
- * A clinical angle moves by its displacement times the minimum-jerk share.
- * Its peak speed is that displacement times the profile's midpoint rate over
- * the segment duration. The registered performance gate caps it at 900°/s.
+ * The instant an aperture peaks: the digits open from their entry angles to
+ * the aperture's from its start, then close on the held angles by `closed`.
+ * A clinical angle moves by its displacement times the minimum-jerk share, so
+ * its peak speed is that displacement times the profile's midpoint rate over
+ * the segment's duration; the registered performance gate caps it at 900°/s,
+ * which bounds the peak between the earliest the widest opening allows and
+ * the latest the widest closing allows. Within those, the peak is the
+ * aperture's share of the way to the closure, and no later than the closure's
+ * own lead before `closed`.
  */
-function prepareClosingApproach(
-  approach: IClosingApproach,
+function aperturePeak(
+  approach: IAutoMovieMotionHumanHand.IAperture,
   initial: IAutoMovieMotionHumanPosture["joints"],
   target: IAutoMovieMotionHumanPosture["joints"],
-  digits: ReadonlySet<AutoMovieHumanoidBone>,
   closed: number,
   closure: number,
-): (
-  posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
-) => IAutoMovieMotionHumanPosture {
-  const zero: DigitAngles = [0, 0, 0];
-  const tracks: IClosingDigitTrack[] = [];
+): number {
   let openingTravel: number = 0;
   let closingTravel: number = 0;
-  for (const bone of digits) {
-    const held: DigitAngles | undefined = target[bone];
-    if (held === undefined) continue;
-    const entry: DigitAngles = initial[bone] ?? zero;
+  for (const bone of Object.keys(target) as AutoMovieHumanoidBone[]) {
+    const held: DigitAngles = target[bone]!;
+    const entry: DigitAngles = initial[bone] ?? [0, 0, 0];
     const open: DigitAngles = approach.joints[bone] ?? entry;
-    tracks.push({ bone, entry, open, held });
     openingTravel = Math.max(openingTravel, digitTravel(entry, open));
     closingTravel = Math.max(closingTravel, digitTravel(open, held));
   }
@@ -125,7 +116,7 @@ function prepareClosingApproach(
       reason: "the fingers cannot open and close by the grip instant within 900°/s",
       fix: "allow more time before closing the grip",
     });
-  const peak: number = Math.max(
+  return Math.max(
     earliest,
     Math.min(
       latest,
@@ -133,32 +124,6 @@ function prepareClosingApproach(
       approach.from + approach.peak * (closed - approach.from),
     ),
   );
-  return (posture, seconds) => {
-    if (seconds <= approach.from) return posture;
-    const opening: boolean = seconds < peak;
-    const share: number =
-      seconds >= closed
-        ? 1
-        : AutoMovieEngineMotionSampling.minimumJerkShare(
-            opening
-              ? (seconds - approach.from) / (peak - approach.from)
-              : (seconds - peak) / (closed - peak),
-          );
-    const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
-    for (const { bone, entry, open, held } of tracks) {
-      const from: DigitAngles = opening ? entry : open;
-      const to: DigitAngles = opening ? open : held;
-      joints[bone] =
-        share === 1
-          ? to
-          : [
-              from[0] + (to[0] - from[0]) * share,
-              from[1] + (to[1] - from[1]) * share,
-              from[2] + (to[2] - from[2]) * share,
-            ];
-    }
-    return { ...posture, joints };
-  };
 }
 
 function digitTravel(from: DigitAngles, to: DigitAngles): number {
@@ -818,18 +783,19 @@ export namespace AutoMovieMotionHumanHand {
    *   digits close from where they are.
    *
    * The closed angles are solved once, at `at`, by `closed`: the hand where the
-   * posture so far shows it at `at` (its posed wrist point and rotation,
-   * whether the arm's goal or the joint angles a planned reach bakes its goals
-   * into put it there, a rotation the wrist's range clamps included), the
-   * site's solids where they are at that second, and the digits starting from
-   * the angles they had as closing began. The digits blend from the posture
-   * before the part to those angles and back, joint by joint, by a minimum-jerk
-   * weight.
+   * arm's goal beneath holds it at `at` (the last limb track of the parts the
+   * context carries, `AutoMovieMotionHumanAuthoring.over`; the entry pose's
+   * hand when none), the site's solids where they are at that second (the
+   * performer's own on its entry pose), and the digits starting from their
+   * entry angles. The digits blend from the motion beneath to those angles and
+   * back, joint by joint, by a minimum-jerk weight; an aperture writes them
+   * fully from its start until the opening.
    *
-   * Result: one primitive claiming the hand's finger channel (`leftHand` or
-   * `rightHand`) from the start of closing to the end of opening; the events
-   * `gripClosed` at `at` and `gripOpen` at `until`; the defaults it read
-   * (`grip.closure`, `grip.open`). Skill and seed change nothing.
+   * Result: one joint track per closing digit bone, keyed at the aperture's
+   * start and peak (with `open`) and at the closure, from the start of closing
+   * to the end of opening; the events `gripClosed` at `at` and `gripOpen` at
+   * `until`; the defaults it read (`grip.closure`, `grip.open`,
+   * `grip.preshapePeak`). Skill and seed change nothing.
    *
    * Source: the closure is Miller and Allen's auto-grasp stopping rule (2004,
    * IEEE Robot. Autom. Mag. 11(4):110), the fingers before the thumb (Napier
@@ -847,19 +813,15 @@ export namespace AutoMovieMotionHumanHand {
    *   earliest closing instant (fix: allow more time before closing).
    * @throws {Error} When `entity` names neither a prop nor a performer of the
    *   performance.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function close<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IClose<Instant>,
     approach?: IAutoMovieMotionHumanHand.IAperture,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
-    const solid: ISolids = solidsOf(context, props.target, props.side);
+  ): IAutoMovieMotionHumanPreparedPart {
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     const closure: number = defaulted(context, "grip.closure", uses);
     const opening: number = defaulted(context, "grip.open", uses);
-    const grip: AutoMovieGripKind = props.grip ?? solid.grip;
     const closed: number = props.phases.at(props.at);
     const opened: number =
       props.until === undefined
@@ -868,8 +830,7 @@ export namespace AutoMovieMotionHumanHand {
     const closingFrom: number = Math.max(0, closed - closure);
     // A declared aperture opens the hand from its instant to its shape before
     // the closure, the path a grip's own approach takes.
-    let aperture: IClosingApproach | undefined = approach;
-    if (aperture === undefined && props.open !== undefined) {
+    if (approach === undefined && props.open !== undefined) {
       const opensAt: number = props.phases.at(props.open.from);
       if (!(opensAt < closed))
         throw new AutoMovieMotionHumanRefusal({
@@ -880,114 +841,103 @@ export namespace AutoMovieMotionHumanHand {
           reason: `the hand would start opening at ${opensAt.toFixed(3)} s, not before it closes at ${closed.toFixed(3)} s`,
           fix: "open the hand at an instant before the one it closes at",
         });
-      aperture = {
-        from: opensAt,
-        peak: defaulted(context, "grip.preshapePeak", uses),
-        joints: HumanHand.shape(props.side, props.open.shape ?? "flat"),
-      };
     }
-    const from: number = aperture?.from ?? closingFrom;
+    const aperture: IAutoMovieMotionHumanHand.IAperture | undefined =
+      approach ??
+      (props.open === undefined
+        ? undefined
+        : {
+            from: props.phases.at(props.open.from),
+            peak: defaulted(context, "grip.preshapePeak", uses),
+            joints: HumanHand.shape(props.side, props.open.shape ?? "flat"),
+          });
     const to: number =
       props.until === undefined
         ? props.phases.duration
         : Math.min(props.phases.duration, opened + opening);
-    const influence: IAutoMovieMotionInfluence = {
-      from: closingFrom,
-      to,
-      rise: closed - closingFrom,
-      fall: to - Math.min(opened, to),
-      peak: 1,
-    };
-    const digits: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>(
-        DIGITS.flatMap(
-          (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
-            AutoMovieEngineKinematics.humanoidDigitBones(
-              `${props.side}${digit}`,
+    const solids: ISolids = solidsAt(context, props.target, props.side, closed);
+    const entry: IAutoMovieMotionHumanPosture["joints"] =
+      context.entry.posture.joints;
+    const start: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const bone of digitBones(props.side))
+      if (entry[bone] !== undefined) start[bone] = entry[bone]!;
+    context.work?.({
+      kind: "fit",
+      operation: "HumanGrip.close",
+      command: "AutoMovieMotionHumanHand.close",
+    });
+    const solved: IAutoMovieMotionHumanPosture["joints"] = HumanGrip.close(
+      context.body,
+      props.side,
+      props.grip ?? solids.grip,
+      wristAt(context, props.side, closed),
+      solids.colliders,
+      start,
+    ).joints;
+    const target: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const bone of digitBones(props.side))
+      if (solved[bone] !== undefined) target[bone] = solved[bone]!;
+    const peak: number | undefined =
+      aperture === undefined
+        ? undefined
+        : aperturePeak(aperture, entry, target, closed, closure);
+    return prepareHumanPart({
+      tracks: (Object.keys(target) as AutoMovieHumanoidBone[]).map(
+        (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint => {
+          const held: DigitAngles = target[bone]!;
+          const keys: AutoMovieEngineMotionKeyCurve.IVectorKey[] =
+            aperture === undefined || peak === undefined
+              ? [{ type: "stop", time: closingFrom, value: vector(held) }]
+              : [
+                  {
+                    type: "stop",
+                    time: aperture.from,
+                    value: vector(entry[bone] ?? [0, 0, 0]),
+                  },
+                  {
+                    type: "stop",
+                    time: peak,
+                    value: vector(
+                      aperture.joints[bone] ?? entry[bone] ?? [0, 0, 0],
+                    ),
+                  },
+                  { type: "stop", time: closed, value: vector(held) },
+                  ...(to > closed
+                    ? [
+                        {
+                          type: "stop" as const,
+                          time: to,
+                          value: vector(held),
+                        },
+                      ]
+                    : []),
+                ];
+          return prepareHumanJointTrack({
+            from: aperture?.from ?? closingFrom,
+            to,
+            ...influenceWeightKeys(
+              aperture === undefined
+                ? {
+                    from: closingFrom,
+                    to,
+                    rise: closed - closingFrom,
+                    fall: to - Math.min(opened, to),
+                    peak: 1,
+                  }
+                : {
+                    from: aperture.from,
+                    to,
+                    rise: 0,
+                    fall: to - Math.min(opened, to),
+                    peak: 1,
+                  },
             ),
-        ),
-      );
-    // The closed angles, solved once on the posture at the closing instant:
-    // the hand where that posture shows it, read from its posed hand bone, so
-    // a goal the arm planner baked into joint angles, or a rotation the wrist's
-    // range clamped, closes the digits where the hand really is; the prop's
-    // solids are placed at that second, and the digits start from where they
-    // were as closing began.
-    const wrist: AutoMovieHumanoidBone = `${props.side}Hand`;
-    const reads: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([wrist]);
-    let target: IAutoMovieMotionHumanPosture["joints"] | undefined;
-    let fitted: ReturnType<typeof prepareClosingApproach> | undefined;
-    function solve(before: IAutoMovieMotionHumanPrimitive.Reader): void {
-      const placed: IAutoMovieResolvedBone = humanFrameScope
-        .posed(context.body, before(closed), reads)
-        .get(wrist)!;
-      const hand: IAutoMovieMotionHumanHand.IWrist = {
-        point: placed.worldPosition,
-        rotation: placed.worldRotation,
-      };
-      const start: IAutoMovieMotionHumanPosture["joints"] = {};
-      const begun: IAutoMovieMotionHumanPosture = before(closingFrom);
-      for (const bone of digits)
-        if (begun.joints[bone] !== undefined) start[bone] = begun.joints[bone]!;
-      target = HumanGrip.close(
-        context.body,
-        props.side,
-        grip,
-        hand,
-        solid.colliders(closed, before),
-        start,
-      ).joints;
-      if (aperture !== undefined)
-        fitted = prepareClosingApproach(
-          aperture,
-          before(from).joints,
-          target,
-          digits,
-          closed,
-          closure,
-        );
-    }
-    return AutoMovieMotionHumanAuthoring.part({
-      primitives: [
-        {
-          channels: [`${props.side}Hand`],
-          afterArms: true,
-          from,
-          to,
-          prepare: solve,
-          write: (
-            posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-            before?: IAutoMovieMotionHumanPrimitive.Reader,
-          ): IAutoMovieMotionHumanPosture => {
-            if (aperture !== undefined && seconds <= closed) {
-              if (fitted === undefined && before !== undefined) solve(before);
-              return fitted?.(posture, seconds) ?? posture;
-            }
-            const share: number = AutoMovieEngineMotionStack.weight(
-              influence,
-              seconds,
-            );
-            if (share === 0) return posture;
-            if (target === undefined && before !== undefined) solve(before);
-            if (target === undefined) return posture;
-            const joints: IAutoMovieMotionHumanPosture["joints"] = {
-              ...posture.joints,
-            };
-            for (const bone of digits)
-              if (target[bone] !== undefined)
-                joints[bone] = blendHumanJoint(
-                  context.body,
-                  bone,
-                  joints[bone] ?? [0, 0, 0],
-                  target[bone]!,
-                  share,
-                );
-            return { ...posture, joints };
-          },
+            bone,
+            blend: "replace",
+            angles: keys,
+          });
         },
-      ],
+      ),
       events: [
         { name: "gripClosed", share: closed / props.phases.duration },
         ...(props.until === undefined
@@ -1672,27 +1622,19 @@ const DIGITS: readonly IAutoMovieMotionHumanGrip.Digit[] = [
 /*
  * The solids a site's closure reads, placed at an action second: a prop's
  * shapes on its frame; another performer's colliders on their displayed
- * bones; or the acting performer's own colliders on the posture so far,
- * without the closing hand and its forearm.
+ * bones; or the acting performer's own colliders on its entry pose, without
+ * the closing hand and its forearm. A prop's site names its grip.
  */
 interface ISolids {
-  /* The grip kind the site asks when the law names none. */
   grip: AutoMovieGripKind;
-  /*
-   * The solids at an action second.
-   * Parameter seconds: Seconds since the action's start.
-   * Parameter before: The posture so far.
-   */
-  colliders(
-    seconds: number,
-    before: IAutoMovieMotionHumanPrimitive.Reader,
-  ): IAutoMovieCurlChainUntilContact.ICollider[];
+  colliders: IAutoMovieCurlChainUntilContact.ICollider[];
 }
 
-function solidsOf(
+function solidsAt(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTargetSite,
   side: AutoMovieHumanSide,
+  seconds: number,
 ): ISolids {
   const entity: string = target.entity ?? context.subject;
   if (entity === context.subject) {
@@ -1707,19 +1649,15 @@ function solidsOf(
       ]);
     return {
       grip: "power",
-      colliders: (
-        seconds: number,
-        before: IAutoMovieMotionHumanPrimitive.Reader,
-      ): IAutoMovieCurlChainUntilContact.ICollider[] =>
-        placed(
-          HumanColliderPlacement(
-            context.body,
-            humanFrameScope.posed(context.body, before(seconds)),
-          ).filter(
-            (part: HumanColliderPlacement.IPlaced): boolean =>
-              !own.has(part.bone),
-          ),
+      colliders: placed(
+        HumanColliderPlacement(
+          context.body,
+          humanFrameScope.posed(context.body, context.entry.posture),
+        ).filter(
+          (part: IHumanColliderPlacementPlaced): boolean =>
+            !own.has(part.bone),
         ),
+      ),
     };
   }
   const prop: IAutoMovieMotionHumanPropReader | undefined = readProp(
@@ -1736,37 +1674,82 @@ function solidsOf(
         reason: "the prop has no solid for the digits to close on",
         fix: "give the prop its physical shapes, or hold a hand shape with `shape`",
       });
+    const frame: IAutoMovieRigidTransform = prop.frame(context.start + seconds);
     return {
       grip:
         prop.prop.affordances?.find(
           (a: IAutoMovieAffordance): boolean => a.id === target.site,
         )?.grip ?? "power",
-      colliders: (
-        seconds: number,
-      ): IAutoMovieCurlChainUntilContact.ICollider[] => {
-        const frame: IAutoMovieRigidTransform = prop.frame(
-          context.start + seconds,
-        );
-        return shapes.map(
-          (
-            shape: IAutoMoviePhysicalShape,
-          ): IAutoMovieCurlChainUntilContact.ICollider => ({ shape, frame }),
-        );
-      },
+      colliders: shapes.map(
+        (
+          shape: IAutoMoviePhysicalShape,
+        ): IAutoMovieCurlChainUntilContact.ICollider => ({ shape, frame }),
+      ),
     };
   }
   const performer: IAutoMovieMotionHumanPerformerReader =
     context.performer(entity);
   return {
     grip: "power",
-    colliders: (seconds: number): IAutoMovieCurlChainUntilContact.ICollider[] =>
-      placed(
-        HumanColliderPlacement(
-          performer.body,
-          performer.bones(context.start + seconds),
-        ),
+    colliders: placed(
+      HumanColliderPlacement(
+        performer.body,
+        performer.bones(context.start + seconds),
       ),
+    ),
   };
+}
+
+/* The bones of a hand's five digits, the thumb last. */
+function digitBones(side: AutoMovieHumanSide): AutoMovieHumanoidBone[] {
+  return DIGITS.flatMap(
+    (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
+      AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`),
+  );
+}
+
+/*
+ * Where a hand is at a second: the wrist goal of the arm's limb track
+ * beneath, carried into the world from its input's frame, or the entry
+ * pose's hand bone where no part beneath writes the arm then.
+ */
+function wristAt(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  seconds: number,
+): IAutoMovieMotionHumanHand.IWrist {
+  const beneath: humanLimbBeneath.IBeneath | undefined = humanLimbBeneath(
+    context,
+    `${side}Arm`,
+    seconds,
+  );
+  if (beneath === undefined) {
+    const bone: IAutoMovieResolvedBone = humanFrameScope
+      .posed(
+        context.body,
+        context.entry.posture,
+        new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
+      )
+      .get(`${side}Hand`)!;
+    return { point: bone.worldPosition, rotation: bone.worldRotation };
+  }
+  const goal: humanLimbBeneath.IGoal = humanLimbBeneath.goal(
+    context,
+    beneath,
+    seconds,
+  );
+  return {
+    point: goal.world,
+    rotation:
+      goal.frame === undefined
+        ? goal.rotation
+        : AutoMovieEngineQuaternion.multiply(goal.frame.rotation, goal.rotation),
+  };
+}
+
+/* Clinical angles as a key's vector: flexion, abduction and twist. */
+function vector(angles: DigitAngles): IAutoMovieVector3 {
+  return { x: angles[0], y: angles[1], z: angles[2] };
 }
 
 /* A prop of the performance, or none where the subject names no prop. */
@@ -1783,11 +1766,11 @@ function readProp(
 
 /* Placed collider segments as closure colliders. */
 function placed(
-  parts: readonly HumanColliderPlacement.IPlaced[],
+  parts: readonly IHumanColliderPlacementPlaced[],
 ): IAutoMovieCurlChainUntilContact.ICollider[] {
   return parts.flatMap(
     (
-      part: HumanColliderPlacement.IPlaced,
+      part: IHumanColliderPlacementPlaced,
     ): IAutoMovieCurlChainUntilContact.ICollider[] =>
       part.shapes.map(
         (
