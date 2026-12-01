@@ -217,15 +217,42 @@ export namespace AutoMovieMotionHumanArmCourse {
     // A continuation whose admitted arc vanished lays no course: the hold
     // must change elbow path between two instants, which no continued fit
     // reaches, and the optimiser plans it from its own seed instead.
+    // A frame whose goals and posture so far read as the frame before's,
+    // where that frame's fit returned the very arms and seeds it continued,
+    // takes that fit again without solving: the fit is a function of those
+    // inputs and that state, so on them it returns them again, a fixed point
+    // every later frame of the same reading keeps. The state is recomputed
+    // only where an input changes, as a skeleton updates only its dirty bones
+    // (godotengine/godot 7c97c297793ce4711679491d34693a5719a79ebe,
+    // `scene/3d/skeleton_3d.cpp`, `Skeleton3D::_make_dirty` and
+    // `force_update_all_dirty_bones`, MIT).
+    function reading(k: number): string {
+      return JSON.stringify([goals(k), props.at(times[k]!).pose]);
+    }
     try {
       let previous: IHeldFit = knot(
         held[0]!,
         entered(props, times[held[0]!]!, span.ready > span.start + 1e-9),
       );
       course.set(times[previous.k]!, previous.arms);
+      let read: string = reading(held[0]!);
+      let settled: boolean = false;
       for (let p: number = 1; p < held.length; ++p) {
-        previous = knot(held[p]!, previous);
-        course.set(times[previous.k]!, previous.arms);
+        const k: number = held[p]!;
+        const next: string = reading(k);
+        if (settled && next === read) {
+          previous = { ...previous, k };
+          course.set(times[k]!, previous.arms);
+          continue;
+        }
+        const fitted: IHeldFit = knot(k, previous);
+        settled =
+          next === read &&
+          JSON.stringify([fitted.arms, fitted.near]) ===
+            JSON.stringify([previous.arms, previous.near]);
+        previous = fitted;
+        read = next;
+        course.set(times[k]!, previous.arms);
       }
     } catch (error: unknown) {
       if (error instanceof HumanLimbVanishedRefusal) return undefined;
