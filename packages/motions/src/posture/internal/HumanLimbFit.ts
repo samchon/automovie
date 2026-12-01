@@ -303,7 +303,7 @@ export namespace HumanLimbFit {
     rival: IAutoMovieVector3 | undefined,
     near: IAutoMovieSwivelNear | undefined,
     resolution: Parameters<typeof prepareHumanPoseResolution>[0],
-    policy: DirectPolicy,
+    policy: solveHumanLimbFit.Policy,
     admit?: () => void,
     incumbent?: IAutoMovieSwivelSeed,
   ): IAutoMovieSeededChainFit {
@@ -615,7 +615,3 @@ export namespace HumanLimbFit {
  */
 type SolvedFitterParent = "worldPosition" | "worldRotation";
 
-/*
- * The alternatives of `DirectPolicy`'s site.
- */
-type DirectPolicy = "ordinary" | "continuous";

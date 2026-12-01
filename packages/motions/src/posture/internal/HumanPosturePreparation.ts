@@ -99,10 +99,14 @@ export namespace HumanPosturePreparation {
     return prepareCurrent(
       body,
       posture,
-      {},
-      resolution,
-      projection,
-      coldSource,
+      resolveHumanPostureSource.owned(
+        body,
+        posture,
+        {},
+        resolution,
+        undefined,
+        projection,
+      ),
     );
   }
 
@@ -119,10 +123,13 @@ export namespace HumanPosturePreparation {
     return prepareCurrent(
       body,
       posture,
-      near,
-      resolution,
-      projection,
-      resolveHumanPostureSource.continued,
+      resolveHumanPostureSource.continued(
+        body,
+        posture,
+        near,
+        resolution,
+        projection,
+      ),
     );
   }
 
@@ -268,10 +275,12 @@ export namespace HumanPosturePreparation {
       posture,
       source,
       fit: (): IAutoMovieMotionHumanResolveHumanPosture.ISeeded => {
-        if (!source.placeable) return ordinary(source.body, posture);
+        if (!source.placeable)
+          return resolveHumanPosture.seeded(source.body, posture);
         const out: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
           placed.fit();
-        if (out.pose.root === null) return ordinary(source.body, posture);
+        if (out.pose.root === null)
+          return resolveHumanPosture.seeded(source.body, posture);
         const turn: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
           turnHumanPosture(structuredClone(posture));
         out.pose.root.translation = turn.position;
@@ -357,23 +366,13 @@ export namespace HumanPosturePreparation {
   }
 
   /*
-   * Solve the given authoring, a value, with the one source solver.
+   * The preparation of the given authoring, a value, from its source solve.
    */
   function prepareCurrent(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    resolution: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection: ReturnType<typeof prepareHumanPostureProjection> | undefined,
-    solve: typeof coldSource,
+    solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded,
   ): IPrepared {
-    const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = solve(
-      body,
-      posture,
-      near,
-      resolution,
-      projection,
-    );
     const source: ISource = {
       body,
       raw: posture,
@@ -392,25 +391,6 @@ export namespace HumanPosturePreparation {
     };
   }
 
-  /*
-   * Public cold preparation runs the ordinary owned source solve.
-   */
-  function coldSource(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    resolution: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection: ReturnType<typeof prepareHumanPostureProjection> | undefined,
-  ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
-    return resolveHumanPostureSource.owned(
-      body,
-      posture,
-      near,
-      resolution,
-      undefined,
-      projection,
-    );
-  }
 }
 
 /*
@@ -426,24 +406,16 @@ function placedAt(
     posture,
     source,
     fit: (): IAutoMovieMotionHumanResolveHumanPosture.ISeeded => {
-      if (!source.placeable) return ordinary(source.body, posture);
+      if (!source.placeable)
+        return resolveHumanPosture.seeded(source.body, posture);
       const out: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
         structuredClone(source.solved);
-      if (out.pose.root === null) return ordinary(source.body, posture);
+      if (out.pose.root === null)
+        return resolveHumanPosture.seeded(source.body, posture);
       out.pose.root.translation = { ...posture.root };
       if (Object.keys(source.raw.limbs).length === 0)
         out.pose.root.rotation = humanPostureHeading(posture);
       return out;
     },
   };
-}
-
-/*
- * A posture's ordinary cold solve.
- */
-function ordinary(
-  body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
-  return resolveHumanPosture.seeded(body, posture);
 }

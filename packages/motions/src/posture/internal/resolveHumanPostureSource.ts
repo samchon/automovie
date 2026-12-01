@@ -39,7 +39,7 @@ export function resolveHumanPostureSource(
       resolution,
       requested,
       projection,
-      refitHumanPosture,
+      {},
     ),
   );
 }
@@ -116,12 +116,7 @@ export namespace resolveHumanPostureSource {
       near,
       resolution,
       requested,
-      assess === undefined
-        ? refitHumanPosture.constructed
-        : (
-            ...args: Parameters<typeof refitHumanPosture>
-          ): ReturnType<typeof refitHumanPosture> =>
-            refitHumanPosture.constructed(...args, assess),
+      { assembled: true, assess },
     );
   }
 
@@ -134,9 +129,9 @@ export namespace resolveHumanPostureSource {
    *
    * Defines actual private-source and reader premises and the fresh-result
    * transfer. The assembler creates every direct joint/root, the refit writes
-   * only the records it solves, and digits operate on that owned pose. Selects
-   * `refitHumanPosture.constructed` in the same solve composition; the public
-   * entry selects the plain refit and clones at its boundary. No supplied base,
+   * only the records it solves, and digits operate on that owned pose. Takes
+   * the refit's assembled route in the same solve composition; the public
+   * entry takes the plain refit and clones at its boundary. No supplied base,
    * public ownership switch, fixture-specific path or changed numerical rule is
    * accepted. Omits the public entry's whole-result clone while retaining one
    * assembly and all required fitting/admission. Reuses original projection,
@@ -172,7 +167,7 @@ export namespace resolveHumanPostureSource {
           resolution,
           requested,
           projection,
-          refitHumanPosture.constructed,
+          { assembled: true },
         ),
     );
   }
@@ -182,9 +177,8 @@ export namespace resolveHumanPostureSource {
    *
    * States private snapshot/native-reader premises and the curve's explicit
    * constrained continuation policy. Uses identical canonical assembly and
-   * current goals; only the actual owned curve selects
-   * refitHumanPosture.continued and subsequently admits its actual physical
-   * result. Shares solve with ordinary owned and independent source
+   * current goals; only the actual owned curve takes the refit's continuous
+   * route and subsequently admits its actual physical result. Shares solve with ordinary owned and independent source
    * entrypoints; no separate numerical solver or raw ownership flag is added.
    * Does not change public cold/near selection, source admission, contact
    * policy, target, ROM or tolerance. Selects prepared current hinged
@@ -210,7 +204,7 @@ export namespace resolveHumanPostureSource {
       resolution,
       undefined,
       projection,
-      refitHumanPosture.continued,
+      { assembled: true, policy: "continuous" },
     );
   }
 }
@@ -226,9 +220,7 @@ function solve(
   resolution: IAutoMoviePoseResolution.ISource | undefined,
   requested: ReadonlySet<AutoMovieHumanoidBone> | undefined,
   projection: IAutoMovieMotionHumanPosture.Projection | undefined,
-  refit: (
-    ...args: Parameters<typeof refitHumanPosture>
-  ) => ReturnType<typeof refitHumanPosture>,
+  route: refitHumanPosture.IRoute,
 ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
   return fitted(
     body,
@@ -236,7 +228,7 @@ function solve(
     near,
     resolution,
     requested,
-    refit,
+    route,
   );
 }
 
@@ -250,9 +242,7 @@ function fitted(
   near: IAutoMovieMotionHumanResolveHumanPosture.INear,
   resolution: IAutoMoviePoseResolution.ISource | undefined,
   requested: ReadonlySet<AutoMovieHumanoidBone> | undefined,
-  refit: (
-    ...args: Parameters<typeof refitHumanPosture>
-  ) => ReturnType<typeof refitHumanPosture>,
+  route: refitHumanPosture.IRoute,
 ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
   const posture: IAutoMovieMotionHumanPosture = {
     ...assembled.posture,
@@ -264,12 +254,13 @@ function fitted(
     requested === undefined || Object.keys(near).length !== 0
       ? posture.limbs
       : selectHumanPostureGoals(body, posture, requested);
-  const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = refit(
+  const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = refitHumanPosture(
     body,
     assembled.pose,
     limbs,
     near,
     read,
+    route,
   );
   return {
     ...solved,

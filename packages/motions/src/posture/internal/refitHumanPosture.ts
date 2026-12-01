@@ -20,16 +20,26 @@ import { orderHumanLimbs } from "./orderHumanLimbs";
 import { poseBones } from "./poseBones";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
+import type { solveHumanLimbFit } from "./solveHumanLimbFit";
 
 /*
  * Fit one person's already placed pose in attachment order, with independent
- * arms handled by the same coupled pair solver. The first goal prepares a lazy
- * reader getter, and the first FK demand creates or borrows its reader. An
- * explicit parent may lend its reader within the same person evaluation. Reader
+ * arms handled by the same coupled pair solver. The FK reader is prepared once
+ * before the loop when a goal without a planned seed needs it; an explicit
+ * parent may lend its reader within the same person evaluation. Reader
  * snapshots never enter returned poses, seeds or values. Every limb fit is
- * solved directly (`solveHumanLimbFit`); the entries differ only in whether the
- * pose is the assembly's own (`constructed`, whose admission is known) and in
- * the continued curve's solver policy (`continued`).
+ * solved directly (`applyHumanLimbFit`); a route differs only in whether the
+ * pose is the assembly's own, whose admission is known, in the limb fit's
+ * solver policy and in the paired arms' assessment (`refitHumanPosture.IRoute`).
+ * Parameter body: The performer's body.
+ * Parameter pose: The pose to fit.
+ * Parameter limbs: The goals, world goals already turned.
+ * Parameter near: Each limb's nearby fit to continue.
+ * Parameter resolution: Optional FK reader or lazy supplier of the same
+ * synchronous evaluation.
+ * Parameter route: How the limbs are solved; the ordinary refit of any pose
+ * when absent.
+ * Returns: The pose, seeds and values; untouched records are the input's.
  */
 export function refitHumanPosture(
   body: IAutoMovieMotionHumanBody,
@@ -37,99 +47,7 @@ export function refitHumanPosture(
   limbs: IAutoMovieMotionHumanPosture["limbs"],
   near: IAutoMovieMotionHumanResolveHumanPosture.INear,
   resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
-  return fitted(body, pose, limbs, near, resolution, applyHumanLimbFit);
-}
-
-/*
- * The refit routes of an assembly's own pose and of the owned continuous curve,
- * both on the direct solve.
- */
-export namespace refitHumanPosture {
-  /*
-   * The refit of a pose a base-free assembly just made, one clamped record a
-   * rig bone: the same ordered direct solves, with the whole pose's admission
-   * skipped where every record is already well formed (`fitted`).
-   * Parameter body: The performer's body.
-   * Parameter pose: The assembly's pose.
-   * Parameter limbs: The goals, world goals already turned.
-   * Parameter near: Each limb's nearby fit to continue.
-   * Parameter resolution: Optional FK reader or lazy supplier of the same
-   * synchronous evaluation.
-   * Returns: The pose, seeds and values; untouched records are the assembly's.
-   */
-  export function constructed(
-    body: IAutoMovieMotionHumanBody,
-    pose: IAutoMoviePose,
-    limbs: IAutoMovieMotionHumanPosture["limbs"],
-    near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    assess?: HumanLimbPair.Assessment,
-  ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
-    return fitted(
-      body,
-      pose,
-      limbs,
-      near,
-      resolution,
-      applyHumanLimbFit,
-      true,
-      assess,
-    );
-  }
-
-  /*
-   * Correct an actual owned free-leg curve under its explicit continuous
-   * policy.
-   *
-   * Defines the owned free-leg source, current actual goals/seeds and
-   * independent fit result. The free-curve producer owns deterministic phase
-   * continuation and independently checks all current physical constraints;
-   * this entry chooses the engine's current hinged correction for its actual
-   * legs. Reuses the same ordered refit kernel and pair solve; the supported
-   * curve has no arm/contact context. Public cold/near fitting retains its
-   * original entry; no changed goal, branch answer, readiness flag or relaxed
-   * bound is introduced. Avoids generic pole/source ranking before an accepted
-   * current hinged correction while preserving actual checks; gains are
-   * unmeasured. Uses the same actual source reader, solving every request
-   * afresh with no prior pose replay. Source, readers and policy remain
-   * synchronous and no output or query history is retained here.
-   */
-  export function continued(
-    body: IAutoMovieMotionHumanBody,
-    pose: IAutoMoviePose,
-    limbs: IAutoMovieMotionHumanPosture["limbs"],
-    near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
-    return fitted(
-      body,
-      pose,
-      limbs,
-      near,
-      resolution,
-      applyHumanLimbFit.continued,
-      true,
-    );
-  }
-}
-
-/*
- * Keep the original limb-order loop once; only the entry's limb fit differs. An
- * `assembled` pose is the base-free assembly's own, one clamped record a rig
- * bone.
- */
-function fitted(
-  body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
-  limbs: IAutoMovieMotionHumanPosture["limbs"],
-  near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-  resolution: Parameters<typeof prepareHumanPoseResolution>[0],
-  fit: (
-    ...args: Parameters<typeof applyHumanLimbFit>
-  ) => ReturnType<typeof applyHumanLimbFit>,
-  assembled: boolean = false,
-  assess?: HumanLimbPair.Assessment,
+  route: refitHumanPosture.IRoute = {},
 ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
   if (
     limbs.leftLeg === undefined &&
@@ -138,7 +56,19 @@ function fitted(
     limbs.rightArm === undefined
   )
     return { pose, seeds: {}, values: {} };
-  let readResolution: ReturnType<typeof prepareHumanPoseResolution> | undefined;
+  const assembled: boolean = route.assembled ?? false;
+  const policy: solveHumanLimbFit.Policy = route.policy ?? "ordinary";
+
+  // A goal with its planned seed is placed in closed form and reads no FK, so
+  // the reader is prepared only where some goal is solved.
+  const read: ReturnType<typeof prepareHumanPoseResolution> | null = (
+    Object.values(limbs) as (IAutoMovieHumanLimbGoal | undefined)[]
+  ).some(
+    (goal: IAutoMovieHumanLimbGoal | undefined): boolean =>
+      goal !== undefined && goal.seed === undefined,
+  )
+    ? prepareHumanPoseResolution(resolution)
+    : null;
 
   // The limbs are fitted in turn on one pose, each fit's pose the last
   // one's with that limb's solved records, so the whole pose is admitted
@@ -198,8 +128,6 @@ function fitted(
       if (limb === "rightArm") placed.push("right");
       continue;
     }
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
-      (readResolution ??= prepareHumanPoseResolution(resolution));
     if (paired && (limb === "leftArm" || limb === "rightArm")) {
       if (placed.length === 0) {
         const pair: HumanLimbPair.IFitted = HumanLimbPair.fitted(
@@ -210,8 +138,8 @@ function fitted(
             ...(near.leftArm === undefined ? {} : { left: near.leftArm }),
             ...(near.rightArm === undefined ? {} : { right: near.rightArm }),
           },
-          read,
-          assess,
+          read!,
+          route.assess,
         );
         pose = pair.pose;
         seeds.leftArm = pair.seeds.left;
@@ -245,11 +173,11 @@ function fitted(
               poseBones(
                 body,
                 pose,
-                read(),
+                read!(),
                 coming.on === undefined ? undefined : new Set([coming.on]),
               ),
           ).point;
-    const fitted: IAutoMovieSeededChainFit = fit(
+    const fitted: IAutoMovieSeededChainFit = applyHumanLimbFit(
       body,
       pose,
       limb,
@@ -257,8 +185,9 @@ function fitted(
       placed,
       rival,
       near[limb],
-      read,
+      read!,
       admission,
+      policy,
     );
     pose = fitted.pose;
     seeds[limb] = fitted.seed;
@@ -267,6 +196,35 @@ function fitted(
     if (limb === "rightArm") placed.push("right");
   }
   return { pose, seeds, values };
+}
+
+/*
+ * The route a refit takes.
+ */
+export namespace refitHumanPosture {
+  /*
+   * How a refit solves its limbs.
+   */
+  export interface IRoute {
+    /*
+     * Whether the pose is one a base-free assembly just made, one clamped
+     * record a rig bone, so the whole pose's admission has nothing to refuse
+     * and is skipped; false when absent.
+     */
+    assembled?: boolean;
+
+    /*
+     * The limb fits' solver policy: the ordinary fit, or an owned continuous
+     * curve's current hinged correction; ordinary when absent.
+     */
+    policy?: solveHumanLimbFit.Policy;
+
+    /*
+     * The paired arms' assessment (`HumanLimbPair.fitted`); its default when
+     * absent.
+     */
+    assess?: HumanLimbPair.Assessment;
+  }
 }
 
 /*

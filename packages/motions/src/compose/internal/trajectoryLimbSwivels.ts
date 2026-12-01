@@ -264,19 +264,21 @@ export namespace trajectoryLimbSwivels {
         }
       }
       // A continued knot's seeds are the resolve's limb fits on the second's
-      // assembly (`refitHumanPosture.constructed`); a cold one is the plain
-      // resolve.
+      // assembly (`refitHumanPosture`'s assembled route); a cold one is the
+      // plain resolve.
       let solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded;
       if (Object.keys(continued).length === 0)
         solved = resolveHumanPosture.seeded(body, posture);
       else {
         const assembly: IAutoMovieMotionHumanPosture.IAssembled =
           resolveHumanPostureSource.assemble(body, posture);
-        solved = refitHumanPosture.constructed(
+        solved = refitHumanPosture(
           body,
           assembly.pose,
           assembly.limbs,
           continued,
+          undefined,
+          { assembled: true },
         );
       }
       const seeds: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();

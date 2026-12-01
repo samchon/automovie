@@ -66,7 +66,7 @@ export function solveHumanLimbFit(
   rival?: IAutoMovieVector3,
   near?: IAutoMovieSwivelNear,
   resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  policy: SolveHumanLimbFitPolicy = "ordinary",
+  policy: solveHumanLimbFit.Policy = "ordinary",
   admission?: HumanLimbView.IAdmission,
 ): IAutoMovieSeededChainFit {
   return solved(
@@ -89,6 +89,12 @@ export function solveHumanLimbFit(
  */
 export namespace solveHumanLimbFit {
   /*
+   * How a limb fit solves: `ordinary`, the plain direct fit, or
+   * `continuous`, an owned continuous curve's current hinged correction.
+   */
+  export type Policy = "ordinary" | "continuous";
+
+  /*
    * Solve one limb fit in the world frame the pose is given in: the reduced
    * pose, a left limb's mirror image and the merge of solveHumanLimbFit,
    * without its root-position frame. `HumanLimbFit.fit` and
@@ -103,7 +109,7 @@ export namespace solveHumanLimbFit {
     rival: IAutoMovieVector3 | undefined,
     near: IAutoMovieSwivelNear | undefined,
     resolution: Parameters<typeof prepareHumanPoseResolution>[0],
-    policy: SolveHumanLimbFitWorldPolicy,
+    policy: solveHumanLimbFit.Policy,
   ): IAutoMovieSeededChainFit {
     return solved(
       body,
@@ -133,7 +139,7 @@ function solved(
   rival: IAutoMovieVector3 | undefined,
   near: IAutoMovieSwivelNear | undefined,
   resolution: Parameters<typeof prepareHumanPoseResolution>[0],
-  policy: SolvedPolicy,
+  policy: solveHumanLimbFit.Policy,
   framed: boolean,
   admission: HumanLimbView.IAdmission | undefined,
 ): IAutoMovieSeededChainFit {
@@ -220,16 +226,4 @@ function solved(
   return merged === out.pose ? out : { ...out, pose: merged };
 }
 
-/*
- * The alternatives of `SolveHumanLimbFitPolicy`'s site.
- */
-type SolveHumanLimbFitPolicy = "ordinary" | "continuous";
-/*
- * The alternatives of `SolveHumanLimbFitWorldPolicy`'s site.
- */
-type SolveHumanLimbFitWorldPolicy = "ordinary" | "continuous";
 
-/*
- * The alternatives of `SolvedPolicy`'s site.
- */
-type SolvedPolicy = "ordinary" | "continuous";

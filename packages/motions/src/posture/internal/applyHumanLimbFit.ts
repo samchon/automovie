@@ -23,7 +23,8 @@ import { solveHumanLimbFit } from "./solveHumanLimbFit";
  * (`HumanLimbView.IAdmission`), so the whole pose is admitted once for them.
  * A goal with a coordinate that is not finite is refused before the solve
  * (`admitHumanLimbGoal`), and so is an exact goal past the limb's reach
- * (`admitHumanLimbGoal.reach`).
+ * (`admitHumanLimbGoal.reach`). The policy chooses the ordinary fit or the
+ * owned continuous curve's current hinged correction (`solveHumanLimbFit`).
  */
 export function applyHumanLimbFit(
   body: IAutoMovieMotionHumanBody,
@@ -35,6 +36,7 @@ export function applyHumanLimbFit(
   near?: IAutoMovieSwivelNear,
   resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
   admission?: HumanLimbView.IAdmission,
+  policy: solveHumanLimbFit.Policy = "ordinary",
 ): IAutoMovieSeededChainFit {
   return solveHumanLimbFit(
     body,
@@ -45,38 +47,8 @@ export function applyHumanLimbFit(
     rival,
     near,
     resolution,
-    "ordinary",
+    policy,
     admission,
   );
 }
 
-/*
- * The owned continuous curve's limb fit.
- */
-export namespace applyHumanLimbFit {
-  /*
-   * The owned continuous curve's fit: the direct solve under the current hinged
-   * correction.
-   */
-  export function continued(
-    ...args: Parameters<typeof applyHumanLimbFit>
-  ): ReturnType<typeof applyHumanLimbFit> {
-    return solveHumanLimbFit(
-      args[0],
-      args[1],
-      args[2],
-      admitHumanLimbGoal.reach(
-        args[0],
-        args[1],
-        args[2],
-        admitHumanLimbGoal(args[2], args[3]),
-      ),
-      args[4],
-      args[5],
-      args[6],
-      args[7],
-      "continuous",
-      args[8],
-    );
-  }
-}
