@@ -6,12 +6,6 @@ import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 
 export namespace readXpbdArticulationContactResponse {
-  export function room(
-    input: AutoMovieEngineXpbdArticulation.IRoomInput,
-  ): number {
-    return Math.max(0, Math.max(0, input.force) * input.h - input.given);
-  }
-
   export function objectiveRow(
     row: Pick<IRow, "direction" | "moment">,
     point: IAutoMovieVector3,

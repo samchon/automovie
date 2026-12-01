@@ -67,8 +67,58 @@ export namespace AutoMovieEnginePhysicalIcpPlanner {
    * @returns The desired capture point, its rate, and whether the state's
    *   duration has run out.
    */
-  export function compute(plan: IPlan, time: number, soles: ISoles): IOutput {
-    return computePlan(plan, time, soles);
+  export function compute(
+    plan: AutoMovieEnginePhysicalIcpPlanner.IPlan,
+    time: number,
+    soles: AutoMovieEnginePhysicalIcpPlanner.ISoles,
+  ): AutoMovieEnginePhysicalIcpPlanner.IOutput {
+    let output: Tools.IState;
+    if (plan.kind === "single")
+      output = Segments.compute(plan.segments, time, soles[plan.side]);
+    else {
+      // The cubic's ends carried to where their frames now are (l.80-85).
+      const middle: Polygon.IFrame = Tools.midFeet(
+        soles.left,
+        soles.right,
+        plan.fallback,
+      );
+      function carry(
+        end: AutoMovieEnginePhysicalIcpPlanner.ITransferPlan["initial"],
+      ) {
+        return Tools.detach(
+          end.frame === "midFeet" ? middle : soles[end.frame],
+          end.state,
+        );
+      }
+      const from: Tools.IState = carry(plan.initial);
+      const to: Tools.IState = carry(plan.final);
+      output = Tools.cubic(
+        {
+          duration: plan.cubicDuration,
+          initial: from.position,
+          initialVelocity: from.velocity,
+          final: to.position,
+          finalVelocity: to.velocity,
+        },
+        time,
+      );
+    }
+    const remaining: number = plan.duration - time;
+
+    // The rate's linear decay once done (l.287-306).
+    let velocity: Tools.IFloor = output.velocity;
+    if (plan.decay !== undefined && -remaining > 0.0) {
+      const factor: number = Math.min(
+        Math.max(1.0 - -remaining / plan.decay, 0.0),
+        1.0,
+      );
+      velocity = { x: velocity.x * factor, z: velocity.z * factor };
+    }
+    return {
+      position: output.position,
+      velocity,
+      done: remaining <= 0.0,
+    };
   }
   /** The two sole frames on the floor. */
   export interface ISoles {
@@ -479,60 +529,6 @@ export namespace AutoMovieEnginePhysicalIcpPlanner {
     /** Overrides of `DEFAULTS`. */
     parameters?: Partial<IParameters>;
   }
-}
-
-function computePlan(
-  plan: AutoMovieEnginePhysicalIcpPlanner.IPlan,
-  time: number,
-  soles: AutoMovieEnginePhysicalIcpPlanner.ISoles,
-): AutoMovieEnginePhysicalIcpPlanner.IOutput {
-  let output: Tools.IState;
-  if (plan.kind === "single")
-    output = Segments.compute(plan.segments, time, soles[plan.side]);
-  else {
-    // The cubic's ends carried to where their frames now are (l.80-85).
-    const middle: Polygon.IFrame = Tools.midFeet(
-      soles.left,
-      soles.right,
-      plan.fallback,
-    );
-    function carry(
-      end: AutoMovieEnginePhysicalIcpPlanner.ITransferPlan["initial"],
-    ) {
-      return Tools.detach(
-        end.frame === "midFeet" ? middle : soles[end.frame],
-        end.state,
-      );
-    }
-    const from: Tools.IState = carry(plan.initial);
-    const to: Tools.IState = carry(plan.final);
-    output = Tools.cubic(
-      {
-        duration: plan.cubicDuration,
-        initial: from.position,
-        initialVelocity: from.velocity,
-        final: to.position,
-        finalVelocity: to.velocity,
-      },
-      time,
-    );
-  }
-  const remaining: number = plan.duration - time;
-
-  // The rate's linear decay once done (l.287-306).
-  let velocity: Tools.IFloor = output.velocity;
-  if (plan.decay !== undefined && -remaining > 0.0) {
-    const factor: number = Math.min(
-      Math.max(1.0 - -remaining / plan.decay, 0.0),
-      1.0,
-    );
-    velocity = { x: velocity.x * factor, z: velocity.z * factor };
-  }
-  return {
-    position: output.position,
-    velocity,
-    done: remaining <= 0.0,
-  };
 }
 
 /*

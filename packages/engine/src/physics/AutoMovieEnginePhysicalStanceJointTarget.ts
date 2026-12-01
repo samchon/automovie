@@ -37,8 +37,79 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
    * @returns The relative rotation and the relative angular velocity, in the
    *   parent's anchor frame.
    */
-  export function compute(input: IInput): IResult {
-    return computeJointTarget(input);
+  export function compute(
+    input: AutoMovieEnginePhysicalStanceJointTarget.IInput,
+  ): AutoMovieEnginePhysicalStanceJointTarget.IResult {
+    // During the hip strategy the stance hips release the trunk along its axis:
+    // the intended attitude keeps the actual one's turn
+    // about that axis, its error's twist about it removed, and the intended
+    // spin the actual one's along it.
+    const intended:
+      | AutoMovieEnginePhysicalStanceJointTarget.IHipIntended
+      | undefined =
+      input.role !== "hip"
+        ? undefined
+        : input.release === undefined
+          ? input.intended
+          : {
+              rotation: AutoMovieEngineQuaternion.multiply(
+                AutoMovieEnginePhysicalStanceJointTarget.swing(
+                  AutoMovieEngineQuaternion.multiply(
+                    input.intended.rotation,
+                    AutoMovieEngineQuaternion.inverse(input.actual.parent),
+                  ),
+                  input.release,
+                ),
+                input.actual.parent,
+              ),
+              spin: AutoMovieEngineVector3.add(
+                input.intended.spin,
+                AutoMovieEngineVector3.scale(
+                  input.release,
+                  AutoMovieEngineVector3.dot(
+                    input.actual.parentSpin,
+                    input.release,
+                  ) -
+                    AutoMovieEngineVector3.dot(
+                      input.intended.spin,
+                      input.release,
+                    ),
+                ),
+              ),
+            };
+    const parent: IAutoMovieQuaternion =
+      input.role === "planted"
+        ? input.actual.parent
+        : input.role === "hip"
+          ? intended!.rotation
+          : input.goal.parent;
+    const child: IAutoMovieQuaternion =
+      input.role === "planted"
+        ? input.latched
+        : input.role === "hip"
+          ? input.actual.child
+          : input.goal.child;
+    const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      parent,
+      input.parentFrame,
+    );
+    const spin: IAutoMovieVector3 =
+      input.role === "hip"
+        ? AutoMovieEngineVector3.subtract(input.actual.childSpin, intended!.spin)
+        : AutoMovieEngineVector3.subtract(
+            input.goal.childSpin,
+            input.goal.parentSpin,
+          );
+    return {
+      target: AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.inverse(frame),
+        AutoMovieEngineQuaternion.multiply(child, input.childFrame),
+      ),
+      velocity: AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(frame),
+        spin,
+      ),
+    };
   }
   /**
    * A rotation with its twist about a unit axis removed: q = s t with t the
@@ -156,79 +227,4 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
     /** The goal pose's bodies. */
     goal: IPair;
   }
-}
-
-function computeJointTarget(
-  input: AutoMovieEnginePhysicalStanceJointTarget.IInput,
-): AutoMovieEnginePhysicalStanceJointTarget.IResult {
-  // During the hip strategy the stance hips release the trunk along its axis:
-  // the intended attitude keeps the actual one's turn
-  // about that axis, its error's twist about it removed, and the intended
-  // spin the actual one's along it.
-  const intended:
-    | AutoMovieEnginePhysicalStanceJointTarget.IHipIntended
-    | undefined =
-    input.role !== "hip"
-      ? undefined
-      : input.release === undefined
-        ? input.intended
-        : {
-            rotation: AutoMovieEngineQuaternion.multiply(
-              AutoMovieEnginePhysicalStanceJointTarget.swing(
-                AutoMovieEngineQuaternion.multiply(
-                  input.intended.rotation,
-                  AutoMovieEngineQuaternion.inverse(input.actual.parent),
-                ),
-                input.release,
-              ),
-              input.actual.parent,
-            ),
-            spin: AutoMovieEngineVector3.add(
-              input.intended.spin,
-              AutoMovieEngineVector3.scale(
-                input.release,
-                AutoMovieEngineVector3.dot(
-                  input.actual.parentSpin,
-                  input.release,
-                ) -
-                  AutoMovieEngineVector3.dot(
-                    input.intended.spin,
-                    input.release,
-                  ),
-              ),
-            ),
-          };
-  const parent: IAutoMovieQuaternion =
-    input.role === "planted"
-      ? input.actual.parent
-      : input.role === "hip"
-        ? intended!.rotation
-        : input.goal.parent;
-  const child: IAutoMovieQuaternion =
-    input.role === "planted"
-      ? input.latched
-      : input.role === "hip"
-        ? input.actual.child
-        : input.goal.child;
-  const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    parent,
-    input.parentFrame,
-  );
-  const spin: IAutoMovieVector3 =
-    input.role === "hip"
-      ? AutoMovieEngineVector3.subtract(input.actual.childSpin, intended!.spin)
-      : AutoMovieEngineVector3.subtract(
-          input.goal.childSpin,
-          input.goal.parentSpin,
-        );
-  return {
-    target: AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(frame),
-      AutoMovieEngineQuaternion.multiply(child, input.childFrame),
-    ),
-    velocity: AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame),
-      spin,
-    ),
-  };
 }

@@ -37,8 +37,52 @@ export namespace AutoMovieEnginePhysicalBipedPressure {
    * @returns The centre of pressure and pivot on the floor, world metres,
    *   whether the program was solved, and the controller's next state.
    */
-  export function compute(input: IInput): IResult {
-    return computeBipedPressure(input);
+  export function compute(
+    input: AutoMovieEnginePhysicalBipedPressure.IInput,
+  ): AutoMovieEnginePhysicalBipedPressure.IResult {
+    function map(
+      p: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
+    ): Polygon.IPoint {
+      return {
+        x: p.x,
+        y: p.z,
+      };
+    }
+    const support: Polygon.IPoint[] = Polygon.hull(
+      input.outlines.flatMap(
+        (outline: readonly IAutoMovieVector3[]): Polygon.IPoint[] =>
+          outline.map(map),
+      ),
+    );
+    const result: AutoMovieEnginePhysicalIcpController.IResult =
+      AutoMovieEnginePhysicalIcpController.update({
+        state: input.state,
+        support,
+        desired: input.desired
+          ? map(input.desired.position)
+          : {
+              x:
+                input.authored.center.x + input.authored.velocity.x / input.omega,
+              y:
+                input.authored.center.z + input.authored.velocity.z / input.omega,
+            },
+        desiredVelocity: input.desired
+          ? map(input.desired.velocity)
+          : { x: 0, y: 0 },
+        capture: {
+          x: input.center.x + input.velocity.x / input.omega,
+          y: input.center.z + input.velocity.z / input.omega,
+        },
+        center: map(input.center),
+        omega: input.omega,
+        dt: input.dt,
+      });
+    return {
+      pressure: { x: result.cop.x, y: input.floor, z: result.cop.y },
+      pivot: { x: result.cmp.x, y: input.floor, z: result.cmp.y },
+      converged: result.converged,
+      state: result.state,
+    };
   }
 
   /** One update's controller state, support, plan and centre of mass. */
@@ -106,52 +150,4 @@ export namespace AutoMovieEnginePhysicalBipedPressure {
     /** The controller's next state. */
     state: AutoMovieEnginePhysicalIcpController.IState;
   }
-}
-
-function computeBipedPressure(
-  input: AutoMovieEnginePhysicalBipedPressure.IInput,
-): AutoMovieEnginePhysicalBipedPressure.IResult {
-  function map(
-    p: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
-  ): Polygon.IPoint {
-    return {
-      x: p.x,
-      y: p.z,
-    };
-  }
-  const support: Polygon.IPoint[] = Polygon.hull(
-    input.outlines.flatMap(
-      (outline: readonly IAutoMovieVector3[]): Polygon.IPoint[] =>
-        outline.map(map),
-    ),
-  );
-  const result: AutoMovieEnginePhysicalIcpController.IResult =
-    AutoMovieEnginePhysicalIcpController.update({
-      state: input.state,
-      support,
-      desired: input.desired
-        ? map(input.desired.position)
-        : {
-            x:
-              input.authored.center.x + input.authored.velocity.x / input.omega,
-            y:
-              input.authored.center.z + input.authored.velocity.z / input.omega,
-          },
-      desiredVelocity: input.desired
-        ? map(input.desired.velocity)
-        : { x: 0, y: 0 },
-      capture: {
-        x: input.center.x + input.velocity.x / input.omega,
-        y: input.center.z + input.velocity.z / input.omega,
-      },
-      center: map(input.center),
-      omega: input.omega,
-      dt: input.dt,
-    });
-  return {
-    pressure: { x: result.cop.x, y: input.floor, z: result.cop.y },
-    pivot: { x: result.cmp.x, y: input.floor, z: result.cmp.y },
-    converged: result.converged,
-    state: result.state,
-  };
 }

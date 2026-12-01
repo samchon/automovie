@@ -9,9 +9,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { PHYSICAL_TARGET_LIMITS } from "./PHYSICAL_TARGET_LIMITS";
-import { projectPhysicalJointRotation } from "./projectPhysicalJointRotation";
-import { setPhysicalTargetJointRotation } from "./setPhysicalTargetJointRotation";
-import { solvePhysicalTargetStep } from "./solvePhysicalTargetStep";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Fit metre residuals across one or more fixed-root articulation trees. The
@@ -208,7 +206,7 @@ export function solvePhysicalTargetForest(
         }),
       );
     function solve(columns: number[][]): number[] {
-      return solvePhysicalTargetStep({
+      return AutoMovieEnginePhysics.solvePhysicalTargetStep({
         columns,
         errors,
         coordinates: bounds,
@@ -366,11 +364,11 @@ export function solvePhysicalTargetForest(
             ) / 2,
           );
       const norm: number = Math.hypot(relative.x, relative.y, relative.z, 1);
-      setPhysicalTargetJointRotation(
+      AutoMovieEnginePhysics.setPhysicalTargetJointRotation(
         poses,
         joint,
         descendants.get(joint.id)!,
-        projectPhysicalJointRotation(joint, {
+        AutoMovieEnginePhysics.projectPhysicalJointRotation(joint, {
           x: relative.x / norm,
           y: relative.y / norm,
           z: relative.z / norm,

@@ -15,10 +15,9 @@ import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
 import { correctXpbdContactRow } from "./correctXpbdContactRow";
 import { pairXpbdContactRow } from "./pairXpbdContactRow";
 import { physicalContactPatchRadius } from "./physicalContactPatchRadius";
-import { physicalShapeContactManifold } from "./physicalShapeContactManifold";
-import { physicalShapePairContact } from "./physicalShapePairContact";
 import { physicalShapePenetration } from "./physicalShapePenetration";
-import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
+import { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * The contact phase of one extended position-based dynamics step (Mueller,
@@ -74,7 +73,7 @@ export namespace solveXpbdContacts {
       const patch: AutoMovieEnginePhysicsContactTypes.IPoint[] =
         a.sensor || b.sensor
           ? []
-          : physicalShapeContactManifold(
+          : AutoMovieEnginePhysics.physicalShapeContactManifold(
               a.bodyPose(),
               a.shape,
               b.bodyPose(),
@@ -146,12 +145,12 @@ export namespace solveXpbdContacts {
     trees?: AutoMovieEngineXpbdWorld.IArticulationResponder,
   ): void {
     const omega: number = 2 * Math.PI * frequency;
-    for (const patch of manifolds(contacts)) {
+    for (const patch of AutoMovieEngineXpbdWorld.manifolds(contacts)) {
       for (const contact of patch) {
         const first: AutoMovieEngineXpbdBody = contact.a.body;
         const second: AutoMovieEngineXpbdBody = contact.b.body;
-        const armA: IAutoMovieVector3 = arm(first, contact.localA);
-        const armB: IAutoMovieVector3 = arm(second, contact.localB);
+        const armA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(first, contact.localA);
+        const armB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(second, contact.localB);
         const depth: number = -AutoMovieEngineVector3.dot(
           AutoMovieEngineVector3.subtract(
             AutoMovieEngineVector3.add(second.center, armB),
@@ -204,8 +203,8 @@ export namespace solveXpbdContacts {
             contact.localB,
         ),
       );
-      const armA: IAutoMovieVector3 = arm(first, localA);
-      const armB: IAutoMovieVector3 = arm(second, localB);
+      const armA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(first, localA);
+      const armB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(second, localB);
 
       const slip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         AutoMovieEngineVector3.subtract(
@@ -287,38 +286,6 @@ export namespace solveXpbdContacts {
         );
     }
   }
-  /*
-   * The responding contacts grouped by collider pair, in pair order; sensors
-   * are left out.
-   * Parameter contacts: The step's contacts, the points of one pair adjacent.
-   * Returns: One array per pair; the contacts are the given records.
-   */
-  export function manifolds(
-    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-  ): AutoMovieEngineXpbdWorld.IContact[][] {
-    const result: AutoMovieEngineXpbdWorld.IContact[][] = [];
-    for (const contact of contacts) {
-      if (contact.a.sensor || contact.b.sensor) continue;
-      const last: AutoMovieEngineXpbdWorld.IContact[] | undefined =
-        result[result.length - 1];
-      if (last !== undefined && last[0]!.pair === contact.pair)
-        last.push(contact);
-      else result.push([contact]);
-    }
-    return result;
-  }
-  /*
-   * A body-frame offset from the centre as a world arm.
-   * Parameter body: The body.
-   * Parameter offset: The offset in its frame, metres.
-   * Returns: The world arm, metres.
-   */
-  export function arm(
-    body: AutoMovieEngineXpbdBody,
-    offset: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(body.orientation, offset);
-  }
 
   /*
    * The collider pairs whose world bounds overlap and that may respond, each
@@ -394,7 +361,7 @@ export namespace solveXpbdContacts {
       );
     }
     if (round(a) || round(b))
-      return physicalShapePairContact(
+      return AutoMovieEnginePhysics.shapePairContact(
         a.bodyPose(),
         a.shape,
         b.bodyPose(),

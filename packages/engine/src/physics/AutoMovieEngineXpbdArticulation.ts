@@ -9,6 +9,7 @@ import { solveXpbdArticulation as Articulation } from "./internal/solveXpbdArtic
 import { solveXpbdArticulationContacts as Contacts } from "./internal/solveXpbdArticulationContacts";
 import { solveXpbdArticulationResponse as Response } from "./internal/solveXpbdArticulationResponse";
 import { solveXpbdArticulationTask as Task } from "./internal/solveXpbdArticulationTask";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
 /**
  * One articulation's impulse response by the articulated-body algorithm
@@ -431,7 +432,11 @@ export namespace AutoMovieEngineXpbdArticulation {
     point: IAutoMovieVector3,
     force: IAutoMovieVector3,
   ): number[] {
-    return Response.spatialImpulse(point, force);
+    const moment: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      point,
+      force,
+    );
+    return [moment.x, moment.y, moment.z, force.x, force.y, force.z];
   }
 
   /**
@@ -462,8 +467,10 @@ export namespace AutoMovieEngineXpbdArticulation {
    *   contact passes gave the group, newton seconds.
    * @returns The impulse left, newton seconds.
    */
-  export function room(input: IRoomInput): number {
-    return ContactResponse.room(input);
+  export function room(
+    input: AutoMovieEngineXpbdArticulation.IRoomInput,
+  ): number {
+    return Math.max(0, Math.max(0, input.force) * input.h - input.given);
   }
 
   /**
@@ -540,8 +547,17 @@ export namespace AutoMovieEngineXpbdArticulation {
    *
    * @param held The solve to record.
    */
-  export function commit(held: IHeld): void {
-    Contacts.commit(held);
+  export function commit(held: AutoMovieEngineXpbdArticulation.IHeld): void {
+    /*
+     * Record the supports' impulses on their contacts, so the step's receipts
+     * carry the momentum they gave: a normal row's impulse joins its point's
+     * velocity impulse, a patch's tangential impulse joins its dynamic friction
+     * impulse.
+     * Parameter held: The solve to record.
+     */
+    for (const record of held.records)
+      if (record.normal) record.contact.velocityImpulse += record.impulse;
+      else record.contact.tangentImpulse += record.impulse;
   }
 
   /**
@@ -648,8 +664,13 @@ export namespace AutoMovieEngineXpbdArticulation {
   }
 
   /** The node's root. */
-  export function root(node: INode): INode {
-    return Articulation.root(node);
+  export function root(node: Articulation.INode): Articulation.INode {
+    /*
+     * The node's root.
+     */
+    let top: Articulation.INode = node;
+    while (top.parent !== undefined) top = top.parent;
+    return top;
   }
 
   /**

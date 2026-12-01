@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import { AutoMovieEnginePhysicalStanceSupport } from "./AutoMovieEnginePhysicalStanceSupport";
-import { physicalBalanceOutline } from "./internal/physicalBalanceOutline";
+import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
 /**
  * The stance's centre-of-pressure law and its allocation of the support between
@@ -120,7 +120,7 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
         ...(strategy ? { strategy } : {}),
       };
     }
-    const edge: IAutoMovieVector3 = physicalBalanceOutline.nearest(
+    const edge: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
       input.support,
       capture,
     );
@@ -149,7 +149,7 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
       }
       return result(edge, AutoMovieEngineVector3.subtract(edge, offset));
     }
-    const inner: IAutoMovieVector3 = physicalBalanceOutline.nearest(
+    const inner: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
       input.shrunken,
       capture,
     );
@@ -174,7 +174,7 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
       command,
       offset,
     );
-    const pressure: IAutoMovieVector3 = physicalBalanceOutline.nearest(
+    const pressure: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
       admissible.length > 0 ? admissible : room,
       wanted,
     );

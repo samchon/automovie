@@ -18,9 +18,8 @@ import type { AutoMovieEngineXpbdCollider } from "../AutoMovieEngineXpbdCollider
 import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
-import { physicalHullFacesErode } from "./physicalHullFacesErode";
-import { physicalShapeHull } from "./physicalShapeHull";
 import { samplePhysicalTarget } from "./samplePhysicalTarget";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Create the world's bodies, colliders and joints for every admitted body, or
@@ -203,8 +202,8 @@ export function bindPhysicalWorld(
           else if (shape.kind === "sphere" || shape.kind === "capsule")
             coreShape = { ...shape, radius: shape.radius - depth };
           else if (shape.kind === "hull") {
-            const eroded: IAutoMovieVector3[] = physicalHullFacesErode(
-              physicalShapeHull(shape),
+            const eroded: IAutoMovieVector3[] = AutoMovieEnginePhysics.physicalHullFacesErode(
+              AutoMovieEnginePhysics.physicalShapeHull(shape),
               depth,
             );
             coreShape = {

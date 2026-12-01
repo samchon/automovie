@@ -10,15 +10,13 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalRotationVector } from "../AutoMovieEnginePhysicalRotationVector";
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
+import { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import { limitPhysicalSwingTwist } from "./limitPhysicalSwingTwist";
-import { projectPhysicalJointRotation } from "./projectPhysicalJointRotation";
-import { readXpbdMotorImpulseCap } from "./readXpbdMotorImpulseCap";
 import { solveXpbdArticulation as Articulation } from "./solveXpbdArticulation";
 import { solveXpbdJointTree } from "./solveXpbdJointTree";
 import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * The joint phase of one extended position-based dynamics step (Mueller,
@@ -83,12 +81,12 @@ export namespace solveXpbdJoints {
         AutoMovieEngineQuaternion.inverse(base),
         AutoMovieEngineQuaternion.multiply(child.orientation, cf.rotation),
       );
-      let admitted: IAutoMovieQuaternion = projectPhysicalJointRotation(
+      let admitted: IAutoMovieQuaternion = AutoMovieEnginePhysics.projectPhysicalJointRotation(
         joint.joint,
         relative,
       );
       if (joint.joint.swingTwist !== undefined)
-        admitted = limitPhysicalSwingTwist(joint.joint.swingTwist, admitted);
+        admitted = AutoMovieEnginePhysics.limitPhysicalSwingTwist(joint.joint.swingTwist, admitted);
       const correction: IAutoMovieVector3 =
         AutoMovieEngineQuaternion.rotateVector(
           base,
@@ -188,7 +186,7 @@ export namespace solveXpbdJoints {
     let clamped: boolean = false;
     rows.forEach((row: IMotorRow, index: number): void => {
       const mu: number = solution[3 + index]!;
-      const cap: number = readXpbdMotorImpulseCap(row.motor, mu, h);
+      const cap: number = AutoMovieEngineXpbdJoint.cap(row.motor, mu, h);
       if (row.fixed === null && Math.abs(mu) > cap) {
         row.fixed = Math.sign(mu) * cap;
         clamped = true;

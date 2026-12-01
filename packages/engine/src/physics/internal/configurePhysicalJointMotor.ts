@@ -8,7 +8,7 @@ import type {
 
 import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import { physicalJointMotorCommand } from "./physicalJointMotorCommand";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Apply one joint's bounded quaternion PD command
@@ -19,7 +19,7 @@ export function configurePhysicalJointMotor(
   input: IConfigurePhysicalJointMotorInput,
 ): IAutoMovieConfigurePhysicalJointMotor.IResult {
   const command: IAutoMoviePhysicalJointMotorCommand.IOutput =
-    physicalJointMotorCommand({
+    AutoMovieEnginePhysics.physicalJointMotorCommand({
       ...input,
       timestep: input.world.timestep,
     });
@@ -28,7 +28,7 @@ export function configurePhysicalJointMotor(
   const posture: IAutoMoviePhysicalJointMotorCommand.IOutput | undefined =
     input.feedForward === undefined
       ? undefined
-      : physicalJointMotorCommand({
+      : AutoMovieEnginePhysics.physicalJointMotorCommand({
           ...input,
           feedForward: undefined,
           timestep: input.world.timestep,

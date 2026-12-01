@@ -18,8 +18,8 @@ import { AutoMovieEnginePhysicalStanceHip } from "./AutoMovieEnginePhysicalStanc
 import { AutoMovieEnginePhysicalStancePressure } from "./AutoMovieEnginePhysicalStancePressure";
 import { AutoMovieEnginePhysicalStanceSupport } from "./AutoMovieEnginePhysicalStanceSupport";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { physicalBalanceOutline } from "./internal/physicalBalanceOutline";
 import { physicalSupportFootprint } from "./internal/physicalSupportFootprint";
+import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
 /**
  * The stance's support wrench for one balance step
@@ -257,7 +257,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
     // Section VII-E1, "stop in double support").
     const reference: IAutoMovieVector3 = input.landed
       ? AutoMovieEnginePhysicalStanceSupport.centroid(planted, floor)
-      : physicalBalanceOutline.nearest(planted, {
+      : AutoMovieEnginePhysicalBalance.nearest(planted, {
           x: input.center.x + input.velocity.x / omega,
           y: floor,
           z: input.center.z + input.velocity.z / omega,

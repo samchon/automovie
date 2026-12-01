@@ -3,9 +3,8 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { physicalBalanceOutline } from "./internal/physicalBalanceOutline";
-import { physicalSupportPoint } from "./internal/physicalSupportPoint";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
 /**
  * The stance's weighted objective (`AutoMovieEnginePhysicalStanceBalance`): the
@@ -162,7 +161,7 @@ export namespace AutoMovieEnginePhysicalStancePressure {
         outline: IAutoMovieVector3[];
       }) => ({
         entry,
-        origin: physicalSupportPoint(
+        origin: AutoMovieEnginePhysics.physicalSupportPoint(
           planted[entry.limb.bone]!,
           entry.limb.localPoint,
         ),
@@ -173,7 +172,7 @@ export namespace AutoMovieEnginePhysicalStancePressure {
     for (const [index, sole] of soles.entries()) {
       const outward: number =
         (index === 0 ? 1 : -1) * (point.x - sole.origin.x);
-      const nearest: IAutoMovieVector3 = physicalBalanceOutline.nearest(
+      const nearest: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
         sole.entry.outline,
         point,
       );

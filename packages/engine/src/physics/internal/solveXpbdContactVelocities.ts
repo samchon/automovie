@@ -3,8 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
-import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import { solveXpbdContacts } from "./solveXpbdContacts";
+import { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 
 /*
  * The velocity pass over the contacts that pressed this step (Mueller, Macklin,
@@ -21,7 +20,7 @@ export function solveXpbdContactVelocities(
   h: number,
   gravity: number,
 ): void {
-  for (const patch of solveXpbdContacts.manifolds(contacts)) {
+  for (const patch of AutoMovieEngineXpbdWorld.manifolds(contacts)) {
     const pressedPoints: AutoMovieEngineXpbdWorld.IContact[] = patch.filter(
       (contact: AutoMovieEngineXpbdWorld.IContact): boolean =>
         contact.normalLambda > 0,
@@ -51,8 +50,8 @@ export function solveXpbdContactVelocities(
           contact.localB,
       ),
     );
-    const centreA: IAutoMovieVector3 = solveXpbdContacts.arm(first, localA);
-    const centreB: IAutoMovieVector3 = solveXpbdContacts.arm(second, localB);
+    const centreA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(first, localA);
+    const centreB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(second, localB);
     const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       first.velocityAtPoint(AutoMovieEngineVector3.add(first.center, centreA)),
       second.velocityAtPoint(
@@ -135,11 +134,11 @@ export function solveXpbdContactVelocities(
     // approach before the step, which also removes the velocity the
     // position correction left (Mueller et al. 2020, eq. 34).
     for (const contact of pressedPoints) {
-      const armA: IAutoMovieVector3 = solveXpbdContacts.arm(
+      const armA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(
         first,
         contact.localA,
       );
-      const armB: IAutoMovieVector3 = solveXpbdContacts.arm(
+      const armB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(
         second,
         contact.localB,
       );

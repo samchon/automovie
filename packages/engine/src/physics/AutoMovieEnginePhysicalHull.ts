@@ -4,9 +4,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { createPhysicalHullShape } from "./internal/createPhysicalHullShape";
 import { readPhysicalHullPoint } from "./internal/readPhysicalHullPoint";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysicalHullFaces } from "./AutoMovieEnginePhysicalHullFaces";
 
 /** Queries a convex hull in its shape-local frame. */
 export namespace AutoMovieEnginePhysicalHull {
@@ -64,8 +65,36 @@ export namespace AutoMovieEnginePhysicalHull {
   }
 
   /** Opens a group of hulls with a shared identity rotation. */
-  export function createShapeFactory(): IShapeFactory {
-    return createPhysicalHullShape();
+  export function createShapeFactory(): AutoMovieEnginePhysicalHull.IShapeFactory {
+    /*
+     * Open one hull constructor group with the same shared identity rotation.
+     * Returns: The group's rotation, offset and shape constructors.
+     */
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+    return {
+      rotation,
+      offset(
+        a: () => IAutoMovieVector3,
+        b: () => IAutoMovieVector3,
+      ): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.subtract(a(), b());
+      },
+      shape(
+        id: string,
+        material: string,
+        position: IAutoMovieVector3,
+        points: IAutoMovieVector3[],
+      ): IAutoMoviePhysicalShape {
+        return {
+          id,
+          material,
+          transform: { position, rotation },
+          kind: "hull",
+          points,
+          hull: AutoMovieEnginePhysicalHullFaces.build(points),
+        };
+      },
+    };
   }
 
   /** One profile construction owns a shared rotation and its placed hulls. */

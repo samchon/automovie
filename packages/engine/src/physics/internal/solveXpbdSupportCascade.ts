@@ -1,63 +1,7 @@
 import type { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { solveXpbdSupportLevels as Levels } from "./solveXpbdSupportLevels";
-import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
+import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
-
-/*
- * The input and the warm store of solveXpbdSupportCascade.
- */
-export namespace solveXpbdSupportCascade {
-  /*
-   * The strict cascade of hierarchical inverse dynamics (Herzog, Rotella, Mason,
-   * Grimminger, Schaal and Righetti 2016, eq. 5) over one tree's support rows and
-   * actuated axes, each level one quadratic program over the same feasible set:
-   * the support rows bring their contacts to rest, the row's velocity after the
-   * step zero as in sticking contact (Mirtich 1996), through the independent
-   * ones, a normal row's impulse stays at or above its Signorini bound, each
-   * patch's whole friction, the contact passes' plus the rows', stays inside the
-   * inscribed pyramid `|t1| + |t2| <= mu (N + sum lambda_n)` the wrench
-   * allocation uses, a patch's torsional moment within its points' friction on
-   * their levers, every joint impulse within its motor's cap on its own direction
-   * (Herzog et al. 2016, Section 2.1), and each bounded group's summed normal
-   * impulse within its bound, the ramp a leaving contact's force follows to zero
-   * (Section 5.3).
-   *
-   * - Level one minimizes the task's residual `e = G x - g`, regularized by
-   *   `sqrt(eps)` as the allocation is, each row by its weight when the task is
-   *   IHMC's weighted objective: develop
-   *   `InverseDynamicsOptimizationControlModule` adds the centre-of-pressure
-   *   inputs (l.422-424) and the momentum rate command (l.620-625) to one program
-   *   as weighted objectives.
-   * - Level two fixes that residual at its optimum and minimizes the motion rows'
-   *   residual `m = W x - w`: the posture's joint rates and the root's spin after
-   *   the step against what their servos ask, a task in motion, as whole-body
-   *   controllers rank posture (Herzog et al. 2016; TSID's `TaskJointPosture`),
-   *   the joint impulses left free within their caps so the torques the support
-   *   needs come out of the solve. A torque-space posture, the motors' own
-   *   impulses as targets, lets every wrench change bend the stance unopposed.
-   * - When level one has no feasible point, the holds that cannot be met within the
-   *   caps and cones are kept as nearly as they can: a level zero minimizes their
-   *   velocity residual, fixed below the wrench and the motion, so every level
-   *   stays feasible (hierarchical least squares; Escande, Mansard and Wieber
-   *   2014) and the support never falls back to a solve without its task.
-   *
-   * Every objective is diagonal and positive, a fixed residual's weight changing
-   * nothing. Each level is solved by the dual active-set method (Goldfarb and
-   * Idnani 1983, `solveXpbdDualActiveSet`), warm-started from the active set the
-   * same level ended with on the previous substep, as whole-body controllers
-   * solve their per-cycle programs; the engine's interior-point solver is the
-   * cold fallback when the active-set solve reports no solution.
-   * Parameter input: The rows, the task, the actuators, the motion rows, the bounds
-   * and the warm start.
-   * Returns: The rows' and joint impulses, or null when even the relaxed holds
-   * leave no feasible point.
-   */
-  export function run(
-    input: Parameters<typeof solveXpbdSupportCascadeImplementation>[0],
-  ): ReturnType<typeof solveXpbdSupportCascadeImplementation> {
-    return solveXpbdSupportCascadeImplementation(input);
-  }
-}
 
 function solveXpbdSupportCascadeImplementation(
   input: AutoMovieEngineXpbdSupportRows.IInput,
@@ -86,7 +30,7 @@ function cascade(
     input.bounds ?? [];
   const rows: number = set.rows.length;
   const size: number = k[0]!.length;
-  const holds: number[] = [...Levels.independent(set)].sort(
+  const holds: number[] = [...AutoMovieEngineXpbdSupportRows.independent(set)].sort(
     (a: number, b: number): number => a - b,
   );
 
@@ -274,7 +218,7 @@ function cascade(
   const zero: number[] = new Array<number>(count).fill(0);
   let fixed: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] = [];
   if (relaxed) {
-    const hold: number[] | null = Levels.level(
+    const hold: number[] | null = AutoMovieEngineXpbdSupportRows.level(
       weigh(held, count),
       zero,
       equalities,
@@ -287,7 +231,7 @@ function cascade(
   }
   // Level one weighs each wrench row by its objective's weight, one without
   // (`IInput.weights`).
-  const first: number[] | null = Levels.level(
+  const first: number[] | null = AutoMovieEngineXpbdSupportRows.level(
     weigh(wrench, moved).map((value: number, i: number): number =>
       i >= wrench && i < moved ? (input.weights?.[i - wrench] ?? 1) : value,
     ),
@@ -298,7 +242,7 @@ function cascade(
     warm.first,
   );
   if (first === null) return null;
-  const second: number[] | null = Levels.level(
+  const second: number[] | null = AutoMovieEngineXpbdSupportRows.level(
     weigh(moved, held),
     zero,
     [...equalities, ...fixed, ...fix(first, wrench, moved), ...rates],

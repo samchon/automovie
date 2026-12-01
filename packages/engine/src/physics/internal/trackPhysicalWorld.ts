@@ -26,18 +26,11 @@ import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
-import { copyPhysicalTarget } from "./copyPhysicalTarget";
 import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
 import { physicalBodyWithdrawn } from "./physicalBodyWithdrawn";
-import { physicalGravityTorques } from "./physicalGravityTorques";
-import { physicalRecoveryLifted } from "./physicalRecoveryLifted";
-import { physicalRecoveryRequested } from "./physicalRecoveryRequested";
-import { physicalSupportPoint } from "./physicalSupportPoint";
-import { physicalTrackingWithdrawn } from "./physicalTrackingWithdrawn";
 import { readPhysicalScene } from "./readPhysicalScene";
-import { releasePhysicalTracking } from "./releasePhysicalTracking";
 import { samplePhysicalAuthoredTargets } from "./samplePhysicalAuthoredTargets";
-import { samplePhysicalTrackingTarget } from "./samplePhysicalTrackingTarget";
+import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 
 /*
  * Apply bounded PD forces and equal-opposite joint torques before the fixed
@@ -60,7 +53,7 @@ export function trackPhysicalWorld(
     | undefined;
   for (const body of input.bodies) {
     const sampled: IAutoMoviePhysicalSimulationInput.ITarget =
-      samplePhysicalTrackingTarget(
+      AutoMovieEnginePhysicalTracking.sampleTarget(
         body,
         body.targets[step]!,
         contacts,
@@ -92,7 +85,7 @@ export function trackPhysicalWorld(
     // contacts, passive constraints and force cleanup without rebuilding goals.
     if (physicalBodyWithdrawn(body, target, bound)) {
       if (!bound.released.has(body.id))
-        releasePhysicalTracking(world, body, bound);
+        AutoMovieEnginePhysicalTracking.release(world, body, bound);
       continue;
     }
     const authoredGoals: Record<
@@ -179,8 +172,8 @@ export function trackPhysicalWorld(
       bound.released.delete(body.id);
       continue;
     }
-    if (physicalTrackingWithdrawn(target)) {
-      releasePhysicalTracking(world, body, bound);
+    if (AutoMovieEnginePhysicalTracking.withdrawn(target)) {
+      AutoMovieEnginePhysicalTracking.release(world, body, bound);
       continue;
     }
     const actuation: Map<string, IAutoMovieVector3> | undefined =
@@ -237,8 +230,8 @@ export function trackPhysicalWorld(
       ...target,
       strength: target.strength * balance,
     };
-    if (physicalTrackingWithdrawn(effort)) {
-      releasePhysicalTracking(world, body, bound);
+    if (AutoMovieEnginePhysicalTracking.withdrawn(effort)) {
+      AutoMovieEnginePhysicalTracking.release(world, body, bound);
       continue;
     }
     bound.released.delete(body.id);
@@ -246,14 +239,14 @@ export function trackPhysicalWorld(
     for (const limb of body.balance?.pattern.limbs ?? []) {
       const point: IAutoMovieVector3 | undefined = assessment?.goals[limb.bone];
       if (point) {
-        endpointGoals[limb.bone] = copyPhysicalTarget(
+        endpointGoals[limb.bone] = AutoMovieEnginePhysics.copyPhysicalTarget(
           endpointGoals[limb.bone]!,
         );
         endpointGoals[limb.bone]!.pose.position = AutoMovieEngineVector3.add(
           endpointGoals[limb.bone]!.pose.position,
           AutoMovieEngineVector3.subtract(
             point,
-            physicalSupportPoint(
+            AutoMovieEnginePhysics.physicalSupportPoint(
               endpointGoals[limb.bone]!.pose,
               limb.localPoint,
             ),
@@ -268,7 +261,7 @@ export function trackPhysicalWorld(
       );
     if (assessment?.state.rootOffset)
       for (const [bone, goal] of Object.entries(goals)) {
-        goals[bone] = copyPhysicalTarget(goal);
+        goals[bone] = AutoMovieEnginePhysics.copyPhysicalTarget(goal);
         goals[bone]!.pose.position = AutoMovieEngineVector3.add(
           goal.pose.position,
           assessment.state.rootOffset,
@@ -288,7 +281,7 @@ export function trackPhysicalWorld(
           planted: balanceSupports
             .filter(
               (support: (typeof supports)[number]): boolean =>
-                !physicalRecoveryLifted(assessment.state).includes(
+                !AutoMovieEnginePhysics.physicalRecoveryLifted(assessment.state).includes(
                   support.bone,
                 ),
             )
@@ -301,7 +294,7 @@ export function trackPhysicalWorld(
     }
     const gravity: IAutoMoviePhysicalGravityTorques.IResult =
       body.compensateGravity
-        ? physicalGravityTorques(
+        ? AutoMovieEnginePhysics.physicalGravityTorques(
             body.profile,
             bound.gravityOrder.get(body.id)!,
             bound.segments.get(body.id)!,
@@ -317,7 +310,7 @@ export function trackPhysicalWorld(
       goals: endpointGoals,
       segments: bound.segments.get(body.id)!,
       dt,
-      recoveryBones: physicalRecoveryLifted(recovery[body.id]),
+      recoveryBones: AutoMovieEnginePhysics.physicalRecoveryLifted(recovery[body.id]),
       actuation,
       constrained: new Set(
         endpointSupports.map(
@@ -385,7 +378,7 @@ export function trackPhysicalWorld(
               AutoMovieEngineVector3.add(
                 sum,
                 AutoMovieEngineVector3.scale(
-                  physicalSupportPoint(
+                  AutoMovieEnginePhysics.physicalSupportPoint(
                     authoredGoals[segment.bone]!.pose,
                     segment.centerOfMass,
                   ),
@@ -399,8 +392,8 @@ export function trackPhysicalWorld(
         gravity: gravity.root,
         actuation,
         supports,
-        recoveryBones: physicalRecoveryLifted(recovery[body.id]),
-        requested: physicalRecoveryRequested(recovery[body.id]),
+        recoveryBones: AutoMovieEnginePhysics.physicalRecoveryLifted(recovery[body.id]),
+        requested: AutoMovieEnginePhysics.physicalRecoveryRequested(recovery[body.id]),
         step,
         seconds,
         dt,

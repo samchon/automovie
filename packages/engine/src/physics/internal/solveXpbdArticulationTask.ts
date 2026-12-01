@@ -1,14 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
+import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import { readXpbdArticulationContactResponse as ContactResponse } from "./readXpbdArticulationContactResponse";
-import { readXpbdArticulationSupportRows as Rows } from "./readXpbdArticulationSupportRows";
-import { readXpbdMotorImpulseCap } from "./readXpbdMotorImpulseCap";
-import { solveXpbdSupportCascade } from "./solveXpbdSupportCascade";
-import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
+import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
+import { solveXpbdSupportCascadeImplementation } from "./solveXpbdSupportCascade";
+import { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 
 /*
  * One articulated tree's support task (`solveXpbdArticulationContacts`): the
@@ -59,7 +58,7 @@ export namespace solveXpbdArticulationTask {
         (row: IRow): AutoMovieEngineXpbdArticulation.IResponse =>
           propagate(tree, factored, false, {
             state: row.state,
-            impulse: Rows.impulse(row),
+            impulse: AutoMovieEngineXpbdSupportRows.impulse(row),
           }),
       ),
       ...actuators.map(
@@ -87,11 +86,11 @@ export namespace solveXpbdArticulationTask {
     const k: number[][] = set.rows.map((row: IRow): number[] =>
       responses.map(
         (response: AutoMovieEngineXpbdArticulation.IResponse): number =>
-          Rows.along(row, response),
+          AutoMovieEngineXpbdSupportRows.along(row, response),
       ),
     );
     const u: number[] = set.rows.map((row: IRow): number =>
-      Rows.along(row, free),
+      AutoMovieEngineXpbdSupportRows.along(row, free),
     );
     // The ground reaction's rows: force, then moment about the task's
     // origin over the longest lever, so both read in newton seconds.
@@ -212,7 +211,7 @@ export namespace solveXpbdArticulationTask {
         );
         return {
           rows: patches.flatMap((patch: IPatch): number[] => patch.normals),
-          impulse: ContactResponse.room({
+          impulse: AutoMovieEngineXpbdArticulation.room({
             force: bound.force,
             h,
             given: patches.reduce(
@@ -260,7 +259,7 @@ export namespace solveXpbdArticulationTask {
             }),
           )),
     ];
-    const x: number[] | null = solveXpbdSupportCascade.run({
+    const x: number[] | null = solveXpbdSupportCascadeImplementation({
       k,
       u,
       columns,
@@ -332,8 +331,8 @@ export namespace solveXpbdArticulationTask {
                   {
                     edge,
                     axis: index,
-                    cap: readXpbdMotorImpulseCap(axis.motor, 1, h),
-                    reverse: readXpbdMotorImpulseCap(axis.motor, -1, h),
+                    cap: AutoMovieEngineXpbdJoint.cap(axis.motor, 1, h),
+                    reverse: AutoMovieEngineXpbdJoint.cap(axis.motor, -1, h),
                   },
                 ],
         ),

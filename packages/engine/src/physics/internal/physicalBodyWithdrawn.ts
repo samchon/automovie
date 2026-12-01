@@ -2,7 +2,7 @@ import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
 import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
-import { physicalTrackingWithdrawn } from "./physicalTrackingWithdrawn";
+import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 
 /*
  * Whether a body this step is fully dynamic with no authored pose authority:
@@ -19,7 +19,7 @@ export function physicalBodyWithdrawn(
 ): boolean {
   return (
     body.mode.kind !== "kinematic" &&
-    physicalTrackingWithdrawn(target) &&
+    AutoMovieEnginePhysicalTracking.withdrawn(target) &&
     target.dynamicSegments === undefined &&
     bound.dynamic.get(body.id)?.size === body.profile.segments.length &&
     !hasPhysicalHandoff(bound.handoffs.get(body.id))

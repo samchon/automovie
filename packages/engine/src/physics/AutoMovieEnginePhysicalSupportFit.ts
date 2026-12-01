@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { physicalJointRelativeRotation } from "./internal/physicalJointRelativeRotation";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
 /**
  * Chooses an admissible support fit using the existing residual and continuity
@@ -95,9 +95,9 @@ function angle(
 ): number {
   const difference: IAutoMovieRigidTransform["rotation"] =
     AutoMovieEngineQuaternion.multiply(
-      physicalJointRelativeRotation(first, joint),
+      AutoMovieEnginePhysics.physicalJointRelativeRotation(first, joint),
       AutoMovieEngineQuaternion.inverse(
-        physicalJointRelativeRotation(second, joint),
+        AutoMovieEnginePhysics.physicalJointRelativeRotation(second, joint),
       ),
     );
   return (

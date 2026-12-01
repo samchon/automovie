@@ -12,8 +12,7 @@ import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysi
 import { AutoMovieEnginePhysicalSwingReference } from "./AutoMovieEnginePhysicalSwingReference";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
-import { physicalSupportPoint } from "./internal/physicalSupportPoint";
-import { preparePhysicalDisturbanceSpan } from "./internal/preparePhysicalDisturbanceSpan";
+import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
 /** The span's play and the leg fit's budget. */
 export namespace AutoMovieEnginePhysicalSpanPose {
@@ -119,7 +118,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
             candidate.child === limb.chain[0],
         );
       if (!place || !joint || !out[joint.parent]) continue;
-      const endpoint: IAutoMovieVector3 = physicalSupportPoint(
+      const endpoint: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
         goals[limb.bone]!.pose,
         limb.localPoint,
       );
@@ -205,7 +204,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
     if (held?.input !== recorded) {
       held = {
         input: recorded,
-        span: preparePhysicalDisturbanceSpan(recorded),
+        span: AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(recorded),
       };
       bound.spans.set(body.id, held);
     }
@@ -237,8 +236,8 @@ export namespace AutoMovieEnginePhysicalSpanPose {
       return (
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(
-            physicalSupportPoint(parent, joint.parentFrame.position),
-            physicalSupportPoint(child, joint.childFrame.position),
+            AutoMovieEnginePhysics.physicalSupportPoint(parent, joint.parentFrame.position),
+            AutoMovieEnginePhysics.physicalSupportPoint(child, joint.childFrame.position),
           ),
         ) <= input.limit
       );
@@ -299,7 +298,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
       const goal: IAutoMovieSamplePhysicalTarget.IResult | undefined =
         goals[limb.bone];
       if (!place || !goal) continue;
-      const endpoint: IAutoMovieVector3 = physicalSupportPoint(
+      const endpoint: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
         goal.pose,
         limb.localPoint,
       );

@@ -6,7 +6,7 @@ import type {
 
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEnginePhysicsPairDistanceTypes";
 import { physicalHullEdges } from "./physicalHullEdges";
-import { physicalShapeHull } from "./physicalShapeHull";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 export namespace PhysicalShapePairDistanceImplementationData {
   /*
@@ -57,7 +57,7 @@ export namespace PhysicalShapePairDistanceImplementationData {
       return { segments, radius: 0 };
     }
     if (shape.kind === "hull") {
-      const hull: IAutoMoviePhysicalHullFaces.IHull = physicalShapeHull(shape);
+      const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysics.physicalShapeHull(shape);
       return { segments: hull.edges ?? physicalHullEdges(hull), radius: 0 };
     }
     shape satisfies never;

@@ -13,10 +13,9 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalRotationVector as Rotation } from "../AutoMovieEnginePhysicalRotationVector";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
-import { copyPhysicalTarget } from "./copyPhysicalTarget";
 import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
-import { projectPhysicalJointRotation } from "./projectPhysicalJointRotation";
 import { stabilizePhysicalJointReturn } from "./stabilizePhysicalJointReturn";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Switch native ownership at declared subtree boundaries. Activation retains
@@ -260,7 +259,7 @@ export function advancePhysicalOwnership(
           : AutoMovieEngineQuaternion.multiply(
               AutoMovieEngineQuaternion.multiply(
                 joint.parentFrame.rotation,
-                projectPhysicalJointRotation(
+                AutoMovieEnginePhysics.projectPhysicalJointRotation(
                   joint,
                   AutoMovieEngineQuaternion.multiply(
                     AutoMovieEngineQuaternion.multiply(
@@ -422,7 +421,7 @@ export function advancePhysicalOwnership(
    */
   function writable(bone: string): IAutoMovieSamplePhysicalTarget.IResult {
     if (!owned?.has(bone)) {
-      input.goals[bone] = copyPhysicalTarget(input.goals[bone]!);
+      input.goals[bone] = AutoMovieEnginePhysics.copyPhysicalTarget(input.goals[bone]!);
       (owned ??= new Set()).add(bone);
     }
     return input.goals[bone]!;

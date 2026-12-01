@@ -2,40 +2,6 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 
-/*
- * The input of solveXpbdSupportComplementarity.
- */
-export namespace solveXpbdSupportComplementarity {
-  /*
-   * The support rows of a tree without a root task, solved as a complementarity
-   * problem by active set (Mirtich 1996, "Impulse-based Dynamic Simulation of
-   * Rigid Body Systems", chapter 6), every condition inside the one linear system
-   * of each round:
-   *
-   * - A free row holds its velocity: `(K lambda + u)_r = 0`;
-   * - A normal row below its bound is held at it, `lambda_r = lower_r`, and
-   *   released again when, held, its point would approach (`(K lambda + u)_r <
-   *   0`), the Signorini complementarity;
-   * - A patch whose total friction, the contact passes' `F` plus the rows'
-   *   `lambda_t`, leaves its cone `mu (N + sum lambda_n)` slides along the
-   *   direction `d` the total left in: `F + lambda_t = d mu (N + sum lambda_n)`,
-   *   linear in the patch's normal impulses (Coulomb's law, sliding branch, on
-   *   the substep's whole friction).
-   *
-   * A round that changes no row's state is the answer. Every change holds or
-   * releases one normal or starts one patch sliding, so the rounds are bounded by
-   * twice the rows; the last round's solution stands if the bound is reached.
-   * Parameter input: The rows' coupling matrix, the motors' velocity change at them
-   * and the rows.
-   * Returns: The rows' impulses, or null when a round's system is singular.
-   */
-  export function run(
-    input: Parameters<typeof solveXpbdSupportComplementarityImplementation>[0],
-  ): ReturnType<typeof solveXpbdSupportComplementarityImplementation> {
-    return solveXpbdSupportComplementarityImplementation(input);
-  }
-}
-
 function solveXpbdSupportComplementarityImplementation(
   input: AutoMovieEngineXpbdSupportRows.IComplementarityInput,
 ): number[] | null {

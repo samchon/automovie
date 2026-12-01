@@ -8,8 +8,8 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { convexHull2D } from "../math/internal/convexHull2D";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
-import { physicalBalanceOutline } from "./internal/physicalBalanceOutline";
 import { physicalSupportFootprint } from "./internal/physicalSupportFootprint";
+import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
 /**
  * The stance's support polygons (`AutoMovieEnginePhysicalStanceBalance`): the
@@ -92,7 +92,7 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
         const share: number = Math.max(0, Math.min(1, feet[i]!.bearing ?? 1));
         if (share >= 1 || full.length === 0) return list;
         return list.map((point: IAutoMovieVector3): IAutoMovieVector3 => {
-          const near: IAutoMovieVector3 = physicalBalanceOutline.nearest(
+          const near: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
             full,
             point,
           );
@@ -221,7 +221,7 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
       (point: IAutoMovieVector3) =>
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(
-            physicalBalanceOutline.nearest(polygon, point),
+            AutoMovieEnginePhysicalBalance.nearest(polygon, point),
             point,
           ),
         ) < 1e-9,

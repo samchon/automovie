@@ -6,45 +6,19 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../AutoMovieEnginePhysicalIcpPlannerTools";
-import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
+import { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalStanceBalance } from "../AutoMovieEnginePhysicalStanceBalance";
 import { AutoMovieEnginePhysicalStanceHip } from "../AutoMovieEnginePhysicalStanceHip";
 import { AutoMovieEnginePhysicalStanceSwing } from "../AutoMovieEnginePhysicalStanceSwing";
-import { assessPhysicalBalance } from "./assessPhysicalBalance";
-import { physicalRecoveryLifted } from "./physicalRecoveryLifted";
-import { physicalRecoveryLimbSwing } from "./physicalRecoveryLimbSwing";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * The stance physicalBalanceStance reads, and its constant.
  */
 export namespace physicalBalanceStance {
-  /*
-   * The stance the balance controller decides and swings from this substep
-   * (`advancePhysicalBalance`), read once the steps that lift have lifted and
-   * shared by the plan and swing phases: the supports planted, the pendulum's
-   * floor and rate, the capture point's shift for the body's rotation, a landed
-   * foot's ramping share, the trunk's tilt and whether it asks for a step, the
-   * stance feet's heading, the step's timing, and the assessment the step choices
-   * ask of `AutoMovieEnginePhysicalBalance.assess`.
-   *
-   * Support is what the controller has planted, not what touches this step: every
-   * planted limb, a limb asked to step among them until it lifts, bounds where
-   * the centre of pressure can return by its own outline, whether or not a
-   * tipping body has lifted it for a moment, so the classification does not
-   * flicker with momentary contact.
-   * Parameter input: The recovery's state after the lift phase and the body's
-   * readings.
-   * Returns: The stance; nothing is written.
-   */
-  export function run(
-    input: AutoMovieEnginePhysicalBalance.IStanceInput,
-  ): AutoMovieEnginePhysicalBalance.IStance {
-    return physicalBalanceStanceImplementation(input);
-  }
-
   /*
    * The trunk tilt past which a step is asked for, radians: the hip strategy's
    * range (Stephens 2011, Table 4.1).
@@ -56,7 +30,7 @@ function physicalBalanceStanceImplementation(
   input: AutoMovieEnginePhysicalBalance.IStanceInput,
 ): AutoMovieEnginePhysicalBalance.IStance {
   const { state, sense } = input;
-  const lifted: string[] = physicalRecoveryLifted(state);
+  const lifted: string[] = AutoMovieEnginePhysics.physicalRecoveryLifted(state);
   const planted: IAutoMoviePhysicalSupportPatch[] = sense.limbs
     .filter(
       (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): boolean =>
@@ -179,7 +153,7 @@ function physicalBalanceStanceImplementation(
       const anchor = state.seating?.[limb.bone]?.anchor;
       const goal: IAutoMovieRigidTransform | undefined =
         sense.targets[limb.bone];
-      if (!anchor || !goal || physicalRecoveryLimbSwing(state, limb.bone))
+      if (!anchor || !goal || AutoMovieEnginePhysics.physicalRecoveryLimbSwing(state, limb.bone))
         continue;
       sum = AutoMovieEngineVector3.add(
         sum,
@@ -240,7 +214,7 @@ function physicalBalanceStanceImplementation(
       swing: IAutoMoviePhysicalBalance.IAssessInput["swing"],
       pair?: readonly [string, string],
     ): IAutoMoviePhysicalBalance.IResult =>
-      assessPhysicalBalance({
+      AutoMovieEnginePhysicalBalance.assess({
         center: sense.center,
         velocity: sense.velocity,
         gravity: sense.gravity,

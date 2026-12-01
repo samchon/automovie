@@ -9,7 +9,7 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalSpanPose } from "./AutoMovieEnginePhysicalSpanPose";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
-import { recordPhysicalContact } from "./internal/recordPhysicalContact";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
 /** Records the contacts imposed by the body?s disturbance response. */
 export namespace AutoMovieEnginePhysicalSpanContacts {
@@ -83,7 +83,7 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
           sample.feet[bone]!,
           offset,
         );
-        recordPhysicalContact({
+        AutoMovieEnginePhysics.recordPhysicalContact({
           a: collider,
           b: floor,
           seconds: input.seconds,

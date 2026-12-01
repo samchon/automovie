@@ -13,7 +13,6 @@ import { AutoMovieEnginePhysicalTracking as Tracking } from "./AutoMovieEnginePh
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { physicalShapeBoundsImplementation as Bounds } from "./internal/physicalShapeBoundsImplementation";
-import { physicalSupportPoint } from "./internal/physicalSupportPoint";
 
 /**
  * The input {@link AutoMovieEnginePhysicalSupportTracking.track} reads for one
@@ -65,13 +64,13 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
       )
         continue;
       const rigid: AutoMovieEngineXpbdBody = input.segments.get(limb.bone)!;
-      const actual: IAutoMovieVector3 = physicalSupportPoint(
+      const actual: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
         { position: rigid.translation(), rotation: rigid.rotation() },
         limb.localPoint,
       );
       const goal: IAutoMovieSamplePhysicalTarget.IResult =
         input.goals[limb.bone]!;
-      const desired: IAutoMovieVector3 = physicalSupportPoint(
+      const desired: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
         goal.pose,
         limb.localPoint,
       );
@@ -155,7 +154,7 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
               ),
             );
             const clearance: number =
-              physicalSupportPoint(
+              AutoMovieEnginePhysics.physicalSupportPoint(
                 input.goals[point.bone]!.pose,
                 point.localPoint,
               ).y - input.floor;

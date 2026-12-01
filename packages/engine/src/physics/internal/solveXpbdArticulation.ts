@@ -7,14 +7,13 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalJointChart } from "../AutoMovieEnginePhysicalJointChart";
-import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
+import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
+import { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import { reachesXpbdJointBound } from "./reachesXpbdJointBound";
 import { readXpbdJointCoordinate } from "./readXpbdJointCoordinate";
 import { readXpbdJointRelation } from "./readXpbdJointRelation";
-import { readXpbdMotorImpulseCap } from "./readXpbdMotorImpulseCap";
 import { solveXpbdArticulationContacts } from "./solveXpbdArticulationContacts";
 import { solveXpbdArticulationResponse as Response } from "./solveXpbdArticulationResponse";
 import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
@@ -109,7 +108,7 @@ export namespace solveXpbdArticulation {
     if (!body.dynamic) return;
     const kept: IForest = forest(joints);
     const tree: AutoMovieEngineXpbdArticulation.ITree = build(
-      root(kept.nodes.get(body) ?? { body, children: [] }),
+      AutoMovieEngineXpbdArticulation.root(kept.nodes.get(body) ?? { body, children: [] }),
     );
     // An instant's impulse: no motor's damping acts over it.
     const factored: AutoMovieEngineXpbdArticulation.IFactor | null =
@@ -123,7 +122,7 @@ export namespace solveXpbdArticulation {
           (state: AutoMovieEngineXpbdArticulation.IState): boolean =>
             state.body === body,
         ),
-        impulse: Response.spatialImpulse(
+        impulse: AutoMovieEngineXpbdArticulation.spatialImpulse(
           AutoMovieEngineVector3.subtract(point, tree.origin),
           impulse,
         ),
@@ -162,7 +161,7 @@ export namespace solveXpbdArticulation {
       if (
         !joint.child.dynamic ||
         child.edge !== undefined ||
-        root(child) === root(parent)
+        AutoMovieEngineXpbdArticulation.root(child) === AutoMovieEngineXpbdArticulation.root(parent)
       ) {
         loops.push(joint);
         continue;
@@ -197,15 +196,6 @@ export namespace solveXpbdArticulation {
      * Its child nodes, in joint creation order.
      */
     children: INode[];
-  }
-
-  /*
-   * The node's root.
-   */
-  export function root(node: INode): INode {
-    let top: INode = node;
-    while (top.parent !== undefined) top = top.parent;
-    return top;
   }
 
   /*
@@ -334,7 +324,7 @@ export namespace solveXpbdArticulation {
       clamp(tree, factored, held.response, h) ||
       lock(tree, joints, held.response, h)
     );
-    solveXpbdArticulationContacts.commit(held);
+    AutoMovieEngineXpbdArticulation.commit(held);
     apply(tree, held.response);
   }
 
@@ -452,7 +442,7 @@ export namespace solveXpbdArticulation {
               return;
             const mu: number =
               f.impulse[k]! - f.damping[k]! * response.rates[e]![k]!;
-            const cap: number = readXpbdMotorImpulseCap(axis.motor, mu, h);
+            const cap: number = AutoMovieEngineXpbdJoint.cap(axis.motor, mu, h);
             if (Math.abs(mu) > cap) {
               axis.fixed = Math.sign(mu) * cap;
               clamped = true;

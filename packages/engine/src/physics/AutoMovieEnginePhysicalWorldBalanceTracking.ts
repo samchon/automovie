@@ -16,8 +16,8 @@ import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysi
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
-import { advancePhysicalBalance as AdvanceBalance } from "./internal/advancePhysicalBalance";
 import { samplePhysicalAuthoredTargets } from "./internal/samplePhysicalAuthoredTargets";
+import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
 /** The balance phase's inputs. */
 export namespace AutoMovieEnginePhysicalWorldBalanceTracking {
@@ -55,9 +55,9 @@ export namespace AutoMovieEnginePhysicalWorldBalanceTracking {
     // controller period, sampled again a substep earlier within the cache
     // interval: a derivative of the input, not a control rule.
     const authored:
-      | NonNullable<Parameters<typeof AdvanceBalance>[0]["command"]>
+      | NonNullable<Parameters<typeof AutoMovieEnginePhysicalBalance.advance>[0]["command"]>
       | undefined = body.balance
-      ? ((): NonNullable<Parameters<typeof AdvanceBalance>[0]["command"]> => {
+      ? ((): NonNullable<Parameters<typeof AutoMovieEnginePhysicalBalance.advance>[0]["command"]> => {
           const now: AutoMovieEnginePhysics.IAuthoredCenter =
             AutoMovieEnginePhysics.physicalAuthoredCenter(
               body.profile,
@@ -87,7 +87,7 @@ export namespace AutoMovieEnginePhysicalWorldBalanceTracking {
       : undefined;
     const assessment: IAutoMovieAdvancePhysicalBalance.IResult | undefined =
       rootDynamic && body.balance && target.strength > 0
-        ? AdvanceBalance({
+        ? AutoMovieEnginePhysicalBalance.advance({
             world,
             body: body.id,
             profile: body.profile,

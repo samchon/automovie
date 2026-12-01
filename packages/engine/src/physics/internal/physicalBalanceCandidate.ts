@@ -4,11 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
+import { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { convexHull2D } from "../../math/internal/convexHull2D";
 import { physicalBalanceAssessment as Assessment } from "./physicalBalanceAssessment";
-import { physicalBalanceOutline } from "./physicalBalanceOutline";
 
 /*
  * One limb's recovery step (`AutoMovieEnginePhysicalBalance.assess`): where it lands,
@@ -82,13 +81,13 @@ export namespace physicalBalanceCandidate {
       denominator,
     }: AutoMovieEnginePhysicalBalance.IAssessment = scope;
     function held(outline: IAutoMovieVector3[]): IAutoMovieVector3[] {
-      return Assessment.held(scope, outline);
+      return AutoMovieEnginePhysicalBalance.held(scope, outline);
     }
     function swing(distance: number): number {
-      return Assessment.swing(scope, distance);
+      return AutoMovieEnginePhysicalBalance.swing(scope, distance);
     }
     function until(distance: number): number {
-      return Assessment.until(scope, distance);
+      return AutoMovieEnginePhysicalBalance.until(scope, distance);
     }
     const limb: IAutoMovieFootfallPattern["limbs"][number] | undefined =
       input.pattern.limbs.find(
@@ -200,7 +199,7 @@ export namespace physicalBalanceCandidate {
       };
     }
     function place(xi: IAutoMovieVector3): IAutoMovieVector3 {
-      if (physicalBalanceOutline.excess(after(support.position), xi) <= 0)
+      if (AutoMovieEnginePhysicalBalance.excess(after(support.position), xi) <= 0)
         return { ...support.position };
       // Toward the capture point as seen on the limb's own side, so the
       // reach is not spent on a crossing the side clamp would undo.
@@ -210,7 +209,7 @@ export namespace physicalBalanceCandidate {
         aim.z - support.position.z,
       );
       const aimed: IAutoMovieVector3 = { ...aim, y: support.position.y };
-      if (gap <= input.maximumStep && physicalBalanceOutline.excess(after(aimed), xi) <= 0)
+      if (gap <= input.maximumStep && AutoMovieEnginePhysicalBalance.excess(after(aimed), xi) <= 0)
         return aimed;
       const toward: IAutoMovieVector3 =
         gap > 0
@@ -229,10 +228,10 @@ export namespace physicalBalanceCandidate {
       }
       let near: number = 0;
       let far: number = input.maximumStep;
-      if (physicalBalanceOutline.excess(after(step(far)), xi) > 0) return step(far);
+      if (AutoMovieEnginePhysicalBalance.excess(after(step(far)), xi) > 0) return step(far);
       while (far - near > Assessment.SETTLED) {
         const middle: number = (near + far) / 2;
-        if (physicalBalanceOutline.excess(after(step(middle)), xi) <= 0) far = middle;
+        if (AutoMovieEnginePhysicalBalance.excess(after(step(middle)), xi) <= 0) far = middle;
         else near = middle;
       }
       return step(far);
@@ -249,7 +248,7 @@ export namespace physicalBalanceCandidate {
     let length: number = 0;
     for (let pass: number = 0; pass < Assessment.PASSES; pass++) {
       const before: IAutoMovieVector3 = target;
-      landing = Assessment.diverge(
+      landing = AutoMovieEnginePhysicalBalance.diverge(
         capturePoint,
         holding,
         omega * until(distance),
@@ -277,7 +276,7 @@ export namespace physicalBalanceCandidate {
     // the body steps again or falls by its physics (Khadiv et al. 2017,
     // Section III-B: viability is soft). Without a step time only a step
     // within reach captures.
-    const violation: number = physicalBalanceOutline.excess(after(target), landing);
+    const violation: number = AutoMovieEnginePhysicalBalance.excess(after(target), landing);
     const viable: boolean = violation <= Assessment.SETTLED;
     if (!timing && !viable) return [];
     // A limb whose remaining supports already hold the commanded centre
@@ -287,7 +286,7 @@ export namespace physicalBalanceCandidate {
     const unloadable: boolean =
       input.pressure !== undefined &&
       holding.length >= 3 &&
-      physicalBalanceOutline.excess(holding, input.pressure) <= 0;
+      AutoMovieEnginePhysicalBalance.excess(holding, input.pressure) <= 0;
     return [
       {
         support,

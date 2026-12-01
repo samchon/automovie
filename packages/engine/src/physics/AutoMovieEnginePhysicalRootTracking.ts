@@ -21,7 +21,6 @@ import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
-import { distributePhysicalSupportWrench } from "./internal/distributePhysicalSupportWrench";
 
 /** The root tracker's stance moment and input. */
 export namespace AutoMovieEnginePhysicalRootTracking {
@@ -462,7 +461,7 @@ function submit(
   )
     return;
   const allocated: IAutoMovieDistributePhysicalSupportWrench.IResult =
-    distributePhysicalSupportWrench({
+    AutoMovieEnginePhysics.distributePhysicalSupportWrench({
       origin: task.origin,
       force: task.force,
       torque: task.torque,

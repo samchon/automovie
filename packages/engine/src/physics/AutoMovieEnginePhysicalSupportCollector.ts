@@ -10,7 +10,7 @@ import type {
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import { physicalSupportPoint } from "./internal/physicalSupportPoint";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
 /**
  * The input {@link AutoMovieEnginePhysicalSupportCollector.collect} reads: one
@@ -146,7 +146,7 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
           ? [
               {
                 bone: limb.bone,
-                position: physicalSupportPoint(
+                position: AutoMovieEnginePhysics.physicalSupportPoint(
                   { position: rigid.translation(), rotation: rigid.rotation() },
                   limb.localPoint,
                 ),

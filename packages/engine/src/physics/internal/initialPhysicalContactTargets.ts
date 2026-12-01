@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { projectPhysicalTargets } from "./projectPhysicalTargets";
-import { rebasePhysicalTargets } from "./rebasePhysicalTargets";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Project a body's authored joint limits and place the coherent tree at its
@@ -26,7 +26,7 @@ export function initialPhysicalContactTargets(
   )!.bone;
   const coherent: Record<string, IAutoMovieRigidTransform> =
     projectPhysicalTargets(profile, input.targets).targets;
-  return rebasePhysicalTargets(
+  return AutoMovieEnginePhysics.rebasePhysicalTargets(
     coherent,
     root,
     input.actual[input.body]![root]!,

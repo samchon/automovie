@@ -16,11 +16,10 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { convexHull2D } from "../../math/internal/convexHull2D";
 import { physicalShapeBoundsImplementation } from "../../physics/internal/physicalShapeBoundsImplementation";
-import { physicalShapeCore } from "../../physics/internal/physicalShapeCore";
-import { physicalShapeHull } from "../../physics/internal/physicalShapeHull";
 import { AutoMovieHumanoidNeutralBounds } from "./AutoMovieHumanoidNeutralBounds";
 import { resolveAutoMovieHumanoidSurfaces } from "./resolveAutoMovieHumanoidSurfaces";
 import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
+import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 
 /*
  * Read the anthropometric measure of a canonical humanoid from its rig and
@@ -127,7 +126,7 @@ export function measureAutoMovieHumanoidBody(
           // Half the hull's least width: the narrowest slab between a face
           // plane and the vertex farthest behind it.
           const hull: IAutoMoviePhysicalHullFaces.IHull =
-            physicalShapeHull(shape);
+            AutoMovieEnginePhysics.physicalShapeHull(shape);
           let width: number = Infinity;
           for (const face of hull.faces) {
             let back: number = Infinity;
@@ -238,7 +237,7 @@ export function measureAutoMovieHumanoidBody(
       (part: IAutoMoviePhysicalSegment): IAutoMovieVector3[] =>
         part.shapes.flatMap(
           (shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] =>
-            physicalShapeCore(shape).map(
+            AutoMovieEnginePhysics.physicalShapeCore(shape).map(
               (local: IAutoMovieVector3): IAutoMovieVector3 =>
                 AutoMovieEngineVector3.add(
                   part.neutral.position,

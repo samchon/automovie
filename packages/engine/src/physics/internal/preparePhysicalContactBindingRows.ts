@@ -16,9 +16,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
 import type { ResolvePhysicalContactPose } from "./ResolvePhysicalContactPose";
-import { linearizePhysicalSeparation } from "./linearizePhysicalSeparation";
-import { physicalShapeSurfaceAnchor } from "./physicalShapeSurfaceAnchor";
-import { physicalSupportPoint } from "./physicalSupportPoint";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Compile contact and separation rows against resolved source and receiver
@@ -72,7 +70,7 @@ export function preparePhysicalContactBindingRows(
               const model: (
                 first: IAutoMovieRigidTransform,
                 second: IAutoMovieRigidTransform,
-              ) => number = linearizePhysicalSeparation(
+              ) => number = AutoMovieEnginePhysics.linearizePhysicalSeparation(
                 input.geometry,
                 first(poses),
                 second(poses),
@@ -99,7 +97,7 @@ export function preparePhysicalContactBindingRows(
         throw new Error("Contact binding exceeds query domain: " + binding.id);
       const anchor: IAutoMoviePhysicalShapeSurfaceAnchor.IResult = binding
         .target.normal
-        ? physicalShapeSurfaceAnchor(pose, receiverShape, binding.target.normal)
+        ? AutoMovieEnginePhysics.physicalShapeSurfaceAnchor(pose, receiverShape, binding.target.normal)
         : {
             point: AutoMovieEngineVector3.add(
               measured.point,
@@ -125,7 +123,7 @@ export function preparePhysicalContactBindingRows(
       function measure(poses: IAutoMoviePoses): number[] {
         const target: IAutoMovieRigidTransform = receiver.read(poses);
         const endpoint: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          physicalSupportPoint(target, point),
+          AutoMovieEnginePhysics.physicalSupportPoint(target, point),
           AutoMovieEngineVector3.scale(
             AutoMovieEngineQuaternion.rotateVector(target.rotation, normal),
             binding.compression,

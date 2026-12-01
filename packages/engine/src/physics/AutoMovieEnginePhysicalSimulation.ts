@@ -37,32 +37,27 @@ import { auditPhysicalOutcomes } from "./internal/auditPhysicalOutcomes";
 import { bindPhysicalWorld } from "./internal/bindPhysicalWorld";
 import { capturePhysicalSimulationCheckpoint } from "./internal/capturePhysicalSimulationCheckpoint";
 import { checkpointPhysicalSimulation } from "./internal/checkpointPhysicalSimulation";
-import { collectPhysicalContacts } from "./internal/collectPhysicalContacts";
 import { computePhysicalKinematicFrames } from "./internal/computePhysicalKinematicFrames";
 import { fitPhysicalWholeBodyTarget as fitPhysicalWholeBodyTargetImplementation } from "./internal/fitPhysicalWholeBodyTarget";
 import { hasPhysicalHandoff as hasPhysicalHandoffImplementation } from "./internal/hasPhysicalHandoff";
-import { inPhysicalFloorBounds } from "./internal/inPhysicalFloorBounds";
 import { isPhysicalActuatorChain as isPhysicalActuatorChainImplementation } from "./internal/isPhysicalActuatorChain";
 import { physicalInputDigest } from "./internal/physicalInputDigest";
-import { preparePhysicalContactHooks } from "./internal/preparePhysicalContactHooks";
 import { preparePhysicalCoupledTargetSchedule } from "./internal/preparePhysicalCoupledTargetSchedule";
 import { preparePhysicalTargetSampler as preparePhysicalTargetSamplerImplementation } from "./internal/preparePhysicalTargetSampler";
 import { projectPhysicalTargets as projectPhysicalTargetsImplementation } from "./internal/projectPhysicalTargets";
 import { readPhysicalFrame } from "./internal/readPhysicalFrame";
 import { readPhysicalScene as readPhysicalSceneImplementation } from "./internal/readPhysicalScene";
-import { recordPhysicalContact } from "./internal/recordPhysicalContact";
 import { resolvePhysicalPerformanceMode as resolvePhysicalPerformanceModeImplementation } from "./internal/resolvePhysicalPerformanceMode";
 import { restorePhysicalSimulationCheckpoint } from "./internal/restorePhysicalSimulationCheckpoint";
 import { samplePhysicalAuthoredTargets as samplePhysicalAuthoredTargetsImplementation } from "./internal/samplePhysicalAuthoredTargets";
 import { samplePhysicalOwnership as samplePhysicalOwnershipImplementation } from "./internal/samplePhysicalOwnership";
 import { samplePhysicalTarget as samplePhysicalTargetImplementation } from "./internal/samplePhysicalTarget";
-import { samplePhysicalTracking } from "./internal/samplePhysicalTracking";
-import { samplePhysicalTrackingTarget } from "./internal/samplePhysicalTrackingTarget";
 import { seedPhysicalChainTarget as seedPhysicalChainTargetImplementation } from "./internal/seedPhysicalChainTarget";
 import { settlePhysicalBodies } from "./internal/settlePhysicalBodies";
-import { solvePhysicalCompliantContacts as solveCompliance } from "./internal/solvePhysicalCompliantContacts";
 import { trackPhysicalWorld } from "./internal/trackPhysicalWorld";
 import { yieldPhysicalSimulation } from "./internal/yieldPhysicalSimulation";
+import { AutoMovieEnginePhysicalTracking } from "./AutoMovieEnginePhysicalTracking";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
 /**
  * Precompute fixed-step physics, then replay by time. Inputs are sampled bytes,
@@ -462,7 +457,7 @@ export class AutoMovieEnginePhysicalSimulation {
   public trackingAt(
     seconds: number,
   ): IAutoMoviePhysicalSimulationInput.IDiagnostic[] {
-    return samplePhysicalTracking(
+    return AutoMovieEnginePhysicalTracking.sample(
       this.input,
       this.cache,
       this.tracking,
@@ -707,7 +702,7 @@ export class AutoMovieEnginePhysicalSimulation {
       if (start > 0)
         for (const body of owned.bodies) {
           const target: IAutoMoviePhysicalSimulationInput.ITarget =
-            samplePhysicalTrackingTarget(
+            AutoMovieEnginePhysicalTracking.sampleTarget(
               body,
               body.targets[start]!,
               cache.contacts,
@@ -737,7 +732,7 @@ export class AutoMovieEnginePhysicalSimulation {
       const active: Map<string, IAutoMovieContactReceipt> = new Map();
       const softened: Map<string, number> = new Map();
       const filter: AutoMovieEngineXpbdWorld.Filter =
-        preparePhysicalContactHooks(owned, bound);
+        AutoMovieEnginePhysics.preparePhysicalContactHooks(owned, bound);
       if (start > 0) {
         const state: NonNullable<
           ReturnType<typeof cache.controllerCheckpoints.get>
@@ -835,20 +830,20 @@ export class AutoMovieEnginePhysicalSimulation {
               if (
                 segment.shapes.some(
                   (shape: (typeof segment.shapes)[number]): boolean =>
-                    !inPhysicalFloorBounds(pose, shape, owned.floorBounds),
+                    !AutoMovieEnginePhysics.inPhysicalFloorBounds(pose, shape, owned.floorBounds),
                 )
               )
                 throw new Error(
                   `Physical floor domain exceeded: ${body.id}/${segment.bone} at ${instant}`,
                 );
             }
-          for (const measured of solveCompliance(
+          for (const measured of AutoMovieEnginePhysics.solvePhysicalCompliantContacts(
             world,
             bound.surfaces,
             instant,
             world.timestep,
           )) {
-            recordPhysicalContact({
+            AutoMovieEnginePhysics.recordPhysicalContact({
               ...measured,
               seconds,
               a: bound.colliders.get(measured.handle)!,
@@ -859,7 +854,7 @@ export class AutoMovieEnginePhysicalSimulation {
               found,
             });
           }
-          collectPhysicalContacts(
+          AutoMovieEnginePhysics.collectPhysicalContacts(
             world,
             owned,
             bound,

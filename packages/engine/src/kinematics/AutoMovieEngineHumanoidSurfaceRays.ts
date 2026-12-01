@@ -17,11 +17,10 @@ import type {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { physicalShapeBoundsImplementation } from "../physics/internal/physicalShapeBoundsImplementation";
-import { physicalShapeHull } from "../physics/internal/physicalShapeHull";
-import { physicalShapeNormalPrepare } from "../physics/internal/physicalShapeNormalPrepare";
 import { AutoMovieHumanoidNeutralBounds } from "./internal/AutoMovieHumanoidNeutralBounds";
 import { resolvePose } from "./internal/resolvePose";
 import type { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
+import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
 
 /**
  * The rest-pose readers a humanoid's surfaces are resolved with
@@ -57,7 +56,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
           (shape: IAutoMoviePhysicalShape): IShapeReading => ({
             shape,
             exit: prepareExit(s.neutral, shape),
-            normal: physicalShapeNormalPrepare(s.neutral, shape),
+            normal: AutoMovieEnginePhysics.physicalShapeNormalPrepare(s.neutral, shape),
           }),
         ),
       );
@@ -396,7 +395,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
     const inverse: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.inverse(rotation);
     const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] | undefined =
-      shape.kind === "hull" ? physicalShapeHull(shape).faces : undefined;
+      shape.kind === "hull" ? AutoMovieEnginePhysics.physicalShapeHull(shape).faces : undefined;
     return (origin: IAutoMovieVector3, d: IAutoMovieVector3): number => {
       const o: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         inverse,

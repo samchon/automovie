@@ -11,11 +11,12 @@ import { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdIntegration } from "./AutoMovieEngineXpbdIntegration";
 import { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdSnapshot } from "./AutoMovieEngineXpbdSnapshot";
-import { readXpbdManifolds } from "./internal/readXpbdManifolds";
 import { respondXpbdArticulation } from "./internal/respondXpbdArticulation";
 import { solveXpbdContactVelocities } from "./internal/solveXpbdContactVelocities";
 import { solveXpbdContacts } from "./internal/solveXpbdContacts";
 import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
 /**
  * The engine's rigid-body world: extended position-based dynamics in plain
@@ -288,7 +289,7 @@ export class AutoMovieEngineXpbdWorld {
    * @returns Fresh manifolds, in pair order; their colliders are the world's.
    */
   public manifolds(): AutoMovieEngineXpbdWorld.IManifold[] {
-    return readXpbdManifolds(this.found, this.timestep);
+    return AutoMovieEnginePhysics.readXpbdManifolds(this.found, this.timestep);
   }
 
   /**
@@ -779,20 +780,25 @@ export namespace AutoMovieEngineXpbdWorld {
    * @param contacts The step's contacts, the points of one pair adjacent.
    * @returns One array per pair; the contacts are the given records.
    */
-  export function manifolds(contacts: readonly IContact[]): IContact[][] {
-    return solveXpbdContacts.manifolds(contacts);
-  }
-
-  /**
-   * The mean of body-frame offsets.
-   *
-   * @param points The offsets, at least one.
-   * @returns Their mean.
-   */
-  export function centroid(
-    points: readonly IAutoMovieVector3[],
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.mean(points);
+  export function manifolds(
+    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
+  ): AutoMovieEngineXpbdWorld.IContact[][] {
+    /*
+     * The responding contacts grouped by collider pair, in pair order; sensors
+     * are left out.
+     * Parameter contacts: The step's contacts, the points of one pair adjacent.
+     * Returns: One array per pair; the contacts are the given records.
+     */
+    const result: AutoMovieEngineXpbdWorld.IContact[][] = [];
+    for (const contact of contacts) {
+      if (contact.a.sensor || contact.b.sensor) continue;
+      const last: AutoMovieEngineXpbdWorld.IContact[] | undefined =
+        result[result.length - 1];
+      if (last !== undefined && last[0]!.pair === contact.pair)
+        last.push(contact);
+      else result.push([contact]);
+    }
+    return result;
   }
 
   /**
@@ -806,7 +812,13 @@ export namespace AutoMovieEngineXpbdWorld {
     body: AutoMovieEngineXpbdBody,
     offset: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return solveXpbdContacts.arm(body, offset);
+    /*
+     * A body-frame offset from the centre as a world arm.
+     * Parameter body: The body.
+     * Parameter offset: The offset in its frame, metres.
+     * Returns: The world arm, metres.
+     */
+    return AutoMovieEngineQuaternion.rotateVector(body.orientation, offset);
   }
 }
 

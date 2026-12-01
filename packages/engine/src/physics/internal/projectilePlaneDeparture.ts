@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { projectileAt } from "./projectileAt";
 import { projectileDragDeparture } from "./projectileDragDeparture";
+import { AutoMovieEngineAir } from "../AutoMovieEngineAir";
 
 /*
  * Establish departure from one already resolved fixed-plane contact, or from a
@@ -49,7 +49,7 @@ export function projectilePlaneDeparture(
     return projectileDragDeparture(normal, projectile, contact);
 
   const speed: number = AutoMovieEngineVector3.dot(
-    projectileAt(projectile, contact.from).velocity,
+    AutoMovieEngineAir.projectileAt(projectile, contact.from).velocity,
     normal,
   );
   const acceleration: number = AutoMovieEngineVector3.dot(
@@ -66,7 +66,7 @@ export function projectilePlaneDeparture(
   if (endGap !== Infinity && endGap > 0)
     return { kind: "clearance", seconds: end };
   const endSpeed: number = AutoMovieEngineVector3.dot(
-    projectileAt(projectile, end).velocity,
+    AutoMovieEngineAir.projectileAt(projectile, end).velocity,
     normal,
   );
 
@@ -81,7 +81,7 @@ export function projectilePlaneDeparture(
     const gap: number = contact.at(seconds);
     if (gap !== Infinity && gap > 0) return { kind: "clearance", seconds };
     const velocity: number = AutoMovieEngineVector3.dot(
-      projectileAt(projectile, seconds).velocity,
+      AutoMovieEngineAir.projectileAt(projectile, seconds).velocity,
       normal,
     );
 

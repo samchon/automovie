@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { physicalSupportPoint } from "./physicalSupportPoint";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * The authored capture point and its rate, the command the plan phase follows
@@ -88,7 +88,7 @@ export namespace physicalAuthoredCapture {
           AutoMovieEngineVector3.add(
             sum,
             AutoMovieEngineVector3.scale(
-              physicalSupportPoint(
+              AutoMovieEnginePhysics.physicalSupportPoint(
                 sense.targets[segment.bone]!,
                 segment.centerOfMass,
               ),

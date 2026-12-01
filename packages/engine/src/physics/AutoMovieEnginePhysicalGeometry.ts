@@ -9,8 +9,7 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { physicalShapeBoundsImplementation as Bounds } from "./internal/physicalShapeBoundsImplementation";
-import { physicalShapeNearest } from "./internal/physicalShapeNearest";
-import { physicalShapePairContact } from "./internal/physicalShapePairContact";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
 /** Prepares convex collision queries without a dynamics world. */
 export namespace AutoMovieEnginePhysicalGeometry {
@@ -51,7 +50,7 @@ export namespace AutoMovieEnginePhysicalGeometry {
         )
           return null;
         const measured: IAutoMoviePhysicalShapePairContact =
-          physicalShapePairContact(a.pose, a.shape, b.pose, b.shape);
+          AutoMovieEnginePhysics.shapePairContact(a.pose, a.shape, b.pose, b.shape);
 
         if (measured.distance > prediction) return null;
         return {
@@ -87,7 +86,7 @@ export namespace AutoMovieEnginePhysicalGeometry {
         collider: IAutoMoviePreparePhysicalGeometry.ICollider,
         point: IAutoMovieVector3,
       ): IAutoMovieVector3 => {
-        const near: IAutoMoviePhysicalShapeNearest.IResult = physicalShapeNearest(
+        const near: IAutoMoviePhysicalShapeNearest.IResult = AutoMovieEnginePhysics.physicalShapeNearest(
           collider.pose,
           collider.shape,
           point,

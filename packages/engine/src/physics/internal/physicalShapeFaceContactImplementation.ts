@@ -11,9 +11,9 @@ import type { AutoMovieEnginePhysicsFaceContactTypes } from "../AutoMovieEngineP
 import type { AutoMovieEnginePhysicsGjkTypes } from "../AutoMovieEnginePhysicsGjkTypes";
 import { PhysicalShapeFaceContactImplementationData } from "./PhysicalShapeFaceContactImplementationData";
 import { physicalShapeGjkWitness } from "./physicalShapeGjkWitness";
-import { physicalShapeHull } from "./physicalShapeHull";
 import { physicalShapeSupport } from "./physicalShapeSupport";
 import { AutoMovieEngineDrawing } from "../../drawing/AutoMovieEngineDrawing";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Internal implementations shared by the one-function entry modules.
@@ -98,7 +98,7 @@ function physicalShapeFaceContactPrepare(
       shape.kind === "box"
         ? box(shape.halfExtents)
         : shape.kind === "hull"
-          ? physicalShapeHull(shape).faces.map(({ loop }) => loop)
+          ? AutoMovieEnginePhysics.physicalShapeHull(shape).faces.map(({ loop }) => loop)
           : undefined;
     const tangent: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       q,

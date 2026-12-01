@@ -13,9 +13,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
 import { AutoMovieEnginePhysicalRotationVector } from "../AutoMovieEnginePhysicalRotationVector";
-import { isPhysicalProfilePairExcluded } from "./isPhysicalProfilePairExcluded";
-import { physicalSupportPoint } from "./physicalSupportPoint";
-import { projectPhysicalJointRotation } from "./projectPhysicalJointRotation";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Reject an obstructed C1 return before advancing native bodies. This checks
@@ -120,8 +118,8 @@ export function assertPhysicalReturnPath(
         const child: IAutoMovieRigidTransform = poses[body.id]![joint.child]!;
         const distance: number = AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(
-            physicalSupportPoint(parent, joint.parentFrame.position),
-            physicalSupportPoint(child, joint.childFrame.position),
+            AutoMovieEnginePhysics.physicalSupportPoint(parent, joint.parentFrame.position),
+            AutoMovieEnginePhysics.physicalSupportPoint(child, joint.childFrame.position),
           ),
         );
         // The return poses are composed in float64; 64 ulps of their scale bound
@@ -161,7 +159,7 @@ export function assertPhysicalReturnPath(
         const error: number = AutoMovieEngineVector3.length(
           AutoMovieEnginePhysicalRotationVector.log(
             AutoMovieEngineQuaternion.multiply(
-              projectPhysicalJointRotation(joint, relative),
+              AutoMovieEnginePhysics.projectPhysicalJointRotation(joint, relative),
               AutoMovieEngineQuaternion.inverse(relative),
             ),
           ),
@@ -207,7 +205,7 @@ export function assertPhysicalReturnPath(
           if (
             source === receiver ||
             (receiver.body === source.body &&
-              isPhysicalProfilePairExcluded(
+              AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(
                 body.profile,
                 source.bone,
                 receiver.bone,

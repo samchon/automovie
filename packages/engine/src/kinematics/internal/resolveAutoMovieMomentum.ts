@@ -13,9 +13,9 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { samplePoseVelocity } from "../../motion/internal/samplePoseVelocity";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../../physics/AutoMovieEnginePhysicalInertiaTensor";
-import { physicalPrincipalAxes } from "../../physics/internal/physicalPrincipalAxes";
 import { resolveAutoMovieCenterOfMass } from "./resolveAutoMovieCenterOfMass";
 import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
+import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 
 /*
  * Linear and angular momentum of a posed body from two of its poses `seconds`
@@ -72,7 +72,6 @@ export function resolveAutoMovieMomentum(
  * composite tensor, its principal frame and the posed parts.
  */
 export namespace resolveAutoMovieMomentum {
-
   /*
    * Pose each segment and reduce its transformed centre in one ordered pass
    * through the mass model. The returned parts and centre serve interval
@@ -300,7 +299,7 @@ export namespace resolveAutoMovieMomentum {
   export function principal(
     tensor: readonly (readonly number[])[],
   ): IAutoMoviePrincipalTensorFrame {
-    return physicalPrincipalAxes(
+    return AutoMovieEnginePhysics.physicalPrincipalAxes(
       tensor.map((row: readonly number[]): number[] => [...row]),
     );
   }

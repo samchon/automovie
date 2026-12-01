@@ -5,8 +5,8 @@ import { readXpbdArticulationContactResponse as ContactResponse } from "./readXp
 import { readXpbdArticulationSupportRows as Rows } from "./readXpbdArticulationSupportRows";
 import { solveXpbdArticulationResponse as Response } from "./solveXpbdArticulationResponse";
 import { solveXpbdArticulationTask as Task } from "./solveXpbdArticulationTask";
-import { solveXpbdSupportComplementarity } from "./solveXpbdSupportComplementarity";
-import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
+import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
+import { solveXpbdSupportComplementarityImplementation } from "./solveXpbdSupportComplementarity";
 
 /*
  * The pressed supports of an articulation held inside its motors' solve, by
@@ -86,7 +86,7 @@ export namespace solveXpbdArticulationContacts {
       ): AutoMovieEngineXpbdArticulation.IResponse =>
         Response.propagate(tree, factored, false, {
           state: row.state,
-          impulse: Rows.impulse(row),
+          impulse: AutoMovieEngineXpbdSupportRows.impulse(row),
         }),
     );
     const k: number[][] = set.rows.map(
@@ -96,35 +96,22 @@ export namespace solveXpbdArticulationContacts {
             response: AutoMovieEngineXpbdArticulation.IResponse,
             s: number,
           ): number => {
-            const value: number = Rows.along(row, response);
+            const value: number = AutoMovieEngineXpbdSupportRows.along(row, response);
             return r === s ? value * (1 + REGULARIZATION) : value;
           },
         ),
     );
     const u: number[] = set.rows.map(
       (row: AutoMovieEngineXpbdArticulation.IRow): number =>
-        Rows.along(row, base),
+        AutoMovieEngineXpbdSupportRows.along(row, base),
     );
-    const lambda: number[] | null = solveXpbdSupportComplementarity.run({
+    const lambda: number[] | null = solveXpbdSupportComplementarityImplementation({
       k,
       u,
       set,
     });
     if (lambda === null) return { response: base, records: [] };
     return ContactResponse.combine(base, responses, lambda, set);
-  }
-
-  /*
-   * Record the supports' impulses on their contacts, so the step's receipts
-   * carry the momentum they gave: a normal row's impulse joins its point's
-   * velocity impulse, a patch's tangential impulse joins its dynamic friction
-   * impulse.
-   * Parameter held: The solve to record.
-   */
-  export function commit(held: AutoMovieEngineXpbdArticulation.IHeld): void {
-    for (const record of held.records)
-      if (record.normal) record.contact.velocityImpulse += record.impulse;
-      else record.contact.tangentImpulse += record.impulse;
   }
 
   /*

@@ -7,7 +7,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalRotationVector as Rotation } from "../AutoMovieEnginePhysicalRotationVector";
-import { projectPhysicalJointRotation } from "./projectPhysicalJointRotation";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Post-stabilize a returning segment's parent-relative state onto its joint's
@@ -31,7 +31,7 @@ export function stabilizePhysicalJointReturn(
     AutoMovieEngineQuaternion.multiply(drifted.pose.rotation, joint.childFrame.rotation),
   );
   const admitted: IAutoMovieRigidTransform["rotation"] =
-    projectPhysicalJointRotation(joint, rotation);
+    AutoMovieEnginePhysics.projectPhysicalJointRotation(joint, rotation);
   return {
     result: {
       ...drifted,

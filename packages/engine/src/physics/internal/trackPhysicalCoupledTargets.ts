@@ -10,9 +10,9 @@ import { AutoMovieEnginePhysicalTargetInterval as Interval } from "../AutoMovieE
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
 import type { IPhysicalContactTargetSeed } from "./IPhysicalContactTargetSeed";
 import { fitPhysicalCoupledTargetGroup } from "./fitPhysicalCoupledTargetGroup";
-import { physicalContactSupportGoals } from "./physicalContactSupportGoals";
 import { preparePhysicalContactTargetSeed } from "./preparePhysicalContactTargetSeed";
-import { samplePhysicalTrackingTarget } from "./samplePhysicalTrackingTarget";
+import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Fit every member of the caller's admitted group against the same native scene
@@ -54,7 +54,7 @@ export function trackPhysicalCoupledTargets(
       const target: Target =
         body === props.body
           ? props.target
-          : samplePhysicalTrackingTarget(
+          : AutoMovieEnginePhysicalTracking.sampleTarget(
               body,
               body.targets[step]!,
               props.contacts,
@@ -91,7 +91,7 @@ export function trackPhysicalCoupledTargets(
         >[1]["members"][number] => ({
           body: member.body.id,
           target: { ...member.target, segments: member.seed.targets },
-          supports: physicalContactSupportGoals(
+          supports: AutoMovieEnginePhysics.physicalContactSupportGoals(
             member.body,
             member.target,
             input.floor,

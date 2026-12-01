@@ -19,8 +19,8 @@ import { AutoMovieEnginePhysicalStanceSwing } from "./AutoMovieEnginePhysicalSta
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
-import { physicalCentroidalTask } from "./internal/physicalCentroidalTask";
 import { physicalSupportFootprint } from "./internal/physicalSupportFootprint";
+import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
 /** The demands {@link physicalRootDemand} computes. */
 export namespace AutoMovieEnginePhysicalRootDemand {
@@ -189,7 +189,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
         : undefined;
     if (!stance)
       return {
-        wrench: physicalCentroidalTask({
+        wrench: AutoMovieEnginePhysicalBalance.centroidalTask({
           profile: body.profile,
           segments,
           goals: input.goals,

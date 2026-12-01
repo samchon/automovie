@@ -289,10 +289,6 @@ import { AutoMovieEngineFramingHeightFraction } from "./AutoMovieEngineFramingHe
 import { AutoMovieEngineFramingAimFraction } from "./AutoMovieEngineFramingAimFraction";
 import { ease } from "../motion/internal/ease";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
-import { solveMovingLaunch } from "../physics/internal/solveMovingLaunch";
-import { solveBallisticLaunch } from "../physics/internal/solveBallisticLaunch";
-import { projectileTrajectory } from "../physics/internal/projectileTrajectory";
-import { projectileAt } from "../physics/internal/projectileAt";
 import { compilePerformShotFocusPull } from "./internal/compilePerformShotFocusPull";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineResolve } from "../resolve/AutoMovieEngineResolve";
@@ -383,6 +379,7 @@ import { sequenceMotion } from "../motion/internal/sequenceMotion";
 import { arrangeMotion } from "../motion/internal/arrangeMotion";
 import { AutoMovieEngineBuiltEnvironmentWorkflow } from "../architecture/AutoMovieEngineBuiltEnvironmentWorkflow";
 import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
+import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
 
 /** Public operations for Auto Movie Engine Film. */
 export namespace AutoMovieEngineFilm {
@@ -1613,7 +1610,7 @@ export namespace AutoMovieEngineFilm {
     // the release instant plus flight time on the shot clock.
     const solution: IAutoMovieBallisticSolution | null =
       targetAt !== undefined
-        ? solveMovingLaunch(
+        ? AutoMovieEngineAir.solveMovingLaunch(
             props.origin,
             (flight: number): IAutoMovieVector3 =>
               targetAt(action.start + flight),
@@ -1621,7 +1618,7 @@ export namespace AutoMovieEngineFilm {
             gravity,
             arc,
           )
-        : solveBallisticLaunch(
+        : AutoMovieEngineAir.solveBallisticLaunch(
             props.origin,
             props.target,
             action.speed,
@@ -1635,13 +1632,13 @@ export namespace AutoMovieEngineFilm {
       velocity: solution.velocity,
       gravity,
     };
-    const clip: IAutoMovieClip = projectileTrajectory(
+    const clip: IAutoMovieClip = AutoMovieEngineAir.projectileTrajectory(
       action.projectile,
       projectile,
       solution.hitTime,
       props.fps,
     );
-    const landing: IAutoMovieProjectileState = projectileAt(
+    const landing: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
       projectile,
       solution.hitTime,
     );

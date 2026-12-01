@@ -12,12 +12,15 @@ import {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import { type IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
-import { admitPhysicalReleasePolicy as admitPhysicalReleasePolicyImplementation } from "./internal/admitPhysicalReleasePolicy";
-import { physicalTrackingForce as physicalTrackingForceImplementation } from "./internal/physicalTrackingForce";
-import { physicalTrackingWithdrawn as physicalTrackingWithdrawnImplementation } from "./internal/physicalTrackingWithdrawn";
-import { releasePhysicalTracking as releasePhysicalTrackingImplementation } from "./internal/releasePhysicalTracking";
-import { samplePhysicalTracking as samplePhysicalTrackingImplementation } from "./internal/samplePhysicalTracking";
-import { samplePhysicalTrackingTarget as samplePhysicalTrackingTargetImplementation } from "./internal/samplePhysicalTrackingTarget";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import type { IAutoMoviePhysicalFrame } from "@automovie/interface";
+import type { IAutoMovieRigidTransform } from "@automovie/interface";
+import { samplePhysicalTarget } from "./internal/samplePhysicalTarget";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import { configurePhysicalJointMotor } from "./internal/configurePhysicalJointMotor";
+import type { IAutoMoviePhysicalProfile } from "@automovie/interface";
+import type { IAutoMoviePhysicalSegment } from "@automovie/interface";
+import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
 /**
  * Bounded implicit PD in a joint frame. Tan, Liu & Turk (2011), stable PD,
@@ -85,15 +88,23 @@ export namespace AutoMovieEnginePhysicalTracking {
     maximumForce: number,
     dt: number,
   ): IAutoMovieVector3 {
-    return physicalTrackingForceImplementation(
-      error,
-      velocity,
-      mass,
-      stiffness,
-      damping,
-      maximumForce,
-      dt,
+    /*
+     * Root positional PD with the next-step damping term solved implicitly, capped
+     * at the maximum force. Gravity compensation stays explicit in the caller's
+     * acceleration. The tracking facade and root external forcing share this one
+     * owner, so neither imports the other.
+     */
+    const value: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.scale(error, stiffness),
+        AutoMovieEngineVector3.scale(velocity, damping + stiffness * dt),
+      ),
+      1 / (1 + (damping * dt + stiffness * dt * dt) / mass),
     );
+    const length: number = AutoMovieEngineVector3.length(value);
+    return length > maximumForce
+      ? AutoMovieEngineVector3.scale(value, maximumForce / length)
+      : value;
   }
 
   /**
@@ -110,12 +121,77 @@ export namespace AutoMovieEnginePhysicalTracking {
     diagnostics: readonly IAutoMoviePhysicalSimulationInput.IDiagnostic[],
     seconds: number,
   ): IAutoMoviePhysicalSimulationInput.IDiagnostic[] {
-    return samplePhysicalTrackingImplementation(
-      input,
-      cache,
-      diagnostics,
-      seconds,
+    /*
+     * Dense authored-relative joint errors at any cached film second, without
+     * retaining film-sized diagnostics. Error is the shortest relative-rotation
+     * distance in radians. Recovery retargets can intentionally depart from the
+     * original authored hint. Saturation entries remain the most recent completed
+     * step's pre-solve demand forecasts, never a claim to a native motor impulse
+     * that the pinned SDK does not expose.
+     */
+    const frame: IAutoMoviePhysicalFrame = cache.at(seconds);
+    const sample: number = seconds * input.rate;
+    const before: number = Math.floor(sample);
+    const after: number = Math.ceil(sample);
+    const completed: number = before / input.rate;
+    const forecasts: Map<
+      string,
+      IAutoMoviePhysicalSimulationInput.IDiagnostic["saturated"]
+    > = new Map(
+      diagnostics
+        .filter(
+          (entry: (typeof diagnostics)[number]): boolean =>
+            entry.seconds === completed,
+        )
+        .map(
+          (
+            entry: IAutoMoviePhysicalSimulationInput.IDiagnostic,
+          ): [
+            string,
+            IAutoMoviePhysicalSimulationInput.IDiagnostic["saturated"],
+          ] => [JSON.stringify([entry.body, entry.joint]), entry.saturated],
+        ),
     );
+    const result: IAutoMoviePhysicalSimulationInput.IDiagnostic[] = [];
+    for (const body of input.bodies) {
+      const goals: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
+        body.profile.segments.map(
+          (
+            segment: (typeof body.profile.segments)[number],
+          ): [string, IAutoMovieRigidTransform] => [
+            segment.bone,
+            samplePhysicalTarget(
+              body.targets[before]!.segments[segment.bone]!,
+              body.targets[after]!.segments[segment.bone]!,
+              sample - before,
+              input.rate,
+            ).pose,
+          ],
+        ),
+      );
+      for (const joint of body.profile.joints) {
+        const delta: IAutoMovieRigidTransform["rotation"] =
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEnginePhysics.physicalJointRelativeRotation(goals, joint),
+            AutoMovieEngineQuaternion.inverse(
+              AutoMovieEnginePhysics.physicalJointRelativeRotation(frame.bodies[body.id]!, joint),
+            ),
+          );
+        const error: number =
+          2 *
+          Math.atan2(Math.hypot(delta.x, delta.y, delta.z), Math.abs(delta.w));
+        const saturated: IAutoMoviePhysicalSimulationInput.IDiagnostic["saturated"] =
+          forecasts.get(JSON.stringify([body.id, joint.id])) ?? [];
+        result.push({
+          seconds,
+          body: body.id,
+          joint: joint.id,
+          error,
+          saturated: [...saturated],
+        });
+      }
+    }
+    return result;
   }
 
   /**
@@ -128,7 +204,19 @@ export namespace AutoMovieEnginePhysicalTracking {
   export function withdrawn(
     target: IAutoMoviePhysicalTrackingWithdrawn.ITarget,
   ): boolean {
-    return physicalTrackingWithdrawnImplementation(target);
+    /*
+     * Whether a body's default tracking is withdrawn at one tick.
+     *
+     * Tracking is withdrawn only when the effective body strength is zero and no
+     * explicit per-joint protective strength stays positive; an explicit joint
+     * keeps its own motor and therefore keeps the body under tracking.
+     */
+    return (
+      target.strength === 0 &&
+      !Object.values(target.jointStrength ?? {}).some(
+        (strength: number): boolean => strength > 0,
+      )
+    );
   }
 
   /**
@@ -144,13 +232,69 @@ export namespace AutoMovieEnginePhysicalTracking {
     seconds: number,
     released: Set<string>,
   ): IAutoMoviePhysicalSimulationInput.ITarget {
-    return samplePhysicalTrackingTargetImplementation(
-      body,
-      target,
-      contacts,
-      seconds,
-      released,
-    );
+    /*
+     * Resolve declared contact-triggered withdrawal from causal solver samples.
+     * Keep joint overrides for protective effort, and retain the transition in
+     * checkpoint-owned state. Geometric, future and zero-impulse observations
+     * cannot trigger release.
+     */
+    const declared: IAutoMoviePhysicalSimulationInput.IBody["releaseOnContact"] =
+      body.releaseOnContact;
+    if (declared === undefined || body.mode.kind === "kinematic") return target;
+    // A hoisted function declaration does not see the narrowing above.
+    const policy: NonNullable<
+      IAutoMoviePhysicalSimulationInput.IBody["releaseOnContact"]
+    > = declared;
+    if (!released.has(body.id) && seconds >= policy.earliest) {
+      function matches(
+        own: IAutoMovieContactReceipt["a"],
+        other: IAutoMovieContactReceipt["a"],
+      ): boolean {
+        return (
+          own.body === body.id &&
+          policy.shapes.includes(own.shape) &&
+          other.body === policy.otherBody &&
+          policy.otherShapes.includes(other.shape)
+        );
+      }
+      if (
+        contacts.some(
+          (receipt: IAutoMovieContactReceipt): boolean =>
+            receipt.source === "solver" &&
+            (matches(receipt.a, receipt.b) || matches(receipt.b, receipt.a)) &&
+            (receipt.samples
+              ? receipt.samples.some(
+                  (
+                    sample: NonNullable<
+                      IAutoMovieContactReceipt["samples"]
+                    >[number],
+                  ): boolean =>
+                    sample.seconds <= seconds &&
+                    sample.seconds >= policy.earliest &&
+                    sample.seconds <= policy.latest &&
+                    sample.impulse > 0 &&
+                    (sample.appliedImpulse?.[
+                      receipt.a.body === body.id ? "a" : "b"
+                    ] ?? sample.impulse) > 0 &&
+                    sample.separation <= 0,
+                )
+              : receipt.seconds <= seconds &&
+                receipt.seconds >= policy.earliest &&
+                receipt.seconds <= policy.latest &&
+                (receipt.impulse ?? 0) > 0 &&
+                receipt.separation <= 0),
+        )
+      )
+        released.add(body.id);
+    }
+    return released.has(body.id)
+      ? {
+          ...target,
+          dynamicSegments: undefined,
+          strength: 0,
+          jointStrength: target.releasedJointStrength ?? target.jointStrength,
+        }
+      : target;
   }
 
   /**
@@ -164,7 +308,29 @@ export namespace AutoMovieEnginePhysicalTracking {
     body: IAutoMoviePhysicalSimulationInput.IBody,
     bound: Bound,
   ): void {
-    releasePhysicalTrackingImplementation(world, body, bound);
+    /*
+     * Withdraw all default actuator effort once: clear the body's forces and
+     * torques and set every joint's motors to zero strength, keeping passive
+     * damping and the joint constraints. The caller verifies that no explicit
+     * protective joint remains active.
+     */
+    for (const rigid of bound.segments.get(body.id)!.values()) {
+      rigid.resetForces();
+      rigid.resetTorques();
+    }
+    if (bound.released.has(body.id)) return;
+    for (const joint of body.profile.joints)
+      configurePhysicalJointMotor({
+        world,
+        native: bound.joints.get(`${body.id}/${joint.id}`)!,
+        joint,
+        current: { x: 0, y: 0, z: 0, w: 1 },
+        target: { x: 0, y: 0, z: 0, w: 1 },
+        velocity: { x: 0, y: 0, z: 0 },
+        targetVelocity: { x: 0, y: 0, z: 0 },
+        strength: 0,
+      });
+    bound.released.add(body.id);
   }
 
   /**
@@ -175,6 +341,44 @@ export namespace AutoMovieEnginePhysicalTracking {
     input: IAutoMoviePhysicalSimulationInput.IInput,
     body: IAutoMoviePhysicalSimulationInput.IBody,
   ): void {
-    admitPhysicalReleasePolicyImplementation(input, body);
+    /*
+     * Contact withdrawal names actual other-body geometry and a local-time window.
+     */
+    if (body.releaseOnContact === undefined) return;
+    const policy: NonNullable<
+      IAutoMoviePhysicalSimulationInput.IBody["releaseOnContact"]
+    > = body.releaseOnContact;
+    const other: IAutoMoviePhysicalSimulationInput.IBody | undefined =
+      input.bodies.find(
+        (candidate: IAutoMoviePhysicalSimulationInput.IBody): boolean =>
+          candidate.id === policy.otherBody,
+      );
+    function validShapes(
+      profile: IAutoMoviePhysicalProfile,
+      selected: readonly string[],
+    ): boolean {
+      return (
+        selected.length > 0 &&
+        new Set(selected).size === selected.length &&
+        selected.every((id: string): boolean =>
+          profile.segments.some((segment: IAutoMoviePhysicalSegment): boolean =>
+            segment.shapes.some(
+              (shape: IAutoMoviePhysicalShape): boolean => shape.id === id,
+            ),
+          ),
+        )
+      );
+    }
+    if (
+      body.mode.kind === "kinematic" ||
+      policy.earliest < 0 ||
+      policy.latest < policy.earliest ||
+      policy.latest > input.duration ||
+      !other ||
+      other === body ||
+      !validShapes(body.profile, policy.shapes) ||
+      !validShapes(other.profile, policy.otherShapes)
+    )
+      throw new Error(`${body.id}: invalid contact-triggered release policy`);
   }
 }

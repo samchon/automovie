@@ -13,8 +13,8 @@ import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEngine
 import "../internal/physicalHullEdges";
 import { PhysicalShapePairDistanceImplementationData } from "./PhysicalShapePairDistanceImplementationData";
 import { physicalShapeBoundsImplementation } from "./physicalShapeBoundsImplementation";
-import { physicalShapeHull } from "./physicalShapeHull";
 import { physicalShapeQueryImplementation } from "./physicalShapeQueryImplementation";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Internal implementations shared by the one-function entry modules.
@@ -25,7 +25,7 @@ import { physicalShapeQueryImplementation } from "./physicalShapeQueryImplementa
 export const physicalShapePairDistanceImplementation: IPhysicalShapePairDistanceImplementation =
   {
     physicalShapePairDistance,
-    physicalShapePairDistanceWires,
+    physicalShapePairDistanceWires: PhysicalShapePairDistanceImplementationData.frameOf,
   };
 
 /*
@@ -72,7 +72,7 @@ function physicalShapePairDistance(
       transform: shape.transform,
       points: shape.points,
     };
-    prepared.hull = physicalShapeHull(prepared);
+    prepared.hull = AutoMovieEnginePhysics.physicalShapeHull(prepared);
     hulls.set(shape, prepared);
     return prepared;
   }
@@ -108,7 +108,7 @@ function physicalShapePairDistance(
       return point;
     }
     const frame: AutoMovieEnginePhysicsPairDistanceTypes.IWires =
-      physicalShapePairDistanceWires(bound(shape));
+      PhysicalShapePairDistanceImplementationData.frameOf(bound(shape));
 
     // The other shape lies inside the sphere about its bounds, so a wire is
     // no nearer it than the wire is to that sphere, inside the shape or out:
@@ -143,20 +143,7 @@ function physicalShapePairDistance(
   return least;
 }
 
-/*
- * The wire frame of one shape: a sphere's centre and a capsule's axis widened
- * by their radius, a box's and a hull's edges widened by nothing. A hull's
- * edges are kept per point list.
- * Parameter shape: The shape.
- * Returns: Its wire frame, shape-local metres.
- */
-function physicalShapePairDistanceWires(
-  shape: IAutoMoviePhysicalShape,
-): AutoMovieEnginePhysicsPairDistanceTypes.IWires {
-  return PhysicalShapePairDistanceImplementationData.frameOf(shape);
-}
-
 interface IPhysicalShapePairDistanceImplementation {
   physicalShapePairDistance: typeof physicalShapePairDistance;
-  physicalShapePairDistanceWires: typeof physicalShapePairDistanceWires;
+  physicalShapePairDistanceWires: typeof PhysicalShapePairDistanceImplementationData.frameOf;
 }

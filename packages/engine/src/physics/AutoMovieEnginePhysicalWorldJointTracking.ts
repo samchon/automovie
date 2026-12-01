@@ -17,9 +17,6 @@ import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
-import { physicalJointEffort } from "./internal/physicalJointEffort";
-import { physicalRecoveryLifted } from "./internal/physicalRecoveryLifted";
-import { physicalRecoveryLimbSwing } from "./internal/physicalRecoveryLimbSwing";
 import { AutoMovieEnginePhysicalStanceJointTarget } from "./AutoMovieEnginePhysicalStanceJointTarget";
 import { AutoMovieEnginePhysicalSwingReference } from "./AutoMovieEnginePhysicalSwingReference";
 import { AutoMovieEnginePhysicalRootTracking } from "./AutoMovieEnginePhysicalRootTracking";
@@ -83,7 +80,7 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
       // holds the trunk at its intended world orientation over the actual
       // thigh (Yin, Loken and van de Panne 2007, Section 3.2); the rest keep
       // the goal posture refit to the present footholds.
-      const swinging: readonly string[] = physicalRecoveryLifted(
+      const swinging: readonly string[] = AutoMovieEnginePhysics.physicalRecoveryLifted(
         recovery[body.id],
       );
       const stance:
@@ -179,7 +176,7 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
             (limb.contacts?.includes(joint.child) ?? false)),
       );
       const swing: IAutoMovieStepPlanner.IStep | undefined = own
-        ? physicalRecoveryLimbSwing(recovery[body.id], own.bone)
+        ? AutoMovieEnginePhysics.physicalRecoveryLimbSwing(recovery[body.id], own.bone)
         : undefined;
       const targetVelocity: IAutoMovieVector3 = swing
         ? AutoMovieEnginePhysicalSwingReference.rate({
@@ -193,12 +190,12 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
           (
             limb: IAutoMoviePhysicalRecoveryPolicy["pattern"]["limbs"][number],
           ): boolean =>
-            (physicalRecoveryLimbSwing(recovery[body.id], limb.bone) !==
+            (AutoMovieEnginePhysics.physicalRecoveryLimbSwing(recovery[body.id], limb.bone) !==
               undefined ||
               recovery[body.id]?.offsets[limb.bone] !== undefined) &&
             limb.chain.includes(joint.child),
         ) ?? false;
-      const strength: number = physicalJointEffort({
+      const strength: number = AutoMovieEnginePhysics.physicalJointEffort({
         effort: effort.strength,
         override:
           target.jointStrength && Object.hasOwn(target.jointStrength, joint.id)

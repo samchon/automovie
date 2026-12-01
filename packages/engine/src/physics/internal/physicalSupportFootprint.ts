@@ -11,8 +11,7 @@ import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhys
 import { AutoMovieEnginePhysicalStanceBalance } from "../AutoMovieEnginePhysicalStanceBalance";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { physicalShapeBoundsImplementation } from "./physicalShapeBoundsImplementation";
-import { physicalShapeGjkSolid } from "./physicalShapeGjkSolid";
-import { physicalSupportPoint } from "./physicalSupportPoint";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * The floor-plane outline of a limb's support patch: its contact carriers'
@@ -52,7 +51,7 @@ export function physicalSupportFootprint(
         physicalSupportFootprint.corners(shape);
       if (corners)
         for (const point of corners) {
-          const world: IAutoMovieVector3 = physicalSupportPoint(pose, point);
+          const world: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(pose, point);
           out.push({ x: world.x, y: floor, z: world.z });
           heights.push(world.y);
         }
@@ -171,7 +170,7 @@ export namespace physicalSupportFootprint {
     shape: IAutoMoviePhysicalShape,
   ): readonly IAutoMovieVector3[] | undefined {
     if (shape.kind === "box" || shape.kind === "hull")
-      return physicalShapeGjkSolid(LOCAL, shape).points;
+      return AutoMovieEnginePhysics.physicalShapeGjkSolid(LOCAL, shape).points;
     return undefined;
   }
 }

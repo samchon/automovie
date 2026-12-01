@@ -13,7 +13,6 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { bracketedCrossing } from "../../math/internal/bracketedCrossing";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
-import { physicalShapeHull } from "../../physics/internal/physicalShapeHull";
 import { segmentBoxBound } from "../../physics/internal/segmentBoxBound";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
@@ -387,7 +386,7 @@ function validate(shape: IAutoMoviePhysicalShape): void {
       shape.halfExtents.y > 0 &&
       shape.halfExtents.z > 0;
   else if (shape.kind === "hull")
-    ok = physicalShapeHull(shape).faces.length >= 4;
+    ok = AutoMovieEnginePhysics.physicalShapeHull(shape).faces.length >= 4;
   else {
     shape satisfies never;
     ok = false;

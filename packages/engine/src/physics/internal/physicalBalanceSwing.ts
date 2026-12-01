@@ -8,45 +8,7 @@ import type {
 import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalStanceSwing } from "../AutoMovieEnginePhysicalStanceSwing";
-import { physicalRecoverySwing } from "./physicalRecoverySwing";
-import { samplePhysicalRecoveryGoal } from "./samplePhysicalRecoveryGoal";
-
-/*
- * What physicalBalanceSwing asks for.
- */
-export namespace physicalBalanceSwing {
-  /*
-   * The balance controller's swing phase (`advancePhysicalBalance`): each lifted
-   * limb's path sampled and its drive's feed-forward asked for. The landing is
-   * placed by the prepared span (`preparePhysicalDisturbanceSpan`).
-   *
-   * A biped's recovery swing's clearance is lowered to what the stance can carry
-   * at its peak in the swing's time (`AutoMovieEnginePhysicalStanceSwing.clearance`); a
-   * quadruped's step carries its own ground clearance (IHMC 201903
-   * `QuadrupedSwingState` l.357), which the path rises by. Either is the sole's:
-   * a foot pitched so its lowest point hangs further below its endpoint than when
-   * planted flat has the endpoint raised by the difference (Pratt et al., M2V2,
-   * Section VII-D1). The joints track the path with their own servos, within
-   * their caps; the drive adds only the path's feed-forward through J^T
-   * (`AutoMovieEnginePhysicalStanceSwing.swingForce`).
-   *
-   * The path is this phase's own, a known non-port: IHMC 201903 swings a biped by
-   * an optimized two-waypoint trajectory (`TwoWaypointSwingGenerator`) and a
-   * quadruped by a blended two-waypoint one (`QuadrupedSwingState`), each tracked
-   * by a whole-body task in space, which this engine does not have.
-   * Parameter input: The recovery's state after the plan phase, the body's readings
-   * and the trace to record into, if any.
-   * Returns: The state, the input itself; each lifted limb's endpoint goal; the
-   * drives to apply, in the swings' order; and the path the joints' reference
-   * fits (`trackPhysicalBalanceTargets`), the first swing's and a second's as
-   * `pair`. The input is never written.
-   */
-  export function run(
-    input: AutoMovieEnginePhysicalBalance.ISwingInput,
-  ): AutoMovieEnginePhysicalBalance.ISwingResult {
-    return physicalBalanceSwingImplementation(input);
-  }
-}
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 function physicalBalanceSwingImplementation(
   input: AutoMovieEnginePhysicalBalance.ISwingInput,
@@ -55,7 +17,7 @@ function physicalBalanceSwingImplementation(
   const state: IAutoMoviePhysicalRecoveryState = input.state;
   const goals: Record<string, IAutoMovieVector3> = Object.create(null);
   const drives: AutoMovieEnginePhysicalBalance.IDrive[] = [];
-  const lifted: IAutoMovieStepPlanner.IStep[] = physicalRecoverySwing(
+  const lifted: IAutoMovieStepPlanner.IStep[] = AutoMovieEnginePhysics.physicalRecoverySwing(
     state,
   ).filter(
     (step: IAutoMovieStepPlanner.IStep): boolean => !state.seating?.[step.bone],
@@ -87,7 +49,7 @@ function physicalBalanceSwingImplementation(
             sense.policy.height,
           );
     const motion: IAutoMovieSamplePhysicalRecoveryGoal.IResult =
-      samplePhysicalRecoveryGoal({
+      AutoMovieEnginePhysics.samplePhysicalRecoveryGoal({
         swing,
         point: sense.authored(swing.bone),
         velocity: sense.velocities?.[swing.bone] ?? { x: 0, y: 0, z: 0 },

@@ -5,72 +5,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
+import { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "../AutoMovieEnginePhysicalPlanarPolygon";
 import { AutoMovieEnginePhysicalSupportSpanContacts as Contacts } from "../AutoMovieEnginePhysicalSupportSpanContacts";
 import { physicalAuthoredCapture } from "./physicalAuthoredCapture";
-
-/*
- * The plan phase's result and pendulum rate.
- */
-export namespace physicalBalancePlan {
-  /*
-   * The balance controller's plan phase (`advancePhysicalBalance`), one for every
-   * body whatever its contacts: the pendulum's rate, the plan's capture point and
-   * the assessment the settle phase reads. A step out of a fall is the prepared
-   * disturbance response's (`preparePhysicalDisturbanceSpan`), never this
-   * phase's.
-   *
-   * - The pendulum's rate is IHMC's omega0, sqrt(g / z0), z0 the authored centre of
-   *   mass's height over the floor at the controller's first update, held for the
-   *   run as IHMC holds it from its nominal height (201903
-   *   `HighLevelHumanoidControllerToolbox` l.155, l.204;
-   *   `WalkingControllerParameters.getOmega0` l.45-51), the authored motion being
-   *   this engine's nominal.
-   * - The plan's capture point is the authored motion's
-   *   (`physicalAuthoredCapture`), the authored motion playing the planner's
-   *   role, which the root's capture-point controller tracks
-   *   (`AutoMovieEnginePhysicalBipedPressure`).
-   * - The assessment is the capture point against the planted contacts' hull
-   *   (`AutoMovieEnginePhysicalSupportSpanContacts.hull`).
-   * Parameter input: The recovery's state after the ramp phase, the body's readings,
-   * the stance read from that state and the trace to record into, if any.
-   * Returns: The state after the plan, a new one; no held goals; and the
-   * assessment the settle phase reads. The input is never written.
-   */
-  export function run(
-    input: AutoMovieEnginePhysicalBalance.IPlanInput,
-  ): AutoMovieEnginePhysicalBalance.IPlanResult {
-    return physicalBalancePlanImplementation(input);
-  }
-
-  /*
-   * The pendulum's rate, IHMC's omega0: sqrt(g / z0), z0 the authored centre of
-   * mass's height over the floor (`physicalAuthoredCapture.center`).
-   * Parameter sense: The body's readings.
-   * Parameter state: The recovery's state.
-   * Returns: The rate, per second.
-   */
-  export function omega(
-    sense: AutoMovieEnginePhysicalBalance.IPlanSense,
-    state: Readonly<IAutoMoviePhysicalRecoveryState>,
-  ): number {
-    return Math.sqrt(
-      sense.gravity /
-        Math.max(
-          1e-6,
-          physicalAuthoredCapture.center(sense, state).y - sense.floor,
-        ),
-    );
-  }
-}
 
 function physicalBalancePlanImplementation(
   input: AutoMovieEnginePhysicalBalance.IPlanInput,
 ): AutoMovieEnginePhysicalBalance.IPlanResult {
   const { sense, stance } = input;
   const state: IAutoMoviePhysicalRecoveryState = { ...input.state };
-  const omega: number = (state.omega ??= physicalBalancePlan.omega(
+  const omega: number = (state.omega ??= AutoMovieEnginePhysicalBalance.planOmega(
     sense,
     state,
   ));

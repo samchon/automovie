@@ -7,8 +7,7 @@ import {
   type IAutoMovieRecoilPush,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
-
-import { impactRecoil } from "../../physics/internal/impactRecoil";
+import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 
 /*
  * Bake a three-stop rest/flinch/rest reaction over positive seconds, using the
@@ -45,7 +44,7 @@ export function reactMotion(
     root: null,
     joints: neutral,
   };
-  const flinch: IAutoMoviePose = impactRecoil(push, chain, skeleton);
+  const flinch: IAutoMoviePose = AutoMovieEnginePhysics.impactRecoil(push, chain, skeleton);
   function key(
     time: number,
     pose: IAutoMoviePose,

@@ -40,8 +40,22 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
    *   metres.
    * @returns The capture region, clockwise; empty when there is none.
    */
-  export function compute(input: IInput): Polygon.IPoint[] {
-    return computeRegion(input);
+  export function compute(
+    input: AutoMovieEnginePhysicalOneStepCaptureRegion.IInput,
+  ): Polygon.IPoint[] {
+    const reachable: Polygon.IPoint[] =
+      AutoMovieEnginePhysicalOneStepCaptureRegion.reachable(
+        input.support,
+        input.footWidth,
+        input.range,
+      );
+    const raw: Polygon.IPoint[] | undefined =
+      AutoMovieEnginePhysicalOneStepCaptureRegion.raw(input);
+    if (raw === undefined) return reachable;
+    if (raw.length === 0) return [];
+
+    // 3. The raw region intersected with the reachable region (l.220-231).
+    return Polygon.intersect(raw, reachable);
   }
 
   /** The support, swing timing and capture point a region is read from. */
@@ -92,8 +106,83 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
    *   support, so every reachable point captures; empty when a ray misses the
    *   circle.
    */
-  export function raw(input: IRawInput): Polygon.IPoint[] | undefined {
-    return rawRegion(input);
+  export function raw(input: IRawRegionInput): Polygon.IPoint[] | undefined {
+    /*
+     * Steps 1 and 2: the raw region before the reachable cut, the hull of the
+     * predicted capture points and the far circle's points; undefined when the
+     * capture point lies inside the support (l.165-175), empty when a ray misses
+     * the circle.
+     */
+    // 1. The capture point inside the support foot: the whole reachable region
+    // (l.165-175).
+    const remaining: number = Math.max(0, input.remaining);
+    const centroid: Polygon.IPoint = Polygon.centroid(input.foot);
+    const extremes: Polygon.IPoint[] | undefined = Polygon.visible(
+      input.foot,
+      input.capture,
+    );
+    if (!extremes) return undefined;
+
+    // 2. Each extreme's predicted capture point and its ray's point on the
+    // far circle (l.177-209; CaptureRegionMathTools l.17-71).
+    const radius: number =
+      AutoMovieEnginePhysicalOneStepCaptureRegion.APPROXIMATION_MULTIPLIER *
+      input.range;
+    const raw: Polygon.IPoint[] = [];
+    let first: Polygon.IPoint = { x: 0, y: 0 };
+    let last: Polygon.IPoint = { x: 0, y: 0 };
+    const growth: number = Math.exp(input.omega * remaining);
+    for (let i: number = 0; i < extremes.length; i++) {
+      const cop: Polygon.IPoint = extremes[i]!;
+      const predicted: Polygon.IPoint = {
+        x: (input.capture.x - cop.x) * growth + cop.x,
+        y: (input.capture.y - cop.y) * growth + cop.y,
+      };
+      raw.push(predicted);
+      const extreme: Polygon.IPoint | undefined = ray(
+        centroid,
+        predicted,
+        { x: predicted.x - cop.x, y: predicted.y - cop.y },
+        radius,
+      );
+      if (!extreme) return [];
+      raw.push(extreme);
+      const direction: Polygon.IPoint = {
+        x: extreme.x - centroid.x,
+        y: extreme.y - centroid.y,
+      };
+      if (i === 0) first = direction;
+      else last = direction;
+    }
+
+    // The circle's points between the first and last directions, turning from
+    // the first clockwise by the angle between them (l.211-218;
+    // CaptureRegionMathTools l.77-102).
+    const between: number = Math.abs(
+      Math.atan2(
+        first.x * last.y - first.y * last.x,
+        first.x * last.x + first.y * last.y,
+      ),
+    );
+    const span: number = Math.hypot(first.x, first.y);
+    for (
+      let i: number = 0;
+      i < AutoMovieEnginePhysicalOneStepCaptureRegion.KINEMATIC_LIMIT_POINTS - 1;
+      i++
+    ) {
+      const alpha: number =
+        (i + 1) /
+        (AutoMovieEnginePhysicalOneStepCaptureRegion.KINEMATIC_LIMIT_POINTS + 1);
+      const angle: number = between * alpha;
+      const cos: number = Math.cos(angle);
+      const sin: number = Math.sin(angle);
+      raw.push({
+        x: centroid.x + ((first.x * cos + first.y * sin) / span) * radius,
+        y: centroid.y + ((-first.x * sin + first.y * cos) / span) * radius,
+      });
+    }
+
+    return Polygon.hull(raw);
   }
 
   /**
@@ -145,103 +234,6 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
     /** The step range for the far circle, metres. */
     range: number;
   }
-}
-
-function computeRegion(
-  input: AutoMovieEnginePhysicalOneStepCaptureRegion.IInput,
-): Polygon.IPoint[] {
-  const reachable: Polygon.IPoint[] =
-    AutoMovieEnginePhysicalOneStepCaptureRegion.reachable(
-      input.support,
-      input.footWidth,
-      input.range,
-    );
-  const raw: Polygon.IPoint[] | undefined =
-    AutoMovieEnginePhysicalOneStepCaptureRegion.raw(input);
-  if (raw === undefined) return reachable;
-  if (raw.length === 0) return [];
-
-  // 3. The raw region intersected with the reachable region (l.220-231).
-  return Polygon.intersect(raw, reachable);
-}
-
-/*
- * Steps 1 and 2: the raw region before the reachable cut, the hull of the
- * predicted capture points and the far circle's points; undefined when the
- * capture point lies inside the support (l.165-175), empty when a ray misses
- * the circle.
- */
-function rawRegion(input: IRawRegionInput): Polygon.IPoint[] | undefined {
-  // 1. The capture point inside the support foot: the whole reachable region
-  // (l.165-175).
-  const remaining: number = Math.max(0, input.remaining);
-  const centroid: Polygon.IPoint = Polygon.centroid(input.foot);
-  const extremes: Polygon.IPoint[] | undefined = Polygon.visible(
-    input.foot,
-    input.capture,
-  );
-  if (!extremes) return undefined;
-
-  // 2. Each extreme's predicted capture point and its ray's point on the
-  // far circle (l.177-209; CaptureRegionMathTools l.17-71).
-  const radius: number =
-    AutoMovieEnginePhysicalOneStepCaptureRegion.APPROXIMATION_MULTIPLIER *
-    input.range;
-  const raw: Polygon.IPoint[] = [];
-  let first: Polygon.IPoint = { x: 0, y: 0 };
-  let last: Polygon.IPoint = { x: 0, y: 0 };
-  const growth: number = Math.exp(input.omega * remaining);
-  for (let i: number = 0; i < extremes.length; i++) {
-    const cop: Polygon.IPoint = extremes[i]!;
-    const predicted: Polygon.IPoint = {
-      x: (input.capture.x - cop.x) * growth + cop.x,
-      y: (input.capture.y - cop.y) * growth + cop.y,
-    };
-    raw.push(predicted);
-    const extreme: Polygon.IPoint | undefined = ray(
-      centroid,
-      predicted,
-      { x: predicted.x - cop.x, y: predicted.y - cop.y },
-      radius,
-    );
-    if (!extreme) return [];
-    raw.push(extreme);
-    const direction: Polygon.IPoint = {
-      x: extreme.x - centroid.x,
-      y: extreme.y - centroid.y,
-    };
-    if (i === 0) first = direction;
-    else last = direction;
-  }
-
-  // The circle's points between the first and last directions, turning from
-  // the first clockwise by the angle between them (l.211-218;
-  // CaptureRegionMathTools l.77-102).
-  const between: number = Math.abs(
-    Math.atan2(
-      first.x * last.y - first.y * last.x,
-      first.x * last.x + first.y * last.y,
-    ),
-  );
-  const span: number = Math.hypot(first.x, first.y);
-  for (
-    let i: number = 0;
-    i < AutoMovieEnginePhysicalOneStepCaptureRegion.KINEMATIC_LIMIT_POINTS - 1;
-    i++
-  ) {
-    const alpha: number =
-      (i + 1) /
-      (AutoMovieEnginePhysicalOneStepCaptureRegion.KINEMATIC_LIMIT_POINTS + 1);
-    const angle: number = between * alpha;
-    const cos: number = Math.cos(angle);
-    const sin: number = Math.sin(angle);
-    raw.push({
-      x: centroid.x + ((first.x * cos + first.y * sin) / span) * radius,
-      y: centroid.y + ((-first.x * sin + first.y * cos) / span) * radius,
-    });
-  }
-
-  return Polygon.hull(raw);
 }
 
 /*

@@ -12,8 +12,8 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { adjacentFloat64 } from "../../math/internal/adjacentFloat64";
-import { physicalShapeNearest } from "./physicalShapeNearest";
-import { projectileAt } from "./projectileAt";
+import { AutoMovieEngineAir } from "../AutoMovieEngineAir";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Certify a separating prefix for one resolved sphere and finite convex shape.
@@ -66,11 +66,11 @@ export function projectileShapeDeparture(
       "Projectile shape departure needs a motion bound within its search.",
     );
 
-  const centre: IAutoMovieProjectileState = projectileAt(
+  const centre: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
     projectile,
     contact.from,
   );
-  const nearest: IAutoMoviePhysicalShapeNearest.IResult = physicalShapeNearest(
+  const nearest: IAutoMoviePhysicalShapeNearest.IResult = AutoMovieEnginePhysics.physicalShapeNearest(
     read(contact.from),
     shape,
     centre.position,

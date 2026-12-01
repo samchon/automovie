@@ -1,13 +1,12 @@
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalDisturbanceForm } from "./AutoMovieEnginePhysicalDisturbanceForm";
-import type { AutoMovieEnginePhysicalDisturbanceResponse } from "./AutoMovieEnginePhysicalDisturbanceResponse";
+import { AutoMovieEnginePhysicalDisturbanceResponse } from "./AutoMovieEnginePhysicalDisturbanceResponse";
 import { AutoMovieEnginePhysicalFootstepAdjustor } from "./AutoMovieEnginePhysicalFootstepAdjustor";
 import { AutoMovieEnginePhysicalIcpPlanner } from "./AutoMovieEnginePhysicalIcpPlanner";
 import type { AutoMovieEnginePhysicalIcpPlannerTools as Tools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
 import { AutoMovieEnginePhysicalPushRecovery as Recovery } from "./AutoMovieEnginePhysicalPushRecovery";
 import { AutoMovieEnginePhysicalSupportSpanContacts as Contacts } from "./AutoMovieEnginePhysicalSupportSpanContacts";
-import { disturbanceSupport } from "./internal/disturbanceSupport";
 
 /**
  * Where a disturbance response's swinging limb can step
@@ -42,7 +41,7 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
         ),
       });
     return Contacts.captureRegion({
-      polygon: disturbanceSupport(stance),
+      polygon: AutoMovieEnginePhysicalDisturbanceResponse.supportOf(stance),
       capture: AutoMovieEnginePhysicalDisturbanceForm.toLocal(scope.state.xi),
       omega: scope.omega,
       remaining,
@@ -106,7 +105,7 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
             AutoMovieEnginePhysicalDisturbanceForm.toLocal,
           ),
         ),
-        support: Polygon.centroid(disturbanceSupport(stance)),
+        support: Polygon.centroid(AutoMovieEnginePhysicalDisturbanceResponse.supportOf(stance)),
         region,
       });
     if (!adjusted.adjusted) return kept;

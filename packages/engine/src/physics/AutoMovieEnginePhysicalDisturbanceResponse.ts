@@ -9,7 +9,7 @@ import { AutoMovieEnginePhysicalIcpPlannerCmps as Cmps } from "./AutoMovieEngine
 import type { AutoMovieEnginePhysicalIcpPlannerTools as Tools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
 import { AutoMovieEnginePhysicalPushRecovery as Recovery } from "./AutoMovieEnginePhysicalPushRecovery";
-import { disturbanceSupport } from "./internal/disturbanceSupport";
+import { AutoMovieEnginePhysicalSupportSpanContacts } from "./AutoMovieEnginePhysicalSupportSpanContacts";
 
 /**
  * A disturbance response while it is laid (`preparePhysicalDisturbanceSpan`):
@@ -251,9 +251,11 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
 
   /** The support the feet's outlines span. */
   export function supportOf(
-    feet: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
+    feet: readonly AutoMovieEnginePhysicalDisturbanceForm.Foot[],
   ): Polygon.IPoint[] {
-    return disturbanceSupport(feet);
+    return AutoMovieEnginePhysicalSupportSpanContacts.hull(
+      feet.map(AutoMovieEnginePhysicalDisturbanceForm.contact),
+    );
   }
 
   /**

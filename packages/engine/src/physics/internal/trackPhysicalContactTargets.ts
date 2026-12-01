@@ -9,11 +9,10 @@ import type { AutoMovieEnginePhysicsTrackingTypes } from "../AutoMovieEnginePhys
 import { AutoMovieEnginePhysicalTargetInterval as Interval } from "../AutoMovieEnginePhysicalTargetInterval";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
 import type { IPhysicalContactTargetSeed } from "./IPhysicalContactTargetSeed";
-import { physicalContactSupportGoals } from "./physicalContactSupportGoals";
-import { planPhysicalContactTargets } from "./planPhysicalContactTargets";
 import { preparePhysicalContactTargetSeed } from "./preparePhysicalContactTargetSeed";
 import { readPhysicalScene } from "./readPhysicalScene";
 import { trackPhysicalCoupledTargets } from "./trackPhysicalCoupledTargets";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Resolve collider relationships once per cached interval from the actual
@@ -84,7 +83,7 @@ export function trackPhysicalContactTargets(
           nativeRate: input.rate * input.substeps!,
           previous: planned,
           initial: seed.initial,
-          targets: planPhysicalContactTargets({
+          targets: AutoMovieEnginePhysics.planPhysicalContactTargets({
             body: body.id,
             profiles: bound.profiles,
             targets: seed.targets,
@@ -92,7 +91,7 @@ export function trackPhysicalContactTargets(
             bindings: target.bindings ?? [],
             pointBounds: target.pointBounds,
             selfAvoidance: body.selfAvoidance,
-            supports: physicalContactSupportGoals(
+            supports: AutoMovieEnginePhysics.physicalContactSupportGoals(
               body,
               target,
               input.floor,

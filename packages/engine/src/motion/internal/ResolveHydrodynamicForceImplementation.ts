@@ -5,8 +5,7 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
-import { physicalHullFacesMass } from "../../physics/internal/physicalHullFacesMass";
-import { physicalShapeHull } from "../../physics/internal/physicalShapeHull";
+import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 
 /*
  * Private implementation bindings for the hydrodynamics owner.
@@ -93,7 +92,7 @@ export namespace ResolveHydrodynamicForceImplementation {
       else if (shape.kind === "box")
         sum +=
           8 * shape.halfExtents.x * shape.halfExtents.y * shape.halfExtents.z;
-      else sum += physicalHullFacesMass(physicalShapeHull(shape)).volume;
+      else sum += AutoMovieEnginePhysics.hullFacesMass(AutoMovieEnginePhysics.physicalShapeHull(shape)).volume;
     }
     return sum;
   }

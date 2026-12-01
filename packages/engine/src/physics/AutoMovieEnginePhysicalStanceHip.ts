@@ -10,7 +10,7 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalRotationVector } from "./AutoMovieEnginePhysicalRotationVector";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { physicalBalanceOutline } from "./internal/physicalBalanceOutline";
+import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
 /**
  * The stance's hip strategy (`AutoMovieEnginePhysicalStanceBalance`): the
@@ -250,7 +250,7 @@ export namespace AutoMovieEnginePhysicalStanceHip {
    * @returns Whether a step is due.
    */
   export function exceeds(input: IExceedsInput): boolean {
-    const edge: IAutoMovieVector3 = physicalBalanceOutline.nearest(
+    const edge: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
       input.support,
       input.capture,
     );

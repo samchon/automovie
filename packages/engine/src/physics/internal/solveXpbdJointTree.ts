@@ -13,10 +13,9 @@ import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArti
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
-import { limitPhysicalSwingTwist } from "./limitPhysicalSwingTwist";
-import { projectPhysicalJointRotation } from "./projectPhysicalJointRotation";
 import { readXpbdJointCoordinate } from "./readXpbdJointCoordinate";
 import { readXpbdJointDirections } from "./readXpbdJointDirections";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * The joints' position pass over one articulation at once: every joint's anchor
@@ -203,7 +202,7 @@ function rowsOf(v: solveXpbdJointTree.IVisit): solveXpbdJointTree.IJointRows {
     childRows.push([0, 0, 0, n.x, n.y, n.z]);
     right.push(value);
   }
-  const boxed: IAutoMovieQuaternion = projectPhysicalJointRotation(
+  const boxed: IAutoMovieQuaternion = AutoMovieEnginePhysics.projectPhysicalJointRotation(
     joint.joint,
     relative,
   );
@@ -241,7 +240,7 @@ function rowsOf(v: solveXpbdJointTree.IVisit): solveXpbdJointTree.IJointRows {
   if (joint.joint.swingTwist !== undefined) {
     const turned: IAutoMovieVector3 = AutoMovieEnginePhysicalRotationVector.log(
       AutoMovieEngineQuaternion.multiply(
-        limitPhysicalSwingTwist(joint.joint.swingTwist, boxed),
+        AutoMovieEnginePhysics.limitPhysicalSwingTwist(joint.joint.swingTwist, boxed),
         AutoMovieEngineQuaternion.inverse(boxed),
       ),
     );

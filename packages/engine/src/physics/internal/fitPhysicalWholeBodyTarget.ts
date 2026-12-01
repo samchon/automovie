@@ -10,8 +10,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { rerootPhysicalProfile } from "./rerootPhysicalProfile";
-import { solvePhysicalArticulationTargets } from "./solvePhysicalArticulationTargets";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Fit a whole articulated body to one endpoint goal while a support segment
@@ -43,7 +42,7 @@ export function fitPhysicalWholeBodyTarget(
   const frame: IAutoMovieRigidTransform["rotation"] = along(
     input.support.normal,
   );
-  const rerooted: IAutoMoviePhysicalProfile = rerootPhysicalProfile(
+  const rerooted: IAutoMoviePhysicalProfile = AutoMovieEnginePhysics.rerootPhysicalProfile(
     input.profile,
     input.support.bone,
   );
@@ -148,7 +147,7 @@ export function fitPhysicalWholeBodyTarget(
     return [error.x, error.y, error.z, turned.x, turned.y, turned.z];
   }
   const solved: IAutoMovieSolvePhysicalArticulationTargets.IResult =
-    solvePhysicalArticulationTargets({
+    AutoMovieEnginePhysics.solvePhysicalArticulationTargets({
       profile,
       bones: [...new Set(moving)],
       targets: {

@@ -29,8 +29,56 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
    *   normal, up when absent.
    * @returns The force, newtons; infinite when no joint bounds it.
    */
-  export function compute(input: IInput): number {
-    return computeLegCapacity(input);
+  export function compute(
+    input: AutoMovieEnginePhysicalLegCapacity.IInput,
+  ): number {
+    const normal: IAutoMovieVector3 = input.normal ?? { x: 0, y: 1, z: 0 };
+    let force: number = Infinity;
+    for (const bone of input.chain) {
+      const joint: IAutoMoviePhysicalJoint | undefined =
+        input.profile.joints.find(
+          (candidate: IAutoMoviePhysicalJoint): boolean =>
+            candidate.child === bone,
+        );
+      const parent:
+        | Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
+        | undefined = joint ? input.segments.get(joint.parent) : undefined;
+      if (!joint || !parent) continue;
+      const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        parent.rotation(),
+        joint.parentFrame.rotation,
+      );
+      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        parent.translation(),
+        AutoMovieEngineQuaternion.rotateVector(
+          parent.rotation(),
+          joint.parentFrame.position,
+        ),
+      );
+      const moment: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+        AutoMovieEngineVector3.subtract(input.point, centre),
+        normal,
+      );
+      for (const axis of joint.axes) {
+        const turn: number = AutoMovieEngineVector3.dot(
+          AutoMovieEngineQuaternion.rotateVector(frame, {
+            x: axis.axis === "x" ? 1 : 0,
+            y: axis.axis === "y" ? 1 : 0,
+            z: axis.axis === "z" ? 1 : 0,
+          }),
+          moment,
+        );
+        if (Math.abs(turn) <= 1e-9) continue;
+        // The motor's torque per newton is -turn: positive needs the axis's
+        // forward cap, negative its reverse one.
+        const cap: number =
+          -turn > 0
+            ? axis.maximumTorque
+            : (axis.reverseTorque ?? axis.maximumTorque);
+        force = Math.min(force, Math.max(0, cap) / Math.abs(turn));
+      }
+    }
+    return force;
   }
 
   /** The leg, its pose and the point its force acts at. */
@@ -156,56 +204,4 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
      */
     share: number;
   }
-}
-
-function computeLegCapacity(
-  input: AutoMovieEnginePhysicalLegCapacity.IInput,
-): number {
-  const normal: IAutoMovieVector3 = input.normal ?? { x: 0, y: 1, z: 0 };
-  let force: number = Infinity;
-  for (const bone of input.chain) {
-    const joint: IAutoMoviePhysicalJoint | undefined =
-      input.profile.joints.find(
-        (candidate: IAutoMoviePhysicalJoint): boolean =>
-          candidate.child === bone,
-      );
-    const parent:
-      | Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
-      | undefined = joint ? input.segments.get(joint.parent) : undefined;
-    if (!joint || !parent) continue;
-    const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      parent.rotation(),
-      joint.parentFrame.rotation,
-    );
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      parent.translation(),
-      AutoMovieEngineQuaternion.rotateVector(
-        parent.rotation(),
-        joint.parentFrame.position,
-      ),
-    );
-    const moment: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-      AutoMovieEngineVector3.subtract(input.point, centre),
-      normal,
-    );
-    for (const axis of joint.axes) {
-      const turn: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineQuaternion.rotateVector(frame, {
-          x: axis.axis === "x" ? 1 : 0,
-          y: axis.axis === "y" ? 1 : 0,
-          z: axis.axis === "z" ? 1 : 0,
-        }),
-        moment,
-      );
-      if (Math.abs(turn) <= 1e-9) continue;
-      // The motor's torque per newton is -turn: positive needs the axis's
-      // forward cap, negative its reverse one.
-      const cap: number =
-        -turn > 0
-          ? axis.maximumTorque
-          : (axis.reverseTorque ?? axis.maximumTorque);
-      force = Math.min(force, Math.max(0, cap) / Math.abs(turn));
-    }
-  }
-  return force;
 }

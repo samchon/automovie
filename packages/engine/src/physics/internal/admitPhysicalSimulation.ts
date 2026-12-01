@@ -1,9 +1,9 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
 import { admitPhysicalBody } from "./admitPhysicalBody";
-import { admitPhysicalReleasePolicy } from "./admitPhysicalReleasePolicy";
 import { admitPhysicalTargets } from "./admitPhysicalTargets";
-import { validatePhysicalProfile } from "./validatePhysicalProfile";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 
 /*
  * Admit complete populations, floor dimensions and work budgets before identity
@@ -49,7 +49,7 @@ export function admitPhysicalSimulation(
     )
       throw new Error("Invalid physical body id");
     ids.add(body.id);
-    const errors: string[] = validatePhysicalProfile(body.profile);
+    const errors: string[] = AutoMovieEnginePhysics.validatePhysicalProfile(body.profile);
     if (errors.length) throw new Error(body.id + ": " + errors.join(", "));
     segments += body.profile.segments.length;
   }
@@ -57,7 +57,7 @@ export function admitPhysicalSimulation(
     throw new Error("Simulation segment budget exceeded");
   for (const body of input.bodies) {
     admitPhysicalBody(input, body);
-    admitPhysicalReleasePolicy(input, body);
+    AutoMovieEnginePhysicalTracking.admitReleasePolicy(input, body);
     admitPhysicalTargets(input, body);
   }
   for (const impulse of input.impulses) {

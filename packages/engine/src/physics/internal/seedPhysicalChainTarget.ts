@@ -10,8 +10,7 @@ import type {
 import { twoBoneChainArticulation } from "../../kinematics/internal/twoBoneChainArticulation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { physicalJointPoint } from "./physicalJointPoint";
-import { physicalSupportPoint } from "./physicalSupportPoint";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Seed a straight-chain singularity with the shared triangle solver, through
@@ -29,7 +28,7 @@ export function seedPhysicalChainTarget(
       ) > input.tolerance
     )
       distinct.push(bone);
-  const endpoint: IAutoMovieVector3 = physicalSupportPoint(
+  const endpoint: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
     input.targets[input.chain.at(-1)!]!,
     input.localPoint,
   );
@@ -156,7 +155,7 @@ export function seedPhysicalChainTarget(
    * Resolve actual anchors, including off-centre primitive origins.
    */
   function point(bone: string): IAutoMovieVector3 {
-    return physicalJointPoint(input.profile, bone, input.targets);
+    return AutoMovieEnginePhysics.physicalJointPoint(input.profile, bone, input.targets);
   }
 
   /*

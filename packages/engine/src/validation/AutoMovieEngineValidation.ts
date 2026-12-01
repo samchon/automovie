@@ -163,12 +163,10 @@ import {
 } from "../math/internal/closestPointsBetweenSegments";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { roundToThousandths } from "../math/internal/roundToThousandths";
-import { suggestCollisionResponse } from "../physics/internal/suggestCollisionResponse";
 import { resolvePose } from "../kinematics/internal/resolvePose";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { pointHullDistance } from "../math/internal/pointHullDistance";
 import { convexHull2D } from "../math/internal/convexHull2D";
-import { projectileTrajectory } from "../physics/internal/projectileTrajectory";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 import { nearestHullEdge } from "../math/internal/nearestHullEdge";
 import { closestPointOnSegmentXZ } from "../math/internal/closestPointOnSegmentXZ";
@@ -210,6 +208,8 @@ import { AutoMovieEngineSpace } from "../space";
 import { channelValueWidth } from "./internal/channelValueWidth";
 import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
+import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
+import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
 
 /** Public operations for Auto Movie Engine Validation. */
 export namespace AutoMovieEngineValidation {
@@ -931,7 +931,7 @@ export namespace AutoMovieEngineValidation {
       `object${node === null ? "" : ` "${node}"`} is unsupported and would fall`,
       props.centerOfMass,
     );
-    const trajectory: IAutoMovieClip = projectileTrajectory(
+    const trajectory: IAutoMovieClip = AutoMovieEngineAir.projectileTrajectory(
       node ?? "object",
       {
         origin: props.centerOfMass,
@@ -5904,7 +5904,7 @@ export namespace AutoMovieEngineValidation {
         ? rawNormal
         : FALLBACK_NORMAL;
 
-    return suggestCollisionResponse({
+    return AutoMovieEnginePhysics.suggestCollisionResponse({
       a: impactBody(props.a.body, velA, props.a.node),
       b: impactBody(props.b.body, velB, props.b.node),
       normal,

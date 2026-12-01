@@ -5,9 +5,7 @@ import type {
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-
-import { admitPhysicalContactBindings } from "./admitPhysicalContactBindings";
-import { inPhysicalFloorBounds } from "./inPhysicalFloorBounds";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Admit every sampled ownership, effort and world pose before target fitting or
@@ -43,7 +41,7 @@ export function admitPhysicalTargets(
         ))
     )
       throw new Error(`${body.id}: invalid dynamic segment subtree at ${step}`);
-    admitPhysicalContactBindings(
+    AutoMovieEnginePhysics.admitPhysicalContactBindings(
       input,
       body,
       target.bindings,
@@ -132,7 +130,7 @@ export function admitPhysicalTargets(
       if (
         segment.shapes.some(
           (shape: IAutoMoviePhysicalShape): boolean =>
-            !inPhysicalFloorBounds(pose, shape, input.floorBounds),
+            !AutoMovieEnginePhysics.inPhysicalFloorBounds(pose, shape, input.floorBounds),
         )
       )
         throw new Error(

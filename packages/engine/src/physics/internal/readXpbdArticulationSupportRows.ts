@@ -4,9 +4,8 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import { solveXpbdArticulationResponse as Response } from "./solveXpbdArticulationResponse";
-import { solveXpbdContacts } from "./solveXpbdContacts";
+import { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
+import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 
 export namespace readXpbdArticulationSupportRows {
   export function collect(
@@ -22,7 +21,7 @@ export namespace readXpbdArticulationSupportRows {
       },
     );
     const set: AutoMovieEngineXpbdArticulation.ISet = { rows: [], patches: [] };
-    for (const patch of solveXpbdContacts.manifolds(contacts)) {
+    for (const patch of AutoMovieEngineXpbdWorld.manifolds(contacts)) {
       const head: AutoMovieEngineXpbdWorld.IContact = patch[0]!;
       const first: number | undefined = index.get(head.a.body);
       const second: number | undefined = index.get(head.b.body);
@@ -147,7 +146,7 @@ export namespace readXpbdArticulationSupportRows {
       if (
         torsion &&
         head.friction *
-          capacity(
+          AutoMovieEngineXpbdSupportRows.capacity(
             points.map(
               (point: IAutoMovieVector3): IAutoMovieVector3 =>
                 AutoMovieEngineVector3.subtract(point, centroid),
@@ -176,52 +175,6 @@ export namespace readXpbdArticulationSupportRows {
       set.patches.push(entry);
     }
     return set;
-  }
-
-  export function impulse(
-    row: Pick<
-      AutoMovieEngineXpbdArticulation.IRow,
-      "moment" | "direction" | "point"
-    >,
-  ): number[] {
-    return row.moment === true
-      ? [row.direction.x, row.direction.y, row.direction.z, 0, 0, 0]
-      : Response.spatialImpulse(row.point, row.direction);
-  }
-
-  export function along(
-    row: Pick<
-      AutoMovieEngineXpbdArticulation.IRow,
-      "state" | "moment" | "direction" | "point"
-    >,
-    response: AutoMovieEngineXpbdArticulation.IResponse,
-  ): number {
-    const change: number[] = response.change[row.state]!;
-    if (row.moment === true)
-      return (
-        row.direction.x * change[0]! +
-        row.direction.y * change[1]! +
-        row.direction.z * change[2]!
-      );
-    return AutoMovieEngineVector3.dot(
-      row.direction,
-      Response.pointChange(change, row.point),
-    );
-  }
-
-  export function capacity(
-    levers: readonly IAutoMovieVector3[],
-    tangents: readonly IAutoMovieVector3[],
-    normals: readonly number[],
-  ): number {
-    return levers.reduce(
-      (sum: number, lever: IAutoMovieVector3, i: number): number =>
-        sum +
-        (Math.abs(AutoMovieEngineVector3.dot(lever, tangents[0]!)) +
-          Math.abs(AutoMovieEngineVector3.dot(lever, tangents[1]!))) *
-          Math.max(0, normals[i] ?? 0),
-      0,
-    );
   }
 
   /*

@@ -18,13 +18,12 @@ import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
 import { PHYSICAL_COUPLED_RELATIONSHIP_LIMIT } from "./PHYSICAL_COUPLED_RELATIONSHIP_LIMIT";
 import { PHYSICAL_TARGET_LIMITS } from "./PHYSICAL_TARGET_LIMITS";
-import { admitPhysicalContactBindings } from "./admitPhysicalContactBindings";
 import { initialPhysicalContactTargets } from "./initialPhysicalContactTargets";
-import { linearizePhysicalTargetRows } from "./linearizePhysicalTargetRows";
 import { physicalContactTargetBones } from "./physicalContactTargetBones";
 import { physicalCoupledTargetDependencies } from "./physicalCoupledTargetDependencies";
 import { preparePhysicalContactTargetRows } from "./preparePhysicalContactTargetRows";
 import { solvePhysicalTargetForest } from "./solvePhysicalTargetForest";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Fit a mutually adjustable group against one candidate scene. Participating
@@ -89,7 +88,7 @@ export function planPhysicalCoupledTargets(input: IInput): IResult {
         detail: member.body + ": expected complete authored and actual poses.",
       };
     try {
-      admitPhysicalContactBindings(
+      AutoMovieEnginePhysics.admitPhysicalContactBindings(
         input.scene,
         body,
         member.target.bindings,
@@ -259,8 +258,8 @@ export function planPhysicalCoupledTargets(input: IInput): IResult {
         rows.flatMap((row: Rows): number[] => row.measure(poses)),
       linearize: (
         poses: IAutoMoviePoses,
-      ): ReturnType<typeof linearizePhysicalTargetRows> =>
-        linearizePhysicalTargetRows(rows, poses),
+      ): ReturnType<typeof AutoMovieEnginePhysics.linearizePhysicalTargetRows> =>
+        AutoMovieEnginePhysics.linearizePhysicalTargetRows(rows, poses),
     });
   } catch (error: unknown) {
     if (!(error instanceof Error)) throw error;

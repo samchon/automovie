@@ -6,7 +6,6 @@ import type {
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import { readXpbdMotorImpulseCap } from "./internal/readXpbdMotorImpulseCap";
 import { solveXpbdJoints as Joints } from "./internal/solveXpbdJoints";
 
 /**
@@ -116,8 +115,16 @@ export namespace AutoMovieEngineXpbdJoint {
    * @param h The substep, seconds.
    * @returns The cap, newton metre seconds, never negative.
    */
-  export function cap(motor: IMotor, impulse: number, h: number): number {
-    return readXpbdMotorImpulseCap(motor, impulse, h);
+  export function cap(
+    motor: AutoMovieEngineXpbdJoint.IMotor,
+    impulse: number,
+    h: number,
+  ): number {
+    return (
+      (impulse < 0
+        ? (motor.reverseTorque ?? motor.maximumTorque)
+        : motor.maximumTorque) * h
+    );
   }
 
   /**

@@ -15,7 +15,7 @@ import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
 import { physicalBodyWithdrawn } from "./physicalBodyWithdrawn";
-import { samplePhysicalTrackingTarget } from "./samplePhysicalTrackingTarget";
+import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 
 /*
  * Settling: a passive body that stays still holds its pose bit for bit and
@@ -408,7 +408,7 @@ export namespace settlePhysicalBodies {
       ) === undefined &&
       physicalBodyWithdrawn(
         body,
-        samplePhysicalTrackingTarget(
+        AutoMovieEnginePhysicalTracking.sampleTarget(
           body,
           body.targets[step]!,
           context.contacts,

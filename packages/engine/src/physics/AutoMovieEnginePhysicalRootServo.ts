@@ -12,7 +12,7 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import { AutoMovieEnginePhysicalTracking as Tracking } from "./AutoMovieEnginePhysicalTracking";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { physicalJointInertia } from "./internal/physicalJointInertia";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
 /** The servo {@link physicalRootServo} sets. */
 export namespace AutoMovieEnginePhysicalRootServo {
@@ -74,7 +74,7 @@ export namespace AutoMovieEnginePhysicalRootServo {
           rootIntent.angularVelocity,
         ),
         axes,
-        physicalJointInertia({ x: 0, y: 0, z: 0, w: 1 }, base),
+        AutoMovieEnginePhysics.physicalJointInertia({ x: 0, y: 0, z: 0, w: 1 }, base),
         input.dt,
         input.strength,
       ).torque,

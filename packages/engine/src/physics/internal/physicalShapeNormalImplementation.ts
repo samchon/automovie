@@ -8,7 +8,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { PhysicalShapeNormalImplementationData } from "./PhysicalShapeNormalImplementationData";
-import { physicalShapeHull } from "./physicalShapeHull";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Internal implementations shared by the one-function entry modules.
@@ -88,7 +88,7 @@ function prepareNormal(
     inverse: AutoMovieEngineQuaternion.inverse(rotation),
     planes:
       shape.kind === "hull"
-        ? physicalShapeHull(shape).faces
+        ? AutoMovieEnginePhysics.physicalShapeHull(shape).faces
         : shape.kind === "box"
           ? PhysicalShapeNormalImplementationData.BOX.map(
               (

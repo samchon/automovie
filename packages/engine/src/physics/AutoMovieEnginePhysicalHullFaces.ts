@@ -122,43 +122,36 @@ export namespace AutoMovieEnginePhysicalHullFaces {
     points: readonly IAutoMovieVector3[],
     source: IAutoMoviePhysicalHullFaces.IHull,
   ): IAutoMoviePhysicalHullFaces.IHull {
-    return reflectedHull(points, source);
+    /*
+     * Use actual reflected coordinates in the same face membership, loop and
+     * summary owners.
+     */
+    const used: boolean[] = points.map((): boolean => false);
+    const faces: IAutoMoviePhysicalHullFaces.IFace[] = source.faces.map(
+      (
+        face: IAutoMoviePhysicalHullFaces.IFace,
+      ): IAutoMoviePhysicalHullFaces.IFace => {
+        const normal: IAutoMovieVector3 = {
+          x: -face.normal.x,
+          y: face.normal.y,
+          z: face.normal.z,
+        };
+        const member: boolean[] = points.map(
+          (point: IAutoMovieVector3): boolean =>
+            AutoMovieEngineVector3.dot(normal, point) - face.offset >=
+            -source.tolerance,
+        );
+        const loop: number[] = physicalHullLoop(points, member, normal);
+        for (const index of loop) used[index] = true;
+        return {
+          normal,
+          offset: face.offset,
+          loop: loop.map((index: number): IAutoMovieVector3 => points[index]!),
+        };
+      },
+    );
+    return summarize(points, faces, used, source.tolerance);
   }
-}
-
-/*
- * Use actual reflected coordinates in the same face membership, loop and
- * summary owners.
- */
-function reflectedHull(
-  points: readonly IAutoMovieVector3[],
-  source: IAutoMoviePhysicalHullFaces.IHull,
-): IAutoMoviePhysicalHullFaces.IHull {
-  const used: boolean[] = points.map((): boolean => false);
-  const faces: IAutoMoviePhysicalHullFaces.IFace[] = source.faces.map(
-    (
-      face: IAutoMoviePhysicalHullFaces.IFace,
-    ): IAutoMoviePhysicalHullFaces.IFace => {
-      const normal: IAutoMovieVector3 = {
-        x: -face.normal.x,
-        y: face.normal.y,
-        z: face.normal.z,
-      };
-      const member: boolean[] = points.map(
-        (point: IAutoMovieVector3): boolean =>
-          AutoMovieEngineVector3.dot(normal, point) - face.offset >=
-          -source.tolerance,
-      );
-      const loop: number[] = physicalHullLoop(points, member, normal);
-      for (const index of loop) used[index] = true;
-      return {
-        normal,
-        offset: face.offset,
-        loop: loop.map((index: number): IAutoMovieVector3 => points[index]!),
-      };
-    },
-  );
-  return summarize(points, faces, used, source.tolerance);
 }
 
 /*

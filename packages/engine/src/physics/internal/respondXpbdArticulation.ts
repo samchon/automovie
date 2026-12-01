@@ -9,7 +9,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalJointChart } from "../AutoMovieEnginePhysicalJointChart";
 import { AutoMovieEnginePhysicalRotationVector } from "../AutoMovieEnginePhysicalRotationVector";
-import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
+import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
@@ -62,7 +62,7 @@ export function respondXpbdArticulation(
         kept.nodes.get(body);
       if (node === undefined || !body.dynamic) continue;
       const top: AutoMovieEngineXpbdArticulation.INode =
-        Articulation.root(node);
+        AutoMovieEngineXpbdArticulation.root(node);
       if (prepared.has(top)) continue;
       const tree: IPrepared | null = prepare(top);
       prepared.set(top, tree);
@@ -216,7 +216,7 @@ function respond(
       const response: AutoMovieEngineXpbdArticulation.IResponse =
         Response.propagate(ready[i]!.tree, ready[i]!.factored, false, {
           state: states[i]!,
-          impulse: Response.spatialImpulse(
+          impulse: AutoMovieEngineXpbdArticulation.spatialImpulse(
             AutoMovieEngineVector3.subtract(
               impulse.point,
               ready[i]!.tree.origin,

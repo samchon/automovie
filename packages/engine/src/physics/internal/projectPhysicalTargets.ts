@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { projectPhysicalJointRotation } from "./projectPhysicalJointRotation";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Convert authored placements into the declared fixed-pivot physical tree.
@@ -55,7 +55,7 @@ export function projectPhysicalTargets(
           ),
         );
       const relative: IAutoMovieRigidTransform["rotation"] =
-        projectPhysicalJointRotation(joint, original);
+        AutoMovieEnginePhysics.projectPhysicalJointRotation(joint, original);
       const rotation: IAutoMovieRigidTransform["rotation"] =
         AutoMovieEngineQuaternion.multiply(
           AutoMovieEngineQuaternion.multiply(

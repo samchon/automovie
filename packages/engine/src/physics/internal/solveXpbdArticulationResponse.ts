@@ -186,17 +186,6 @@ export namespace solveXpbdArticulationResponse {
     return result;
   }
 
-  export function spatialImpulse(
-    point: IAutoMovieVector3,
-    force: IAutoMovieVector3,
-  ): number[] {
-    const moment: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-      point,
-      force,
-    );
-    return [moment.x, moment.y, moment.z, force.x, force.y, force.z];
-  }
-
   export function pointChange(
     change: readonly number[],
     point: IAutoMovieVector3,

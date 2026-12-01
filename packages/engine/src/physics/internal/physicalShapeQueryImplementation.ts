@@ -9,11 +9,10 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { bracketedMinimum } from "../../math/internal/bracketedMinimum";
 import { closestPointsBetweenSegments } from "../../math/internal/closestPointsBetweenSegments";
 import { physicalHullFacesSegment } from "./physicalHullFacesSegment";
-import { physicalShapeHull } from "./physicalShapeHull";
 import { readPhysicalHullFacesPoint } from "./readPhysicalHullFacesPoint";
 import { physicalShapeFrame } from "./physicalShapeFrame";
 
@@ -118,7 +117,7 @@ function physicalShapeQueryPrepare(
   const prepared: IFrame = {
     ...fixed,
     inverse: AutoMovieEngineQuaternion.inverse(fixed.rotation),
-    ...(shape.kind === "hull" ? { hull: physicalShapeHull(shape) } : {}),
+    ...(shape.kind === "hull" ? { hull: AutoMovieEnginePhysics.physicalShapeHull(shape) } : {}),
     ...(shape.kind === "sphere" || shape.kind === "capsule"
       ? {
           round: roundEnds(
@@ -228,7 +227,7 @@ function query(
   // The segment search, its probes and the final contact share one hull.
   const hull: IAutoMoviePhysicalHullFaces.IHull | undefined =
     shape.kind === "hull"
-      ? (frame.hull ?? physicalShapeHull(shape))
+      ? (frame.hull ?? AutoMovieEnginePhysics.physicalShapeHull(shape))
       : undefined;
   function local(p: IAutoMovieVector3): ILocal {
     if (shape.kind === "hull")

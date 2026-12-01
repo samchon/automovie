@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
-import { physicalPrincipalAxes } from "../../../physics/internal/physicalPrincipalAxes";
 import type { AirborneShapeStatistics } from "./AirborneShapeStatistics";
+import { AutoMovieEnginePhysics } from "../../../physics/AutoMovieEnginePhysics";
 
 /*
  * Issue one physical instant with privately owned tensor sufficient statistics.
@@ -31,7 +31,7 @@ export function AirborneShapeInertia(
     shape: state,
     get inertia(): IAutoMoviePrincipalTensorFrame {
       if (statistics !== undefined) statistics.publicJacobi++;
-      return physicalPrincipalAxes(
+      return AutoMovieEnginePhysics.physicalPrincipalAxes(
         matrix.map((row: number[]): number[] => [...row]),
       );
     },
