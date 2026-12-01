@@ -56,17 +56,17 @@ export namespace IAutoMovieMotionHumanMeeting {
     /** The meeting record. */
     meeting: IAutoMovieMotionMeeting;
     /**
-     * Each role's contact frame, world, by role name: at the contact point,
-     * facing the meeting's heading, its `+Y` turned onto the outward normal of
-     * that role's contacting surface.
+     * Each role's contact frame, world, by role name. It sits at the contact
+     * point facing the meeting's heading, its +Y on the outward normal of that
+     * role's contacting surface.
      */
     frames: Readonly<Record<string, IAutoMovieRigidTransform>>;
     /** The contact's second, since the action's start. */
     at: number;
     /**
      * Each hand role's turn of its palm about the contact's normal, degrees,
-     * by role name: the clasp a handshake chooses so the open hands clear the
-     * partner's forearm. None for a kind that chooses no turn.
+     * by role name. A handshake chooses it so the hands clear the partner's
+     * forearm. None for a kind that chooses no turn.
      *
      * @todo Not implemented: no kind gives it yet.
      */
@@ -99,15 +99,13 @@ export namespace IAutoMovieMotionHumanMeeting {
 
   /**
    * A meeting kind as data: its roles, each role's contact, and the timing of
-   * the approach and the contact. Meeting evaluates it
-   * (`AutoMovieMotionHumanMeeting.share`), so a law states only what the entry
-   * leaves open: who plays each role with which hand, the prop, and a given
-   * second or hold.
+   * the approach and the contact. `AutoMovieMotionHumanMeeting.share` reads
+   * it, so an act states only who plays each role with which hand, the prop,
+   * and a given second or hold.
    *
-   * The place rule is the entry-independent one Meeting owns: the contact lies
-   * at the mean of the hand contacts' band heights on the line between the
-   * roles, at the same share of each hand role's reach; a role whose contact is
-   * a site of its own body brings that site there by turning about its hips.
+   * The contact lies on the line between the roles, at the mean of the hand
+   * contacts' heights and the same share of each hand role's reach. A role
+   * whose contact is a site of its own body turns about its hips to bring it.
    */
   export interface IKind {
     /**
@@ -160,9 +158,9 @@ export namespace IAutoMovieMotionHumanMeeting {
   /** The timing of a meeting kind. */
   export interface IKindTiming {
     /**
-     * The width of the contact, metres, as an aimed movement's goal: each
-     * role's approach from its hand at rest is a Fitts reach onto it
-     * (`AutoMovieMotionHumanVariation.accuracy`) at the role's own skill.
+     * The width of the contact, metres, as an aimed movement's goal. Each
+     * role's approach is a Fitts reach onto it at the role's own skill
+     * (`AutoMovieMotionHumanVariation.accuracy`).
      */
     width: number;
 

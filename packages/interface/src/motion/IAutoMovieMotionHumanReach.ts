@@ -2,7 +2,6 @@ import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanP
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
@@ -48,25 +47,11 @@ import type {
 } from "./IAutoMovieMotionHumanReachTraceStage";
 
 /**
- * Whether a limb can put its end on a point, and what happens when it cannot.
+ * Contracts of reaching (`AutoMovieMotionHumanReach`): an arm or a leg moved
+ * through goals, strikes, redirects, and the measure of a limb's reach.
  *
- * An arm's end is its wrist and its root the shoulder joint; a leg's end is its
- * ankle and its root the hip joint. The end reaches every point no farther from
- * the root than the limb's two segments laid straight (the upper arm and the
- * forearm, the thigh and the shank). A goal beyond that leaves the inverse
- * kinematics with a straight limb that stops short, so a law decides beforehand
- * by one of three policies:
- *
- * - `refuse`: the action is not planned, and the error states the limb, the goal
- *   and the shortfall in millimetres; the choice for a contact that must be met
- *   (a handshake, a grasp, a strike on a person).
- * - `lean`: the trunk tips forward about the hips by the smallest pitch that
- *   brings the shoulder within reach, up to {@link LEAN_LIMIT}; the choice for a
- *   reach a person would bend into (a table, an offered object). It refuses
- *   when that limit is not enough, and for a leg, which has no lean.
- * - `clamp`: the goal moves along its line from the root onto the sphere of the
- *   limb's reach; the choice for a goal with no contact (a point in the air, a
- *   gesture, a drill without a target).
+ * An arm reaches from the shoulder to the wrist, a leg from the hip to the
+ * ankle. Its reach is its two segments laid straight.
  */
 export namespace IAutoMovieMotionHumanReach {
   /**
@@ -139,10 +124,11 @@ export namespace IAutoMovieMotionHumanReach {
      */
     beneath?: IAutoMovieMotionHumanPreparedPart;
     /**
-     * An elbow or forearm held on its goal while the hand meets its stages,
-     * as an arm-wrestler's elbow stays planted on the table: the trunk leans
-     * by the least hinge that keeps the shoulder an upper arm from the braced
-     * elbow. None when absent.
+     * An elbow or forearm held on its goal while the hand meets its stages, as
+     * an arm-wrestler's elbow stays on the table. The trunk leans by the least
+     * hinge that keeps the shoulder within reach of the braced elbow. Refused
+     * with `reach` (axis `brace`) beyond it: move the brace nearer. None when
+     * absent.
      */
     brace?: IBrace<Instant>;
   }
@@ -165,10 +151,9 @@ export namespace IAutoMovieMotionHumanReach {
   }
 
   /**
-   * What an arm keeps clear of along its trajectory (a partner kept at arm's
-   * length, a hot stove, a wall): the planner lays the subjects on every goal
-   * it plans for the arm and refuses a trajectory that cuts into them, so the arm
-   * goes around rather than through.
+   * What an arm keeps clear of along its trajectory, such as a partner, a hot
+   * stove or a wall. The arm goes around them rather than through. A goal
+   * inside one is refused with `reach`: move the goal out of it.
    */
   export interface IKeep {
     /**
@@ -213,9 +198,9 @@ export namespace IAutoMovieMotionHumanReach {
     /** The knee's bend; the side the entry pose bends to when absent. */
     knee?: IElbow;
     /**
-     * The root moves level toward the goal, the standing leg keeping its
-     * plant and the trunk upright, by the least shift that brings the leg's
-     * effector onto its goal; false when absent.
+     * Whether the root moves level toward the goal by the least shift that
+     * brings the leg's effector onto it. The standing leg keeps its plant and
+     * the trunk stays upright. `false` when absent.
      */
     shift?: boolean;
   }
@@ -243,13 +228,11 @@ export namespace IAutoMovieMotionHumanReach {
      */
     drive: IDrive;
     /**
-     * The contact speed as a share of the strike's peak speed, in (0, 1]: a
-     * measured strike lands past its peak (0.78 for a lead straight punch, the
-     * defaults key `strike.impactSpeed.arm`; 0.55 for a roundhouse kick,
-     * `strike.impactSpeed.leg`). The
-     * effector then runs one minimum-jerk unit peaking at `speed / impact`
-     * before `at` and meeting the contact where its speed has fallen to that
-     * share. When absent, the speed peaks at the contact.
+     * The contact speed as a share of the strike's peak speed, in (0, 1]. A
+     * measured strike lands past its peak: 0.78 for a lead straight punch (key
+     * `strike.impactSpeed.arm`), 0.55 for a roundhouse kick (key
+     * `strike.impactSpeed.leg`). The effector peaks at `speed / impact` before
+     * `at`. When absent, the speed peaks at the contact.
      */
     impact?: number;
     /**
@@ -260,16 +243,15 @@ export namespace IAutoMovieMotionHumanReach {
     /** How far the effector follows through past the contact, metres. */
     follow: number;
     /**
-     * The elbow's or knee's bend at the contact (a straight punch landing
-     * nearly extended, a hook near a right angle); when absent, the bend the
-     * limb has at `from`: the middle joint bends toward where the posture so
-     * far holds it.
+     * The elbow's or knee's bend at the contact: a straight punch lands nearly
+     * extended, a hook near a right angle. The bend the limb has at `from`
+     * when absent.
      */
     bend?: IElbow;
     /**
-     * The hand's (or foot's) attitude and the elbow's (or knee's) bend at the
-     * wind-up, from which the strike's chain stages them toward the contact's;
-     * both keep the contact's when absent.
+     * The hand's or foot's attitude and the middle joint's bend at the wind-up.
+     * The strike moves both from there to the contact's. Both keep the
+     * contact's when absent.
      */
     windup?: IWindup;
     /** The instant the strike starts. */
@@ -396,16 +378,20 @@ export namespace IAutoMovieMotionHumanReach {
     seconds?: number;
   }
 
-  /** What a law does with a goal out of reach; the namespace states each. */
-  export type Policy = (readonly ["refuse", "lean", "clamp"])[number];
+  /**
+   * What to do with a goal out of reach:
+   *
+   * - `refuse`: refuse with the shortfall, for a contact that must be met,
+   *   such as a handshake or a grasp;
+   * - `lean`: tip the trunk forward about the hips by the least pitch, for a
+   *   reach a person bends into; a leg cannot lean;
+   * - `clamp`: move the goal onto the limb's reach, for a goal with no
+   *   contact, such as a gesture.
+   */
+  export type Policy = "refuse" | "lean" | "clamp";
 
   /** A limb that reaches. */
-  export type Limb = (readonly [
-    "leftArm",
-    "rightArm",
-    "leftLeg",
-    "rightLeg",
-  ])[number];
+  export type Limb = "leftArm" | "rightArm" | "leftLeg" | "rightLeg";
 
   /** A limb's reach toward one point. */
   export interface ICheck {
@@ -430,23 +416,21 @@ export namespace IAutoMovieMotionHumanReach {
     /** The limb's end point, moved when the policy clamped; world metres. */
     point: IAutoMovieVector3;
   }
+
   /**
-   * A law's arm goal traced as one admitted trajectory (`trajectory`).
+   * An arm goal traced as one admitted trajectory (`trajectory`).
    */
   export interface ITracedGoal {
-    /**
-     * The law's plan, whose posture writes the arm's goal at every second the
-     * trajectory reads.
-     */
-    plan: IAutoMovieMotionHumanActionPlan;
+    /** The prepared part whose tracks write the arm's goal. */
+    part: IAutoMovieMotionHumanPreparedPart;
 
     /** The arm. */
     side: AutoMovieHumanSide;
 
     /**
-     * The trajectory's instants, seconds since the plan's start: the arm leaves
-     * its rest at `start`, holds the goal from `ready` to `relax`, and is back
-     * at rest, or still on the goal, at `end`.
+     * The trajectory's instants, seconds since the part's start. The arm
+     * leaves its rest at `start` and holds the goal from `ready` to `relax`.
+     * At `end` it is back at rest, or still on the goal.
      */
     span: IAutoMovieMotionHumanArmPlanned.ISpan;
 

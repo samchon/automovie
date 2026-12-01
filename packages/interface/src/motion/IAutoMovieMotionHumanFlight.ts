@@ -110,9 +110,9 @@ export namespace IAutoMovieMotionHumanFlight {
   }
 
   /**
-   * A ballistic arc of the body planned by `AutoMovieMotionHumanFlight.arc`:
-   * the root rides the parabola of the point that flies from the take-off
-   * velocity, over the window from `from` to `to`.
+   * A ballistic arc of the body (`AutoMovieMotionHumanFlight.arc`). From
+   * `from` to `to`, the root rides the parabola of the flying point from the
+   * take-off velocity.
    *
    * @template Instant The instants the phases name.
    */
@@ -140,18 +140,16 @@ export namespace IAutoMovieMotionHumanFlight {
 
     /**
      * The take-off velocity, world metres per second, +Y up. When absent, it
-     * is solved so the root flies from where the posture before the arc holds
-     * it at `from` to where that posture holds it at `to`: a hang base's
-     * stance on a rim, a landing stance on the floor, so the arc meets the
-     * base without a jump.
+     * is solved so the root flies from where the posture beneath holds it at
+     * `from` to where it holds it at `to`. So the arc meets a hang on a rim or
+     * a landing stance without a jump.
      */
     velocity?: IAutoMovieVector3;
 
     /**
      * The whole-body angular momentum the flight carries, given or solved
-     * from its turns. With it, the part carries the plan's `flight`, and the
-     * performance turns the body about its centre of mass; one arc of an act
-     * at most states it. The body keeps its attitude when absent.
+     * from its turns. With it, the body turns about its centre of mass. One
+     * arc of an act at most states it. The body keeps its attitude when absent.
      *
      * @todo Delete: `AutoMovieMotionHumanFlight.rotate` flies a turning body.
      */
@@ -166,8 +164,9 @@ export namespace IAutoMovieMotionHumanFlight {
     gravity?: number;
 
     /**
-     * The surface the arc lands on at `to`: the flying point must be within
-     * a centimetre of its height then, and the part emits a `land` event at
+     * The surface the arc lands on at `to`. The flying point must then be
+     * within a centimetre of its height, or the arc is refused with `reach`
+     * (axis `land`): adjust `velocity` or `to`. The part emits `land` at
      * `to`. None when absent, as for an arc caught by the hands.
      */
     land?: IAutoMovieMotionFrameTarget;

@@ -53,9 +53,9 @@ import type { IAutoMovieMotionHumanReach } from "./IAutoMovieMotionHumanReach";
 
 /**
  * Contracts of who holds a prop and where it goes
- * (`AutoMovieMotionHumanCustody`): the offset stored at a grip's closure,
- * carried until a command sets the prop down, wears it, mounts it, hands it on
- * or regrips it (motion laws, contacts.md "Held objects").
+ * (`AutoMovieMotionHumanCustody`). A grip stores the prop's offset in the
+ * hand when it closes. The hand carries it until a command sets the prop
+ * down, wears it, mounts it, hands it on or regrips it.
  */
 export namespace IAutoMovieMotionHumanCustody {
   /**
@@ -194,10 +194,9 @@ export namespace IAutoMovieMotionHumanCustody {
      */
     keep?: IAutoMovieMotionHumanReach.IKeep;
     /**
-     * The other hand on a live site of the held prop while it travels (a neck
-     * loop's other handle, a tray's far rim), with the freedom it keeps there,
-     * closing at its `from` and opening at its `to`; the placing hand alone
-     * when absent.
+     * The other hand on a live site of the held prop while it travels, such as
+     * a tray's far rim, with the freedom it keeps there. It closes at its
+     * `from` and opens at its `to`. The placing hand alone when absent.
      */
     support?: ISupport<Instant>;
     /**
@@ -371,9 +370,8 @@ export namespace IAutoMovieMotionHumanCustody {
     | IAutoMovieMotionHumanCustodyRegripPass;
 
   /**
-   * Where a launched prop goes: a target reached after a flight time, a target
-   * reached at a release angle, a stated release velocity, or a bounce back
-   * into the releasing hand.
+   * Where a launched prop goes: a target after a flight time, a target at a
+   * release angle, a stated release velocity, or back into the releasing hand.
    *
    * @template Instant The instants the phases name.
    */
@@ -383,7 +381,7 @@ export namespace IAutoMovieMotionHumanCustody {
 
   /**
    * A held prop wielded as a tool: the working point the act aims and the line
-   * it works along, as later actions and the audit read them.
+   * it works along.
    */
   export interface ITool {
     /** The prop. */
