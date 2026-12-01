@@ -209,6 +209,7 @@ export * from "./AutoMovieHumanMoundLaw";
 export * from "./AutoMovieHumanKnotRule";
 export * from "./AutoMovieHumanFeatureTemplate";
 export * from "./AutoMovieHumanFeatureLaws";
+export * from "./AutoMovieHumanFeatureNet";
 export * from "./AutoMovieHumanNativeSiteSection";
 export * from "./AutoMovieHumanGrooveFade";
 export * from "./AutoMovieHumanEmptyProbes";

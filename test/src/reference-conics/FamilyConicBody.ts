@@ -21,6 +21,7 @@ import {
   AutoMovieEngineViewChain as Q,
 } from "@automovie/engine";
 import {
+  AutoMovieHumanConicLoft,
   AutoMovieHumanConicSection as S,
   AutoMovieHumanCourseRuns,
   AutoMovieHumanF1,
@@ -542,21 +543,32 @@ export namespace FamilyConicBody {
     );
   }
 
-  /** The plate's course, halves, fitted stations and thickness (`--plate=<json>`, `--plate-halves`, `--plate-domain`, `--plate-thickness`). */
-  const PLATE: R.V[] = JSON.parse(
-    process.argv
-      .find((a: string): boolean => a.startsWith("--plate="))
-      ?.slice("--plate=".length) ?? "[[12,1538,80],[12,1604,80]]",
-  );
+  /**
+   * The plate's course, halves, fitted stations and thickness (`--plate=<json>`, `--plate-halves`, `--plate-domain`, `--plate-thickness`).
+   * `--plate=stored` takes the stored plate's (`AutoMovieHumanF1.BODY.ear`): its course, its halves, its knots' span as the domain and its
+   * roll as stored (already turned for the lens layout), so a refit changes only what its other flags name.
+   */
+  const PLATE_STORED: boolean = process.argv.includes("--plate=stored");
+  const PLATE: R.V[] = PLATE_STORED
+    ? AutoMovieHumanF1.BODY.ear.centres.map((p): R.V => [p[0], p[1], p[2]])
+    : JSON.parse(
+        process.argv
+          .find((a: string): boolean => a.startsWith("--plate="))
+          ?.slice("--plate=".length) ?? "[[12,1538,80],[12,1604,80]]",
+      );
   const PLATE_HALVES: number[] = JSON.parse(
     process.argv
       .find((a: string): boolean => a.startsWith("--plate-halves="))
-      ?.slice("--plate-halves=".length) ?? "[]",
+      ?.slice("--plate-halves=".length) ??
+      (PLATE_STORED ? JSON.stringify(AutoMovieHumanF1.BODY.ear.halves) : "[]"),
   );
   const PLATE_DOMAIN: number[] = (
     process.argv
       .find((a: string): boolean => a.startsWith("--plate-domain="))
-      ?.slice("--plate-domain=".length) ?? "6,58"
+      ?.slice("--plate-domain=".length) ??
+    (PLATE_STORED
+      ? AutoMovieHumanF1.BODY.ear.knots[0] + "," + AutoMovieHumanF1.BODY.ear.knots.at(-1)
+      : "6,58")
   )
     .split(",")
     .map(Number);
@@ -587,6 +599,94 @@ export namespace FamilyConicBody {
       .find((a: string): boolean => a.startsWith("--plate-rim="))
       ?.slice("--plate-rim=".length) ?? 3,
   );
+  /**
+   * The helix's crus, the front limb rising out of the concha to the helix's top (`--crus=stored`): its course is the stored helix's
+   * first four centres (`AutoMovieHumanF1Joints.helix`, from inside the head under the crus to the top), its sections read along rays
+   * from that course on the auricle's skin. The plate cannot carry it: carried from the plate's top down the front limb, the plate's
+   * course would turn about 150 degrees at a radius near 6.5 mm while its sections reach 16 mm or more to either side, and planar
+   * sections cross inside any turn tighter than their half width. `--crus-domain=<from>,<to>`: its fitted stations, mm.
+   */
+  // `--crus-sink=<mm>`: the course moved that far further into the limb along the ear frame's normal, from the crest's 1.8 mm toward the
+  // limb's middle, so the course stands inside the limb's skin and its sections are star-shaped about it.
+  const CRUS_SINK: number = Number(process.argv.find((a: string): boolean => a.startsWith("--crus-sink="))?.slice("--crus-sink=".length) ?? 0);
+  // `--crus=<json>`: the course as world points, such as the limb's middles read by `FamilyConicJoints.ts --limb`.
+  const CRUS_GIVEN: string | undefined = process.argv.find((a: string): boolean => a.startsWith("--crus=[") )?.slice("--crus=".length);
+  const CRUS: R.V[] = CRUS_GIVEN !== undefined
+    ? (JSON.parse(CRUS_GIVEN) as R.V[])
+    : process.argv.includes("--crus=stored")
+    ? (AutoMovieHumanF1.FAMILIES.find((m: IAutoMovieHumanF1.IMember): boolean => m.family.name === "helix")?.family.centres ?? [])
+        .slice(0, 4)
+        .map((p): R.V => {
+          const normal: readonly number[] = AutoMovieHumanF1Placement.REFERENCE.get("ear")!.axes[2]!;
+          return [p[0] - CRUS_SINK * normal[0]!, p[1] - CRUS_SINK * normal[1]!, p[2] - CRUS_SINK * normal[2]!];
+        })
+    : [];
+  const CRUS_DOMAIN: number[] = (
+    process.argv.find((a: string): boolean => a.startsWith("--crus-domain="))?.slice("--crus-domain=".length) ?? "4,30"
+  )
+    .split(",")
+    .map(Number);
+
+  /**
+   * The crus's clip: the skin the plate owns is cut away from the crus's sections, every point inside the plate's lens or within
+   * `CRUS_CLEAR_MM` outside its face (positive, cut away), so a section square to the crus's course holds the limb's own skin and not the
+   * plate's front or the concha's wall beside it. The head is already left out by the auricle's excursion. The plate's signed distance is
+   * read off its own loft (`AutoMovieHumanF1.BODY.ear`) sampled every 0.5 mm of station and every degree, through a 2 mm grid, each
+   * sample signed by its outward normal (the cross product of its neighbours along the station and the phase).
+   */
+  const CRUS_CLEAR_MM: number = 1.5;
+  let crusPlate: { points: R.V[]; normals: R.V[]; cells: Map<string, number[]> } | null = null;
+  function crusClip(p: R.V): number {
+    if (crusPlate === null) {
+      const plate = AutoMovieHumanF1.BODY.ear;
+      const [from, to]: number[] = [plate.knots[0]!, plate.knots.at(-1)!];
+      const stations: number[] = Array.from({ length: Math.round((to - from) / 0.5) + 1 }, (_: unknown, i: number): number => from + i * 0.5);
+      const loft = AutoMovieHumanConicLoft.create(plate, stations);
+      if (loft.chain === null) throw new Error("crus clip: the plate does not loft");
+      const chain = loft.chain;
+      const grid: R.V[][] = stations.map((s: number): R.V[] => {
+        const at = AutoMovieEngineLoftChain.sampler(chain, s);
+        return Array.from({ length: 360 }, (_: unknown, j: number): R.V => at((2 * Math.PI * j) / 360) as R.V);
+      });
+      const points: R.V[] = [];
+      const normals: R.V[] = [];
+      const cells: Map<string, number[]> = new Map();
+      grid.forEach((ring: R.V[], i: number): void => {
+        const [before, after] = [grid[Math.max(0, i - 1)]!, grid[Math.min(grid.length - 1, i + 1)]!];
+        ring.forEach((q: R.V, j: number): void => {
+          const ds: R.V = [0, 1, 2].map((k: number): number => after[j]![k]! - before[j]![k]!) as R.V;
+          const dt: R.V = [0, 1, 2].map((k: number): number => ring[(j + 1) % 360]![k]! - ring[(j + 359) % 360]![k]!) as R.V;
+          const n: R.V = [dt[1] * ds[2] - dt[2] * ds[1], dt[2] * ds[0] - dt[0] * ds[2], dt[0] * ds[1] - dt[1] * ds[0]];
+          const length: number = Math.hypot(n[0], n[1], n[2]) || 1;
+          const key: string = q.map((x: number): number => Math.floor(x / 2)).join(",");
+          cells.set(key, [...(cells.get(key) ?? []), points.length]);
+          points.push(q);
+          normals.push([n[0] / length, n[1] / length, n[2] / length]);
+        });
+      });
+      // The normals' sign: outward, away from the lens's middle at the course.
+      const centre: R.V = [0, 1, 2].map((k: number): number => points.reduce((sum: number, q: R.V): number => sum + q[k]!, 0) / points.length) as R.V;
+      const outward: number = normals.reduce((sum: number, n: R.V, i: number): number => sum + n[0] * (points[i]![0] - centre[0]) + n[1] * (points[i]![1] - centre[1]) + n[2] * (points[i]![2] - centre[2]), 0) >= 0 ? 1 : -1;
+      crusPlate = { points, normals: normals.map((n: R.V): R.V => [outward * n[0], outward * n[1], outward * n[2]]), cells };
+    }
+    const { points, normals, cells } = crusPlate;
+    let best: number = -1;
+    let least: number = Infinity;
+    const [cx, cy, cz] = p.map((x: number): number => Math.floor(x / 2));
+    for (let a: number = -2; a <= 2; ++a)
+      for (let b: number = -2; b <= 2; ++b)
+        for (let c: number = -2; c <= 2; ++c)
+          for (const i of cells.get(`${cx! + a},${cy! + b},${cz! + c}`) ?? []) {
+            const d: number = Math.hypot(p[0] - points[i]![0], p[1] - points[i]![1], p[2] - points[i]![2]);
+            if (d < least) [least, best] = [d, i];
+          }
+    if (best < 0) return -1;
+    const n: R.V = normals[best]!;
+    const q: R.V = points[best]!;
+    const signed: number = (p[0] - q[0]) * n[0] + (p[1] - q[1]) * n[1] + (p[2] - q[2]) * n[2];
+    return CRUS_CLEAR_MM - signed;
+  }
+
   /** The plate's deepest floor, mm (`--plate-deepest`, `FamilyConicExcursion.plate`). */
   const PLATE_DEEPEST: number = Number(
     process.argv
@@ -636,7 +736,13 @@ export namespace FamilyConicBody {
   const PLATE_ROLL: K.IStored["roll"] = ((
     text: string | undefined,
   ): K.IStored["roll"] => {
-    if (text === undefined) return undefined;
+    if (text === undefined)
+      return PLATE_STORED && AutoMovieHumanF1.BODY.ear.roll !== undefined
+        ? {
+            knots: [...AutoMovieHumanF1.BODY.ear.roll.knots],
+            values: [...AutoMovieHumanF1.BODY.ear.roll.values],
+          }
+        : undefined;
     const pairs: number[][] = text
       .split(",")
       .map((pair: string): number[] => pair.split(":").map(Number));
@@ -1945,6 +2051,9 @@ export namespace FamilyConicBody {
         // are tubes merged on it and the hollows are the spaces between them.
         { name: "plate", centres: PLATE, course: "J.plate", halves: PLATE_HALVES, up: [0, 0, 1], ...(PLATE_ROLL === undefined ? {} : { roll: PLATE_ROLL }), domain: [PLATE_DOMAIN[0]!, PLATE_DOMAIN[1]!], head: true, step: 1, gap: PINNA_GAP, tip: true, foot: 3, mirrored: true, excursion: "auricle", plate: { thickness: PLATE_THICKNESS, into: 6, deepest: plateDeepest, rim: PLATE_RIM }, skin: "inner", layouts: [{ layout: PLATE_LENS ? C.lens(PLATE_DEPTH) : C.limb(PLATE_DEPTH), depth: PLATE_DEPTH }], reliefs: [], pitch: EAR_PITCH },
 
+        // The helix's crus (`--crus=stored`): its own lens along the front limb, read on the auricle's outer skin round its course.
+        ...(CRUS.length === 0 ? [] : [{ name: "crus", centres: CRUS, course: "J.crus", halves: CRUS.slice(1, -1).map((): number => 3), up: [0, 0, 1] as R.V, domain: [CRUS_DOMAIN[0]!, CRUS_DOMAIN[1]!] as [number, number], head: true, step: 1, gap: PINNA_GAP, tip: true, mirrored: true, excursion: "auricle", skin: "outer" as const, clip: crusClip, layouts: LIMB, reliefs: [] as IWindow[], pitch: EAR_PITCH }]),
+
         // The nose's free end as a short loft straight forward out of the face, closed at its tip.
         // Its course starts 5 mm behind the box's frontal plane, so its first section, half a millimetre into the box, lies on the wings.
         // `--nose-vertical`: the nose cut out of the face's level sections as an excursion (`FamilyConicExcursion.ts nose`), on a course down
@@ -2616,7 +2725,10 @@ export namespace FamilyConicBody {
           });
           // A plate is read only off a piece closed across its root: a free loop (the lobule's free edge, the helix's top over the head) has
           // no cranial face, and the plate ends where the pieces do.
-          const read: C.P[] | null = section === null ? null : part.plate === undefined ? section.points : section.kind === "excursion" ? X.plate(section.points, part.plate.thickness, part.plate.into, typeof part.plate.deepest === "number" ? part.plate.deepest : part.plate.deepest(s), part.plate.rim ?? 0) : null;
+          // A part with its own clip (the crus beside the plate) keeps only its side of it, as a skin-read part does; the plate is narrowed
+          // by its own reading (`X.plate`) instead. Returned before the clip, a part's excursion sections held the plate's front and the
+          // concha's wall beside the crus, and its clip changed nothing.
+          const read: C.P[] | null = section === null ? null : part.plate === undefined ? (part.clip === undefined ? section.points : without(section.points, frame, part.clip)) : section.kind === "excursion" ? X.plate(section.points, part.plate.thickness, part.plate.into, typeof part.plate.deepest === "number" ? part.plate.deepest : part.plate.deepest(s), part.plate.rim ?? 0) : null;
           if (read === null || part.roll === undefined) return read;
           const angle: number = AutoMovieEngineNaturalSpline.evaluate(AutoMovieEngineNaturalSpline.create(part.roll.knots, part.roll.values), s);
           const [c, n]: [number, number] = [Math.cos(angle), Math.sin(angle)];

@@ -6,6 +6,7 @@ import {
   AutoMovieHumanF1Bind,
   AutoMovieHumanF1Placement as P,
   AutoMovieHumanF1Placing as T,
+  AutoMovieHumanSegmentFrame,
 } from "@automovie/human";
 import type {
   AutoMovieMatrix3Tuple,
@@ -23,6 +24,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import { AutoMovieHumanF1EarFeatures } from "../../../packages/human/src/generation/f1/AutoMovieHumanF1EarFeatures";
 import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
 import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
@@ -980,6 +982,52 @@ namespace FamilyConicNeutral {
     return { name, target, back, right, up, scale, width, height };
   }
 
+  /**
+   * The +Z ear plate's construction lines, metres: a ring at each of its knots and a line along its stations at each of 24 phases,
+   * read on its own loft, the plate as `AutoMovieHumanF1.construction` declares it.
+   */
+  function plateLines(placed: IAutoMovieHumanF1.IAssembly): N.Curve[] {
+    const plate: IAutoMovieHumanConicLoft.IFamily = placed.body.ear;
+    const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(plate, plate.knots);
+    if (loft.chain === null) return [];
+    const chain = loft.chain;
+    const [from, to]: number[] = [plate.knots[0]!, plate.knots.at(-1)!];
+    const metres = (p: readonly number[]): N.Point => [p[0]! / 1000, p[1]! / 1000, p[2]! / 1000];
+    const rings: N.Curve[] = plate.knots.map((s: number, i: number): N.Curve => {
+      const at: (phase: number) => number[] = AutoMovieEngineLoftChain.sampler(chain, s);
+      return {
+        id: "plate.ring." + i,
+        points: Array.from({ length: 96 }, (_: unknown, k: number): N.Point => metres(at((2 * Math.PI * k) / 96))),
+        closed: true,
+        colour: "B73724",
+      };
+    });
+    const along: N.Curve[] = Array.from({ length: 24 }, (_: unknown, j: number): N.Curve => ({
+      id: "plate.line." + j,
+      points: Array.from({ length: 121 }, (_: unknown, k: number): N.Point =>
+        metres(AutoMovieEngineLoftChain.point(chain, from + ((to - from) * k) / 120, (2 * Math.PI * j) / 24)),
+      ),
+      closed: false,
+      colour: "2F5FA8",
+    }));
+    // The auricle's feature templates (`AutoMovieHumanF1EarFeatures`): each ridge's landmarks on the plate's face and lifted by their
+    // heights along the ear's normal, in green, where the net should stand.
+    const ear = P.frame("ear", placed.frames);
+    const features: N.Curve[] = AutoMovieHumanF1EarFeatures.TEMPLATES.flatMap((template): N.Curve[] => {
+      const marks = template.through ?? [];
+      const heights: number[] = template.varying?.heights ?? marks.map((): number => template.height);
+      return [0, 1].map((lifted: number): N.Curve => ({
+        id: template.name + (lifted === 1 ? ".crest" : ".line"),
+        points: marks.map((m, i: number): N.Point =>
+          metres(AutoMovieHumanSegmentFrame.toWorld(ear, [m[0], m[1], m[2] + lifted * heights[i]!])),
+        ),
+        closed: false,
+        colour: lifted === 1 ? "1E9E4A" : "6FCF8A",
+      }));
+    });
+    return [...rings, ...along, ...features];
+  }
+
   /** The regions `--region` realizes alone. */
   const REGIONS = ["arm", "leg", "ear"] as const;
 
@@ -1025,8 +1073,15 @@ namespace FamilyConicNeutral {
     const cut = find(declared.root, (n) => n.type === "join" && name(n) === "cut." + placed.concha.name);
     if (cut === undefined) throw new Error("the construction has no cut." + placed.concha.name);
     const trunk: IAutoMovieConstructionNode = { type: "source", name: placed.body.trunk.name, source: placed.body.trunk.name };
+    // `--without=<join>,...`: those joins of the ear's chain are left out, so a part they merge onto is seen alone.
+    const without: string[] =
+      process.argv
+        .find((arg: string): boolean => arg.startsWith("--without="))
+        ?.slice("--without=".length)
+        .split(",") ?? [];
     function rebuilt(node: IAutoMovieConstructionNode): IAutoMovieConstructionNode {
       if (node.type !== "join") throw new Error("the ear's chain leaves its joins at " + name(node));
+      if (without.includes(name(node))) return rebuilt(node.host);
       return { ...node, host: name(node).startsWith("root.") ? trunk : rebuilt(node.host) };
     }
     return rebuilt(cut);
@@ -1234,20 +1289,36 @@ namespace FamilyConicNeutral {
     if (region !== undefined) {
       // The region's own parts, without the host they leave: the digits and their bands, or the auricle on the head.
       const host: string = region === "arm" ? neutral.body.hand.name : region === "leg" ? neutral.body.leg.name : neutral.body.trunk.name;
-      const parts: N.Point[] = bounds.filter((_: N.Point, v: number): boolean => owner(v) !== host);
-      const views: [string, N.Point][] = [
-        ["front", [1, 0, 0]],
-        ["back", [-1, 0, 0]],
-        ["left", [0, 0, 1]],
-        ["top", [0, 1, 0]],
-        ["bottom", [0, -1, 0]],
-        ["high-oblique", [1, 0.7, 1]],
-        ["low-oblique", [1, -0.7, 1]],
+      // `--frame=<x0,x1,y0,y1,z0,z1>` (mm): every view is fitted to that box's corners instead of this run's parts, so two runs of a
+      // changed part are seen through the same cameras; `--close=<box>` adds a front view fitted to a smaller box.
+      const box = (flag: string): N.Point[] | undefined => {
+        const text: string | undefined = process.argv.find((arg: string): boolean => arg.startsWith(flag))?.slice(flag.length);
+        if (text === undefined) return undefined;
+        const [x0, x1, y0, y1, z0, z1] = text.split(",").map((x: string): number => Number(x) / 1000) as number[];
+        return [x0!, x1!].flatMap((x: number): N.Point[] =>
+          [y0!, y1!].flatMap((y: number): N.Point[] => [z0!, z1!].map((z: number): N.Point => [x, y, z])),
+        );
+      };
+      const parts: N.Point[] = box("--frame=") ?? bounds.filter((_: N.Point, v: number): boolean => owner(v) !== host);
+      const close: N.Point[] | undefined = box("--close=");
+      const views: [string, N.Point, N.Point[]][] = [
+        ["front", [1, 0, 0], parts],
+        ["back", [-1, 0, 0], parts],
+        ["left", [0, 0, 1], parts],
+        ["top", [0, 1, 0], parts],
+        ["bottom", [0, -1, 0], parts],
+        ["high-oblique", [1, 0.7, 1], parts],
+        ["low-oblique", [1, -0.7, 1], parts],
+        ...(close === undefined ? [] : [["front-close", [1, 0, 0], close] as [string, N.Point, N.Point[]]]),
       ];
-      for (const [view, direction] of views) {
-        const camera: N.Camera = aimed(view, direction, parts, 1000, 1000);
+      // The ear's construction lines over its clay: the plate's rings at its knots and its lines at 24 phases, read on its loft.
+      const lines: N.Curve[] = region === "ear" ? plateLines(neutral) : [];
+      for (const [view, direction, framed] of views) {
+        const camera: N.Camera = aimed(view, direction, framed, 1000, 1000);
         await shoot(region + "." + view + ".clay.png", camera, clay, "f1 | " + region + " | " + view);
         await shoot(region + "." + view + ".owners.png", camera, owners, "f1 | " + region + " owners | " + view);
+        if (lines.length > 0)
+          await shoot(region + "." + view + ".curves-over-clay.png", camera, clay, "f1 | " + region + " | " + view, lines);
       }
     }
     for (const view of thumbBase === undefined && region === undefined
@@ -1573,6 +1644,30 @@ namespace FamilyConicNeutral {
       }
       await fs.writeFile(path.join(out, "columns.txt"), reports.join("\n") + "\n");
       await fs.writeFile(path.join(out, "chords.txt"), chords.join("\n") + "\n");
+      // Each realized relief net's footprint in its chain's chart: the stations and phases of its controls over 0.1 mm, at their Greville
+      // abscissae (control i of n at parameter i - 1 of [0, n - 3]).
+      await fs.writeFile(
+        path.join(out, "nets.txt"),
+        real.chains
+          .flatMap((chain) =>
+            (chain.reliefs ?? []).map((relief): string => {
+              const lifted: [number, number][] = [];
+              relief.heights.forEach((h: number, k: number): void => {
+                if (Math.abs(h) <= 0.1) return;
+                const [i, j] = [Math.floor(k / relief.columns), k % relief.columns];
+                lifted.push([
+                  relief.stations.start + ((i - 1) / (relief.rows - 3)) * (relief.stations.end - relief.stations.start),
+                  relief.phases.start + ((j - 1) / (relief.columns - 3)) * (relief.phases.end - relief.phases.start),
+                ]);
+              });
+              if (lifted.length === 0) return chain.name + " " + relief.name + ": no control over 0.1 mm";
+              const range = (k: 0 | 1): string =>
+                Math.min(...lifted.map((p) => p[k])).toFixed(2) + ".." + Math.max(...lifted.map((p) => p[k])).toFixed(2);
+              return chain.name + " " + relief.name + ": window stations " + relief.stations.start + ".." + relief.stations.end + ", phases " + relief.phases.start.toFixed(2) + ".." + relief.phases.end.toFixed(2) + "; over 0.1 mm at stations " + range(0) + ", phases " + range(1);
+            }),
+          )
+          .join("\n") + "\n",
+      );
       // Each traced join: the angle its two walls meet at along the trace (`IAutoMovieSolidIntersection.IPoint.angle`, zero where
       // they touch), its least, and every traced point where they meet within `GRAZING_DEGREES`.
       await fs.writeFile(
@@ -1585,6 +1680,12 @@ namespace FamilyConicNeutral {
             const least = points.reduce((a, b) => (b.angle < a.angle ? b : a));
             return [
               entry.name + ": " + points.length + " points, least " + degrees(least.angle).toFixed(1) + " deg at t " + least.t.toFixed(4) + " (" + least.point.map((x: number): string => x.toFixed(1)).join(",") + ")",
+              // The trace in the part's own chart, every sixteenth point: where on the part the join runs.
+              "  part chart (station mm, phase rad): " +
+                points
+                  .filter((_, k: number): boolean => k % 16 === 0)
+                  .map((p): string => p.s.toFixed(1) + "/" + p.phi.toFixed(2))
+                  .join(" "),
               ...points
                 .filter((p): boolean => degrees(p.angle) < GRAZING_DEGREES)
                 .map((p): string => "  t " + p.t.toFixed(4) + "  " + degrees(p.angle).toFixed(1) + " deg  " + p.point.map((x: number): string => x.toFixed(1)).join(",")),
