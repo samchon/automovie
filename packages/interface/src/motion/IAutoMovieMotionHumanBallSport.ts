@@ -28,6 +28,9 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  *   together; the platform lifts 10 degrees at the contact.
  * - Set: in a crouch, both hands stand above the forehead, palms up and forward;
  *   at the contact the legs extend and the hands rise overhead.
+ * - Ready: volleyball's ready stance, held `hold` seconds: in a crouch, the
+ *   hands open and apart before the waist, each in front of its shoulder, the
+ *   palms facing each other and the forearms forward. No hand grips.
  * - Throw-in: both feet stay on the ground (the Laws of the Game), both hands are
  *   drawn behind the head while the trunk arches back about the hips, and they
  *   come over the head and forward as the trunk flexes, along a line rising at
@@ -53,6 +56,12 @@ export namespace IAutoMovieMotionHumanBallSport {
      * 2 s dribble. A `dribbleRelease` pushes the ball once and ignores it.
      */
     count?: number;
+
+    /**
+     * Seconds the `ready` stance is held, not negative; 0.6 when absent, as
+     * the racket's ready position. Other kinds ignore it.
+     */
+    hold?: number;
 
     /** How it is performed. */
     manner?: IAutoMovieMotionManner;
@@ -122,6 +131,7 @@ export namespace IAutoMovieMotionHumanBallSport {
     | "dribble"
     | "dig"
     | "set"
+    | "ready"
     | "throwIn"
     | "dribbleRelease"
     | "chestPass"

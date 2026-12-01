@@ -57,6 +57,10 @@ import { throwInRelease } from "./throwInRelease";
  *   together; the platform lifts 10 degrees at the contact.
  * - Set: in a crouch, both hands stand above the forehead, palms up and forward;
  *   at the contact the legs extend and the hands rise overhead.
+ * - Ready: volleyball's ready stance, held `hold` seconds through `strokeEnd`
+ *   with no stroke: in the dribble's crouch, each open hand before the waist
+ *   in front of its shoulder, the palms facing each other and the forearms
+ *   forward; no hand grips.
  * - Throw-in: both feet stay on the ground (the Laws of the Game), both hands are
  *   drawn behind the head while the trunk arches back about the hips, and they
  *   come over the head and forward as the trunk flexes, along a line rising at
@@ -145,6 +149,12 @@ export namespace ballSport {
   export const READY: number = 0.5;
 
   /*
+   * How long the ready stance is held when no hold is given, seconds: the
+   * racket's ready position's (`AutoMovieMotionHumanRacket`).
+   */
+  export const HOLD: number = 0.6;
+
+  /*
    * Plan a ball skill.
    * Parameter context: The action's context.
    * Returns: The plan.
@@ -176,6 +186,7 @@ export namespace ballSport {
       case "dribble":
       case "dig":
       case "set":
+      case "ready":
       case "throwIn":
         break;
     }
@@ -183,16 +194,22 @@ export namespace ballSport {
     const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
       body.measure;
     const count: number = HumanBound.whole("count", p.count ?? 4);
+    const hold: number = p.hold ?? HOLD;
+    HumanBound.least("hold", hold, 0, "s");
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       p.manner,
     );
+    // The ready stance has no stroke: it is held through `strokeEnd`, as the
+    // racket's ready position is.
     const attack: number =
       p.kind === "dribble"
         ? count / BOUNCES
         : p.kind === "throwIn"
           ? 0.35
-          : 0.25;
+          : p.kind === "ready"
+            ? 0
+            : 0.25;
     const phases: IAutoMovieMotionHumanPhases<string> =
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [
@@ -203,8 +220,12 @@ export namespace ballSport {
           },
           { name: "ready", length: 0, still: true },
           { name: "strokeStart", length: attack },
-          { name: "stroke", length: 0.2 },
-          { name: "strokeEnd", length: 0.2, still: true },
+          { name: "stroke", length: p.kind === "ready" ? 0 : 0.2 },
+          {
+            name: "strokeEnd",
+            length: p.kind === "ready" ? hold : 0.2,
+            still: true,
+          },
           { name: "relax", length: READY },
         ],
         manner: p.manner,
@@ -408,6 +429,40 @@ export namespace ballSport {
                 forward: local(posture, { x: 0, y: 0, z: 1 }),
               }),
               bend: "raised",
+            }),
+          );
+        break;
+      case "ready":
+        // Volleyball's ready stance: the dribble's crouch, and each open hand
+        // before the waist in front of its shoulder, the palms facing each
+        // other and the forearms forward, apart and gripping nothing.
+        primitives.push(crouch(0.05, 15));
+        for (const side of ["left", "right"] as const)
+          primitives.push(
+            ...AutoMovieMotionHumanPlaced.arm({
+              body,
+              side,
+              from: 0,
+              to: clock.duration,
+              rest: rest(side),
+              weight: into,
+              span,
+              together: stretching(),
+              shape: "relaxed",
+              place: (posture: IAutoMovieMotionHumanPosture) => ({
+                point: AutoMovieMotionHumanPlaced.grid(body, posture, side, {
+                  height: "waist",
+                  lateral: "shoulder",
+                  distance: "mid",
+                }),
+                facing: local(posture, {
+                  x: side === "left" ? -1 : 1,
+                  y: 0,
+                  z: 0,
+                }),
+                forward: local(posture, { x: 0, y: 0, z: 1 }),
+              }),
+              bend: "forward",
             }),
           );
         break;
