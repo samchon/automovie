@@ -240,17 +240,33 @@ export namespace AutoMovieEngineMotionVehicle {
    * Turn each belt by `AutoMovieEngineMotionConveyor` at its speed's integral.
    * For wheels that steer use `ackermann`. No refusal.
    *
+   * The hull turns at `ω = v κ`, or at `yaw` when `v` is 0, and each belt's
+   * ground speed is `v ∓ ω track / 2`, left first: the ratio of left to right
+   * track speeds that Jolt's differential holds, and `−1 : 1` turning in
+   * place as its tank sample steers. A belt slipping by `slip` runs
+   * `1 / (1 − slip)` faster than the ground it lays (Wong, Theory of Ground
+   * Vehicles, 4th ed., 2008, §2.1).
+   *
    * Skill and seed change nothing here.
    *
    * Follows JoltPhysics 7f019b7,
-   * `Jolt/Physics/Vehicle/TrackedVehicleController.cpp`, MIT.
+   * `Jolt/Physics/Vehicle/TrackedVehicleController.cpp`
+   * (`SyncLeftRightTracks`) and `Samples/Tests/Vehicle/TankTest.cpp`, MIT.
    *
    * @param props The tracks, the curve and the speed.
    * @returns The belts' speeds, opposite when it turns in place.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function tracked(props: ITracked): IBelts {
-    return pendingKernel("AutoMovieEngineMotionVehicle.tracked", [props]);
+    const yaw: number =
+      props.speed === 0
+        ? (props.yaw ?? 0) * DEGREE
+        : props.speed * props.curvature;
+    const scale: number = 1 / (1 - (props.slip ?? 0));
+    const half: number = (yaw * props.track) / 2;
+    return {
+      left: (props.speed - half) * scale,
+      right: (props.speed + half) * scale,
+    };
   }
 
   /** A four-wheeled vehicle whose tyres slide. */
