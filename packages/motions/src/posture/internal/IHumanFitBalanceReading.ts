@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
-import type { IHumanFitBalanceBaseThrough } from "./HumanFitBalanceBase";
+import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
 
 /*
  * A posed body's balance.

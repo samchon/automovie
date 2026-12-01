@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import type { IHumanFitBalanceReading } from "./HumanFitBalance";
+import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
 import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
 import type { IHumanFitGoalsReading } from "./IHumanFitGoalsReading";
 

@@ -24,9 +24,9 @@ import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPha
 import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
 import { placeHumanRoot } from "../compose/internal/placeHumanRoot";
-import { stand as standGeometry } from "../compose/locomotion/stand";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { STAND_SECONDS } from "../compose/locomotion/stand";
+import { STAND_SETTLE } from "../compose/locomotion/STAND_SETTLE";
 
 /**
  * Everyday action templates: a quiet stand, a look, a head tilt and a planted
@@ -72,7 +72,7 @@ export namespace AutoMovieMotionHumanEveryday {
   ): IAutoMovieMotionHumanPrepared {
     const { hold = STAND_SECONDS, sway, on } = context.params;
     AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s");
-    const settle: number = Math.min(standGeometry.SETTLE, hold);
+    const settle: number = Math.min(STAND_SETTLE, hold);
     const phases: IAutoMovieMotionHumanPhases<
       "start" | "settling" | "settled" | "end"
     > = AutoMovieMotionHumanPhases.sequence<"settling" | "settled">(context, {

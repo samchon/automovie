@@ -1,8 +1,8 @@
 import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanJacobian, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
 import { humanFitBalanceVelocities } from "./humanFitBalanceVelocities";
-import type { IHumanFitBalanceBaseThrough } from "./HumanFitBalanceBase";
-import { humanJacobianVelocity } from "./HumanJacobian";
+import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
+import { humanJacobianVelocity } from "./humanJacobianVelocity";
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
 
 /*

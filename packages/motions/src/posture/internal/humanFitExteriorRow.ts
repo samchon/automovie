@@ -1,6 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanQuadraticProgram, IAutoMoviePhysicalShapePairContact } from "@automovie/interface";
-import { humanJacobianVelocity } from "./HumanJacobian";
+import { humanJacobianVelocity } from "./humanJacobianVelocity";
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import type { IHumanFitExteriorPair } from "./IHumanFitExteriorPair";
 import { humanFitExteriorGoal } from "./humanFitExteriorGoal";

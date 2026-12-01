@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
-import type { IHumanFitBalanceBaseThrough } from "./HumanFitBalanceBase";
+import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
 import { humanFitBalanceDistance } from "./humanFitBalanceDistance";
 

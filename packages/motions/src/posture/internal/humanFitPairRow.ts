@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanJacobian, IAutoMovieVector3 } from "@automovi
 import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
 import { humanFitPairGap } from "./humanFitPairGap";
-import { humanJacobianVelocity } from "./HumanJacobian";
+import { humanJacobianVelocity } from "./humanJacobianVelocity";
 import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";

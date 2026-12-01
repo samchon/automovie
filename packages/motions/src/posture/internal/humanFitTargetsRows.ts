@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanJacobian, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { humanJacobianTwist } from "./HumanJacobian";
+import { humanJacobianTwist } from "./humanJacobianTwist";
 import type { IHumanFitTargetsReading } from "./IHumanFitTargetsReading";
 import type { IHumanFitTargetsRead } from "./IHumanFitTargetsRead";
 import type { IHumanFitTargetsStep } from "./IHumanFitTargetsStep";

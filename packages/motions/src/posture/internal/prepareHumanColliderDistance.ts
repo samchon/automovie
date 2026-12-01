@@ -1,6 +1,6 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type { IAutoMovieMotionHumanColliders, IAutoMovieVector3 } from "@automovie/interface";
-import { humanShapeFramingSphere } from "./HumanShapeFraming";
+import { humanShapeFramingSphere } from "./humanShapeFramingSphere";
 import { HumanColliderDistance } from "./HumanColliderDistance";
 import type { IHumanColliderDistanceShapeReading } from "./IHumanColliderDistanceShapeReading";
 

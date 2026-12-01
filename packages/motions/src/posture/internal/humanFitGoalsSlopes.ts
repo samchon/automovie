@@ -1,6 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanFitGoals, IAutoMovieMotionHumanJacobian, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
-import { humanJacobianVelocity } from "./HumanJacobian";
+import { humanJacobianVelocity } from "./humanJacobianVelocity";
 import { humanFitGoalsRays } from "./humanFitGoalsRays";
 import { humanFitGoalsLandmark } from "./humanFitGoalsLandmark";
 
