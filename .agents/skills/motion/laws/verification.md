@@ -23,7 +23,7 @@ Natural motion is continuous in pose and rate, including at cuts and at both joi
 
 A check states the bound it tests and tests exactly that bound. A value reported with no bound is a measurement, not a pass.
 
-Measure the displayed result, never the plan's own output. A check that compares two outputs of the same plan, or reads back the target the plan reached, cannot catch the plan being wrong.
+Measure the displayed result, never the plan's own output. A check that compares two outputs of the same plan, or reads back the target the plan reached, cannot catch the plan being wrong. Write each expected value in the test with its citation, never reading it from the law's own data.
 
 Read each check at the displayed frames, the phase boundaries and the shortest contact. Use a swept query the engine supports where a fast part could pass through an object between frames. State the resolution and any unproven interval.
 

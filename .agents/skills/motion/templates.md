@@ -34,8 +34,23 @@ When a template needs a capability that no primitive provides, the capability la
 
 ## Template checks
 
-Give each template a whole-take test: a performance that plays the template and asserts the motion audit, `AutoMovieMotionHumanVerdicts`, reports no finding. `test/src/features/internal/assertTakeClean.ts` makes that assertion. The test catches the crashes and audit failures that unit tests let through.
+A template test imports only the packages' public entries and the helpers in `test/src/features/internal/`. It asserts no solver property, such as IK accuracy, swivel, curve shape, collision math or convergence; that test belongs to the primitive.
 
-Test the template's timing, contacts and outcomes through its public entry.
+Check each template on these points under [motion verification](laws/verification.md):
+
+| Check | Asserts |
+| --- | --- |
+| Data | Key order, events, contact windows, declared cuts and cited bounds |
+| Timing | Event seconds equal the cited phases, written in the test |
+| Contacts | The [bounds](laws/verification.md#bounds) on the displayed frames |
+| Outcomes | The selected outcome, or a refusal with the feasible range |
+| Refusals | Each documented refusal, beside an adjacent admitted value |
+| Seeds | [Draws that replay](laws/variation.md#independent-draws), with fixed cues kept |
+| Pose by time | The [structural checks](laws/verification.md#checks-that-can-fail) |
+| Whole take | The take passes the motion audit |
+
+Check data and timing on the plan alone, with every row's data in one table-driven case per family. Cover a family's rows with a pairwise covering array of the decisions they select, `test/src/features/internal/motionCoveringArray.ts`, rather than one take per row.
+
+Give each template a whole-take test: a performance that plays the template and asserts the motion audit, `AutoMovieMotionHumanVerdicts`, reports no finding. `test/src/features/internal/assertTakeClean.ts` makes that assertion. The test catches the crashes and audit failures that unit tests let through.
 
 Keep any feature test that exposes a defect outside the template. Fix that defect at its owner in the same pull request, and record failed measurements and remaining failures in the family's sub-issue.

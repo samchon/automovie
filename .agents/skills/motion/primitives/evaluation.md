@@ -16,6 +16,8 @@ Between keys, sample a closed form or a prepared curve. A channel's curve passes
 
 A [stop key](../laws/effector-goals.md#keys-in-time) has a zero tangent, so a segment between two stops is the minimum-jerk quintic (Flash and Hogan 1985). A key with a declared velocity, such as a contact made at speed, keeps that velocity as its tangent. Any other key takes the modified Akima tangent, as Godot's `makima_tangent` does. `AutoMovieEngineMotionKeyCurve` prepares these curves. Use no spline that matches acceleration across keys, since it overshoots between unevenly spaced keys.
 
+Bound a joint channel between keys without sampling it. Write each segment in Bernstein form: when every coefficient lies within the joint's range, so does the whole segment. Drake's `AddPositionBounds` uses this convex hull property of its B-spline control points.
+
 Move a reaching hand between keys on a straight minimum-jerk path in its target's frame (Flash and Hogan 1985). When the root travels during a stroke, express that path in the moving shoulder or hip frame.
 
 ## Fitting a path

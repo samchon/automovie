@@ -16,6 +16,8 @@ Keys fitted apart can take swivels on different admissible arcs. Cover that case
 
 A primitive change moves the plan of every template that composes it. Run those templates' whole-take tests, and accept the change under [changes that move a plan](../laws/verification.md#changes-that-move-a-plan).
 
+Give each reader a template test needs, such as displayed bones, hand surfaces and colliders, a public entry and its own test.
+
 ## Cost
 
 When a change moves cost, measure each affected case on the same inputs before and after. Report CPU time of preparation plus sampling every frame against the take's duration, the [real-time budget](../laws/law-design.md#pose-by-time).
