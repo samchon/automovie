@@ -11,7 +11,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Lying down on the floor from standing into a position: supine, prone, on
@@ -124,7 +124,7 @@ function act(
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const position: IAutoMovieMotionHumanLieDown.Position =
     context.params.kind ?? "supine";
-  const hold: number = HumanBound.least("hold", context.params.hold ?? 2, 0, "s");
+  const hold: number = AutoMovieMotionHumanRefusal.Bound.least("hold", context.params.hold ?? 2, 0, "s");
   // Entered on the knees or crouched over the hands, the body is already past
   // the route's kneel.
   const low: boolean = context.entry.base.kind !== "standing";

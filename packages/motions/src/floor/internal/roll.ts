@@ -12,11 +12,10 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { motionHumanRoll } from "../../compose/floor/motionHumanRoll";
 
 /** The floor roll's action law and its original reference values. */
 export const roll: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRoll.IParams> &
-  Pick<typeof motionHumanRoll, "TUCK" | "CROUCH" | "TURN" | "SAMPLES"> = {
+  Pick<typeof AutoMovieMotionHumanBase.ROLL, "TUCK" | "CROUCH" | "TURN" | "SAMPLES"> = {
   ...AutoMovieMotionHumanAuthoring.law({
     name: "roll",
     interrupts: {
@@ -26,16 +25,16 @@ export const roll: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRoll.IPar
     },
     plan: act,
   }),
-  TUCK: motionHumanRoll.TUCK,
-  CROUCH: motionHumanRoll.CROUCH,
-  TURN: motionHumanRoll.TURN,
-  SAMPLES: motionHumanRoll.SAMPLES,
+  TUCK: AutoMovieMotionHumanBase.ROLL.TUCK,
+  CROUCH: AutoMovieMotionHumanBase.ROLL.CROUCH,
+  TURN: AutoMovieMotionHumanBase.ROLL.TURN,
+  SAMPLES: AutoMovieMotionHumanBase.ROLL.SAMPLES,
 };
 
 const CROUCH: IAutoMovieMotionHumanVariation.IRange = {
   key: "roll.crouch",
-  novice: motionHumanRoll.CROUCH,
-  elite: motionHumanRoll.CROUCH,
+  novice: AutoMovieMotionHumanBase.ROLL.CROUCH,
+  elite: AutoMovieMotionHumanBase.ROLL.CROUCH,
   unit: "s",
   source: {
     type: "provisional",
@@ -46,8 +45,8 @@ const CROUCH: IAutoMovieMotionHumanVariation.IRange = {
 };
 const TURN: IAutoMovieMotionHumanVariation.IRange = {
   key: "roll.turn",
-  novice: motionHumanRoll.TURN,
-  elite: motionHumanRoll.TURN,
+  novice: AutoMovieMotionHumanBase.ROLL.TURN,
+  elite: AutoMovieMotionHumanBase.ROLL.TURN,
   unit: "s",
   source: {
     type: "provisional",

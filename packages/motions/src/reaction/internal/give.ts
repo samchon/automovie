@@ -1,3 +1,4 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -16,7 +17,7 @@ import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLo
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Giving way to a contact: the head turned aside by a slap, or the trunk
@@ -182,7 +183,7 @@ function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGive.IParams>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const p: IAutoMovieMotionHumanGive.IParams = context.params;
-  const intensity: number = HumanBound.within(
+  const intensity: number = AutoMovieMotionHumanRefusal.Bound.within(
     "intensity",
     p.intensity ?? 1,
     0,
@@ -257,7 +258,6 @@ function head(
     AutoMovieMotionHumanVariation.quantity(context, { range: TURN });
   const tilted: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: TILT });
-  const turn: number = (turned.value * intensity * Math.PI) / 180;
   return [
     AutoMovieMotionHumanAuthoring.part({
       variations: [turned.use, tilted.use],
@@ -267,15 +267,23 @@ function head(
       ...window,
       recruit: "head",
       track: "frozen",
+      // `FAR` ahead at eye height, in the root's frame turned about the
+      // vertical by the give's turn.
       target: {
         type: "offset",
-        of: { type: "root" },
-        transform: {
-          position: {
-            x: side * FAR * Math.sin(turn),
-            y: eyes,
-            z: FAR * Math.cos(turn),
+        of: {
+          type: "offset",
+          of: { type: "root" },
+          transform: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+              { x: 0, y: 1, z: 0 },
+              side * turned.value * intensity,
+            ),
           },
+        },
+        transform: {
+          position: { x: 0, y: eyes, z: FAR },
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         },
       },

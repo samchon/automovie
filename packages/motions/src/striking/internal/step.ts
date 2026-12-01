@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
@@ -17,7 +18,7 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanGuard } from "../../authoring/AutoMovieMotionHumanGuard";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Fighting-stance footwork: steps that keep the stance, the foot on the side
@@ -53,28 +54,16 @@ function planStep(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStep.IParams>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const p: IAutoMovieMotionHumanStep.IParams = context.params;
-  const count: number = HumanBound.whole("steps", p.steps ?? 1);
+  const count: number = AutoMovieMotionHumanRefusal.Bound.whole("steps", p.steps ?? 1);
   const turn: number = p.turn ?? 0;
-  HumanBound.within("turn", turn, -90 * count, 90 * count, "deg");
-  const feet: IAutoMovieMotionHumanActionContext["entry"]["feet"] = context.entry.feet;
-  // The stance the performer stands in: its line from the rear ankle to the
-  // lead's, and its length along that line.
-  const r: number = (context.entry.posture.yaw * Math.PI) / 180;
-  const heading: IAutoMovieVector3 = { x: Math.sin(r), y: 0, z: Math.cos(r) };
-  const apart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    feet.right.ankle,
-    feet.left.ankle,
-  );
-  const lead: AutoMovieHumanSide =
-    AutoMovieEngineVector3.dot(apart, heading) > 0 ? "right" : "left";
-  const span: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    { x: apart.x, y: 0, z: apart.z },
-    lead === "right" ? 1 : -1,
-  );
-  const stance: number = AutoMovieEngineVector3.length(span);
-  const forward: IAutoMovieVector3 =
-    stance > 0 ? AutoMovieEngineVector3.scale(span, 1 / stance) : heading;
-  const left: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
+  AutoMovieMotionHumanRefusal.Bound.within("turn", turn, -90 * count, 90 * count, "deg");
+  // The stance the performer stands in: its lead, its line from the rear ankle
+  // to the lead's, and its length along that line.
+  const stood: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(context);
+  const lead: AutoMovieHumanSide = stood.lead;
+  const stance: number = stood.length;
+  const forward: IAutoMovieVector3 = stood.line;
+  const left: IAutoMovieVector3 = AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, forward);
   const swap: boolean = p.lead !== undefined && p.lead !== lead;
   const transition: boolean = turn !== 0 || swap;
   const share: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
@@ -82,7 +71,7 @@ function planStep(
     { key: "step.stanceShare" },
   );
   const length: number = p.length ?? (transition ? 0 : share.value * stance);
-  HumanBound.within("length", length, 0, stance, "m", transition ? undefined : "minimum");
+  AutoMovieMotionHumanRefusal.Bound.within("length", length, 0, stance, "m", transition ? undefined : "minimum");
   const period: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
     context,
     { key: "step.period" },

@@ -179,7 +179,7 @@ export namespace AutoMovieMotionHumanFall {
    * A performer standing on one foot, a kicker mid-kick, catches no push: the
    * stagger is refused, naming the speed it can catch.
    */
-  export import stagger = staggerLaw;
+  export const stagger: typeof staggerLaw = staggerLaw;
 
   /**
    * A knockdown: the legs give way and the body goes down backward, sitting
@@ -247,7 +247,7 @@ export namespace AutoMovieMotionHumanFall {
    * step). The absorb shows no trunk motion beyond the hips' travel; the ankle
    * and hip strategies (Horak and Nashner 1986) are not yet split.
    */
-  export import perturb = perturbLaw;
+  export const perturb: typeof perturbLaw = perturbLaw;
 
   /**
    * Fly a body on wires along an authored route

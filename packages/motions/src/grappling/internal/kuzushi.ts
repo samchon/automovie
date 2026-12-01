@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A broken base (kuzushi): the receiver of a judo throw drawn off balance
@@ -69,8 +69,8 @@ function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKuzushi.IParams>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const depth: number = context.params.depth ?? DEPTH;
-  HumanBound.within("depth", depth, 0, 30, "degrees", "minimum");
-  const hold: number = HumanBound.least("hold", context.params.hold ?? 1, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.within("depth", depth, 0, 30, "degrees", "minimum");
+  const hold: number = AutoMovieMotionHumanRefusal.Bound.least("hold", context.params.hold ?? 1, 0, "s");
   const phases: IAutoMovieMotionHumanPhases<KuzushiInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [

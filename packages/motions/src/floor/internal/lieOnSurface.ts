@@ -10,7 +10,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Lies on a bed or sofa from its edge seat, or rises from lying to that seat.
@@ -49,7 +49,7 @@ function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieOnSurface>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const p: IAutoMovieMotionHumanLieOnSurface = context.params;
-  const hold: number = HumanBound.least("hold", p.hold ?? 0, 0, "s");
+  const hold: number = AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold ?? 0, 0, "s");
   const from: Instant = p.rise === true ? "sitUp" : "lowering";
   const end: Arrival = p.rise === true ? "seated" : (p.position ?? "supine");
   const viaSide: boolean = (p.position ?? "supine") === "supine";

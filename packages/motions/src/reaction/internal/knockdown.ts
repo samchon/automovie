@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A knockdown: the legs give way and the body goes down backward, sitting onto
@@ -89,7 +89,7 @@ const ROLL: IAutoMovieMotionHumanVariation.IRange = {
 function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnockdown.IParams>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
-  const hold: number = HumanBound.least(
+  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
     "hold",
     context.params.hold ?? 1,
     0,

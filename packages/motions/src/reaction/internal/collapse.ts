@@ -20,7 +20,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A staged collapse in a chosen direction and tone, for a faint or a fatal hit
@@ -174,8 +174,8 @@ function act(
   const p: IAutoMovieMotionHumanCollapse.IParams = context.params;
   const direction: IAutoMovieMotionHumanCollapse.Direction =
     p.direction ?? "forward";
-  const sag: number = HumanBound.least("sag", p.sag ?? 0, 0, "s");
-  const hold: number = HumanBound.least("hold", p.hold ?? 1, 0, "s");
+  const sag: number = AutoMovieMotionHumanRefusal.Bound.least("sag", p.sag ?? 0, 0, "s");
+  const hold: number = AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold ?? 1, 0, "s");
   const phases: IAutoMovieMotionHumanPhases<CollapseInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       names: { knees: "stroke" },

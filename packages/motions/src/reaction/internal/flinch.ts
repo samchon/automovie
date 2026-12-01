@@ -20,7 +20,7 @@ import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPo
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A flinch: the protective startle away from a sudden threat or a blow, the
@@ -168,7 +168,7 @@ function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFlinch.IParams>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const p: IAutoMovieMotionHumanFlinch.IParams = context.params;
-  const intensity: number = HumanBound.within(
+  const intensity: number = AutoMovieMotionHumanRefusal.Bound.within(
     "intensity",
     p.intensity ?? p.manner?.intensity ?? 1,
     0,

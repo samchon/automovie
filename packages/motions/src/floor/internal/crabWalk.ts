@@ -13,12 +13,11 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { motionHumanCrabWalk } from "../../compose/floor/motionHumanCrabWalk";
 
 /** The chest-up crawl's action law and its original reference values. */
 export const crabWalk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCrabWalk.IParams> &
   Pick<
-    typeof motionHumanCrabWalk,
+    typeof AutoMovieMotionHumanBase.CRAB,
     "SETTLE" | "STRIDE" | "CYCLE" | "SKIN" | "LIFT" | "SHAPES"
   > = {
   ...AutoMovieMotionHumanAuthoring.law({
@@ -35,18 +34,18 @@ export const crabWalk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCrabW
     },
     plan: act,
   }),
-  SETTLE: motionHumanCrabWalk.SETTLE,
-  STRIDE: motionHumanCrabWalk.STRIDE,
-  CYCLE: motionHumanCrabWalk.CYCLE,
-  SKIN: motionHumanCrabWalk.SKIN,
-  LIFT: motionHumanCrabWalk.LIFT,
-  SHAPES: motionHumanCrabWalk.SHAPES,
+  SETTLE: AutoMovieMotionHumanBase.CRAB.SETTLE,
+  STRIDE: AutoMovieMotionHumanBase.CRAB.STRIDE,
+  CYCLE: AutoMovieMotionHumanBase.CRAB.CYCLE,
+  SKIN: AutoMovieMotionHumanBase.CRAB.SKIN,
+  LIFT: AutoMovieMotionHumanBase.CRAB.LIFT,
+  SHAPES: AutoMovieMotionHumanBase.CRAB.SHAPES,
 };
 
 const SETTLE: IAutoMovieMotionHumanVariation.IRange = {
   key: "crabWalk.settle",
-  novice: motionHumanCrabWalk.SETTLE,
-  elite: motionHumanCrabWalk.SETTLE,
+  novice: AutoMovieMotionHumanBase.CRAB.SETTLE,
+  elite: AutoMovieMotionHumanBase.CRAB.SETTLE,
   unit: "s",
   source: {
     type: "provisional",
@@ -58,8 +57,8 @@ const SETTLE: IAutoMovieMotionHumanVariation.IRange = {
 
 const CYCLE: IAutoMovieMotionHumanVariation.IRange = {
   key: "crabWalk.cycle",
-  novice: motionHumanCrabWalk.CYCLE,
-  elite: motionHumanCrabWalk.CYCLE,
+  novice: AutoMovieMotionHumanBase.CRAB.CYCLE,
+  elite: AutoMovieMotionHumanBase.CRAB.CYCLE,
   unit: "s",
   source: {
     type: "provisional",
