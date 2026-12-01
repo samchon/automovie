@@ -136,8 +136,8 @@ export namespace AutoMovieEngineMotionKeyCurve {
    * Prepare a channel's curve through its keys, once; each read then costs one
    * binary search over the key times and one polynomial.
    *
-   * Throws when there is no key, when a key's time or value is not finite, or
-   * when the key times do not strictly increase. Merge two keys at one time
+   * Throws when there is no key or when the key times do not strictly
+   * increase. Merge two keys at one time
    * into one, or move the later one after the earlier. Throws a
    * `VelocityRefusal` when a declared rate would turn the curve back between
    * its key and a neighbour.
@@ -158,8 +158,6 @@ export namespace AutoMovieEngineMotionKeyCurve {
     const values: number[] = [];
     for (let k: number = 0; k < keys.length; ++k) {
       const key: IKey = keys[k]!;
-      if (!Number.isFinite(key.time) || !Number.isFinite(key.value))
-        throw new Error("a key curve's keys must be finite");
       if (k > 0 && !(key.time > times[k - 1]!))
         throw new Error("a key curve's key times must strictly increase");
       values.push(

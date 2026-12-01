@@ -606,14 +606,7 @@ function prepareSegmentColliders(
       const bounds: IAutoMoviePhysicalShapeBounds.IResult =
         physicalShapeBoundsImplementation.physicalShapeBounds(ORIGIN, shape);
       const axes = ["x", "y", "z"] as const;
-      if (
-        axes.some(
-          (axis): boolean =>
-            !Number.isFinite(bounds.min[axis]) ||
-            !Number.isFinite(bounds.max[axis]) ||
-            bounds.min[axis] >= bounds.max[axis],
-        )
-      )
+      if (axes.some((axis): boolean => bounds.min[axis] >= bounds.max[axis]))
         continue;
       reads.push(physicalShapeQueryImplementation.prepare(ORIGIN, shape));
       for (const axis of axes) {

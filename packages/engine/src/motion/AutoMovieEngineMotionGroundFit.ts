@@ -22,7 +22,8 @@ export namespace AutoMovieEngineMotionGroundFit {
    * @param heading World heading, degrees about `+Y` from `+Z` toward `+X`.
    * @param normal Finite upward world direction. Its length is immaterial.
    * @returns The world rotation of the surface frame.
-   * @throws {RangeError} If the heading or surface direction is invalid.
+   * @throws {RangeError} When the normal does not point up, or is too steep to
+   *   set the frame.
    */
   export function orientation(
     heading: number,
@@ -33,10 +34,8 @@ export namespace AutoMovieEngineMotionGroundFit {
       Math.abs(normal.y),
       Math.abs(normal.z),
     );
-    if (!Number.isFinite(heading) || !Number.isFinite(scale) || normal.y <= 0)
-      throw new RangeError(
-        "A surface frame needs a finite heading and upward normal",
-      );
+    if (normal.y <= 0)
+      throw new RangeError("A surface frame needs an upward normal");
     const x: number = normal.x / scale;
     const y: number = normal.y / scale;
     const z: number = normal.z / scale;
