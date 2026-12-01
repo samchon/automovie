@@ -2,6 +2,7 @@ import type { IAutoMovieMotionHumanPreparedAim } from "./IAutoMovieMotionHumanPr
 import type { IAutoMovieMotionHumanPreparedCurve } from "./IAutoMovieMotionHumanPreparedCurve";
 import type { IAutoMovieMotionHumanPreparedJoint } from "./IAutoMovieMotionHumanPreparedJoint";
 import type { IAutoMovieMotionHumanPreparedLimb } from "./IAutoMovieMotionHumanPreparedLimb";
+import type { IAutoMovieMotionHumanPreparedProp } from "./IAutoMovieMotionHumanPreparedProp";
 import type { IAutoMovieMotionHumanPreparedRoot } from "./IAutoMovieMotionHumanPreparedRoot";
 
 /** One prepared track of a motion, evaluated in list order. */
@@ -9,7 +10,8 @@ export type IAutoMovieMotionHumanPreparedTrack =
   | IAutoMovieMotionHumanPreparedRoot
   | IAutoMovieMotionHumanPreparedJoint
   | IAutoMovieMotionHumanPreparedLimb
-  | IAutoMovieMotionHumanPreparedAim;
+  | IAutoMovieMotionHumanPreparedAim
+  | IAutoMovieMotionHumanPreparedProp;
 
 /** What every prepared track holds. */
 export namespace IAutoMovieMotionHumanPreparedTrack {

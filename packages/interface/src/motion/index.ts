@@ -377,6 +377,7 @@ export type * from "./IAutoMovieMotionHumanPreparedInput";
 export type * from "./IAutoMovieMotionHumanPreparedJoint";
 export type * from "./IAutoMovieMotionHumanPreparedLimb";
 export type * from "./IAutoMovieMotionHumanPreparedPart";
+export type * from "./IAutoMovieMotionHumanPreparedProp";
 export type * from "./IAutoMovieMotionHumanPreparedRoot";
 export type * from "./IAutoMovieMotionHumanPreparedTrack";
 export type * from "./IAutoMovieMotionHumanPreparedWeapon";

@@ -1,0 +1,24 @@
+import type { IAutoMovieMotionHumanPreparedCurve } from "./IAutoMovieMotionHumanPreparedCurve";
+import type { IAutoMovieMotionHumanPreparedTrack } from "./IAutoMovieMotionHumanPreparedTrack";
+
+/**
+ * A prop's place and rotation as the motion moves it, in the world or in a live
+ * input's frame: a pushed carrier, or a load several hands hold.
+ */
+export interface IAutoMovieMotionHumanPreparedProp
+  extends IAutoMovieMotionHumanPreparedTrack.IBase {
+  /** The variant's tag. */
+  type: "prop";
+
+  /** The prop's subject. */
+  prop: string;
+
+  /** The live input whose frame it is expressed in; the world when absent. */
+  input?: string;
+
+  /** The place, metres, width 3. */
+  position: IAutoMovieMotionHumanPreparedCurve;
+
+  /** The rotation, width 4. */
+  rotation: IAutoMovieMotionHumanPreparedCurve;
+}

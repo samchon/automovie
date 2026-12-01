@@ -134,10 +134,10 @@ export namespace AutoMovieMotionHumanCustody {
    * hand's grip, as a vaulting pole bends.
    *
    * Over the window the tip stays on `plant` and the pole runs through the top
-   * hand. Its hinges take the pinned elastica whose chord is the tip-to-grip
-   * distance (Timoshenko and Gere 1961, section 2.7), each turned by the
-   * integrated curvature over its dual domain (Bergou et al. 2008, Discrete
-   * Elastic Rods, section 4.1); above the hand it runs straight.
+   * hand, straight above it. Between them it takes the pinned elastica whose
+   * chord is the tip-to-grip distance (Timoshenko and Gere 1961, section 2.7).
+   * Each hinge turns by the curvature integrated over its dual domain (Bergou
+   * et al. 2008, Discrete Elastic Rods, section 4.1).
    *
    * Result: a part driving the prop's hinges.
    *
@@ -252,8 +252,8 @@ export namespace AutoMovieMotionHumanCustody {
    * in two hands, a stretcher between two people, a staff that changes hands.
    *
    * Use it when the prop's path is the act and every hand follows. Use `move`
-   * when one performer's lead hand carries the prop, `carry` when the prop goes
-   * wherever the body takes it, and `cradle` for a body in the elbow's crook.
+   * when one performer's lead hand carries the prop. Use `carry` when the prop
+   * goes where the body takes it, and `cradle` for a body in the elbow's crook.
    *
    * Each performer's act passes the same holders and path, and gets the part of
    * its own hands. The prop moves on a minimum-jerk path through its keys, read
@@ -370,14 +370,14 @@ export namespace AutoMovieMotionHumanCustody {
    * follow-through, with the prop let go toward its aim.
    *
    * Use it for a whole throw, pass, bowl or shot. Use `launch` to release a prop
-   * at the end of a swing another command makes, `give` for a hand-over and
+   * at the end of a swing another command makes. Use `give` for a hand-over and
    * `strike` for a prop nobody holds.
    *
    * The hand reaches the release at the velocity `aim` asks, along the style's
    * path. A ball is aimed by its centre and sits in the palm until it leaves.
    *
-   * Result: the throwing arms, hands and shoulder turn, the hold up to `at`, one
-   * launch at `at`, and the events `release` at `at` and `recover` at `to`. It
+   * Result: the throwing arms, hands and shoulder turn, the hold up to `at` and
+   * one launch there. Its events are `release` at `at` and `recover` at `to`. It
    * reports the defaults `contact.touch` and `reach.margin`.
    *
    * Skill widens or narrows the arrival's scatter within the tolerance, and how
@@ -464,9 +464,9 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * @param context The occurrence's context.
    * @param props The pattern, height, dwell, throws and drops.
-   * @returns The schedule, or `parameter` (axis `pattern`) for an invalid or
-   *   colliding siteswap, or `parameter` (axis `height`) for one that leaves no
-   *   vacant time in a hand, with the least height.
+   * @returns The schedule, or why there is none. `parameter` (axis `pattern`)
+   *   for an invalid or colliding siteswap. `parameter` (axis `height`) for one
+   *   that leaves no vacant time in a hand, with the least height.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function measureJuggle(
@@ -498,7 +498,7 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * @param context The occurrence's context.
    * @param props The load, the unloaded speed and the ground's grade.
-   * @returns The loaded speed and the share of the unloaded one, or `parameter`
+   * @returns The loaded speed and the share of the unloaded one. `parameter`
    *   (axis `load`) for a load the rate cannot carry while walking, with the
    *   greatest load.
    * @todo Not implemented: the call throws until its body lands.

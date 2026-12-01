@@ -755,8 +755,8 @@ export namespace AutoMovieMotionHumanWeapon {
    * guard gives by `yield` and holds. The strike's own contact is decided by the
    * attacker's `stop`.
    *
-   * Result: the arms, or the leg and the hips for `check`, a contact window on
-   * the blocking segment, and the events `set` at `at` and `recover` at `to`.
+   * Result: the arms, or the leg and the hips for `check`, and a contact window
+   * on the blocking segment. Its events are `set` at `at` and `recover` at `to`.
    * It reports the defaults `contact.touch` and `reach.margin`.
    *
    * Skill sets the yield and the recovery. The seed changes nothing.
@@ -841,9 +841,9 @@ export namespace AutoMovieMotionHumanWeapon {
    *
    * @param context The defender's context.
    * @param props The strike's anchor and the second read.
-   * @returns The strike, or `participant` (axis `against`) for an anchor that
-   *   names no earlier strike on this performer, or `parameter` (axis `seconds`)
-   *   for a second outside its delivery, with that window.
+   * @returns The strike, or why there is none. `participant` (axis `against`)
+   *   for an anchor that names no earlier strike on this performer. `parameter`
+   *   (axis `seconds`) for a second outside its delivery, with that window.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function incoming(

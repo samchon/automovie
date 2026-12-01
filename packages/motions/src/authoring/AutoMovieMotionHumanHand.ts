@@ -492,10 +492,10 @@ export namespace AutoMovieMotionHumanHand {
    *
    * @param context The occurrence's context.
    * @param props The instrument, its notes and the hands that play.
-   * @returns The voicing, or `affordance` (axis `instrument.prop`) for a missing
-   *   key or string site, `parameter` (axis `notes[i].pitch`) for a pitch the
-   *   instrument lacks, or `reach` (axis `notes[i]`) for a chord wider than the
-   *   hand, with the widest span it takes.
+   * @returns The voicing, or why there is none. `affordance` (axis
+   *   `instrument.prop`) for a missing key or string site. `parameter` (axis
+   *   `notes[i].pitch`) for a pitch the instrument lacks. `reach` (axis
+   *   `notes[i]`) for a chord wider than the hand, with its widest span.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function measureVoice(

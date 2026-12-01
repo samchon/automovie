@@ -295,9 +295,9 @@ export namespace AutoMovieMotionHumanReach {
   }
 
   /**
-   * Thread a limb or the head through a garment's opening that a hand holds: an
-   * arm into a sleeve, a hand into a glove, a foot into a sock or a shoe, a leg
-   * into trousers, a head into a collar. `off` draws it back out.
+   * Thread a limb or the head through a garment's opening that a hand holds. It
+   * puts an arm into a sleeve, a hand into a glove, a foot into a sock, a leg
+   * into trousers or a head into a collar. `off` draws it back out.
    *
    * Use it for one opening, and call it once per opening. Use `overHead` for a
    * rigid worn prop, and `AutoMovieMotionHumanHand.fasten` for the buttons.
