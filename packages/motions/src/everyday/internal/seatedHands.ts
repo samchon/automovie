@@ -54,7 +54,6 @@ export namespace seatedHands {
         body,
         posture,
         thighBones(body, sides, false),
-        projection,
       ),
       sides,
       skin,
@@ -121,11 +120,13 @@ export namespace seatedHands {
       posture.limbs.leftArm === undefined &&
       posture.limbs.rightArm === undefined
     ) {
-      const requested: AutoMovieHumanoidBone[] = thighBones(body, sides, share < 1);
+      const requested: AutoMovieHumanoidBone[] = [
+        ...thighBones(body, sides, share < 1),
+      ];
       for (const side of SIDES)
         if (rests[side] !== undefined && !requested.includes(`${side}Hand`)) requested.push(`${side}Hand`);
       const bones: IAutoMovieResolvedBones =
-        resolved(body, posture, requested, project);
+        resolved(body, posture, requested);
       return restGoals(
         body,
         towardThighs(
@@ -221,7 +222,6 @@ export namespace seatedHands {
       body,
       { ...posture, limbs: legsOnly(posture) },
       undefined,
-      projection,
     );
     return restGoals(body, posture, rests, yaw, share, bones);
   }
@@ -314,7 +314,6 @@ export namespace seatedHands {
         body,
         posture,
         thighBones(body, sides, share < 1),
-        projection,
       );
     const goals: IAutoMovieMotionHumanPosture["limbs"] =
       seatedHandsThighs.thighs(body, posture, bones, sides, skin, kept);
@@ -389,7 +388,6 @@ export namespace seatedHands {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     requested: readonly AutoMovieHumanoidBone[] | undefined,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieResolvedBones {
     return poseBones(
       body,

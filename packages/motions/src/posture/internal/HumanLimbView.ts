@@ -107,12 +107,11 @@ export function mergeHumanLimbView(
   back: (joint: IAutoMovieJointPose) => IAutoMovieJointPose,
 ): IAutoMoviePose {
   if (result === source) return full;
-  const given: IAutoMovieJointPose[] = source;
   const kept: IAutoMovieJointPose[] = [];
   const swapped: IAutoMovieJointPose[] = [];
   const appended: IAutoMovieJointPose[] = [];
   for (const joint of result)
-    if (given.includes(joint)) if (!kept.includes(joint)) kept.push(joint);
+    if (source.includes(joint)) kept.push(joint);
     else if (joint.bone === replaced) swapped.push(joint);
     else appended.push(joint);
 

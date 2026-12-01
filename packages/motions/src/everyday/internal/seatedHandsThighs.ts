@@ -273,7 +273,7 @@ export namespace seatedHandsThighs {
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
     rotation: IAutoMovieQuaternion,
-    bone: AutoMovieHumanoidBone,
+    _bone: AutoMovieHumanoidBone,
     thigh: IAutoMovieResolvedBone,
     point: IAutoMovieVector3,
     normal: IAutoMovieVector3,

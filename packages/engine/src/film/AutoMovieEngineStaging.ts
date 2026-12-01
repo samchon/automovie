@@ -19,7 +19,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
-import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { describeInvalidValue } from "../validation/internal/describeInvalidValue";
@@ -103,7 +103,7 @@ export namespace AutoMovieEngineStaging {
       light.position ?? { x: 0, y: 0, z: 0 },
       light.direction === undefined
         ? identityRotation()
-        : AutoMovieEngineKinematics.aimRotation(FORWARD, light.direction),
+        : AutoMovieEngineMath.rotationBetween(FORWARD, light.direction),
     );
     const color: IAutoMovieColor = light.color ?? {
       r: 1,

@@ -10,7 +10,6 @@ import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
 import { readHumanArmCoordinateExcess } from "./HumanArmTrajectoryInvalid";
-import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * How far the points an arm's validity reads can move between two of its

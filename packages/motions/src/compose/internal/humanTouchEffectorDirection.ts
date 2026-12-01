@@ -86,4 +86,4 @@ function readDirection(
   return "type" in input ? input : { type: "weights", weights: input };
 }
 
-const WEIGHT_AXES: readonly keyof IAutoMovieMotionHumanTouchEffectorWeights[] = ["fingers", "palm", "thumb"];
+const WEIGHT_AXES: readonly (keyof IAutoMovieMotionHumanTouchEffectorWeights)[] = ["fingers", "palm", "thumb"];

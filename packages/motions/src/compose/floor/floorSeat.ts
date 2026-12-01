@@ -224,7 +224,6 @@ export function prepareFloorSeat(
   return (
     posture: IAutoMovieMotionHumanPosture,
     share: number,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture => {
     if (share <= 0) return posture;
     const s: number = Math.min(1, share);

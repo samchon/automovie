@@ -4,7 +4,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,

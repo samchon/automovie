@@ -1,3 +1,4 @@
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import type { IHumanArmSeedSpace } from "./IHumanArmSeedSpace";
 import { readHumanArmSeedSpace } from "./readHumanArmSeedSpace";

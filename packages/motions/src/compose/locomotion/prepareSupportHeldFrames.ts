@@ -50,7 +50,7 @@ export function prepareSupportHeldFrames(
     contact: IAutoMovieMotionHumanSupport.IContact,
     index: number,
   ) => IAutoMovieVector3 | null,
-  project: IAutoMovieMotionHumanPosture.Projection,
+  _project: IAutoMovieMotionHumanPosture.Projection,
   socket?: PrepareSupportHeldFramesSocket,
 ): IPrepareSupportHeldFramesHeldFrames[] {
   if (limbs.length === 0) return [];

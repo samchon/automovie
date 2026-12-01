@@ -115,15 +115,14 @@ function heightsOf(
   posed: (turn: number) => IAutoMovieMotionHumanPosture,
   samples: number,
 ): number[] {
-  const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const heights: number[] = [];
   for (let k: number = 0; k <= samples; k++) {
     const posture: IAutoMovieMotionHumanPosture = posed((360 * k) / samples);
     const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
     const bones: IAutoMovieResolvedBones = poseBones(body, pose);
     let lowest: number = Infinity;
-    for (const bone of bones.values())
-      lowest = Math.min(lowest, bone.worldPosition.y);
+    for (const bone of bones)
+      if (bone !== undefined) lowest = Math.min(lowest, bone.worldPosition.y);
     heights.push(-lowest);
   }
   return heights;

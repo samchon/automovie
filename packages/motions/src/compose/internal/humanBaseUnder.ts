@@ -46,11 +46,7 @@ export function humanBaseUnder(
     duration,
     events: [],
     contacts: [],
-    posture: (
-      seconds: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): IAutoMovieMotionHumanPosture =>
-      carrier.posture(seconds, channels, projection),
+    posture: (seconds: number): IAutoMovieMotionHumanPosture =>
+      carrier.posture(seconds),
   };
 }

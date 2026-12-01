@@ -55,18 +55,16 @@ export namespace QuadrupedPosePlan {
    */
   export interface IState {
     /*
-     * Fresh local degree records; changing them cannot rewrite prepared
-     * metadata.
+     * Fresh local degree records, each at its bone's place in
+     * AutoMovieArchetypeQuadrupedSkeleton.BONES; changing them cannot rewrite
+     * prepared metadata.
      */
-    joints: ReadonlyMap<AutoMovieArchetypeQuadrupedBody.Bone, Rotation>;
+    joints: readonly (Rotation | undefined)[];
 
     /*
-     * Fresh achieved world joint transforms, one per bone.
+     * Fresh achieved world joint transforms, one per bone, placed alike.
      */
-    frames: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    >;
+    frames: readonly (IAutoMovieTransform | undefined)[];
   }
 
   /*
@@ -112,12 +110,7 @@ export namespace QuadrupedPosePlan {
      * For incomplete/non-rigid frames or unsupported
      * solids; span-owner refusals propagate.
      */
-    bodyFloor(
-      frames: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieTransform
-      >,
-    ): number;
+    bodyFloor(frames: readonly (IAutoMovieTransform | undefined)[]): number;
 
     /*
      * Lower complete solved world chains and emit the model and contacts.

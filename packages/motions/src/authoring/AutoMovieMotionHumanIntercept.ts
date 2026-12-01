@@ -268,7 +268,7 @@ export namespace AutoMovieMotionHumanIntercept {
             to,
             weight,
             body: context.body,
-            limb: hand.beneath.track.limb,
+            limb: hand.beneath.limb,
             ...(hand.beneath.input === undefined
               ? {}
               : { input: hand.beneath.input.name }),

@@ -439,7 +439,7 @@ export function planHumanHeldSupport(
     weight,
     span,
     together: group,
-    goal: (posture, _seconds, projection): IAutoMovieHumanLimbGoal => {
+    goal: (posture, _seconds): IAutoMovieHumanLimbGoal => {
       const shown: IAutoMoviePose = resolveHumanPosture(
         body,
         posture,

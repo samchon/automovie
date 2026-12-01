@@ -295,7 +295,12 @@ export function planLadderAccess(
     stood: boolean = false,
   ): void {
     history.push({
-      contacts: [...current.values()],
+      contacts: current.filter(
+        (
+          contact: IAutoMovieMotionHumanSupport.IContact | undefined,
+        ): contact is IAutoMovieMotionHumanSupport.IContact =>
+          contact !== undefined,
+      ),
       event,
       seconds,
       ...(stood ? { prefer: GET_UP_POSES_POSES.stood } : {}),

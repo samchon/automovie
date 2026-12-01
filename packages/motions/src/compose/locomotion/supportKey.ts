@@ -355,7 +355,7 @@ export function supportKeyPreferred(
     // body's relaxed arms (`stand.relaxed`), not as the entry held it.
     joints: {
       ...base.joints,
-      ...stand.relaxed(body),
+      ...body.relaxed,
       ...stance.prefer.joints,
     },
     limbs: {},

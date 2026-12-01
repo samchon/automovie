@@ -18,7 +18,6 @@ import { WalkPath } from "./WalkPath";
 import { WalkTurn } from "./WalkTurn";
 import { walkStepsFootprints } from "./walkStepsFootprints";
 import { walkStepsPelvis } from "./walkStepsPelvis";
-import { walkStepsTempo } from "./walkStepsTempo";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { walkStrideAirborne } from "./walkStride";

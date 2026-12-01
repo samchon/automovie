@@ -135,10 +135,7 @@ function prepare<Id extends string, Dimension extends string>(
     AutoMovieArchetypeQuadrupedSkeleton.of(animal);
   const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
     AutoMovieEngineKinematics.prepareArticulatedRig(rig);
-  const neutral: ReadonlyMap<
-    AutoMovieArchetypeQuadrupedBody.Bone,
-    IAutoMovieTransform
-  > = reader.read();
+  const neutral: readonly (IAutoMovieTransform | undefined)[] = reader.read();
   const partCarriers: Readonly<
     Record<string, AutoMovieArchetypeQuadrupedBody.Bone>
   > = {
@@ -168,18 +165,13 @@ function prepare<Id extends string, Dimension extends string>(
       ],
     ),
   );
-  const identities: ReadonlyMap<string, AutoMovieArchetypeQuadrupedBody.Bone> =
-    new Map(
-      reader.bones.map(
-        (
-          bone: AutoMovieArchetypeQuadrupedBody.Bone,
-        ): [string, AutoMovieArchetypeQuadrupedBody.Bone] => [bone, bone],
-      ),
-    );
   const bindings: readonly IBinding[] = source.parts.map(
     (part: IAutoMovieModelPart): IBinding => {
       const bone: AutoMovieArchetypeQuadrupedBody.Bone | undefined =
-        identities.get(part.id) ?? partCarriers[part.id];
+        reader.bones.find(
+          (each: AutoMovieArchetypeQuadrupedBody.Bone): boolean =>
+            each === part.id,
+        ) ?? partCarriers[part.id];
       if (bone === undefined)
         throw new RangeError(`Missing quadruped carrier for ${part.id}`);
       return { part, bone };
@@ -199,14 +191,14 @@ function prepare<Id extends string, Dimension extends string>(
   );
   const spans: readonly AutoMovieArchetypeSpan.ISpan[] = source.spans;
   const cells: AutoMovieArchetypeConvexCell.Table = source.convexCells;
-  const lengths: Map<AutoMovieArchetypeQuadrupedBody.Bone, number> = new Map();
+  const lengths: number[] = [];
   for (const bone of reader.bones) {
     const barrel: QuadrupedBarrel.IBar | undefined = QuadrupedBarrel.find(
       source,
       bone,
     );
     if (barrel !== undefined) {
-      lengths.set(bone, barrel.length);
+      lengths[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = barrel.length;
       continue;
     }
     const part: IAutoMovieModelPart | undefined = sourceParts.get(bone);
@@ -218,13 +210,13 @@ function prepare<Id extends string, Dimension extends string>(
       throw new RangeError(
         `Quadruped ${bone} is not actual rigid bar geometry`,
       );
-    lengths.set(bone, part.geometry.shape.height);
+    lengths[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = part.geometry.shape.height;
   }
   const sourceScale: number = Math.max(
     1,
-    ...lengths.values(),
-    ...[...neutral.values()].map((frame: IAutoMovieTransform): number =>
-      magnitude(frame.translation),
+    ...lengths,
+    ...neutral.map((frame: IAutoMovieTransform | undefined): number =>
+      magnitude(frame!.translation),
     ),
   );
   for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
@@ -234,8 +226,8 @@ function prepare<Id extends string, Dimension extends string>(
       const bone: AutoMovieArchetypeQuadrupedBody.Bone = chain[index]!;
       const gap: number = magnitude(
         AutoMovieEngineVector3.subtract(
-          endpoint(neutral.get(bone)!, lengths.get(bone)!),
-          neutral.get(chain[index + 1]!)!.translation,
+          endpoint(neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!, lengths[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!),
+          neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[index + 1]!]]!.translation,
         ),
       );
       if (gap > 256 * Number.EPSILON * sourceScale)
@@ -264,15 +256,10 @@ function prepare<Id extends string, Dimension extends string>(
    * another model sample.
    */
   function bodyFloor(
-    frames: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    >,
+    frames: readonly (IAutoMovieTransform | undefined)[],
   ): number {
-    const deltas: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      AutoMovieArchetypeFrame.IMotion
-    > = QuadrupedRigDelta.between(neutral, frames);
+    const deltas: readonly (AutoMovieArchetypeFrame.IMotion | undefined)[] =
+      QuadrupedRigDelta.between(neutral, frames);
     const selected: readonly IBinding[] =
       spans.length === 0 ? bodyBindings : bindings;
     let current: IAutoMovieModelPart[] = selected.map(
@@ -354,8 +341,9 @@ function prepare<Id extends string, Dimension extends string>(
     const state: QuadrupedPosePlan.IState = lower(root, limbs, axial);
     const scale: number = Math.max(
       sourceScale,
-      ...[...state.frames.values()].map((frame: IAutoMovieTransform): number =>
-        magnitude(frame.translation),
+      ...state.frames.map(
+        (frame: IAutoMovieTransform | undefined): number =>
+          magnitude(frame!.translation),
       ),
       ...[...limbs.values()].flatMap(
         (points: readonly IAutoMovieVector3[]): number[] =>
@@ -373,13 +361,13 @@ function prepare<Id extends string, Dimension extends string>(
         AutoMovieArchetypeQuadrupedBody.BONES[limb];
       for (let index: number = 0; index < chain.length; index++) {
         const bone: AutoMovieArchetypeQuadrupedBody.Bone = chain[index]!;
-        const frame: IAutoMovieTransform = state.frames.get(bone)!;
+        const frame: IAutoMovieTransform = state.frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!;
         const originError: number = magnitude(
           AutoMovieEngineVector3.subtract(frame.translation, points[index]!),
         );
         const endError: number = magnitude(
           AutoMovieEngineVector3.subtract(
-            endpoint(frame, lengths.get(bone)!),
+            endpoint(frame, lengths[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!),
             points[index + 1]!,
           ),
         );

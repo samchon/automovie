@@ -173,8 +173,8 @@ export function humanCarriedGrip(
         goal.rotation!,
         surface.forward!,
       );
-    for (const [name, bone] of bones) {
-      if (name === hand) continue;
+    for (const bone of bones) {
+      if (bone === undefined || bone.bone === hand) continue;
       radius = Math.max(
         radius,
         AutoMovieEngineVector3.distance(met, bone.worldPosition),

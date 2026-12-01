@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
-  IAutoMovieResolvedBone,
   IAutoMovieVector3,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";

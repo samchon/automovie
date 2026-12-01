@@ -29,7 +29,6 @@ import type { PrepareSupportHeldFramesSocket } from "./prepareSupportHeldFrames"
 import type { IPrepareSupportHeldFramesHeld } from "./prepareSupportHeldFrames";
 import type { IPrepareSupportHeldFramesHeldFrames } from "./prepareSupportHeldFrames";
 import type { IPrepareSupportHeldLegsReader } from "./prepareSupportHeldLegs";
-import type { PrepareSupportLiftTrajectoryExact } from "./prepareSupportLiftTrajectory";
 import type { IPrepareSupportLiftTrajectoryTrajectory } from "./prepareSupportLiftTrajectory";
 import { SUPPORT_NO_SITES } from "./SUPPORT_NO_SITES";
 import type { ISupportPinFloor } from "./ISupportPinFloor";

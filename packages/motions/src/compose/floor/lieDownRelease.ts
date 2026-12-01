@@ -31,7 +31,6 @@ export function lieDownRelease(
         GymnasticsFlight.frozen(
           body,
           placed(0, 1, projectAtPlan),
-          projectAtPlan,
         ),
         placed(1, 1, projectAtPlan),
       )

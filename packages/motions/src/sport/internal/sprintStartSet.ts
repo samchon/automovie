@@ -367,7 +367,7 @@ export function sprintStartSet(
           }
         : undefined,
   });
-  return sprintStartSetFit.read(body, solved.posture, projector);
+  return sprintStartSetFit.read(body, solved.posture);
 }
 
 /*

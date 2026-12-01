@@ -30,7 +30,6 @@ export function crawlPitch(
   shoulderY: number,
   template: IAutoMovieMotionHumanPosture,
 ): ICrawlPitchResult {
-  const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const read: IHumanPoseBones = preparePoseBones(body, MEASURED);
   let source: IHumanPosturePreparationPrepared | undefined;
   function at(degrees: number): IAutoMovieResolvedBones {

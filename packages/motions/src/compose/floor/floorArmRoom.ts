@@ -195,7 +195,7 @@ function cleared(
   allowed: Readonly<Rooms>,
   project: IAutoMovieMotionHumanPosture.Projection,
 ): IAutoMovieMotionHumanPosture {
-  let pose: IAutoMoviePose = posed(body, posture, project);
+  let pose: IAutoMoviePose = posed(body, posture);
   const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
   let turnedAny: boolean = false;
   for (const side of ["left", "right"] as const) {
@@ -228,7 +228,6 @@ function rooms(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): Rooms {
 function posed(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  project: IAutoMovieMotionHumanPosture.Projection,
 ): IAutoMoviePose {
   return resolveHumanPosture(body, posture).pose;
 }
@@ -337,14 +336,14 @@ export function prepareFloorArmRoom(
       keyed: (weight: number) => IAutoMovieMotionHumanPosture,
     ): IPrepareBlend => {
       const ends: IPrepareEnds = {
-        from: rooms(body, posed(body, keyed(0), project)),
-        to: rooms(body, posed(body, keyed(1), project)),
+        from: rooms(body, posed(body, keyed(0))),
+        to: rooms(body, posed(body, keyed(1))),
       };
       const count: number = samples(reached, keyed(0), keyed(1));
       let flagged: boolean = false;
       for (let i: number = 1; i < count && !flagged; i++) {
         const w: number = i / count;
-        const at: Rooms = rooms(body, posed(body, keyed(w), project));
+        const at: Rooms = rooms(body, posed(body, keyed(w)));
         const limit: Rooms = allowed(ends, w);
         flagged = at.left > limit.left || at.right > limit.right;
       }

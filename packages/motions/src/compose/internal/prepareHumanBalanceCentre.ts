@@ -29,7 +29,6 @@ export function prepareHumanBalanceCentre(
   );
   return (
     posture: IAutoMovieMotionHumanPosture,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieVector3 => {
     const model: IAutoMovieMotionHumanBody["massModel"] = body.massModel;
     const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;

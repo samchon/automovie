@@ -13,7 +13,6 @@ import type {
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryJacobians } from "./HumanArmTrajectoryJacobians";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryRanges } from "./HumanArmTrajectoryRanges";
 import { HumanArmTrajectorySiteError } from "./HumanArmTrajectorySiteError";

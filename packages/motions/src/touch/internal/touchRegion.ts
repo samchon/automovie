@@ -119,8 +119,7 @@ export namespace touchRegion {
       return (
         posture: IAutoMovieMotionHumanPosture,
         seconds: number,
-        source?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[3],
+        _source?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[2],
       ): IAutoMovieMotionHumanTouchSite.IFrame => {
         const frame: IAutoMovieMotionHumanTouchSite.IFrame = touchRegionFrame(
           context,

@@ -271,7 +271,6 @@ export namespace sprintStartSetFit {
   export function read(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    projector: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): ISet {
     const bones: IAutoMovieResolvedBones = poseBones(
       body,

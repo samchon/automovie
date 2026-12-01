@@ -232,8 +232,6 @@ function measureOpening(
   // Project the already-posed shapes into aperture axes to measure the
   // lintel and jambs across the full thickness rather than the centre line.
   const inverse: IAutoMovieRigidTransform["rotation"] = humanFrameTurn(-yaw);
-  const project: IAutoMovieMotionHumanPosture.Projection =
-    body.projection;
   const envelope: IOpeningEnvelope = { left: 0, right: 0, height: 0 };
   for (const t of [
     ...AutoMovieMotionHumanSignature.times(0, plan.duration),

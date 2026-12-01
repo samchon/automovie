@@ -127,10 +127,7 @@ export namespace HumanArmOptimiser {
     const contact: boolean[] | undefined =
       grid === undefined
         ? undefined
-        : ((): boolean[] => {
-            const at: number[] = context.times;
-            return grid.times.map((t: number): boolean => at.includes(t));
-          })();
+        : grid.times.map((t: number): boolean => context.times.includes(t));
 
     // The objective's exact quadratic terms, the same at every iterate.
     const smooth: IHumanArmTrajectorySmooth = HumanArmTrajectorySmooth(read);

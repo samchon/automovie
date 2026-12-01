@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
   AutoMovieEngineKinematicsJointRotation,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";

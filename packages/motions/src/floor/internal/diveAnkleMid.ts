@@ -27,7 +27,6 @@ export function diveAnkleMid(
   const { readAnkles, body }: diveAnkleMid.IPrepared = prepared;
   return (
     posture: IAutoMovieMotionHumanPosture,
-    projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieVector3 => {
     const bones: IAutoMovieResolvedBones = readAnkles(
       resolveHumanPosture(body, posture, undefined, undefined, HUMAN_BONES_FEET)

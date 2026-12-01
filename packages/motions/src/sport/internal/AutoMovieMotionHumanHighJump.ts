@@ -268,7 +268,6 @@ export namespace AutoMovieMotionHumanHighJump {
               z: 0,
             },
           },
-          projection,
         ).y;
       })();
 
@@ -300,7 +299,6 @@ export namespace AutoMovieMotionHumanHighJump {
         GymnasticsFlight.freeze(
           body,
           takeoff.plan.posture(off, undefined, projection),
-          projection,
         );
       return {
         posture: frozen.posture,

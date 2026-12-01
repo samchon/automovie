@@ -48,8 +48,6 @@ export namespace GymnasticsWheel {
   ): IAutoMovieMotionHumanGymnasticsWheel.IWheel {
     const count: number = Math.max(1, Math.ceil(props.until / props.step));
     const rows: IAutoMovieMotionHumanGymnasticsWheel.IRow[] = [];
-    const projection: IAutoMovieMotionHumanPosture.Projection =
-      props.body.projection;
     const requested: AutoMovieHumanoidBone[] = [];
     for (const spoke of props.spokes)
       for (const bone of spoke.bones)

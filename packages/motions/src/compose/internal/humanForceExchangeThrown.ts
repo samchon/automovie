@@ -239,10 +239,11 @@ export function humanForceExchangeThrown(
   }
 
   // The landing: the first step at which the lowest joint reaches the floor.
-  const offsets: IAutoMovieVector3[] = Array.from(
-    shape.values(),
-    (bone: IAutoMovieResolvedBone): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(bone.worldPosition, centre),
+  const offsets: IAutoMovieVector3[] = shape.flatMap(
+    (bone: IAutoMovieResolvedBone | undefined): IAutoMovieVector3[] =>
+      bone === undefined
+        ? []
+        : [AutoMovieEngineVector3.subtract(bone.worldPosition, centre)],
   );
   function lowest(tau: number): number {
     const c: IAutoMovieVector3 = path(tau);

@@ -107,7 +107,6 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
   );
   function requests(
     posture: IAutoMovieMotionHumanPosture,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanArmTarget.ISided[] {
     const pose: IAutoMoviePose = resolveHumanPosture(
       body,
@@ -163,7 +162,7 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
         const posture: IAutoMovieMotionHumanPosture = bodyAt(at);
         return {
           posture,
-          requests: requests(posture, projection),
+          requests: requests(posture),
           envelope: envelope(at),
         };
       },

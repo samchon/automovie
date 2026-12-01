@@ -413,13 +413,15 @@ function slabPieces(footprint: IAutoMovieFootprint): IAutoMovieVector3[][] {
     footprint.outer,
     ...footprint.holes,
   ];
-  const cuts: number[] = [
-    ...new Set(
-      rings.flatMap((ring: IAutoMovieFootprintRing): number[] =>
-        ring.points.map((point: IAutoMovieVector3): number => point.x),
-      ),
-    ),
-  ].sort((left: number, right: number): number => left - right);
+  const cuts: number[] = rings
+    .flatMap((ring: IAutoMovieFootprintRing): number[] =>
+      ring.points.map((point: IAutoMovieVector3): number => point.x),
+    )
+    .sort((left: number, right: number): number => left - right)
+    .filter(
+      (x: number, at: number, sorted: readonly number[]): boolean =>
+        at === 0 || x !== sorted[at - 1],
+    );
   const pieces: IAutoMovieVector3[][] = [];
   for (let index: number = 0; index + 1 < cuts.length; ++index) {
     const left: number = cuts[index]!;

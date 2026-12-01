@@ -1,8 +1,4 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling, AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -56,9 +52,9 @@ export function planSkydive(
       fix: "name a ledge of the prop the performer stands at",
     });
   const yaw: number = context.entry.posture.yaw;
-  const hips0: IAutoMovieVector3 = poseBones(body, context.entry.pose).get(
-    "hips",
-  )!.worldPosition;
+  const hips0: IAutoMovieVector3 = poseBones(body, context.entry.pose)[
+    AutoMovieEngineBoneIndex.hips
+  ]!.worldPosition;
   const ground: number = 0;
   function posed(
     pose: IAutoMovieMotionHumanLieDown.IPose,

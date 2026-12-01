@@ -62,7 +62,6 @@ export function stepOverSwing(
     footings: Record<AutoMovieHumanSide, ReturnType<typeof footAt>>,
     toes: Record<AutoMovieHumanSide, number>,
     channels: readonly AutoMovieMotionHumanChannel[] | undefined,
-    projection: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieMotionHumanPosture => {
     // A swinging foot's leg reaches for its landing over the second half
     // of its swing, so the pelvis has come down to where that leg stands

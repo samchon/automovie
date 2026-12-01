@@ -50,9 +50,8 @@ export function prepareJumpFlight(
   return (
     share: number,
     centre: IAutoMovieVector3,
-    projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IHumanPosturePreparationPlaced => {
-    const prepared: IHumanPosturePreparationPrepared = curve(share, projection);
+    const prepared: IHumanPosturePreparationPrepared = curve(share);
     return humanPosturePreparationPlaced(prepared, model, requested, centre);
   };
 }

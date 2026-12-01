@@ -57,7 +57,7 @@ export function grappleMatRoll(
     posture: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
     ): IAutoMovieMotionHumanPosture => {
-      const [time, , resolution, projection] = args;
+      const [time, , , projection] = args;
       if (time <= startTime) return plan.posture(...args);
       if (time >= endTime) return settled;
       const posture: IAutoMovieMotionHumanPosture = roll(

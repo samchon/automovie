@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedRigDelta } from "./QuadrupedRigDelta";
 
 /*
@@ -31,41 +32,29 @@ export namespace ApplyQuadrupedCarrierPose {
    * Move parts and contact frames through their carriers' rigid deltas from the
    * rest frames to the posed frames.
    * Parameter animal: The model whose parts and contacts move; never changed.
-   * Parameter rest: Each bone's rest frame.
-   * Parameter posed: Each bone's posed frame.
+   * Parameter rest: Each bone's rest frame, at its place in
+   * AutoMovieArchetypeQuadrupedSkeleton.BONES.
+   * Parameter posed: Each bone's posed frame, placed alike.
    * Parameter parts: The carrier bone of each non-bone part.
    * Parameter contacts: The carrier bone of each contact.
    * Returns: A fresh model with the moved parts and contact frames.
    */
   export function emit<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
-    rest: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    >,
-    posed: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    >,
+    rest: readonly (IAutoMovieTransform | undefined)[],
+    posed: readonly (IAutoMovieTransform | undefined)[],
     parts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
     contacts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
   ): AutoMovieArchetype<Id, D> {
-    const deltas: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      AutoMovieArchetypeFrame.IMotion
-    > = QuadrupedRigDelta.between(rest, posed);
-    const identities: Map<string, AutoMovieArchetypeQuadrupedBody.Bone> =
-      new Map(
-        [...deltas.keys()].map(
-          (
-            bone: AutoMovieArchetypeQuadrupedBody.Bone,
-          ): [string, AutoMovieArchetypeQuadrupedBody.Bone] => [bone, bone],
-        ),
-      );
+    const deltas: readonly (AutoMovieArchetypeFrame.IMotion | undefined)[] =
+      QuadrupedRigDelta.between(rest, posed);
     const moved: IAutoMovieModelPart[] = animal.parts.map(
       (part: IAutoMovieModelPart): IAutoMovieModelPart => {
         const bone: AutoMovieArchetypeQuadrupedBody.Bone | undefined =
-          identities.get(part.id) ?? parts[part.id];
+          AutoMovieArchetypeQuadrupedSkeleton.BONES.find(
+            (each: AutoMovieArchetypeQuadrupedBody.Bone): boolean =>
+              each === part.id,
+          ) ?? parts[part.id];
         const frame: IAutoMovieTransform =
           part.transform ??
           AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 });

@@ -1,4 +1,3 @@
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanWalkPrint } from "./IHumanWalkPrint";
 import type { IHumanWalkStep } from "./IHumanWalkStep";
 

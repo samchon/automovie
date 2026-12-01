@@ -77,7 +77,6 @@ export function crossingClearance(
     };
   });
   const body: IAutoMovieMotionHumanBody = context.body;
-  const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const names: readonly AutoMovieHumanoidBone[] =
     options.bones ?? body.colliders.bones;
   const readBones: IAutoMovieSkeletonPoseResolution.IBoneDemand =

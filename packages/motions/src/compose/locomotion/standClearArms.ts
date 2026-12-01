@@ -94,7 +94,7 @@ function sinking(
   quiet: Partial<
     Record<AutoMovieHumanoidBone, readonly [number, number, number]>
   >,
-  projection: IAutoMovieMotionHumanPosture.Projection,
+  _projection: IAutoMovieMotionHumanPosture.Projection,
   clampJoint: IAutoMovieClampPose.IJoints,
 ): Sinks {
   const hung: IAutoMovieMotionHumanPosture = {

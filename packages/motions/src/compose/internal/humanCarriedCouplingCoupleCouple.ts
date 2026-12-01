@@ -86,7 +86,7 @@ export function humanCarriedCouplingCoupleCouple(
   const grips: readonly (readonly [
     AutoMovieHumanoidRegion | null,
     AutoMovieHumanoidRegion | null,
-  ][]) = keyed.grips;
+  ])[] = keyed.grips;
   // A hand seat rests the body on the bearers' locked hands, touching
   // neither trunk, so nothing is fitted and both bearers stand upright.
   const seats: readonly IHumanCarriedCouplingSeatSeat[] = keyed.seats ?? [];
@@ -341,9 +341,9 @@ export function humanCarriedCouplingCoupleCouple(
       });
     }
     const options: readonly (readonly [
-      AutoMovieHumanoidRegion | null,
-      AutoMovieHumanoidRegion | null,
-    ][]) = second.keyed.grips;
+    AutoMovieHumanoidRegion | null,
+    AutoMovieHumanoidRegion | null,
+  ])[] = second.keyed.grips;
     // A keyed role always lists at least one grip.
     const first: readonly [
       AutoMovieHumanoidRegion | null,

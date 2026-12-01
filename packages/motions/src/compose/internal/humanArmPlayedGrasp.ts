@@ -12,7 +12,6 @@ import { fitHumanDigits } from "../../posture/internal/fitHumanDigits";
 import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
 import { HUMAN_ARM_PLAYED_FINGERS } from "./HUMAN_ARM_PLAYED_FINGERS";
 import { HUMAN_ARM_PLAYED_HAND_DIGITS } from "./HUMAN_ARM_PLAYED_HAND_DIGITS";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * A planned arm's hand fingers as the plan carries them: one finger state, in

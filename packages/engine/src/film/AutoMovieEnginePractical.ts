@@ -12,7 +12,7 @@ import type {
   IAutoMovieSurfaceGraphicTrack,
 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { EMITTER_FORWARD } from "./internal/EMITTER_FORWARD";
 import { SPOT_FORWARD } from "./internal/SPOT_FORWARD";
 import { practicalPropWorld } from "./internal/practicalPropWorld";
@@ -100,7 +100,7 @@ export namespace AutoMovieEnginePractical {
     const emitterRotation: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.multiply(
         emitter.frame.rotation,
-        AutoMovieEngineKinematics.aimRotation(SPOT_FORWARD, EMITTER_FORWARD),
+        AutoMovieEngineMath.rotationBetween(SPOT_FORWARD, EMITTER_FORWARD),
       );
     const positions: number[] = [];
     const rotations: number[] = [];
@@ -126,7 +126,7 @@ export namespace AutoMovieEnginePractical {
             AutoMovieEngineQuaternion.multiply(
               world.rotation,
               AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineKinematics.aimRotation(forward, scaled),
+                AutoMovieEngineMath.rotationBetween(forward, scaled),
                 emitterRotation,
               ),
             ),

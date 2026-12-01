@@ -332,7 +332,6 @@ export function prepareSupportContactPoints(
   const frames: IHumanPoseBones = preparePoseBones(body, requested);
   return (
     posture: IAutoMovieMotionHumanPosture,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieVector3[] => {
     const bones: IAutoMovieResolvedBones = frames(
       resolveHumanPosture(body, posture, undefined, undefined, requested).pose,

@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import type { QuadrupedPosePlan } from "./QuadrupedPosePlan";
 import { QuadrupedScapula } from "./QuadrupedScapula";
 
@@ -89,10 +90,10 @@ export function QuadrupedPoseAngles(
     >,
     axial?: ReadonlyMap<QuadrupedPosePlan.Axial, QuadrupedPosePlan.Goal>,
   ): QuadrupedPosePlan.IState {
-    const placed: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    > = reader.read(undefined, root);
+    const placed: readonly (IAutoMovieTransform | undefined)[] = reader.read(
+      undefined,
+      root,
+    );
     const goals: Map<
       AutoMovieArchetypeQuadrupedBody.Bone,
       QuadrupedPosePlan.Goal
@@ -124,15 +125,9 @@ export function QuadrupedPoseAngles(
           });
       }
     }
-    const joints: Map<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      QuadrupedPosePlan.Rotation
-    > = new Map();
+    const joints: QuadrupedPosePlan.Rotation[] = [];
     if (goals.size === 0) return { joints, frames: placed };
-    const current: Map<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieQuaternion
-    > = new Map();
+    const current: IAutoMovieQuaternion[] = [];
     const rootRotation: IAutoMovieQuaternion =
       root === undefined
         ? AutoMovieEngineQuaternion.identity()
@@ -141,14 +136,16 @@ export function QuadrupedPoseAngles(
       const node: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number] =
         nodes.get(bone)!;
       const parent: IAutoMovieQuaternion =
-        node.parent === null ? rootRotation : current.get(node.parent)!;
+        node.parent === null
+          ? rootRotation
+          : current[AutoMovieArchetypeQuadrupedSkeleton.INDEX[node.parent]]!;
       const carried: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         parent,
         node.rest.rotation,
       );
       const goal: QuadrupedPosePlan.Goal | undefined = goals.get(bone);
       if (goal === undefined) {
-        current.set(bone, carried);
+        current[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = carried;
         continue;
       }
       let desired: IAutoMovieQuaternion;
@@ -190,14 +187,12 @@ export function QuadrupedPoseAngles(
           desired,
         ),
       );
-      joints.set(
-        bone,
+      joints[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] =
         AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
           local,
           axes.get(bone)!,
-        ),
-      );
-      current.set(bone, desired);
+        );
+      current[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = desired;
     }
     return { joints, frames: reader.read(joints, root) };
   }

@@ -166,7 +166,6 @@ export function floorEntryDown(
   const arrived: IAutoMovieMotionHumanPosture = GymnasticsFlight.frozen(
     body,
     posture(base, at, undefined, project),
-    project,
   );
   const transition: (weight: number) => IAutoMovieMotionHumanPosture =
     floorEntryBetween(body, entered, arrived);

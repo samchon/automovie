@@ -212,7 +212,6 @@ export namespace HumanMountReach {
     angles: readonly [number, number, number],
     sides: readonly AutoMovieHumanSide[],
   ): IAutoMovieResolvedBones[] {
-    const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
     const shoulders: AutoMovieHumanoidBone[] = sides
       .map(
         (side: AutoMovieHumanSide): AutoMovieHumanoidBone => `${side}UpperArm`,

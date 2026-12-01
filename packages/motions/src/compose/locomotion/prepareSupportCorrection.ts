@@ -69,7 +69,7 @@ export function prepareSupportCorrection(
       ): boolean => list.indexOf(value) === at,
     ),
   );
-  return (posture, seconds, _before, projection) => {
+  return (posture, seconds, _before) => {
     const weight: number = HumanPhysics.weightAt(window, seconds);
     if (weight === 0) return posture;
     const share: number = seconds / plan.duration;

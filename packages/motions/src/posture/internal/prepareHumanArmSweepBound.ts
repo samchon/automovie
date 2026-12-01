@@ -43,7 +43,7 @@ export function prepareHumanArmSweepBound(
 ): AutoMovieEngineMotionBound.IPrepared | undefined {
   // The part's solids' points at a frame, carried, in solid and point order.
   function carried(step: IHumanArmTrajectoryLinksStep): IAutoMovieVector3[] {
-    return (step.solids.get(part) ?? []).flatMap(
+    return (step.solids[part] ?? []).flatMap(
       (solid: AutoMovieEnginePhysicsGjkTypes.ISolid): IAutoMovieVector3[] =>
         solid.points.map(
           (p: IAutoMovieVector3): IAutoMovieVector3 =>

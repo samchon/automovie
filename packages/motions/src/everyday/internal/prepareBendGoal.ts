@@ -55,7 +55,7 @@ export function prepareBendGoal(
   );
   return (
     posture: IAutoMovieMotionHumanPosture,
-    projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
+    _projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     placed?: Bones,
   ): IAutoMovieHumanLimbGoal => {
     let point: IAutoMovieVector3 = target;

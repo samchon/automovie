@@ -183,8 +183,6 @@ export namespace crawlInchwormPose {
         };
         posture.joints[`${side}Toes`] = [shape.heel, 0, 0];
       }
-      const projection: IAutoMovieMotionHumanPosture.Projection =
-        projector ?? body.projection;
       const placed: IAutoMovieMotionHumanPosture = laid(
         posture,
         (side: AutoMovieHumanSide): IAutoMovieVector3 =>

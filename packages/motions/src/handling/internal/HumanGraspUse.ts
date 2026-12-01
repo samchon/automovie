@@ -408,7 +408,6 @@ export namespace HumanGraspUse {
               }),
             );
       const miss: number = candidate.judge!(bones) - kept;
-      fitted.set(roll, miss);
       return miss;
     }
     // The hand's own order of rolls, and its refinement's first sense with it.
@@ -425,7 +424,6 @@ export namespace HumanGraspUse {
       judge: (values: readonly number[]): number[] => [missed(values[0]!)],
     }).values[0]!;
     const selected: IAutoMovieMotionHumanGrasp.IKey = key(roll);
-    fitted.clear();
     return selected;
   }
 }

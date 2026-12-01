@@ -24,6 +24,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanForce } from "./HumanForce";
+import { prepareHumanCarrier } from "./prepareHumanCarrier";
 import { prepareHumanAheadDemands } from "./prepareHumanAheadDemands";
 import { readHumanAheadCut } from "./readHumanAheadCut";
 import { HumanPerformanceAim } from "./HumanPerformanceAim";
@@ -149,8 +150,12 @@ export function prepareHumanContext(
   const cut: IAutoMovieMotionHumanActionContext.ICut | undefined = over
     ? undefined
     : readHumanAheadCut(self, intent, person.segments.length);
+  const riding: IAutoMovieMotionHumanActionContext =
+    over && previous !== undefined
+      ? { ...own, carrier: prepareHumanCarrier(own, previous) }
+      : own;
   return {
-    ...own,
+    ...riding,
     ...(over
       ? {}
       : {
@@ -162,7 +167,7 @@ export function prepareHumanContext(
         }),
     ...(cut === undefined ? {} : { cut }),
     entity: (id: string): IAutoMovieMotionEntityReader =>
-      entity(self, playing, own, id),
+      entity(self, playing, riding, id),
   };
 }
 

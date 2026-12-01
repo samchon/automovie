@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieEngineRigidTransform, AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBodyMeasure,
@@ -86,7 +86,7 @@ export namespace AutoMovieMotionHumanMeasure {
   ): IAutoMovieVector3 {
     return AutoMovieEngineRigidTransform.point(
       { position: posture.root, rotation: humanPostureHeading(posture) },
-      body.rest.get(bone)!,
+      body.rest[AutoMovieEngineBoneIndex[bone]]!,
     );
   }
 

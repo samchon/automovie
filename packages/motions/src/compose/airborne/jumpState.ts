@@ -41,8 +41,6 @@ export function jumpState(
     throw new Error(
       "Jump endpoint preparation precedes whole-body flight rotation",
     );
-  const project: IAutoMovieMotionHumanPosture.Projection =
-    projection ?? body.projection;
   const resolved: IAutoMoviePose = resolveHumanPosture(
     body,
     posture,

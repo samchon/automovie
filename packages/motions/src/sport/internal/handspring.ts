@@ -287,7 +287,6 @@ export namespace handspring {
         body,
         model,
         placedAt(RELEASE),
-        projection,
       );
       return {
         centre,
@@ -297,7 +296,6 @@ export namespace handspring {
             body,
             model,
             placedAt(RELEASE - 1),
-            projection,
           ),
         ),
       };

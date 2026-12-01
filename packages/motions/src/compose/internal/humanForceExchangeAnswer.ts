@@ -134,7 +134,6 @@ export function humanForceExchangeAnswer(
   let across: number | undefined;
   function acrossShare(): number {
     if (across !== undefined) return across;
-    const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
     function shown(root: IAutoMovieVector3): IAutoMovieVector3 {
       return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
         stance.model,

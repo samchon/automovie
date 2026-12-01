@@ -1,3 +1,4 @@
+import { prepareHumanBendTrunk } from "./prepareHumanBendTrunk";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBend, IAutoMovieSwivelNear } from "@automovie/interface";
 
@@ -23,7 +24,7 @@ export function humanBendSearchContinued(
 ): (near?: IAutoMovieSwivelNear) => IHumanBendSearchContinued | string {
   const chain: IHumanBendChain | null = motionHumanBendChain(
     props.body,
-    props.posture,
+    prepareHumanBendTrunk(props.body, props.posture),
     props.side,
   );
   const neutral: IHumanBendSearchAngles | null = props.body.hanging[props.side];

@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanActionName,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,

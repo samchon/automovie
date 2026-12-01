@@ -32,7 +32,6 @@ export function workoutFloorClearance(
     prepareHumanColliderMinima(body, [requested]);
   return (
     posture: IAutoMovieMotionHumanPosture,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): number => {
     const bones: IAutoMovieResolvedBones = frames(
       resolveHumanPosture(body, posture, undefined, undefined).pose,

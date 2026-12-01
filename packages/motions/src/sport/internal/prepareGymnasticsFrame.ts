@@ -84,7 +84,6 @@ function preparePlacement(
   return (
     raw: IAutoMovieMotionHumanPosture,
     centre: IAutoMovieVector3,
-    projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IPlacement => {
     if (
       Object.values(raw.limbs).some(

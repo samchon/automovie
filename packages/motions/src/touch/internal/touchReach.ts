@@ -66,7 +66,6 @@ export namespace touchReach {
           effector,
           region(target)(reached, 0, project),
           laid(side, target).tangent,
-          project,
         ),
       );
     }
@@ -197,7 +196,6 @@ type ILaidReachPlace = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
  * Parameter effector: The part of the hand laid on the place.
  * Parameter place: The place's point and outward normal, world.
  * Parameter tangent: Which tangent the effector lies along.
- * Parameter project: The caller's range-of-motion projector, when it lends one.
  * Returns: Seconds.
  */
 function laidReach(
@@ -208,7 +206,6 @@ function laidReach(
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
   place: ILaidReachPlace,
   tangent: IAutoMovieMotionHumanTouchForm.Tangent,
-  project?: IAutoMovieMotionHumanPosture.Projection,
 ): number {
   const goal: IAutoMovieHumanLimbGoal = humanTouchLaidRest(
     body,

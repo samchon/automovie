@@ -1,8 +1,8 @@
+import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
 import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import type { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
 
 /*
  * What an arms' plan builds its problem from.
@@ -26,27 +26,27 @@ export interface IHumanArmPlannedProblemScope {
   /*
    * An instant's posture and pose (`motionHumanArmPlannedReads`).
    */
-  at: motionHumanArmPlannedReads.IReads["at"];
+  at: IHumanArmPlannedReads["at"];
 
   /*
    * An arm's goal (`motionHumanArmPlannedReads`).
    */
-  aimed: motionHumanArmPlannedReads.IReads["aimed"];
+  aimed: IHumanArmPlannedReads["aimed"];
 
   /*
    * An instant's base (`motionHumanArmPlannedReads`).
    */
-  base: motionHumanArmPlannedReads.IReads["base"];
+  base: IHumanArmPlannedReads["base"];
 
   /*
    * Whether an arm holds (`motionHumanArmPlannedReads`).
    */
-  holding: motionHumanArmPlannedReads.IReads["holding"];
+  holding: IHumanArmPlannedReads["holding"];
 
   /*
    * A blend's longest arc (`motionHumanArmPlannedReads`).
    */
-  travel: motionHumanArmPlannedReads.IReads["travel"];
+  travel: IHumanArmPlannedReads["travel"];
 
   /*
    * The least waypoints a second (`AutoMovieMotionHumanArmPlanned.LEAST`).

@@ -71,7 +71,6 @@ export namespace GymnasticsFlight {
   export function frozen(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
     return frozenView(posture, resolveHumanPosture(body, posture).pose);
   }
@@ -92,7 +91,6 @@ export namespace GymnasticsFlight {
   export function freeze(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IFreezeResult {
     const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
     return { posture: frozenView(posture, pose), pose };
@@ -111,7 +109,6 @@ export namespace GymnasticsFlight {
     body: IAutoMovieMotionHumanBody,
     model: IAutoMovieResolveCenterOfMass.IModel,
     posture: IAutoMovieMotionHumanPosture,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieVector3 {
     const canonical: boolean = model === body.massModel;
     let requested: readonly AutoMovieHumanoidBone[];

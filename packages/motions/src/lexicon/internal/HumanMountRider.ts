@@ -206,7 +206,7 @@ export namespace HumanMountRider {
       share,
       closed,
       () =>
-        HumanMountRiderFreeHands(body, posture, FREE_HAND[side], projection)[
+        HumanMountRiderFreeHands(body, posture, FREE_HAND[side])[
           AutoMovieEngineBoneIndex[`${side}Hand`]
         ]!,
     );

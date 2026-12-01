@@ -257,7 +257,7 @@ function cleared(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   sides: readonly AutoMovieHumanSide[],
-  projection?: IAutoMovieMotionHumanPosture.Projection,
+  _projection?: IAutoMovieMotionHumanPosture.Projection,
   resolved?: IAutoMoviePose,
   maxima?: Readonly<Record<AutoMovieHumanSide, number>>,
   entered?: HumanArmSwingEntered,

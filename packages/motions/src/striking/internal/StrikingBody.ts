@@ -62,7 +62,7 @@ export namespace StrikingBody {
     requested?: readonly AutoMovieHumanoidBone[],
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieResolvedBones {
-    const pose: IAutoMoviePose = trunkPose(body, posture, projection);
+    const pose: IAutoMoviePose = trunkPose(body, posture);
     return poseBones(body, pose, requested);
   }
 
@@ -89,7 +89,7 @@ export namespace StrikingBody {
       posture: IAutoMovieMotionHumanPosture,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieResolvedBones => {
-      const pose: IAutoMoviePose = trunkPose(body, posture, projection);
+      const pose: IAutoMoviePose = trunkPose(body, posture);
       return frames === undefined ? poseBones(body, pose) : frames(pose);
     };
   }
@@ -297,7 +297,6 @@ export namespace StrikingBody {
   function trunkPose(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMoviePose {
     return resolveHumanPosture(body, { ...posture, limbs: {} }).pose;
   }

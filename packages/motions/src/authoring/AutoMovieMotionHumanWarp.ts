@@ -430,7 +430,7 @@ export namespace AutoMovieMotionHumanWarp {
     const times: readonly number[] = knotted(
       from,
       end,
-      [at, ...(beneath?.track.position.times ?? [])],
+      [at, ...(beneath?.track?.position.times ?? [])],
       (seconds: number): readonly number[] => {
         const warped: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           point(seconds),

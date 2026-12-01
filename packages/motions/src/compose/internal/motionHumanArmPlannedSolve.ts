@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
@@ -133,7 +132,7 @@ export function motionHumanArmPlannedSolve(
   );
   return carries.map(
       (
-        c: IAutoMovieMotionHumanArmPlanned.IPlanned,
+        _c: IAutoMovieMotionHumanArmPlanned.IPlanned,
         a: number,
       ): IAutoMovieMotionHumanArmTrajectory.Played => {
         const played: (

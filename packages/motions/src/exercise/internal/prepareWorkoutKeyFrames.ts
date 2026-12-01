@@ -31,7 +31,6 @@ export function prepareWorkoutKeyFrames(
 ): (
   key: IAutoMovieMotionHumanExerciseKey.IKey,
 ) => IPrepareWorkoutKeyFramesResult2 {
-  const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const frames: IHumanPoseBones | undefined =
     requested === undefined ? undefined : preparePoseBones(body, requested);
   return (

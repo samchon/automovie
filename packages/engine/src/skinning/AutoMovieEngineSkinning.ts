@@ -10,33 +10,40 @@ import {
 import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
+import { indexResolvedBones } from "../kinematics/internal/indexResolvedBones";
 import { AutoMovieEngineResolve } from "../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 
 /** Public pose-driven mesh deformation operations. */
 export namespace AutoMovieEngineSkinning {
-  /** Resolve pose-driven morph target weights for one pose. */
+  /**
+   * Resolve pose-driven morph target weights for one pose, each at its target's
+   * place; absent where the target has no driver.
+   */
   export function resolveMorphTargetWeights(
     targets: readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[],
     pose: IAutoMoviePose,
-  ): Map<string, number> {
-    const joints: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map(
-      pose.joints.map(
-        (
-          joint: IAutoMovieJointPose,
-        ): [AutoMovieHumanoidBone, IAutoMovieJointPose] => [joint.bone, joint],
-      ),
+  ): (number | undefined)[] {
+    const joints: (IAutoMovieJointPose | undefined)[] = [];
+    for (const joint of pose.joints)
+      joints[AutoMovieEngineBoneIndex[joint.bone]] = joint;
+    return targets.map(
+      ({
+        driver,
+      }: Pick<IAutoMovieMeshMorphTarget, "name" | "driver">):
+        | number
+        | undefined =>
+        driver === undefined || driver === null
+          ? undefined
+          : AutoMovieEngineResolve.evaluateDrivenCurve(
+              joints[AutoMovieEngineBoneIndex[driver.bone]]?.[driver.axis] ?? 0,
+              driver.curve,
+            ),
     );
-    const weights: Map<string, number> = new Map<string, number>();
-    for (const target of targets) {
-      if (target.driver === undefined || target.driver === null) continue;
-      const angle: number =
-        joints.get(target.driver.bone)?.[target.driver.axis] ?? 0;
-      weights.set(target.name, AutoMovieEngineResolve.evaluateDrivenCurve(angle, target.driver.curve));
-    }
-    return weights;
   }
 
   /** Skin admitted mesh vertices from rest bones into the posed bones. */
@@ -44,7 +51,7 @@ export namespace AutoMovieEngineSkinning {
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
     posed: readonly IAutoMovieResolvedBone[],
-    morphWeights?: ReadonlyMap<string, number>,
+    morphWeights?: readonly (number | undefined)[],
   ): number[] {
     const skin: IAutoMovieMeshSkin | null = mesh.skin;
     if (skin === null)
@@ -71,20 +78,23 @@ export namespace AutoMovieEngineSkinning {
   }
 
   /*
-   * Rest positions displaced by the weighted morph targets the mesh carries.
+   * Rest positions displaced by the mesh's morph targets, each by the weight at
+   * its place.
    */
   function morphedPositions(
     mesh: IAutoMovieMesh,
-    morphWeights: ReadonlyMap<string, number> | undefined,
+    morphWeights: readonly (number | undefined)[] | undefined,
   ): number[] {
     const positions: number[] = [...mesh.positions];
     if (morphWeights === undefined) return positions;
-    for (const target of mesh.targets ?? ([] as IAutoMovieMeshMorphTarget[])) {
-      const weight: number = morphWeights.get(target.name) ?? 0;
-      if (weight === 0) continue;
-      for (let i: number = 0; i < positions.length; ++i)
-        positions[i] = positions[i]! + weight * target.positions[i]!;
-    }
+    (mesh.targets ?? []).forEach(
+      (target: IAutoMovieMeshMorphTarget, at: number): void => {
+        const weight: number = morphWeights[at] ?? 0;
+        if (weight === 0) return;
+        for (let i: number = 0; i < positions.length; ++i)
+          positions[i] = positions[i]! + weight * target.positions[i]!;
+      },
+    );
     return positions;
   }
 
@@ -117,25 +127,11 @@ export namespace AutoMovieEngineSkinning {
     rest: readonly IAutoMovieResolvedBone[],
     posed: readonly IAutoMovieResolvedBone[],
   ): IJointTransform[] {
-    const restByBone: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      new Map(
-        rest.map(
-          (
-            b: IAutoMovieResolvedBone,
-          ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [b.bone, b],
-        ),
-      );
-    const posedByBone: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      new Map(
-        posed.map(
-          (
-            b: IAutoMovieResolvedBone,
-          ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [b.bone, b],
-        ),
-      );
+    const restBones: IAutoMovieResolvedBones = indexResolvedBones(rest);
+    const posedBones: IAutoMovieResolvedBones = indexResolvedBones(posed);
     return joints.map((joint: AutoMovieHumanoidBone): IJointTransform => {
-      const r: IAutoMovieResolvedBone | undefined = restByBone.get(joint);
-      const p: IAutoMovieResolvedBone | undefined = posedByBone.get(joint);
+      const r: IAutoMovieResolvedBone | undefined = restBones[AutoMovieEngineBoneIndex[joint]];
+      const p: IAutoMovieResolvedBone | undefined = posedBones[AutoMovieEngineBoneIndex[joint]];
       if (r === undefined || p === undefined)
         throw new Error(
           `skin joint "${joint}" is missing from the ${r === undefined ? "rest" : "posed"} bones`,

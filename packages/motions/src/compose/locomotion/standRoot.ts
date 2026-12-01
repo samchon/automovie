@@ -14,7 +14,7 @@ import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 /*
  * The root of a quiet stance over two ankle points : the pelvis
  * over the feet's midpoint as it stands over its rest feet, shifted forward by
- * the upright alignment's lean (`standUpright`), `StandData.DROP` below its rest height
+ * the upright alignment's lean (`standUpright`), `STAND_DROP` below its rest height
  * above the mean ankle plane, and lowered where feet set wider or staggered
  * than the rest feet (a fighting stance kept from the entry) would hold a hip
  * farther from its ankle than the quiet stance does, so each leg spans its foot
@@ -69,7 +69,7 @@ export function standRoot(
 }
 
 /*
- * The root before the legs' reach: over the feet's midpoint, leaned, `StandData.DROP`
+ * The root before the legs' reach: over the feet's midpoint, leaned, `STAND_DROP`
  * below the rest height.
  */
 function level(
@@ -92,7 +92,7 @@ function level(
     y:
       (feet.left.y + feet.right.y) / 2 -
       body.measure.ankleHeight -
-      StandData.DROP,
+      STAND_DROP,
     z: (feet.left.z + feet.right.z) / 2 - mid.z + lean.z,
   };
 }

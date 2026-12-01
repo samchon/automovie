@@ -27,7 +27,6 @@ export function crawlDownTiming(
   keys: readonly IAutoMovieMotionHumanPosture[],
   sit: number,
 ): number[] {
-  const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const frames: IHumanPoseBones = preparePoseBones(body, DEMAND);
   const bones: IAutoMovieResolvedBones[] = keys.map(
     (key: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>

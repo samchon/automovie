@@ -200,7 +200,6 @@ export function gesturePlanned(
             t < prepare ? begin : rest,
             envelope,
             undefined,
-            projection,
           );
     },
   };

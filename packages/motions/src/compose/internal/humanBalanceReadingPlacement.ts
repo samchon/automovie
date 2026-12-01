@@ -27,7 +27,7 @@ import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
 export function humanBalanceReadingPlacement(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  projection?: IAutoMovieMotionHumanPosture.Projection,
+  _projection?: IAutoMovieMotionHumanPosture.Projection,
   frames?: IHumanPoseBones,
   mass?: () => AutoMovieEngineKinematics.IPreparedMassModel,
   sides?: readonly AutoMovieHumanSide[],

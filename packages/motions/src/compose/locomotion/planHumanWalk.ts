@@ -177,7 +177,7 @@ function entered(
   return {
     side,
     ankle: foot.ankle,
-    yaw: humanPostureHeading.angles(foot.rotation).yaw,
+    yaw: humanPostureHeadingAngles(foot.rotation).yaw,
   };
 }
 

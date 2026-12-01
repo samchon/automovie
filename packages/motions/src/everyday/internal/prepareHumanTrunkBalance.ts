@@ -63,7 +63,7 @@ export function prepareHumanTrunkBalance(
   return (
     posture: IAutoMovieMotionHumanPosture,
     weight: number,
-    projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
+    _projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     sides?: readonly AutoMovieHumanSide[],
     share: number = 0,
   ): IAutoMovieMotionHumanPosture => {

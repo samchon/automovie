@@ -84,12 +84,14 @@ export function applyPose(
       mesh.morphTargetInfluences === undefined
     )
       return;
-    for (const [
-      name,
-      weight,
-    ] of AutoMovieEngineSkinning.resolveMorphTargetWeights(drivers, pose)) {
-      const index: number | undefined = mesh.morphTargetDictionary[name];
-      if (index !== undefined) mesh.morphTargetInfluences[index] = weight;
+    const weights: readonly (number | undefined)[] =
+      AutoMovieEngineSkinning.resolveMorphTargetWeights(drivers, pose);
+    for (let k: number = 0; k < drivers.length; ++k) {
+      const weight: number | undefined = weights[k];
+      const index: number | undefined =
+        mesh.morphTargetDictionary[drivers[k]!.name];
+      if (weight !== undefined && index !== undefined)
+        mesh.morphTargetInfluences[index] = weight;
     }
   });
 

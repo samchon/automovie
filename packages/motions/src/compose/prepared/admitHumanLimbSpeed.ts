@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { closeHumanArmPaceDuration } from "../../posture/internal/closeHumanArmPaceDuration";
 import { minimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
 
 /*
@@ -32,13 +33,19 @@ export function admitHumanLimbSpeed(
           Math.max(most, fastest(curve, segment)),
         0,
       ) / limit;
+  const span: number = curve.times[curve.times.length - 1]! - curve.times[0]!;
   if (total > 1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "duration",
-      value: total,
-      feasible: null,
-      reason: `the action needs at least ${total.toFixed(3)} times its time for its hands to move within the speed bound`,
+      value: span,
+      feasible: {
+        kind: "range",
+        minimum: closeHumanArmPaceDuration(span * total),
+        maximum: null,
+        unit: "s",
+      },
+      reason: `the path of the ${track.limb.startsWith("left") ? "left" : "right"} arm over the action moves faster than the law's own pace`,
       fix: "give the action more time",
     });
 }

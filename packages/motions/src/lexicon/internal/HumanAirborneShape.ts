@@ -190,16 +190,6 @@ export namespace HumanAirborneShape {
         if (posture.limbs[limb] !== undefined) held.push(limb);
         delete limbs[limb];
       }
-      const reader:
-        | ReturnType<
-            NonNullable<IAutoMovieMotionHumanLayer.IContext["resolution"]>
-          >
-        | undefined = held.length === 0 ? undefined : context.resolution?.();
-      const projection:
-        | ReturnType<
-            NonNullable<IAutoMovieMotionHumanLayer.IContext["projection"]>
-          >
-        | undefined = held.length === 0 ? undefined : context.projection?.();
       const local: IAutoMovieMotionHumanPosture["joints"] = {
         ...posture.joints,
         ...joints,

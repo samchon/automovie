@@ -133,16 +133,7 @@ export interface IHumanQuadraticBandScaled {
   unscale: Float64Array;
 }
 
-interface IPolishResult {
-  x: Float64Array;
-  z: Float64Array;
-  y: Float64Array;
-  products: Pick<IHumanQuadraticWorkspaceWork, PolishProductsResult>;
-}
-
 type PolishProductsResult = "rows" | "transpose";
-
-type ResidualsKnown = "rows" | "transpose";
 
 interface IScaledTranspose {
   /*

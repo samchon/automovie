@@ -162,7 +162,6 @@ export function climbStairsRail(
     );
   };
 
-  const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
   let miss: number = 0;
   for (const t of [
     ...AutoMovieMotionHumanSignature.times(transit, release),

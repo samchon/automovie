@@ -27,7 +27,6 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 export function prepareCrawlDownResolution(
   body: IAutoMovieMotionHumanBody,
 ): IReading {
-  const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const shoulders: IHumanPoseBones = preparePoseBones(
     body,
     HUMAN_BONES_SHOULDERS,

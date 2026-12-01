@@ -126,7 +126,6 @@ export namespace HumanLungeHands {
     grip: HumanRideHands.IMaterialGrip,
     name: string,
     film: number,
-    projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): void {
     const wrist: AutoMovieHumanoidBone = `${side}Hand`;
     const requested: readonly AutoMovieHumanoidBone[] = [wrist];

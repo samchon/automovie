@@ -26,8 +26,6 @@ import { humanArmObservationReachingPose } from "./humanArmObservationReachingPo
  * Parameter side: The arm.
  * Parameter from: The arm at the start.
  * Parameter to: The arm at the end.
- * Parameter projection: Optional genuine same-body ROM metadata borrowed by the
- * actual raw-base solve.
  * Returns: Seconds.
  */
 export function humanArmObservationReaching(
@@ -36,7 +34,6 @@ export function humanArmObservationReaching(
   side: AutoMovieHumanSide,
   from: IAutoMovieMotionHumanArmClearance.IArm,
   to: IAutoMovieMotionHumanArmClearance.IArm,
-  projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
 ): number {
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
   delete limbs[`${side}Arm`];

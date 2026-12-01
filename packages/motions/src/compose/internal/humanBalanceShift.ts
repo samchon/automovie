@@ -67,7 +67,6 @@ export function humanBalanceShift(
       back === 0 && target === undefined,
     );
   }
-  try {
     const start: IHumanBalanceReadingReading = at(0);
     const span: number = range * body.measure.hipHeight;
     if (target === undefined && start.margin >= 0) return 0;
@@ -154,10 +153,6 @@ export function humanBalanceShift(
       first(0, -1, (r: IHumanBalanceReadingReading): number => -ahead(r), true)
         .back,
     );
-  } finally {
-    if (model !== undefined)
-      AutoMovieEngineKinematics.releaseAutoMovieMassModel(model);
-  }
 }
 
 /*

@@ -4,7 +4,6 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { prepareLieDownFootPins } from "./prepareLieDownFootPins";
 import type { IFloorEntryStart } from "./floorEntry";
 

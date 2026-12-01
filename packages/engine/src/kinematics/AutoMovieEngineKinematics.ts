@@ -126,7 +126,6 @@ import { AutoMovieEngineSwingTwistRange } from "./AutoMovieEngineSwingTwistRange
 import { AutoMovieEngineSwivelArcs } from "./AutoMovieEngineSwivelArcs";
 import { AutoMovieEngineSwivelJointReadings } from "./AutoMovieEngineSwivelJointReadings";
 import { AutoMovieHumanoidNeutralBounds } from "./internal/AutoMovieHumanoidNeutralBounds";
-import { AutoMovieHumanoidSurfacePlacement } from "./internal/AutoMovieHumanoidSurfacePlacement";
 import type { IHingedArmBranch } from "./internal/IHingedArmBranch";
 import type { IHingedArmScored } from "./internal/IHingedArmScored";
 import type { IHingedArmSweep } from "./internal/IHingedArmSweep";
@@ -636,17 +635,6 @@ export namespace AutoMovieEngineKinematics {
   }
 
   /** Aiming from one unchanged source direction. */
-  /**
-   * Prepare the normalized source once and return the reader that turns it onto
-   * each target by the exact shortest-arc solve. A changed source requires
-   * another reader.
-   */
-  export function prepareAimRotation(
-    from: IAutoMovieVector3,
-  ): (to: IAutoMovieVector3) => IAutoMovieQuaternion {
-    return AutoMovieEngineMath.prepareRotationBetween(from);
-  }
-
   /**
    * The yaw and pitch, in degrees, that aim from `from` at `to` for an actor
    * facing `facingDeg` about +Y: the angles a head, an eye or a camera turns
@@ -6253,22 +6241,34 @@ export namespace AutoMovieEngineKinematics {
   }
 
   /**
-   * Place a bone-local surface point in world coordinates.
+   * Fresh world point in metres, with no direction reads. Parent-position
+   * reference is read before rotation; its XYZ sums follow the same order.
    */
   export function resolveAutoMovieHumanoidSurfacePoint(
     frame: IAutoMovieHumanoidSurfaces.IFrame,
     bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
   ): IAutoMovieVector3 {
-    return AutoMovieHumanoidSurfacePlacement.point(frame, bone);
+    const origin: IAutoMovieVector3 = bone.worldPosition;
+    const placed: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      bone.worldRotation,
+      frame.point,
+    );
+    placed.x = origin.x + placed.x;
+    placed.y = origin.y + placed.y;
+    placed.z = origin.z + placed.z;
+    return placed;
   }
   /**
-   * Place a bone-local surface normal in world coordinates.
+   * Fresh world normal; no point, parent position or forward field is observed.
    */
   export function resolveAutoMovieHumanoidSurfaceNormal(
     frame: Pick<IAutoMovieHumanoidSurfaces.IFrame, "normal">,
     bone: Pick<IAutoMovieResolvedBone, "worldRotation">,
   ): IAutoMovieVector3 {
-    return AutoMovieHumanoidSurfacePlacement.normal(frame, bone);
+    return AutoMovieEngineQuaternion.rotateVector(
+      bone.worldRotation,
+      frame.normal,
+    );
   }
   /**
    * Place a bone-local point and normal in world coordinates.
@@ -6277,10 +6277,16 @@ export namespace AutoMovieEngineKinematics {
     frame: IAutoMovieHumanoidSurfaces.IFrame,
     bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
   ): Omit<IAutoMovieHumanoidSurfaces.IPlaceResult, "forward"> {
-    return AutoMovieHumanoidSurfacePlacement.pointNormal(
-      frame,
-      bone,
-    );
+    return {
+      point: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+        frame,
+        bone,
+      ),
+      normal: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceNormal(
+        frame,
+        bone,
+      ),
+    };
   }
   /**
    * Place a complete bone-local surface frame in world coordinates.
@@ -6293,7 +6299,17 @@ export namespace AutoMovieEngineKinematics {
     frame: IAutoMovieHumanoidSurfaces.IFrame,
     bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
   ): IAutoMovieHumanoidSurfaces.IPlaceResult {
-    return AutoMovieHumanoidSurfacePlacement.run(frame, bone);
+    const placed: IAutoMovieHumanoidSurfaces.IPlaceResult =
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
+        frame,
+        bone,
+      );
+    if (frame.forward !== undefined)
+      placed.forward = AutoMovieEngineQuaternion.rotateVector(
+        bone.worldRotation,
+        frame.forward,
+      );
+    return placed;
   }
   /**
    * Whether the named region is defined by a ray exit.

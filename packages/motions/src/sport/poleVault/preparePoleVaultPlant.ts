@@ -47,7 +47,6 @@ export function preparePoleVaultPlant(
     const posture: IAutoMovieMotionHumanPosture = GymnasticsFlight.frozen(
       props.body,
       props.posture(height, projection),
-      projection,
     );
     const pose: IAutoMoviePose = resolveHumanPosture(
       props.body,

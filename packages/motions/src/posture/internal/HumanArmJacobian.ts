@@ -23,7 +23,6 @@ import { HumanArmFrame } from "./HumanArmFrame";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import { encodeHumanArm } from "./encodeHumanArm";
 import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
-import { readHumanArmJointRotation } from "./readHumanArmJointRotation";
 import { resolveHumanArmChain } from "./resolveHumanArmChain";
 import { solveHumanArmShoulder } from "./solveHumanArmShoulder";
 import { readHumanJacobian } from "./readHumanJacobian";

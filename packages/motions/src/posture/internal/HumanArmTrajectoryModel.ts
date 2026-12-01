@@ -487,11 +487,6 @@ export namespace HumanArmTrajectoryModel {
    * The chart and coordinate ranges needed to project one arm.
    */
   type RangeContext = Pick<IContext, "rest" | "back" | "free" | "bounds">;
-
-  /*
-   * The record of `IEvaluateKept`'s site.
-   */
-  type IEvaluateKept = { reading: IEvaluation; laid: readonly boolean[] };
 }
 
 /*

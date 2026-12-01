@@ -72,7 +72,6 @@ export function prepareSupportFootTrajectory(
     yaw,
     0,
   );
-  const rotation: IAutoMovieQuaternion = HumanFootRotation(yaw, 0);
   const contact: IAutoMovieVector3 = humanFootOffset(body, side, "mtp");
   const leg: AutoMovieHumanLimb = side === "left" ? "leftLeg" : "rightLeg";
   const toes: AutoMovieHumanoidBone =

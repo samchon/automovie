@@ -375,10 +375,9 @@ function padOf(
 ): IAutoMovieVector3 {
   let best: IAutoMovieVector3 = placed.point;
   let reach: number = -Infinity;
-  const placed: (IAutoMovieResolvedBone | undefined)[] = [];
-  placed[AutoMovieEngineBoneIndex[bone]] =
-    bones[AutoMovieEngineBoneIndex[bone]];
-  for (const collider of HumanColliderPlacement(body, placed)) {
+  const only: (IAutoMovieResolvedBone | undefined)[] = [];
+  only[AutoMovieEngineBoneIndex[bone]] = bones[AutoMovieEngineBoneIndex[bone]];
+  for (const collider of HumanColliderPlacement(body, only)) {
     if (collider.bone !== bone) continue;
     const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(collider.pose.rotation),

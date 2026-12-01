@@ -66,7 +66,7 @@ export namespace HumanHandAttitude {
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
     rotation: IAutoMovieQuaternion,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
+    _projection?: IAutoMovieMotionHumanPosture.Projection,
     preserveForearm: boolean = false,
   ): IAutoMovieMotionHumanPosture {
     const upper: AutoMovieHumanoidBone = `${side}UpperArm`;

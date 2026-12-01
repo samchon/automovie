@@ -46,7 +46,7 @@ export function climbStairsPelvis(
   const heights: number[] = contacts.map(
     (_: number, i: number): number => stance[i + 1]!.y - stance[i]!.y,
   );
-  const positions: (t: number) => IAutoMovieVector3[] =
+  const positions: ((t: number) => IAutoMovieVector3)[] =
     contacts.map(
       (
         _: number,

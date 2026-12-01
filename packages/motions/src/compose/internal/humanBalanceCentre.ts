@@ -22,7 +22,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 export function humanBalanceCentre(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  projection?: IAutoMovieMotionHumanPosture.Projection,
+  _projection?: IAutoMovieMotionHumanPosture.Projection,
   resolved?: IAutoMoviePose,
 ): IAutoMovieVector3 {
   return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(

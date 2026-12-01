@@ -399,7 +399,7 @@ export const SUPPORT_STEP_DORSAL_MARGIN: number = 3;
  * A contact to read on a posture, with its target or null for an unnamed
  * floor place (`supportContact.points`).
  */
-export type SupportStepAnchor = readonly ISupportContactPoint[][number];
+export type SupportStepAnchor = ISupportContactPoint;
 
 /*
  * A contact's place lookup.

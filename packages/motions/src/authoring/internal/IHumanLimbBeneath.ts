@@ -1,16 +1,20 @@
 import type {
+  AutoMovieHumanLimb,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedLimb,
 } from "@automovie/interface";
 
 /*
- * A limb track a part beneath writes, and the live input its goal is held
- * in.
+ * What a part beneath holds a limb by: a limb track, with the live input its
+ * goal is held in, or a posture's own goal.
  */
 export interface IHumanLimbBeneath {
-  /* The track. */
-  track: IAutoMovieMotionHumanPreparedLimb;
+  /* The limb. */
+  limb: AutoMovieHumanLimb;
 
-  /* The input its goal is held in; the world when absent. */
+  /* The limb track; a posture's goal when absent. */
+  track?: IAutoMovieMotionHumanPreparedLimb;
+
+  /* The input the track's goal is held in; the world when absent. */
   input?: IAutoMovieMotionHumanPreparedInput;
 }

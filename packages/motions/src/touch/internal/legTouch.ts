@@ -158,8 +158,6 @@ export namespace legTouch {
       };
     }
     const ankle: IAutoMovieVector3 = context.entry.feet[standing].ankle;
-    const projection: IAutoMovieMotionHumanPosture.Projection =
-      body.projection;
 
     // The entry geometry places the pelvis over the stance ankle. Active corrections use the resulting foot support.
     const over: IAutoMovieVector3 = level(

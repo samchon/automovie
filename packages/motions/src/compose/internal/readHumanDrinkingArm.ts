@@ -120,7 +120,7 @@ export function readHumanDrinkingArm(
           requested,
         ).pose;
   const bones: IAutoMovieResolvedBones = poseBones(body, pose, requested);
-  const shoulder: IAutoMovieMotionHumanDrinkingArm.IMeasuredResult = measured(
+  const shoulder: IAutoMovieMotionHumanDrinkingArm.IMeasuredResult = measureDrinkingShoulder(
     bones,
     side,
     posture.yaw,

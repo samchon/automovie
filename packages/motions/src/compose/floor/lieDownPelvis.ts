@@ -13,7 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*

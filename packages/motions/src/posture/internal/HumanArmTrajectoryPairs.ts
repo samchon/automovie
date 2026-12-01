@@ -23,7 +23,6 @@ import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import { humanLinkCertificateCertify } from "./humanLinkCertificateCertify";
 import { humanContactFreedomHeld } from "./humanContactFreedomHeld";
 import { humanContactFreedomPoint } from "./humanContactFreedomPoint";
-import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*

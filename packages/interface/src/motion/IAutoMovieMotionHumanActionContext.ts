@@ -345,6 +345,15 @@ export namespace IAutoMovieMotionHumanActionContext {
     name: AutoMovieMotionHumanActionKey;
 
     /**
+     * Its posture at a second of the overlay, held at its ends, with the goals
+     * its motion leaves open.
+     */
+    posture: (seconds: number) => IAutoMovieMotionHumanPosture;
+
+    /** Its root's frame and motion at a second of the overlay. */
+    frame: (seconds: number) => IAutoMovieMotionFrameSample;
+
+    /**
      * The first prop it plants a foot on, which carries an overlay that begins
      * with it; absent on the ground.
      */

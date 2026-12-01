@@ -511,7 +511,7 @@ export namespace workout {
           sample: (
             ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
           ): IAutoMovieMotionHumanPlayback.ISample => {
-            const [seconds, demand, projection] = args;
+            const [seconds, demand] = args;
             return {
               posture:
                 result !== finished ||

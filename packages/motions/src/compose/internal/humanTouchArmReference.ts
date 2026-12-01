@@ -36,7 +36,7 @@ export function humanTouchArmReference(
   posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   goal: IAutoMovieHumanLimbGoal,
-  projection?: IAutoMovieMotionHumanPosture.Projection,
+  _projection?: IAutoMovieMotionHumanPosture.Projection,
   fitted?: (
     goal: IAutoMovieHumanLimbGoal,
   ) => IAutoMoviePose,

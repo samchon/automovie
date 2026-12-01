@@ -6,6 +6,7 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedScapula } from "./QuadrupedScapula";
 
 /*
@@ -14,43 +15,39 @@ import { QuadrupedScapula } from "./QuadrupedScapula";
 export namespace QuadrupedRigDelta {
   /*
    * Compute one admitted carrier delta per bone.
-   * Parameter neutral: Complete neutral world frames of the source rig.
-   * Parameter current: Complete current world frames of that same rig.
-   * Returns: Fresh rigid maps from original coordinates to current coordinates.
+   * Parameter neutral: Complete neutral world frames of the source rig, each at
+   * its bone's place in AutoMovieArchetypeQuadrupedSkeleton.BONES.
+   * Parameter current: Complete current world frames of that same rig, placed
+   * alike.
+   * Returns: Fresh rigid maps from original coordinates to current coordinates,
+   * placed alike.
    * For incomplete/unknown vocabularies, invalid rigid
    * frames or unrepresentable derived translations.
    */
   export function between(
-    neutral: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    >,
-    current: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    >,
-  ): ReadonlyMap<
-    AutoMovieArchetypeQuadrupedBody.Bone,
-    AutoMovieArchetypeFrame.IMotion
-  > {
+    neutral: readonly (IAutoMovieTransform | undefined)[],
+    current: readonly (IAutoMovieTransform | undefined)[],
+  ): readonly (AutoMovieArchetypeFrame.IMotion | undefined)[] {
     if (
-      neutral.size !== BONES.length ||
-      current.size !== BONES.length ||
+      neutral.length !== BONES.length ||
+      current.length !== BONES.length ||
       BONES.some(
         (bone: AutoMovieArchetypeQuadrupedBody.Bone): boolean =>
-          !neutral.has(bone) || !current.has(bone),
+          neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] ===
+            undefined ||
+          current[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] ===
+            undefined,
       )
     )
       throw new RangeError(
         "Quadruped deltas require both complete actual FK states",
       );
-    const deltas: Map<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      AutoMovieArchetypeFrame.IMotion
-    > = new Map();
+    const deltas: AutoMovieArchetypeFrame.IMotion[] = [];
     for (const bone of BONES) {
-      const old: IAutoMovieTransform = neutral.get(bone)!;
-      const now: IAutoMovieTransform = current.get(bone)!;
+      const old: IAutoMovieTransform =
+        neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!;
+      const now: IAutoMovieTransform =
+        current[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!;
       rigid(old, bone);
       rigid(now, bone);
       const rotation: IAutoMovieTransform["rotation"] =
@@ -63,7 +60,10 @@ export namespace QuadrupedRigDelta {
           now.translation,
           AutoMovieEngineQuaternion.rotateVector(rotation, old.translation),
         );
-      deltas.set(bone, { rotation, translation });
+      deltas[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = {
+        rotation,
+        translation,
+      };
     }
     return deltas;
   }
@@ -72,7 +72,8 @@ export namespace QuadrupedRigDelta {
    * Move one part/contact frame by its explicit carrier.
    * Parameter frame: Original rigid frame in source-model metres.
    * Parameter bone: The explicitly declared carrier; undefined is refused.
-   * Parameter deltas: The complete admitted carrier maps.
+   * Parameter deltas: The complete admitted carrier maps, each at its bone's
+   * place in AutoMovieArchetypeQuadrupedSkeleton.BONES.
    * Parameter id: Source part/contact identity retained in a refusal.
    * Returns: A new current rigid frame without retaining or changing its input.
    * For missing carriers or invalid/unrepresentable
@@ -81,15 +82,14 @@ export namespace QuadrupedRigDelta {
   export function move(
     frame: IAutoMovieTransform,
     bone: AutoMovieArchetypeQuadrupedBody.Bone | undefined,
-    deltas: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      AutoMovieArchetypeFrame.IMotion
-    >,
+    deltas: readonly (AutoMovieArchetypeFrame.IMotion | undefined)[],
     id: string,
   ): IAutoMovieTransform {
     rigid(frame, id);
     const delta: AutoMovieArchetypeFrame.IMotion | undefined =
-      bone === undefined ? undefined : deltas.get(bone);
+      bone === undefined
+        ? undefined
+        : deltas[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]];
     if (delta === undefined)
       throw new RangeError(`Missing quadruped carrier for ${id}`);
     const current: IAutoMovieTransform = AutoMovieArchetypeFrame.move(

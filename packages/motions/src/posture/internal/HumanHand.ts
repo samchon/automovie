@@ -27,7 +27,6 @@ import { prepareHumanHandFramePoint } from "./readHumanHandFrame";
 import { prepareHumanHandAlignment } from "./alignHumanHandSurface";
 import { humanCollidersReading } from "./HumanColliders";
 import type { HumanWorldFrameKey } from "./HumanWorldFrameKey";
-import type { HumanHandAxis } from "./HumanHandAxis";
 import type { HumanSideLabel } from "./HumanSideLabel";
 
 /*

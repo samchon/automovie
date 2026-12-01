@@ -43,7 +43,6 @@ export function humanArmJointTrajectoryCarrier(body: IAutoMovieMotionHumanBody):
             input.held,
             input.share,
             input.planned,
-            projection,
           )
         : trajectory(seconds, input.posture, input.share);
     },

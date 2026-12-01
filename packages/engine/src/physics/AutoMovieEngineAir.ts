@@ -10,7 +10,7 @@ import {
 import { AIR_DENSITY } from "./internal/AIR_DENSITY";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { ProjectileDragFlightImplementation } from "./internal/ProjectileDragFlightImplementation";
-import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineGravity } from "./AutoMovieEngineGravity";
@@ -93,7 +93,7 @@ export namespace AutoMovieEngineAir {
             ...state,
             rotation:
               AutoMovieEngineVector3.length(state.velocity) > 0
-                ? AutoMovieEngineKinematics.aimRotation(FORWARD, state.velocity)
+                ? AutoMovieEngineMath.rotationBetween(FORWARD, state.velocity)
                 : IDENTITY,
           };
         case "spin":
@@ -169,7 +169,7 @@ export namespace AutoMovieEngineAir {
       // A stated attitude turns the body; without one the nose follows the arc.
       const q: IAutoMovieQuaternion =
         rotation ??
-        AutoMovieEngineKinematics.aimRotation(PROJECTILE_FORWARD, velocity);
+        AutoMovieEngineMath.rotationBetween(PROJECTILE_FORWARD, velocity);
       rot.push(q.x, q.y, q.z, q.w);
     }
     return {

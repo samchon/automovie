@@ -271,10 +271,10 @@ export function motionHumanMeetingKind(
       ),
     );
   return {
-    name: `${props.kind}:${[...sides.entries()]
+    name: `${props.kind}:${props.roles
       .map(
-        ([name, hand]: [string, AutoMovieHumanSide]): string =>
-          `${name}=${hand}`,
+        (role: IAutoMovieMotionHumanMeeting.IShareRole): string =>
+          `${role.name}=${role.side}`,
       )
       .sort(AutoMovieEngineText.compareCodeUnits)
       .join(",")}${props.hold === undefined ? "" : `:${props.hold}`}`,

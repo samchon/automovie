@@ -25,7 +25,6 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePrepareJointRotationProjection,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieResolvedJointAngles,
   IAutoMovieSwivelNear,

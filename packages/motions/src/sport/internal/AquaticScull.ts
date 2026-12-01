@@ -4,25 +4,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  AutoMovieMotionHumanChannel,
-  IAutoMovieAffordance,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAquatic,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanEvaluation,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionPropDrive,
-  IAutoMoviePose,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBones,
-  IAutoMovieTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieMotionHumanChannel, IAutoMovieAffordance, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanAquatic, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEvaluation, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionPropDrive, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieResolvedBones, IAutoMovieTransform, IAutoMovieVector3, IAutoMovieMotionHumanBend } from "@automovie/interface";
 
 import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -279,7 +261,7 @@ export namespace AquaticScull {
         ...posture,
         limbs: { ...posture.limbs },
       };
-      const trunk: IAutoMovieMotionHumanBend.ITrunk | undefined =
+      const shoulders: IAutoMovieMotionHumanBend.ITrunk | undefined =
         channels === undefined ||
         channels.includes("leftArm") ||
         channels.includes("rightArm")
@@ -311,7 +293,7 @@ export namespace AquaticScull {
             bend: AutoMovieMotionHumanBend.solve({
               body,
               posture: trunkOnly,
-              trunk,
+              trunk: shoulders,
               side,
               point: held.point,
               rotation: held.rotation,

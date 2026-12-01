@@ -45,8 +45,6 @@ import { humanArmCarryTrajectoryArms } from "./AutoMovieMotionHumanArmCarryTraje
  * it crosses a ridge of the room. The trade is that the keys are exactly
  * clear for the arrival's goal and clear for the goal of a second only as
  * far as that goal has moved from it.
- * Parameter projection: Optional genuine same-body direct ROM projector; both
- * actual native pose solves still project every joint.
  * Returns: The posture.
  */
 export function motionHumanArmJointCarry(
@@ -57,7 +55,6 @@ export function motionHumanArmJointCarry(
   >,
   share: number,
   planned?: IAutoMovieMotionHumanPosture,
-  projection?: IAutoMovieMotionHumanPosture.Projection,
 ): IAutoMovieMotionHumanPosture {
   const s: number = Math.min(1, Math.max(0, share));
   const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(

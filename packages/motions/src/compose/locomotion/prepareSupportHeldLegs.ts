@@ -53,7 +53,7 @@ export function prepareSupportHeldLegs(
   return {
     lowest: (
       posture: IAutoMovieMotionHumanPosture,
-      project: IAutoMovieMotionHumanPosture.Projection,
+      _project: IAutoMovieMotionHumanPosture.Projection,
       near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
     ): number =>
       minimum(
@@ -63,7 +63,6 @@ export function prepareSupportHeldLegs(
       )[0]!,
     seeds: (
       posture: IAutoMovieMotionHumanPosture,
-      project: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanResolveHumanPosture.INear => {
       const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] =
         resolveHumanPosture(

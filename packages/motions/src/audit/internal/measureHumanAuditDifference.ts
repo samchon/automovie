@@ -1,11 +1,4 @@
-import type {
-  IAutoMovieMotionHumanAuditDifference,
-  IAutoMovieMotionHumanAuditMeasure,
-  IAutoMovieMotionHumanAuditMotion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanAuditDifference, IAutoMovieMotionHumanAuditMeasure, IAutoMovieMotionHumanAuditMotion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3, AutoMovieHumanoidBone } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import { mirrorHumanBone } from "./mirrorHumanBone";
@@ -54,7 +47,9 @@ export function measureHumanAuditDifference(
   )) {
     const first: IAutoMovieResolvedBones = a.bones(subject, t);
     const second: IAutoMovieResolvedBones = b.bones(other, t);
-    for (const [bone, resolved] of first) {
+    for (const resolved of first) {
+      if (resolved === undefined) continue;
+      const bone: AutoMovieHumanoidBone = resolved.bone;
       const twin: IAutoMovieResolvedBone | undefined =
         second[
           AutoMovieEngineBoneIndex[

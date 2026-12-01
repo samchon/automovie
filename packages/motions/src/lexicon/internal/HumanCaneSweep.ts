@@ -322,7 +322,7 @@ function planHumanCaneSweep(
     posture: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
     ): IAutoMovieMotionHumanPosture => {
-      const [seconds, requested, resolution, projection] = args;
+      const [seconds, requested, , projection] = args;
       const base: IAutoMovieMotionHumanPosture = carrier.posture(
         seconds,
         requested,

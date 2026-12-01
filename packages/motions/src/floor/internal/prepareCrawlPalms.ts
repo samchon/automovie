@@ -1,10 +1,4 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieVector3, IAutoMovieMotionHumanBend } from "@automovie/interface";
 
 
 import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";

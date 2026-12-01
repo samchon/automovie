@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngineMotionAirborneRotation";
 import { isNativeAirborneHistory } from "./isNativeAirborneHistory";
 import { AirborneTakeoffAngles } from "./AirborneTakeoffAngles";
 import { AirborneTakeoffJacobian } from "./AirborneTakeoffJacobian";
 import { MotionTrajectoryPartition } from "../trajectory/MotionTrajectoryPartition";
-import { IntegrateAirborneRotationImplementation } from "../IntegrateAirborneRotationImplementation";
 
 /*
  * Evaluate shooting points with optional momentum sensitivities. A search point
@@ -80,7 +80,7 @@ export function AirborneTakeoffTrial(
       );
       if (known !== undefined) return retarget(known, target);
       const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-        IntegrateAirborneRotationImplementation.integrateAirborneRotation({
+        AutoMovieEngineMotionAirborneRotation.integrate({
           history: props.history,
           t0: props.t0,
           t1: props.t1,
@@ -103,7 +103,10 @@ export function AirborneTakeoffTrial(
           {
             ...flight,
             orientation: (seconds: number): IAutoMovieQuaternion =>
-              AutoMovieEngineQuaternion.multiply(flight.orientation(seconds), axes),
+              AutoMovieEngineQuaternion.multiply(
+                flight.orientation(seconds),
+                axes,
+              ),
           },
           frame,
         );

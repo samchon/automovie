@@ -79,14 +79,13 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
     this.posture = (
       ...args: Parameters<Reader>
     ): IAutoMovieMotionHumanPosture =>
-      this.#sample(this.#frame(args[0]), WorkingSeatRidePlan.postureOnly, args);
+      this.#sample(this.#frame(args[0]), WorkingSeatRidePlan.postureOnly);
     this.postureWithFrame = (at: number): WorkingSeatRidePlan.IWritten => {
       const written: WorkingSeatRidePlan.IWritten = this.#frame(at);
       return this.#sample(
         written,
         (posture: IAutoMovieMotionHumanPosture): WorkingSeatRidePlan.IWritten =>
           WorkingSeatRidePlan.withFrame(posture, written.frame),
-        [at],
       );
     };
     HumanPreparedPlayback.attach(this, body, {
@@ -118,7 +117,6 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
                         return fit;
                       },
                     },
-              args,
             ),
         },
       ],
@@ -131,7 +129,6 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
   #sample<T>(
     written: WorkingSeatRidePlan.IWritten,
     publish: Publish<T>,
-    args: Parameters<Reader>,
   ): T {
     const raw: IAutoMovieMotionHumanPosture = written.posture;
     const choices: ReturnType<Design> = this.#design(raw, written.frame);

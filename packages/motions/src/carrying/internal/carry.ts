@@ -1,8 +1,4 @@
-import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
@@ -281,7 +277,7 @@ function places(
   // The rest skeleton stands on the rig origin, the root frame's origin on
   // the floor, so a rest joint is already in the root frame.
   function rested(bone: "UpperArm" | "UpperLeg", side: AutoMovieHumanSide): IAutoMovieVector3 {
-    return body.rest.get(`${side}${bone}`)!;
+    return body.rest[AutoMovieEngineBoneIndex[`${side}${bone}`]]!;
   }
   function rooted(
     position: IAutoMovieVector3,

@@ -24,7 +24,6 @@ export function HumanMountRiderFreeHands(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   requested: readonly AutoMovieHumanoidBone[],
-  projection?: IAutoMovieMotionHumanPosture.Projection,
 ): readonly (HumanMountRider.IFree | undefined)[] {
   const out: (HumanMountRider.IFree | undefined)[] = [];
   const rest: AutoMovieHumanoidBone[] = [];
@@ -46,9 +45,13 @@ export function HumanMountRiderFreeHands(
     } else if (!rest.includes(bone)) rest.push(bone);
   }
   if (rest.length === 0) return out;
-  const elbows: AutoMovieHumanoidBone[] = [...rest];
-  for (const bone of rest)
-    elbows.add(bone.startsWith("left") ? "leftLowerArm" : "rightLowerArm");
+  const elbows: AutoMovieHumanoidBone[] = [
+    ...rest,
+    ...rest.map(
+      (bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone =>
+        bone.startsWith("left") ? "leftLowerArm" : "rightLowerArm",
+    ),
+  ];
   const bones: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(body, { ...posture, limbs }, undefined, undefined, rest)

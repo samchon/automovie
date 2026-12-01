@@ -262,7 +262,7 @@ export namespace shift {
       phases: bounds.slice(0, -1).map((from, index) => ({
         from,
         to: bounds[index + 1]!,
-        sample: (seconds, channels, resolution, projection) =>
+        sample: (seconds, channels, _resolution, projection) =>
           palms !== undefined && entry.digits === undefined
             ? {
                 posture: read(seconds, channels, projection, palms),

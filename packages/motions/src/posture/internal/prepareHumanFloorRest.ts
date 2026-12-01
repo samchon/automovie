@@ -47,7 +47,6 @@ export function prepareHumanFloorRest(
     prepareHumanColliderMinima(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IPrepareHumanFloorRestRest => {
     const lifted: IAutoMovieMotionHumanPosture = {
       ...posture,

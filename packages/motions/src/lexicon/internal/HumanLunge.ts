@@ -354,7 +354,6 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
           HumanLungeChange.grip(onLine, onLine, target, out),
           `${on}.${point}`,
           film,
-          projection,
         );
       }
       return posture;

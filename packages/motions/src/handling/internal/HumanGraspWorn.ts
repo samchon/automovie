@@ -139,7 +139,6 @@ export namespace HumanGraspWorn {
             site,
           ),
         ) - kept;
-      fitted.set(degrees, miss);
       return miss;
     }
     // A round thing's turn about the region is a wrapped freedom of the
@@ -160,7 +159,6 @@ export namespace HumanGraspWorn {
       judge: (values: readonly number[]): number[] => [missed(values[0]!)],
     }).values[0]!;
     const chosen: IAutoMovieMotionHumanHand.IWrist = keyed(turned);
-    fitted.clear();
     return {
       posture: context.entry.posture,
       wrist: chosen,

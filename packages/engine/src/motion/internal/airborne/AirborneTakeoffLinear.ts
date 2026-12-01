@@ -11,8 +11,8 @@ import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKi
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../../../physics/AutoMovieEnginePhysicalInertiaTensor";
 import type { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
+import { AutoMovieEngineMotionAirborneTakeoff } from "../../AutoMovieEngineMotionAirborneTakeoff";
 import { AutoMovieEngineMotionTrajectory } from "../../AutoMovieEngineMotionTrajectory";
-import { AirborneTakeoffQuadrature } from "../AirborneTakeoffQuadrature";
 import { airborneInstantFactor } from "./airborneInstantFactor";
 
 /*
@@ -164,7 +164,7 @@ export function AirborneTakeoffLinear(
       );
       return momentum;
     }
-    const value: number[] = AirborneTakeoffQuadrature({
+    const value: number[] = AutoMovieEngineMotionAirborneTakeoff.quadrature({
       t0: props.t0,
       t1: props.t1,
       tolerance: angularTolerance,

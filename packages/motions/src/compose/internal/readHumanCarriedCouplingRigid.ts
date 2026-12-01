@@ -17,7 +17,6 @@ import type {
 } from "@automovie/interface";
 
 import { resolveHumanTrunk } from "./resolveHumanTrunk";
-import type { prepareHumanTrunkResolve } from "./prepareHumanTrunkResolve";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanCarriedCouplingPoseKey } from "./humanCarriedCouplingPoseKey";
 import { humanCarriedCouplingPoseRegion } from "./humanCarriedCouplingPoseRegion";

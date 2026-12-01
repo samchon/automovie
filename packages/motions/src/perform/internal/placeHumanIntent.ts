@@ -21,6 +21,7 @@ import { HumanSegmentCut } from "./HumanSegmentCut";
 import { admitHumanEvents } from "./admitHumanEvents";
 import { composeHumanPerson } from "./composeHumanPerson";
 import { humanPlacedTiming } from "./humanPlacedTiming";
+import { paceHumanMotion } from "./paceHumanMotion";
 import { prepareHumanContext } from "./prepareHumanContext";
 import { prepareHumanTransition } from "./prepareHumanTransition";
 import { readHumanEntry } from "./readHumanEntry";
@@ -72,25 +73,21 @@ export function placeHumanIntent(
     previous,
     start,
   );
-  const context: prepareHumanContext.IResult = prepareHumanContext(self, {
-    intent,
-    person,
-    playing,
-    params,
-    entry,
-    start,
-    entries,
-    previous,
-    over,
-  });
-  const motion: IAutoMovieMotionHumanPrepared = aligned(
-    self,
-    intent,
-    playing.template(context),
-    trial,
+  const first: paceHumanMotion.IPaced = paceHumanMotion(
+    prepareHumanContext(self, {
+      intent,
+      person,
+      playing,
+      params,
+      entry,
+      start,
+      entries,
+      previous,
+      over,
+    }),
+    playing.template,
   );
-  admitHumanEvents(name, motion);
-  if (over && motion.overlay !== true)
+  if (over && first.motion.overlay !== true)
     throw new AutoMovieMotionHumanRefusal({
       kind: "channel",
       axis: "over",
@@ -104,8 +101,8 @@ export function placeHumanIntent(
     before,
     name,
     start,
-    accepts: motion.accepts ?? {},
-    family: motion.family ?? name,
+    accepts: first.motion.accepts ?? {},
+    family: first.motion.family ?? name,
   };
   const cut: IAutoMovieMotionHumanInterruptRow | undefined = over
     ? undefined
@@ -113,7 +110,23 @@ export function placeHumanIntent(
       ? HumanSegmentCut.provisional(entered)
       : HumanSegmentCut.row(entered);
   const share: number =
-    cut === undefined ? 0 : readHumanShare(cut.entry, motion);
+    cut === undefined ? 0 : readHumanShare(cut.entry, first.motion);
+  // A cut that enters within the action puts its time zero before the cut, and
+  // the action is prepared again there.
+  const placed: paceHumanMotion.IPaced =
+    share > 0
+      ? paceHumanMotion(
+          { ...first.context, start: start - share * first.motion.duration },
+          playing.template,
+        )
+      : first;
+  const motion: IAutoMovieMotionHumanPrepared = aligned(
+    self,
+    intent,
+    placed.motion,
+    trial,
+  );
+  admitHumanEvents(name, motion);
   const timing: IAutoMovieIntentTiming = humanPlacedTiming(motion, share);
   if (trial) return timing;
 
@@ -130,7 +143,7 @@ export function placeHumanIntent(
     id: intent.anchor ?? name,
     name,
     params,
-    context,
+    context: { ...placed.context, start: start - share * motion.duration },
     motion,
     start: start - share * motion.duration,
     entryTime: start,

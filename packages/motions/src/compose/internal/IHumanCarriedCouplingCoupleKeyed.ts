@@ -19,7 +19,10 @@ export interface IHumanCarriedCouplingCoupleKeyed {
    * The borne regions the bearer's left and right hands hold: the described
    * grip first, then nearer ones in preference order.
    */
-  grips: readonly readonly [AutoMovieHumanoidRegion | null, AutoMovieHumanoidRegion | null][];
+  grips: readonly (readonly [
+    AutoMovieHumanoidRegion | null,
+    AutoMovieHumanoidRegion | null,
+  ])[];
 
   /*
    * Whether the borne body's lowest region also rests on the floor, as in a
