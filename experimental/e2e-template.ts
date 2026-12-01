@@ -10,8 +10,8 @@ interface IPackageManifest {
 
 /*
  * Verify a generated production against the checkout's packed packages. The
- * checkout's TypeScript CLI writes the scaffold. Installation and build run
- * in a temporary directory outside the workspace.
+ * checkout's TypeScript CLI writes the scaffold. Installation, build, lint and
+ * the SDK cases run in a temporary directory outside the workspace.
  */
 function main(): void {
   const workspace: string = path.resolve(import.meta.dirname, "..");
@@ -31,9 +31,36 @@ function main(): void {
     fs.appendFileSync(path.join(production, "pnpm-workspace.yaml"), overrides);
     pnpm(production, ["install", "--no-frozen-lockfile"]);
     pnpm(production, ["run", "build"]);
+
+    // An SDK user runs, composes and authors motion through the installed
+    // package entries alone: the repository's SDK cases type-check against
+    // the installed declarations and run against the installed packages.
+    copySdkCases(workspace, production);
+    pnpm(production, ["run", "lint"]);
+    pnpm(production, ["test", "--include", "test_sdk_"]);
   } finally {
     fs.rmSync(temporary, { recursive: true });
   }
+}
+
+/*
+ * Copy the repository's SDK cases (`test/src/features/sdk`) and the stored
+ * person they read into the production's `test/features`, at the same
+ * relative paths, so their imports resolve there as in the repository.
+ */
+function copySdkCases(workspace: string, production: string): void {
+  const source: string = path.join(workspace, "test", "src", "features");
+  const target: string = path.join(production, "test", "features");
+  fs.cpSync(path.join(source, "sdk"), path.join(target, "sdk"), {
+    recursive: true,
+  });
+  const people: string = path.join("internal", "people");
+  fs.mkdirSync(path.join(target, people), { recursive: true });
+  for (const file of ["M_AVERAGE.ts", "IMotionHumanPerson.ts"])
+    fs.copyFileSync(
+      path.join(source, people, file),
+      path.join(target, people, file),
+    );
 }
 
 /* Use each public package's normal publish configuration. */
