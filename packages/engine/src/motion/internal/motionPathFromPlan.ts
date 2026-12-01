@@ -86,12 +86,14 @@ const REVERSED: IAutoMovieQuaternion = { x: 0, y: 1, z: 0, w: 0 };
  */
 function route(plan: IAutoMovieMotionTrajectory.IPlan): IStop[] {
   const distances: number[] = [
-    ...new Set([
-      0,
-      ...plan.knots.map((second: number): number => plan.at(second).distance),
-      plan.length,
-    ]),
-  ].sort((a: number, b: number): number => a - b);
+    0,
+    ...plan.knots.map((second: number): number => plan.at(second).distance),
+    plan.length,
+  ]
+    .sort((a: number, b: number): number => a - b)
+    .filter(
+      (distance, at, sorted): boolean => at === 0 || distance !== sorted[at - 1],
+    );
   const stops: IStop[] = [stop(plan, distances[0]!)];
   for (let i: number = 1; i < distances.length; ++i)
     refine(plan, stops[stops.length - 1]!, stop(plan, distances[i]!), stops);

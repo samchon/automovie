@@ -27,6 +27,7 @@ import {
 
 import { pendingKernel } from "../internal/pendingKernel";
 import { poseJointCodecImplementation } from "../kinematics/internal/poseJointCodecImplementation";
+import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
@@ -204,23 +205,21 @@ export namespace AutoMovieEngineMotionSampling {
       return (near * x + far * y + here * z) / (2 * step);
     }
 
-    const aa: Map<AutoMovieHumanoidBone, [number, number, number]> =
-      poseJointCodecImplementation.index(a);
-    const ba: Map<AutoMovieHumanoidBone, [number, number, number]> =
-      poseJointCodecImplementation.index(b);
-    const pa: Map<AutoMovieHumanoidBone, [number, number, number]> =
-      poseJointCodecImplementation.index(instant);
-    const joints: Map<AutoMovieHumanoidBone, [number, number, number]> =
-      new Map();
-    for (const bone of new Set([...aa.keys(), ...ba.keys(), ...pa.keys()])) {
-      const x: [number, number, number] = aa.get(bone) ?? [0, 0, 0];
-      const y: [number, number, number] = ba.get(bone) ?? [0, 0, 0];
-      const z: [number, number, number] = pa.get(bone) ?? [0, 0, 0];
-      joints.set(bone, [
+    const bones: AutoMovieHumanoidBone[] = articulatedBones([
+      ...a.joints,
+      ...b.joints,
+      ...instant.joints,
+    ]);
+    const joints: ([number, number, number] | undefined)[] = [];
+    for (const bone of bones) {
+      const x: [number, number, number] = jointAngles(a, bone);
+      const y: [number, number, number] = jointAngles(b, bone);
+      const z: [number, number, number] = jointAngles(instant, bone);
+      joints[AutoMovieEngineBoneIndex[bone]] = [
         rate(x[0], y[0], z[0]),
         rate(x[1], y[1], z[1]),
         rate(x[2], y[2], z[2]),
-      ]);
+      ];
     }
 
     // Joint spins: the rotation vectors of each articulation at the two samples
@@ -231,25 +230,24 @@ export namespace AutoMovieEngineMotionSampling {
         : typeof prepared === "function"
           ? prepared()
           : prepared;
-    const still: [number, number, number] = [0, 0, 0];
-    const spins: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
-    for (const bone of joints.keys()) {
+    const spins: (IAutoMovieVector3 | undefined)[] = [];
+    for (const bone of bones) {
       const from: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-        codec.rotation(bone, (side === "both" ? ba : pa).get(bone) ?? still),
+        codec.rotation(bone, jointAngles(side === "both" ? b : instant, bone)),
       );
       const x: IAutoMovieVector3 = spinFrom(
-        codec.rotation(bone, aa.get(bone) ?? still),
+        codec.rotation(bone, jointAngles(a, bone)),
         from,
       );
       const y: IAutoMovieVector3 = spinFrom(
-        codec.rotation(bone, ba.get(bone) ?? still),
+        codec.rotation(bone, jointAngles(b, bone)),
         from,
       );
-      spins.set(bone, {
+      spins[AutoMovieEngineBoneIndex[bone]] = {
         x: rate(x.x, y.x, 0),
         y: rate(x.y, y.y, 0),
         z: rate(x.z, y.z, 0),
-      });
+      };
     }
 
     const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -813,24 +811,24 @@ export namespace AutoMovieEngineMotionSampling {
           : prepared;
     const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-    const sa: Map<AutoMovieHumanoidBone, [number, number, number]> =
-      poseJointCodecImplementation.index(source.pose);
-    const ta: Map<AutoMovieHumanoidBone, [number, number, number]> =
-      poseJointCodecImplementation.index(target.pose);
     const still: [number, number, number] = [0, 0, 0];
-    const offsets: Map<AutoMovieHumanoidBone, IInertializePoseOffsetsEntry> =
-      new Map();
+    const offsets: (IInertializePoseOffsetsEntry | undefined)[] = [];
     // Angle offsets and their rates, for the joints that are not ball joints.
-    const hinged: Map<AutoMovieHumanoidBone, IInertializePoseHingedEntry> =
-      new Map();
-    for (const bone of new Set([...sa.keys(), ...ta.keys()])) {
-      const s: [number, number, number] = sa.get(bone) ?? still;
-      const t: [number, number, number] = ta.get(bone) ?? still;
+    const hinged: (IInertializePoseHingedEntry | undefined)[] = [];
+    const turned: AutoMovieHumanoidBone[] = [];
+    const bent: AutoMovieHumanoidBone[] = [];
+    for (const bone of articulatedBones([
+      ...source.pose.joints,
+      ...target.pose.joints,
+    ])) {
+      const index: number = AutoMovieEngineBoneIndex[bone];
+      const s: [number, number, number] = jointAngles(source.pose, bone);
+      const t: [number, number, number] = jointAngles(target.pose, bone);
       if (!codec.ball(bone)) {
         const rs: [number, number, number] =
-          source.velocity.joints.get(bone) ?? still;
+          source.velocity.joints[index] ?? still;
         const rt: [number, number, number] =
-          target.velocity.joints.get(bone) ?? still;
+          target.velocity.joints[index] ?? still;
         const x: [number, number, number] = [
           s[0] - t[0],
           s[1] - t[1],
@@ -848,12 +846,14 @@ export namespace AutoMovieEngineMotionSampling {
           v[0] !== 0 ||
           v[1] !== 0 ||
           v[2] !== 0
-        )
-          hinged.set(bone, { x, v });
+        ) {
+          hinged[index] = { x, v };
+          bent.push(bone);
+        }
         continue;
       }
-      const vs: IAutoMovieVector3 = source.velocity.spins.get(bone) ?? zero;
-      const vt: IAutoMovieVector3 = target.velocity.spins.get(bone) ?? zero;
+      const vs: IAutoMovieVector3 = source.velocity.spins[index] ?? zero;
+      const vt: IAutoMovieVector3 = target.velocity.spins[index] ?? zero;
       const same: boolean = s[0] === t[0] && s[1] === t[1] && s[2] === t[2];
       const x: IAutoMovieVector3 = same
         ? zero
@@ -869,8 +869,10 @@ export namespace AutoMovieEngineMotionSampling {
         z: vs.z - vt.z,
       };
       if (same && v.x === 0 && v.y === 0 && v.z === 0) continue;
-      offsets.set(bone, { x, v });
+      offsets[index] = { x, v };
+      turned.push(bone);
     }
+    const eased: AutoMovieHumanoidBone[] = [...turned, ...bent];
     const st: IAutoMovieVector3 = source.pose.root?.translation ?? zero;
     const tt: IAutoMovieVector3 = target.pose.root?.translation ?? zero;
     const sr: IAutoMovieQuaternion =
@@ -890,18 +892,17 @@ export namespace AutoMovieEngineMotionSampling {
       z: source.velocity.angular.z - target.velocity.angular.z,
     };
     return (elapsed: number, pose: IAutoMoviePose): IAutoMoviePose => {
-      const now: Map<AutoMovieHumanoidBone, [number, number, number]> =
-        poseJointCodecImplementation.index(pose);
       const joints: IAutoMovieJointPose[] = [];
-      for (const bone of new Set([
-        ...now.keys(),
-        ...offsets.keys(),
-        ...hinged.keys(),
-      ])) {
-        const base: [number, number, number] = now.get(bone) ?? still;
+      const present: AutoMovieHumanoidBone[] = articulatedBones(pose.joints);
+      for (const bone of [
+        ...present,
+        ...eased.filter((bone): boolean => !present.includes(bone)),
+      ]) {
+        const index: number = AutoMovieEngineBoneIndex[bone];
+        const base: [number, number, number] = jointAngles(pose, bone);
         const h:
           | { x: [number, number, number]; v: [number, number, number] }
-          | undefined = hinged.get(bone);
+          | undefined = hinged[index];
         if (h !== undefined) {
           joints.push({
             bone,
@@ -933,7 +934,7 @@ export namespace AutoMovieEngineMotionSampling {
           continue;
         }
         const o: { x: IAutoMovieVector3; v: IAutoMovieVector3 } | undefined =
-          offsets.get(bone);
+          offsets[index];
         const offset: IAutoMovieQuaternion | null =
           o === undefined
             ? null
@@ -1074,17 +1075,15 @@ export namespace AutoMovieEngineMotionSampling {
   export function blendPoses(layers: IAutoMoviePoseLayer[]): IAutoMoviePose {
     if (layers.length === 0) throw new Error("blend poses must not be empty");
 
-    const acc: Map<AutoMovieHumanoidBone, IAxisAccumulator> = new Map<
-      AutoMovieHumanoidBone,
-      IAxisAccumulator
-    >();
+    const acc: (IAxisAccumulator | undefined)[] = [];
     const order: AutoMovieHumanoidBone[] = [];
     for (const layer of layers)
       for (const joint of layer.pose.joints) {
-        let entry: IAxisAccumulator | undefined = acc.get(joint.bone);
+        const index: number = AutoMovieEngineBoneIndex[joint.bone];
+        let entry: IAxisAccumulator | undefined = acc[index];
         if (entry === undefined) {
           entry = { weight: [0, 0, 0], weighted: [0, 0, 0] };
-          acc.set(joint.bone, entry);
+          acc[index] = entry;
           order.push(joint.bone);
         }
         JOINT_AXES.forEach(
@@ -1107,7 +1106,7 @@ export namespace AutoMovieEngineMotionSampling {
         abduction: number | null;
         twist: number | null;
       } => {
-        const entry: IAxisAccumulator = acc.get(bone)!;
+        const entry: IAxisAccumulator = acc[AutoMovieEngineBoneIndex[bone]]!;
         function axisValue(i: number): number | null {
           return entry.weight[i] > 0
             ? entry.weighted[i] / entry.weight[i]
@@ -1143,19 +1142,23 @@ export namespace AutoMovieEngineMotionSampling {
   export function mergePoses(poses: IAutoMoviePose[]): IAutoMoviePose {
     if (poses.length === 0) throw new Error("merge poses must not be empty");
 
-    const joints: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map<
-      AutoMovieHumanoidBone,
-      IAutoMovieJointPose
-    >();
+    const joints: IAutoMovieJointPose[] = [];
     let root: IAutoMovieTransform | null = poses[0]!.root;
     for (const pose of poses) {
       if (pose.root !== null) root = pose.root;
-      for (const joint of pose.joints) joints.set(joint.bone, joint);
+      for (const joint of pose.joints) {
+        const at: number = joints.findIndex(
+          (earlier: IAutoMovieJointPose): boolean =>
+            earlier.bone === joint.bone,
+        );
+        if (at < 0) joints.push(joint);
+        else joints[at] = joint;
+      }
     }
     return {
       skeleton: poses[0]!.skeleton,
       root,
-      joints: [...joints.values()],
+      joints,
     };
   }
 
@@ -1359,29 +1362,11 @@ function interpolatePose(
   b: IAutoMoviePose,
   t: number,
 ): IAutoMoviePose {
-  const aJoints: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map(
-    a.joints.map(
-      (
-        j: IAutoMovieJointPose,
-      ): [AutoMovieHumanoidBone, IAutoMovieJointPose] => [j.bone, j],
-    ),
-  );
-  const bJoints: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map(
-    b.joints.map(
-      (
-        j: IAutoMovieJointPose,
-      ): [AutoMovieHumanoidBone, IAutoMovieJointPose] => [j.bone, j],
-    ),
-  );
-  const bones: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>([
-    ...aJoints.keys(),
-    ...bJoints.keys(),
-  ]);
 
   const joints: IAutoMovieJointPose[] = [];
-  for (const bone of bones) {
-    const ja: IAutoMovieJointPose | undefined = aJoints.get(bone);
-    const jb: IAutoMovieJointPose | undefined = bJoints.get(bone);
+  for (const bone of articulatedBones([...a.joints, ...b.joints])) {
+    const ja: IAutoMovieJointPose | undefined = lastJoint(a, bone);
+    const jb: IAutoMovieJointPose | undefined = lastJoint(b, bone);
     joints.push({
       bone,
       flexion: lerpAxis(ja?.flexion ?? null, jb?.flexion ?? null, t),
@@ -1469,17 +1454,57 @@ function blendChannels(
   t: number,
 ): IAutoMovieBlendshapeChannel[] | null {
   if (a.blendshapes === null && b.blendshapes === null) return null;
-  const weights: Map<AutoMovieArkitChannel, number> = new Map();
+  const blended: IAutoMovieBlendshapeChannel[] = [];
+  function blendedChannel(
+    channel: AutoMovieArkitChannel,
+  ): IAutoMovieBlendshapeChannel {
+    const known: IAutoMovieBlendshapeChannel | undefined = blended.find(
+      (candidate): boolean => candidate.channel === channel,
+    );
+    if (known !== undefined) return known;
+    const added: IAutoMovieBlendshapeChannel = { channel, weight: 0 };
+    blended.push(added);
+    return added;
+  }
   for (const c of a.blendshapes ?? [])
-    weights.set(c.channel, c.weight * (1 - t));
+    blendedChannel(c.channel).weight = c.weight * (1 - t);
   for (const c of b.blendshapes ?? [])
-    weights.set(c.channel, (weights.get(c.channel) ?? 0) + c.weight * t);
-  return [...weights].map(
-    ([channel, weight]: [
-      AutoMovieArkitChannel,
-      number,
-    ]): IAutoMovieBlendshapeChannel => ({ channel, weight }),
+    blendedChannel(c.channel).weight += c.weight * t;
+  return blended;
+}
+
+/*
+ * The bones the records articulate, in the order they first appear.
+ */
+function articulatedBones(
+  joints: readonly IAutoMovieJointPose[],
+): AutoMovieHumanoidBone[] {
+  const bones: AutoMovieHumanoidBone[] = [];
+  for (const { bone } of joints) if (!bones.includes(bone)) bones.push(bone);
+  return bones;
+}
+
+/*
+ * A pose's last record of a bone.
+ */
+function lastJoint(
+  pose: IAutoMoviePose,
+  bone: AutoMovieHumanoidBone,
+): IAutoMovieJointPose | undefined {
+  return pose.joints.findLast(
+    (joint: IAutoMovieJointPose): boolean => joint.bone === bone,
   );
+}
+
+/*
+ * A bone's clinical angles in a pose, zero where the pose leaves one out.
+ */
+function jointAngles(
+  pose: IAutoMoviePose,
+  bone: AutoMovieHumanoidBone,
+): [number, number, number] {
+  const joint: IAutoMovieJointPose | undefined = lastJoint(pose, bone);
+  return [joint?.flexion ?? 0, joint?.abduction ?? 0, joint?.twist ?? 0];
 }
 
 /*

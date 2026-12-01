@@ -1,6 +1,5 @@
 import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
 
-
 /*
  * Sample a stance or its root path on the same endpoint-inclusive clock.
  */
@@ -14,7 +13,7 @@ export function sampleStanceTimes(
   for (const time of boundaries)
     if (time < 0 || time > duration)
       throw new Error("support boundary must lie within the motion clock");
-  return [...new Set([...times, ...boundaries])].sort(
-    (a: number, b: number): number => a - b,
-  );
+  return [...times, ...boundaries]
+    .sort((a: number, b: number): number => a - b)
+    .filter((time, at, sorted): boolean => at === 0 || time !== sorted[at - 1]);
 }
