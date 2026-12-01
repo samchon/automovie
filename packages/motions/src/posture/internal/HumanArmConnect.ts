@@ -5,8 +5,8 @@ import { createHumanRandomSeeds } from "./createHumanRandomSeeds";
 import { nextHumanRandomSeed } from "./nextHumanRandomSeed";
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 import { humanMersenneTwisterUniformReal } from "./humanMersenneTwisterUniformReal";
-import { humanMersenneTwisterCreate } from "./HumanMersenneTwister";
-import { humanMersenneTwisterUniform01 } from "./HumanMersenneTwister";
+import { humanMersenneTwisterCreate } from "./humanMersenneTwisterCreate";
+import { humanMersenneTwisterUniform01 } from "./humanMersenneTwisterUniform01";
 
 /*
  * A valid path between two configurations of a time-indexed joint space:

@@ -19,7 +19,7 @@ import { WALK_FOOT_STANCE_RISE } from "../../../../../packages/motions/src/compo
 import { WALK_FOOT_STANCE_HEEL_SHARE } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
 import { WALK_FOOT_STANCE_STRIKE } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
 import type { IWalkStepFootStep } from "../../../../../packages/motions/src/compose/locomotion/walkStepFoot";
-import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
+import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
 
 /** Rounding of a few products and sums of seconds. */
 const SECONDS: number = 1e-12;

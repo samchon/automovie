@@ -17,9 +17,9 @@ import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluatio
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
 import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
-import { humanFitTargetsMisses } from "./HumanFitTargets";
-import { humanFitVariablesWritten } from "./HumanFitVariables";
-import { humanFitVariablesWeight } from "./HumanFitVariables";
+import { humanFitTargetsMisses } from "./humanFitTargetsMisses";
+import { humanFitVariablesWritten } from "./humanFitVariablesWritten";
+import { humanFitVariablesWeight } from "./humanFitVariablesWeight";
 import { humanFitGoalsRead } from "./humanFitGoalsRead";
 import { humanFitGoalsBounds } from "./humanFitGoalsBounds";
 import { humanFitGoalsDirections } from "./humanFitGoalsDirections";

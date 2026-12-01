@@ -15,7 +15,7 @@ import type { IWalkFootEnd } from "./walkFoot";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
 import { WALK_STEPS_WIDTH } from "./walkSteps";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { WALK_LIFT } from "./WALK_LIFT";
 
 /*

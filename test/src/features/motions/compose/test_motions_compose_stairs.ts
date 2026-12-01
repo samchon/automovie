@@ -26,7 +26,7 @@ import { climbStairsFlightSurface } from "../../../../../packages/motions/src/co
 import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
 import type { IClimbStairsToesFrame } from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
 import type { IClimbStairsToesScope } from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
-import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
+import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
 
 namespace part_climb_stairs_pelvis {
   /** Rounding of a few minimum-jerk products, metres. */

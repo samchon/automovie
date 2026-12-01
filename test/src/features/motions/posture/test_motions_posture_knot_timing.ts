@@ -1,6 +1,7 @@
-import {
-  HumanKnotTiming
-} from "../../../../../packages/motions/src/posture/internal/HumanKnotTiming";
+import type { IHumanKnotTimingTimed } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingTimed";
+import { parametrizeHumanKnots } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanKnots";
+import { readHumanKnotTimingPosition } from "../../../../../packages/motions/src/posture/internal/readHumanKnotTimingPosition";
+import { readHumanKnotTimingState } from "../../../../../packages/motions/src/posture/internal/readHumanKnotTimingState";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -11,13 +12,13 @@ const PRECISION: number = 1e-4;
 
 /**
  * The caller's requirement between TOPP-RA's gridpoints, a hundredth of a limit
- * (`HumanKnotTiming.IProblem.overshoot`), which the grid's refinement
+ * (`IHumanKnotTimingProblem.overshoot`), which the grid's refinement
  * guarantees.
  */
 const OVERSHOOT: number = 0.01;
 
 /**
- * `HumanKnotTiming.parametrize` times a rest-to-rest piece of the minimum-jerk
+ * `parametrizeHumanKnots` times a rest-to-rest piece of the minimum-jerk
  * knot path time-optimally under velocity and acceleration boxes (TOPP-RA, Pham
  * and Pham 2018).
  *
@@ -38,7 +39,7 @@ const OVERSHOOT: number = 0.01;
  * @evidence contracts/development/testing.md#independent-expectations The independent bang-coast-bang lower bound is 2 s. Both endpoints are at rest and sampled rates stay within the declared 1 percent overshoot.
  */
 export function test_motions_posture_knot_timing(): void {
-  const timed: HumanKnotTiming.ITimed = HumanKnotTiming.parametrize({
+  const timed: IHumanKnotTimingTimed = parametrizeHumanKnots({
     positions: [[0], [1]],
     segments: [{ velocity: 1, acceleration: 1 }],
     precision: PRECISION,
@@ -54,17 +55,17 @@ export function test_motions_posture_knot_timing(): void {
   // 2. The ends.
   TestValidator.predicate(
     "at the knots at rest at both ends",
-    nclose(HumanKnotTiming.position(timed, 0)[0]!, 0, 1e-12) &&
-      nclose(HumanKnotTiming.position(timed, timed.duration)[0]!, 1, 1e-9) &&
-      nclose(HumanKnotTiming.state(timed, 0).velocity[0]!, 0, 1e-9),
+    nclose(readHumanKnotTimingPosition(timed, 0)[0]!, 0, 1e-12) &&
+      nclose(readHumanKnotTimingPosition(timed, timed.duration)[0]!, 1, 1e-9) &&
+      nclose(readHumanKnotTimingState(timed, 0).velocity[0]!, 0, 1e-9),
   );
 
   // 3. Within the limits.
   let fastest: number = 0;
   let hardest: number = 0;
   for (let t: number = 0; t <= timed.duration; t += 0.01) {
-    const state: ReturnType<typeof HumanKnotTiming.state> =
-      HumanKnotTiming.state(timed, t);
+    const state: ReturnType<typeof readHumanKnotTimingState> =
+      readHumanKnotTimingState(timed, t);
     fastest = Math.max(fastest, Math.abs(state.velocity[0]!));
     hardest = Math.max(hardest, Math.abs(state.acceleration[0]!));
   }
@@ -77,8 +78,8 @@ export function test_motions_posture_knot_timing(): void {
   TestValidator.predicate(
     "a repeated knot is refused",
     throwsError(
-      (): HumanKnotTiming.ITimed =>
-        HumanKnotTiming.parametrize({
+      (): IHumanKnotTimingTimed =>
+        parametrizeHumanKnots({
           positions: [[0], [0]],
           segments: [{ velocity: 1, acceleration: 1 }],
           precision: PRECISION,

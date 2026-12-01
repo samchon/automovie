@@ -1,4 +1,4 @@
-import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticWorkspaceWork } from "./IHumanQuadraticWorkspaceWork";
 import type { IHumanQuadraticInteriorRunFixed } from "./IHumanQuadraticInteriorRunFixed";
 import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 import type { IHumanQuadraticInteriorSessionSession } from "./HumanQuadraticInteriorSession";

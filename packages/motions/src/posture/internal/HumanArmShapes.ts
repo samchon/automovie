@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
-import { humanShapeFramingSphere } from "./HumanShapeFraming";
+import { humanShapeFramingSphere } from "./humanShapeFramingSphere";
 import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 import type { HumanArmSegment } from "./HumanArmSegment";
 import type { HumanArmPart } from "./HumanArmPart";

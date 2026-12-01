@@ -17,7 +17,7 @@ import type { stepOverPath } from "./stepOverPath";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { prepareHumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
 import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 

@@ -24,14 +24,14 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { prepareWalkLegLean } from "./prepareWalkLegLean";
 import { prepareWalkLegHeelRise } from "./walkLeg";
 import { prepareWalkLegTrailing } from "./walkLeg";
-import { prepareHumanFootOffset } from "../../posture/internal/humanFootOffset";
-import { prepareHumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
 import type { IWalkFootEnd } from "./walkFoot";
 import { WALK_FOOT_STANCE_STRIKE } from "./walkFootStance";
 import { WALK_LEG_ANKLE } from "./walkLeg";
 import { WALK_LEG_PLANTAR } from "./walkLeg";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
+import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 
 /*

@@ -1,7 +1,9 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanKnot } from "../../../../../packages/motions/src/posture/internal/HumanKnot";
-import { HumanKnotTiming } from "../../../../../packages/motions/src/posture/internal/HumanKnotTiming";
+import type { IHumanKnot } from "../../../../../packages/motions/src/posture/internal/IHumanKnot";
+import type { IHumanKnotTimingLimit } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingLimit";
+import type { IHumanKnotTimingProblem } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingProblem";
+import { parametrizeHumanKnots } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanKnots";
 import { prepareHumanKnotTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotTrajectory";
 import { nclose } from "../../internal/nclose";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
@@ -12,7 +14,7 @@ const PRECISION: number = 1e-4;
 
 /**
  * The requirement between TOPP-RA's gridpoints, a hundredth of a limit
- * (`HumanKnotTiming.IProblem.overshoot`), which the grid's refinement
+ * (`IHumanKnotTimingProblem.overshoot`), which the grid's refinement
  * guarantees.
  */
 const OVERSHOOT: number = 0.01;
@@ -64,7 +66,7 @@ const DIFFERENCE: number = 1e-4;
  * @evidence contracts/development/testing.md#independent-expectations Rest-to-rest lower times are 2 and 2√2 s. Position differences verify velocity and the fixed middle limit caps the rate at 0.5.
  */
 export function test_motions_posture_knot_trajectory_optimal(): void {
-  const segments: HumanKnotTiming.ILimit[] = [
+  const segments: IHumanKnotTimingLimit[] = [
     { velocity: 1, acceleration: 1 },
     { velocity: 2, acceleration: 1 },
   ];
@@ -76,13 +78,13 @@ export function test_motions_posture_knot_trajectory_optimal(): void {
     ],
     { kind: "optimal", segments, precision: PRECISION, overshoot: OVERSHOOT },
   );
-  const first: number = HumanKnotTiming.parametrize({
+  const first: number = parametrizeHumanKnots({
     positions: [[0], [1]],
     segments: [segments[0]!],
     precision: PRECISION,
     overshoot: OVERSHOOT,
   }).duration;
-  const second: number = HumanKnotTiming.parametrize({
+  const second: number = parametrizeHumanKnots({
     positions: [[1], [3]],
     segments: [segments[1]!],
     precision: PRECISION,
@@ -136,7 +138,7 @@ export function test_motions_posture_knot_trajectory_optimal(): void {
     "each piece within its limits past a hundredth at most",
     grid.every((t: number): boolean => {
       const state: IHumanQuinticSegmentState = trajectory.state(t);
-      const limit: HumanKnotTiming.ILimit =
+      const limit: IHumanKnotTimingLimit =
         t < first ? segments[0]! : segments[1]!;
       return (
         Math.abs(state.velocity[0]!) <= limit.velocity * (1 + OVERSHOOT) &&
@@ -146,8 +148,8 @@ export function test_motions_posture_knot_trajectory_optimal(): void {
   );
 
   // 5. A knot's own limit.
-  const line: HumanKnot.IKnot[] = [0, 1, 2].map(
-    (p: number): HumanKnot.IKnot => ({ position: [p], dwell: 0 }),
+  const line: IHumanKnot[] = [0, 1, 2].map(
+    (p: number): IHumanKnot => ({ position: [p], dwell: 0 }),
   );
   const free: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(line, {
     kind: "optimal",

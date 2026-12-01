@@ -1,9 +1,10 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanKnot } from "../../../../../packages/motions/src/posture/internal/HumanKnot";
+import type { IHumanKnot } from "../../../../../packages/motions/src/posture/internal/IHumanKnot";
+import { splitHumanKnots } from "../../../../../packages/motions/src/posture/internal/splitHumanKnots";
 
 /**
- * `HumanKnot.pieces` splits a curve's knots into rest-to-rest pieces at every
+ * `splitHumanKnots` splits a curve's knots into rest-to-rest pieces at every
  * interior knot with a dwell; the first and the last knot's dwells split
  * nothing.
  *
@@ -18,14 +19,14 @@ import { HumanKnot } from "../../../../../packages/motions/src/posture/internal/
  * @evidence contracts/development/testing.md#independent-expectations The third knot divides index ranges 0–2 and 2–4. End holds add no pieces and one knot has no interval.
  */
 export function test_motions_posture_knot_pieces(): void {
-  function knot(dwell: number): HumanKnot.IKnot {
+  function knot(dwell: number): IHumanKnot {
     return { position: [0], dwell };
   }
 
   // 1. An interior hold.
   TestValidator.equals(
     "an interior hold splits the curve",
-    HumanKnot.pieces([knot(0), knot(0), knot(1), knot(0), knot(2)]),
+    splitHumanKnots([knot(0), knot(0), knot(1), knot(0), knot(2)]),
     [
       { first: 0, last: 2 },
       { first: 2, last: 4 },
@@ -35,13 +36,13 @@ export function test_motions_posture_knot_pieces(): void {
   // 2. End holds.
   TestValidator.equals(
     "end holds split nothing",
-    HumanKnot.pieces([knot(1), knot(0), knot(3)]),
+    splitHumanKnots([knot(1), knot(0), knot(3)]),
     [{ first: 0, last: 2 }],
   );
 
   // 3. Short curves.
-  TestValidator.equals("two knots", HumanKnot.pieces([knot(0), knot(0)]), [
+  TestValidator.equals("two knots", splitHumanKnots([knot(0), knot(0)]), [
     { first: 0, last: 1 },
   ]);
-  TestValidator.equals("one knot", HumanKnot.pieces([knot(0)]), []);
+  TestValidator.equals("one knot", splitHumanKnots([knot(0)]), []);
 }

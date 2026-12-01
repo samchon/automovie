@@ -1,6 +1,9 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanRandomSeeds } from "../../../../../packages/motions/src/posture/internal/HumanRandomSeeds";
+import type { IHumanRandomSeedsState } from "../../../../../packages/motions/src/posture/internal/IHumanRandomSeedsState";
+import { HUMAN_RANDOM_SEEDS_DEFAULT_SEED } from "../../../../../packages/motions/src/posture/internal/HUMAN_RANDOM_SEEDS_DEFAULT_SEED";
+import { createHumanRandomSeeds } from "../../../../../packages/motions/src/posture/internal/createHumanRandomSeeds";
+import { nextHumanRandomSeed } from "../../../../../packages/motions/src/posture/internal/nextHumanRandomSeed";
 
 /**
  * The C++ standard's `ranlux24_base`,
@@ -69,29 +72,29 @@ function seeds(draw: () => number): () => number {
  */
 export function test_motions_posture_random_seeds(): void {
   // 1. The reference engine.
-  const engine: () => number = reference(HumanRandomSeeds.DEFAULT_SEED);
+  const engine: () => number = reference(HUMAN_RANDOM_SEEDS_DEFAULT_SEED);
   let last: number = 0;
   for (let k: number = 0; k < 10000; ++k) last = engine();
   TestValidator.equals("the standard's 10000th output", last, 7937952);
 
   // 2 and 3. The seeds.
   function agree(first: number): boolean {
-    const state: HumanRandomSeeds.IState = HumanRandomSeeds.create(first);
+    const state: IHumanRandomSeedsState = createHumanRandomSeeds(first);
     const expected: () => number = seeds(reference(first));
     return Array.from({ length: 200 }, (): boolean => {
-      const value: number = HumanRandomSeeds.next(state);
+      const value: number = nextHumanRandomSeed(state);
       return value === expected() && value >= 1 && value <= 1000000000;
     }).every((ok: boolean): boolean => ok);
   }
   TestValidator.predicate(
     "the default and another seed's sequences",
-    agree(HumanRandomSeeds.DEFAULT_SEED) && agree(12345),
+    agree(HUMAN_RANDOM_SEEDS_DEFAULT_SEED) && agree(12345),
   );
 
   // 4. Zero.
   TestValidator.equals(
     "a zero seed is the default",
-    HumanRandomSeeds.create(0),
-    HumanRandomSeeds.create(HumanRandomSeeds.DEFAULT_SEED),
+    createHumanRandomSeeds(0),
+    createHumanRandomSeeds(HUMAN_RANDOM_SEEDS_DEFAULT_SEED),
   );
 }

@@ -1,5 +1,5 @@
 import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
-import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticWorkspaceWork } from "./IHumanQuadraticWorkspaceWork";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
 import type { IHumanQuadraticWorkspaceAdaptive } from "./IHumanQuadraticWorkspaceAdaptive";
 import { humanQuadraticSystem } from "./humanQuadraticSystem";

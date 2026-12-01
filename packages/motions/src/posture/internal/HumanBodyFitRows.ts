@@ -7,7 +7,7 @@ import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
-import { humanFitTargetsRows } from "./HumanFitTargets";
+import { humanFitTargetsRows } from "./humanFitTargetsRows";
 import { humanFitGoalsRows } from "./humanFitGoalsRows";
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 import { humanBodyFitRowsLow } from "./humanBodyFitRowsLow";

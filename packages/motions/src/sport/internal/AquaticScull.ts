@@ -37,7 +37,7 @@ import { AquaticCrew } from "./AquaticCrew";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticProp } from "./AquaticProp";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 
 /*

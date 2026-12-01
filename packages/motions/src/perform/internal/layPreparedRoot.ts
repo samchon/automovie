@@ -10,10 +10,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import {
-  humanPostureHeading,
-  humanPostureHeadingAngles,
-} from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { carryPreparedFrame } from "./carryPreparedFrame";
 import { readPreparedRotation } from "./readPreparedRotation";
 import { readPreparedVector } from "./readPreparedVector";

@@ -17,7 +17,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { AquaticPosture } from "./AquaticPosture";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 
 /*
  * Hull frames and shared wrist and ankle support for paddle and sail.

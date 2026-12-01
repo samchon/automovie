@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import type { IHumanQuadraticPreparationPrepared } from "./HumanQuadraticPreparation";
+import type { IHumanQuadraticPreparationPrepared } from "./IHumanQuadraticPreparationPrepared";
 
 /*
  * Validate all original entries and compare copied dependencies in one scan.

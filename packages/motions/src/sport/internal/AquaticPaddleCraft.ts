@@ -21,7 +21,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticProp } from "./AquaticProp";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 
 /*
  * The native canoe and kayak stance and its independently moving handheld

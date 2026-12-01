@@ -2,8 +2,8 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 
 import { HumanQuadraticWorkspace } from "./HumanQuadraticWorkspace";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
-import type { IHumanQuadraticWorkspaceMemory } from "./HumanQuadraticWorkspace";
-import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticWorkspaceMemory } from "./IHumanQuadraticWorkspaceMemory";
+import type { IHumanQuadraticWorkspaceWork } from "./IHumanQuadraticWorkspaceWork";
 import { HumanQuadraticResiduals } from "./HumanQuadraticResiduals";
 import { HumanQuadraticPolish } from "./HumanQuadraticPolish";
 import type { IHumanQuadraticBandResiduals } from "./IHumanQuadraticBandResiduals";

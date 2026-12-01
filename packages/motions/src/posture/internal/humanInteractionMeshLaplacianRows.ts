@@ -1,13 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanInteractionMesh,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-/*
- * A sparse row of the Laplacian over point indices.
- */
-export type HumanInteractionMeshLaplacianRow = IRowItem[];
+import type { IAutoMovieMotionHumanInteractionMesh, IAutoMovieVector3 } from "@automovie/interface";
+import type { HumanInteractionMeshLaplacianRow } from "./HumanInteractionMeshLaplacianRow";
 
 /*
  * Build the deformation rows on the reference geometry.
@@ -60,5 +53,3 @@ export function humanInteractionMeshLaplacianRows(
 }
 
 type IRowsResult = { point: number; value: number };
-
-type IRowItem = { point: number; value: number };

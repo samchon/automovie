@@ -24,7 +24,7 @@ import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
-import type { IHumanFreeCurveFitCorrection } from "./HumanFreeCurveFit";
+import type { IHumanFreeCurveFitCorrection } from "./IHumanFreeCurveFitCorrection";
 import type { IHumanFreeCurveIntervalsKnot } from "./IHumanFreeCurveIntervalsKnot";
 import type { IPrepareHumanFreeCurveReader } from "./IPrepareHumanFreeCurveReader";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";

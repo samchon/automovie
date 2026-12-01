@@ -33,7 +33,7 @@ import { WALK_FOOT_STANCE_RISE } from "../../compose/locomotion/walkFootStance";
 import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
-import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
 import { WALK_LEAN } from "../../compose/locomotion/WALK_LEAN";
 

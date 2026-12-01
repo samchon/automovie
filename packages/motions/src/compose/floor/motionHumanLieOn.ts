@@ -28,7 +28,7 @@ import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShape
 import { lieOnSurfaceFits } from "./lieOnSurfaceFits";
 import { lieOnSurfaceSite } from "./lieOnSurfaceSite";
 import { lieOnSurfaceSeatKey } from "./lieOnSurfaceSeat";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import type { ILieOnSurfaceSeatKey } from "./lieOnSurfaceSeat";
 import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";

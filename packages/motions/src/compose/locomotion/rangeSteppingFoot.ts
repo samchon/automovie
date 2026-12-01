@@ -15,7 +15,7 @@ import { walkLegHeelRise } from "./walkLeg";
 import { WALK_LEG_ROCKER } from "./walkLeg";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
-import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
+import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 
 /*

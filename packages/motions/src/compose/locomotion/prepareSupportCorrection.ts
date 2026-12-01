@@ -29,7 +29,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
 import { humanSupportPatchPoint } from "../../posture/internal/humanSupportPatchPoint";
-import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HumanFitVariables";
+import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
 import { humanBodyFitFit } from "../../posture/internal/HumanBodyFit";
 import type { IAutoMovieHumanoidSurfaces } from "@automovie/interface";
 import type { IAutoMovieHullEdge } from "@automovie/interface";

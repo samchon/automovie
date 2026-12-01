@@ -23,7 +23,7 @@ import { WALK_LEG_ANKLE } from "../locomotion/walkLeg";
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
-import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
+import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import { HUMAN_FOOT_RELAX_PASSES } from "./HUMAN_FOOT_RELAX_PASSES";
 
 /*

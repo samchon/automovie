@@ -1,11 +1,5 @@
-import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineHingedArmSwivel, AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanLimb, AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieSwivelNear, IAutoMovieVector3, IAutoMoviePoseResolution } from "@automovie/interface";
-
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanFreeCurveFitScope } from "./IHumanFreeCurveFitScope";
 import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
@@ -16,6 +10,7 @@ import { humanPosturePreparationPrepare } from "./humanPosturePreparationPrepare
 import { humanPosturePreparationSource } from "./humanPosturePreparationSource";
 import type { IHumanPosturePreparationObservation } from "./IHumanPosturePreparationObservation";
 import { humanPostureRawEligible } from "./humanPostureRawEligible";
+import type { IHumanFreeCurveFitCorrection } from "./IHumanFreeCurveFitCorrection";
 
 /*
  * The fits and physical gates of a free-leg curve (`prepareHumanFreeCurve`):
@@ -266,23 +261,6 @@ export function HumanFreeCurveFit(
 }
 
 /*
- * Only a validated correction carries a current preparation and numerical
- * anchor.
- */
-export type IHumanFreeCurveFitCorrection =
-  | IAcceptedCorrection
-  | IRefineCorrection
-  | IUnusableCorrection;
-
-interface IRefineCorrection {
-  kind: "refine";
-}
-
-interface IUnusableCorrection {
-  kind: "unusable";
-}
-
-/*
  * Which legs' goals a posture holds.
  */
 type ObservedSide = "left" | "right" | "both";
@@ -301,10 +279,4 @@ function observedOf(
     names.add(`${side}Foot`);
   }
   return { names, read: preparePoseBones(body, names) };
-}
-
-interface IAcceptedCorrection {
-  kind: "accepted";
-  prepared: IHumanPosturePreparationPrepared;
-  anchor: IHumanFreeCurveFitAnchor;
 }

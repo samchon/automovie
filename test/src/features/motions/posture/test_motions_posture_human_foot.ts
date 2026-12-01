@@ -30,9 +30,9 @@ import { humanFootHeading } from "../../../../../packages/motions/src/posture/in
 import { humanFootEdge } from "../../../../../packages/motions/src/posture/internal/humanFootEdge";
 import { humanFootPivot } from "../../../../../packages/motions/src/posture/internal/humanFootPivot";
 import { humanFootHeelOff } from "../../../../../packages/motions/src/posture/internal/humanFootHeelOff";
-import { humanFootTurned } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import { humanFootPitch } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
+import { humanFootTurned } from "../../../../../packages/motions/src/posture/internal/humanFootTurned";
+import { humanFootPitch } from "../../../../../packages/motions/src/posture/internal/humanFootPitch";
+import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
 
 /**
  * Rounding of a rotation and an inverse trigonometric reading, degrees or

@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3, IAutoMovieMotionHumanFoot } from "@automovie/interface";
 import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import { humanFootPitch } from "./HumanFoot";
+import { humanFootPitch } from "./humanFootPitch";
 
 /*
  * Where the ankle goes, and how far the toes extend, when a planted foot

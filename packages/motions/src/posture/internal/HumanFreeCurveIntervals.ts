@@ -7,9 +7,9 @@ import type { AutoMovieHumanLimb, IAutoMovieHumanLimbGoal, IAutoMovieMotionHuman
 
 import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
 import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "./IPrepareHumanAdaptiveKnotsSeededKnots";
-import { prepareHumanSeededKnots } from "./prepareHumanAdaptiveKnots";
+import { prepareHumanSeededKnots } from "./prepareHumanSeededKnots";
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
-import type { IHumanFreeCurveFitCorrection } from "./HumanFreeCurveFit";
+import type { IHumanFreeCurveFitCorrection } from "./IHumanFreeCurveFitCorrection";
 import type { IHumanFreeCurveIntervalsScope } from "./IHumanFreeCurveIntervalsScope";
 import type { IHumanFreeCurveIntervalsKnot } from "./IHumanFreeCurveIntervalsKnot";
 import { humanPostureRawEligible } from "./humanPostureRawEligible";

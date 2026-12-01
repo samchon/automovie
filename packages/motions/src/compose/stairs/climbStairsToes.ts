@@ -15,7 +15,7 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { walkLegDorsal } from "../locomotion/walkLeg";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
-import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
+import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 
 /*

@@ -1,5 +1,5 @@
 import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
-import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticWorkspaceWork } from "./IHumanQuadraticWorkspaceWork";
 
 /*
  * Whether the multipliers' last change certifies the hard rows primal

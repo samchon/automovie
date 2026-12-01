@@ -1,18 +1,6 @@
 import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
-/*
- * The position at an instant, by Horner's rule.
- * Parameter segment: The segment.
- * Parameter seconds: The instant from the segment's start, held within [0, T].
- * Returns: Each coordinate's position.
- */
-export function humanQuinticSegmentPosition(segment: IHumanQuinticSegmentSegment, seconds: number): number[] {
-  const u: number = share(segment, seconds);
-  return segment.coefficients.map(
-    (b: readonly number[]): number =>
-      b[0]! + u * (b[1]! + u * (b[2]! + u * (b[3]! + u * (b[4]! + u * b[5]!)))),
-  );
-}
+import { humanQuinticSegmentShare } from "./humanQuinticSegmentShare";
 
 /*
  * The position and its first three derivatives at an instant: the
@@ -22,7 +10,7 @@ export function humanQuinticSegmentPosition(segment: IHumanQuinticSegmentSegment
  * Returns: The state there.
  */
 export function humanQuinticSegmentState(segment: IHumanQuinticSegmentSegment, seconds: number): IHumanQuinticSegmentState {
-  const u: number = share(segment, seconds);
+  const u: number = humanQuinticSegmentShare(segment, seconds);
   const T: number = segment.duration;
   const out: IHumanQuinticSegmentState = {
     position: [],
@@ -48,11 +36,4 @@ export function humanQuinticSegmentState(segment: IHumanQuinticSegmentSegment, s
     );
   }
   return out;
-}
-
-/*
- * The normalised time τ of an instant, held within [0, 1].
- */
-function share(segment: IHumanQuinticSegmentSegment, seconds: number): number {
-  return Math.min(1, Math.max(0, seconds / segment.duration));
 }

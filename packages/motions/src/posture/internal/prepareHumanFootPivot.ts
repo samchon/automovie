@@ -8,7 +8,7 @@ import type {
 
 import { humanFootOffset } from "./humanFootOffset";
 import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
-import { prepareHumanFootRotation } from "./HumanFootRotation";
+import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
 
 /*
  * Prepare rigid sole geometry for repeated pitch trials under one fixed

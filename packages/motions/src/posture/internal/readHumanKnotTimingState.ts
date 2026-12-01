@@ -2,7 +2,7 @@ import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
 import { alongHumanKnotTiming } from "./alongHumanKnotTiming";
 import { humanLastAtOrBelow } from "./humanLastAtOrBelow";
-import { humanQuinticSegmentState } from "./HumanQuinticSegment";
+import { humanQuinticSegmentState } from "./humanQuinticSegmentState";
 
 /*
  * The state at a second of a timed piece, by the chain rule on q(s(t)): q̇ =

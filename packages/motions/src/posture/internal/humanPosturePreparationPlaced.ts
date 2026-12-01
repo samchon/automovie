@@ -3,7 +3,7 @@ import type { IAutoMovieResolveCenterOfMass, AutoMovieHumanoidBone, IAutoMovieVe
 import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import { humanPosturePreparationBones } from "./humanPosturePreparationBones";
-import { humanPosturePreparationTranslated } from "./HumanPosturePreparation";
+import { humanPosturePreparationTranslated } from "./humanPosturePreparationTranslated";
 
 /*
  * Place a prepared solve at a world-metre centre of mass.

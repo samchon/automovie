@@ -39,7 +39,7 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 import { HumanObjectCord } from "./internal/HumanObjectCord";
 import { HumanObstacle } from "./internal/HumanObstacle";
 import { HumanPropHold } from "./internal/HumanPropHold";
-import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeadingAngles";
 
 /**
  * Attach actions to an object: an object says where a person meets it through

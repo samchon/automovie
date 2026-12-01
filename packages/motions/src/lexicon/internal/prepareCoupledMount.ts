@@ -38,8 +38,8 @@ import { HUMAN_BODY_FIT_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HumanFitVariables";
-import { humanFitVariablesResolution } from "../../posture/internal/HumanFitVariables";
+import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
+import { humanFitVariablesResolution } from "../../posture/internal/humanFitVariablesResolution";
 import { humanFitExteriorPrepare } from "../../posture/internal/humanFitExteriorPrepare";
 import { humanBodyFitFit } from "../../posture/internal/HumanBodyFit";
 

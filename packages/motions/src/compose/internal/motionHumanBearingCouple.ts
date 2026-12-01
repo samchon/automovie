@@ -61,7 +61,7 @@ import { prepareHumanCarriedCouplingPosePosture } from "./prepareHumanCarriedCou
 import type { IHumanCarriedCouplingSeatSeat } from "./IHumanCarriedCouplingSeatSeat";
 import { humanCarriedGrip } from "./HumanCarriedGrip";
 import { humanCarriedLeanTipped } from "./humanCarriedLeanTipped";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";

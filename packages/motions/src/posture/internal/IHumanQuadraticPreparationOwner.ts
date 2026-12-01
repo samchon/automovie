@@ -1,4 +1,4 @@
-import type { IHumanQuadraticPreparationPrepared } from "./HumanQuadraticPreparation";
+import type { IHumanQuadraticPreparationPrepared } from "./IHumanQuadraticPreparationPrepared";
 
 /*
  * A caller's record of its last preparation (a session's, a fixed model's),

@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanKnot } from "../../../../../packages/motions/src/posture/internal/HumanKnot";
-import { HumanPathParameterization } from "../../../../../packages/motions/src/posture/internal/HumanPathParameterization";
+import type { IHumanKnot } from "../../../../../packages/motions/src/posture/internal/IHumanKnot";
+import { parametrizeHumanPath } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanPath";
 import { minimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/minimizeHumanBrent";
 import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
 import { prepareHumanKnotTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotTrajectory";
@@ -29,7 +29,7 @@ function trajectory(): IPrepareHumanKnotTrajectoryTrajectory {
       [1, 0.5],
       [1.5, -0.2],
     ].map(
-      (position: number[], k: number): HumanKnot.IKnot => ({
+      (position: number[], k: number): IHumanKnot => ({
         position,
         dwell: k === 1 ? 0.3 : 0,
       }),
@@ -138,7 +138,7 @@ export function test_motions_posture_determinism(): void {
     (_: unknown, i: number): number => i / 20,
   );
   function topp(): number[] {
-    return HumanPathParameterization.parametrize({
+    return parametrizeHumanPath({
       path: {
         gridpoints: grid,
         first: grid.map((s: number): number[] => [Math.cos(s), Math.sin(s)]),

@@ -1,6 +1,6 @@
 import type { IAutoMoviePoseResolution, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
-import type { IHumanFreeCurveFitCorrection } from "./HumanFreeCurveFit";
+import type { IHumanFreeCurveFitCorrection } from "./IHumanFreeCurveFitCorrection";
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 
 /*

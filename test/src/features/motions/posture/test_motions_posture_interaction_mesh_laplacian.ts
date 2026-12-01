@@ -2,8 +2,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
-import type { HumanInteractionMeshLaplacianRow } from "../../../../../packages/motions/src/posture/internal/HumanInteractionMeshLaplacian";
-import { humanInteractionMeshLaplacianRows } from "../../../../../packages/motions/src/posture/internal/HumanInteractionMeshLaplacian";
+import type { HumanInteractionMeshLaplacianRow } from "../../../../../packages/motions/src/posture/internal/HumanInteractionMeshLaplacianRow";
+import { humanInteractionMeshLaplacianRows } from "../../../../../packages/motions/src/posture/internal/humanInteractionMeshLaplacianRows";
 
 /** Rounding of a weight's quotient. */
 const ROUNDING: number = 1e-15;

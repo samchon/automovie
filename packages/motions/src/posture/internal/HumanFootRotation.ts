@@ -1,5 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+import { HUMAN_FOOT_ROTATION_HEADING } from "./HUMAN_FOOT_ROTATION_HEADING";
+import { HUMAN_FOOT_ROTATION_ROLL } from "./HUMAN_FOOT_ROTATION_ROLL";
+import { HUMAN_FOOT_ROTATION_PITCH } from "./HUMAN_FOOT_ROTATION_PITCH";
 
 /*
  * Construct a foot's heading, roll and toes-up pitch on its canonical axes.
@@ -17,52 +20,8 @@ export function HumanFootRotation(
 ): IAutoMovieQuaternion {
   return AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(HEADING(heading), ROLL(roll)),
-      PITCH(-pitch),
+      AutoMovieEngineQuaternion.multiply(HUMAN_FOOT_ROTATION_HEADING(heading), HUMAN_FOOT_ROTATION_ROLL(roll)),
+      HUMAN_FOOT_ROTATION_PITCH(-pitch),
     ),
   );
 }
-
-/*
- * Prepare a fixed heading and roll for repeated pitch queries.
- * Parameter heading: Fixed degrees about +Y.
- * Parameter roll: Fixed degrees about the foot's forward axis.
- * Returns: A reader of toes-up pitch in degrees with the raw rotation's
- * result.
- *
- * The prefix stays unnormalized until the varying negative pitch is
- * multiplied into it. Changing heading or roll requires a new reader; each
- * pitch evaluates its actual trigonometry, product and normalization and
- * returns a fresh quaternion. The owning rocker releases this private
- * prefix/closure without retaining queried angles or completed rotations.
- */
-export function prepareHumanFootRotation(
-  heading: number,
-  roll: number,
-): (pitch: number) => IAutoMovieQuaternion {
-  const prefix: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    HEADING(heading),
-    ROLL(roll),
-  );
-  return (pitch: number): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(prefix, PITCH(-pitch)));
-}
-
-/*
- * Private unchanged yaw axis shared only as axis-angle scalar preparation.
- */
-const HEADING: (angleDeg: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-
-/*
- * Private unchanged forward roll axis.
- */
-const ROLL: (angleDeg: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
-
-/*
- * Private unchanged lateral pitch axis; callers supply the original negative
- * pitch.
- */
-const PITCH: (angleDeg: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });

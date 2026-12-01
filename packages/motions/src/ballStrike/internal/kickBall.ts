@@ -41,7 +41,7 @@ import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
-import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
 /*
  * Kicking the ball prop lying beside the support foot with the instep, from

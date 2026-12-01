@@ -1,6 +1,4 @@
-import {
-  prepareHumanAdaptiveKnots
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
+import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
 import { TestValidator } from "@nestia/e2e";
 import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsKnots";
 

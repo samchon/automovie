@@ -29,7 +29,7 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 import { HUMAN_BONES_ARMS } from "../posture/internal/HUMAN_BONES_ARMS";
 import { poseBones } from "../posture/internal/poseBones";
 import { prepareHumanAdaptiveKnots } from "../posture/internal/prepareHumanAdaptiveKnots";
-import { humanSampledKnotLimit } from "../posture/internal/prepareHumanSampledTrajectory";
+import { humanSampledKnotLimit } from "../posture/internal/humanSampledKnotLimit";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";

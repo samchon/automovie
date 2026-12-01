@@ -25,7 +25,7 @@ import { WALK_FOOT_STANCE_WALKING_SWING } from "./walkFootStance";
 import { WALK_STEP_FOOT_PUSH } from "./walkStepFoot";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 
 /*

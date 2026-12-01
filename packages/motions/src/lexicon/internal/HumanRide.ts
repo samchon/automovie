@@ -36,7 +36,7 @@ import { humanRideWindows } from "./humanRideWindows";
 import { placeRideFeet } from "./placeRideFeet";
 import { prepareHumanEquestrianRide } from "./prepareHumanEquestrianRide";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 
 /*
  * Riding: a seated person carried by a support that moves by itself, such as a

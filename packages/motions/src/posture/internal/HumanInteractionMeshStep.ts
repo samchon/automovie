@@ -1,4 +1,6 @@
 import type { IHumanInteractionMeshStepRow } from "./IHumanInteractionMeshStepRow";
+import { humanInteractionMeshStepDot } from "./humanInteractionMeshStepDot";
+
 /*
  * Solve the linear Newton equation with diagonal preconditioning, keeping only
  * the row-local nonzero entries of the projected Hessian.
@@ -48,7 +50,7 @@ export function HumanInteractionMeshStep(
     diagonal[i]! += shift;
     direction[i] = residual[i]! / diagonal[i]!;
   }
-  let prior: number = dot(residual, direction);
+  let prior: number = humanInteractionMeshStepDot(residual, direction);
   const limit: number = Number.EPSILON * prior;
   for (
     let iteration: number = 0;
@@ -66,7 +68,7 @@ export function HumanInteractionMeshStep(
       for (let i: number = begin; i < end; i++)
         product[columns[i]!]! += scalar * derivatives[i]!;
     }
-    const projected: number = dot(direction, product);
+    const projected: number = humanInteractionMeshStepDot(direction, product);
     if (projected <= 0) break;
     const gain: number = prior / projected;
     let present: number = 0;
@@ -81,37 +83,4 @@ export function HumanInteractionMeshStep(
     prior = present;
   }
   return result;
-}
-
-/*
- * Weight a unit barrier to balance the starting deformation gradient.
- * Parameter size: The coordinate dimension.
- * Parameter rows: Sparse energy terms before multiplying their barrier rows.
- * Parameter first: The first barrier term in those rows.
- * Returns: The scalar minimising the combined gradient norm.
- */
-export function balanceHumanInteractionMeshStep(
-  size: number,
-  rows: readonly IHumanInteractionMeshStepRow[],
-  first: number,
-): number {
-  const elastic: Float64Array = new Float64Array(size);
-  const barrier: Float64Array = new Float64Array(size);
-  for (let i: number = 0; i < rows.length; i++) {
-    const row: IHumanInteractionMeshStepRow = rows[i]!;
-    const to: Float64Array = i < first ? elastic : barrier;
-    for (let j: number = 0; j < row.index.length; j++)
-      to[row.index[j]!]! += row.slope * row.coef[j]!;
-  }
-  const squared: number = dot(barrier, barrier);
-  return squared === 0 ? 0 : -dot(barrier, elastic) / squared;
-}
-
-/*
- * Cartesian inner product of the iteration's equal-length work vectors.
- */
-function dot(a: Float64Array, b: Float64Array): number {
-  let out: number = 0;
-  for (let i: number = 0; i < a.length; i++) out += a[i]! * b[i]!;
-  return out;
 }

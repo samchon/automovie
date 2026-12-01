@@ -24,7 +24,7 @@ import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
 /*
  * A jump's time in the air: the shape it holds between take-off and touchdown,

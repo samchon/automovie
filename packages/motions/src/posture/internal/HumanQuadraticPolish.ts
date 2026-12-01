@@ -6,7 +6,7 @@ import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceF
 import { humanQuadraticSystem } from "./humanQuadraticSystem";
 import { humanQuadraticConstraintProductRow } from "./humanQuadraticConstraintProductRow";
 import { humanQuadraticCurvature } from "./humanQuadraticCurvature";
-import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticWorkspaceWork } from "./IHumanQuadraticWorkspaceWork";
 import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 
 /*

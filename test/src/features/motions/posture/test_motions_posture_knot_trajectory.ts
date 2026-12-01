@@ -1,6 +1,4 @@
-import {
-  HumanKnotTiming
-} from "../../../../../packages/motions/src/posture/internal/HumanKnotTiming";
+import type { IHumanKnotTimingLimit } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingLimit";
 import {
   prepareHumanKnotTrajectory
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotTrajectory";
@@ -112,7 +110,7 @@ export function test_motions_posture_knot_trajectory(): void {
   );
 
   // 6. Optimal timing with an interior hold.
-  const limit: HumanKnotTiming.ILimit = { velocity: 1e3, acceleration: 1 };
+  const limit: IHumanKnotTimingLimit = { velocity: 1e3, acceleration: 1 };
   const timed: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(
     [
       { position: [0], dwell: 0 },

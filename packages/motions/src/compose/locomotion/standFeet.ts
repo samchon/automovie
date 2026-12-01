@@ -19,7 +19,7 @@ import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 
 /*

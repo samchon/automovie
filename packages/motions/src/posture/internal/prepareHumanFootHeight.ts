@@ -1,13 +1,6 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
 import { humanFootOffset } from "./humanFootOffset";
-import { prepareHumanFootOffset } from "./humanFootOffset";
+import { prepareHumanFootHeightHeight } from "./prepareHumanFootHeightHeight";
 
 /*
  * Prepare only the world height of one fixed articulated sole socket.
@@ -31,47 +24,7 @@ export function prepareHumanFootHeight(
     toes,
   );
   return (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>
-    height(local, foot);
-}
-
-/*
- * Bind unchanged body/socket geometry once; each actual toe angle creates one
- * exact local offset and a height reader for that angle's placement trials.
- * Release the angle reader with its synchronous query and the fixed reader
- * with its swing/action. Neither reader retains a queried placement or
- * history.
- */
-export function prepareHumanArticulatedFootHeight(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  point: PrepareHumanFootHeightArticulatedPoint,
-): (toes: number) => (foot: IAutoMovieMotionHumanFoot.IPlacement) => number {
-  const offset: (toes: number) => IAutoMovieVector3 =
-    prepareHumanFootOffset(body, side, point);
-  return (
-    toes: number,
-  ): ((foot: IAutoMovieMotionHumanFoot.IPlacement) => number) => {
-    const local: IAutoMovieVector3 = offset(toes);
-    return (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>
-      height(local, foot);
-  };
-}
-
-/*
- * The exact original rigid point height, omitting only unread X/Z outputs.
- */
-function height(
-  local: IAutoMovieVector3,
-  foot: IAutoMovieMotionHumanFoot.IPlacement,
-): number {
-  return foot.ankle.y + AutoMovieEngineQuaternion.rotateVectorY(foot.rotation, local);
+    prepareHumanFootHeightHeight(local, foot);
 }
 
 type PrepareHumanFootHeightPoint = "heel" | "ball" | "toe" | "sole" | "mtp";
-
-type PrepareHumanFootHeightArticulatedPoint =
-  | "heel"
-  | "ball"
-  | "toe"
-  | "sole"
-  | "mtp";

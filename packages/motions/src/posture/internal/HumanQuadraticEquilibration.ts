@@ -6,7 +6,7 @@ import { HumanQuadraticTranspose } from "./HumanQuadraticTranspose";
 import { isSameHumanQuadraticEquilibration } from "./isSameHumanQuadraticEquilibration";
 import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
-import type { IHumanQuadraticPreparationPrepared } from "./HumanQuadraticPreparation";
+import type { IHumanQuadraticPreparationPrepared } from "./IHumanQuadraticPreparationPrepared";
 
 /*
  * Compress exact zeros and run the ten-pass modified Ruiz algorithm, or, given

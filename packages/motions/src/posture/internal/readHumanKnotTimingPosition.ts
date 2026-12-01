@@ -1,7 +1,7 @@
 import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import { alongHumanKnotTiming } from "./alongHumanKnotTiming";
 import { humanLastAtOrBelow } from "./humanLastAtOrBelow";
-import { humanQuinticSegmentPosition } from "./HumanQuinticSegment";
+import { humanQuinticSegmentPosition } from "./humanQuinticSegmentPosition";
 
 /*
  * The position at a second of a timed piece: the path parameter from the

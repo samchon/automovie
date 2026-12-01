@@ -9,7 +9,7 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HumanMountRider } from "./HumanMountRider";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 
 /*
  * A mounted rider's seat response to the carrier's own pitch and roll: the

@@ -19,7 +19,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HumanFitVariables";
+import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
 import { humanBodyFitFit } from "../../posture/internal/HumanBodyFit";
 
 /*

@@ -19,7 +19,7 @@ import { kneelKeys } from "../../everyday/internal/kneelKeys";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
-import { prepareHumanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";

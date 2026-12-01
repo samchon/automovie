@@ -19,7 +19,7 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareWalkLegBehind } from "./walkLeg";
 import { prepareWalkLegAnkleRange } from "./walkLeg";
-import { prepareHumanArticulatedFootHeight } from "../../posture/internal/prepareHumanFootHeight";
+import { prepareHumanArticulatedFootHeight } from "../../posture/internal/prepareHumanArticulatedFootHeight";
 import type { IWalkReachGround } from "./walkReach";
 import { WALK_FOOT_CLEARANCE } from "./walkFoot";
 import type { IWalkFootEnd } from "./walkFoot";
@@ -28,7 +28,7 @@ import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
 /*
  * Prepare one body's swing reach bounds and heel socket for changing feet.

@@ -55,7 +55,7 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { humanFootOffset } from "../posture/internal/humanFootOffset";
-import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeadingAngles";
 import { humanFloorRestHeight } from "../posture/internal/humanFloorRestHeight";
 import type { IPrepareHumanFloorRestRest } from "../posture/internal/IPrepareHumanFloorRestRest";
 import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";

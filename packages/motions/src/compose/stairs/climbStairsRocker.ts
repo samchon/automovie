@@ -8,7 +8,7 @@ import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPi
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareWalkLegHeelRise } from "../locomotion/walkLeg";
 import { WALK_LEG_ROCKER } from "../locomotion/walkLeg";
-import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
+import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 
 /*

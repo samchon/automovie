@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootPitch } from "./HumanFoot";
+import { humanFootPitch } from "./humanFootPitch";
 
 /*
  * Fit the ankle/wrist and preserve its actual authored offset contact through

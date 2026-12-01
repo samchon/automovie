@@ -1,6 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
+import { humanFootOffsetArticulated } from "./humanFootOffsetArticulated";
 
 /*
  * Read a sole point in ankle-local metres with its actual toe articulation.
@@ -28,58 +29,7 @@ export function humanFootOffset(
     body.rest.get(socket.bone)!,
     foot,
   );
-  return articulated(joint, socket.point, toes);
+  return humanFootOffsetArticulated(joint, socket.point, toes);
 }
-
-/*
- * Resolve actual rest/socket geometry once, then evaluate actual toe flexion.
- * MTP queries return fresh subtraction values and foot-owned sockets retain
- * their ordinary borrowed point. The body geometry must stay unchanged until
- * the caller releases this bounded reader with its action; no query is
- * stored.
- */
-export function prepareHumanFootOffset(
-  body: IHumanFootOffsetBody,
-  side: AutoMovieHumanSide,
-  point: HumanFootOffsetPreparePoint,
-): (toes: number) => IAutoMovieVector3 {
-  const foot: IAutoMovieVector3 = body.rest.get(`${side}Foot`)!;
-  if (point === "mtp") {
-    const joint: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      body.rest.get(`${side}Toes`)!,
-      foot,
-    );
-    return (_toes: number): IAutoMovieVector3 => ({ ...joint });
-  }
-  const socket: IAutoMovieHumanoidSurfaces.IFrame =
-    body.surfaces.sockets[`${point}${side === "left" ? "Left" : "Right"}`];
-  if (socket.bone === `${side}Foot`)
-    return (_toes: number): IAutoMovieVector3 => socket.point;
-  const joint: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    body.rest.get(socket.bone)!,
-    foot,
-  );
-  return (toes: number): IAutoMovieVector3 =>
-    articulated(joint, socket.point, toes);
-}
-
-/*
- * The unchanged joint translation after the socket's actual toe rotation.
- */
-function articulated(
-  joint: IAutoMovieVector3,
-  point: IAutoMovieVector3,
-  toes: number,
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(joint, AutoMovieEngineQuaternion.rotateVector(FLEXION(toes), point));
-}
-
-/*
- * The private unchanged negative lateral toe-flexion axis.
- */
-const FLEXION: (angleDeg: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: -1, y: 0, z: 0 });
 
 type HumanFootOffsetPoint = "heel" | "ball" | "toe" | "sole" | "mtp";
-
-type HumanFootOffsetPreparePoint = "heel" | "ball" | "toe" | "sole" | "mtp";

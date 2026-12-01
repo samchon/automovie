@@ -18,8 +18,8 @@ import { resolveHumanPosture } from "../../../../../packages/motions/src/posture
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { humanJacobianTwist } from "../../../../../packages/motions/src/posture/internal/HumanJacobian";
-import { humanJacobianVelocity } from "../../../../../packages/motions/src/posture/internal/HumanJacobian";
+import { humanJacobianTwist } from "../../../../../packages/motions/src/posture/internal/humanJacobianTwist";
+import { humanJacobianVelocity } from "../../../../../packages/motions/src/posture/internal/humanJacobianVelocity";
 
 /** The half step of a central difference, clinical degrees. */
 const H: number = 1e-3;

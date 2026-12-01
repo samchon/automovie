@@ -30,7 +30,7 @@ import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
-import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
+import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
 
 /**
  * `AutoMovieMotionHumanFoot` places a foot as a contact-stage modifier on its

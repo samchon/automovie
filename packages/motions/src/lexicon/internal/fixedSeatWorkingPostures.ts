@@ -18,7 +18,7 @@ import { fixedSeatFootSwing } from "./fixedSeatFootSwing";
 import { fixedSeatTrunk } from "./fixedSeatTrunk";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 
 /*
  * Alternatives to an unsupported pelvic tilt on one working seat. Foot

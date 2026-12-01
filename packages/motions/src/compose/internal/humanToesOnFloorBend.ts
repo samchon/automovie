@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { HUMAN_TOES_ON_FLOOR_TOUCH } from "./HUMAN_TOES_ON_FLOOR_TOUCH";
 
 /*

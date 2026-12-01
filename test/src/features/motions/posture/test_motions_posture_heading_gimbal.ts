@@ -5,7 +5,7 @@ import { TestValidator } from "@nestia/e2e";
 import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 import { makeRng } from "../../internal/makeRng";
 import { qclose } from "../../internal/qclose";
-import { humanPostureHeadingAngles } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../../../../packages/motions/src/posture/internal/humanPostureHeadingAngles";
 
 /**
  * Reading a whole-body rotation back as yaw, pitch and roll gives angles that

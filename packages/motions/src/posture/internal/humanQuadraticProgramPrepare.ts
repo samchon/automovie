@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
-import type { IHumanQuadraticModelModel } from "./HumanQuadraticModel";
+import type { IHumanQuadraticModelModel } from "./IHumanQuadraticModelModel";
 import { HumanQuadraticModel } from "./HumanQuadraticModel";
 import { HUMAN_QUADRATIC_PROGRAM_TOLERANCE } from "./HUMAN_QUADRATIC_PROGRAM_TOLERANCE";
 

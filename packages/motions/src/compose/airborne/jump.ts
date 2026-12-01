@@ -34,7 +34,7 @@ import type { IJumpCaptureCapture } from "./jumpCapture";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
-import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { JUMP_BLEND } from "./JUMP_BLEND";
 
 /*

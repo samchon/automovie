@@ -18,7 +18,7 @@ import { stepOverLanding } from "./stepOverLanding";
 import { stepOverPathSwing } from "./stepOverPathSwing";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
 import { WALK_ROOT_REFERENCE_HIP } from "../../compose/locomotion/walkRoot";
 import { humanFramePrepare } from "../../posture/internal/HumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";

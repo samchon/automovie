@@ -13,9 +13,9 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import type { IHumanFitTargetsReading } from "../../../../../packages/motions/src/posture/internal/IHumanFitTargetsReading";
 import { humanFitTargetsTilt } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsTilt";
-import { humanFitTargetsRows } from "../../../../../packages/motions/src/posture/internal/HumanFitTargets";
-import { humanFitTargetsMisses } from "../../../../../packages/motions/src/posture/internal/HumanFitTargets";
-import { humanFitTargetsResidual } from "../../../../../packages/motions/src/posture/internal/HumanFitTargets";
+import { humanFitTargetsRows } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsRows";
+import { humanFitTargetsMisses } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsMisses";
+import { humanFitTargetsResidual } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsResidual";
 
 /** Rounding of a few products and one quaternion's angle, metres or radians. */
 const ROUNDING: number = 1e-12;

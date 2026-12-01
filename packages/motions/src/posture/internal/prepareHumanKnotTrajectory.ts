@@ -12,8 +12,8 @@ import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotT
 import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
-import { humanQuinticSegmentPosition } from "./HumanQuinticSegment";
-import { humanQuinticSegmentState } from "./HumanQuinticSegment";
+import { humanQuinticSegmentPosition } from "./humanQuinticSegmentPosition";
+import { humanQuinticSegmentState } from "./humanQuinticSegmentState";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 

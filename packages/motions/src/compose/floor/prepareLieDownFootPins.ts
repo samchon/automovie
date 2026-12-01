@@ -10,7 +10,7 @@ import type {
 
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
-import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 /*

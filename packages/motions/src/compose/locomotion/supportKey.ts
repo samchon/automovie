@@ -30,7 +30,7 @@ import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyF
 import type { ISupportContactForm } from "./supportContact";
 import { humanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
 import { humanFitVariablesVector } from "../../posture/internal/humanFitVariablesVector";
-import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HumanFitVariables";
+import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
 import { HUMAN_BODY_FIT_PRICE } from "../../posture/internal/HUMAN_BODY_FIT_PRICE";
 import { humanBodyFitFit } from "../../posture/internal/HumanBodyFit";
 

@@ -1,12 +1,10 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import {
-  humanPostureHeading
-} from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-import { humanPostureHeadingAngles } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../../../../packages/motions/src/posture/internal/humanPostureHeadingAngles";
 
 /** Rounding of three quaternion products and their inverse, degrees. */
 const ROUNDING: number = 1e-9;

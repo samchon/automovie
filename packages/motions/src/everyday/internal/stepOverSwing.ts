@@ -23,8 +23,8 @@ import { prepareWalkLegAnkleRange } from "../../compose/locomotion/walkLeg";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPitch } from "../../posture/internal/HumanFoot";
-import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 
 /*
  * A step over's swinging leg at a second (`stepOver.plan`): the pelvis lowered

@@ -5,8 +5,8 @@ import type { IHumanQuinticSegmentBoundary } from "../../../../../packages/motio
 import type { IHumanQuinticSegmentSegment } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
 import { humanQuinticSegmentPrepare } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentPrepare";
-import { humanQuinticSegmentPosition } from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
-import { humanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
+import { humanQuinticSegmentPosition } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentPosition";
+import { humanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentState";
 
 /** Rounding of a quintic's Horner evaluation, coordinate units. */
 const ROUNDING: number = 1e-12;

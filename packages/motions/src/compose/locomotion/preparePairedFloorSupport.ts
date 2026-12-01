@@ -14,7 +14,7 @@ import { HUMAN_BODY_FIT_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_
 import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { humanFitVariablesVector } from "../../posture/internal/humanFitVariablesVector";
-import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HumanFitVariables";
+import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
 import { humanBodyFitFit } from "../../posture/internal/HumanBodyFit";
 
 /*

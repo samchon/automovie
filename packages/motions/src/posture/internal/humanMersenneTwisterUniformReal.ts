@@ -1,5 +1,5 @@
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
-import { humanMersenneTwisterUniform01 } from "./HumanMersenneTwister";
+import { humanMersenneTwisterUniform01 } from "./humanMersenneTwisterUniform01";
 
 /*
  * A double on [lower, upper) (`RNG::uniformReal`).

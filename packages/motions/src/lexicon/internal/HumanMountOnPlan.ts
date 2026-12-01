@@ -44,7 +44,7 @@ import type { prepareCoupledMount } from "./prepareCoupledMount";
 import { prepareMountHang } from "./prepareMountHang";
 import { prepareMountMaterialSeat } from "./prepareMountMaterialSeat";
 import { prepareMountTransfer } from "./prepareMountTransfer";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
 import { humanTrunkPosePelvisPitch } from "../../compose/internal/humanTrunkPosePelvisPitch";

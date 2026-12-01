@@ -28,7 +28,7 @@ import { layGymnasticsWheelFoot } from "./layGymnasticsWheelFoot";
 import { solveGymnasticsLaidArm } from "./solveGymnasticsLaidArm";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
-import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
 /*
  * The writer of a wheel's bearing limbs.

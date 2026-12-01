@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 import { HumanQuadraticSolve } from "./HumanQuadraticSolve";
 import { HUMAN_QUADRATIC_PROGRAM_TOLERANCE } from "./HUMAN_QUADRATIC_PROGRAM_TOLERANCE";
-import { humanQuadraticPreparationScaled } from "./HumanQuadraticPreparation";
+import { humanQuadraticPreparationScaled } from "./humanQuadraticPreparationScaled";
 
 /*
  * The minimiser.

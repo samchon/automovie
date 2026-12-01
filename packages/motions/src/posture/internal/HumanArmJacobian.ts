@@ -25,8 +25,8 @@ import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
 import { readHumanArmJointRotation } from "./readHumanArmJointRotation";
 import { resolveHumanArmChain } from "./resolveHumanArmChain";
 import { solveHumanArmShoulder } from "./solveHumanArmShoulder";
-import { readHumanJacobian } from "./HumanJacobian";
-import { humanJacobianTwist } from "./HumanJacobian";
+import { readHumanJacobian } from "./readHumanJacobian";
+import { humanJacobianTwist } from "./humanJacobianTwist";
 
 /*
  * The analytic Jacobian of the arm planner's coordinates: for each free

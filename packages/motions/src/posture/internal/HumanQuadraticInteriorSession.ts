@@ -1,5 +1,5 @@
 
-import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticWorkspaceWork } from "./IHumanQuadraticWorkspaceWork";
 import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
 import type { IHumanQuadraticPreparationOwner } from "./IHumanQuadraticPreparationOwner";
 import type { IHumanQuadraticInteriorSessionPoint } from "./IHumanQuadraticInteriorSessionPoint";

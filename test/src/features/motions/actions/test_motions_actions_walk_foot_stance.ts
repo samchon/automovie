@@ -14,7 +14,7 @@ import { HumanFootRotation } from "../../../../../packages/motions/src/posture/i
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
 import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
 import { WALK_FOOT_STANCE_STRIKE } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
-import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
+import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
 
 /** Rounding of a pivot's rotation and its read-back, degrees. */
 const DEGREES: number = 1e-9;

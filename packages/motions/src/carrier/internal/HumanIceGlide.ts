@@ -27,7 +27,7 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFootRelaxLoad } from "../../compose/internal/humanFootRelaxLoad";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
 /*
  * One ice glide with fitted runner edges, an optional step, or a low curling

@@ -1,9 +1,9 @@
 import { TestValidator } from "@nestia/e2e";
 import type { IHumanMersenneTwisterState } from "../../../../../packages/motions/src/posture/internal/IHumanMersenneTwisterState";
 import { humanMersenneTwisterUniformInt } from "../../../../../packages/motions/src/posture/internal/humanMersenneTwisterUniformInt";
-import { humanMersenneTwisterCreate } from "../../../../../packages/motions/src/posture/internal/HumanMersenneTwister";
-import { humanMersenneTwisterNext } from "../../../../../packages/motions/src/posture/internal/HumanMersenneTwister";
-import { humanMersenneTwisterUniform01 } from "../../../../../packages/motions/src/posture/internal/HumanMersenneTwister";
+import { humanMersenneTwisterCreate } from "../../../../../packages/motions/src/posture/internal/humanMersenneTwisterCreate";
+import { humanMersenneTwisterNext } from "../../../../../packages/motions/src/posture/internal/humanMersenneTwisterNext";
+import { humanMersenneTwisterUniform01 } from "../../../../../packages/motions/src/posture/internal/humanMersenneTwisterUniform01";
 
 /**
  * `HumanMersenneTwister` is MT19937 (Matsumoto and Nishimura 1998): seeded by

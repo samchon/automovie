@@ -19,7 +19,7 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareWalkLegLeanBounded } from "./prepareWalkLegLean";
 import { WALK_LEG_RISE_REACHED } from "./walkLegRise";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
+import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 
 /*

@@ -19,7 +19,7 @@ import { humanFootBones } from "../../posture/internal/humanFootBones";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { readHumanJacobian } from "../../posture/internal/HumanJacobian";
+import { readHumanJacobian } from "../../posture/internal/readHumanJacobian";
 
 /*
  * Tilt a supported trunk only enough to put its centre over its actual foot

@@ -8,15 +8,15 @@ import type {
 import { HumanInteractionMeshStep } from "./HumanInteractionMeshStep";
 import { humanInteractionMeshShape } from "./humanInteractionMeshShape";
 import type { IHumanInteractionMeshStepRow } from "./IHumanInteractionMeshStepRow";
-import { balanceHumanInteractionMeshStep } from "./HumanInteractionMeshStep";
+import { balanceHumanInteractionMeshStep } from "./balanceHumanInteractionMeshStep";
 import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
-import type { HumanInteractionMeshLaplacianRow } from "./HumanInteractionMeshLaplacian";
-import { humanInteractionMeshLaplacianRows } from "./HumanInteractionMeshLaplacian";
+import type { HumanInteractionMeshLaplacianRow } from "./HumanInteractionMeshLaplacianRow";
+import { humanInteractionMeshLaplacianRows } from "./humanInteractionMeshLaplacianRows";
 import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideSide";
 import { humanInteractionMeshSideRecord } from "./humanInteractionMeshSideRecord";
-import { humanInteractionMeshSideValue } from "./HumanInteractionMeshSide";
-import { humanInteractionMeshSideGradient } from "./HumanInteractionMeshSide";
-import { humanInteractionMeshSideLimit } from "./HumanInteractionMeshSide";
+import { humanInteractionMeshSideValue } from "./humanInteractionMeshSideValue";
+import { humanInteractionMeshSideGradient } from "./humanInteractionMeshSideGradient";
+import { humanInteractionMeshSideLimit } from "./humanInteractionMeshSideLimit";
 
 /*
  * Adapt a key pose.

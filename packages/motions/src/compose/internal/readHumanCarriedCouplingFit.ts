@@ -24,7 +24,7 @@ import type { IHumanCarriedCouplingRigidRead } from "./IHumanCarriedCouplingRigi
 import { prepareHumanCarriedGripGaps } from "./prepareHumanCarriedGripGaps";
 import type { IHumanCarriedGripGapsPlantedContact } from "./IHumanCarriedGripGapsPlantedContact";
 import { humanCarriedStraddleClear } from "./humanCarriedStraddleClear";
-import type { IHumanQuadraticModelModel } from "../../posture/internal/HumanQuadraticModel";
+import type { IHumanQuadraticModelModel } from "../../posture/internal/IHumanQuadraticModelModel";
 import { HumanQuadraticValue } from "../../posture/internal/HumanQuadraticValue";
 import { humanQuadraticProgramPrepare } from "../../posture/internal/humanQuadraticProgramPrepare";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";

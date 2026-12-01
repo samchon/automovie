@@ -4,7 +4,7 @@ import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/p
 import type { IPrepareHumanAdaptiveKnotsPoint } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsPoint";
 import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsSeededKnots";
 import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsKnots";
-import { prepareHumanSeededKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
+import { prepareHumanSeededKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanSeededKnots";
 
 /** The sine's requirement, in its own units. */
 const TOLERANCE: number = 1e-4;

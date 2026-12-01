@@ -37,7 +37,7 @@ import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";
-import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
 /*
  * A lead step into two linked planted weight shifts and a return to entry. The

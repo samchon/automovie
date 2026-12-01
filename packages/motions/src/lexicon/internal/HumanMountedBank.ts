@@ -13,7 +13,7 @@ import { seated } from "../../everyday/internal/seated";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMountedStirrups } from "./HumanMountedStirrups";
 import { respondHumanMounted } from "./respondHumanMounted";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 
 /*
  * The bank seats of a mounted performance: down a bank the rider sits with the

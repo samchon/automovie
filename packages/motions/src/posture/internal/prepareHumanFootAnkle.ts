@@ -7,7 +7,7 @@ import type {
 
 import { humanFootOffset } from "./humanFootOffset";
 import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
-import { prepareHumanFootRotation } from "./HumanFootRotation";
+import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
 
 /*
  * Prepare the ankle of a foot pivoting about a sole point fixed in the world,

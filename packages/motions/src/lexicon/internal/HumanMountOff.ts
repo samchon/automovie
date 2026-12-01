@@ -47,7 +47,7 @@ import { HumanSwungLeg } from "./HumanSwungLeg";
 import { prepareMountHang } from "./prepareMountHang";
 import { prepareMountOffFloor } from "./prepareMountOffFloor";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { standRoot } from "../../compose/locomotion/standRoot";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";

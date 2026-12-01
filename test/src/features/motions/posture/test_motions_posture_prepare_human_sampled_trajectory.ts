@@ -4,7 +4,7 @@ import { prepareHumanSampledTrajectory } from "../../../../../packages/motions/s
 import { nclose } from "../../internal/nclose";
 import { HUMAN_SAMPLED_GAP } from "../../../../../packages/motions/src/posture/internal/HUMAN_SAMPLED_GAP";
 import { joinHumanSampledKnots } from "../../../../../packages/motions/src/posture/internal/joinHumanSampledKnots";
-import { humanSampledKnotLimit } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledTrajectory";
+import { humanSampledKnotLimit } from "../../../../../packages/motions/src/posture/internal/humanSampledKnotLimit";
 
 /** Rounding of a quintic's evaluation, units of the value. */
 const ROUNDING: number = 1e-9;

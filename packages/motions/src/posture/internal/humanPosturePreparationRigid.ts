@@ -1,7 +1,7 @@
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
-import { humanPosturePreparationTryRigid } from "./HumanPosturePreparation";
+import { humanPosturePreparationTryRigid } from "./humanPosturePreparationTryRigid";
 
 /*
  * Construct a fresh rigid placement of a prepared joint-only shape.

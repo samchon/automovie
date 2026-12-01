@@ -16,7 +16,7 @@ import { humanKnotTimingExcess } from "./HumanKnotTimingExcess";
 import { humanLastAtOrBelow } from "./humanLastAtOrBelow";
 import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
-import { humanQuinticSegmentState } from "./HumanQuinticSegment";
+import { humanQuinticSegmentState } from "./humanQuinticSegmentState";
 import { parametrizeHumanPath } from "./parametrizeHumanPath";
 import { timeHumanPath } from "./timeHumanPath";
 

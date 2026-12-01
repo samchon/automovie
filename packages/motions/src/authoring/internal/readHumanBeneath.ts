@@ -12,7 +12,7 @@ import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { orderHumanTracks } from "../../compose/prepared/orderHumanTracks";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { displayHumanPosture } from "../../posture/internal/displayHumanPosture";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 
 /*

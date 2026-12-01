@@ -1,6 +1,6 @@
 import { humanQuadraticConstraintProductRow } from "./humanQuadraticConstraintProductRow";
 import { humanQuadraticCurvature } from "./humanQuadraticCurvature";
-import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticWorkspaceWork } from "./IHumanQuadraticWorkspaceWork";
 import type { IHumanQuadraticBandResiduals } from "./IHumanQuadraticBandResiduals";
 import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 

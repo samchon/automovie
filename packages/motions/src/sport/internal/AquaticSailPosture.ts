@@ -22,7 +22,7 @@ import { AquaticPosture } from "./AquaticPosture";
 import { AquaticProp } from "./AquaticProp";
 import { AquaticSailBounds } from "./AquaticSailBounds";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
 /*
  * The tack's posture by time: the crew crouched below the boom or standing back

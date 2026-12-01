@@ -19,7 +19,7 @@ import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
 import { humanFootHeading } from "../../../../../packages/motions/src/posture/internal/humanFootHeading";
-import { humanFootPitch } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
+import { humanFootPitch } from "../../../../../packages/motions/src/posture/internal/humanFootPitch";
 
 /** Rounding of a pivot, metres or degrees. */
 const ROUNDING: number = 1e-9;

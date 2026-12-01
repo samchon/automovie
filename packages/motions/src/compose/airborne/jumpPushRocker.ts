@@ -17,7 +17,7 @@ import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHum
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareWalkLegHeelRise } from "../locomotion/walkLeg";
 import { jumpPushStanding } from "./jumpPush";
-import { prepareHumanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { JUMP_PUSH_HEEL } from "./jumpPush";

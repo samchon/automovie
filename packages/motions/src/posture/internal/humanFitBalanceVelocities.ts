@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieMotionHumanJacobian, IAutoMovieVector3, IAutoMovieResolveCenterOfMass } from "@automovie/interface";
 import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import { humanJacobianVelocity } from "./HumanJacobian";
+import { humanJacobianVelocity } from "./humanJacobianVelocity";
 
 /*
  * The mass centre's velocity under each posture variable.

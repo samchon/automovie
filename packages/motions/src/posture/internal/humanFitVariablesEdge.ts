@@ -1,6 +1,6 @@
-import { humanFitVariablesUnit } from "./HumanFitVariables";
+import { humanFitVariablesUnit } from "./humanFitVariablesUnit";
 import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
-import { humanFitVariablesReach } from "./HumanFitVariables";
+import { humanFitVariablesReach } from "./humanFitVariablesReach";
 
 /*
  * Whether a step, in solved units, reached the edge of its trust region.

@@ -2,12 +2,12 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 
 import { HumanQuadraticInteriorRun } from "./HumanQuadraticInteriorRun";
 import { HumanQuadraticWorkspace } from "./HumanQuadraticWorkspace";
-import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
+import type { IHumanQuadraticWorkspaceWork } from "./IHumanQuadraticWorkspaceWork";
 import type { IHumanQuadraticInteriorRunScope } from "./IHumanQuadraticInteriorRunScope";
 import type { IHumanQuadraticInteriorRunFixed } from "./IHumanQuadraticInteriorRunFixed";
 import type { IHumanQuadraticInteriorRunResult } from "./IHumanQuadraticInteriorRunResult";
 import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
-import { humanQuadraticPreparationScaled } from "./HumanQuadraticPreparation";
+import { humanQuadraticPreparationScaled } from "./humanQuadraticPreparationScaled";
 import { humanQuadraticInteriorSessionWarm } from "./humanQuadraticInteriorSessionWarm";
 import type { IHumanQuadraticInteriorSessionSession } from "./HumanQuadraticInteriorSession";
 
