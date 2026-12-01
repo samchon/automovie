@@ -16,18 +16,18 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanLimbFit } from "../../../../../packages/motions/src/posture/internal/HumanLimbFit";
 import { HumanLimbMirror } from "../../../../../packages/motions/src/posture/internal/HumanLimbMirror";
 import { HumanLimbPair } from "../../../../../packages/motions/src/posture/internal/HumanLimbPair";
 import { HumanLimbVanishedRefusal } from "../../../../../packages/motions/src/posture/internal/HumanLimbVanishedRefusal";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { fitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
 
 /** A shifted hip swivel interval still admits the mirrored free-leg targets. */
 function legs(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
   const bones = poseBones(body, pose);
   const foot = bones.get("rightFoot")!;
-  const quiet = HumanLimbFit.fit(
+  const quiet = fitHumanLimb(
     body,
     pose,
     "rightLeg",
@@ -48,8 +48,8 @@ function legs(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
   for (const side of ["right", "left"] as const) {
     const limb = `${side}Leg` as const;
     const end = `${side}Foot` as const;
-    const goal = side === "right" ? start : HumanLimbFit.reflected(start);
-    const previous = HumanLimbFit.fit(body, pose, limb, goal, []);
+    const goal = side === "right" ? start : HumanLimbMirror.goal(start);
+    const previous = fitHumanLimb(body, pose, limb, goal, []);
     const prior = previous.seed!;
     const held = poseBones(body, previous.pose).get(end)!.worldRotation;
     function sample(height: number): IAutoMovieResolvedBone {
@@ -58,7 +58,7 @@ function legs(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
         y: height,
         z: 0,
       });
-      const cold = HumanLimbFit.fit(
+      const cold = fitHumanLimb(
         body,
         pose,
         limb,
@@ -66,7 +66,7 @@ function legs(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
         [],
       );
       const rotation = poseBones(body, cold.pose).get(end)!.worldRotation;
-      const fitted = HumanLimbFit.fit(
+      const fitted = fitHumanLimb(
         body,
         pose,
         limb,
@@ -126,9 +126,9 @@ function arm(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
       rotation: hand.worldRotation,
     };
   }
-  const first = HumanLimbFit.fit(body, pose, "rightArm", goal(145, 110, 0), []);
+  const first = fitHumanLimb(body, pose, "rightArm", goal(145, 110, 0), []);
   const next = goal(-20, 0, -80);
-  const cold = HumanLimbFit.fit(body, pose, "rightArm", next, []);
+  const cold = fitHumanLimb(body, pose, "rightArm", next, []);
   const hand = poseBones(body, cold.pose).get("rightHand")!;
   const near: IAutoMovieSwivelNear = { ...first.seed!, tolerance: 0.0001 };
   TestValidator.predicate(
@@ -142,15 +142,9 @@ function arm(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
   );
   TestValidator.predicate(
     "the arm's earlier wrist arc cannot continue to that turn",
-    HumanLimbFit.continues(
-      body,
-      pose,
-      "rightArm",
-      next,
-      [],
-      undefined,
-      near,
-    ) === null,
+    refused(() =>
+      fitHumanLimb(body, pose, "rightArm", next, [], undefined, near),
+    ) === "rightArm",
   );
 
   function refused(fit: () => unknown): "leftArm" | "rightArm" {
@@ -170,7 +164,7 @@ function arm(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
     throw new Error("Expected the disconnected hand turn to refuse");
   }
   const image: IAutoMoviePose = HumanLimbMirror.pose(pose);
-  const reflected: IAutoMovieHumanLimbGoal = HumanLimbFit.reflected(next);
+  const reflected: IAutoMovieHumanLimbGoal = HumanLimbMirror.goal(next);
   const bones = poseBones(body, pose);
   const other: IAutoMovieHumanLimbGoal = {
     point: bones.get("leftHand")!.worldPosition,
@@ -180,10 +174,10 @@ function arm(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
     "each refusal reports the arm in the caller's pose",
     [
       refused(() =>
-        HumanLimbFit.fit(body, pose, "rightArm", next, [], undefined, near),
+        fitHumanLimb(body, pose, "rightArm", next, [], undefined, near),
       ),
       refused(() =>
-        HumanLimbFit.fit(
+        fitHumanLimb(
           body,
           image,
           "leftArm",
@@ -205,7 +199,7 @@ function arm(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
         HumanLimbPair.fitted(
           body,
           image,
-          { left: reflected, right: HumanLimbFit.reflected(other) },
+          { left: reflected, right: HumanLimbMirror.goal(other) },
           { left: near },
         ),
       ),
@@ -262,9 +256,9 @@ function unreachable(
   ): {
     miss: number;
     asked: IAutoMovieHumanLimbGoal;
-    continued: () => ReturnType<typeof HumanLimbFit.fit>;
+    continued: () => ReturnType<typeof fitHumanLimb>;
   } {
-    const first = HumanLimbFit.fit(
+    const first = fitHumanLimb(
       body,
       pose,
       "rightArm",
@@ -272,7 +266,7 @@ function unreachable(
       [],
     );
     const asked = goal(flexion, abduction, elbow, axis, turn);
-    const cold = HumanLimbFit.fit(body, pose, "rightArm", asked, []);
+    const cold = fitHumanLimb(body, pose, "rightArm", asked, []);
     return {
       miss: AutoMovieEngineQuaternion.angle(
         poseBones(body, cold.pose).get("rightHand")!.worldRotation,
@@ -280,7 +274,7 @@ function unreachable(
       ),
       asked,
       continued: () =>
-        HumanLimbFit.fit(body, pose, "rightArm", asked, [], undefined, {
+        fitHumanLimb(body, pose, "rightArm", asked, [], undefined, {
           ...first.seed!,
           tolerance: 0.0001,
         }),

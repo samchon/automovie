@@ -16,8 +16,6 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -33,6 +31,8 @@ import { overlayContinuations } from "./overlayContinuations";
 import type { prepareHumanSegmentPose } from "./prepareHumanSegmentPose";
 import { unplantedHumanObservation } from "./unplantedHumanObservation";
 import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
+import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { prepareBlendHumanJoint } from "../../posture/internal/blendHumanJoint";
 
 /*
  * A carrier's pose with its overlays written over it: which overlays run at a
@@ -170,8 +170,8 @@ export namespace HumanSegmentOverlay {
         ): ReturnType<typeof motionHumanChannel.prepareMerge> =>
           motionHumanChannel.prepareMerge(overlay.channels),
       );
-    const blender: ReturnType<typeof blendHumanJoint.prepare> | undefined =
-      live.length === 0 ? undefined : blendHumanJoint.prepare(body);
+    const blender: ReturnType<typeof prepareBlendHumanJoint> | undefined =
+      live.length === 0 ? undefined : prepareBlendHumanJoint(body);
     function postureAt(
       overlay: IAutoMovieMotionHumanSegment.IOverlay,
     ): IAutoMovieMotionHumanPosture {
@@ -308,7 +308,7 @@ export namespace HumanSegmentOverlay {
           const name: string = `carry:${tag}:${limb}`;
           // The leaf is this evaluation's own pose, so the fit's result is
           // used as solved, without the public entry's complete clone.
-          const carry: IAutoMovieSeededChainFit = HumanLimbFit.fit(
+          const carry: IAutoMovieSeededChainFit = fitHumanLimb(
             body,
             leaf,
             limb,

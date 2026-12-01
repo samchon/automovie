@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanLimbFit } from "./HumanLimbFit";
 import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { poseBones } from "./poseBones";
+import { humanLimbChain } from "./humanLimbChain";
 
 /*
  * Admit a limb goal into a fit only when its required point and bend are given
@@ -96,7 +96,7 @@ export namespace admitHumanLimbGoal {
     goal: IAutoMovieHumanLimbGoal,
   ): IAutoMovieHumanLimbGoal {
     if (goal.reach !== "exact") return goal;
-    const chain: IAutoMoviePlantChain = HumanLimbFit.chain(limb);
+    const chain: IAutoMoviePlantChain = humanLimbChain(limb);
     const bones = poseBones(
       body,
       pose,

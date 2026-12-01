@@ -1,5 +1,10 @@
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
+
 import type { HumanLimbPair } from "./HumanLimbPair";
-import type { solveHumanLimbFit } from "./solveHumanLimbFit";
+import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 
 /*
  * How a posture fit solves its limbs.
@@ -16,7 +21,15 @@ export interface IHumanPostureRoute {
    * The limb fits' solver policy: the ordinary fit, or an owned continuous
    * curve's current hinged correction; ordinary when absent.
    */
-  policy?: solveHumanLimbFit.Policy;
+  policy?: HumanLimbFitPolicy;
+
+  /*
+   * Each limb's seed for a nearby target, which starts a swept fit's bounded
+   * search and never changes its answer.
+   */
+  incumbents?: Readonly<
+    Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed | null>>
+  >;
 
   /*
    * The paired arms' assessment (`HumanLimbPair.fitted`); its default when

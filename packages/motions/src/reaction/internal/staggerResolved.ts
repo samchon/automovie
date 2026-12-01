@@ -9,7 +9,6 @@ import type {
 import type { IHumanPostureSolved } from "../../posture/internal/IHumanPostureSolved";
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
-import { HumanLimbIncumbent } from "../../posture/internal/HumanLimbIncumbent";
 import { deriveHumanPosture } from "../../posture/internal/deriveHumanPosture";
 import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
@@ -36,19 +35,20 @@ export function staggerResolved(
       const assembled: IAutoMovieMotionHumanPosture.IAssembled =
         assembleHumanPosture(body, posture);
 
-      // The sample before's seeds start this sample's swept fits from a held
-      // seed (`HumanLimbIncumbent`), which cannot change their answers.
+      // The sample before's seeds start this sample's swept fits, which cannot
+      // change their answers.
       const before:
         | IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"]
         | undefined = knots[index - 1]?.seeded.seeds;
       const seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        before === undefined
-          ? fitHumanPosture(body, assembled)
-          : HumanLimbIncumbent.within(
-              { body, seeds: before },
-              (): IAutoMovieMotionHumanResolveHumanPosture.ISeeded =>
-                fitHumanPosture(body, assembled),
-            );
+        fitHumanPosture(
+          body,
+          assembled,
+          undefined,
+          undefined,
+          undefined,
+          { assembled: true, incumbents: before },
+        );
       knots[index] = { assembled, seeded };
       const cleared: IAutoMovieMotionHumanPosture = HumanArmSwing(
         body,

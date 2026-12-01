@@ -8,13 +8,13 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { HumanLimbFit } from "./HumanLimbFit";
 import { resolveHumanPosture } from "./resolveHumanPosture";
+import { readHumanLimbSeed } from "./readHumanLimbSeed";
 
 /*
  * The placement a resolve of a posture's limb goals takes where no fit of an
  * earlier second is at hand: each goal limb at the swivel and bend branch the
- * posture's own joints give it (`HumanLimbFit.seed`, in closed form on the
+ * posture's own joints give it (`readHumanLimbSeed`, in closed form on the
  * posture resolved without its goals), prescribed, so the limb is placed on its
  * goal at that swivel in closed form and refined from it only where that
  * placement does not stand (Tolani, Goswami and Badler 2000, section 3.2.4: the
@@ -49,9 +49,9 @@ export function writtenHumanSeeds(
   const written: IAutoMoviePose = resolveHumanPosture(body, {
     ...posture,
     limbs: {},
-  });
+  }).pose;
   for (const limb of limbs) {
-    const seed: IAutoMovieSwivelSeed | null = HumanLimbFit.seed(
+    const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
       body,
       written,
       limb,

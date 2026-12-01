@@ -12,7 +12,7 @@ import { HumanArmMirror } from "./HumanArmMirror";
 /*
  * A limb's fit seen in the median plane's mirror: the pose, the goal, the limb
  * and the side each taken to the other side, so a left limb is solved as the
- * right limb of its mirror image (`HumanLimbFit`, `solveHumanLimbFit`) and a
+ * right limb of its mirror image (`fitHumanLimb`, `solveHumanLimbFit`) and a
  * fit and its mirror are one to the bit.
  */
 export namespace HumanLimbMirror {

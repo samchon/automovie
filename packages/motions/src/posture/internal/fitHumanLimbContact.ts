@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineMotionKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -16,7 +17,6 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "./HumanFoot";
-import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 
 /*
  * Fit the ankle/wrist and preserve its actual authored offset contact through
@@ -38,14 +38,14 @@ import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
  * are prepared data, so a read gives the same pose at any second in any order.
  */
 export function fitHumanLimbContact(
-  fitter: ReturnType<typeof prepareHumanLimbFit>,
+  fitter: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace,
   goal: IAutoMovieHumanLimbGoal,
   side: AutoMovieHumanSide,
   leg: boolean,
   fit: (
     point: IAutoMovieVector3,
     continued?: IAutoMovieSwivelNear,
-    capture?: fitHumanLimbContact.ICapture,
+    capture?: AutoMovieEngineMotionKinematics.IChainEffectorReading,
   ) => IAutoMovieSeededChainFit,
   continuing?: IAutoMovieSwivelNear,
 ): IAutoMovieSeededChainFit {
@@ -103,7 +103,7 @@ function inside(
  * Anderson-mixed passes, the leg's seed carrying the fixed point it reached.
  */
 function contacted(
-  fitter: ReturnType<typeof prepareHumanLimbFit>,
+  fitter: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace,
   goal: IAutoMovieHumanLimbGoal,
   contact: IAutoMovieVector3,
   asked: IAutoMovieQuaternion,
@@ -112,13 +112,13 @@ function contacted(
   fit: (
     point: IAutoMovieVector3,
     continued?: IAutoMovieSwivelNear,
-    capture?: fitHumanLimbContact.ICapture,
+    capture?: AutoMovieEngineMotionKinematics.IChainEffectorReading,
   ) => IAutoMovieSeededChainFit,
   start: IAutoMovieVector3,
 ): IAutoMovieSeededChainFit {
   let frame: IContactPrefix | undefined;
   let chosen: IContactPrefix | undefined;
-  const capture: fitHumanLimbContact.ICapture = (rotation, position): void => {
+  const capture: AutoMovieEngineMotionKinematics.IChainEffectorReading = (rotation, position): void => {
     frame = { rotation, position };
   };
   let fitted: IAutoMovieSeededChainFit = fit(start, undefined, capture);
@@ -244,18 +244,6 @@ function contacted(
     seed: fitted.seed,
     ...(fitted.value === undefined ? {} : { value: fitted.value }),
   };
-}
-
-/*
- * The reading offered by a native ordinary fit during this operation.
- */
-export namespace fitHumanLimbContact {
-  /*
-   * The solver may supply the final prefix for the exact requested fit.
-   */
-  export type ICapture = NonNullable<
-    Parameters<ReturnType<typeof prepareHumanLimbFit>["fit"]>[3]
-  >;
 }
 
 /*

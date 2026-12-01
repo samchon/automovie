@@ -7,7 +7,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { HumanLimbFit } from "./HumanLimbFit";
+import { humanLimbChain } from "./humanLimbChain";
 
 /*
  * A limb's reference solution read off a pose: the clinical angles of its
@@ -22,7 +22,7 @@ export function humanLimbReference(
   pose: IAutoMoviePose,
   limb: AutoMovieHumanLimb,
 ): IAutoMovieHumanLimbReference {
-  const bones: IAutoMoviePlantChain = HumanLimbFit.chain(limb);
+  const bones: IAutoMoviePlantChain = humanLimbChain(limb);
   function read(
     bone: AutoMovieHumanoidBone,
   ): readonly [number, number, number] {

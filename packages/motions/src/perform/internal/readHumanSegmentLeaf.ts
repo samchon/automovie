@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { trajectoryLimbSwivels } from "../../compose/internal/trajectoryLimbSwivels";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { HumanPreparedPlayback } from "./HumanPreparedPlayback";
 import { HumanSegmentCarry } from "./HumanSegmentCarry";
 import { HumanSegmentLayer } from "./HumanSegmentLayer";
@@ -28,6 +27,7 @@ import { readHumanSegmentAnchors } from "./readHumanSegmentAnchors";
 import { readHumanSegmentLegs } from "./readHumanSegmentLegs";
 import { unfollowedHumanChannels } from "./unfollowedHumanChannels";
 import { unplantedHumanObservation } from "./unplantedHumanObservation";
+import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 
 /*
  * Read the action before its entering offset, including current holds and
@@ -229,7 +229,7 @@ export namespace readHumanSegmentLeaf {
    * second places each arm at the trajectory's swivel and branch against the goal
    * it shows, so a near-tie no longer hops between frames and no read sweeps.
    * The trajectory's first knot is placed at each arm as the entry displays it
-   * (`HumanLimbFit.seed` on the entry's pose), so an arm whose goal carries on
+   * (`readHumanLimbSeed` on the entry's pose), so an arm whose goal carries on
    * across a cut keeps the branch and swivel it was shown with rather than a
    * cold fit's, which may take the other elbow side for the same goal.
    * The trajectory is fitted on the posture the display reads: a native playback
@@ -252,7 +252,7 @@ export namespace readHumanSegmentLeaf {
   ): trajectoryLimbSwivels.Swivels {
     const entered: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();
     for (const limb of ReadHumanSegmentLeafData.ARMS) {
-      const seed: IAutoMovieSwivelSeed | null = HumanLimbFit.seed(
+      const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
         body,
         entry,
         limb,

@@ -19,10 +19,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import type { IHumanTrackKeys } from "./IHumanTrackKeys";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
+import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 
 /*
  * A hand's or foot's goals at keys as a limb track: its place and rotation in
@@ -34,7 +34,7 @@ import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
  *
  * Each key is fitted once, from its own pose and goal and never from another
  * key's solution (fitting.md), by the posture package's limb fit
- * (`HumanLimbFit.fit`), whose swivel comes from the goal's pole (`bend`). The
+ * (`fitHumanLimb`), whose swivel comes from the goal's pole (`bend`). The
  * swivel and twist are its seed's, the swivel about the limb's root-to-end
  * line in the fit's seed frame (`AutoMovieEngineHingedArmSwivel`), radians.
  * A key whose fit refuses refuses the track with the fit's typed
@@ -178,7 +178,7 @@ function fitted(
   });
   let fit: IAutoMovieSeededChainFit;
   try {
-    fit = HumanLimbFit.fit(
+    fit = fitHumanLimb(
       props.body,
       key.pose,
       props.limb,

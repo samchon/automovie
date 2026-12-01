@@ -11,10 +11,10 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { poseBones } from "../../posture/internal/poseBones";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { humanLimbChain } from "../../posture/internal/humanLimbChain";
 
 /*
  * The active limb contacts of one overlay before its fade moves them: a
@@ -53,8 +53,8 @@ export function overlayContactGoals(
     if (goal === undefined && weight >= 1) continue;
     (selected ??= new Map()).set(limb, goal);
     if (goal !== undefined) continue;
-    const chain: ReturnType<typeof HumanLimbFit.chain> =
-      HumanLimbFit.chain(limb);
+    const chain: ReturnType<typeof humanLimbChain> =
+      humanLimbChain(limb);
     (requested ??= new Set()).add(chain.effector);
     requested.add(chain.lower);
   }
@@ -68,8 +68,8 @@ export function overlayContactGoals(
       contacts[limb] = { ...goal, planted: true };
       continue;
     }
-    const chain: ReturnType<typeof HumanLimbFit.chain> =
-      HumanLimbFit.chain(limb);
+    const chain: ReturnType<typeof humanLimbChain> =
+      humanLimbChain(limb);
     const end: IAutoMovieResolvedBone = placed!.get(chain.effector)!;
     contacts[limb] = {
       point: end.worldPosition,

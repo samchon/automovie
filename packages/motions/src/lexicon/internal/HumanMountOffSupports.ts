@@ -24,9 +24,9 @@ import type {
 
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { poseBones } from "../../posture/internal/poseBones";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 
 /*
  * A dismount's material-frame custody up to the instant it leaves support.
@@ -105,7 +105,7 @@ export namespace HumanMountOffSupports {
     }
     const out: Partial<Record<AutoMovieHumanSide, IFoot>> = {};
     if (requested.size === 0) return out;
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       entry.pose,
       undefined,
@@ -140,7 +140,7 @@ export namespace HumanMountOffSupports {
       });
       if (frame === undefined) continue;
       const limb: "leftLeg" | "rightLeg" = `${side}Leg`;
-      const seed: IAutoMovieSwivelSeed | null = HumanLimbFit.seed(
+      const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
         body,
         entry.pose,
         limb,

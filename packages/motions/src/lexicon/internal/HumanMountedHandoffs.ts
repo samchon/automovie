@@ -7,8 +7,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanLimbChain } from "../../posture/internal/humanLimbChain";
 
 /*
  * Each transfer's limb hand-offs: a limb a goal moves at one end of a transfer
@@ -43,7 +43,7 @@ export function HumanMountedHandoffs(
         pose = resolveHumanPosture(body, end).pose;
         fitted.set(end, pose);
       }
-      const chain: IAutoMoviePlantChain = HumanLimbFit.chain(limb);
+      const chain: IAutoMoviePlantChain = humanLimbChain(limb);
       const joints: Joints = {};
       for (const joint of pose.joints)
         if (

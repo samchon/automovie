@@ -21,7 +21,6 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { HumanFreedomChoice } from "../../posture/internal/HumanFreedomChoice";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
@@ -29,6 +28,7 @@ import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanGraspDemand } from "./HumanGraspDemand";
 import { HumanGraspUsePreparation } from "./HumanGraspUsePreparation";
 import { HumanGraspWorn } from "./HumanGraspWorn";
+import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 
 /*
  * A grasp chosen for what the tool is taken up for, and not only for the reach:
@@ -377,9 +377,9 @@ export namespace HumanGraspUse {
         shared.base = resolveHumanPosture(context.body, {
           ...posture,
           limbs: without,
-        });
+        }).pose;
       }
-      const arm: IAutoMovieSeededChainFit = HumanLimbFit.fit(
+      const arm: IAutoMovieSeededChainFit = fitHumanLimb(
         context.body,
         shared.base,
         `${props.side}Arm`,

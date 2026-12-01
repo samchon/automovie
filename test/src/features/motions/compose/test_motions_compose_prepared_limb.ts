@@ -13,11 +13,11 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { prepareHumanLimbTrack } from "../../../../../packages/motions/src/compose/prepared/prepareHumanLimbTrack";
-import { HumanLimbFit } from "../../../../../packages/motions/src/posture/internal/HumanLimbFit";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import { fitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
 
 /**
  * `prepareHumanLimbTrack` fits each key once and holds the hand's goals and
@@ -45,7 +45,7 @@ export async function test_motions_compose_prepared_limb(): Promise<void> {
     roll: 0,
     joints: {},
     limbs: {},
-  });
+  }).pose;
   const bones: Map<string, IAutoMovieResolvedBone> = poseBones(body, pose);
   const rest: IAutoMovieVector3 = bones.get("leftHand")!.worldPosition;
   const rotation: IAutoMovieQuaternion = bones.get("leftHand")!.worldRotation;
@@ -97,7 +97,7 @@ export async function test_motions_compose_prepared_limb(): Promise<void> {
   );
 
   // 3. The first key's swivel.
-  const direct: IAutoMovieSeededChainFit = HumanLimbFit.fit(
+  const direct: IAutoMovieSeededChainFit = fitHumanLimb(
     body,
     pose,
     "leftArm",

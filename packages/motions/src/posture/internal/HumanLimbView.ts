@@ -94,35 +94,17 @@ export namespace HumanLimbView {
   }
 
   /*
-   * Whether a pose's whole ordered admission has run, shared by the fits of one
-   * pose whose owner fits several limbs in turn: the first fit admits the pose,
-   * and the others, whose poses differ from it only by the records earlier fits
-   * solved, do not admit it again.
-   */
-  export interface IAdmission {
-    /*
-     * Whether the whole pose was admitted.
-     */
-    admitted: boolean;
-  }
-
-  /*
-   * Admit a whole pose in order, once for the fits that share an admission.
+   * Admit a whole pose in order.
    * Parameter body: The performer's body.
    * Parameter pose: The whole pose.
-   * Parameter admission: The flag the pose's fits share; absent, the pose is
-   * admitted now.
    * What forward kinematics throws for the first malformed
    * record or root.
    */
   export function admitted(
     body: IAutoMovieMotionHumanBody,
     pose: IAutoMoviePose,
-    admission?: IAdmission,
   ): void {
-    if (admission?.admitted === true) return;
     poseBones(body, pose, undefined, NONE);
-    if (admission !== undefined) admission.admitted = true;
   }
 
   /*

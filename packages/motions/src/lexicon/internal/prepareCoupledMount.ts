@@ -27,19 +27,20 @@ import type {
 
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { HumanBodyFit } from "../../posture/internal/HumanBodyFit";
-import { HumanBodyFitMerit } from "../../posture/internal/HumanBodyFitMerit";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { HumanFitBalance } from "../../posture/internal/HumanFitBalance";
 import { HumanFitExterior } from "../../posture/internal/HumanFitExterior";
 import { HumanFitVariables } from "../../posture/internal/HumanFitVariables";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountPush } from "./HumanMountPush";
 import type { prepareMountMaterialSeat } from "./prepareMountMaterialSeat";
 import { prepareMountSeat } from "./prepareMountSeat";
 import { prepareMountTread } from "./prepareMountTread";
+import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { humanFitBalanceCentre } from "../../posture/internal/humanFitBalanceCentre";
+import { HUMAN_BODY_FIT_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_TOLERANCE";
+import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
 
 /*
  * Solve the terminal mounted key in the actual seat and tread frames. The
@@ -92,7 +93,7 @@ export function prepareCoupledMount(
         ...candidate.anchor.material,
         y:
           candidate.anchor.material.y +
-          HumanBodyFitMerit.REQUIRED_TOLERANCE / 2,
+          HUMAN_BODY_FIT_REQUIRED_TOLERANCE / 2,
       },
       required: true,
     }),
@@ -408,7 +409,7 @@ function prepareAnkle(
     frame.position,
     AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
       ...material,
-      y: material.y + HumanBodyFitMerit.REQUIRED_TOLERANCE / 2,
+      y: material.y + HUMAN_BODY_FIT_REQUIRED_TOLERANCE / 2,
     }),
   );
   return {
@@ -541,7 +542,7 @@ function supports(
     prepareCoupledMount.PRECISION,
   );
   if (seat.length === 0) return false;
-  const centre = HumanFitBalance.centre(body, poseBones(body, pose));
+  const centre = humanFitBalanceCentre(body, poseBones(body, pose));
   return AutoMovieEnginePlanarGeometry.pointInPolygon(
     { x: centre.x, y: centre.z },
     AutoMovieEngineMath.convexHull2D([...seat, ...footholds]).map((point) => ({
@@ -587,7 +588,7 @@ function bearingPoints(
               normal,
               AutoMovieEngineVector3.subtract(pointB, site.position),
             ),
-          ) <= HumanBodyFitMerit.TOLERANCE
+          ) <= HUMAN_BODY_FIT_TOLERANCE
         )
           points.push(pointB);
   return points;
@@ -600,9 +601,9 @@ function legOverlap(
     .filter((part) => part.bone.startsWith("right"))
     .map((part) => ({ ...part, subject: "rider", part: part.bone }));
   const left = parts.filter((part) => part.bone.startsWith("left"));
-  const overlap = HumanFitExterior.prepare(right, HumanBodyFitMerit.TOLERANCE);
+  const overlap = HumanFitExterior.prepare(right, HUMAN_BODY_FIT_TOLERANCE);
   return overlap(left).some(
-    (pair) => pair.contact.distance < -HumanBodyFitMerit.TOLERANCE,
+    (pair) => pair.contact.distance < -HUMAN_BODY_FIT_TOLERANCE,
   );
 }
 
@@ -718,7 +719,7 @@ function admitted(
     AutoMovieEngineVector3.distance(witness.pointA, bearing) > HumanFoot.BEARING
   )
     return undefined;
-  const seed = HumanLimbFit.seed(
+  const seed = readHumanLimbSeed(
     body,
     pose,
     side === "left" ? "leftLeg" : "rightLeg",

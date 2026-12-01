@@ -33,8 +33,8 @@ import { solveHumanLimbChain } from "./solveHumanLimbChain";
  * position and turned by minus its heading, so one body doing the same thing in
  * another place solves the same numbers. The solved records are written back
  * into the whole pose (`HumanLimbView.merged`), whose other records and root
- * stay the caller's own objects. The whole pose is admitted in order once,
- * before the fit's first forward-kinematics read (`HumanLimbView.admitted`).
+ * stay the caller's own objects. The whole pose is admitted first
+ * unless the caller already admitted it (`HumanLimbView.admitted`).
  * Parameter props: The fit's inputs; its frame chooses the root-position frame or
  * the world frame the pose is given in.
  * Returns: The pose with the limb fitted, the seed that continues it and its
@@ -55,9 +55,10 @@ export function solveHumanLimbFit(
     resolution,
     policy,
     frame,
-    admission,
+    admitted = false,
     incumbent,
   } = props;
+  if (!admitted) HumanLimbView.admitted(body, pose);
   const view: HumanLimbView.IView = HumanLimbView(
     body,
     pose,
@@ -112,7 +113,6 @@ export function solveHumanLimbFit(
       near,
       reader,
       policy,
-      (): void => HumanLimbView.admitted(body, pose, admission),
       // A held seed starts a swept fit's bounded search; a continued fit has
       // its own seed.
       near === undefined ? incumbent : undefined,

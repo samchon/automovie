@@ -14,12 +14,12 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
 
 /*
  * The ground plant after a dismount. At touchdown a leg acquires its own
@@ -178,7 +178,7 @@ export function prepareMountOffFloor(
       const from = a.joints[bone];
       const to = b.joints[bone];
       if (from !== undefined && to !== undefined)
-        result.push([bone, blendHumanJoint.between(body, bone, from, to)]);
+        result.push([bone, blendHumanJointBetween(body, bone, from, to)]);
     }
     return result;
   }
@@ -215,7 +215,7 @@ interface IKnot {
 /*
  * One interval's native joint blend, in clinical degrees.
  */
-type JointRead = ReturnType<typeof blendHumanJoint.between>;
+type JointRead = ReturnType<typeof blendHumanJointBetween>;
 
 /*
  * One prepared interval read by its share.

@@ -13,7 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
-import type { HumanLimbView } from "./HumanLimbView";
 import { admitHumanLimbGoal } from "./admitHumanLimbGoal";
 import { solveHumanLimbFit } from "./solveHumanLimbFit";
 
@@ -22,8 +21,8 @@ import { solveHumanLimbFit } from "./solveHumanLimbFit";
  * own fits (`HumanLimbPair`) and a leg probe (`HumanLegChain`), solved directly
  * by `solveHumanLimbFit` with no memory of earlier fits. The result shares the
  * records the fit leaves unchanged with the input pose, which every caller owns
- * or treats as immutable. A refit passes the admission its limbs share
- * (`HumanLimbView.IAdmission`), so the whole pose is admitted once for them.
+ * or treats as immutable. A refit admits the whole pose once and tells each
+ * of its limb fits so.
  * A goal with a coordinate that is not finite is refused before the solve
  * (`admitHumanLimbGoal`), and so is an exact goal past the limb's reach
  * (`admitHumanLimbGoal.reach`). The policy chooses the ordinary fit or the
@@ -38,7 +37,7 @@ export function applyHumanLimbFit(
   rival?: IAutoMovieVector3,
   near?: IAutoMovieSwivelNear,
   resolution?: IAutoMoviePoseResolution.ISource,
-  admission?: HumanLimbView.IAdmission,
+  admitted: boolean = false,
   policy: HumanLimbFitPolicy = "ordinary",
   incumbent?: IAutoMovieSwivelSeed,
 ): IAutoMovieSeededChainFit {
@@ -58,7 +57,7 @@ export function applyHumanLimbFit(
     resolution,
     policy,
     frame: "root",
-    admission,
+    admitted,
     incumbent,
   });
 }

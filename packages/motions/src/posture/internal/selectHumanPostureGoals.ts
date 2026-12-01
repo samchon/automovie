@@ -6,8 +6,8 @@ import type {
   IAutoMoviePlantChain,
 } from "@automovie/interface";
 
-import { HumanLimbFit } from "./HumanLimbFit";
 import { HumanPosture } from "./HumanPosture";
+import { humanLimbChain } from "./humanLimbChain";
 
 /*
  * Select world limb fits needed by explicit bone observations. All directly
@@ -42,7 +42,7 @@ export function selectHumanPostureGoals(
   for (const limb of HumanPosture.LIMBS) {
     const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
     if (goal === undefined) continue;
-    const chain: IAutoMoviePlantChain = HumanLimbFit.chain(limb);
+    const chain: IAutoMoviePlantChain = humanLimbChain(limb);
     const changed: AutoMovieHumanoidBone[] = [
       chain.upper,
       chain.lower,

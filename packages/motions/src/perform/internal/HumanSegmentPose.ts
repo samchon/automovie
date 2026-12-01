@@ -19,7 +19,6 @@ import type {
   IAutoMovieClampPose,
 } from "@automovie/interface";
 
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { humanRig } from "../../posture/internal/humanRig";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSegment } from "./HumanSegment";
@@ -36,6 +35,7 @@ import { carrySeatTransition } from "./carrySeatTransition";
 import { observableHumanSegment } from "./observableHumanSegment";
 import { prepareHumanSegmentPose } from "./prepareHumanSegmentPose";
 import { readHumanSegmentLeaf } from "./readHumanSegmentLeaf";
+import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 
 /*
  * One action's displayed pose at a film second, whether or not it is the active
@@ -267,7 +267,7 @@ export namespace HumanSegmentPose {
       goal: IAutoMovieHumanLimbGoal,
       from: HumanSegmentPoseSeeds.INear | undefined,
     ): IAutoMoviePose {
-      const fitted: IAutoMovieSeededChainFit = HumanLimbFit.fit(
+      const fitted: IAutoMovieSeededChainFit = fitHumanLimb(
         body,
         at,
         limb,

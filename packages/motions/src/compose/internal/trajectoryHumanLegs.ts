@@ -7,8 +7,8 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { trajectoryLimbSwivels } from "./trajectoryLimbSwivels";
+import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 
 /*
  * A law's leg goals traced once over its action, so every reader of its
@@ -30,7 +30,7 @@ export function trajectoryHumanLegs(
 ): trajectoryHumanLegs.Seeded {
   const entered: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();
   for (const limb of LEGS) {
-    const seed: IAutoMovieSwivelSeed | null = HumanLimbFit.seed(
+    const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
       props.body,
       props.entry,
       limb,

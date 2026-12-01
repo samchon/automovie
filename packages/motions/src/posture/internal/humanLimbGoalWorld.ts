@@ -14,8 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanLimbFit } from "./HumanLimbFit";
 import { poseBones } from "./poseBones";
+import { humanLimbChain } from "./humanLimbChain";
 
 /*
  * A limb goal in world terms: unchanged when it has no `on` bone, otherwise
@@ -48,7 +48,7 @@ export function humanLimbGoalWorld(
 ): IAutoMovieHumanLimbGoal {
   const on: AutoMovieHumanoidBone | undefined = goal.on;
   if (on === undefined) return goal;
-  const own: IAutoMoviePlantChain = HumanLimbFit.chain(limb);
+  const own: IAutoMoviePlantChain = humanLimbChain(limb);
   if (on === own.upper || on === own.lower || on === own.effector)
     throw new Error(
       `A ${limb} goal cannot be attached to ${on}, a bone of its own chain`,

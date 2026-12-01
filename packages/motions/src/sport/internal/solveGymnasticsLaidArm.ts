@@ -12,12 +12,12 @@ import type {
 } from "@automovie/interface";
 
 import { handReach } from "../../everyday/internal/handReach";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 
 /*
  * A wheel's laid arm (`GymnasticsWheelPlants`) solved on its laid goal at the
- * carried arm's own swivel and branch (`HumanLimbFit.seed` of the shown pose,
+ * carried arm's own swivel and branch (`readHumanLimbSeed` of the shown pose,
  * prescribed), so the solve keeps the elbow's side and the forearm's turn the
  * carried arm has and follows it continuously as the body turns; returned as
  * the joints the solve changes from the shown arm, which the plants write as
@@ -38,7 +38,7 @@ export function solveGymnasticsLaidArm(
   goal: IAutoMovieHumanLimbGoal,
   digits: IAutoMovieMotionHumanPosture["joints"],
 ): Map<AutoMovieHumanoidBone, readonly [number, number, number]> {
-  const seed: IAutoMovieSwivelSeed | null = HumanLimbFit.seed(
+  const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
     body,
     shown,
     limb,

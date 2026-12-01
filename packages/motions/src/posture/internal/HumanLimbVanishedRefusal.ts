@@ -5,9 +5,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * seed that takes the hand's asked turn while another elbow path still takes
  * it (`IAutoMovieSwivelSeed.vanished`), told apart from every other refusal by
  * its class, so a plan-time query of the arc continuation
- * (`HumanLimbFit.continues`) reads it as no fit and throws every other. A turn
+ * (`fitHumanLimb`) reads it as no fit and throws every other. A turn
  * no elbow path takes at all (`IAutoMovieSwivelSeed.unreached`) is not refused:
- * the fit refines its own seed and the rotation gives way (`HumanLimbFit`).
+ * the fit refines its own seed and the rotation gives way (`fitHumanLimb`).
  */
 export class HumanLimbVanishedRefusal extends AutoMovieMotionHumanRefusal {
   public constructor(limb: "leftArm" | "rightArm") {

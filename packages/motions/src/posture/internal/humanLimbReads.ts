@@ -19,7 +19,7 @@ import { HumanArmObstacleBones } from "./HumanArmObstacleBones";
  * the bones whose records a fit's reduced pose keeps (`HumanLimbView.of`: the
  * obstacles, the limb's own bones and every ancestor of them) and the bone
  * demand of its authored read (the obstacles, the chain's effector and its
- * root's parent: `HumanLimbFit`'s source read), for a goal attached to no bone.
+ * root's parent: `fitHumanLimb`'s source read), for a goal attached to no bone.
  * Both are functions of the rig and the limb alone; a fit whose goal is
  * attached adds that bone to its own copies.
  * Parameter skeleton: The rig.

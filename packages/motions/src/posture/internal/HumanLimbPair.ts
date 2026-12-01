@@ -27,7 +27,6 @@ import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanBoneGroups } from "./HumanBoneGroups";
-import { HumanLimbFit } from "./HumanLimbFit";
 import { humanLimbGoalClear } from "./humanLimbGoalClear";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import type { HumanLimbView } from "./HumanLimbView";
@@ -37,6 +36,8 @@ import { poseBones } from "./poseBones";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HumanLimbMirror } from "./HumanLimbMirror";
+import { readHumanLimbSeed } from "./readHumanLimbSeed";
 
 /*
  * Two arms with goals fitted as one coupled problem, symmetric in the two arms
@@ -65,7 +66,7 @@ import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
  * reports the seed it was chosen at; arms solved together report the swivel and
  * branch their coupled configuration sits at, so a placement prescribed there
  * reproduces it in closed form. Either representative solves an arm the same
- * way, as the right arm in its own side's frame (`HumanLimbFit.fit`), so an
+ * way, as the right arm in its own side's frame (`fitHumanLimb`), so an
  * arm's seed and its `near` are that arm's whichever representative is taken.
  */
 export namespace HumanLimbPair {
@@ -114,8 +115,8 @@ export namespace HumanLimbPair {
       others: [],
     }).pose;
     const image: Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal> = {
-      left: HumanLimbFit.reflected(goals.right),
-      right: HumanLimbFit.reflected(goals.left),
+      left: HumanLimbMirror.goal(goals.right),
+      right: HumanLimbMirror.goal(goals.left),
     };
     // Whole keys preserve every original getter/toJSON observation and key.
     if (compareHumanLimbPair(pose, goals, mirrored, image) <= 0)
@@ -204,7 +205,7 @@ function solved(
     ),
   };
   // Both arms are fitted on this one pose, so it is admitted once for both.
-  const admission: HumanLimbView.IAdmission = { admitted: false };
+  HumanLimbView.admitted(body, pose);
   const own: Record<AutoMovieHumanSide, IAutoMovieSeededChainFit> = {
     left: applyHumanLimbFit(
       body,
@@ -215,7 +216,7 @@ function solved(
       world.right.point,
       near.left,
       resolution,
-      admission,
+      true,
     ),
     right: applyHumanLimbFit(
       body,
@@ -226,7 +227,7 @@ function solved(
       world.left.point,
       near.right,
       resolution,
-      admission,
+      true,
     ),
   };
   const seeds: Record<AutoMovieHumanSide, IAutoMovieSwivelSeed | null> = {
@@ -459,8 +460,8 @@ function solved(
   return {
     pose: out,
     seeds: {
-      left: HumanLimbFit.seed(body, out, "leftArm") ?? seeds.left,
-      right: HumanLimbFit.seed(body, out, "rightArm") ?? seeds.right,
+      left: readHumanLimbSeed(body, out, "leftArm") ?? seeds.left,
+      right: readHumanLimbSeed(body, out, "rightArm") ?? seeds.right,
     },
     values: { left: undefined, right: undefined },
   };

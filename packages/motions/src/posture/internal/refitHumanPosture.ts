@@ -13,8 +13,6 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanLimbAt } from "./HumanLimbAt";
-import { HumanLimbFit } from "./HumanLimbFit";
 import { HumanLimbPair } from "./HumanLimbPair";
 import type { HumanLimbView } from "./HumanLimbView";
 import { applyHumanLimbFit } from "./applyHumanLimbFit";
@@ -24,8 +22,9 @@ import { poseBones } from "./poseBones";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import type { IHumanPostureRoute } from "./IHumanPostureRoute";
-import type { solveHumanLimbFit } from "./solveHumanLimbFit";
 import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
+import { prepareHumanLimbAt } from "./prepareHumanLimbAt";
+import { humanLimbChain } from "./humanLimbChain";
 
 /*
  * Fit one person's already placed pose in attachment order, with independent
@@ -82,7 +81,7 @@ export function refitHumanPosture(
   // A pose the assembly just made holds one record a bone, each with the
   // bone's own name and three angles, so its admission has nothing to
   // refuse and is not run. The root is read by every fit's own reduced pose.
-  const admission: HumanLimbView.IAdmission = { admitted: assembled };
+  if (read !== null && !assembled) HumanLimbView.admitted(body, pose);
   const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] = {};
   const values: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["values"] = {};
   const placed: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
@@ -191,8 +190,9 @@ export function refitHumanPosture(
       rival,
       near[limb],
       read!,
-      admission,
+      true,
       policy,
+      route.incumbents?.[limb] ?? undefined,
     );
     pose = fitted.pose;
     seeds[limb] = fitted.seed;
@@ -204,12 +204,12 @@ export function refitHumanPosture(
 }
 
 /*
- * A seeded limb placed in closed form at its goal (`HumanLimbFit.at`). A goal
+ * A seeded limb placed in closed form at its goal (`prepareHumanLimbAt`). A goal
  * with a contact keeps that contact where the goal puts it when the range
  * turns the end off the goal's rotation, by the same re-aim a searched fit
  * takes (`fitHumanLimbContact`), each pass placing the limb again at the seed:
  * a foot whose ankle cannot hold it level on a peg pivots on its ball. The
- * limb is prepared once for all its passes (`HumanLimbAt.prepare`), each
+ * limb is prepared once for all its passes (`prepareHumanLimbAt`), each
  * placement the same to the bit as one prepared alone.
  */
 function seededAt(
@@ -219,7 +219,7 @@ function seededAt(
   goal: IAutoMovieHumanLimbGoal,
   seed: NonNullable<IAutoMovieHumanLimbGoal["seed"]>,
 ): IAutoMovieSeededChainFit | null {
-  const place: ReturnType<typeof HumanLimbAt.prepare> = HumanLimbAt.prepare(
+  const place: ReturnType<typeof prepareHumanLimbAt> = prepareHumanLimbAt(
     body,
     pose,
     limb,
@@ -239,7 +239,7 @@ function seededAt(
     return first;
   let last: IAutoMovieSeededChainFit = first;
   return fitHumanLimbContact(
-    prepareHumanLimbFit(body, pose, HumanLimbFit.chain(limb), goal),
+    prepareHumanLimbFit(body, pose, humanLimbChain(limb), goal),
     goal,
     limb.startsWith("left") ? "left" : "right",
     limb.endsWith("Leg"),
