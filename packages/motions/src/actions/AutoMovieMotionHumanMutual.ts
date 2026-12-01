@@ -10,7 +10,11 @@ import type {
 
 /** The vocabulary's mutual actions, for `AutoMovieMotionHumanChain.mutual`. */
 export namespace AutoMovieMotionHumanMutual {
-  /** Two people shake hands; both perform `handshake`. */
+  /**
+   * Two people shake hands; both perform `handshake`. The `outcome` is role
+   * `one`'s part and `other` takes its complement: a `shake` on both, or for a
+   * declined handshake `offer` and `refuse` the other way round.
+   */
   export const handshake: IAutoMovieMotionHumanMutual<
     Omit<IAutoMovieMotionHumanHandshake.IParams, "partner">,
     Handshake
@@ -23,9 +27,23 @@ export namespace AutoMovieMotionHumanMutual {
       cast: Readonly<Record<CastEntryItem, string>>,
     ): IAutoMovieMotionHumanMutual.IAct => ({
       name: "handshake",
-      params: { ...params, partner: cast[role === "one" ? "other" : "one"] },
+      params: {
+        ...params,
+        ...(params.outcome === undefined || role === "one"
+          ? {}
+          : { outcome: COMPLEMENT[params.outcome] }),
+        partner: cast[role === "one" ? "other" : "one"],
+      },
     }),
   };
+
+  /** The part a handshake's other partner takes for each part of the first. */
+  const COMPLEMENT: Readonly<
+    Record<
+      IAutoMovieMotionHumanHandshake.Outcome,
+      IAutoMovieMotionHumanHandshake.Outcome
+    >
+  > = { shake: "shake", offer: "refuse", refuse: "offer" };
 
   /** Two people slap palms; both perform `highFive`. */
   export const highFive: IAutoMovieMotionHumanMutual<

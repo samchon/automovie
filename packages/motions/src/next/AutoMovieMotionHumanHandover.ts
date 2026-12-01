@@ -166,7 +166,10 @@ export namespace AutoMovieMotionHumanHandover {
    * takeover zone's two lines at `at` (World Athletics TR24.19). First pass:
    * the free distance is the composition's (where the two runs put the runners
    * at `at`); the runners do not adjust their speed to meet, and the fingers do
-   * not close on the baton.
+   * not close on the baton. The incoming role refuses, on `at` with the arm's
+   * length as the reachable range, a pass whose wrist laid on the outgoing palm
+   * lies beyond its arm, so the baton never changes hands where the hands do
+   * not meet.
    */
   export import relayPass = relayPassLaw;
 
@@ -227,12 +230,19 @@ export namespace AutoMovieMotionHumanHandover {
    * the fingers open and the hand returns to where it hung over another reach
    * time.
    *
-   * Events: `clasp` and `gripClosed` when the palms meet and the fingers close,
-   * `shakeEnd` when the pump ends, `release` as the hand opens. The hand grips
-   * the partner's palm region from `clasp` to `release`. A handshake cut into a
-   * stand before `clasp` is a declined reach: the hand returns under the
-   * transition's inertialization, continuous in velocity, with no offset left
-   * once the blend ends.
+   * Outcomes (`outcome`, stated for both partners): `shake` as above; or a
+   * declined handshake, where one partner `offer`s its hand, open and
+   * unpumped at the point through the shake's time, and the other `refuse`s,
+   * standing or seated without reaching, on the same clock.
+   *
+   * Events: `ready` when the hands meet, or would, and `relax` as they start
+   * back, from every outcome; a shake adds `clasp` and `gripClosed` at `ready`,
+   * as the palms meet and the fingers close, and `shakeEnd` and `release` at
+   * `relax`, as the pump ends and the hand opens. Only a shake grips the
+   * partner's palm region, from `clasp` to `release`, so a declined handshake
+   * signals no clasp. A handshake cut into a stand before `ready` is a
+   * withdrawn reach: the hand returns under the transition's inertialization,
+   * continuous in velocity, with no offset left once the blend ends.
    *
    * Both partners must stand, or sit leaning, within reach when the handshake
    * starts; the mutual goal refuses a gap neither arm can close. The partner's

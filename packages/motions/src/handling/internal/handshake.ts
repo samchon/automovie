@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
@@ -93,12 +94,19 @@ import { handshakeStance } from "./handshakeStance";
  * the pump starts and stops at rest; then the fingers open and the hand returns
  * to where it hung over another reach time.
  *
- * Events: `clasp` and `gripClosed` when the palms meet and the fingers close,
- * `shakeEnd` when the pump ends, `release` as the hand opens. The hand grips
- * the partner's palm region from `clasp` to `release`. A handshake cut into a
- * stand before `clasp` is a declined reach: the hand returns under the
- * transition's inertialization, continuous in velocity, with no offset left
- * once the blend ends.
+ * Outcomes (`outcome`, stated for both partners): `shake` as above; `offer`,
+ * the hand reaches the point open and waits there unpumped through the shake's
+ * time before it returns, while the partner `refuse`s: it does not reach, and
+ * stands, or holds its seat, over the same clock.
+ *
+ * Events: `ready` when the hands meet, or would, and `relax` as they start
+ * back, from every outcome; a shake adds `clasp` and `gripClosed` at `ready`,
+ * as the palms meet and the fingers close, and `shakeEnd` and `release` at
+ * `relax`, as the pump ends and the hand opens. Only a shake grips the
+ * partner's palm region, from `clasp` to `release`, so a declined handshake
+ * signals no clasp. A handshake cut into a stand before `ready` is a withdrawn
+ * reach: the hand returns under the transition's inertialization, continuous
+ * in velocity, with no offset left once the blend ends.
  *
  * Both partners must stand, or sit leaning, within reach when the handshake
  * starts; the mutual goal refuses a gap neither arm can close. The partner's
@@ -118,18 +126,20 @@ export namespace handshake {
   export const name: AutoMovieMotionHumanActionName = "handshake";
 
   /*
-   * Cancel table: declined before the clasp, or ended after the release.
+   * Cancel table: withdrawn before the hands meet, or ended once they start
+   * back. Every outcome publishes `ready` and `relax`, a shake's `clasp` and
+   * `release` at the same instants.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
     stand: [
       {
-        window: { start: 0, end: "clasp" },
+        window: { start: 0, end: "ready" },
         kind: "inertialize",
         entry: 0,
         blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
       {
-        window: { start: "release", end: 1 },
+        window: { start: "relax", end: 1 },
         kind: "inertialize",
         entry: 0,
         blend: AutoMovieMotionHumanCut.blend("deliberate"),
@@ -137,7 +147,7 @@ export namespace handshake {
     ],
     walk: [
       {
-        window: { start: "release", end: 1 },
+        window: { start: "relax", end: 1 },
         kind: "inertialize",
         entry: 0,
         blend: AutoMovieMotionHumanCut.blend("deliberate"),
@@ -167,6 +177,8 @@ export namespace handshake {
   ): IAutoMovieMotionHumanActionPlan {
     const side: AutoMovieHumanSide = context.params.hand ?? "right";
     const pumps: number = HumanBound.whole("count", context.params.count ?? 2);
+    const outcome: IAutoMovieMotionHumanHandshake.Outcome =
+      context.params.outcome ?? "shake";
     const body: IAutoMovieMotionHumanBody = context.body;
     const other: IAutoMovieMotionHumanPerformerReader = context.performer(
       context.params.partner,
@@ -220,11 +232,26 @@ export namespace handshake {
       (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
         s.kind === "seat",
     );
+    const standing: IAutoMovieMotionHumanActionPlan = seated
+      ? AutoMovieMotionHumanBase.under(context, duration)
+      : stand.plan({ ...context, params: { hold: duration } }, side);
+    // The pair's one clock, published by every outcome: the hands meet, or
+    // would, at `ready`, and start back at `relax`.
+    const clock: IAutoMovieMotionHumanActionPlan["events"] = [
+      { name: "ready", share: reach / duration },
+      { name: "relax", share: (reach + shake) / duration },
+    ];
+    // A refusing partner does not reach: it stands, or holds its seat, over
+    // the pair's clock, its trunk unleaned, and signals no clasp.
+    if (outcome === "refuse")
+      return {
+        ...standing,
+        duration,
+        events: [...standing.events, ...clock],
+      };
     const base: IAutoMovieMotionHumanActionPlan = handshakeMeeting.leaned(
       body,
-      seated
-        ? AutoMovieMotionHumanBase.under(context, duration)
-        : stand.plan({ ...context, params: { hold: duration } }, side),
+      standing,
       lean,
       { reach, shake, back },
     );
@@ -296,16 +323,17 @@ export namespace handshake {
     const peak: number = HumanPrehension.peak(context.random("peak"));
 
     // The fingers close from the offered hand round the partner's hand as it
-    // will lie at the clasp, posed as the partner's arm will be.
+    // will lie at the clasp, posed as the partner's arm will be. An offer the
+    // partner refuses stays open at the meeting point: nothing is there to
+    // close on.
+    const shakes: boolean = outcome === "shake";
     const offered: IAutoMovieMotionHumanPosture["joints"] = HumanClasp.open(
       body,
       side,
     );
-    const fingers: IAutoMovieMotionHumanPosture["joints"] = HumanClasp.close(
-      side,
-      choice,
-      ...hands,
-    );
+    const fingers: IAutoMovieMotionHumanPosture["joints"] = shakes
+      ? HumanClasp.close(side, choice, ...hands)
+      : offered;
     const shapes: Parameters<typeof HumanPrehension.shape>[0] = {
       entry: HumanGrip.fingers(context.entry.pose, side),
       open: offered,
@@ -337,32 +365,39 @@ export namespace handshake {
       home,
       shapeAt,
       returnShape,
-      amplitude: AMPLITUDE,
+      // An offered hand waits at the point, unpumped.
+      amplitude: shakes ? AMPLITUDE : 0,
       frequency: FREQUENCY,
     });
+    // Custody of the partner's palm, its grip and its signals agree: only a
+    // shake clasps, so a refused offer publishes no clasp, no closure and no
+    // grip, as a handover's withdrawn offer signals no transfer.
+    const gripped: IAutoMovieMotionHumanContactWindow = {
+      part: side === "left" ? "leftHand" : "rightHand",
+      kind: "grip",
+      from: reach / duration,
+      to: release / duration,
+      support: {
+        kind: "person",
+        subject: context.params.partner,
+        region: side === "left" ? "palmLeft" : "palmRight",
+      },
+    };
     const goals: IAutoMovieMotionHumanActionPlan = {
       duration,
       events: [
-        { name: "clasp", share: reach / duration },
-        { name: "gripClosed", share: reach / duration },
-        { name: "shakeEnd", share: release / duration },
-        { name: "release", share: release / duration },
+        ...clock,
+        ...(shakes
+          ? [
+              { name: "clasp", share: reach / duration },
+              { name: "gripClosed", share: reach / duration },
+              { name: "shakeEnd", share: release / duration },
+              { name: "release", share: release / duration },
+            ]
+          : []),
       ],
-      contacts: [
-        ...base.contacts,
-        {
-          part: side === "left" ? "leftHand" : "rightHand",
-          kind: "grip",
-          from: reach / duration,
-          to: release / duration,
-          support: {
-            kind: "person",
-            subject: context.params.partner,
-            region: side === "left" ? "palmLeft" : "palmRight",
-          },
-        },
-      ],
-      contact: "gripClosed",
+      contacts: [...base.contacts, ...(shakes ? [gripped] : [])],
+      contact: shakes ? "gripClosed" : "ready",
       posture: playback.posture,
     };
 

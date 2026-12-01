@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -56,7 +57,9 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * takeover zone's two lines at `at` (World Athletics TR24.19). First pass: the
  * free distance is the composition's (where the two runs put the runners at
  * `at`); the runners do not adjust their speed to meet, and the fingers do not
- * close on the baton.
+ * close on the baton. The incoming role refuses a pass whose wrist, laid on the
+ * outgoing palm at `at`, lies beyond its arm's length from its shoulder, so the
+ * baton never changes hands where the hands do not meet.
  */
 export namespace relayPass {
   /*
@@ -103,8 +106,8 @@ export namespace relayPass {
    * Parameter context: The action's context.
    * Returns: The plan.
    * When `at` lies before this action can reach, a baton
-   * is named without its end, or the runner is outside the named takeover
-   * zone at `at`.
+   * is named without its end, the runner is outside the named takeover zone at
+   * `at`, or the incoming hand cannot reach the outgoing palm at `at`.
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelayPass.IParams>,
@@ -193,9 +196,10 @@ export namespace relayPass {
     }
 
     // The run's own arm over each blend, solved at knots AutoKnots places
-    // over the blend (Vitenti et al. 2024, arXiv:2412.13423) to a tenth of a
-    // degree (`ANGLE`) and read from their course (`prepareHumanSampledCourse`),
-    // so a read resolves no posture.
+    // over the blend (Vitenti et al. 2024, arXiv:2412.13423) to the film's
+    // angular refinement (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`) and
+    // read from their course (`prepareHumanSampledCourse`), so a read
+    // resolves no posture.
     function runArm(t: number): number[] {
       const angles: IAutoMovieMotionHumanArmAngles.IAngles =
         AutoMovieMotionHumanArm.angles(
@@ -209,7 +213,10 @@ export namespace relayPass {
         from,
         to,
         sample: runArm,
-        tolerance: { kind: "absolute", absolute: ANGLE },
+        tolerance: {
+          kind: "absolute",
+          absolute: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+        },
         step: AutoMovieMotionHumanArmCourse.STEP,
       });
     }
@@ -302,6 +309,41 @@ export namespace relayPass {
       };
     }
 
+    // The incoming hand must reach the outgoing palm at the pass, or the baton
+    // would change hands with no hands meeting: the wrist's goal there lies
+    // within the arm's length of its shoulder, the arm straight at most. A
+    // goal beyond it is refused with the reachable range, never clamped onto
+    // the reach (an out-of-reach goal reports the reachable range). It is
+    // judged once the performance is prepared, as the reaching command judges
+    // its reach (`AutoMovieMotionHumanReach.arm`): only then does the partner
+    // read show the outgoing hand gone back for the pass, and not its run's
+    // swing.
+    function admit(): void {
+      if (p.role !== "incoming") return;
+      const passing: IAutoMovieMotionHumanPosture = base.posture(at);
+      const shoulder: IAutoMovieVector3 = HumanTrunk.resolve(
+        body,
+        passing,
+        undefined,
+        undefined,
+        shoulderBones,
+      ).get(`${side}UpperArm`)!.worldPosition;
+      const arm: number = body.measure.upperArm + body.measure.forearm;
+      const apart: number = AutoMovieEngineVector3.distance(
+        shoulder,
+        goal(passing, at).point,
+      );
+      if (apart > arm)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: "at",
+          value: apart,
+          feasible: { kind: "range", minimum: 0, maximum: arm, unit: "m" },
+          reason: `at ${p.at.toFixed(2)} s the ${side} wrist's place on the outgoing palm lies ${apart.toFixed(3)} m from its shoulder, beyond the ${arm.toFixed(3)} m arm, so the hands do not meet`,
+          fix: "pass at an instant the runners are within an arm of each other, or close the gap in the runs",
+        });
+    }
+
     // The pass's joint-space carry, solved at its branch points once the
     // performance is prepared.
     const carrier: motionHumanArmJointCourse.ICarrier =
@@ -366,6 +408,7 @@ export namespace relayPass {
     };
     plan.prepare = (): void => {
       base.prepare?.();
+      admit();
       // The pass's two blends, the stretches the arm is carried on.
       carrier.prepare(
         [
@@ -383,10 +426,3 @@ export namespace relayPass {
  * The record of `IBACKItem`'s site.
  */
 type IBACKItem = { down: number; back: number };
-
-/*
- * The angle an arm course's knots are refined to, degrees: a tenth of a degree,
- * which moves the end of an arm half a millimetre per 0.3 m of its length,
- * below what the camera reads of a limb.
- */
-const ANGLE: number = 0.1;
