@@ -435,7 +435,9 @@ export namespace ballSport {
       case "ready":
         // Volleyball's ready stance: the dribble's crouch, and each open hand
         // before the waist in front of its shoulder, the palms facing each
-        // other and the forearms forward, apart and gripping nothing.
+        // other and the forearms forward, apart and gripping nothing. The
+        // hands stand at the grid's far distance: at its middle one, the
+        // crouch's forward lean brought the abdomen onto the forearms.
         primitives.push(crouch(0.05, 15));
         for (const side of ["left", "right"] as const)
           primitives.push(
@@ -453,7 +455,7 @@ export namespace ballSport {
                 point: AutoMovieMotionHumanPlaced.grid(body, posture, side, {
                   height: "waist",
                   lateral: "shoulder",
-                  distance: "mid",
+                  distance: "far",
                 }),
                 facing: local(posture, {
                   x: side === "left" ? -1 : 1,

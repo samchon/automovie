@@ -1,8 +1,7 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanColliders,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -12,7 +11,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
+import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
@@ -20,13 +19,18 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  * apart with the forearms forward, gripping nothing: not the racket's ready
  * position, whose hands meet on an implied handle.
  *
- * On the stored m-average body, a 0.6 s ready stance facing +z:
+ * On the stored m-average body, a 0.6 s ready stance facing +z. The bounds are
+ * the kind's contract in `IAutoMovieMotionHumanBallSport`: each hand before
+ * its own shoulder, the forearms forward.
+ *
+ * Scenarios:
  *
  * 1. At the hold's middle the wrists stand at least 0.8 of the shoulder joints'
  *    spacing apart: each hand before its own shoulder.
  * 2. At the hold's middle each forearm, elbow to wrist, points within 45 degrees
  *    of the heading.
- * 3. Read at 30 Hz over the whole stance, the two hands' colliders never touch.
+ * 3. The whole take passes the motion audit at 24 Hz, so neither hand cuts
+ *    into the other or the body.
  */
 export async function test_motions_sport_ball_sport_ready(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -83,28 +87,5 @@ export async function test_motions_sport_ball_sport_ready(): Promise<void> {
   }
 
   // 3.
-  let least: number = Infinity;
-  for (let t: number = 0; t <= performance.duration; t += 1 / 30) {
-    const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliders.placed(body, performance.bones("a", t));
-    const left: IAutoMovieMotionHumanColliders.IPlaced = placed.find(
-      (p: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-        p.bone === "leftHand",
-    )!;
-    const right: IAutoMovieMotionHumanColliders.IPlaced = placed.find(
-      (p: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-        p.bone === "rightHand",
-    )!;
-    for (const a of left.shapes)
-      for (const b of right.shapes)
-        least = Math.min(
-          least,
-          AutoMovieEnginePhysics.shapePairContact(left.pose, a, right.pose, b)
-            .distance,
-        );
-  }
-  TestValidator.predicate(
-    `the hands never touch (${(least * 1000).toFixed(1)} mm apart at the closest)`,
-    least > 0,
-  );
+  assertTakeClean("the ready stance", performance);
 }
