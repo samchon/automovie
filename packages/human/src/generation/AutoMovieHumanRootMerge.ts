@@ -223,12 +223,13 @@ export namespace AutoMovieHumanRootMerge {
     );
     const width: IAutoMovieConstructionWidth =
       props.share === undefined
-        ? { type: "chords", values: chords }
+        ? { type: "chords", values: chords, clock: "phase" }
         : {
             type: "curvature",
             share: props.share,
             cap: Math.max(...chords),
             caps: chords,
+            clock: "phase",
             end: null,
           };
     return {
@@ -246,7 +247,9 @@ export namespace AutoMovieHumanRootMerge {
         from: 0,
         to: SEARCH_TO,
       },
-      parameter: { type: "phase" },
+      // The curve is marched by its own arclength, as a CAD kernel's walking intersection is: a child that lies along its parent crosses it
+      // in a curve that turns back in the child's phase, where no phase has one crossing.
+      parameter: { type: "arc", rail: "station" },
       partWidth: width,
       hostWidth: width,
       continuity: "G2",
@@ -254,6 +257,7 @@ export namespace AutoMovieHumanRootMerge {
       rows: props.rows ?? ROWS,
       tolerance: TOLERANCE_M,
       grazing: GRAZING_RAD,
+      clamp: true,
     };
   }
 

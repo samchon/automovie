@@ -210,6 +210,7 @@ export namespace AutoMovieEngineSolidRail {
         return refuse(
           "the part's square direction failed (metric solve, vanishing speed or no side toward the host's normal)",
         );
+      if (mode === "lean") leaned(a, e);
       quantities.partSquareS = e[0];
       quantities.partSquarePhi = e[1];
       partAcross = e;
@@ -405,6 +406,46 @@ export namespace AutoMovieEngineSolidRail {
     const turn: number = ((out > 0 ? 1 : -1) * side) / speed;
     return [e[0] * turn, e[1] * turn];
   }
+
+  /*
+   * Lean the unit square chart direction e along the surface's station line, in
+   * place. With x and y the station direction's parts square to the curve and
+   * along it, the lean's tangent is `x y / (x^2 + LEAN^2)`: the station line's
+   * own `y / x` where it crosses the curve well, and nothing where it runs along
+   * it, through which its sign turns over continuously.
+   */
+  function leaned(j: IJet, e: [number, number]): void {
+    const d: AutoMovieVector3Tuple = combine([
+      [e[0], j.u],
+      [e[1], j.v],
+    ]);
+    const n: AutoMovieVector3Tuple | null = unit(cross(j.u, j.v));
+    const u: AutoMovieVector3Tuple | null = unit(j.u);
+    if (n === null || u === null) return;
+    const t: AutoMovieVector3Tuple = cross(n, d);
+    const x: number = dot(u, d);
+    const y: number = dot(u, t);
+    const lean: number = (x * y) / (x * x + LEAN * LEAN);
+    const way: AutoMovieVector3Tuple = [
+      d[0] + lean * t[0],
+      d[1] + lean * t[1],
+      d[2] + lean * t[2],
+    ];
+    const chart: [number, number] | null = AutoMovieEngineSolidVector.solve2(
+      dot(j.u, j.u),
+      dot(j.u, j.v),
+      dot(j.u, j.v),
+      dot(j.v, j.v),
+      [dot(way, j.u), dot(way, j.v)],
+    );
+    if (chart === null) return;
+    const speed: number = norm(way);
+    e[0] = chart[0] / speed;
+    e[1] = chart[1] / speed;
+  }
+
+  /** The sine of the crossing under which a station line no longer leads the rail. */
+  const LEAN: number = 0.2;
 
   /*
    * Solve chart distance l along the jet callback along(l) and chart direction

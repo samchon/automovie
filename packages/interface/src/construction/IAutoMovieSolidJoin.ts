@@ -135,6 +135,12 @@ export namespace IAutoMovieSolidJoin {
      * mm, positive.
      */
     width: IInputWidth;
+
+    /**
+     * Whether the chords shrink where they do not fit
+     * (`AutoMovieEngineSolidJoinClamp`); absent, such a width is refused.
+     */
+    clamp?: boolean;
   }
 
   /** The width object of {@link IInput}. */
@@ -170,6 +176,13 @@ export namespace IAutoMovieSolidJoin {
   export interface IResult {
     /** The join, or null when a check fails. */
     join: IAutoMovieSolidJoin.IJoin | null;
+
+    /**
+     * Where a refused width failed, as indices of the curve's points: every point
+     * without its rails, between two crossing edges of a rail, or whose column
+     * folds. Empty where the refusal names no place.
+     */
+    faults?: number[];
 
     /** Diagnostics observed by this execution path, in order. */
     diagnostics: IAutoMovieLoftContract.IDiagnostic[];

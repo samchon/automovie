@@ -14,4 +14,11 @@ export interface IAutoMovieConstructionChordTable {
    * count, at least four, each positive.
    */
   values: number[];
+
+  /**
+   * Where the values are read: at the curve's own parameter (`curve`, the
+   * default) or at the part's phase where the curve stands (`phase`), as
+   * `IAutoMovieConstructionCurvatureWidth.clock`.
+   */
+  clock?: "curve" | "phase";
 }

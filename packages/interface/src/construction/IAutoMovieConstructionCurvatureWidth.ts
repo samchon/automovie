@@ -57,6 +57,14 @@ export interface IAutoMovieConstructionCurvatureWidth {
   caps?: number[];
 
   /**
+   * Where the caps are read: at the curve's own parameter (`curve`, the
+   * default) or at the part's phase where the curve stands (`phase`). A table
+   * that belongs to the part, wide over its back and narrow on its sides, stays
+   * on the part under any parameter of the curve.
+   */
+  clock?: "curve" | "phase";
+
+  /**
    * The chord's share of the station distance from the traced point to the rail
    * surface's nearer end, inside `(0, 1)`; null for no end bound.
    */

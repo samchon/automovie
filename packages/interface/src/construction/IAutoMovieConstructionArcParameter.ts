@@ -10,4 +10,14 @@
 export interface IAutoMovieConstructionArcParameter {
   /** Discriminator. */
   type: "arc";
+
+  /**
+   * How the part's rail leaves the curve: square to it (`square`, the default)
+   * or leaning along the part's station lines (`station`), as under the phase
+   * parameter, so a part that leaves its host along its own length keeps a
+   * rail that runs round it even where the blend is wide. Where the curve runs
+   * along a station line, and turns back in the part's phase, the lean falls to
+   * nothing and the rail leaves square.
+   */
+  rail?: "square" | "station";
 }
