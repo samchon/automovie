@@ -48,7 +48,7 @@ export namespace AutoMovieEngineRigidTransform {
    *
    * @param parent The parent's world frame.
    * @param world The world frame.
-   * @returns The frame in the parent's frame.
+   * @returns The frame in the parent's frame, its rotation renormalised.
    */
   export function relative(
     parent: IAutoMovieRigidTransform,
@@ -62,7 +62,9 @@ export namespace AutoMovieEngineRigidTransform {
         inverse,
         AutoMovieEngineVector3.subtract(world.position, parent.position),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(inverse, world.rotation),
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(inverse, world.rotation),
+      ),
     };
   }
 
