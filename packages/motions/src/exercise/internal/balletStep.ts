@@ -198,17 +198,32 @@ export namespace balletStep {
         : p.kind === "pirouette"
           ? balletPirouette.trajectory(context, beats, turnout)
           : balletJete.trajectory(context, beats);
-    for (let k: number = 1; k <= beats.count; k++)
-      if (beats.at(k) <= trajectory.duration)
-        trajectory.instants.push({ name: `beat${k}`, seconds: beats.at(k) });
-    if (
-      !trajectory.instants.some(
-        (i: IAutoMovieMotionClockInstant): boolean => i.name === "relax",
+    const marked: IAutoMovieMotionClockInstant[] = [
+      ...trajectory.instants,
+      ...Array.from(
+        { length: beats.count },
+        (_: unknown, i: number): number => i + 1,
       )
-    )
-      trajectory.instants.push({ name: "relax", seconds: beats.at(beats.count) });
-    return DanceFootwork.compose(context.body, context.entry.posture, trajectory, {
-      kind: "ground",
-    });
+        .filter((k: number): boolean => beats.at(k) <= trajectory.duration)
+        .map(
+          (k: number): IAutoMovieMotionClockInstant => ({
+            name: `beat${k}`,
+            seconds: beats.at(k),
+          }),
+        ),
+    ];
+    return DanceFootwork.compose(
+      context.body,
+      context.entry.posture,
+      {
+        ...trajectory,
+        instants: marked.some(
+          (i: IAutoMovieMotionClockInstant): boolean => i.name === "relax",
+        )
+          ? marked
+          : [...marked, { name: "relax", seconds: beats.at(beats.count) }],
+      },
+      { kind: "ground" },
+    );
   }
 }

@@ -129,8 +129,8 @@ export namespace AutoMovieMotionHumanRacket {
     );
     const clock: IAutoMovieMotionClock = phases.clock;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    function into(s: number): number {
-      return clock.envelope(["start", "ready"], ["relax", "end"], s);
+    function into(t: number): number {
+      return clock.envelope(["start", "ready"], ["relax", "end"], t);
     }
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
       start: clock.at("start"),
@@ -157,7 +157,7 @@ export namespace AutoMovieMotionHumanRacket {
       hand: AutoMovieHumanSide,
       place: (
         posture: IAutoMovieMotionHumanPosture,
-        s: number,
+        t: number,
       ) => IAutoMovieVector3,
       bend: PlanGripBend,
     ): IAutoMovieMotionHumanPrimitive[] {
@@ -178,8 +178,8 @@ export namespace AutoMovieMotionHumanRacket {
         ),
         surface: "grip",
         shape: "fist",
-        place: (posture: IAutoMovieMotionHumanPosture, s: number) => ({
-          point: place(posture, s),
+        place: (posture: IAutoMovieMotionHumanPosture, t: number) => ({
+          point: place(posture, t),
           facing: local(posture, { x: hand === "left" ? 1 : -1, y: 0, z: 0 }),
           forward: local(posture, { x: 0, y: 0, z: 1 }),
         }),
@@ -259,7 +259,7 @@ export namespace AutoMovieMotionHumanRacket {
           pitch: 35 * modifiers.extent,
         }),
       );
-      const wave: (seconds: number) => number = prepareMotionClockWave(
+      const wave: (t: number) => number = prepareMotionClockWave(
         clock,
         ["strokeStart", "strokeEnd"],
         2,
@@ -269,14 +269,14 @@ export namespace AutoMovieMotionHumanRacket {
         primitives.push(
           ...grip(
             hand,
-            (posture: IAutoMovieMotionHumanPosture, s: number) => {
+            (posture: IAutoMovieMotionHumanPosture, t: number) => {
               // Hanging below the shoulders: their midpoint dropped by `HANG` of the arm, which leaves the lower hand's wrist inside the arm's reach through the waggle.
               const shoulder: IAutoMovieVector3 =
                 humanPlacedShoulders(body, posture);
               return AutoMovieEngineVector3.add(
                 { x: shoulder.x, y: shoulder.y - arm * HANG, z: shoulder.z },
                 AutoMovieEngineVector3.add(
-                  local(posture, { x: 0, y: 0, z: waggle * wave(s) }),
+                  local(posture, { x: 0, y: 0, z: waggle * wave(t) }),
                   local(posture, {
                     x: (hand === "left" ? 0.5 : -0.5) * m.hand * 0.3,
                     y: hand === side ? -m.hand * 0.4 : 0,

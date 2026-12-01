@@ -1,29 +1,79 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
+  AutoMovieMotionHumanChannelClaim,
+  IAutoMovieBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieJointPose,
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanComposed,
+  IAutoMovieMotionHumanLimits,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanSegment,
+  IAutoMoviePlantChain,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieSeededChainFit,
+  IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { humanChannelClaims } from "../../compose/internal/humanChannelClaims";
+import { humanChannelCovers } from "../../compose/internal/humanChannelCovers";
+import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
+import { findHumanContactLimb } from "../../compose/prepared/findHumanContactLimb";
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { orderHumanTracks } from "../../compose/prepared/orderHumanTracks";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { retimeHumanPart } from "../../compose/prepared/retimeHumanPart";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
+import { applyHumanLimbFit } from "../../posture/internal/applyHumanLimbFit";
+import { humanLimbChain } from "../../posture/internal/humanLimbChain";
+import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
+import { poseBones } from "../../posture/internal/poseBones";
+import { prepareBlendHumanJoint } from "../../posture/internal/prepareBlendHumanJoint";
+import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
+import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";
 import { HumanSegmentClock } from "./HumanSegmentClock";
-import { prepareHeldJoints } from "./prepareHeldJoints";
+import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
+import { prepareBearPreparedToes } from "./bearPreparedToes";
+import { humanMotionDrives } from "./humanMotionChannels";
+import { preparePlantPreparedPosture } from "./plantPreparedPosture";
 import { prepareHumanCarry } from "./prepareHumanCarry";
-import { prepareHumanRamp } from "./prepareHumanRamp";
+import { preparePosedHumanFrame } from "./readHumanFrame";
 import { readsOwnFrame } from "./readsOwnFrame";
 
 /*
- * A placed action as the one prepared motion its film span shows, on film
- * seconds: its own tracks, the decaying difference of the cut into it, the
- * hands that carry props through it, the actions laid over it, the windowed
- * layers and the arrest of each limb a contact stopped. The evaluator reads
- * the result as it reads any motion, so nothing is blended while it plays.
+ * A placed action as its film span shows it. Its own tracks and the person's
+ * layers are the one motion the evaluator reads; the overlays that run are
+ * written over it and faded joint by joint, the hands that carry a prop keep
+ * their place in its moving frame, a stopped limb holds its contact, the
+ * difference of the cut into it decays, and the clamp and the planted limbs
+ * come last, so no later step moves a plant.
  *
  * Ported from ozz-animation `744eb9d`,
  * `include/ozz/animation/runtime/blending_job.h`: layers in order, each with
@@ -31,93 +81,91 @@ import { readsOwnFrame } from "./readsOwnFrame";
  */
 export function composeHumanSegment(
   person: composeHumanSegment.IPerson,
-  segment: IAutoMovieMotionHumanSegment,
+  segment: composeHumanSegment.ISegment,
 ): IAutoMovieMotionHumanComposed {
-  const until: number =
+  const end: number =
     person.segments.find(
-      (other: IAutoMovieMotionHumanSegment): boolean =>
+      (other: composeHumanSegment.ISegment): boolean =>
         other.index === segment.index + 1,
     )?.entryTime ?? Infinity;
+  const { body } = person.performer;
+  const pieces: readonly IPiece[] = limited(body, segment).map(
+    ({ time, body: narrowed }: ILimited): IPiece => ({
+      time,
+      ...prepareDisplay(person, segment, narrowed, end),
+    }),
+  );
+  const times: readonly number[] = pieces.map(
+    ({ time }: IPiece): number => time,
+  );
+  const timeAt = (index: number): number => times[index]!;
+  function piece(t: number): IPiece {
+    return pieces[
+      Math.max(
+        0,
+        AutoMovieEngineKeyframeSearch.firstAfter(
+          times.length,
+          timeAt,
+          Math.min(segment.motion.duration, Math.max(0, t - segment.start)),
+        ) - 1,
+      )
+    ]!;
+  }
+  return {
+    motion: joinedMotion(person, segment, [], end),
+    read: (
+      t: number,
+      channels?: readonly AutoMovieMotionHumanChannel[],
+      near?: IAutoMovieMotionHumanComposed.INear,
+      entering?: number,
+    ): IAutoMovieMotionHumanComposed.IShown =>
+      piece(t).read(t, channels, near, entering),
+    leaf: (
+      t: number,
+      near?: IAutoMovieMotionHumanComposed.INear,
+    ): IAutoMovieMotionHumanComposed.IShown => piece(t).leaf(t, near),
+  };
+}
+
+export namespace composeHumanSegment {
+  /* A placed action before it is composed. */
+  export type ISegment = Omit<IAutoMovieMotionHumanSegment, "composed">;
+
+  /* What a composition reads of a person. */
+  export interface IPerson
+    extends Pick<
+      IAutoMovieMotionHumanSegment.IPerson,
+      "performer" | "overlays" | "holds" | "layers"
+    > {
+    /* The placed actions. */
+    segments: readonly ISegment[];
+  }
+}
+
+/*
+ * The action's and the layers' motion with the overlays used written over it.
+ */
+function joinedMotion(
+  person: composeHumanSegment.IPerson,
+  segment: composeHumanSegment.ISegment,
+  used: readonly IAutoMovieMotionHumanSegment.IOverlay[],
+  end: number,
+): IAutoMovieMotionHumanPrepared {
   const joined: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
     placed(segment),
-    prepareHumanPart({ tracks: prepareHumanCarry(person.holds, segment) }),
-    ...person.overlays
-      .filter(
-        (overlay: IAutoMovieMotionHumanSegment.IOverlay): boolean =>
-          overlay.entryTime < until &&
-          overlay.end + HumanSegmentClock.FADE > segment.entryTime,
-      )
-      .map(laid),
+    ...used.map(placed),
     ...person.layers.map(
       (
         layered: IAutoMovieMotionHumanSegment.ILayered,
       ): IAutoMovieMotionHumanPreparedPart => layered.part,
     ),
-    prepareHumanPart({
-      tracks: segment.stops.flatMap(
-        (
-          stop: IAutoMovieMotionHumanSegment.IStop,
-        ): IAutoMovieMotionHumanPreparedTrack[] =>
-          prepareHeldJoints({
-            from: stop.seconds,
-            to: segment.end,
-            joints: stop.joints,
-          }),
-      ),
-    }),
-    prepareHumanPart({ tracks: segment.transition?.offsets ?? [] }),
   ]);
-  const motion: IAutoMovieMotionHumanPrepared = {
+  return {
     ...joined,
-    duration: until,
+    duration: end,
     interrupts: {},
     tracks: orderHumanTracks(joined.tracks, joined.inputs),
   };
-  const own: readonly boolean[] = joined.inputs.map(
-    (input: IAutoMovieMotionHumanPreparedInput): boolean =>
-      readsOwnFrame(input.target, person.performer.subject),
-  );
-  return {
-    motion,
-    free: {
-      ...motion,
-      tracks: motion.tracks.filter(
-        (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
-          track.source === undefined || own[track.source] !== true,
-      ),
-    },
-    inputs: joined.inputs.map(
-      (
-        input: IAutoMovieMotionHumanPreparedInput,
-        i: number,
-      ): IAutoMovieMotionHumanComposed.IInput => ({
-        own: own[i]!,
-        spans: motion.tracks
-          .filter(
-            (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
-              track.source === i,
-          )
-          .map(
-            (
-              track: IAutoMovieMotionHumanPreparedTrack,
-            ): readonly [number, number] => [track.from, track.to],
-          ),
-        sample: prepareHumanFrame(
-          segment.context,
-          input.target,
-          input.delay,
-        ).sample,
-      }),
-    ),
-  };
-}
-
-export namespace composeHumanSegment {
-  /* What a composition reads of a person. */
-  export type IPerson = Pick<
-    IAutoMovieMotionHumanSegment.IPerson,
-    "performer" | "segments" | "overlays" | "holds" | "layers"
-  >;
 }
 
 /*
@@ -125,7 +173,7 @@ export namespace composeHumanSegment {
  * apart from every other action's. Tracks that run to its end hold there.
  */
 function placed(
-  segment: IAutoMovieMotionHumanSegment,
+  segment: composeHumanSegment.ISegment,
 ): IAutoMovieMotionHumanPreparedPart {
   const end: number = segment.start + segment.motion.duration;
   function name(input: string): string {
@@ -165,30 +213,1237 @@ function placed(
 }
 
 /*
- * An action laid over a carrier: its tracks under one mask that comes in from
- * its start and goes out after its end, its last pose held while it goes.
+ * The bodies an action is fitted on, by the action second each starts at: its
+ * own, and while joint limits cover a second the body whose rig carries those
+ * ranges, so every fit and the clamp honour them while they fit. Limits that
+ * overlap intersect.
  */
-function laid(
-  overlay: IAutoMovieMotionHumanSegment.IOverlay,
-): IAutoMovieMotionHumanPreparedPart {
-  const part: IAutoMovieMotionHumanPreparedPart = placed(overlay);
-  const to: number = overlay.end + HumanSegmentClock.FADE;
-  return prepareHumanPart({
-    inputs: part.inputs,
-    tracks: part.tracks
-      .filter(
-        (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
-          track.from < to && track.to > overlay.entryTime,
-      )
-      .map(
+function limited(
+  body: IAutoMovieMotionHumanBody,
+  segment: composeHumanSegment.ISegment,
+): readonly ILimited[] {
+  const { limits }: IAutoMovieMotionHumanPrepared = segment.motion;
+  return [
+    0,
+    ...limits.flatMap(
+      (limit: IAutoMovieMotionHumanAuthoring.ILimit): number[] => [
+        limit.from,
+        // A limit that runs to the action's end holds there.
+        limit.to >= segment.motion.duration ? Infinity : limit.to,
+      ],
+    ),
+  ]
+    .sort((a: number, b: number): number => a - b)
+    .filter(
+      (time: number, i: number, all: readonly number[]): boolean =>
+        time !== Infinity && (i === 0 || time !== all[i - 1]),
+    )
+    .map((time: number): ILimited => {
+      const joints: Partial<
+        Record<AutoMovieHumanoidBone, IAutoMovieMotionHumanLimits.IJoint>
+      > = {};
+      for (const limit of limits) {
+        if (
+          time < limit.from ||
+          (limit.to <= time && limit.to < segment.motion.duration)
+        )
+          continue;
+        for (const [bone, joint] of Object.entries(limit.joints) as [
+          AutoMovieHumanoidBone,
+          IAutoMovieMotionHumanLimits.IJoint,
+        ][]) {
+          const was: IAutoMovieMotionHumanLimits.IJoint | undefined =
+            joints[bone];
+          joints[bone] =
+            was === undefined
+              ? joint
+              : {
+                  flexion: both(was.flexion, joint.flexion),
+                  abduction: both(was.abduction, joint.abduction),
+                  twist: both(was.twist, joint.twist),
+                };
+        }
+      }
+      return { time, body: AutoMovieMotionHumanBody.narrow(body, joints) };
+    });
+}
+
+/*
+ * Two ranges of one axis at once: their intersection.
+ */
+function both(
+  a: IAutoMovieMotionHumanLimits.IRange,
+  b: IAutoMovieMotionHumanLimits.IRange,
+): IAutoMovieMotionHumanLimits.IRange {
+  return {
+    minimum: Math.max(a.minimum, b.minimum),
+    maximum: Math.min(a.maximum, b.maximum),
+  };
+}
+
+/*
+ * The display of an action on one body.
+ */
+function prepareDisplay(
+  person: composeHumanSegment.IPerson,
+  segment: composeHumanSegment.ISegment,
+  body: IAutoMovieMotionHumanBody,
+  end: number,
+): Pick<IAutoMovieMotionHumanComposed, "read" | "leaf"> {
+  const overlays: readonly IAutoMovieMotionHumanSegment.IOverlay[] =
+    person.overlays.filter(
+      (overlay: IAutoMovieMotionHumanSegment.IOverlay): boolean =>
+        overlay.entryTime < end && overlay.end >= segment.entryTime,
+    );
+  const running: readonly Running[] = overlays.map(prepareRunning);
+  const driven: readonly ISided<boolean>[] = overlays.map(sidedDrives);
+  const borne: ReturnType<typeof prepareHumanCarry> = prepareHumanCarry(
+    person.holds,
+    segment,
+  );
+  const build: Build = prepareBuild(
+    { person, segment, body, end, overlays, running, driven, borne },
+    0,
+    [],
+  );
+  const slots: number = placed(segment).tracks.filter(
+    (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+      track.type === "posture",
+  ).length;
+  const bear: ReturnType<typeof prepareBearPreparedToes> =
+    prepareBearPreparedToes(body);
+  const plant: ReturnType<typeof preparePlantPreparedPosture> =
+    preparePlantPreparedPosture(body);
+  const posed: ReturnType<typeof preparePosedHumanFrame> =
+    preparePosedHumanFrame(body);
+  const evaluate: Evaluate = prepareEvaluation(person, segment, body, [], end);
+  const { transition }: composeHumanSegment.ISegment = segment;
+  const offset: IAutoMovieMotionHumanSegment.ITransition["offset"] =
+    transition?.kind === "redirect" ? undefined : transition?.offset;
+
+  // The pose under the overlays and the carried holds, its open contacts
+  // placed.
+  function laid(
+    t: number,
+    near: IAutoMovieMotionHumanComposed.INear | undefined,
+    entering: number | undefined,
+  ): ILaid {
+    const carried: readonly IAutoMovieMotionHumanSegment.IHeld[] = borne(t);
+    const built: IBuilt = build(t, carried, near, entering);
+    if (Object.keys(built.contacts).length === 0)
+      return { ...built, carried, contact: undefined };
+    const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      refitHumanPosture(
+        body,
+        posed(built.posture),
+        built.contacts,
+        near === undefined ? {} : continued(near.fits.contact, near.tolerance),
+      );
+    return {
+      ...built,
+      carried,
+      posture: written(built.posture, fitted.pose),
+      contact: fitted.seeds,
+    };
+  }
+  return {
+    leaf: (
+      t: number,
+      near?: IAutoMovieMotionHumanComposed.INear,
+    ): IAutoMovieMotionHumanComposed.IShown => {
+      const { posture, fits, contact }: ILaid = laid(t, near, undefined);
+      return { posture, fits: { ...fits, contact } };
+    },
+    read: (
+      t: number,
+      channels?: readonly AutoMovieMotionHumanChannel[],
+      near?: IAutoMovieMotionHumanComposed.INear,
+      entering?: number,
+    ): IAutoMovieMotionHumanComposed.IShown => {
+      const moved: boolean =
+        offset !== undefined && t - transition!.cut < transition!.blend;
+      // A read of the body alone, with nothing laid on it, evaluates it alone.
+      if (
+        channels !== undefined &&
+        channels.every(
+          (channel: AutoMovieMotionHumanChannel): boolean =>
+            channel === "root" || channel === "trunk" || channel === "head",
+        ) &&
+        !moved &&
+        overlays.length === 0
+      ) {
+        const { posture } = evaluate(t, channels, undefined);
+        return { posture, fits: { leaf: [], carried: {} } };
+      }
+      const built: ILaid = laid(t, near, entering);
+      const { carried, contacts } = built;
+      let { posture } = built;
+
+      // The fits of the goals displayed, which a later stage's limb is placed
+      // at: never swept or refined afresh, so every reader of the second reads
+      // one placement. A read that continues another second continues that.
+      const own: readonly IPreparedPostureClosed[] = built.closed.filter(
+        ({ slot }: IPreparedPostureClosed): boolean => slot < slots,
+      );
+      const shown: Seeds = Object.assign(
+        {},
+        ...built.closed.map(({ seeds }: IPreparedPostureClosed): Seeds => seeds),
+      );
+
+      // A carried hand no overlay drives keeps its goal as a planted one, so
+      // the transition's offset never moves what it holds.
+      const extra: IAutoMovieMotionHumanPosture["limbs"] = { ...contacts };
+      for (const held of carried) {
+        if (
+          held.carry === undefined ||
+          overlays.some(
+            (_: IAutoMovieMotionHumanSegment.IOverlay, i: number): boolean =>
+              driven[i]![held.side] && running[i]!(t),
+          )
+        )
+          continue;
+        extra[`${held.side}Arm`] = carriedGoal(held.carry);
+      }
+
+      // A stopped weapon's limb holds its contact.
+      const stops: Partial<
+        Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed | null>
+      > = {};
+      for (const stop of segment.stops) {
+        if (t <= stop.seconds) continue;
+        extra[stop.limb] = stop.goal;
+        const fitted: IAutoMovieSeededChainFit = applyHumanLimbFit(
+          body,
+          posed(posture),
+          stop.limb,
+          stop.goal,
+          BOTH,
+          undefined,
+          near === undefined
+            ? placedAt(shown, stop.limb)
+            : continued(near.fits.stop, near.tolerance)[stop.limb],
+        );
+        stops[stop.limb] = fitted.seed;
+        posture = written(posture, fitted.pose);
+      }
+      const plants: IAutoMovieMotionHumanPosture["limbs"] = {
+        ...plantedOf(own),
+        ...extra,
+      };
+      if (moved) {
+        // The offset pose is clamped first and the planted limbs placed last,
+        // so no later step moves a plant.
+        posture = plant(
+          bear(
+            plants,
+            posture,
+            written(
+              posture,
+              offset!(Math.max(0, t - transition!.cut), posed(posture)),
+            ),
+          ),
+          [],
+          false,
+        ).posture;
+      }
+      const from: Pick<IPreparedPostureClosed, "near"> =
+        near === undefined
+          ? {}
+          : { near: continued(near.fits.planted, near.tolerance) };
+      const whole: boolean = own.every(
+        ({ weight }: IPreparedPostureClosed): boolean => weight === 1,
+      );
+      const added: boolean = Object.keys(extra).length !== 0;
+      const bare: boolean = own.every(
+        (closed: IPreparedPostureClosed): boolean => closed.bare,
+      );
+      const last: ReturnType<typeof plant> = plant(
+        posture,
+        whole
+          ? [
+              {
+                slot: 0,
+                goals: {},
+                plants,
+                seeds: shown,
+                bare,
+                weight: 1,
+                ...from,
+              },
+            ]
+          : [
+              ...own.map(
+                (closed: IPreparedPostureClosed): IPreparedPostureClosed => ({
+                  ...closed,
+                  plants: omitted(closed.plants, extra),
+                  ...from,
+                }),
+              ),
+              {
+                slot: 0,
+                goals: {},
+                plants: extra,
+                seeds: shown,
+                bare,
+                weight: 1,
+                ...from,
+              },
+            ],
+        person.overlays.length === 0 &&
+          carried.length === 0 &&
+          !added &&
+          !moved,
+      );
+      return {
+        posture: last.posture,
+        fits: {
+          ...built.fits,
+          contact: built.contact,
+          stop: stops,
+          planted: last.seeds,
+        },
+      };
+    },
+  };
+}
+
+/*
+ * The pose with the overlays from one on written over it, each coming in or
+ * going out blended joint by joint against the body without it, so neither end
+ * steps.
+ */
+function prepareBuild(
+  props: IDisplay,
+  k: number,
+  used: readonly number[],
+): Build {
+  const overlay: IAutoMovieMotionHumanSegment.IOverlay | undefined =
+    props.overlays[k];
+  if (overlay === undefined) return prepareLeaf(props, used);
+  const { body, person } = props;
+  const runs: Running = props.running[k]!;
+  const without: Build = prepareBuild(props, k + 1, used);
+  // Overlays that never run together are never written over one another.
+  if (
+    used.some(
+      (i: number): boolean =>
+        props.overlays[i]!.end < overlay.entryTime - 1e-12 ||
+        overlay.end < props.overlays[i]!.entryTime - 1e-12,
+    )
+  )
+    return without;
+  const over: Build = prepareBuild(props, k + 1, [...used, k]);
+  const contactsAt: ReturnType<typeof prepareContacts> = prepareContacts(
+    body,
+    overlay,
+  );
+  const releaseAt: ReturnType<typeof prepareRelease> = prepareRelease(
+    person.overlays,
+    overlay,
+  );
+  const handed: readonly (readonly [number, number, number] | undefined)[] =
+    handedIn(person.overlays, overlay);
+  const holding: ISided<boolean> = {
+    left: holdsOn(person.holds, overlay, "left"),
+    right: holdsOn(person.holds, overlay, "right"),
+  };
+  const bones: readonly IOwned[] = body.skeleton.bones
+    .filter(({ bone }: IAutoMovieBone): boolean =>
+      humanChannelCovers(overlay.channels, bone),
+    )
+    .map(({ bone }: IAutoMovieBone): IOwned => {
+      const channel: AutoMovieMotionHumanChannel = motionHumanChannel(bone);
+      const side: AutoMovieHumanSide | undefined = bone.startsWith("left")
+        ? "left"
+        : bone.startsWith("right")
+          ? "right"
+          : undefined;
+      return {
+        bone,
+        arm:
+          side !== undefined && channel === `${side}Hand`
+            ? `${side}Arm`
+            : undefined,
+        held:
+          side !== undefined &&
+          (channel === `${side}Arm` || channel === `${side}Hand`) &&
+          holding[side],
+        handed: handed[AutoMovieEngineBoneIndex[bone]],
+        retained: releaseAt.retains(bone),
+      };
+    });
+  const mix: ReturnType<typeof prepareBlendHumanJoint> = prepareBlendHumanJoint(
+    body,
+    bones.map(({ bone }: IOwned): AutoMovieHumanoidBone => bone),
+  );
+  return (
+    t: number,
+    carried: readonly IAutoMovieMotionHumanSegment.IHeld[],
+    near: IAutoMovieMotionHumanComposed.INear | undefined,
+    entering: number | undefined,
+  ): IBuilt => {
+    if (!runs(t)) return without(t, carried, near, entering);
+    const coming: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      Math.min(1, Math.max(0, (t - overlay.entryTime) / HumanSegmentClock.FADE)),
+    );
+    const release: IRelease = releaseAt.weight(t, entering);
+    const weight: number = Math.min(coming, release.weight);
+    const shown: IBuilt = over(t, carried, inner(near, "over"), entering);
+    const contacts: IAutoMovieMotionHumanPosture["limbs"] = {
+      ...contactsAt(t, shown, weight),
+      ...shown.contacts,
+    };
+    if (weight >= 1)
+      return {
+        ...shown,
+        contacts,
+        fits: { leaf: [], carried: {}, over: shown.fits },
+      };
+    const beneath: IBuilt = without(
+      t,
+      carried,
+      inner(near, "without"),
+      entering,
+    );
+    const joined: number =
+      coming < 1 && handed.length !== 0
+        ? releaseAt.handoff(t, release.weight)
+        : release.weight;
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...beneath.posture.joints,
+    };
+    for (const bone of bones) {
+      const from: readonly [number, number, number] =
+        beneath.posture.joints[bone.bone] ?? ZERO;
+      const to: readonly [number, number, number] =
+        shown.posture.joints[bone.bone] ?? ZERO;
+      const contact: boolean =
+        bone.arm !== undefined && contacts[bone.arm] !== undefined;
+      const given: readonly [number, number, number] | undefined =
+        contact || coming >= 1 ? undefined : bone.handed;
+      const retained: boolean = bone.retained && release.retains;
+      const leaving: number = retained ? 1 : release.weight;
+      const share: number = contact
+        ? 1
+        : bone.held
+          ? coming
+          : Math.min(coming, leaving);
+      joints[bone.bone] =
+        given === undefined
+          ? mix(bone.bone, from, to, share)
+          : mix(
+              bone.bone,
+              from,
+              mix(bone.bone, given, to, coming),
+              bone.held || retained ? 1 : joined,
+            );
+    }
+    return {
+      posture: { ...beneath.posture, joints },
+      closed: shown.closed,
+      contacts,
+      fits: {
+        leaf: [],
+        carried: {},
+        over: shown.fits,
+        without: beneath.fits,
+      },
+    };
+  };
+}
+
+/*
+ * The pose under every overlay: the motion with the overlays used written over
+ * it, and the hands none of them drives on what they carry.
+ *
+ * The goals of a carrying hand are its pose in a moving link's frame, as MoveIt
+ * states a pose constraint in a robot link's frame (moveit/moveit@fdb79acafb24,
+ * BSD-3-Clause, moveit_core/kinematic_constraints/src/kinematic_constraint.cpp).
+ */
+function prepareLeaf(props: IDisplay, used: readonly number[]): Build {
+  const { person, segment, body, end } = props;
+  const evaluate: Evaluate = prepareEvaluation(
+    person,
+    segment,
+    body,
+    used.map(
+      (i: number): IAutoMovieMotionHumanSegment.IOverlay => props.overlays[i]!,
+    ),
+    end,
+  );
+  const posed: ReturnType<typeof preparePosedHumanFrame> =
+    preparePosedHumanFrame(body);
+  const free: ISided<boolean> = {
+    left: !used.some((i: number): boolean => props.driven[i]!.left),
+    right: !used.some((i: number): boolean => props.driven[i]!.right),
+  };
+  return (
+    t: number,
+    carried: readonly IAutoMovieMotionHumanSegment.IHeld[],
+    near: IAutoMovieMotionHumanComposed.INear | undefined,
+  ): IBuilt => {
+    const evaluated: ReturnType<Evaluate> = evaluate(t, undefined, near);
+    const own: readonly IAutoMovieMotionHumanSegment.IHeld[] = carried.filter(
+      ({ side }: IAutoMovieMotionHumanSegment.IHeld): boolean => free[side],
+    );
+    let posture: IAutoMovieMotionHumanPosture = {
+      ...evaluated.posture,
+      // A carrying hand keeps the grasp it took hold with.
+      joints: Object.assign(
+        { ...evaluated.posture.joints },
+        ...own.map(
+          ({
+            fingers,
+            carry,
+          }: IAutoMovieMotionHumanSegment.IHeld): IAutoMovieMotionHumanPosture["joints"] => ({
+            ...fingers,
+            ...carry?.digits,
+          }),
+        ),
+      ),
+    };
+    const seeds: Partial<
+      Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed | null>
+    > = {};
+    for (const { side, carry } of own) {
+      if (carry === undefined) continue;
+      const limb: AutoMovieHumanLimb = `${side}Arm`;
+      const fitted: IAutoMovieSeededChainFit = applyHumanLimbFit(
+        body,
+        posed(posture),
+        limb,
+        carriedGoal(carry),
+        BOTH,
+        undefined,
+        near === undefined
+          ? undefined
+          : continued(near.fits.carried, near.tolerance)[limb],
+      );
+      seeds[limb] = fitted.seed;
+      admitCarry(body, side, carry, fitted.pose);
+      posture = written(posture, fitted.pose);
+    }
+    return {
+      posture,
+      closed: evaluated.closed,
+      contacts: {},
+      fits: {
+        leaf: evaluated.closed.reduce<(Seeds | undefined)[]>(
+          (
+            list: (Seeds | undefined)[],
+            closed: IPreparedPostureClosed,
+          ): (Seeds | undefined)[] =>
+            Object.assign([...list], { [closed.slot]: closed.seeds }),
+          [],
+        ),
+        carried: seeds,
+      },
+    };
+  };
+}
+
+/*
+ * The evaluation of an action's motion with overlays written over it. A live
+ * frame of the body itself is read on what the tracks that read no such frame
+ * make of it, so it forms no cycle.
+ */
+function prepareEvaluation(
+  person: composeHumanSegment.IPerson,
+  segment: composeHumanSegment.ISegment,
+  body: IAutoMovieMotionHumanBody,
+  used: readonly IAutoMovieMotionHumanSegment.IOverlay[],
+  end: number,
+): Evaluate {
+  const motion: IAutoMovieMotionHumanPrepared = joinedMotion(
+    person,
+    segment,
+    used,
+    end,
+  );
+  // Legs keep one fit over a still window only where nothing is laid over the
+  // action.
+  const still: boolean =
+    person.layers.length === 0 && person.overlays.length === 0;
+  const inputs: readonly IInput[] = motion.inputs.map(
+    (input: IAutoMovieMotionHumanPreparedInput, i: number): IInput => ({
+      own: readsOwnFrame(input.target, person.performer.subject),
+      spans: motion.tracks
+        .filter(
+          (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+            track.source === i,
+        )
+        .map(
+          (
+            track: IAutoMovieMotionHumanPreparedTrack,
+          ): readonly [number, number] => [track.from, track.to],
+        ),
+      sample: prepareHumanFrame(segment.context, input.target, input.delay)
+        .sample,
+    }),
+  );
+  const whole: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareSample> =
+    AutoMovieMotionHumanEvaluator.prepareSample(body, motion, still);
+  const free: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareSample> =
+    AutoMovieMotionHumanEvaluator.prepareSample(
+      body,
+      {
+        ...motion,
+        tracks: motion.tracks.filter(
+          (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+            track.source === undefined || !inputs[track.source]!.own,
+        ),
+      },
+      still,
+    );
+  const { start } = segment.context;
+  return (
+    t: number,
+    channels: readonly AutoMovieMotionHumanChannel[] | undefined,
+    near: IAutoMovieMotionHumanComposed.INear | undefined,
+  ): ReturnType<Evaluate> => {
+    const others: readonly (IAutoMovieMotionFrameSample | undefined)[] =
+      inputs.map((input: IInput): IAutoMovieMotionFrameSample | undefined =>
+        input.own || !live(input, t) ? undefined : input.sample(t - start),
+      );
+    function before(local: number): IAutoMovieMotionHumanPosture {
+      return free(start + local, others).posture;
+    }
+    return whole(
+      t,
+      inputs.map(
         (
-          track: IAutoMovieMotionHumanPreparedTrack,
-        ): IAutoMovieMotionHumanPreparedTrack => ({
-          ...track,
-          from: Math.max(track.from, overlay.entryTime),
-          to: Math.min(track.to, to),
-          mask: prepareHumanRamp(overlay.entryTime, to, HumanSegmentClock.FADE),
+          input: IInput,
+          i: number,
+        ): IAutoMovieMotionFrameSample | undefined =>
+          input.own && live(input, t)
+            ? input.sample(t - start, before)
+            : others[i],
+      ),
+      channels,
+      undefined,
+      near?.fits.leaf.map(
+        (
+          seeds: Seeds | undefined,
+        ): IAutoMovieMotionHumanResolveHumanPosture.INear =>
+          continued(seeds, near.tolerance),
+      ),
+    );
+  };
+}
+
+/*
+ * Whether a track reads an input at a film second.
+ */
+function live({ spans }: IInput, t: number): boolean {
+  return spans.some(
+    ([start, end]: readonly [number, number]): boolean =>
+      start <= t && t <= end,
+  );
+}
+
+/*
+ * The seeds of a nearby second's fits, continued to its tolerance.
+ */
+function continued(
+  seeds: Seeds | undefined,
+  tolerance: number,
+): IAutoMovieMotionHumanResolveHumanPosture.INear {
+  const out: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> = {};
+  for (const limb of HUMAN_POSTURE_LIMBS) {
+    const seed: IAutoMovieSwivelSeed | null | undefined = seeds?.[limb];
+    if (seed !== undefined && seed !== null) out[limb] = { ...seed, tolerance };
+  }
+  return out;
+}
+
+/*
+ * A limb's own shown fit, prescribed for an arm; none where it has none.
+ */
+function placedAt(
+  seeds: Seeds,
+  limb: AutoMovieHumanLimb,
+): IAutoMovieSwivelNear | undefined {
+  const seed: IAutoMovieSwivelSeed | null | undefined = seeds[limb];
+  return seed === undefined || seed === null
+    ? undefined
+    : {
+        ...seed,
+        tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+        ...(limb === "leftLeg" || limb === "rightLeg"
+          ? {}
+          : { prescribed: true }),
+      };
+}
+
+/*
+ * A nearby second's fits under an overlay's branch; none to continue where that
+ * second has no such branch.
+ */
+function inner(
+  near: IAutoMovieMotionHumanComposed.INear | undefined,
+  branch: "over" | "without",
+): IAutoMovieMotionHumanComposed.INear | undefined {
+  return near === undefined
+    ? undefined
+    : { ...near, fits: near.fits[branch] ?? { leaf: [], carried: {} } };
+}
+
+/*
+ * A posture with a pose's root and joints written over it.
+ */
+function written(
+  posture: IAutoMovieMotionHumanPosture,
+  pose: IAutoMoviePose,
+): IAutoMovieMotionHumanPosture {
+  return {
+    ...posture,
+    ...(pose.root === null
+      ? {}
+      : {
+          root: pose.root.translation,
+          ...humanPostureHeadingAngles(pose.root.rotation),
+        }),
+    joints: Object.assign(
+      { ...posture.joints },
+      ...pose.joints.map(
+        (
+          joint: IAutoMovieJointPose,
+        ): IAutoMovieMotionHumanPosture["joints"] => ({
+          [joint.bone]: [
+            joint.flexion ?? 0,
+            joint.abduction ?? 0,
+            joint.twist ?? 0,
+          ],
         }),
       ),
-  });
+    ),
+  };
+}
+
+/*
+ * The planted goals of every set closed, a later one's over an earlier one's.
+ */
+function plantedOf(
+  closed: readonly IPreparedPostureClosed[],
+): IAutoMovieMotionHumanPosture["limbs"] {
+  return Object.assign(
+    {},
+    ...closed.map(
+      ({
+        plants,
+      }: IPreparedPostureClosed): IAutoMovieMotionHumanPosture["limbs"] =>
+        plants,
+    ),
+  );
+}
+
+/*
+ * Goals without the limbs another set places.
+ */
+function omitted(
+  goals: IAutoMovieMotionHumanPosture["limbs"],
+  by: IAutoMovieMotionHumanPosture["limbs"],
+): IAutoMovieMotionHumanPosture["limbs"] {
+  const out: IAutoMovieMotionHumanPosture["limbs"] = {};
+  for (const limb of HUMAN_POSTURE_LIMBS)
+    if (goals[limb] !== undefined && by[limb] === undefined)
+      out[limb] = goals[limb];
+  return out;
+}
+
+/*
+ * A carried hand's planted goal on its frame bone.
+ */
+function carriedGoal(
+  carry: IAutoMovieMotionHumanSegment.ICarry,
+): IAutoMovieHumanLimbGoal {
+  return {
+    point: carry.position,
+    rotation: carry.rotation,
+    bend: carry.elbow,
+    on: carry.frame,
+    reference: carry.reference,
+    planted: true,
+  };
+}
+
+/*
+ * Refuse a carried arm whose hand the fit leaves past the goal tolerance from
+ * its place on its frame bone: MoveIt's `PositionConstraint::decide`
+ * (moveit/moveit@fdb79acafb24, BSD-3-Clause,
+ * moveit_core/kinematic_constraints/src/kinematic_constraint.cpp), with the
+ * tolerance the arm's plan is solved to.
+ */
+function admitCarry(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  carry: IAutoMovieMotionHumanSegment.ICarry,
+  pose: IAutoMoviePose,
+): void {
+  const bones: IAutoMovieResolvedBones = poseBones(body, pose, [
+    carry.frame,
+    `${side}Hand`,
+  ]);
+  const anchor: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[carry.frame]]!;
+  const miss: number =
+    AutoMovieEngineVector3.distance(
+      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
+      AutoMovieEngineVector3.add(
+        anchor.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(
+          anchor.worldRotation,
+          carry.position,
+        ),
+      ),
+    ) * 1000;
+  if (miss > HUMAN_ARM_TRAJECTORY_TOLERANCE)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "carry",
+      value: miss,
+      feasible: {
+        kind: "range",
+        minimum: 0,
+        maximum: HUMAN_ARM_TRAJECTORY_TOLERANCE,
+        unit: "mm",
+      },
+      reason: `the ${side} hand carrying its prop lies ${miss.toFixed(1)} mm off its carried place on the ${carry.frame}, past the ${HUMAN_ARM_TRAJECTORY_TOLERANCE} mm the arm's plan is solved to (MoveIt's PositionConstraint::decide)`,
+      fix: "carry the prop where the arm can hold it through the later action, or let a later action take the hand",
+    });
+}
+
+/*
+ * Whether an overlay runs at a film second.
+ */
+function prepareRunning({
+  entryTime,
+  end,
+}: IAutoMovieMotionHumanSegment.IOverlay): Running {
+  const first: number = entryTime - 1e-12;
+  const last: number = end + 1e-12;
+  return (t: number): boolean => first <= t && t <= last;
+}
+
+/*
+ * Whether an action drives each hand.
+ */
+function sidedDrives({
+  motion,
+}: IAutoMovieMotionHumanSegment.IOverlay): ISided<boolean> {
+  return {
+    left: humanMotionDrives(motion, "left"),
+    right: humanMotionDrives(motion, "right"),
+  };
+}
+
+/*
+ * The active limb contacts of one overlay before its fade moves them: a
+ * joint-only path contributes its complete displayed limb frame while fading
+ * and none at full weight.
+ */
+function prepareContacts(
+  body: IAutoMovieMotionHumanBody,
+  overlay: IAutoMovieMotionHumanSegment.IOverlay,
+): (
+  t: number,
+  over: IBuilt,
+  weight: number,
+) => IAutoMovieMotionHumanPosture["limbs"] {
+  const posed: ReturnType<typeof preparePosedHumanFrame> =
+    preparePosedHumanFrame(body);
+  const windows: readonly IWindow[] = overlay.motion.contacts.flatMap(
+    (contact: IAutoMovieMotionHumanPreparedContact): IWindow[] => {
+      const limb: AutoMovieHumanLimb | undefined = findHumanContactLimb(
+        contact.part,
+      );
+      return limb === undefined || !overlay.channels.includes(limb)
+        ? []
+        : [
+            {
+              limb,
+              chain: humanLimbChain(limb),
+              start: overlay.start + contact.from * overlay.motion.duration,
+              end: overlay.start + contact.to * overlay.motion.duration,
+            },
+          ];
+    },
+  );
+  return (
+    t: number,
+    over: IBuilt,
+    weight: number,
+  ): IAutoMovieMotionHumanPosture["limbs"] => {
+    const contacts: IAutoMovieMotionHumanPosture["limbs"] = {};
+    for (const { limb, chain, start, end } of windows) {
+      if (t < start || end < t) continue;
+      const goal: IAutoMovieHumanLimbGoal | undefined = over.closed.reduce<
+        IAutoMovieHumanLimbGoal | undefined
+      >(
+        (
+          found: IAutoMovieHumanLimbGoal | undefined,
+          closed: IPreparedPostureClosed,
+        ): IAutoMovieHumanLimbGoal | undefined => closed.goals[limb] ?? found,
+        undefined,
+      );
+      if (goal !== undefined) {
+        contacts[limb] = { ...goal, planted: true };
+        continue;
+      }
+      // A joint-only path at full weight is displayed on its own joints.
+      if (weight >= 1) continue;
+      const pose: IAutoMoviePose = posed(over.posture);
+      const bones: IAutoMovieResolvedBones = poseBones(body, pose, [
+        chain.effector,
+        chain.lower,
+      ]);
+      const effector: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex[chain.effector]]!;
+      contacts[limb] = {
+        point: effector.worldPosition,
+        rotation: effector.worldRotation,
+        bend: bones[AutoMovieEngineBoneIndex[chain.lower]]!.worldPosition,
+        reference: humanLimbReference(pose, limb),
+        planted: true,
+      };
+    }
+    return contacts;
+  };
+}
+
+/*
+ * How an overlay gives its channels back as it ends: fading to the carrier over
+ * the joints no next overlay of its chain claims.
+ */
+function prepareRelease(
+  overlays: readonly IAutoMovieMotionHumanSegment.IOverlay[],
+  overlay: IAutoMovieMotionHumanSegment.IOverlay,
+): {
+  weight: (t: number, entering: number | undefined) => IRelease;
+  handoff: (t: number, release: number) => number;
+  retains: (bone: AutoMovieHumanoidBone) => boolean;
+} {
+  const retained: readonly AutoMovieMotionHumanChannelClaim[] =
+    overlays.flatMap(
+      (
+        candidate: IAutoMovieMotionHumanSegment.IOverlay,
+      ): readonly AutoMovieMotionHumanChannelClaim[] =>
+        candidate.index > overlay.index &&
+        endsAt(overlay, candidate.entryTime) &&
+        candidate.end > candidate.entryTime &&
+        shares(overlay, candidate)
+          ? candidate.channels
+          : [],
+    );
+  const kept: boolean =
+    retained.length > 0 &&
+    overlay.channels.every((claim: AutoMovieMotionHumanChannelClaim): boolean =>
+      humanChannelClaims(retained, claim),
+    );
+  const span: number = overlay.end - overlay.entryTime;
+  return {
+    weight: (t: number, entering: number | undefined): IRelease => {
+      const remaining: number = overlay.end - t;
+      return remaining >= HumanSegmentClock.FADE ||
+        (entering !== undefined &&
+          Math.abs(entering - overlay.end) <= HANDOFF) ||
+        kept
+        ? { weight: 1, retains: false }
+        : {
+            weight: fadeOut(remaining, HumanSegmentClock.FADE),
+            retains: retained.length !== 0,
+          };
+    },
+    // A short overlay must start its inherited channel at full weight.
+    handoff: (t: number, release: number): number =>
+      release >= 1 || span >= HumanSegmentClock.FADE
+        ? release
+        : fadeOut(overlay.end - t, span),
+    retains: (bone: AutoMovieHumanoidBone): boolean =>
+      humanChannelCovers(retained, bone),
+  };
+}
+
+/*
+ * The displayed entry joints owned by an earlier overlay at the handoff, by the
+ * bone's index; none for an overlay nothing hands a channel to.
+ */
+function handedIn(
+  overlays: readonly IAutoMovieMotionHumanSegment.IOverlay[],
+  overlay: IAutoMovieMotionHumanSegment.IOverlay,
+): readonly (readonly [number, number, number] | undefined)[] {
+  if (overlay.index === 0 || overlay.end <= overlay.entryTime) return [];
+  const previous: readonly IAutoMovieMotionHumanSegment.IOverlay[] =
+    overlays.filter(
+      (candidate: IAutoMovieMotionHumanSegment.IOverlay): boolean =>
+        candidate.index < overlay.index &&
+        endsAt(candidate, overlay.entryTime) &&
+        shares(candidate, overlay),
+    );
+  const joints: (readonly [number, number, number] | undefined)[] = [];
+  if (previous.length === 0) return joints;
+  for (const joint of overlay.context.entry.pose.joints)
+    if (
+      previous.some(
+        (candidate: IAutoMovieMotionHumanSegment.IOverlay): boolean =>
+          humanChannelCovers(candidate.channels, joint.bone),
+      )
+    )
+      joints[AutoMovieEngineBoneIndex[joint.bone]] = [
+        joint.flexion ?? 0,
+        joint.abduction ?? 0,
+        joint.twist ?? 0,
+      ];
+  return joints;
+}
+
+/*
+ * Whether an overlay's hand on a side holds a prop on past the overlay's end:
+ * the overlay drives that hand, and a hold of it began by the end and lasts
+ * beyond it, so the prop stays in the hand after the overlay is gone.
+ */
+function holdsOn(
+  holds: readonly IAutoMovieMotionHumanSegment.IHeld[],
+  overlay: IAutoMovieMotionHumanSegment.IOverlay,
+  side: AutoMovieHumanSide,
+): boolean {
+  return (
+    humanMotionDrives(overlay.motion, side) &&
+    holds.some(
+      (held: IAutoMovieMotionHumanSegment.IHeld): boolean =>
+        held.side === side &&
+        held.from <= overlay.end + HANDOFF &&
+        held.until > overlay.end + HANDOFF,
+    )
+  );
+}
+
+/*
+ * Whether two overlays claim a channel in common.
+ */
+function shares(
+  a: IAutoMovieMotionHumanSegment.IOverlay,
+  b: IAutoMovieMotionHumanSegment.IOverlay,
+): boolean {
+  return (
+    a.channels.some((channel: AutoMovieMotionHumanChannelClaim): boolean =>
+      humanChannelClaims(b.channels, channel),
+    ) ||
+    b.channels.some((channel: AutoMovieMotionHumanChannelClaim): boolean =>
+      humanChannelClaims(a.channels, channel),
+    )
+  );
+}
+
+/*
+ * Match only a played predecessor's realized ending second.
+ */
+function endsAt(
+  overlay: IAutoMovieMotionHumanSegment.IOverlay,
+  time: number,
+): boolean {
+  return (
+    overlay.end > overlay.entryTime && Math.abs(overlay.end - time) <= HANDOFF
+  );
+}
+
+/*
+ * Remaining release share for the given fade duration.
+ */
+function fadeOut(remaining: number, duration: number): number {
+  return AutoMovieEngineMotionSampling.minimumJerkShare(
+    Math.min(1, Math.max(0, remaining / duration)),
+  );
+}
+
+/*
+ * Seconds two instants of one handoff may differ by.
+ */
+const HANDOFF: number = 1e-9;
+
+/*
+ * Both arms are placed beside a later stage's fit.
+ */
+const BOTH: readonly AutoMovieHumanSide[] = ["left", "right"];
+
+/*
+ * A joint at clinical zero.
+ */
+const ZERO: readonly [number, number, number] = [0, 0, 0];
+
+/*
+ * Each limb's fit.
+ */
+type Seeds = IAutoMovieMotionHumanComposed.Seeds;
+
+/*
+ * A value for each hand.
+ */
+type ISided<T> = Readonly<Record<AutoMovieHumanSide, T>>;
+
+/*
+ * Whether an overlay runs at a film second.
+ */
+type Running = (t: number) => boolean;
+
+/*
+ * A body from an action second on.
+ */
+interface ILimited {
+  /* The action second. */
+  time: number;
+
+  /* The body. */
+  body: IAutoMovieMotionHumanBody;
+}
+
+/*
+ * The display from an action second on.
+ */
+interface IPiece extends Pick<IAutoMovieMotionHumanComposed, "read" | "leaf"> {
+  /* The action second. */
+  time: number;
+}
+
+/*
+ * What an action's display is built from.
+ */
+interface IDisplay {
+  /* The person. */
+  person: composeHumanSegment.IPerson;
+
+  /* The action. */
+  segment: composeHumanSegment.ISegment;
+
+  /* The body it is fitted on. */
+  body: IAutoMovieMotionHumanBody;
+
+  /* The film second its span ends. */
+  end: number;
+
+  /* The overlays its span meets, in placement order. */
+  overlays: readonly IAutoMovieMotionHumanSegment.IOverlay[];
+
+  /* Whether each runs. */
+  running: readonly Running[];
+
+  /* The hands each drives. */
+  driven: readonly ISided<boolean>[];
+
+  /* The holds the action carries. */
+  borne: ReturnType<typeof prepareHumanCarry>;
+}
+
+/*
+ * A pose being built.
+ */
+interface IBuilt {
+  /* The posture. */
+  posture: IAutoMovieMotionHumanPosture;
+
+  /* The goals solved on it. */
+  closed: readonly IPreparedPostureClosed[];
+
+  /* The overlays' open contacts. */
+  contacts: IAutoMovieMotionHumanPosture["limbs"];
+
+  /* Its fits. */
+  fits: IAutoMovieMotionHumanComposed.IFits;
+}
+
+/*
+ * A pose built, its open contacts placed.
+ */
+interface ILaid extends IBuilt {
+  /* The holds carried. */
+  carried: readonly IAutoMovieMotionHumanSegment.IHeld[];
+
+  /* The contacts' fits; none where none is open. */
+  contact: Seeds | undefined;
+}
+
+/*
+ * Builds a pose at a film second.
+ */
+type Build = (
+  t: number,
+  carried: readonly IAutoMovieMotionHumanSegment.IHeld[],
+  near: IAutoMovieMotionHumanComposed.INear | undefined,
+  entering: number | undefined,
+) => IBuilt;
+
+/*
+ * Evaluates a motion at a film second.
+ */
+type Evaluate = (
+  t: number,
+  channels: readonly AutoMovieMotionHumanChannel[] | undefined,
+  near: IAutoMovieMotionHumanComposed.INear | undefined,
+) => ReturnType<
+  ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareSample>
+>;
+
+/*
+ * A live input of a motion.
+ */
+interface IInput {
+  /* Whether its frame lies on the body itself. */
+  own: boolean;
+
+  /* The film seconds its tracks read it in, both ends included. */
+  spans: readonly (readonly [number, number])[];
+
+  /*
+   * Read its frame at a second of its action, on the body's posture so far when
+   * it is its own.
+   */
+  sample: ReturnType<typeof prepareHumanFrame>["sample"];
+}
+
+/*
+ * A joint an overlay takes.
+ */
+interface IOwned {
+  /* Its bone. */
+  bone: AutoMovieHumanoidBone;
+
+  /* The arm whose open contact keeps a hand's bone; none for another bone. */
+  arm: AutoMovieHumanLimb | undefined;
+
+  /* Whether its hand holds a prop on past the overlay's end. */
+  held: boolean;
+
+  /* The angles an earlier overlay hands in, if any. */
+  handed: readonly [number, number, number] | undefined;
+
+  /* Whether the next overlay of its chain claims it. */
+  retained: boolean;
+}
+
+/*
+ * The carrier fade of an overlay that ends.
+ */
+interface IRelease {
+  /* Its weight. */
+  weight: number;
+
+  /* Whether the joints the next overlay claims keep theirs. */
+  retains: boolean;
+}
+
+/*
+ * A limb's contact window on film seconds.
+ */
+interface IWindow {
+  /* The limb. */
+  limb: AutoMovieHumanLimb;
+
+  /* Its chain. */
+  chain: IAutoMoviePlantChain;
+
+  /* The window's first second. */
+  start: number;
+
+  /* Its last second. */
+  end: number;
 }

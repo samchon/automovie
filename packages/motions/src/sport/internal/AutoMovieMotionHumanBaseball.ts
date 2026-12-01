@@ -164,8 +164,8 @@ export namespace AutoMovieMotionHumanBaseball {
     );
     const clock: IAutoMovieMotionClock = timetable(hold, modifiers);
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    function into(s: number): number {
-      return clock.envelope(["start", "ready"], ["relax", "end"], s);
+    function into(t: number): number {
+      return clock.envelope(["start", "ready"], ["relax", "end"], t);
     }
     // The span the arms are planned over: the reach to the place, the hold and the return.
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
@@ -298,7 +298,7 @@ export namespace AutoMovieMotionHumanBaseball {
             "left",
             (
               posture: IAutoMovieMotionHumanPosture,
-              _seconds: number,
+              _t: number,
             ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
               // Ahead of the crouched chest, not of the standing one.
               point: AutoMovieEngineVector3.add(
@@ -358,6 +358,13 @@ export namespace AutoMovieMotionHumanBaseball {
           ankle: context.entry.feet.left.ankle,
           rotation: context.entry.feet.left.rotation,
         };
+        const stepped: IAutoMovieMotionHumanFoot.IPlacement = {
+          ankle: AutoMovieEngineVector3.add(
+            from.ankle,
+            AutoMovieEngineVector3.scale(leftward, out),
+          ),
+          rotation: from.rotation,
+        };
 
         // The crouch plants the right foot; the left steps out on its own.
         primitives.push(
@@ -369,28 +376,17 @@ export namespace AutoMovieMotionHumanBaseball {
             to: clock.duration,
             placement: (
               _: IAutoMovieMotionHumanPosture,
-              s: number,
+              t: number,
             ): IAutoMovieMotionHumanFoot.IPlacement =>
-              humanLegArc(
-                from,
-                {
-                  ankle: AutoMovieEngineVector3.add(
-                    from.ankle,
-                    AutoMovieEngineVector3.scale(leftward, out),
-                  ),
-                  rotation: from.rotation,
-                },
-                0.03 * m.stature,
-                into(s),
-              ),
-            planted: (s: number): boolean => into(s) <= 0 || into(s) >= 1,
+              humanLegArc(from, stepped, 0.03 * m.stature, into(t)),
+            planted: (t: number): boolean => into(t) <= 0 || into(t) >= 1,
           }),
         );
         for (const side of ["left", "right"] as const)
           primitives.push(
             ...placed(
               side,
-              (posture: IAutoMovieMotionHumanPosture, s: number) => {
+              (posture: IAutoMovieMotionHumanPosture, t: number) => {
                 // Ahead of the right shoulder's joint, far enough that the folded elbows reach it.
                 const handle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
                   humanPlacedJoint(
@@ -403,7 +399,7 @@ export namespace AutoMovieMotionHumanBaseball {
                     y: 0,
                     z:
                       (HANDS -
-                        0.1 * clock.progress("strokeStart", "stroke", s)) *
+                        0.1 * clock.progress("strokeStart", "stroke", t)) *
                       arm,
                   }),
                 );

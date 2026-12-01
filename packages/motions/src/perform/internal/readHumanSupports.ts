@@ -8,35 +8,59 @@ import type {
  * The contacts an action declares open at a film second, grips and strikes
  * aside; both feet on the ground before any action.
  */
-export function readHumanSupports(
+export function prepareReadHumanSupports(
   segment:
     | Pick<IAutoMovieMotionHumanSegment, "start" | "motion">
     | undefined,
-  seconds: number,
-): IAutoMovieMotionHumanEntryState.ISupport[] {
+): (t: number) => IAutoMovieMotionHumanEntryState.ISupport[] {
   if (segment === undefined)
-    return [
+    return (): IAutoMovieMotionHumanEntryState.ISupport[] => [
       { part: "leftFoot", kind: "plant", support: { kind: "ground" } },
       { part: "rightFoot", kind: "plant", support: { kind: "ground" } },
     ];
-  const share: number = Math.min(
-    1,
-    Math.max(0, (seconds - segment.start) / segment.motion.duration),
-  );
-  return segment.motion.contacts
+  const { start }: Pick<IAutoMovieMotionHumanSegment, "start"> = segment;
+  const { duration } = segment.motion;
+  const windows: readonly IWindow[] = segment.motion.contacts
     .filter(
-      (contact: IAutoMovieMotionHumanPreparedContact): boolean =>
-        contact.kind !== "grip" &&
-        contact.kind !== "strike" &&
-        share >= contact.from - 1e-9 &&
-        share <= contact.to + 1e-9,
+      ({ kind }: IAutoMovieMotionHumanPreparedContact): boolean =>
+        kind !== "grip" && kind !== "strike",
     )
     .map(
       ({
-        from: _from,
-        to: _to,
+        from,
+        to,
         ...contact
-      }: IAutoMovieMotionHumanPreparedContact): IAutoMovieMotionHumanEntryState.ISupport =>
+      }: IAutoMovieMotionHumanPreparedContact): IWindow => ({
+        start: from - 1e-9,
+        end: to + 1e-9,
         contact,
+      }),
     );
+  return (t: number): IAutoMovieMotionHumanEntryState.ISupport[] => {
+    const ratio: number = Math.min(1, Math.max(0, (t - start) / duration));
+    return windows
+      .filter(
+        (window: IWindow): boolean =>
+          window.start <= ratio && ratio <= window.end,
+      )
+      .map(
+        ({
+          contact,
+        }: IWindow): IAutoMovieMotionHumanEntryState.ISupport => contact,
+      );
+  };
+}
+
+/*
+ * A contact and the shares it is open in.
+ */
+interface IWindow {
+  /* The share it opens at. */
+  start: number;
+
+  /* The share it closes at. */
+  end: number;
+
+  /* The contact. */
+  contact: IAutoMovieMotionHumanEntryState.ISupport;
 }

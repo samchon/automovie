@@ -27,7 +27,7 @@ export function prepareHumanBikeGuidePlace(
     for (let i: number = 0; i < prints.length; ++i) {
       const now: IHumanBikeGuidePrint = prints[i]!;
       const next: IHumanBikeGuidePrint | undefined = prints[i + 1];
-      if (next === undefined || t <= now.lift) return stances[i]!(t);
+      if (next === undefined || t < now.lift) return stances[i]!(t);
       if (t < next.land) {
         const from: IHumanBikeGuidePrint = lifted[i]!;
         const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(

@@ -426,11 +426,11 @@ export namespace AutoMovieMotionHumanHighJump {
       contact: "apex",
       base: { kind: "lying" },
       posture: (
-        seconds: number,
+        t: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
+        t = Math.min(duration, Math.max(0, t));
         if (t <= off)
           return takeoff.plan.posture(t, channels, projection);
         if (t < touchdown) return flying(t - off, projection);

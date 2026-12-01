@@ -11,10 +11,8 @@ import { composeHumanSegment } from "./composeHumanSegment";
 export function composeHumanPerson(
   person: IAutoMovieMotionHumanSegment.IPerson,
 ): void {
-  person.segments.forEach(
-    (segment: IAutoMovieMotionHumanSegment, index: number): void => {
-      segment.composed = composeHumanSegment(person, segment);
-      carryHumanHolds(person, segment, index);
-    },
-  );
+  for (const segment of person.segments) {
+    segment.composed = composeHumanSegment(person, segment);
+    person.holds = carryHumanHolds(person, segment);
+  }
 }

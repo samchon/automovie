@@ -65,30 +65,39 @@ export function baseballGroundBall(
       front,
       AutoMovieMotionHumanBaseball.AHEAD * arm,
     );
-    function glovePoint(
-      posture: IAutoMovieMotionHumanPosture,
+    function prepareGlovePoint(
       up: number,
-    ): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
-        {
-          ...AutoMovieMotionHumanPlaced.shoulders(body, posture),
-          y: up * arm,
-        },
-        ahead,
-      );
+    ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+      return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.add(
+          {
+            ...AutoMovieMotionHumanPlaced.shoulders(body, posture),
+            y: up * arm,
+          },
+          ahead,
+        );
     }
-    function glove(
-      posture: IAutoMovieMotionHumanPosture,
+    function prepareGlove(
       up: number,
-    ): IAutoMovieMotionHumanPlaced.IWristPlace {
-      return {
-        point: glovePoint(posture, up),
+    ): (
+      posture: IAutoMovieMotionHumanPosture,
+    ) => IAutoMovieMotionHumanPlaced.IWristPlace {
+      const point: ReturnType<typeof prepareGlovePoint> =
+        prepareGlovePoint(up);
+      return (
+        posture: IAutoMovieMotionHumanPosture,
+      ): IAutoMovieMotionHumanPlaced.IWristPlace => ({
+        point: point(posture),
         facing,
         forward: fingers,
-      };
+      });
     }
     // The glove's palm stands on its fingertips, which point 45 degrees down.
     const low: number = (Math.SQRT1_2 * m.hand) / 2 / arm;
+    const glove: ReturnType<typeof prepareGlove> = prepareGlove(low);
+    const raised: ReturnType<typeof prepareGlovePoint> = prepareGlovePoint(
+      low + 0.2,
+    );
     // The hips fall to the squat's depth. Find the trunk's remaining
     // inclination in the same planted geometry the display will use.
     const depth: number = exercise.drop(m, "parallel");
@@ -149,8 +158,8 @@ export function baseballGroundBall(
         "left",
         (
           posture: IAutoMovieMotionHumanPosture,
-          _seconds: number,
-        ): IAutoMovieMotionHumanPlaced.IWristPlace => glove(posture, low),
+          _t: number,
+        ): IAutoMovieMotionHumanPlaced.IWristPlace => glove(posture),
         "flat",
         "forward",
         together,
@@ -159,9 +168,9 @@ export function baseballGroundBall(
         "right",
         (
           posture: IAutoMovieMotionHumanPosture,
-          _seconds: number,
+          _t: number,
         ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
-          point: glovePoint(posture, low + 0.2),
+          point: raised(posture),
           facing: { x: 0, y: -1, z: 0 },
         }),
         "flat",

@@ -1,19 +1,21 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
-import { jumpGroundPosture } from "./jumpGroundPosture";
-import { jumpState } from "./jumpState";
+import { prepareJumpGroundPosture } from "./jumpGroundPosture";
+import { prepareJumpState } from "./jumpState";
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareJumpStateLegs } from "./jumpState";
 import { prepareJumpPath } from "./jumpPath";
 import type { IJumpLandingLanding } from "./jumpLanding";
 import type { IJumpStateState } from "./jumpState";
@@ -32,100 +34,107 @@ import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
  * Parameter body: The jumping body used for ground fitting.
  * Parameter landing: The unchanged footprints and nominal world-root endpoints.
  * Parameter velocity: The ballistic world velocity at touchdown, metres per second.
- * Parameter seconds: The absorption phase's duration in seconds.
- * Parameter demand: The current lowered posture at a candidate world root and
- * seconds since touchdown.
+ * Parameter end: The absorption phase's end, seconds since touchdown.
+ * Parameter demand: The current lowered posture's reader at a time since
+ * touchdown, of a candidate world root.
  * Returns: The tested absorption endpoint and its initial vertical
  * acceleration.
  */
-export function fitJumpAbsorption(
+export function prepareFitJumpAbsorption(
   body: IAutoMovieMotionHumanBody,
   landing: IJumpLandingLanding,
   velocity: IAutoMovieVector3,
-  seconds: number,
+  end: number,
   demand: (
-    root: IAutoMovieVector3,
-    elapsed: number,
-  ) => IAutoMovieMotionHumanPosture,
+    t: number,
+  ) => (root: IAutoMovieVector3) => IAutoMovieMotionHumanPosture,
 ): IFitJumpAbsorptionPath {
   const limit: number = AutoMovieMotionHumanAuditLimits.jump;
   const { absorbed, stood }: IJumpLandingLanding = landing;
   const span: number = stood.y - absorbed.y;
   const authored: IFitJumpAbsorptionPath = { root: absorbed, acceleration: 0 };
-  if (span <= 0 || seconds <= 0) return authored;
-  const legs: IHumanPoseBones = prepareJumpStateLegs(body);
+  if (span <= 0 || end <= 0) return authored;
+  const state: ReturnType<typeof prepareJumpState> = prepareJumpState(body);
+  const ground: ReturnType<typeof prepareJumpGroundPosture> =
+    prepareJumpGroundPosture(body, "landing");
   const bones: IHumanPoseBones = preparePoseBones(body, [
     "leftFoot",
     "leftToes",
     "rightFoot",
     "rightToes",
   ]);
-  const targets: Record<AutoMovieHumanSide, IAutoMovieVector3[]> = {
-    left: HUMAN_FOOT_SOCKETS.map(
-      (point): IAutoMovieVector3 =>
-        prepareHumanFootPoint(body, "left", point)(landing.feet.left),
-    ),
-    right: HUMAN_FOOT_SOCKETS.map(
-      (point): IAutoMovieVector3 =>
-        prepareHumanFootPoint(body, "right", point)(landing.feet.right),
-    ),
-  };
-  const times: number[] = AutoMovieMotionHumanSignature.times(
-    0,
-    seconds,
-  ).filter((t: number): boolean => t < seconds);
-  times.push(seconds);
+  const leftTargets: IAutoMovieVector3[] = HUMAN_FOOT_SOCKETS.map(
+    (point): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        landing.feet.left.ankle,
+        AutoMovieEngineQuaternion.rotateVector(
+          landing.feet.left.rotation,
+          humanFootOffset(body, "left", point),
+        ),
+      ),
+  );
+  const rightTargets: IAutoMovieVector3[] = HUMAN_FOOT_SOCKETS.map(
+    (point): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        landing.feet.right.ankle,
+        AutoMovieEngineQuaternion.rotateVector(
+          landing.feet.right.rotation,
+          humanFootOffset(body, "right", point),
+        ),
+      ),
+  );
+  const times: number[] = AutoMovieMotionHumanSignature.times(0, end).filter(
+    (t: number): boolean => t < end,
+  );
+  times.push(end);
+  const demands: ((
+    root: IAutoMovieVector3,
+  ) => IAutoMovieMotionHumanPosture)[] = times.map(demand);
 
   /*
-   * Maximum sampled sole residual minus the existing metre budget.
+   * Maximum sampled sole residual minus the existing metre budget, of one
+   * acceleration, at a depth.
    */
-  function excess(depth: number, acceleration: number): number {
-    const root: IAutoMovieVector3 = { ...absorbed, y: stood.y - depth };
-    const path: (t: number) => IAutoMovieVector3 = prepareJumpPath(
-      landing.touched,
-      velocity,
-      root,
-      { x: 0, y: 0, z: 0 },
-      seconds,
-      { x: 0, y: acceleration, z: 0 },
-    );
-    let miss: number = 0;
-    for (const t of times) {
-      const posed: IJumpStateState = jumpState(
-        body,
-        jumpGroundPosture(body, demand(path(t), t), "landing"),
-        legs,
+  function prepareExcess(acceleration: number): (depth: number) => number {
+    const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const braked: IAutoMovieVector3 = { x: 0, y: acceleration, z: 0 };
+    return (depth: number): number => {
+      const path: (t: number) => IAutoMovieVector3 = prepareJumpPath(
+        landing.touched,
+        velocity,
+        { ...absorbed, y: stood.y - depth },
+        still,
+        end,
+        braked,
       );
-      const placed: ReturnType<typeof bones> = bones(posed.pose);
-      for (const side of ["left", "right"] as const) {
-        const sole: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
-          body,
-          placed,
-          side,
+      let miss: number = 0;
+      for (let k: number = 0; k < times.length; ++k) {
+        const posed: IJumpStateState = state(
+          ground(demands[k]!(path(times[k]!))),
         );
-        for (let i: number = 0; i < sole.length; ++i) {
-          const point: IAutoMovieVector3 = sole[i]!.point;
-          miss = Math.max(
-            miss,
-            Math.abs(point.y),
-            AutoMovieEngineVector3.distance(point, targets[side][i]!),
-          );
-        }
+        const placed: ReturnType<typeof bones> = bones(posed.pose);
+        miss = missed(miss, humanFootSockets(body, placed, "left"), leftTargets);
+        miss = missed(
+          miss,
+          humanFootSockets(body, placed, "right"),
+          rightTargets,
+        );
       }
-    }
-    return miss - limit;
+      return miss - limit;
+    };
   }
   /*
    * At one acceleration, return the deepest verified endpoint in the bracket.
    */
   function fit(acceleration: number): IFitJumpAbsorptionPath | undefined {
-    const deep: number = excess(span, acceleration);
+    const excess: (depth: number) => number = prepareExcess(acceleration);
+    const deep: number = excess(span);
     if (deep <= 0) return { root: absorbed, acceleration };
-    const shallow: number = excess(0, acceleration);
+    const shallow: number = excess(0);
     if (shallow > 0) return undefined;
 
     const depth: number = AutoMovieEngineMath.bracketedCrossing({
-      f: (value: number): number => excess(value, acceleration),
+      f: excess,
       past: (value: number): boolean => value > 0,
       low: 0,
       high: span,
@@ -140,7 +149,27 @@ export function fitJumpAbsorption(
   // A quintic's acceleration weight at mid-absorption is one tenth of
   // its velocity weight times the duration. Early braking offsets two
   // fifths of the incoming vertical motion there with the same onset speed.
-  return fit((-4 * velocity.y) / seconds) ?? authored;
+  return fit((-4 * velocity.y) / end) ?? authored;
+}
+
+/*
+ * The greater of a miss and one sole's, its height above the floor and its
+ * distance from its footprint.
+ */
+function missed(
+  miss: number,
+  sole: readonly IAutoMovieMotionHumanFoot.ISocket[],
+  targets: readonly IAutoMovieVector3[],
+): number {
+  return sole.reduce(
+    (most: number, { point }, i: number): number =>
+      Math.max(
+        most,
+        Math.abs(point.y),
+        AutoMovieEngineVector3.distance(point, targets[i]!),
+      ),
+    miss,
+  );
 }
 
 /*

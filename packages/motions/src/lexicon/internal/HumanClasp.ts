@@ -6,7 +6,9 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanClasp,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -41,13 +43,6 @@ export const HumanClasp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCla
  * Admit the holds, then sample.
  */
 function planHumanClasp(context: Context): IAutoMovieMotionHumanActionPlan {
-  return plan(context);
-}
-
-/*
- * Admit and sample.
- */
-function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const params: IAutoMovieMotionHumanClasp = context.params;
   AutoMovieMotionHumanRefusal.Bound.above("duration", params.duration, 0, "s");
   const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
@@ -69,21 +64,24 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       ? HumanMountedFrame(context.prop(params.on), params.on, params.frame)
       : undefined;
   const origin: IAutoMovieRigidTransform | undefined = carrier?.(context.start);
-  function point(side: AutoMovieHumanSide, film: number): IAutoMovieVector3 {
+  function prepareHold(
+    side: AutoMovieHumanSide,
+  ): (t: number) => IAutoMovieVector3 {
     const hold: IAutoMovieMotionHumanClasp.IHold = params[side]!;
-    if (hold.contact !== undefined)
-      return HumanMountedFrame.contact(
-        context.prop(hold.subject),
-        hold.contact,
-        film,
-      );
+    if (hold.contact !== undefined) {
+      const contact: string = hold.contact;
+      const prop: IAutoMovieMotionHumanPropReader = context.prop(hold.subject);
+      return (t: number): IAutoMovieVector3 =>
+        HumanMountedFrame.contact(prop, contact, t);
+    }
     // A partner's bone is held on the body's surface (`HumanMountedFrame.partnerHold`).
-    return HumanMountedFrame.partnerHold(
-      context.performer(hold.subject),
-      hold.bone,
-      film,
+    const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
+      hold.subject,
     );
+    return (t: number): IAutoMovieVector3 =>
+      HumanMountedFrame.partnerHold(partner, hold.bone, t);
   }
+  const points: ((t: number) => IAutoMovieVector3)[] = sides.map(prepareHold);
   const duration: number = params.duration;
   const windows: IAutoMovieMotionHumanContactWindow[] = sides.map(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => {
@@ -120,15 +118,15 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
           ]),
     ],
     base: context.entry.base,
-    posture: (time: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.max(0, Math.min(duration, time));
-      const film: number = context.start + t;
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const film: number =
+        context.start + Math.max(0, Math.min(duration, t));
       let shown: IAutoMovieMotionHumanPosture =
         carrier === undefined
           ? entry
           : HumanMountedFrame.move(entry, origin!, carrier(film));
-      for (const side of sides)
-        shown = HumanUnseatPose.reach(shown, side, point(side, film), 1);
+      for (const [i, side] of sides.entries())
+        shown = HumanUnseatPose.reach(shown, side, points[i]!(film), 1);
       return shown;
     },
   };

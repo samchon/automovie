@@ -60,14 +60,13 @@ export namespace AquaticLiftOut {
       (Math.atan2(-edge.out.x, -edge.out.z) * 180) / Math.PI -
         entry.posture.yaw,
     );
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(entry.posture);
     function shape(
       trunk: IAutoMovieMotionHumanExerciseKey.ITrunk,
       limb: IAutoMovieMotionHumanExerciseKey.ILimb,
     ): IAutoMovieMotionHumanPosture {
-      return AquaticPosture.key(
-        entry.posture,
-        ExerciseKey.from(body, { ...trunk, yaw: turn }, limb),
-      );
+      return keyed(ExerciseKey.from(body, { ...trunk, yaw: turn }, limb));
     }
     const hang: IAutoMovieMotionHumanPosture = shape(
       {},
@@ -207,24 +206,23 @@ export namespace AquaticLiftOut {
       { origin: { x: 0, y: 0, z: 0 }, yaw: entry.posture.yaw },
       { x: 1, y: 0, z: 0 },
     );
-    const squat: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(entry.posture);
+    const squat: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         { pitch: 40, neck: -15 },
         { hip: 95, knee: 105, shoulder: 60, raise: 15, elbow: 30 },
       ),
     );
-    const pull: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const pull: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         { pitch: 12, neck: -5 },
         { hip: 25, knee: 20, shoulder: 70, raise: 15, elbow: 20 },
       ),
     );
-    const stand: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const stand: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(body, { pitch: 3 }, { hip: 4, knee: 4, elbow: 15 }),
     );
     const down: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
@@ -439,15 +437,17 @@ export namespace AquaticLiftOut {
 
     // Both hands reach from the entered arms onto the wrists as one trajectory,
     // hold them through the lift and return to the standing key's arms.
+    const restOf: ReturnType<typeof AquaticPosture.prepareRest> =
+      AquaticPosture.prepareRest(body, entry.posture);
     return trajectoryArmGoal({
       context,
       plan,
       side: "left",
-      rest: AquaticPosture.rest(body, entry.posture, "left"),
+      rest: restOf("left"),
       with: [
         {
           side: "right",
-          rest: AquaticPosture.rest(body, entry.posture, "right"),
+          rest: restOf("right"),
         },
       ],
       span: {

@@ -4,31 +4,29 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { jumpGroundPosture } from "./jumpGroundPosture";
-import { jumpJoints } from "./jumpJoints";
-import { jumpPushEnd } from "./jumpPushEnd";
-import { jumpState } from "./jumpState";
+import { prepareJumpGroundPosture } from "./jumpGroundPosture";
+import { prepareJumpJoints } from "./jumpJoints";
+import { prepareJumpPushEnd } from "./jumpPushEnd";
+import { prepareJumpState } from "./jumpState";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { prepareJumpStateLegs } from "./jumpState";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { JUMP_JOINTS_TAKEOFF } from "./jumpJoints";
 import type { IJumpStateState } from "./jumpState";
 import { JUMP_JOINTS_LANDING } from "./jumpJoints";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import type { IJumpPushProps } from "./jumpPush";
 
 /*
  * Resolve phase values before solving flight time and launch velocity.
  * Parameter props: The shared pure terminal push geometry.
  * Parameter rootT: The unlowered terminal push root, world metres.
- * Parameter rootL: The unlowered touchdown root, world metres.
  * Parameter landing: The original authored flat landing footprints.
  * Parameter landingHeading: The flat landing's world heading in degrees.
  * Parameter landingKnee: The authored pole in the landing frame.
- * Returns: The two achieved canonical boundary states.
+ * Returns: The reader of the two achieved canonical boundary states, at the
+ * unlowered touchdown root, world metres.
  */
-export function jumpEndpoints(
+export function prepareJumpEndpoints(
   props: Pick<
     IJumpPushProps,
     | "body"
@@ -43,66 +41,86 @@ export function jumpEndpoints(
     | "knee"
   >,
   rootT: IAutoMovieVector3,
-  rootL: IAutoMovieVector3,
   landing: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
   landingHeading: number,
   landingKnee: typeof props.knee,
-): IJumpEndpointsEnds {
+): (rootL: IAutoMovieVector3) => IJumpEndpointsEnds {
   const lower: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(props.body);
-  const legs: IHumanPoseBones = prepareJumpStateLegs(props.body);
+  const joints: ReturnType<typeof prepareJumpJoints> = prepareJumpJoints(
+    props.body,
+    props.upright.joints,
+  );
+  const state: ReturnType<typeof prepareJumpState> = prepareJumpState(
+    props.body,
+  );
   const terminal: Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs"> =
-    jumpPushEnd(props, rootT);
+    prepareJumpPushEnd(props)(rootT);
   const pushed: IAutoMovieMotionHumanPosture = lower({
     root: rootT,
     yaw: props.heading,
     pitch: 0,
     roll: 0,
     joints: {
-      ...jumpJoints(
-        props.body,
-        props.upright.joints,
-        JUMP_JOINTS_TAKEOFF,
-        JUMP_JOINTS_TAKEOFF,
-      ),
+      ...joints(JUMP_JOINTS_TAKEOFF, JUMP_JOINTS_TAKEOFF),
       ...terminal.joints,
     },
     limbs: terminal.limbs,
   });
-  const start: IJumpStateState = jumpState(
-    props.body,
-    jumpGroundPosture(props.body, pushed, props.reaching),
-    legs,
+  const start: IJumpStateState = state(
+    prepareJumpGroundPosture(props.body, props.reaching)(pushed),
   );
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-  for (const side of ["left", "right"] as const)
-    limbs[`${side}Leg`] = {
-      point: landing[side].ankle,
-      rotation: landing[side].rotation,
-      bend: landingKnee(rootL, side, humanFootHeading(landing[side].rotation)),
-      planted: true,
-      contact: humanFootOffset(props.body, side, "mtp"),
-    };
-  const landed: IAutoMovieMotionHumanPosture = lower({
-    root: rootL,
-    yaw: landingHeading,
-    pitch: 0,
-    roll: 0,
-    joints: jumpJoints(
-      props.body,
-      props.upright.joints,
-      JUMP_JOINTS_LANDING,
-      JUMP_JOINTS_LANDING,
+  const leftKnee: ReturnType<typeof landingKnee> = landingKnee(
+    "left",
+    humanFootHeading(landing.left.rotation),
+  );
+  const rightKnee: ReturnType<typeof landingKnee> = landingKnee(
+    "right",
+    humanFootHeading(landing.right.rotation),
+  );
+  const leftContact: IAutoMovieVector3 = humanFootOffset(
+    props.body,
+    "left",
+    "mtp",
+  );
+  const rightContact: IAutoMovieVector3 = humanFootOffset(
+    props.body,
+    "right",
+    "mtp",
+  );
+  const ground: ReturnType<typeof prepareJumpGroundPosture> =
+    prepareJumpGroundPosture(props.body, "landing");
+  return (rootL: IAutoMovieVector3): IJumpEndpointsEnds => ({
+    start,
+    end: state(
+      ground(
+        lower({
+          root: rootL,
+          yaw: landingHeading,
+          pitch: 0,
+          roll: 0,
+          joints: joints(JUMP_JOINTS_LANDING, JUMP_JOINTS_LANDING),
+          limbs: {
+            leftLeg: {
+              point: landing.left.ankle,
+              rotation: landing.left.rotation,
+              bend: leftKnee(rootL),
+              planted: true,
+              contact: leftContact,
+            },
+            rightLeg: {
+              point: landing.right.ankle,
+              rotation: landing.right.rotation,
+              bend: rightKnee(rootL),
+              planted: true,
+              contact: rightContact,
+            },
+          },
+        }),
+      ),
     ),
-    limbs,
   });
-  const end: IJumpStateState = jumpState(
-    props.body,
-    jumpGroundPosture(props.body, landed, "landing"),
-    legs,
-  );
-  return { start, end };
 }
 
 /*

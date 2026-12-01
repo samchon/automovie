@@ -43,34 +43,33 @@ export function prepareWaltzBox(
   const start: IAutoMovieVector3 = options.pivot ?? origin;
   const turn: number = options.turn ?? 0;
   const travel: IAutoMovieVector3 = options.travel ?? { x: 0, y: 0, z: 0 };
-  function progress(seconds: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerkShare(
-      seconds / Math.max(beatPeriod, lastBeat),
-    );
+  const horizon: number = Math.max(beatPeriod, lastBeat);
+  function ratio(t: number): number {
+    return AutoMovieEngineMotionSampling.minimumJerkShare(t / horizon);
   }
-  function yaw(seconds: number): number {
-    return turn * progress(seconds);
+  function yaw(t: number): number {
+    return turn * ratio(t);
   }
   return {
     yaw,
-    depth: (seconds: number): number => {
-      const beat: number = 1 + (seconds - firstBeat) / beatPeriod;
+    depth: (t: number): number => {
+      const beat: number = 1 + (t - firstBeat) / beatPeriod;
       const lowered: number = (1 - Math.cos((2 * Math.PI * beat) / 3)) / 2;
       const gate: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare(seconds / beatPeriod) *
+        AutoMovieEngineMotionSampling.minimumJerkShare(t / beatPeriod) *
         AutoMovieEngineMotionSampling.minimumJerkShare(
-          (duration - seconds) / beatPeriod,
+          (duration - t) / beatPeriod,
         );
       return 0.012 * metre * lowered * gate;
     },
     rotate: (
       placement: IAutoMovieMotionHumanFoot.IPlacement,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionHumanFoot.IPlacement => {
-      const angle: number = yaw(seconds);
+      const angle: number = yaw(t);
       const moved: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         travel,
-        progress(seconds),
+        ratio(t),
       );
       return angle === 0 && AutoMovieEngineVector3.length(moved) === 0
         ? placement
@@ -98,10 +97,10 @@ export function prepareWaltzBox(
  * The record of `IPrepareWaltzBoxResult`'s site.
  */
 type IPrepareWaltzBoxResult = {
-  yaw: (seconds: number) => number;
-  depth: (seconds: number) => number;
+  yaw: (t: number) => number;
+  depth: (t: number) => number;
   rotate: (
     placement: IAutoMovieMotionHumanFoot.IPlacement,
-    seconds: number,
+    t: number,
   ) => IAutoMovieMotionHumanFoot.IPlacement;
 };

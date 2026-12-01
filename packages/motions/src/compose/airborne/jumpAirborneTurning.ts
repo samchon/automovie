@@ -29,7 +29,7 @@ import { humanPosturePreparationTurned } from "../../posture/internal/humanPostu
  * returned rotation.
  * Returns: The turning.
  */
-export function jumpAirborneTurning(
+export function prepareJumpAirborneTurning(
   rotation: IAutoMovieMotionHumanJumpAirborne.IRotation | undefined,
   takeoff: number,
   touchdown: number,

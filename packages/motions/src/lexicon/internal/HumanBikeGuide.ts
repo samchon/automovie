@@ -465,19 +465,19 @@ function planHumanBikeGuide(
   // The body at a second with the hips sunk `sink` metres below where the
   // legs carry them, without the near arm's goal.
   function upright(
-    second: number,
+    t: number,
     sink: number,
   ): IAutoMovieMotionHumanPosture {
-    const t: number = Math.max(0, Math.min(duration, second));
-    const frame: IAutoMovieRigidTransform = bicycle.frame(start + t);
+    const clamped: number = Math.max(0, Math.min(duration, t));
+    const frame: IAutoMovieRigidTransform = bicycle.frame(start + clamped);
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, held(t)),
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, held(clamped)),
     );
     const turn: number = HumanBikeGuideHeading(frame.rotation) - heading0;
     const feet: Record<AutoMovieHumanSide, IHumanBikeGuidePrint> = {
-      left: places.left(t),
-      right: places.right(t),
+      left: places.left(clamped),
+      right: places.right(clamped),
     };
 
     // Lower the pelvis only as far as a leg must to reach a foot that
@@ -514,9 +514,9 @@ function planHumanBikeGuide(
           posture,
           foot,
           { ankle: now.ankle, rotation: now.rotation },
-          now.lift >= t && now.land <= t,
+          now.lift >= clamped && now.land <= clamped,
         ),
-        planted: now.lift >= t && now.land <= t,
+        planted: now.lift >= clamped && now.land <= clamped,
       };
       if (foot === "left") posture.limbs.leftLeg = leg;
       else posture.limbs.rightLeg = leg;

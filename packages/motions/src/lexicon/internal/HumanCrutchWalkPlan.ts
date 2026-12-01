@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCrutchWalk,
   IAutoMovieMotionHumanFoot,
@@ -116,22 +115,18 @@ export function HumanCrutchWalkPlan(
     left: crutchWalkTrajectory.footOnFloor(toesAtEntry[0]!, ground),
     right: crutchWalkTrajectory.footOnFloor(toesAtEntry[1]!, ground),
   };
-  function tipAt(side: AutoMovieHumanSide, seconds: number): IAutoMovieVector3 {
+  function tipAt(side: AutoMovieHumanSide, t: number): IAutoMovieVector3 {
     return crutchWalkTrajectory.tipAt(
       crutchWalkTrajectory.frameAt(
         crutches[side].moves,
         crutches[side].start,
-        seconds,
+        t,
       ),
       crutches[side].tip,
     );
   }
-  function tipsAt(seconds: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.lerp(
-      tipAt("left", seconds),
-      tipAt("right", seconds),
-      0.5,
-    );
+  function tipsAt(t: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.lerp(tipAt("left", t), tipAt("right", t), 0.5);
   }
 
   // Both feet turn about the entry station or the midpoint of the staged tips.
@@ -255,34 +250,32 @@ export function HumanCrutchWalkPlan(
       prefer,
     },
   ];
-  params.stations.forEach(
-    (station: IAutoMovieMotionHumanAidWalk.IStation, i: number): void => {
-      const at: crutchWalkTrajectory.IStationClock = timing.stations[i]!;
-      // The crutches advance while the feet stand.
-      stances.push({
-        contacts: [...standing, hand("left"), hand("right")],
-        seconds: at.plant - at.lift,
-        turn: station.turn ?? 0,
-        event: `crutchPlant${i + 1}`,
-        prefer,
-      });
-      // The feet swing on the planted crutches.
-      standing = feet.map(
-        (
-          _side: AutoMovieHumanSide,
-          f: number,
-        ): IAutoMovieMotionHumanSupport.IContact => footAt(f, i),
-      );
-      stances.push({
-        contacts: [...standing, hand("left"), hand("right")],
-        seconds: at.land - at.plant,
-        turn: station.turn ?? 0,
-        event: `footLand${i + 1}`,
-        prefer,
-        ...(shoulders !== undefined ? { shoulders } : {}),
-      });
-    },
-  );
+  for (const [i, station] of params.stations.entries()) {
+    const at: crutchWalkTrajectory.IStationClock = timing.stations[i]!;
+    // The crutches advance while the feet stand.
+    stances.push({
+      contacts: [...standing, hand("left"), hand("right")],
+      seconds: at.plant - at.lift,
+      turn: station.turn ?? 0,
+      event: `crutchPlant${i + 1}`,
+      prefer,
+    });
+    // The feet swing on the planted crutches.
+    standing = feet.map(
+      (
+        _side: AutoMovieHumanSide,
+        f: number,
+      ): IAutoMovieMotionHumanSupport.IContact => footAt(f, i),
+    );
+    stances.push({
+      contacts: [...standing, hand("left"), hand("right")],
+      seconds: at.land - at.plant,
+      turn: station.turn ?? 0,
+      event: `footLand${i + 1}`,
+      prefer,
+      ...(shoulders !== undefined ? { shoulders } : {}),
+    });
+  }
   const plan: IAutoMovieMotionHumanActionPlan = planSupport({
     ...context,
     params: { stances },
@@ -293,59 +286,58 @@ export function HumanCrutchWalkPlan(
   // lift, so each hand is carried by the grip's offset from the support's
   // minimum-jerk chord (the same share the advance blends by).
   const carried: IAutoMovieMotionHumanActionPlan["posture"] = (
-    seconds,
+    t,
     channels,
     projection,
   ): IAutoMovieMotionHumanPosture =>
     carryCrutchHands(
-      plan.posture(seconds, channels, projection),
+      plan.posture(t, channels, projection),
       (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-        crutches[side].gripOffset(seconds),
+        crutches[side].gripOffset(t),
     );
 
   // A three-point gait holds the injured leg off the floor once the hands
   // bear, held by the end of the first advance (`crutchHeldLeg`).
-  let posture: IAutoMovieMotionHumanActionPlan["posture"] = carried;
-  if (pattern === "threePoint") {
-    const hold: ReturnType<typeof crutchHeldLeg> = crutchHeldLeg({
-      body,
-      side: injured,
-      lifted: timing.ready,
-      held: timing.stations[0]!.plant,
-      hip: HELD.hip,
-      knee: HELD.knee,
-      read: (seconds: number): IAutoMovieMotionHumanPosture =>
-        plan.posture(seconds),
-    });
-    posture = (seconds, channels, projection) =>
-      hold(carried(seconds, channels, projection), seconds);
-  }
+  const hold: ReturnType<typeof crutchHeldLeg> | undefined =
+    pattern === "threePoint"
+      ? crutchHeldLeg({
+          body,
+          side: injured,
+          lifted: timing.ready,
+          held: timing.stations[0]!.plant,
+          hip: HELD.hip,
+          knee: HELD.knee,
+          read: plan.posture,
+        })
+      : undefined;
+  const posture: IAutoMovieMotionHumanActionPlan["posture"] =
+    hold === undefined
+      ? carried
+      : (t, channels, projection): IAutoMovieMotionHumanPosture =>
+          hold(carried(t, channels, projection), t);
   // The feet bear where their planned toes stand still on the floor
   // (`HumanContactWindow.fromPath`), on the support each stance names.
   // Each toe joint stands at least as high as it bears on the floor at
   // entry (`HumanContactWindow.IPath.floor`): the floor's height plus the
   // joint's height above its sole.
-  const floors: Readonly<Record<HumanContactWindow.Foot, number>> = {
-    leftFoot: toesAtEntry[0]!.y,
-    rightFoot: toesAtEntry[1]!.y,
-  };
   const bearing: HumanContactWindow.IContacts = HumanContactWindow.fromPath({
     windows: plan.contacts,
     duration: plan.duration,
-    floor: (foot: HumanContactWindow.Foot): number => floors[foot],
-    toes: (seconds: number): HumanContactWindow.Toes =>
-      readCrutchToePositions(body, posture(seconds)),
+    floor: (foot: HumanContactWindow.Foot): number =>
+      foot === "leftFoot" ? toesAtEntry[0]!.y : toesAtEntry[1]!.y,
+    toes: (t: number): HumanContactWindow.Toes =>
+      readCrutchToePositions(body, posture(t)),
   });
   // Each foot held where its contact locks it (`HumanContactWindow.locked`).
   const shown: IAutoMovieMotionHumanActionPlan["posture"] = (
-    seconds: number,
+    t: number,
     channels?: readonly AutoMovieMotionHumanChannel[],
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture =>
     HumanContactWindow.locked(
-      posture(seconds, channels, projection),
+      posture(t, channels, projection),
       bearing,
-      seconds,
+      t,
       plan.duration,
     );
   return {

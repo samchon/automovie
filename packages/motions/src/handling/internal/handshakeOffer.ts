@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { handshakeOfferAttempt } from "./handshakeOfferAttempt";
+import { prepareHandshakeOfferAttempt } from "./handshakeOfferAttempt";
 import { handshakeReach } from "./handshakeReach";
 
 /*
@@ -217,47 +217,35 @@ export namespace handshakeOffer {
    * two forearms, or the pump's lowest point against the reach of the partner
    * who overreaches it most), and with the band of shoulder gaps at which this
    * pair does shake hands as the feasible range.
-   * Parameter a: One partner's body and acting shoulder joint in world metres.
+   * Parameter a: One partner's body.
    * Parameter b: The other's.
    * Parameter side: The shaking hand of both.
    * Parameter pump: How far the hands travel below the point after meeting, metres.
-   * Returns: The meeting; the point is the same for either order.
+   * Returns: From the two partners' acting shoulder joints, the meeting; the
+   * point is the same for either order.
    * When the partners stand too near or too far for
    * their arms to meet, naming the bound that failed and the gaps that would
    * plan.
    */
-  export function point(
-    a: ISide,
-    b: ISide,
+  export function preparePoint(
+    a: IAutoMovieMotionHumanBody,
+    b: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     pump: number,
-  ): IMeeting {
-    const tried: handshakeReach.IAttempt = handshakeOfferAttempt(
-      a,
-      b,
-      side,
-      pump,
-    );
-    if (tried.success) return tried.meeting;
-    throw handshakeReach.refusal(
-      a,
-      b,
-      side,
-      pump,
-      tried.miss,
-      handshakeOfferAttempt,
-    );
+  ): (first: ISide, second: ISide) => IMeeting {
+    const attempt: ReturnType<typeof prepareHandshakeOfferAttempt> =
+      prepareHandshakeOfferAttempt(a, b, side, pump);
+    return (first: ISide, second: ISide): IMeeting => {
+      const tried: handshakeReach.IAttempt = attempt(first, second);
+      if (tried.success) return tried.meeting;
+      throw handshakeReach.refusal(first, second, tried.miss, attempt);
+    };
   }
 
   /*
    * One partner of a meeting.
    */
   export interface ISide {
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
     /*
      * The acting shoulder joint, world metres.
      */

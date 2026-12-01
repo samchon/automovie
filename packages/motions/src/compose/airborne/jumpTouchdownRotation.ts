@@ -6,13 +6,14 @@ import type {
   IAutoMovieHumanPostureRotation,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import type { IJumpLandingLanding } from "./jumpLanding";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
@@ -26,7 +27,7 @@ import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
  * Parameter subject: The performer, for a located refusal.
  * Returns: The terminal target and its check on the returned rotation.
  */
-export function jumpTouchdownRotation(
+export function prepareJumpTouchdownRotation(
   body: IAutoMovieMotionHumanBody,
   landed: IJumpLandingLanding,
   centre: IAutoMovieVector3,
@@ -37,17 +38,24 @@ export function jumpTouchdownRotation(
   let radius: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(centre, landed.touched),
   );
-  for (const side of ["left", "right"] as const)
-    for (const point of ["heel", "ball", "toe"] as const)
-      radius = Math.max(
-        radius,
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
-            centre,
-            prepareHumanFootPoint(body, side, point)(landed.feet[side]),
-          ),
-        ),
-      );
+  for (const point of ["heel", "ball", "toe"] as const) {
+    radius = Math.max(
+      radius,
+      soleRadius(
+        centre,
+        landed.feet.left,
+        humanFootOffset(body, "left", point),
+      ),
+    );
+    radius = Math.max(
+      radius,
+      soleRadius(
+        centre,
+        landed.feet.right,
+        humanFootOffset(body, "right", point),
+      ),
+    );
+  }
 
   const limit: number = AutoMovieMotionHumanAuditLimits.jump;
   const angularTolerance: number =
@@ -82,6 +90,25 @@ export function jumpTouchdownRotation(
         });
     },
   };
+}
+
+/*
+ * How far a planted foot's point lies from the centre, metres.
+ */
+function soleRadius(
+  centre: IAutoMovieVector3,
+  foot: IAutoMovieMotionHumanFoot.IPlacement,
+  offset: IAutoMovieVector3,
+): number {
+  return AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(
+      centre,
+      AutoMovieEngineVector3.add(
+        foot.ankle,
+        AutoMovieEngineQuaternion.rotateVector(foot.rotation, offset),
+      ),
+    ),
+  );
 }
 
 /*

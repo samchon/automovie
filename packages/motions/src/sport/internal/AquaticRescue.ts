@@ -54,6 +54,8 @@ export namespace AquaticRescue {
     const from: IAutoMovieVector3 = victim.root(start).position;
     const tow: ITow = plan(from, edgeOf(context));
     const along: ReturnType<typeof prepareAlong> = prepareAlong(tow);
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(entry.posture);
     const away: IAutoMovieVector3 = AutoMovieEngineVector3.cross(tow.toward, {
       x: 0,
       y: 1,
@@ -125,8 +127,7 @@ export namespace AquaticRescue {
       );
       const stroke: number =
         near * Math.sin((2 * Math.PI * t) / AquaticRescueBounds.STROKE);
-      return AquaticPosture.key(
-        entry.posture,
+      return keyed(
         ExerciseKey.from(
           body,
           { pitch: 80, neck: -20 },
@@ -152,8 +153,7 @@ export namespace AquaticRescue {
     const swim: IAutoMovieMotionHumanPosture = swimAt(
       approach / AquaticRescueBounds.SWIM,
     );
-    const side: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const side: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         { pitch: 70, roll: 35, neck: -10 },
@@ -449,7 +449,7 @@ export namespace AquaticRescue {
     // sternum as one admitted trajectory and holds it through the tow
     // (`trajectoryArmGoal`); the victim never reads the rescuer.
     const opening: IAutoMovieMotionHumanPosture = swimming.posture(arrive);
-    const rest = AquaticPosture.rest(body, opening, "left");
+    const rest = AquaticPosture.prepareRest(body, opening)("left");
     function trajectory(): IAutoMovieMotionHumanActionPlan {
       return trajectoryArmGoal({
         context,
@@ -520,8 +520,9 @@ export namespace AquaticRescue {
     partnerOf(context);
     const tow: ITow = plan(entry.posture.root, edgeOf(context));
     const along: ReturnType<typeof prepareAlong> = prepareAlong(tow);
-    const back: IAutoMovieMotionHumanPosture = AquaticPosture.key(
+    const back: IAutoMovieMotionHumanPosture = AquaticPosture.prepareKey(
       entry.posture,
+    )(
       ExerciseKey.from(
         body,
         { pitch: -60, neck: 10 },

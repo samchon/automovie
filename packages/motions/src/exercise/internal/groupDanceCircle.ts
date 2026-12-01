@@ -116,6 +116,10 @@ export namespace groupDanceCircle {
         2
       );
     }
+    const heights: Record<AutoMovieHumanSide, number> = {
+      left: height(p.left),
+      right: height(p.right),
+    };
     const reach: number =
       body.measure.upperArm + body.measure.forearm + body.measure.hand;
     const chord: number = radius * Math.sin(gap / 2);
@@ -135,15 +139,21 @@ export namespace groupDanceCircle {
         fix: "draw the circle tighter or add members",
       });
 
-    // The station's angle on the shared clock: a step pair a sweep.
-    function station(
-      t: number,
+    // The station's angle on a clock: a step pair a sweep.
+    function prepareStation(
       clock: IAutoMovieMotionHumanDanceBeats,
-    ): number {
-      const u: number = Math.max(0, (t - clock.at(1)) / (2 * clock.period));
-      const pairs: number = Math.min(Math.floor(clock.count / 2), u);
-      return angle0 + sweep * pairs;
+    ): (t: number) => number {
+      const first: number = clock.at(1);
+      const span: number = 2 * clock.period;
+      const whole: number = Math.floor(clock.count / 2);
+      return (t: number): number => {
+        const u: number = Math.max(0, (t - first) / span);
+        const pairs: number = Math.min(whole, u);
+        return angle0 + sweep * pairs;
+      };
     }
+    const sharedStation: (t: number) => number = prepareStation(shared);
+    const ownStation: (t: number) => number = prepareStation(beats);
     function place(
       angle: number,
       side: AutoMovieHumanSide,
@@ -169,52 +179,59 @@ export namespace groupDanceCircle {
     }
     const end: number = beats.at(beats.count) + beats.period;
     const travel: number = TRAVEL * beats.period;
+    // A foot stands from the entry and leaves each place `travel` before the
+    // next step lands on the next beat of its side; the last stays to the end.
+    function keysOf(
+      side: AutoMovieHumanSide,
+    ): IAutoMovieMotionHumanDanceFootKey[] {
+      const steps: number[] = Array.from(
+        { length: beats.count },
+        (_: unknown, i: number): number => i + 1,
+      ).filter((k: number): boolean => (k % 2 === 1 ? "right" : "left") === side);
+      const arrivals: { at: number; place: IAutoMovieMotionHumanFoot.IPlacement; clearance: number }[] = [
+        {
+          at: 0,
+          place: { ...context.entry.feet[side] },
+          clearance: 0,
+        },
+        ...steps.map(
+          (k: number): {
+            at: number;
+            place: IAutoMovieMotionHumanFoot.IPlacement;
+            clearance: number;
+          } => ({
+            at: beats.at(k),
+            place: place(angle0 + sweep * Math.ceil(k / 2), side),
+            clearance: LIFT * body.measure.stature,
+          }),
+        ),
+      ];
+      return arrivals.map(
+        (
+          arrival: { at: number; place: IAutoMovieMotionHumanFoot.IPlacement; clearance: number },
+          i: number,
+        ): IAutoMovieMotionHumanDanceFootKey => ({
+          at: arrival.at,
+          leave:
+            i + 1 < arrivals.length
+              ? Math.max(arrival.at, arrivals[i + 1]!.at - travel)
+              : end,
+          place: arrival.place,
+          bears: true,
+          clearance: arrival.clearance,
+        }),
+      );
+    }
     const keys: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanDanceFootKey[]
-    > = {
-      left: [
-        {
-          at: 0,
-          leave: Infinity,
-          place: { ...context.entry.feet.left },
-          bears: true,
-          clearance: 0,
-        },
-      ],
-      right: [
-        {
-          at: 0,
-          leave: Infinity,
-          place: { ...context.entry.feet.right },
-          bears: true,
-          clearance: 0,
-        },
-      ],
-    };
-    for (let k: number = 1; k <= beats.count; k++) {
-      const side: AutoMovieHumanSide = k % 2 === 1 ? "right" : "left";
-      const pair: number = Math.ceil(k / 2);
-      const list: IAutoMovieMotionHumanDanceFootKey[] = keys[side];
-      const t: number = beats.at(k);
-      const last: IAutoMovieMotionHumanDanceFootKey = list[list.length - 1]!;
-      last.leave = Math.max(last.at, t - travel);
-      list.push({
-        at: t,
-        leave: Infinity,
-        place: place(angle0 + sweep * pair, side),
-        bears: true,
-        clearance: LIFT * body.measure.stature,
-      });
-    }
-    for (const side of ["left", "right"] as const)
-      keys[side][keys[side].length - 1]!.leave = end;
+    > = { left: keysOf("left"), right: keysOf("right") };
 
     function hand(
       t: number,
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanArmTarget.ITarget {
-      const angle: number = station(t, shared);
+      const angle: number = sharedStation(t);
       const toward: number = side === "right" ? 1 : -1;
       const mid: number = angle + (toward * gap) / 2;
       const point: IAutoMovieVector3 = {
@@ -222,7 +239,7 @@ export namespace groupDanceCircle {
         y:
           floor -
           body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y +
-          height(side === "left" ? p.left : p.right),
+          heights[side],
         z: centre.z + radius * Math.cos(gap / 2) * Math.cos(mid),
       };
       const yaw: number =
@@ -249,7 +266,7 @@ export namespace groupDanceCircle {
       right: keys.right,
       hips: (): IAutoMovieVector3 => entry.root,
       yaw: (t: number): number => {
-        const angle: number = station(t, beats);
+        const angle: number = ownStation(t);
         return (Math.atan2(-Math.sin(angle), -Math.cos(angle)) * 180) / Math.PI;
       },
       joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,

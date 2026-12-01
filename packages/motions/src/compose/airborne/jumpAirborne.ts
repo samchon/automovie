@@ -7,6 +7,7 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanFrame,
@@ -18,6 +19,7 @@ import type {
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareWalkLegAnkleRange } from "../locomotion/walkLeg";
+import type { IJumpStateLeg } from "./jumpState";
 import type { IJumpStateState } from "./jumpState";
 import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
 import { humanFramePrepareLerp } from "../../posture/internal/humanFramePrepareLerp";
@@ -92,9 +94,9 @@ export interface IJumpAirborneShape {
  */
 export interface IJumpAirbornePrepared {
   /*
-   * Original actual world target at a root and normalized flight share.
+   * Original actual world target's reader at a root, of the flight's ratio.
    */
-  (root: IAutoMovieVector3, u: number): IAutoMovieMotionHumanPosture;
+  (root: IAutoMovieVector3): (ratio: number) => IAutoMovieMotionHumanPosture;
 }
 
 /*
@@ -140,54 +142,35 @@ interface IJointTrack {
  * body turned to the heading, at a yaw.
  * Parameter body: The body.
  * Parameter heading: The jump's heading, degrees.
- * Parameter poleHeadings: The finite set of fixed pole headings used by this
- * plan, copied in degrees; other headings retain ordinary point
- * conversion.
- * Returns: A world-metre pole reader of root metres, leg side and pole
- * heading degrees.
+ * Returns: The stage of a leg's side and its pole's heading, degrees, which
+ * gives the pole's reader, world metres, at a root, world metres.
  */
-export function jumpAirborneKnee(
+export function prepareJumpAirborneKnee(
   body: IAutoMovieMotionHumanBody,
   heading: number,
-  poleHeadings: readonly number[] = [],
 ): (
-  root: IAutoMovieVector3,
   side: AutoMovieHumanSide,
   yaw: number,
-) => IAutoMovieVector3 {
-  const lower: Record<
-    AutoMovieHumanSide,
-    (origin: IAutoMovieVector3) => IAutoMovieVector3
-  > = {
-    left: humanFramePreparePoint(
+) => (root: IAutoMovieVector3) => IAutoMovieVector3 {
+  const left: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
+    humanFramePreparePoint(
       heading,
       body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!,
-    ),
-    right: humanFramePreparePoint(
+    );
+  const right: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
+    humanFramePreparePoint(
       heading,
       body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!,
-    ),
-  };
-  const poles: (readonly [
-    number,
-    (origin: IAutoMovieVector3) => IAutoMovieVector3,
-  ])[] = poleHeadings.map(
-    (
-      yaw: number,
-    ): readonly [number, (origin: IAutoMovieVector3) => IAutoMovieVector3] => [
-      yaw,
-      humanFramePreparePoint(yaw, { x: 0, y: 0, z: 1 }),
-    ],
-  );
+    );
   return (
-    root: IAutoMovieVector3,
     side: AutoMovieHumanSide,
     yaw: number,
-  ): IAutoMovieVector3 => {
-    const origin: IAutoMovieVector3 = lower[side](root);
-    for (const [fixed, point] of poles)
-      if (Object.is(fixed, yaw)) return point(origin);
-    return humanFramePoint({ origin, yaw }, { x: 0, y: 0, z: 1 });
+  ): ((root: IAutoMovieVector3) => IAutoMovieVector3) => {
+    const lower: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
+      side === "left" ? left : right;
+    const pole: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
+      humanFramePreparePoint(yaw, { x: 0, y: 0, z: 1 });
+    return (root: IAutoMovieVector3): IAutoMovieVector3 => pole(lower(root));
   };
 }
 
@@ -199,7 +182,8 @@ export function jumpAirborneKnee(
  * shared; world COM and angular C1 are not established by this shape
  * interpolation.
  * Parameter shape: Fixed achieved endpoints, body dimensions and flight heading.
- * Returns: A posture reader of a world-metre root and flight share in [0,1].
+ * Returns: The stage of a world-metre root, which gives the posture's reader at
+ * the flight's ratio in [0,1].
  */
 export function prepareJumpAirborne(
   shape: IJumpAirborneShape,
@@ -246,57 +230,72 @@ export function prepareJumpAirborne(
     origin: fixed.start.root,
     yaw: heading,
   };
-  const points: Record<
-    AutoMovieHumanSide,
-    (
-      share: number,
-      origin?: IAutoMovieVector3,
-      liftY?: number,
-    ) => IAutoMovieVector3
-  > = {
-    left: humanFramePrepareLerp(
-      frame,
-      fixed.start.legs.left.point,
-      fixed.end.legs.left.point,
-    ),
-    right: humanFramePrepareLerp(
-      frame,
-      fixed.start.legs.right.point,
-      fixed.end.legs.right.point,
-    ),
-  };
-  const bends: Record<
-    AutoMovieHumanSide,
-    (
-      share: number,
-      origin?: IAutoMovieVector3,
-      liftY?: number,
-    ) => IAutoMovieVector3
-  > = {
-    left: humanFramePrepareLerp(
-      frame,
-      fixed.start.legs.left.bend,
-      fixed.end.legs.left.bend,
-    ),
-    right: humanFramePrepareLerp(
-      frame,
-      fixed.start.legs.right.bend,
-      fixed.end.legs.right.bend,
-    ),
-  };
-  const rotations: Record<
-    AutoMovieHumanSide,
-    (t: number) => IAutoMovieQuaternion
-  > = {
-    left: AutoMovieEngineQuaternion.prepareSlerp(
-      fixed.start.legs.left.rotation,
-      fixed.end.legs.left.rotation,
-    ),
-    right: AutoMovieEngineQuaternion.prepareSlerp(
-      fixed.start.legs.right.rotation,
-      fixed.end.legs.right.rotation,
-    ),
-  };
+  // One leg's stage of a root: its goal's reader at the path's ratio, the
+  // arch's height and its part of the pass.
+  function prepareLeg(
+    start: IJumpStateLeg,
+    end: IJumpStateLeg,
+    hipOffset: IAutoMovieVector3,
+    way: number,
+  ): (
+    root: IAutoMovieVector3,
+  ) => (
+    ratio: number,
+    arch: number,
+    passed: IAutoMovieVector3,
+  ) => IAutoMovieHumanLimbGoal {
+    const points: ReturnType<typeof humanFramePrepareLerp> =
+      humanFramePrepareLerp(frame, start.point, end.point);
+    const bends: ReturnType<typeof humanFramePrepareLerp> =
+      humanFramePrepareLerp(frame, start.bend, end.bend);
+    const rotations: (u: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp(start.rotation, end.rotation);
+    return (root: IAutoMovieVector3) => {
+      const hip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        root,
+        hipOffset,
+      );
+      return (
+        ratio: number,
+        arch: number,
+        passed: IAutoMovieVector3,
+      ): IAutoMovieHumanLimbGoal => {
+        const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          points(ratio, root, arch),
+          AutoMovieEngineVector3.scale(passed, way),
+        );
+        const asked: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          turn,
+          rotations(ratio),
+        );
+        const ranged: IAutoMovieQuaternion = ankleRange(hip, point, asked);
+        return {
+          point,
+          rotation:
+            ranged === asked
+              ? asked
+              : HumanFootRotation(
+                  humanFootHeading(asked),
+                  humanFootPitch(ranged),
+                  humanFootRoll(asked),
+                ),
+          bend: bends(ratio, root),
+        };
+      };
+    };
+  }
+  const leftLeg: ReturnType<typeof prepareLeg> = prepareLeg(
+    fixed.start.legs.left,
+    fixed.end.legs.left,
+    hipOffsets.left,
+    -1,
+  );
+  const rightLeg: ReturnType<typeof prepareLeg> = prepareLeg(
+    fixed.start.legs.right,
+    fixed.end.legs.right,
+    hipOffsets.right,
+    1,
+  );
   // The two feet pass each other along the heading where their forward
   // gap, linear in the share, changes sign, s* = g0 / (g0 − g1); a lateral
   // gap there under two shank radii (the passing clearance a line walk
@@ -341,61 +340,47 @@ export function prepareJumpAirborne(
               rightward,
             ),
         );
-  function passing(s: number): IAutoMovieVector3 {
-    return passAt === undefined || passBump === 0
-      ? { x: 0, y: 0, z: 0 }
-      : AutoMovieEngineVector3.scale(
-          rightward,
-          (passBump / 2) * Math.min(1, (s * (1 - s)) / (passAt * (1 - passAt))),
-        );
-  }
-  function posture(
-    root: IAutoMovieVector3,
-    u: number,
-  ): IAutoMovieMotionHumanPosture {
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(u);
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {
-      ...fixed.start.joints,
-    };
-    for (const track of tracks)
-      joints[track.bone] = [
-        track.from[0] + track.delta[0] * s,
-        track.from[1] + track.delta[1] * s,
-        track.from[2] + track.delta[2] * s,
-      ];
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-    const arch: number = archHeight * Math.sin(Math.PI * u);
-    const passed: IAutoMovieVector3 = passing(s);
-    for (const side of ["left", "right"] as const) {
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        points[side](s, root, arch),
-        AutoMovieEngineVector3.scale(passed, side === "right" ? 1 : -1),
-      );
-      const asked: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        turn,
-        rotations[side](s),
-      );
-      const ranged: IAutoMovieQuaternion = ankleRange(
-        AutoMovieEngineVector3.add(root, hipOffsets[side]),
-        point,
-        asked,
-      );
-      limbs[`${side}Leg`] = {
-        point,
-        rotation:
-          ranged === asked
-            ? asked
-            : HumanFootRotation(
-                humanFootHeading(asked),
-                humanFootPitch(ranged),
-                humanFootRoll(asked),
-              ),
-        bend: bends[side](s, root),
+  const half: number = passBump / 2;
+  const passSpan: number =
+    passAt === undefined || passBump === 0 ? 1 : passAt * (1 - passAt);
+  const passing: (ratio: number) => IAutoMovieVector3 =
+    passAt === undefined || passBump === 0
+      ? (): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0 })
+      : (ratio: number): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.scale(
+            rightward,
+            half * Math.min(1, (ratio * (1 - ratio)) / passSpan),
+          );
+  return (root: IAutoMovieVector3) => {
+    const left: ReturnType<typeof leftLeg> = leftLeg(root);
+    const right: ReturnType<typeof rightLeg> = rightLeg(root);
+    return (ratio: number): IAutoMovieMotionHumanPosture => {
+      const eased: number =
+        AutoMovieEngineMotionSampling.minimumJerkShare(ratio);
+      const joints: IAutoMovieMotionHumanPosture["joints"] = {
+        ...fixed.start.joints,
       };
-    }
-    return { root, yaw: heading, pitch: 0, roll: 0, joints, limbs };
-  }
-  return posture;
+      for (const track of tracks)
+        joints[track.bone] = [
+          track.from[0] + track.delta[0] * eased,
+          track.from[1] + track.delta[1] * eased,
+          track.from[2] + track.delta[2] * eased,
+        ];
+      const arch: number = archHeight * Math.sin(Math.PI * ratio);
+      const passed: IAutoMovieVector3 = passing(eased);
+      return {
+        root,
+        yaw: heading,
+        pitch: 0,
+        roll: 0,
+        joints,
+        limbs: {
+          leftLeg: left(eased, arch, passed),
+          rightLeg: right(eased, arch, passed),
+        },
+      };
+    };
+  };
 }
 
 /*

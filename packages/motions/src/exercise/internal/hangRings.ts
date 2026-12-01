@@ -23,7 +23,7 @@ import type {
 
 import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { motionHumanElbowPole } from "../../compose/internal/motionHumanElbowPole";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
@@ -97,28 +97,35 @@ export function hangRings(
         c.support.subject === on.prop,
     );
     if (windows.length === 0) continue;
+    const lower: AutoMovieHumanoidBone =
+      side === "left" ? "leftLowerArm" : "rightLowerArm";
+    const spans: { start: number; end: number }[] = windows.map(
+      (c: IAutoMovieMotionHumanContactWindow): { start: number; end: number } => ({
+        start: c.from * duration,
+        end: c.to * duration,
+      }),
+    );
     fists.push({
       side,
       limb: side === "left" ? "leftArm" : "rightArm",
       hand,
-      lower: side === "left" ? "leftLowerArm" : "rightLowerArm",
+      lower,
+      bonesOf: preparePoseBones(context.body, [hand, lower]),
       grip: grips[side],
-      weight: (seconds: number): number => {
+      weight: (t: number): number => {
         let w: number = 0;
-        for (const c of windows) {
-          const from: number = c.from * duration;
-          const to: number = c.to * duration;
-          const share: number =
-            seconds < from
+        for (const span of spans) {
+          const ratio: number =
+            t < span.start
               ? AutoMovieEngineMotionSampling.minimumJerkShare(
-                  Math.max(0, 1 - (from - seconds) / REACH),
+                  Math.max(0, 1 - (span.start - t) / REACH),
                 )
-              : seconds > to
-                ? AutoMovieEngineMotionSampling.minimumJerkShare(
-                    Math.max(0, 1 - (seconds - to) / REACH),
-                  )
-                : 1;
-          w = Math.max(w, share);
+              : t < span.end
+                ? 1
+                : AutoMovieEngineMotionSampling.minimumJerkShare(
+                    Math.max(0, 1 - (t - span.end) / REACH),
+                  );
+          w = Math.max(w, ratio);
         }
         return w;
       },
@@ -126,19 +133,19 @@ export function hangRings(
   }
   return (
     base: IAutoMovieMotionHumanPosture,
-    seconds: number,
-    before?: (seconds: number) => IAutoMovieMotionHumanPosture,
+    t: number,
+    before?: (t: number) => IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture => {
     const keyed: IAutoMovieMotionHumanPosture = write(
       base,
-      seconds,
+      t,
       before,
       projection,
     );
     let limbs: IAutoMovieMotionHumanPosture["limbs"] = keyed.limbs;
     for (const fist of fists) {
-      const w: number = fist.weight(seconds);
+      const w: number = fist.weight(t);
       if (w <= 0) continue;
       // The key decides the fist's attitude and the elbow's side; the grip
       // decides where the fist is.
@@ -146,10 +153,8 @@ export function hangRings(
         ...keyed,
         limbs: { ...keyed.limbs, [fist.limb]: undefined },
       };
-      const bones: IAutoMovieResolvedBones = poseBones(
-        context.body,
+      const bones: IAutoMovieResolvedBones = fist.bonesOf(
         resolveHumanPosture(context.body, free).pose,
-        [fist.hand, fist.lower],
       );
       const from: IAutoMovieResolvedBone =
         bones[AutoMovieEngineBoneIndex[fist.hand]]!;
@@ -221,12 +226,17 @@ interface IFist {
   lower: AutoMovieHumanoidBone;
 
   /*
+   * The two bones of a pose, prepared once.
+   */
+  bonesOf: ReturnType<typeof preparePoseBones>;
+
+  /*
    * The grip's world point.
    */
   grip: IAutoMovieVector3;
 
   /*
-   * The share of the goal at an action second.
+   * The weight of the goal at an action second.
    */
-  weight(seconds: number): number;
+  weight(t: number): number;
 }

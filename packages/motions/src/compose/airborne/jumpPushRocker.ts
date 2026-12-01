@@ -14,8 +14,8 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareWalkLegHeelRise } from "../locomotion/walkLeg";
-import { jumpPushStanding } from "./jumpPush";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareJumpPushStanding } from "./jumpPush";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { JUMP_PUSH_HEEL } from "./jumpPush";
@@ -34,7 +34,7 @@ import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
  * Parameter scope: What the push builds its rocker from.
  * Returns: The rocker's pivots, contacts and pitch.
  */
-export function jumpPushRocker(
+export function prepareJumpPushRocker(
   scope: IJumpPushRockerScope,
 ): IJumpPushRockerRocker {
   const {
@@ -78,10 +78,9 @@ export function jumpPushRocker(
   contact?: IAutoMovieVector3,
 ) => IAutoMovieMotionHumanFoot.IPlacement =
     prepareHumanFootPivot(body, takeoff, "mtp", ball, supportHeading);
-  const heelContact: ((toes: number) => IAutoMovieVector3) | undefined =
-    lowered > 0 ? prepareHumanFootOffset(body, takeoff, "heel") : undefined;
-  const ballContact: (toes: number) => IAutoMovieVector3 =
-    prepareHumanFootOffset(body, takeoff, "mtp");
+  const heelContact: IAutoMovieVector3 | undefined =
+    lowered > 0 ? humanFootOffset(body, takeoff, "heel") : undefined;
+  const ballContact: IAutoMovieVector3 = humanFootOffset(body, takeoff, "mtp");
   const heelRise: (hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number =
     prepareWalkLegHeelRise(
       body,
@@ -94,26 +93,24 @@ export function jumpPushRocker(
   // asked from flat to its take-off pitch, and no later than the ankle's
   // dorsal limit asks. A foot the walk held by that rule is met by it.
   // The rule reads the hip the planted leg stands from (`standing`).
-  const short: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
-    prepareHumanPostureShort(body, HUMAN_POSTURE_KNEE);
-  function ruled(
-    phase: IJumpPushPhase,
-  ): number {
-    const hip: IAutoMovieVector3 = hipJoints(
+  const left: boolean = takeoff === "left";
+  const terminal: number = Math.min(start, -JUMP_PUSH_HEEL);
+  const standing: ReturnType<typeof prepareJumpPushStanding> =
+    prepareJumpPushStanding(prepareHumanPostureShort(body, HUMAN_POSTURE_KNEE));
+  function ruled(t: number): number {
+    const phase: IJumpPushPhase = sample(t);
+    const hips: ReturnType<typeof hipJoints> = hipJoints(
       body,
       phase.root,
       humanPostureHeading({ yaw: phase.yaw, pitch: 0, roll: 0 }),
       phase.pelvis,
-    )[takeoff];
+    );
     const asked: number =
-      Math.min(start, -JUMP_PUSH_HEEL) *
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        (phase.seconds - lowered) / span,
-      );
-    const stood: IAutoMovieVector3 | undefined = jumpPushStanding(
-      hip,
+      terminal *
+      AutoMovieEngineMotionSampling.minimumJerkShare((t - lowered) / span);
+    const stood: IAutoMovieVector3 | undefined = standing(
+      left ? hips.left : hips.right,
       ballAt(asked).ankle,
-      short,
     );
     return stood === undefined ? asked : heelRise(stood, asked);
   }
@@ -124,32 +121,22 @@ export function jumpPushRocker(
   // one-sided difference over two steps of `STEP` seconds, whose O(STEP^2)
   // error is far below a degree per second for a rule that changes over
   // the push's tenths of a second.
-  const edge: IOfEdge = ((): IOfEdgeResult => {
-    const met: number = ruled(sample(lowered));
-    const excess: number =
-      (supportPitch > 0 ? 0 : rolling) -
-      (-3 * met +
-        4 * ruled(sample(lowered + STEP)) -
-        ruled(sample(lowered + 2 * STEP))) /
-        (2 * STEP);
-    return { met, excess };
-  })();
+  const met: number = ruled(lowered);
+  const excess: number =
+    (supportPitch > 0 ? 0 : rolling) -
+    (-3 * met + 4 * ruled(lowered + STEP) - ruled(lowered + 2 * STEP)) /
+      (2 * STEP);
   // The rule's heel-rise search, solved at knots AutoKnots places over the
   // rise (Vitenti et al. 2024, arXiv:2412.13423) and read between them from
   // a knot trajectory (`prepareHumanSampledTrajectory`), so a read searches nothing.
-  const rule: (seconds: number) => number[] = ((): ((
-    seconds: number,
-  ) => number[]) => {
-    return prepareHumanSampledTrajectory({
-      from: lowered,
-      to: lowered + span,
-      sample: (t: number): number[] => [ruled(sample(t))],
-      tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
-      step: HUMAN_ARM_TRAJECTORY_STEP,
-    });
-  })();
-  const gap: number = start - edge.met;
-  const excess: number = edge.excess;
+  const rule: (t: number) => number[] = prepareHumanSampledTrajectory({
+    from: lowered,
+    to: lowered + span,
+    sample: (t: number): number[] => [ruled(t)],
+    tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
+    step: HUMAN_ARM_TRAJECTORY_STEP,
+  });
+  const gap: number = start - met;
   const carried: number =
     excess > 0
       ? Math.min(
@@ -158,7 +145,7 @@ export function jumpPushRocker(
         )
       : span;
   function pitchAt(phase: IJumpPushPhase): number {
-    const t: number = phase.seconds;
+    const t: number = phase.time;
     return t < lowered
       ? supportPitch *
           (1 - AutoMovieEngineMotionSampling.minimumJerkShare(t / lowered)) +
@@ -265,12 +252,12 @@ export interface IJumpPushRockerRocker {
   /*
    * The heel's contact offset, while the foot comes flat.
    */
-  heelContact: ((toes: number) => IAutoMovieVector3) | undefined;
+  heelContact: IAutoMovieVector3 | undefined;
 
   /*
    * The toes' joint's contact offset.
    */
-  ballContact: (toes: number) => IAutoMovieVector3;
+  ballContact: IAutoMovieVector3;
 
   /*
    * The take-off foot's pitch at a push sample.
@@ -286,10 +273,3 @@ export interface IJumpPushRockerRocker {
  * The finite-difference step of the heel rule's slope, seconds.
  */
 const STEP: number = 1e-3;
-
-interface IOfEdgeResult {
-  met: number;
-  excess: number;
-}
-
-interface IOfEdge { met: number; excess: number }

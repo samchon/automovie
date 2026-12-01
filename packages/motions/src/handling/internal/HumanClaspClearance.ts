@@ -58,14 +58,14 @@ export namespace HumanClaspClearance {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
   ): (bones: IAutoMovieResolvedBones) => readonly IPhalanx[] {
-    return (bones: IAutoMovieResolvedBones): readonly IPhalanx[] =>
-      placedDigits(
-        bones,
+    return preparePlacedDigits(
+      HUMAN_GRIP_CLOSING.power.map(
         (
           digit: IAutoMovieMotionHumanGrip.Digit,
         ): IAutoMovieCurlChainUntilContact.IChain =>
           humanGripChain(body, side, digit),
-      );
+      ),
+    );
   }
 
   /*
@@ -80,36 +80,31 @@ export namespace HumanClaspClearance {
     return [
       `${side}LowerArm`,
       `${side}Hand`,
-      ...HumanGrip.CLOSING.power.flatMap(
+      ...HUMAN_GRIP_CLOSING.power.flatMap(
         (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
           humanGripBones(side, digit),
       ),
-    ].filter(
-      (
-        value: AutoMovieHumanoidBone,
-        at: number,
-        list: readonly AutoMovieHumanoidBone[],
-      ): boolean => list.indexOf(value) === at,
-    );
+    ];
   }
 
   /*
    * A candidate's forearm collider, placed for the pair search.
    * Parameter body: The forearm's owner.
-   * Parameter bones: That person's displayed bones, world frame.
    * Parameter side: The forearm.
-   * Returns: The placed collider's distance reader.
+   * Returns: From that person's displayed bones, world frame, the placed
+   * collider's distance reader.
    */
-  export function forearm(
+  export function prepareForearm(
     body: IAutoMovieMotionHumanBody,
-    bones: IAutoMovieResolvedBones,
     side: AutoMovieHumanSide,
-  ): ReturnType<typeof humanCollidersReading> {
-    const bone: AutoMovieHumanoidBone = `${side}LowerArm`;
-    return humanCollidersReading(
-      body,
-      listResolvedBones([bones[AutoMovieEngineBoneIndex[bone]]!]),
-    );
+  ): (
+    bones: IAutoMovieResolvedBones,
+  ) => ReturnType<typeof humanCollidersReading> {
+    const index: number = AutoMovieEngineBoneIndex[`${side}LowerArm`];
+    return (
+      bones: IAutoMovieResolvedBones,
+    ): ReturnType<typeof humanCollidersReading> =>
+      humanCollidersReading(body, listResolvedBones([bones[index]!]));
   }
 
   /*
@@ -136,36 +131,54 @@ export namespace HumanClaspClearance {
  * Place every phalanx capsule of the power-grip digits from a candidate's
  * frames, in closing order.
  */
-function placedDigits(
-  bones: IAutoMovieResolvedBones,
-  chainAt: (
-    digit: IAutoMovieMotionHumanGrip.Digit,
-  ) => IAutoMovieCurlChainUntilContact.IChain,
-): readonly HumanClaspClearance.IPhalanx[] {
-  const out: HumanClaspClearance.IPhalanx[] = [];
-  for (const digit of HUMAN_GRIP_CLOSING.power) {
-    const chain: IAutoMovieCurlChainUntilContact.IChain = chainAt(digit);
-    const count: number = chain.bones.length;
-    for (let index: number = 0; index < count; ++index) {
-      const bone: AutoMovieHumanoidBone = chain.bones[index]!;
-      const from: IAutoMovieResolvedBone =
-        bones[AutoMovieEngineBoneIndex[bone]]!;
-      const next: AutoMovieHumanoidBone | undefined = chain.bones[index + 1];
-      out.push({
+function preparePlacedDigits(
+  chains: readonly IAutoMovieCurlChainUntilContact.IChain[],
+): (bones: IAutoMovieResolvedBones) => readonly HumanClaspClearance.IPhalanx[] {
+  // Each phalanx's bone, the bone it points at (none for a digit's last,
+  // which points along its tip), the tip and the radius.
+  const segments: ISegment[] = chains.flatMap(
+    (chain: IAutoMovieCurlChainUntilContact.IChain): ISegment[] =>
+      chain.bones.map(
+        (bone: AutoMovieHumanoidBone, index: number): ISegment => {
+          const next: AutoMovieHumanoidBone | undefined =
+            chain.bones[index + 1];
+          return {
+            from: AutoMovieEngineBoneIndex[bone],
+            next: next === undefined ? undefined : AutoMovieEngineBoneIndex[next],
+            tip: chain.tip,
+            radius: chain.radii[index]!,
+          };
+        },
+      ),
+  );
+  return (
+    bones: IAutoMovieResolvedBones,
+  ): readonly HumanClaspClearance.IPhalanx[] =>
+    segments.map((segment: ISegment): HumanClaspClearance.IPhalanx => {
+      const from: IAutoMovieResolvedBone = bones[segment.from]!;
+      return {
         from: from.worldPosition,
         to:
-          next === undefined
+          segment.next === undefined
             ? AutoMovieEngineVector3.add(
                 from.worldPosition,
                 AutoMovieEngineQuaternion.rotateVector(
                   from.worldRotation,
-                  chain.tip,
+                  segment.tip,
                 ),
               )
-            : bones[AutoMovieEngineBoneIndex[next]]!.worldPosition,
-        radius: chain.radii[index]!,
-      });
-    }
-  }
-  return out;
+            : bones[segment.next]!.worldPosition,
+        radius: segment.radius,
+      };
+    });
+}
+
+/*
+ * A phalanx's bones by index, tip and radius.
+ */
+interface ISegment {
+  from: number;
+  next: number | undefined;
+  tip: IAutoMovieVector3;
+  radius: number;
 }

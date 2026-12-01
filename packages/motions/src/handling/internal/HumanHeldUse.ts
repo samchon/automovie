@@ -50,7 +50,7 @@ import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 /*
  * A held tool used as the grasp it was taken up by presents it: the act that
  * works with it keeps the hand's rotation the grasp was chosen to hold at the
- * place of use (`HumanGraspUse.presented`), so it asks the wrist only what the
+ * place of use (`HumanGraspUse.prepare`), so it asks the wrist only what the
  * grip was taken for, and a second hand that steadies the tool (a camera's
  * other end) is laid on the tool's other handle where the first hand carries
  * it.
@@ -213,19 +213,18 @@ export namespace HumanHeldUse {
       }
       return least;
     }
-    const use: Parameters<typeof HumanGraspUse.presented>[0] = {
+    const use: Parameters<typeof HumanGraspUse.prepare>[0] = {
       context,
       prop,
       handle: grasp.handle,
       side,
-      wrist: {
-        point: hand?.worldPosition ?? { x: 0, y: 0, z: 0 },
-        rotation: hand?.worldRotation ?? AutoMovieEngineQuaternion.identity(),
-      },
       use: { tip: point, line: grasp.line, at: { region } },
       clear,
     };
-    return HumanGraspUse.presented(use);
+    return HumanGraspUse.prepare(use)({
+      point: hand?.worldPosition ?? { x: 0, y: 0, z: 0 },
+      rotation: hand?.worldRotation ?? AutoMovieEngineQuaternion.identity(),
+    });
   }
 
   /*
@@ -257,11 +256,10 @@ export namespace HumanHeldUse {
       props.prop,
     );
     const record: IAutoMovieMotionHumanProp = context.prop(props.prop).prop;
-    const socket: IAutoMovieVector3 = HumanHand.offset(
-      body,
-      props.side,
-      "grip",
-    ).point;
+    const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      HumanHand.offset(body, props.side, "grip").point,
+      held.frame.position,
+    );
 
     // The other handle where a wrist of the holding hand puts the tool.
     const prepared: ReturnType<typeof HumanGraspTarget> = HumanGraspTarget(
@@ -272,10 +270,7 @@ export namespace HumanHeldUse {
       return prepared.frame({
         position: AutoMovieEngineVector3.add(
           wrist.point,
-          AutoMovieEngineQuaternion.rotateVector(
-            wrist.rotation,
-            AutoMovieEngineVector3.add(socket, held.frame.position),
-          ),
+          AutoMovieEngineQuaternion.rotateVector(wrist.rotation, socket),
         ),
         rotation: AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(
@@ -318,9 +313,9 @@ export namespace HumanHeldUse {
       ...(span === undefined ? {} : { span }),
       goal: (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
+        t: number,
       ): IAutoMovieHumanLimbGoal => {
-        const first: IAutoMovieHumanLimbGoal = props.goal(posture, seconds);
+        const first: IAutoMovieHumanLimbGoal = props.goal(posture, t);
         const wrist: IAutoMovieMotionHumanHand.IWrist = place(
           humanGraspAround(
             target({

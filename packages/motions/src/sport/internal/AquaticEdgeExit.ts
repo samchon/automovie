@@ -83,24 +83,23 @@ export namespace AquaticEdgeExit {
     const hips0: IAutoMovieVector3 = markers(entry.posture)[
       AutoMovieEngineBoneIndex.hips
     ]!.worldPosition;
-    const press: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(entry.posture);
+    const press: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         { pitch: 15, neck: -10 },
         { hip: 40, knee: 30, shoulder: 20, raise: 15, elbow: 5 },
       ),
     );
-    const kneel: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const kneel: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         { pitch: 78 },
         { hip: 121, knee: 125, shoulder: 30, raise: 15, elbow: 15 },
       ),
     );
-    const upright: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const upright: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(body, {}, {}),
       { ...stand },
     );

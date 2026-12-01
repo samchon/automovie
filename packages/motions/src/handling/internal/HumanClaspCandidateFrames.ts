@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -19,21 +20,35 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
  * those in the lowest upper-arm band they attain; every fit when none reaches.
  * Parameter body: The body, unchanged through the search.
  * Parameter side: The offered hand and its arm.
- * Parameter reaches: Every turn's grasp-and-stroke fit, in turn order.
  * Parameter reached: The largest miss that counts as reaching
  * (`HumanClasp.REACHED`), millimetres of the hand.
  * Parameter bands: The upper limits of the upper-arm bands, degrees of the upper
  * arm from hanging (`HumanClasp.BANDS`).
- * Returns: The admitted indices into `reaches`, and the lower arm, hand and
- * digit frames of each admitted fit, world metres.
+ * Returns: From every turn's grasp-and-stroke fit, in turn order, the admitted
+ * indices into it, and the lower arm, hand and digit frames of each admitted
+ * fit, world metres.
  */
-export function HumanClaspCandidateFrames(
+export function prepareHumanClaspCandidateFrames(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  reaches: readonly IAutoMovieMotionHumanGrasp.IReach[],
   reached: number,
   bands: readonly number[],
-): IHumanClaspCandidateFramesResult {
+): (
+  reaches: readonly IAutoMovieMotionHumanGrasp.IReach[],
+) => IHumanClaspCandidateFramesResult {
+  const readBand: IHumanPoseBones = preparePoseBones(body, [
+    `${side}UpperArm`,
+    `${side}LowerArm`,
+  ]);
+  const lowerArm: number = AutoMovieEngineBoneIndex[`${side}LowerArm`];
+  const upperArm: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+  const readContact: IHumanPoseBones = preparePoseBones(
+    body,
+    HumanClaspClearance.bones(side),
+  );
+  return (
+    reaches: readonly IAutoMovieMotionHumanGrasp.IReach[],
+  ): IHumanClaspCandidateFramesResult => {
   const all: number[] = reaches.map(
     (_reach: IAutoMovieMotionHumanGrasp.IReach, index: number): number => index,
   );
@@ -42,15 +57,11 @@ export function HumanClaspCandidateFrames(
   );
   let indices: number[] = all;
   if (within.length !== 0) {
-    const readBand: IHumanPoseBones = preparePoseBones(body, [
-      `${side}UpperArm`,
-      `${side}LowerArm`,
-    ]);
     const band: number[] = within.map((index: number): number => {
       const frames: IAutoMovieResolvedBones = readBand(reaches[index]!.pose);
       const upper: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        frames[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
-        frames[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
+        frames[lowerArm]!.worldPosition,
+        frames[upperArm]!.worldPosition,
       );
       const raised: number =
         (Math.acos(
@@ -61,26 +72,24 @@ export function HumanClaspCandidateFrames(
         ) *
           180) /
         Math.PI;
-      const found: number = bands.findIndex(
-        (limit: number): boolean => raised <= limit,
+      return AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+        bands.length,
+        (index: number): number => bands[index]!,
+        raised,
       );
-      return found === -1 ? bands.length : found;
     });
     const lowest: number = Math.min(...band);
     indices = within.filter(
       (_index: number, position: number): boolean => band[position] === lowest,
     );
   }
-  const readContact: IHumanPoseBones = preparePoseBones(
-    body,
-    HumanClaspClearance.bones(side),
-  );
   return {
     indices,
     bones: indices.map(
       (index: number): IAutoMovieResolvedBones =>
         readContact(reaches[index]!.pose),
     ),
+  };
   };
 }
 

@@ -82,9 +82,9 @@ export function prepareDanceBeats(
     at: (k: number): number => {
       if (!exact || locked === null || k < 1) return lead + (k - 1) * period;
       const index: number = Math.min(locked.length - 1, Math.floor(k - 1));
-      const from: number = locked[index]!;
-      const to: number = locked[index + 1] ?? from + period;
-      return from + (to - from) * (k - 1 - index);
+      const start: number = locked[index]!;
+      const end: number = locked[index + 1] ?? start + period;
+      return start + (end - start) * (k - 1 - index);
     },
   };
 }

@@ -65,6 +65,8 @@ export namespace AquaticPaddle {
     const rail: ReturnType<typeof scullRail> | undefined = scull
       ? scullRail(context, hull)
       : undefined;
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(entry.posture);
     const direct: ReturnType<typeof AquaticCrew.prepareDirection> =
       AquaticCrew.prepareDirection(context, hull);
     const switching: ReturnType<typeof AquaticCrew.prepareSpan> =
@@ -157,8 +159,7 @@ export namespace AquaticPaddle {
           hand: AutoMovieHumanSide,
         ): IAutoMovieMotionHumanPosture {
           const sign: number = hand === "left" ? 1 : -1;
-          return AquaticPosture.key(
-            entry.posture,
+          return keyed(
             ExerciseKey.from(
               body,
               {
@@ -282,8 +283,9 @@ export namespace AquaticPaddle {
     hull: AquaticCrew.IHull,
   ): IScullRailResult {
     const { body, entry } = context;
-    const upright: IAutoMovieMotionHumanPosture = AquaticPosture.key(
+    const upright: IAutoMovieMotionHumanPosture = AquaticPosture.prepareKey(
       entry.posture,
+    )(
       ExerciseKey.standing(body),
     );
     const at: IAutoMovieResolvedBones = poseBones(body, entry.pose, ["hips"]);

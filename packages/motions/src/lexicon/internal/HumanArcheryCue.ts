@@ -52,7 +52,7 @@ export function prepareHumanArcheryCue(
     { name: cue, seconds: beat },
     { name: "relax", seconds: 2 * beat },
   ]);
-  const t: number = context.start + clock.at(cue);
+  const time: number = context.start + clock.at(cue);
   const fixture: IAutoMovieMotionHumanPropReader = context.prop(source);
   const moved: IAutoMovieMotionHumanPropReader = context.prop(prop);
   if (
@@ -64,11 +64,11 @@ export function prepareHumanArcheryCue(
       prop,
       "the transferable prop must allow a rigid socket mount",
     );
-  if (moved.launchAt?.(t) !== undefined)
+  if (moved.launchAt?.(time) !== undefined)
     throw refusal(prop, "this prop already has an active continuation");
   const sites: readonly IAutoMovieAffordance[] =
     fixture.prop.affordances ?? [];
-  const state: Readonly<Record<string, number>> = fixture.state?.(t) ?? {};
+  const state: Readonly<Record<string, number>> = fixture.state?.(time) ?? {};
   const articulation: string | null = AutoMovieEngineAffordanceArticulation.leader(
     sites,
     "string",
@@ -99,8 +99,8 @@ export function prepareHumanArcheryCue(
     nock === undefined ||
     tail === undefined ||
     AutoMovieEngineVector3.distance(
-      worldPoint(fixture.frame(t), nock.frame.translation),
-      worldPoint(moved.frame(t), tail),
+      worldPoint(fixture.frame(time), nock.frame.translation),
+      worldPoint(moved.frame(time), tail),
     ) > SEATING_TOLERANCE
   )
     throw refusal(

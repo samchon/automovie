@@ -27,7 +27,7 @@ import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { HumanBoardAdmit } from "./HumanBoardAdmit";
 import { HumanBoardData } from "./HumanBoardData";
 import { HumanBoardHandover } from "./HumanBoardHandover";
-import { HumanBoardHandoverStill } from "./HumanBoardHandoverStill";
+import { prepareHumanBoardHandoverStill } from "./HumanBoardHandoverStill";
 import { HumanBoardKey } from "./HumanBoardKey";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanUnseatPose } from "./HumanUnseatPose";
@@ -153,7 +153,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
           // hand reached to its point on the boarding, the partner's trunk
           // and thighs the rests the arm keeps clear of up to the wrist),
           // admitted by the trajectory's own still problem there.
-          HumanBoardHandoverStill(context, hand!, boarding),
+          prepareHumanBoardHandoverStill(context, hand!, boarding),
         );
   const lets: number =
     handover === undefined ? release : Math.min(release, handover.lets);

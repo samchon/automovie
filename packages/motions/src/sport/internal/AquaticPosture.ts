@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -38,12 +39,16 @@ export namespace AquaticPosture {
   /*
    * Nominal shape of a pose at an explicit world root.
    */
-  export function key(
+  export function prepareKey(
     entry: IAutoMovieMotionHumanPosture,
+  ): (
     target: IAutoMovieMotionHumanExerciseKey.IKey,
-    root: IAutoMovieVector3 = entry.root,
-  ): IAutoMovieMotionHumanPosture {
-    return {
+    root?: IAutoMovieVector3,
+  ) => IAutoMovieMotionHumanPosture {
+    return (
+      target: IAutoMovieMotionHumanExerciseKey.IKey,
+      root: IAutoMovieVector3 = entry.root,
+    ): IAutoMovieMotionHumanPosture => ({
       ...entry,
       root,
       yaw: entry.yaw + target.yaw,
@@ -52,7 +57,7 @@ export namespace AquaticPosture {
       joints: target.joints,
       limbs: {},
       rotation: undefined,
-    };
+    });
   }
 
   /*
@@ -75,32 +80,34 @@ export namespace AquaticPosture {
     body: Context["body"],
     from: IAutoMovieMotionHumanPosture,
     to: IAutoMovieMotionHumanPosture,
-  ): (weight: number) => IAutoMovieMotionHumanPosture {
-    const bones: AutoMovieHumanoidBone[] = [];
-    const taken: boolean[] = [];
-    for (const bone of [
-      ...Object.keys(from.joints),
-      ...Object.keys(to.joints),
-    ] as AutoMovieHumanoidBone[]) {
-      if (taken[AutoMovieEngineBoneIndex[bone]] === true) continue;
-      taken[AutoMovieEngineBoneIndex[bone]] = true;
-      bones.push(bone);
-    }
-    const reads: ((weight: number) => readonly [number, number, number])[] = [];
-    for (const bone of bones)
-      reads[AutoMovieEngineBoneIndex[bone]] = blendHumanJointBetween(
-        body,
-        bone,
-        from.joints[bone] ?? REST,
-        to.joints[bone] ?? REST,
+  ): (ratio: number) => IAutoMovieMotionHumanPosture {
+    // Every bone either posture names: the first's, then the second's that the
+    // first leaves out.
+    const bones: AutoMovieHumanoidBone[] = Object.keys(
+      from.joints,
+    ) as AutoMovieHumanoidBone[];
+    for (const bone of Object.keys(to.joints) as AutoMovieHumanoidBone[])
+      if (from.joints[bone] === undefined) bones.push(bone);
+    const reads: ((u: number) => readonly [number, number, number])[] =
+      bones.map(
+        (
+          bone: AutoMovieHumanoidBone,
+        ): ((u: number) => readonly [number, number, number]) =>
+          blendHumanJointBetween(
+            body,
+            bone,
+            from.joints[bone] ?? REST,
+            to.joints[bone] ?? REST,
+          ),
       );
-    return (weight: number): IAutoMovieMotionHumanPosture => {
+    return (ratio: number): IAutoMovieMotionHumanPosture => {
       const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, Math.max(0, weight)),
+        Math.min(1, Math.max(0, ratio)),
       );
       const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-      for (const bone of bones)
-        joints[bone] = [...reads[AutoMovieEngineBoneIndex[bone]]!(u)];
+      bones.forEach((bone: AutoMovieHumanoidBone, i: number): void => {
+        joints[bone] = [...reads[i]!(u)];
+      });
       return {
         ...to,
         root: AutoMovieEngineVector3.lerp(from.root, to.root, u),
@@ -136,13 +143,7 @@ export namespace AquaticPosture {
     body: Context["body"],
     bones: readonly AutoMovieHumanoidBone[],
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResolvedBones {
-    const requested: AutoMovieHumanoidBone[] = [];
-    const seen: boolean[] = [];
-    for (const bone of bones) {
-      if (seen[AutoMovieEngineBoneIndex[bone]] === true) continue;
-      seen[AutoMovieEngineBoneIndex[bone]] = true;
-      requested.push(bone);
-    }
+    const requested: readonly AutoMovieHumanoidBone[] = bones;
     const read: IHumanPoseBones = preparePoseBones(body, requested);
     // A bone's place depends only on its ancestors' turns. A limb fit sets
     // only its own chain's joints, so a limb whose chain holds no ancestor of
@@ -163,28 +164,49 @@ export namespace AquaticPosture {
     const digits: boolean = bones.some((bone: AutoMovieHumanoidBone): boolean =>
       DIGIT.test(bone),
     );
+    // The limb a goal riding a bone keeps, by the bone's index, and the limbs
+    // the requested bones need.
+    const riders: (Limb | undefined)[] = [];
+    for (const bone of Object.keys(
+      AutoMovieEngineBoneIndex,
+    ) as AutoMovieHumanoidBone[])
+      riders[AutoMovieEngineBoneIndex[bone]] = LIMBS.find(
+        (other: Limb): boolean => CHAIN[other].test(bone),
+      );
+    const wanted: Readonly<Record<Limb, boolean>> = {
+      leftArm: needed.includes("leftArm"),
+      rightArm: needed.includes("rightArm"),
+      leftLeg: needed.includes("leftLeg"),
+      rightLeg: needed.includes("rightLeg"),
+    };
     function demanded(
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture {
-      const kept: Limb[] = [...needed];
+      const kept: Record<Limb, boolean> = { ...wanted };
       for (let grown: boolean = true; grown; ) {
         grown = false;
-        for (const limb of kept) {
+        for (const limb of LIMBS) {
+          if (!kept[limb]) continue;
           const on: AutoMovieHumanoidBone | undefined = posture.limbs[limb]?.on;
           const rider: Limb | undefined =
-            on === undefined
-              ? undefined
-              : LIMBS.find((other: Limb): boolean => CHAIN[other].test(on));
-          if (rider !== undefined && !kept.includes(rider)) {
-            kept.push(rider);
+            on === undefined ? undefined : riders[AutoMovieEngineBoneIndex[on]];
+          if (rider !== undefined && !kept[rider]) {
+            kept[rider] = true;
             grown = true;
           }
         }
       }
-      if (kept.length === LIMBS.length && digits) return posture;
+      if (
+        kept.leftArm &&
+        kept.rightArm &&
+        kept.leftLeg &&
+        kept.rightLeg &&
+        digits
+      )
+        return posture;
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-      for (const limb of kept)
-        if (posture.limbs[limb] !== undefined)
+      for (const limb of LIMBS)
+        if (kept[limb] && posture.limbs[limb] !== undefined)
           limbs[limb] = posture.limbs[limb];
       if (digits) return { ...posture, limbs };
       const { digits: _digits, ...undigited } = posture;
@@ -201,7 +223,11 @@ export namespace AquaticPosture {
     return (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones => {
       const asked: IAutoMovieMotionHumanPosture = demanded(posture);
       return read(
-        Object.keys(asked.limbs).length === 0 && asked.digits === undefined
+        asked.limbs.leftArm === undefined &&
+          asked.limbs.rightArm === undefined &&
+          asked.limbs.leftLeg === undefined &&
+          asked.limbs.rightLeg === undefined &&
+          asked.digits === undefined
           ? assembleHumanPosture(body, asked).pose
           : resolveHumanPosture(body, asked, { requested }).pose,
       );
@@ -213,20 +239,21 @@ export namespace AquaticPosture {
    * writes: where a traced arm (`trajectoryArmGoal`) starts when the law's own key
    * holds it at the trajectory's start.
    */
-  export function rest(
+  export function prepareRest(
     body: Context["body"],
     posture: IAutoMovieMotionHumanPosture,
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanArmAngles.IAngles {
+  ): (side: AutoMovieHumanSide) => IAutoMovieMotionHumanArmAngles.IAngles {
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
     if (posture.limbs.leftLeg !== undefined)
       limbs.leftLeg = posture.limbs.leftLeg;
     if (posture.limbs.rightLeg !== undefined)
       limbs.rightLeg = posture.limbs.rightLeg;
-    return humanArmAnglesAngles(
-      resolveHumanPosture(body, { ...posture, limbs }).pose,
-      side,
-    );
+    const pose: IAutoMoviePose = resolveHumanPosture(body, {
+      ...posture,
+      limbs,
+    }).pose;
+    return (side: AutoMovieHumanSide): IAutoMovieMotionHumanArmAngles.IAngles =>
+      humanArmAnglesAngles(pose, side);
   }
   /*
    * Place the root at a world point and carry any world-space rotation pivot

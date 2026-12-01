@@ -5,6 +5,7 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
 
@@ -32,7 +33,7 @@ export function preparePlantPreparedPosture(
   posture: IAutoMovieMotionHumanPosture,
   closed: readonly IPreparedPostureClosed[],
   plain: boolean,
-) => IAutoMovieMotionHumanPosture {
+) => IPlanted {
   const { id, bones }: IAutoMovieMotionHumanBody["skeleton"] = body.skeleton;
   const joints: readonly IJoint[] = bones.map(
     ({ bone }: IAutoMovieBone): IJoint => {
@@ -68,17 +69,17 @@ export function preparePlantPreparedPosture(
     posture: IAutoMovieMotionHumanPosture,
     closed: readonly IPreparedPostureClosed[],
     plain: boolean,
-  ): IAutoMovieMotionHumanPosture => {
-    const fitted: IAutoMoviePose = pose(posture);
+  ): IPlanted => {
+    const before: IAutoMoviePose = pose(posture);
     const clamped: IAutoMoviePose = plain
       ? {
-          ...fitted,
-          joints: fitted.joints.map(
+          ...before,
+          joints: before.joints.map(
             (joint: IAutoMovieJointPose, i: number): IAutoMovieJointPose =>
               joints[i]!.settled ? joint : body.projection.joints(joint),
           ),
         }
-      : body.projection(fitted);
+      : body.projection(before);
     let written: IAutoMovieMotionHumanPosture = {
       ...posture,
       joints: Object.assign(
@@ -96,7 +97,9 @@ export function preparePlantPreparedPosture(
         ),
       ),
     };
-    for (const { plants, seeds, bare, weight } of closed) {
+    let planted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] = {};
+    for (const { plants, seeds, near, bare, weight } of closed) {
+      planted = { ...planted, ...seeds };
       if (
         HUMAN_POSTURE_LIMBS.every(
           (limb: AutoMovieHumanLimb): boolean => plants[limb] === undefined,
@@ -107,7 +110,7 @@ export function preparePlantPreparedPosture(
             (limb: AutoMovieHumanLimb): boolean =>
               plants[limb] === undefined || seeds[limb] !== undefined,
           ) &&
-          fitted.joints.every((was: IAutoMovieJointPose, i: number): boolean => {
+          before.joints.every((was: IAutoMovieJointPose, i: number): boolean => {
             const now: IAutoMovieJointPose | undefined = clamped.joints[i];
             const limb: AutoMovieHumanLimb | undefined = joints[i]!.limb;
             return (
@@ -121,12 +124,15 @@ export function preparePlantPreparedPosture(
           }))
       )
         continue;
-      refitHumanPosture(
-        body,
-        pose(written),
-        plants,
-        nearPrepared(seeds),
-      ).pose.joints.forEach((joint: IAutoMovieJointPose, i: number): void => {
+      const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+        refitHumanPosture(
+          body,
+          pose(written),
+          plants,
+          near ?? nearPrepared(seeds),
+        );
+      planted = { ...planted, ...fitted.seeds };
+      fitted.pose.joints.forEach((joint: IAutoMovieJointPose, i: number): void => {
         const { limb, write }: IJoint = joints[i]!;
         if (limb !== undefined && plants[limb] !== undefined)
           written = write(
@@ -136,8 +142,19 @@ export function preparePlantPreparedPosture(
           );
       });
     }
-    return written;
+    return { posture: written, seeds: planted };
   };
+}
+
+/*
+ * A posture planted.
+ */
+interface IPlanted {
+  /* The posture. */
+  posture: IAutoMovieMotionHumanPosture;
+
+  /* The fits its planted limbs show. */
+  seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
 }
 
 /*

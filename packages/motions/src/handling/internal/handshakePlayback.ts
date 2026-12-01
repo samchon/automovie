@@ -1,6 +1,7 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -38,7 +39,6 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
     amplitude,
     frequency,
   } = track;
-  const limb: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
   const radiansPerSecond: number = 2 * Math.PI * frequency;
   /*
    * The hand transport and grip strength at the requested second.
@@ -55,33 +55,37 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
   /*
    * One phase evaluates its own transport, not the other phases.
    */
-  type HandAt = (seconds: number) => IHandMotion;
-  const reaching: HandAt = (seconds: number): IHandMotion => ({
-    wrist: out.wrist(seconds),
-    rotation: out.turn(seconds),
-    digits: shapeAt(seconds / reach),
-    ...(seconds >= reach ? {} : { weight: AutoMovieEngineMotionSampling.minimumJerkShare(seconds / reach) }),
+  type HandAt = (t: number) => IHandMotion;
+  const reaching: HandAt = (t: number): IHandMotion => ({
+    wrist: out.wrist(t),
+    rotation: out.turn(t),
+    digits: shapeAt(t / reach),
+    ...(t >= reach
+      ? {}
+      : { weight: AutoMovieEngineMotionSampling.minimumJerkShare(t / reach) }),
   });
-  const pump: HandAt = (seconds: number): IHandMotion => {
-    const elapsed: number = seconds - reach;
+  const pump: HandAt = (t: number): IHandMotion => {
+    const sinceReach: number = t - reach;
     const lift: number =
       amplitude *
-      Math.sin(radiansPerSecond * elapsed) *
-      Math.sin((Math.PI * elapsed) / shake) ** 2;
+      Math.sin(radiansPerSecond * sinceReach) *
+      Math.sin((Math.PI * sinceReach) / shake) ** 2;
     return {
       wrist: { ...clasp.point, y: clasp.point.y + lift },
       rotation: clasp.rotation,
       digits: fingers,
     };
   };
-  const returning: HandAt = (seconds: number): IHandMotion => {
-    const elapsed: number = seconds - reach - shake;
-    const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(elapsed / back);
+  const returning: HandAt = (t: number): IHandMotion => {
+    const sinceShake: number = t - reach - shake;
+    const ratio: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      sinceShake / back,
+    );
     return {
-      wrist: home.wrist(elapsed),
-      rotation: home.turn(elapsed),
-      digits: returnShape(share),
-      weight: Math.max(0, 1 - share),
+      wrist: home.wrist(sinceShake),
+      rotation: home.turn(sinceShake),
+      digits: returnShape(ratio),
+      weight: Math.max(0, 1 - ratio),
     };
   };
   /*
@@ -89,27 +93,28 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
    */
   const write =
     (read: HandAt): IAutoMovieMotionHumanActionPlan["posture"] =>
-    (time, _channels, projection): IAutoMovieMotionHumanPosture => {
+    (t, _channels, projection): IAutoMovieMotionHumanPosture => {
       const posture: IAutoMovieMotionHumanPosture = base.posture(
-        time,
+        t,
         undefined,
         projection,
       );
-      const { wrist, rotation, digits, weight }: IHandMotion = read(time);
+      const { wrist, rotation, digits, weight }: IHandMotion = read(t);
+      const arm: IAutoMovieHumanLimbGoal = {
+        point: wrist,
+        rotation,
+        bend: AutoMovieMotionHumanBend.hang(body, posture, side),
+        ...(weight === undefined
+          ? { planted: true, reference: reference }
+          : { reference: { ...reference, weight } }),
+      };
       return {
         ...posture,
         joints: { ...posture.joints, ...digits },
-        limbs: {
-          ...posture.limbs,
-          [limb]: {
-            point: wrist,
-            rotation,
-            bend: AutoMovieMotionHumanBend.hang(body, posture, side),
-            ...(weight === undefined
-              ? { planted: true, reference: reference }
-              : { reference: { ...reference, weight } }),
-          },
-        },
+        limbs:
+          side === "left"
+            ? { ...posture.limbs, leftArm: arm }
+            : { ...posture.limbs, rightArm: arm },
       };
     };
   const approach: IAutoMovieMotionHumanActionPlan["posture"] = write(reaching);
@@ -121,10 +126,10 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
       channels,
       projection,
     ): IAutoMovieMotionHumanPosture => {
-      const time: number = Math.min(duration, Math.max(0, seconds));
+      const t: number = Math.min(duration, Math.max(0, seconds));
       const read: typeof approach =
-        time <= reach ? approach : time <= release ? shakeAt : withdraw;
-      return read(time, channels, projection);
+        t <= reach ? approach : t <= release ? shakeAt : withdraw;
+      return read(t, channels, projection);
     },
     phases: [
       {

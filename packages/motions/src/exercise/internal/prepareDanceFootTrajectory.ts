@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
 import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
@@ -43,36 +44,35 @@ export function prepareDanceFootTrajectory(
     (_: IPrepareDanceFootTrajectoryReadNext, index: number): IInterval =>
       pair(index, index + 1),
   );
-  function read(seconds: number): IReading {
-    let lo: number = 0;
-    let hi: number = path.length;
-    while (lo < hi) {
-      const mid: number = Math.floor((lo + hi) / 2);
-      if (seconds >= path[mid]!.beat) lo = mid + 1;
-      else hi = mid;
-    }
+  const half: number = period / 2;
+  function read(t: number): IReading {
+    const lo: number = AutoMovieEngineKeyframeSearch.firstAfter(
+      path.length,
+      (i: number): number => path[i]!.beat,
+      t,
+    );
     const next: IPrepareDanceFootTrajectoryReadNext | undefined = path[lo];
-    return next !== undefined && seconds > next.beat - period / 2
+    return next !== undefined && t > next.beat - half
       ? {
           interval: moving[lo]!,
-          swing: (seconds - (next.beat - period / 2)) / (period / 2),
+          swing: (t - (next.beat - half)) / half,
         }
       : { interval: held[lo]!, swing: 1 };
   }
   return {
-    along: (seconds: number): IOffset => {
-      const current: IReading = read(seconds);
+    along: (t: number): IOffset => {
+      const current: IReading = read(t);
       const { from, at }: IInterval = current.interval;
       return {
         x: from.x + (at.x - from.x) * current.swing,
         z: from.z + (at.z - from.z) * current.swing,
       };
     },
-    placed: (seconds: number): IAutoMovieMotionHumanFoot.IPlacement => {
-      const current: IReading = read(seconds);
+    placed: (t: number): IAutoMovieMotionHumanFoot.IPlacement => {
+      const current: IReading = read(t);
       return current.interval.arc(current.swing);
     },
-    planted: (seconds: number): boolean => read(seconds).swing >= 1,
+    planted: (t: number): boolean => read(t).swing >= 1,
   };
 }
 
@@ -147,15 +147,15 @@ type IPrepareDanceFootTrajectoryResult = {
   /*
    * Current local offset in metres, with the original unclipped interpolation.
    */
-  along: (seconds: number) => IOffset;
+  along: (t: number) => IOffset;
 
   /*
    * Fresh current world ankle and foot rotation from the native arc.
    */
-  placed: (seconds: number) => IAutoMovieMotionHumanFoot.IPlacement;
+  placed: (t: number) => IAutoMovieMotionHumanFoot.IPlacement;
 
   /*
    * Whether the original half-beat swing has completed.
    */
-  planted: (seconds: number) => boolean;
+  planted: (t: number) => boolean;
 };

@@ -1,5 +1,6 @@
 import type {
   AutoMovieMotionHumanActionKey,
+  IAutoMovieMotionClockInstant,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -116,15 +117,26 @@ export namespace groupDance {
       lead: shared.lead + offset,
       at: (k: number): number => shared.at(k) + offset,
     };
-    const trajectory: IAutoMovieMotionHumanDanceTrajectory =
+    const built: IAutoMovieMotionHumanDanceTrajectory =
       p.kind === "line"
         ? groupDanceLine.trajectory(context.body, context.entry, beats, repeats)
         : p.kind === "circle"
           ? groupDanceCircle.trajectory(context, beats, shared)
           : groupDanceConga.trajectory(context, beats, repeats);
-    for (let k: number = 1; k <= beats.count; k++)
-      trajectory.instants.push({ name: `beat${k}`, seconds: beats.at(k) });
-    trajectory.instants.push({ name: "relax", seconds: beats.at(beats.count) });
+    const trajectory: IAutoMovieMotionHumanDanceTrajectory = {
+      ...built,
+      instants: [
+        ...built.instants,
+        ...Array.from(
+          { length: beats.count },
+          (_: unknown, i: number): IAutoMovieMotionClockInstant => ({
+            name: `beat${i + 1}`,
+            seconds: beats.at(i + 1),
+          }),
+        ),
+        { name: "relax", seconds: beats.at(beats.count) },
+      ],
+    };
     return DanceFootwork.compose(
       context.body,
       context.entry.posture,

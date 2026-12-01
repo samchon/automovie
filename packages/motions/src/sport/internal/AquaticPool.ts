@@ -82,8 +82,9 @@ export namespace AquaticPool {
     function at(t: number): HumanSupportStepPlants.ISurface {
       return edge?.face(t) ?? virtual;
     }
-    const tuck: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(entry.posture);
+    const tuck: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         { pitch: breast ? 47 : 160, spine: [22, 0, 0] },
@@ -98,8 +99,7 @@ export namespace AquaticPool {
       along(distance - 0.55, water - 0.57),
     );
     const handKey: IAutoMovieMotionHumanPosture = breast
-      ? AquaticPosture.key(
-          entry.posture,
+      ? keyed(
           ExerciseKey.from(
             body,
             { pitch: 85 },
@@ -127,8 +127,7 @@ export namespace AquaticPool {
       approaching,
       touchFace,
     );
-    const plantKey: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const plantKey: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         {
@@ -162,8 +161,7 @@ export namespace AquaticPool {
     );
     const pushFace: HumanSupportStepPlants.ISurface = at(tPush);
     const pushKey: IAutoMovieMotionHumanPosture = feet.center(
-      AquaticPosture.key(
-        entry.posture,
+      keyed(
         ExerciseKey.from(
           body,
           { yaw: 180, pitch: 89 },

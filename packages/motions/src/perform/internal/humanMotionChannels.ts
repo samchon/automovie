@@ -1,5 +1,7 @@
 import type {
+  AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
@@ -17,6 +19,26 @@ export function humanMotionChannels(
   return channels.filter(
     (channel: AutoMovieMotionHumanChannel, i: number): boolean =>
       channels.indexOf(channel) === i,
+  );
+}
+
+/*
+ * Whether a prepared motion drives a hand: it has a contact window on it or
+ * writes its arm or its digits.
+ */
+export function humanMotionDrives(
+  motion: Pick<IAutoMovieMotionHumanPreparedPart, "tracks" | "contacts">,
+  side: AutoMovieHumanSide,
+): boolean {
+  const written: readonly AutoMovieMotionHumanChannel[] =
+    humanMotionChannels(motion);
+  return (
+    motion.contacts.some(
+      ({ part }: IAutoMovieMotionHumanPreparedContact): boolean =>
+        part === `${side}Hand`,
+    ) ||
+    written.includes(`${side}Arm`) ||
+    written.includes(`${side}Hand`)
   );
 }
 

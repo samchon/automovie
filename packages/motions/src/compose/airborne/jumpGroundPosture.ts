@@ -13,61 +13,77 @@ import { JUMP_ARMS } from "./JUMP_ARMS";
  * Fit the reaching foot during push-off and clear the arms against the bent
  * legs.
  * Parameter body: The jumping body's limb lengths and collision geometry.
- * Parameter posture: The ground phase's actual lowered posture and world goals.
  * Parameter phase: The reaching side during push-off, or the two-foot landing.
- * Parameter solved: The stepping foot's prepared pitch (`rangeSteppingFoot.pitch`).
- * Returns: Corrected ground-phase demands for both endpoint construction and
- * playback.
+ * Returns: The reader of the corrected ground-phase demands for both endpoint
+ * construction and playback, at the ground phase's actual lowered posture and
+ * world goals, the stepping foot's prepared pitch (`rangeSteppingFoot.pitch`)
+ * and the arms' hints.
  */
-export function jumpGroundPosture(
+export function prepareJumpGroundPosture(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   phase: "left" | "right" | "landing",
+): (
+  posture: IAutoMovieMotionHumanPosture,
   solved?: number,
   hinted?: HumanArmSwingAngles,
-): IAutoMovieMotionHumanPosture {
-  const lowered: IAutoMovieMotionHumanPosture =
-    phase === "landing"
-      ? posture
-      : rangeSteppingFoot(body, posture, phase, undefined, solved);
-  return HumanArmSwing(
-    body,
-    lowered,
-    JUMP_ARMS,
-    undefined,
-    undefined,
-    undefined,
-    hinted,
-  );
+) => IAutoMovieMotionHumanPosture {
+  const ranged: ReturnType<typeof prepareRanged> = prepareRanged(body, phase);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    solved?: number,
+    hinted?: HumanArmSwingAngles,
+  ): IAutoMovieMotionHumanPosture =>
+    HumanArmSwing(
+      body,
+      ranged(posture, solved),
+      JUMP_ARMS,
+      undefined,
+      undefined,
+      undefined,
+      hinted,
+    );
 }
 
 /*
  * Prepare the arm clearance hints over a fixed push or landing phase.
  */
-export function jumpGroundPostureTrajectory(
+export function prepareJumpGroundPostureTrajectory(
   body: IAutoMovieMotionHumanBody,
-  from: number,
-  to: number,
+  start: number,
+  end: number,
   phase: "left" | "right" | "landing",
-  posture: (seconds: number) => IAutoMovieMotionHumanPosture,
-  pitch?: (seconds: number) => number,
-): (seconds: number) => HumanArmSwingAngles {
+  posture: (t: number) => IAutoMovieMotionHumanPosture,
+  pitch?: (t: number) => number,
+): (t: number) => HumanArmSwingAngles {
+  const ranged: ReturnType<typeof prepareRanged> = prepareRanged(body, phase);
   return swingHumanArmTrajectory(
     body,
-    from,
-    to,
-    (seconds: number): IAutoMovieMotionHumanPosture => {
-      const raw: IAutoMovieMotionHumanPosture = posture(seconds);
-      return phase === "landing"
-        ? raw
-        : rangeSteppingFoot(
-            body,
-            raw,
-            phase,
-            undefined,
-            pitch?.(seconds),
-          );
-    },
+    start,
+    end,
+    pitch === undefined
+      ? (t: number): IAutoMovieMotionHumanPosture => ranged(posture(t))
+      : (t: number): IAutoMovieMotionHumanPosture =>
+          ranged(posture(t), pitch(t)),
     JUMP_ARMS,
   );
+}
+
+/*
+ * A ground posture with its reaching foot in range; a landing has none.
+ */
+function prepareRanged(
+  body: IAutoMovieMotionHumanBody,
+  phase: "left" | "right" | "landing",
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  solved?: number,
+) => IAutoMovieMotionHumanPosture {
+  return phase === "landing"
+    ? (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture =>
+        posture
+    : (
+        posture: IAutoMovieMotionHumanPosture,
+        solved?: number,
+      ): IAutoMovieMotionHumanPosture =>
+        rangeSteppingFoot(body, posture, phase, undefined, solved);
 }

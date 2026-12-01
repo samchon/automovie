@@ -6,16 +6,18 @@ import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
  * and placement own the dense segment list.
  * Parameter segments: The unchanged placement-order array, initialized empty
  * and populated by placement pushes.
- * Parameter seconds: Film seconds.
- * Returns: The last matching segment reference, or none before any entry.
+ * Returns: Of a film second, the last matching segment reference, or none
+ * before any entry.
  */
-export function findEnteredHumanSegment<
+export function prepareFindEnteredHumanSegment<
   Segment extends Pick<IAutoMovieMotionHumanSegment, "entryTime">,
->(segments: readonly Segment[], seconds: number): Segment | undefined {
-  const limit: number = seconds + 1e-12;
-  for (let index: number = segments.length - 1; index >= 0; --index) {
-    const segment: Segment = segments[index]!;
-    if (segment.entryTime <= limit) return segment;
-  }
-  return undefined;
+>(segments: readonly Segment[]): (t: number) => Segment | undefined {
+  return (t: number): Segment | undefined => {
+    const limit: number = t + 1e-12;
+    for (let index: number = segments.length - 1; index >= 0; --index) {
+      const segment: Segment = segments[index]!;
+      if (segment.entryTime <= limit) return segment;
+    }
+    return undefined;
+  };
 }

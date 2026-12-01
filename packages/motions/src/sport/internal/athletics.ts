@@ -199,13 +199,13 @@ export namespace athletics {
     const gun: number = clock.at("gun");
     const end: number = clock.duration;
     const rearOff: number = gun + (end - gun) / 2;
-    function drive(seconds: number): number {
-      return p.drive === undefined
-        ? 0
-        : Math.max(0, Math.min(1, (seconds - gun) / (end - gun)));
-    }
+    const drive: (t: number) => number =
+      p.drive === undefined
+        ? (): number => 0
+        : (t: number): number =>
+            Math.max(0, Math.min(1, (t - gun) / (end - gun)));
     const ready: number = clock.at("ready");
-    const into: (seconds: number) => number = prepareMotionClock(
+    const into: (t: number) => number = prepareMotionClock(
       clock,
       "start",
       "ready",
@@ -233,19 +233,31 @@ export namespace athletics {
       ...AutoMovieEngineVector3.scale(ahead, 0.12 * body.measure.stature),
       y: 0.04 * body.measure.stature,
     };
-    const flexions: Record<PlanFlexionsEntry, number> = {
-      spine: (target.joints.spine?.[0] ?? 0) - (entry.joints.spine?.[0] ?? 0),
-      chest: (target.joints.chest?.[0] ?? 0) - (entry.joints.chest?.[0] ?? 0),
-    };
     const pitchDelta: number = target.pitch - entry.pitch;
-    function flexed(
-      joints: IAutoMovieMotionHumanPosture["joints"],
+    // A trunk joint's flexion, carried from the entered posture to the set's
+    // by a ratio.
+    function prepareFlexed(
       bone: athleticsSetPrimitives.PlanFlexedBone,
-      share: number,
-    ): readonly [number, number, number] {
-      const was: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
-      return [was[0] + flexions[bone] * share, was[1], was[2]];
+    ): (
+      joints: IAutoMovieMotionHumanPosture["joints"],
+      ratio: number,
+    ) => readonly [number, number, number] {
+      const change: number =
+        (target.joints[bone]?.[0] ?? 0) - (entry.joints[bone]?.[0] ?? 0);
+      return (
+        joints: IAutoMovieMotionHumanPosture["joints"],
+        ratio: number,
+      ): readonly [number, number, number] => {
+        const was: readonly [number, number, number] = joints[bone] ?? [
+          0, 0, 0,
+        ];
+        return [was[0] + change * ratio, was[1], was[2]];
+      };
     }
+    const flexed: athleticsSetPrimitives.IPrepared["flexed"] = {
+      spine: prepareFlexed("spine"),
+      chest: prepareFlexed("chest"),
+    };
     const primitives: IAutoMovieMotionHumanPrimitive[] = athleticsSetPrimitives(
       {
         clock,
@@ -271,14 +283,14 @@ export namespace athletics {
       // The step back into the block leaves the floor before it travels and
       // sets down after it stops (`motionHumanFootSwing`): an arc
       // rising on the travel's own share slid the toes along the track.
-      function trajectory(share: number): IAutoMovieMotionHumanFoot.IPlacement {
+      function trajectory(ratio: number): IAutoMovieMotionHumanFoot.IPlacement {
         return motionHumanFootSwing(
           body,
           side,
           stance,
           block,
           0.05 * body.measure.stature,
-          share,
+          ratio,
         );
       }
       const recovery: ReturnType<typeof prepareHumanLegArc> | undefined =
@@ -301,8 +313,8 @@ export namespace athletics {
       const half: number = ready / 2;
       const a: number = from === "start" ? 0 : half;
       const b: number = to === "half" ? half : ready;
-      function share(seconds: number): number {
-        return Math.min(1, Math.max(0, (seconds - a) / (b - a)));
+      function stepping(t: number): number {
+        return Math.min(1, Math.max(0, (t - a) / (b - a)));
       }
       const leg: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
         body,
@@ -311,48 +323,48 @@ export namespace athletics {
         to: clock.duration,
         placement: (
           posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieMotionHumanFoot.IPlacement => {
           // The rear foot recovering off its block bears nothing, so it
           // keeps within the passive dorsal range.
-          if (recovery !== undefined && seconds > rearOff)
+          if (recovery !== undefined && t > rearOff)
             return motionHumanFootRelax(
               body,
               posture,
               side,
-              recovery((seconds - rearOff) / (end - rearOff)),
+              recovery((t - rearOff) / (end - rearOff)),
               0,
               false,
             );
-          const at: number = share(seconds);
+          const ratio: number = stepping(t);
           // A foot stepping back into its block bears nothing on the way,
           // so it too keeps within the passive dorsal range.
-          if (at > 0 && at < 1)
+          if (ratio > 0 && ratio < 1)
             return motionHumanFootRelax(
               body,
               posture,
               side,
-              trajectory(at),
+              trajectory(ratio),
               0,
               false,
             );
           // A rear foot that leaves its block sheds the weight before it
           // lifts, its heel rising about the toes' joint, so it leaves
           // within the passive dorsal range.
-          if (recovery !== undefined && seconds > b)
+          if (recovery !== undefined && t > b)
             return motionHumanFootRelax(
               body,
               posture,
               side,
-              trajectory(at),
-              humanFootRelaxLoad(seconds, rearOff),
+              trajectory(ratio),
+              humanFootRelaxLoad(t, rearOff),
             );
-          return trajectory(at);
+          return trajectory(ratio);
         },
-        planted: (seconds: number): boolean => {
-          if (recovery !== undefined && seconds > rearOff) return false;
-          const at: number = share(seconds);
-          return at <= 0 || at >= 1;
+        planted: (t: number): boolean => {
+          if (recovery !== undefined && t > rearOff) return false;
+          const ratio: number = stepping(t);
+          return ratio <= 0 || ratio >= 1;
         },
       });
       const toes: AutoMovieHumanoidBone = `${side}Toes`;
@@ -368,23 +380,20 @@ export namespace athletics {
         reads: ["root", `${side}Leg`],
         write: (
           posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieMotionHumanPosture => {
           // The block fit placed both the rigid foot and the toe hinge.
           // Preserve that hinge as the foot lands and through its hold.
-          const moved: IAutoMovieMotionHumanPosture = leg.write(
-            posture,
-            seconds,
-          );
+          const moved: IAutoMovieMotionHumanPosture = leg.write(posture, t);
           return {
             ...moved,
             joints: {
               ...moved.joints,
               [toes]: articulated(
-                into(seconds) *
+                into(t) *
                   (recovery === undefined
                     ? 1
-                    : 1 - Math.max(0, 2 * drive(seconds) - 1)),
+                    : 1 - Math.max(0, 2 * drive(t) - 1)),
               ),
             },
           };
@@ -399,8 +408,7 @@ export namespace athletics {
           from: 0,
           to: clock.duration,
           rest: humanArmAnglesAngles(context.entry.pose, side),
-          weight: (seconds: number): number =>
-            into(seconds) * (1 - drive(seconds)),
+          weight: (t: number): number => into(t) * (1 - drive(t)),
           span,
           // The clock is the law's own, lengthened by a slower tempo.
           together: humanArmPlannedTogether(
@@ -454,11 +462,6 @@ export namespace athletics {
     });
   }
 }
-
-/*
- * The alternatives of `PlanFlexionsEntry`'s site.
- */
-type PlanFlexionsEntry = "spine" | "chest";
 
 /*
  * The alternatives of `CENTREEntryItem`'s site.

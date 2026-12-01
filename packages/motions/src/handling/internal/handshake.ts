@@ -32,6 +32,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { HumanClasp } from "./HumanClasp";
 import { humanGraspStanding } from "../../compose/internal/HumanGrasp";
 import { humanGripFingers } from "../../compose/internal/humanGripFingers";
+import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { HumanPrehension } from "./HumanPrehension";
 import { handshakeMeeting } from "./handshakeMeeting";
 import { handshakeOffer } from "./handshakeOffer";
@@ -200,18 +201,18 @@ export namespace handshake {
       `${side}UpperArm`,
       `${side}Hand`,
     ];
+    const upperArm: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+    const handBone: number = AutoMovieEngineBoneIndex[`${side}Hand`];
     const entered: IAutoMovieResolvedBones = poseBones(
       body,
       context.entry.pose,
       observed,
     );
-    const mine: IAutoMovieVector3 =
-      entered[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+    const mine: IAutoMovieVector3 = entered[upperArm]!.worldPosition;
     const otherBones: ReturnType<
       IAutoMovieMotionHumanPerformerReader["bones"]
     > = other.bones(context.start, observed);
-    const theirs: IAutoMovieVector3 =
-      otherBones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+    const theirs: IAutoMovieVector3 = otherBones[upperArm]!.worldPosition;
     const shake: number = pumps / FREQUENCY;
     const { meeting, lean }: handshakeMeeting.IRead = handshakeMeeting.read(
       context,
@@ -219,15 +220,14 @@ export namespace handshake {
       { pump: AMPLITUDE, shake },
       (
         b: IAutoMovieMotionHumanBody,
-        shoulder: IAutoMovieVector3,
-      ): IAutoMovieResolveMutualGoal.ISide => arm(b, side, shoulder),
+      ): ReturnType<typeof prepareArm> => prepareArm(b, side),
     );
     const meet: IAutoMovieVector3 = meeting.point;
 
     // Shared timing: the slower partner's reach, then the pump, then the return.
     const reach: number = Math.max(
-      HumanPrehension.nominal(arm(body, side, mine).reach, 0),
-      HumanPrehension.nominal(arm(partner, side, theirs).reach, 0),
+      humanTimingAimed(prepareArm(body, side)(mine).reach, 0),
+      humanTimingAimed(prepareArm(partner, side)(theirs).reach, 0),
     );
     const back: number = reach;
     const duration: number = reach + shake + back;
@@ -290,26 +290,23 @@ export namespace handshake {
         fingers: AutoMovieEngineVector3.scale(meeting.fingers, -1),
       },
     ];
-    const choice: HumanClasp.IChoice = HumanClasp.choose(
+    const choice: HumanClasp.IChoice = HumanClasp.prepareChoose(
       side,
-      meet,
-      AMPLITUDE,
       ...hands,
-    );
+    )(meet, AMPLITUDE);
     const own: IAutoMovieMotionHumanGrasp.IReach = choice.mine;
     const clasp: IAutoMovieMotionHumanHand.IWrist = own.wrist;
     const turn: IAutoMovieQuaternion = clasp.rotation;
 
     // Where the hand starts and where it returns to.
-    const entry: IAutoMovieResolvedBone =
-      entered[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+    const entry: IAutoMovieResolvedBone = entered[handBone]!;
     const rest: IAutoMovieResolvedBone = poseBones(
       body,
       resolveHumanPosture(body, base.posture(duration)).pose,
       [`${side}Hand`],
-    )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+    )[handBone]!;
     const out: IAutoMovieMotionHumanPrehension.ITransport =
-      HumanPrehension.transport(
+      HumanPrehension.prepareTransport(
         entry.worldPosition,
         clasp.point,
         palm,
@@ -318,7 +315,7 @@ export namespace handshake {
         reach,
       );
     const home: IAutoMovieMotionHumanPrehension.ITransport =
-      HumanPrehension.transport(
+      HumanPrehension.prepareTransport(
         clasp.point,
         rest.worldPosition,
         AutoMovieEngineVector3.scale(palm, -1),
@@ -338,14 +335,14 @@ export namespace handshake {
       side,
     );
     const fingers: IAutoMovieMotionHumanPosture["joints"] = shakes
-      ? HumanClasp.close(side, choice, ...hands)
+      ? HumanClasp.prepareClose(side, ...hands)(choice)
       : offered;
-    const shapes: Parameters<typeof HumanPrehension.shape>[0] = {
+    const shapes: Parameters<typeof HumanPrehension.prepareShape>[0] = {
       entry: humanGripFingers(context.entry.pose, side),
       open: offered,
       closed: fingers,
     };
-    const open: Parameters<typeof HumanPrehension.shape>[0] = {
+    const open: Parameters<typeof HumanPrehension.prepareShape>[0] = {
       entry: fingers,
       open: offered,
       closed: HumanHandShape(side, "relaxed"),
@@ -420,21 +417,6 @@ export namespace handshake {
   }
 
   /*
-   * A body's chest and shoulder offsets in the stand law's own posture, read on
-   * the body itself and not estimated from its measures, so a case or an
-   * approach places partners by the geometry the handshake will meet.
-   * Parameter body: The body.
-   * Parameter side: The acting arm; `right` when absent.
-   * Returns: The offsets.
-   */
-  export function stance(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide = "right",
-  ): IAutoMovieMotionHumanHandshake.IStance {
-    return handshakeStance(body, side);
-  }
-
-  /*
    * The horizontal sternum-to-sternum gap at which two partners facing each
    * other shake hands, the gap an approach stops at.
    *
@@ -459,8 +441,8 @@ export namespace handshake {
     b: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide = "right",
   ): number {
-    const sa: IAutoMovieMotionHumanHandshake.IStance = stance(a, side);
-    const sb: IAutoMovieMotionHumanHandshake.IStance = stance(b, side);
+    const sa: IAutoMovieMotionHumanHandshake.IStance = handshakeStance(a, side);
+    const sb: IAutoMovieMotionHumanHandshake.IStance = handshakeStance(b, side);
     const s: number = (handshakeOffer.SHOULDER * Math.PI) / 180;
     function elbow(
       body: IAutoMovieMotionHumanBody,
@@ -513,23 +495,23 @@ export namespace handshake {
    * reach less the pump's amplitude.
    * Parameter body: The body.
    * Parameter side: The arm.
-   * Parameter shoulder: The shoulder joint, world metres.
-   * Returns: The side.
+   * Returns: For the shoulder joint, world metres, the side.
    */
-  export function arm(
+  export function prepareArm(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-    shoulder: IAutoMovieVector3,
-  ): IAutoMovieResolveMutualGoal.ISide {
+  ): (shoulder: IAutoMovieVector3) => IAutoMovieResolveMutualGoal.ISide {
     const upper: number = body.measure.upperArm;
     const lower: number = handshakeOffer.forearm(body, side);
     const flexion: number = (handshakeOffer.ELBOW * Math.PI) / 180;
-    return {
+    const reach: number = Math.sqrt(
+      upper * upper + lower * lower + 2 * upper * lower * Math.cos(flexion),
+    );
+    const limit: number = upper + lower - AMPLITUDE;
+    return (shoulder: IAutoMovieVector3): IAutoMovieResolveMutualGoal.ISide => ({
       shoulder,
-      reach: Math.sqrt(
-        upper * upper + lower * lower + 2 * upper * lower * Math.cos(flexion),
-      ),
-      limit: upper + lower - AMPLITUDE,
-    };
+      reach,
+      limit,
+    });
   }
 }

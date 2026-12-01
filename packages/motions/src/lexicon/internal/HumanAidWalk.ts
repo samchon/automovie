@@ -200,7 +200,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       if (pause !== undefined)
         stances.push({
           contacts: [leading, trailing],
-          seconds: pause[1] - pause[0],
+          seconds: pause.end - pause.start,
           turn: heading,
           prefer,
         });
@@ -237,7 +237,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         if (!samples.includes(move.start + u * (move.end - move.start)))
           samples.push(move.start + u * (move.end - move.start));
       if (move.pause !== undefined) {
-        const [halted, resumed]: readonly [number, number] = move.pause;
+        const { start: halted, end: resumed }: IAdvance.IPause = move.pause;
         events.push(
           { name: `aidPause${index + 1}`, share: halted / plan.duration },
           { name: `aidResume${index + 1}`, share: resumed / plan.duration },
@@ -294,7 +294,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       const frame: IAutoMovieRigidTransform = frameAt(t);
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...base.limbs };
       const joints: IAutoMovieMotionHumanPosture["joints"] = { ...base.joints };
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      const weight: number = AutoMovieEngineMotionSampling.minimumJerkShare(
         Math.min(1, Math.max(0, t / ready)),
       );
       for (const hand of hands) {
@@ -310,7 +310,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
               hand.angle,
               hand.palm,
             ),
-            share,
+            weight,
             hand.digits,
           );
         if (hand.side === "left") limbs.leftArm = held.arm;
@@ -446,7 +446,7 @@ function trajectory(
       start: t,
       end: t + duration * (walker ? 1 : 2 / 3),
       floor: [old, pose],
-      pause: pause === 0 ? undefined : [parked, next],
+      pause: pause === 0 ? undefined : { start: parked, end: next },
     });
     old = pose;
     t = next;
@@ -465,7 +465,7 @@ function prepareFrameAt(
   return (t: number): IAutoMovieRigidTransform => {
     let stable: IAutoMovieRigidTransform = start;
     for (const move of moves) {
-      if (t <= move.start) return stable;
+      if (t < move.start) return stable;
       if (t < move.end) {
         const u: number = (t - move.start) / (move.end - move.start);
         const blend: number = AutoMovieEngineMotionSampling.minimumJerkShare(u);
@@ -515,7 +515,24 @@ interface IAdvance {
   /*
    * The optional hold after both feet reach this station.
    */
-  pause: readonly [start: number, end: number] | undefined;
+  pause: IAdvance.IPause | undefined;
+}
+
+/*
+ * The hold after an advance, in seconds from the action's start.
+ */
+namespace IAdvance {
+  export interface IPause {
+    /*
+     * Both feet reach the station.
+     */
+    start: number;
+
+    /*
+     * The route clock goes on.
+     */
+    end: number;
+  }
 }
 
 /*

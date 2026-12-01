@@ -72,7 +72,7 @@ export namespace HumanCoupled {
       params: {
         ...params,
         role,
-        partner: cast[role === "initiator" ? "receiver" : "initiator"],
+        partner: role === "initiator" ? cast.receiver : cast.initiator,
       },
     }),
   };
@@ -142,7 +142,7 @@ export namespace HumanCoupled {
         { part: "leftFoot", kind: "bear" },
         { part: "rightFoot", kind: "bear" },
       ] as const;
-      const partner: string = cast[role === "helper" ? "helped" : "helper"];
+      const partner: string = role === "helper" ? cast.helped : cast.helper;
       const grip: IAutoMovieMotionHumanSupport.IContact = {
         part,
         kind: "grip",
@@ -272,18 +272,17 @@ export namespace HumanCoupled {
       role: ThrowingRole,
       params: IAutoMovieMotionHumanCoupled.IThrow,
       cast: Readonly<Record<CastEntryItem3, string>>,
-    ): IAutoMovieMotionHumanMutual.IAct =>
-      role === "thrower"
+    ): IAutoMovieMotionHumanMutual.IAct => {
+      const fulcrum: AutoMovieHumanoidRegion =
+        FULCRUMS[params?.kind ?? "seoiNage"];
+      return role === "thrower"
         ? {
             name: "clinch",
             params: {
               partner: cast.thrown,
               grip: "collarSleeve",
               ...(params?.hold === undefined ? {} : { hold: params.hold }),
-              under: {
-                fulcrum: FULCRUMS[params?.kind ?? "seoiNage"],
-                on: ON,
-              },
+              under: { fulcrum, on: ON },
             },
           }
         : {
@@ -291,10 +290,11 @@ export namespace HumanCoupled {
             params: {
               outcome: params?.outcome ?? "thrown",
               by: cast.thrower,
-              fulcrum: FULCRUMS[params?.kind ?? "seoiNage"],
+              fulcrum,
               on: ON,
             },
-          },
+          };
+    },
   };
 }
 

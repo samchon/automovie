@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -12,7 +11,6 @@ import type { IJumpAirborneShape } from "./jumpAirborne";
 import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
 import type { IHumanPosturePreparationPlaced } from "../../posture/internal/IHumanPosturePreparationPlaced";
 import { humanPosturePreparationPlaced } from "../../posture/internal/humanPosturePreparationPlaced";
-import type { IJumpAirbornePrepared } from "./jumpAirborne";
 import type { IPrepareHumanFreeCurveReader } from "../../posture/internal/IPrepareHumanFreeCurveReader";
 
 /*
@@ -26,9 +24,8 @@ import type { IPrepareHumanFreeCurveReader } from "../../posture/internal/IPrepa
  * used throughout flight.
  * Parameter duration: Physical flight duration in seconds for the
  * velocity-continuation angular resolution law.
- * Returns: A reader of flight share in [0,1] and demanded world COM in metres,
- * optionally borrowing its synchronous parent's exact FK source and genuine
- * same-body ROM projector.
+ * Returns: A reader of the flight's ratio in [0,1] and demanded world COM in
+ * metres.
  */
 export function prepareJumpFlight(
   body: IAutoMovieMotionHumanBody,
@@ -36,22 +33,20 @@ export function prepareJumpFlight(
   shape: IJumpAirborneShape,
   duration: number,
 ): IPrepareJumpFlightReader {
-  const requested: AutoMovieHumanoidBone[] = [];
-  for (const segment of model.segments)
-    if (!requested.includes(segment.bone)) requested.push(segment.bone);
-  const shapeAt: IJumpAirbornePrepared = prepareJumpAirborne(shape);
-  const root: IAutoMovieVector3 = { ...shape.start.root };
+  const requested: AutoMovieHumanoidBone[] = model.segments.map(
+    (segment): AutoMovieHumanoidBone => segment.bone,
+  );
   const curve: IPrepareHumanFreeCurveReader = prepareHumanFreeCurve(
     body,
-    (share: number): IAutoMovieMotionHumanPosture => shapeAt(root, share),
+    prepareJumpAirborne(shape)({ ...shape.start.root }),
     duration,
   );
 
   return (
-    share: number,
+    ratio: number,
     centre: IAutoMovieVector3,
   ): IHumanPosturePreparationPlaced => {
-    const prepared: IHumanPosturePreparationPrepared = curve(share);
+    const prepared: IHumanPosturePreparationPrepared = curve(ratio);
     return humanPosturePreparationPlaced(prepared, model, requested, centre);
   };
 }
@@ -65,12 +60,7 @@ export function prepareJumpFlight(
  */
 export interface IPrepareJumpFlightReader {
   /*
-   * Normalized flight share, world COM, and an optional current native
-   * FK/projector loan.
+   * The flight's ratio and the world COM.
    */
-  (
-    share: number,
-    centre: IAutoMovieVector3,
-    projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
-  ): IHumanPosturePreparationPlaced;
+  (ratio: number, centre: IAutoMovieVector3): IHumanPosturePreparationPlaced;
 }

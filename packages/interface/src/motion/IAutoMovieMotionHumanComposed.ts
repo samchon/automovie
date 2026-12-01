@@ -1,39 +1,93 @@
-import type { IAutoMovieMotionFrameSample } from "./IAutoMovieMotionFrameSample";
+import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";
+import type { IAutoMovieMotionHumanResolveHumanPosture } from "./IAutoMovieMotionHumanResolveHumanPosture";
 
 /**
- * What a person's film span shows, ready to be read at any second: one motion
- * and the readers of its live inputs.
+ * What a person's film span shows, ready to be read at any second: the action's
+ * motion with the person's layers, and the reader of everything laid on it.
  */
 export interface IAutoMovieMotionHumanComposed {
-  /** The motion, on film seconds. */
+  /** The action's motion and the person's layers, on film seconds. */
   motion: IAutoMovieMotionHumanPrepared;
 
-  /** The motion without the tracks that read a frame of the body itself. */
-  free: IAutoMovieMotionHumanPrepared;
+  /**
+   * Read what is displayed: the motion under the overlays, the carried holds,
+   * the stopped limbs and the transition, clamped, its planted limbs last.
+   *
+   * @param seconds The film second.
+   * @param channels The channels read; all when absent.
+   * @param near The fits of a nearby second to continue, if any.
+   * @param entering The second the next action laid over this one enters at,
+   *   where an overlay that ends hands its channels on; none when absent.
+   * @returns The posture, every joint written, with the fits it shows.
+   */
+  read: (
+    seconds: number,
+    channels?: readonly AutoMovieMotionHumanChannel[],
+    near?: IAutoMovieMotionHumanComposed.INear,
+    entering?: number,
+  ) => IAutoMovieMotionHumanComposed.IShown;
 
-  /** Its live inputs, in the order of the motion's. */
-  inputs: readonly IAutoMovieMotionHumanComposed.IInput[];
+  /**
+   * Read the motion under the overlays and the carried holds alone, before the
+   * stopped limbs, the transition and the clamp.
+   *
+   * @param seconds The film second.
+   * @param near The fits of a nearby second to continue, if any.
+   * @returns The posture, every joint written, with the fits it shows.
+   */
+  leaf: (
+    seconds: number,
+    near?: IAutoMovieMotionHumanComposed.INear,
+  ) => IAutoMovieMotionHumanComposed.IShown;
 }
 
 /** Operation-local contracts supporting IAutoMovieMotionHumanComposed. */
 export namespace IAutoMovieMotionHumanComposed {
-  /** A live input prepared. */
-  export interface IInput {
-    /** Whether its frame lies on the body itself. */
-    own: boolean;
+  /** A displayed posture and the fits it was evaluated with. */
+  export interface IShown {
+    /** The posture. */
+    posture: IAutoMovieMotionHumanPosture;
 
-    /** The film seconds its tracks read it in, both ends included. */
-    spans: readonly (readonly [number, number])[];
-
-    /**
-     * Read its frame at a second of its action, on the body's posture so far
-     * when it is its own.
-     */
-    sample: (
-      seconds: number,
-      before?: (seconds: number) => IAutoMovieMotionHumanPosture,
-    ) => IAutoMovieMotionFrameSample;
+    /** Its fits. */
+    fits: IFits;
   }
+
+  /** The fits of a nearby second, continued to a tolerance. */
+  export interface INear {
+    /** The fits. */
+    fits: IFits;
+
+    /** The swivel tolerance they are continued to, degrees. */
+    tolerance: number;
+  }
+
+  /** A read's fits, by the stage that made each. */
+  export interface IFits {
+    /** The motion's goals, by posture slot. */
+    leaf: readonly (Seeds | undefined)[];
+
+    /** The carried arms. */
+    carried: Seeds;
+
+    /** The pose with the overlay written over it. */
+    over?: IFits | undefined;
+
+    /** The pose without it, where the overlay is fading. */
+    without?: IFits | undefined;
+
+    /** The overlays' open contacts. */
+    contact?: Seeds | undefined;
+
+    /** The stopped limbs. */
+    stop?: Seeds | undefined;
+
+    /** The planted limbs. */
+    planted?: Seeds | undefined;
+  }
+
+  /** Each limb's fit; null for a limb whose fit has no seed. */
+  export type Seeds =
+    IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
 }

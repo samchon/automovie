@@ -6,170 +6,333 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanGraspUse,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
+  IAutoMoviePoseRig,
   IAutoMoviePoseState,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRig } from "../../posture/internal/humanRig";
-import { readHumanBaseAfter } from "../../law/internal/readHumanBaseAfter";
+import { prepareHumanBaseAfter } from "../../law/internal/readHumanBaseAfter";
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
+import { humanRig } from "../../posture/internal/humanRig";
 import { poseBones } from "../../posture/internal/poseBones";
+import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSegmentClock } from "./HumanSegmentClock";
-import type { IHumanFrame } from "./IHumanFrame";
-import { readHumanFrame } from "./readHumanFrame";
-import { readHumanSupports } from "./readHumanSupports";
+import { composeHumanSegment } from "./composeHumanSegment";
+import { continueHumanFrame } from "./prepareHumanInertialization";
+import { preparePosedHumanFrame, prepareReadHumanFrame } from "./readHumanFrame";
+import { prepareReadHumanSupports } from "./readHumanSupports";
 
 /*
- * The state an action enters from: the frame its performer shows there, with
- * the one-sided rates of the motion it leaves, read from three frames of it.
+ * The state an action enters from at a film second: the pose its performer
+ * shows there, with the one-sided rates of the motion it leaves, and the
+ * posture a following action carries, its goals included, without the native
+ * breath, which is evaluated on the film clock when the pose is shown.
+ *
+ * Its rates are read on the leaving action's fits continued from the entry's
+ * (`continueHumanFrame`) to the tolerance the cut's inertialization asks over
+ * `blend`, the reading the cut's offset takes too; a body with no previous
+ * action, or one entered over it, reads its samples as shown.
  */
-export function readHumanEntry(
+export function prepareReadHumanEntry(
   person: IAutoMovieMotionHumanSegment.IPerson,
   previous: IAutoMovieMotionHumanSegment | undefined,
-  seconds: number,
-): IAutoMovieMotionHumanEntryState {
+): (
+  t: number,
+  blend?: number,
+) => IAutoMovieMotionHumanEntryState {
   const body: IAutoMovieMotionHumanBody = person.performer.body;
   const step: number = HumanSegmentClock.STEP;
-  const before: readHumanFrame.IPerson = {
-    ...person,
-    segments: previous === undefined ? [] : [previous],
-  };
-  const frames: readonly [IHumanFrame, IHumanFrame, IHumanFrame] = [
-    readHumanFrame(before, seconds),
-    readHumanFrame(before, seconds - step),
-    readHumanFrame(before, seconds - 2 * step),
-  ];
-  const poses: readonly IAutoMoviePose[] = frames.map(
-    (frame: IHumanFrame): IAutoMoviePose => frame.pose,
+  const rig: IAutoMoviePoseRig = humanRig(body);
+  const posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
+    preparePosedHumanFrame(body);
+  const supportsAt: ReturnType<typeof prepareReadHumanSupports> =
+    prepareReadHumanSupports(previous);
+  const holdsAt: ReturnType<typeof prepareHeld> = prepareHeld(person.holds);
+  const left: ReturnType<typeof prepareFoot> = prepareFoot("left", step);
+  const right: ReturnType<typeof prepareFoot> = prepareFoot("right", step);
+  if (previous === undefined) {
+    const pose: IAutoMoviePose = resolveHumanPosture(body, person.initial).pose;
+    const feet: IAutoMovieResolvedBones = poseBones(
+      body,
+      pose,
+      HUMAN_BONES_FEET,
+    );
+    const bones: readonly IAutoMovieResolvedBones[] = [feet, feet, feet];
+    return (t: number): IAutoMovieMotionHumanEntryState => {
+      const state: IAutoMoviePoseState =
+        AutoMovieEngineMotionSampling.samplePoseVelocity(
+          (): IAutoMoviePose => pose,
+          t,
+          step,
+          "before",
+          rig,
+        );
+      const supports: IAutoMovieMotionHumanEntryState.ISupport[] =
+        supportsAt(t);
+      return {
+        seconds: t,
+        pose: state.pose,
+        velocity: state.velocity,
+        acceleration: AutoMovieEngineVector3.create(),
+        posture: person.initial,
+        feet: {
+          left: left(feet, bones, supports),
+          right: right(feet, bones, supports),
+        },
+        supports,
+        base: { kind: "standing" },
+        ...holdsAt(t),
+      };
+    };
+  }
+  const frame: ReturnType<typeof prepareReadHumanFrame> = prepareReadHumanFrame(
+    {
+      performer: person.performer,
+      initial: person.initial,
+      ready: person.ready,
+      // The action left is read past its own end, as it goes on there.
+      segments: [{ ...previous, end: Infinity }],
+    },
   );
-  const state: IAutoMoviePoseState =
-    AutoMovieEngineMotionSampling.samplePoseVelocity(
-      (at: number): IAutoMoviePose =>
-        poses[Math.min(2, Math.max(0, Math.round((seconds - at) / step)))]!,
-      seconds,
+  const postureAt: ReturnType<typeof prepareEntryPosture> =
+    prepareEntryPosture(person, previous);
+  const base: ReturnType<typeof prepareHumanBaseAfter> = prepareHumanBaseAfter({
+    declared: previous.motion.ends,
+  });
+  const { start }: IAutoMovieMotionHumanSegment = previous;
+  const { duration } = previous.motion;
+  const from: Omit<
+    NonNullable<IAutoMovieMotionHumanEntryState["from"]>,
+    "share"
+  > = {
+    name: previous.name,
+    family: previous.motion.family ?? previous.name,
+    params: previous.params,
+    motion: previous.motion,
+    start,
+  };
+  const entered: IAutoMovieMotionHumanBase = previous.context.entry.base;
+  return (t: number, blend?: number): IAutoMovieMotionHumanEntryState => {
+    const read: continueHumanFrame.IContinued =
+      blend === undefined
+        ? shown(frame, t, step, rig)
+        : continueHumanFrame(
+            (
+              time: number,
+              near?: IAutoMovieMotionHumanComposed.INear,
+            ): IAutoMovieMotionHumanComposed.IShown => {
+              const { posture, fits } = frame(time, undefined, near);
+              return { posture, fits: fits! };
+            },
+            posed,
+            t,
+            "before",
+            rig,
+            blend,
+          );
+    const { state, samples }: continueHumanFrame.IContinued = read;
+    const instant: IAutoMovieResolvedBones = poseBones(
+      body,
+      state.pose,
+      HUMAN_BONES_FEET,
+    );
+    const feet: readonly IAutoMovieResolvedBones[] = samples.map(
+      (pose: IAutoMoviePose): IAutoMovieResolvedBones =>
+        pose === state.pose ? instant : poseBones(body, pose, HUMAN_BONES_FEET),
+    );
+    const supports: IAutoMovieMotionHumanEntryState.ISupport[] = supportsAt(t);
+    const share: number = (t - start) / duration;
+    return {
+      seconds: t,
+      pose: state.pose,
+      velocity: state.velocity,
+      acceleration: second(
+        samples.map(
+          (pose: IAutoMoviePose): IAutoMovieVector3 => pose.root!.translation,
+        ),
+        step,
+      ),
+      posture: postureAt(t) ?? read.posture,
+      feet: {
+        left: left(instant, feet, supports),
+        right: right(instant, feet, supports),
+      },
+      supports,
+      base: base({ entered, supports, share }),
+      ...holdsAt(t),
+      from: { ...from, share: Math.min(1, Math.max(0, share)) },
+    };
+  };
+}
+
+/*
+ * The state a body leaves an action in, read from its poses as shown, each
+ * sample read once, with the overlays that end at the second handing their
+ * channels on there.
+ */
+function shown(
+  frame: ReturnType<typeof prepareReadHumanFrame>,
+  time: number,
+  step: number,
+  rig: IAutoMoviePoseRig,
+): continueHumanFrame.IContinued {
+  const instant: ReturnType<typeof frame> = frame(
+    time,
+    undefined,
+    undefined,
+    time,
+  );
+  const samples: continueHumanFrame.Samples = [
+    instant.pose,
+    frame(time - step, undefined, undefined, time).pose,
+    frame(time - 2 * step, undefined, undefined, time).pose,
+  ];
+  return {
+    state: AutoMovieEngineMotionSampling.samplePoseVelocity(
+      (t: number): IAutoMoviePose =>
+        t === time ? samples[0] : t === time - step ? samples[1] : samples[2],
+      time,
       step,
       "before",
-      humanRig(body),
+      rig,
+    ),
+    samples,
+    posture: instant.posture,
+  };
+}
+
+/*
+ * The posture an action goes on with, its goals included, under the person's
+ * layers but the breath; none for an action without a posture of its own.
+ */
+function prepareEntryPosture(
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  previous: IAutoMovieMotionHumanSegment,
+): (t: number) => IAutoMovieMotionHumanPosture | undefined {
+  const track: IAutoMovieMotionHumanPreparedPosture | undefined =
+    previous.motion.tracks.find(
+      (
+        each: IAutoMovieMotionHumanPreparedTrack,
+      ): each is IAutoMovieMotionHumanPreparedPosture =>
+        each.type === "posture",
     );
-  const feet: readonly ReturnType<typeof poseBones>[] = poses.map(
-    (pose: IAutoMoviePose): ReturnType<typeof poseBones> =>
-      poseBones(body, pose, HUMAN_BONES_FEET),
-  );
-  const supports: IAutoMovieMotionHumanEntryState.ISupport[] =
-    readHumanSupports(previous, seconds);
-  const share: number =
-    previous === undefined
-      ? 0
-      : (seconds - previous.start) / previous.motion.duration;
-  return {
-    seconds,
-    pose: state.pose,
-    velocity: state.velocity,
-    acceleration:
-      previous === undefined
-        ? AutoMovieEngineVector3.create()
-        : second(
-            poses.map(
-              (pose: IAutoMoviePose): IAutoMovieVector3 =>
-                pose.root!.translation,
-            ),
-            step,
-          ),
-    posture: frames[0].posture,
-    feet: {
-      left: foot("left", feet, supports, step),
-      right: foot("right", feet, supports, step),
+  if (track === undefined) return (): undefined => undefined;
+  const { start }: IAutoMovieMotionHumanSegment = previous;
+  const { duration } = previous.motion;
+  const layers: readonly IAutoMovieMotionHumanSegment.ILayered[] =
+    person.layers.filter(
+      ({ layer }: IAutoMovieMotionHumanSegment.ILayered): boolean =>
+        layer.name !== BREATH,
+    );
+  if (layers.length === 0)
+    return (t: number): IAutoMovieMotionHumanPosture =>
+      track.read(Math.min(duration, Math.max(0, t - start)));
+  const bare: composeHumanSegment.ISegment = { ...previous, stops: [] };
+  const layered: IAutoMovieMotionHumanComposed = composeHumanSegment(
+    {
+      performer: person.performer,
+      segments: [bare],
+      overlays: [],
+      holds: [],
+      layers: [...layers],
     },
-    supports,
-    base:
-      previous === undefined
-        ? { kind: "standing" }
-        : readHumanBaseAfter({
-            declared: previous.motion.ends,
-            entered: previous.context.entry.base,
-            supports,
-            share,
-          }),
-    ...held(person.holds, seconds),
-    ...(previous === undefined
-      ? {}
-      : {
-          from: {
-            name: previous.name,
-            family: previous.motion.family ?? previous.name,
-            params: previous.params,
-            motion: previous.motion,
-            start: previous.start,
-            share: Math.min(1, Math.max(0, share)),
-          },
-        }),
+    bare,
+  );
+  return (t: number): IAutoMovieMotionHumanPosture => {
+    const { posture }: IAutoMovieMotionHumanComposed.IShown = layered.leaf(t);
+    const read: IAutoMovieMotionHumanPosture = track.read(
+      Math.min(duration, Math.max(0, t - start)),
+    );
+    return {
+      ...posture,
+      limbs: read.limbs,
+      ...(read.digits === undefined ? {} : { digits: read.digits }),
+    };
   };
 }
 
 /*
  * The props in each hand at a second, with the uses they were taken for.
  */
-function held(
+function prepareHeld(
   holds: readonly IAutoMovieMotionHumanSegment.IHeld[],
-  seconds: number,
-): Pick<IAutoMovieMotionHumanEntryState, "holds" | "uses"> {
-  const live: readonly IAutoMovieMotionHumanSegment.IHeld[] = holds.filter(
-    (hold: IAutoMovieMotionHumanSegment.IHeld): boolean =>
-      hold.from <= seconds && seconds < hold.until,
-  );
-  const taken: Partial<Record<AutoMovieHumanSide, string>> = {};
-  const uses: Partial<
-    Record<AutoMovieHumanSide, IAutoMovieMotionHumanGraspUse.IUse>
-  > = {};
-  for (const hold of live) {
-    taken[hold.side] = hold.prop;
-    if (hold.use !== undefined) uses[hold.side] = hold.use;
-  }
-  return { holds: taken, uses };
+): (t: number) => Pick<IAutoMovieMotionHumanEntryState, "holds" | "uses"> {
+  return (
+    t: number,
+  ): Pick<IAutoMovieMotionHumanEntryState, "holds" | "uses"> => {
+    const taken: Partial<Record<AutoMovieHumanSide, string>> = {};
+    const uses: Partial<
+      Record<AutoMovieHumanSide, IAutoMovieMotionHumanGraspUse.IUse>
+    > = {};
+    for (const hold of holds) {
+      if (t < hold.from || hold.until <= t) continue;
+      taken[hold.side] = hold.prop;
+      if (hold.use !== undefined) uses[hold.side] = hold.use;
+    }
+    return { holds: taken, uses };
+  };
 }
 
 /*
- * One foot's place and one-sided rates over three frames, newest first.
+ * One foot's place on the pose shown, and its one-sided rates over three
+ * frames, newest first.
  */
-function foot(
+function prepareFoot(
   side: AutoMovieHumanSide,
-  frames: readonly ReturnType<typeof poseBones>[],
-  supports: readonly IAutoMovieMotionHumanEntryState.ISupport[],
   step: number,
-): IAutoMovieMotionHumanEntryState.IFoot {
-  const bones: readonly IAutoMovieResolvedBone[] = frames.map(
-    (frame: ReturnType<typeof poseBones>): IAutoMovieResolvedBone =>
-      frame[AutoMovieEngineBoneIndex[`${side}Foot`]]!,
-  );
-  const places: readonly IAutoMovieVector3[] = bones.map(
-    (bone: IAutoMovieResolvedBone): IAutoMovieVector3 => bone.worldPosition,
-  );
-  const turns: readonly IAutoMovieVector3[] = bones.map(
-    (bone: IAutoMovieResolvedBone): IAutoMovieVector3 =>
-      AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
-        AutoMovieEngineQuaternion.multiply(
-          bone.worldRotation,
-          AutoMovieEngineQuaternion.inverse(bones[0]!.worldRotation),
+): (
+  shown: IAutoMovieResolvedBones,
+  frames: readonly IAutoMovieResolvedBones[],
+  supports: readonly IAutoMovieMotionHumanEntryState.ISupport[],
+) => IAutoMovieMotionHumanEntryState.IFoot {
+  const part: "leftFoot" | "rightFoot" = `${side}Foot`;
+  const index: number = AutoMovieEngineBoneIndex[part];
+  return (
+    shown: IAutoMovieResolvedBones,
+    frames: readonly IAutoMovieResolvedBones[],
+    supports: readonly IAutoMovieMotionHumanEntryState.ISupport[],
+  ): IAutoMovieMotionHumanEntryState.IFoot => {
+    const here: IAutoMovieResolvedBone = shown[index]!;
+    const bones: readonly IAutoMovieResolvedBone[] = frames.map(
+      (frame: IAutoMovieResolvedBones): IAutoMovieResolvedBone =>
+        frame[index]!,
+    );
+    const places: readonly IAutoMovieVector3[] = bones.map(
+      (bone: IAutoMovieResolvedBone): IAutoMovieVector3 => bone.worldPosition,
+    );
+    const turns: readonly IAutoMovieVector3[] = bones.map(
+      (bone: IAutoMovieResolvedBone): IAutoMovieVector3 =>
+        AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
+          AutoMovieEngineQuaternion.multiply(
+            bone.worldRotation,
+            AutoMovieEngineQuaternion.inverse(bones[0]!.worldRotation),
+          ),
         ),
+    );
+    return {
+      ankle: here.worldPosition,
+      rotation: here.worldRotation,
+      planted: supports.some(
+        (support: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+          support.part === part &&
+          (support.kind === "plant" || support.kind === "pivot"),
       ),
-  );
-  return {
-    ankle: bones[0]!.worldPosition,
-    rotation: bones[0]!.worldRotation,
-    planted: supports.some(
-      (support: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
-        support.part === `${side}Foot` &&
-        (support.kind === "plant" || support.kind === "pivot"),
-    ),
-    velocity: first(places, step),
-    acceleration: second(places, step),
-    spin: first(turns, step),
+      velocity: first(places, step),
+      acceleration: second(places, step),
+      spin: first(turns, step),
+    };
   };
 }
 
@@ -204,3 +367,8 @@ function second(
   }
   return { x: bend("x"), y: bend("y"), z: bend("z") };
 }
+
+/*
+ * The native breath's layer, which an entry's posture leaves out.
+ */
+const BREATH: string = "breath";

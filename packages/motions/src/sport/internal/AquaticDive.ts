@@ -31,8 +31,9 @@ export namespace AquaticDive {
     water: number,
   ): IAutoMovieMotionHumanActionPlan {
     const flight: IEntryFlight = departure(context, water, true);
-    const open: IAutoMovieMotionHumanPosture = AquaticPosture.key(
+    const open: IAutoMovieMotionHumanPosture = AquaticPosture.prepareKey(
       context.entry.posture,
+    )(
       ExerciseKey.from(
         context.body,
         { pitch: 116, neck: -7 },
@@ -161,8 +162,9 @@ export namespace AquaticDive {
         fix: "stage both feet on the raised launch surface before the aquatic action",
       });
     const release: number = tuck ? 0.52 : 0.48;
-    const low: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      original,
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(original);
+    const low: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         {
@@ -176,8 +178,7 @@ export namespace AquaticDive {
         y: original.root.y - body.measure.stature * 0.15,
       },
     );
-    const launch: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      original,
+    const launch: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         {
@@ -186,8 +187,7 @@ export namespace AquaticDive {
         { shoulder: 145, raise: 8, elbow: 15, ankle: -10, knee: 10 },
       ),
     );
-    const folded: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      original,
+    const folded: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         {
@@ -204,8 +204,7 @@ export namespace AquaticDive {
         },
       ),
     );
-    const final: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      original,
+    const final: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         {

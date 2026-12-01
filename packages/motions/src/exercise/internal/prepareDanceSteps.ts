@@ -59,7 +59,7 @@ export function prepareDanceSteps({
       offset[foot] = {
         x: count === 1 || count === 2 || count === 3 ? out * distance : 0,
         z: count < 3 ? (reverse ? -distance : distance) : 0,
-        seconds: beatAt(k),
+        time: beatAt(k),
       };
     }
     falls.push({ foot, beat: beatAt(k), at: offset[foot] });
@@ -85,7 +85,7 @@ export function prepareDanceSteps({
         ),
         rotation: stance[foot].rotation,
       };
-        return rotate?.(placement, at.seconds ?? 0) ?? placement;
+        return rotate?.(placement, at.time ?? 0) ?? placement;
       },
     );
   }
@@ -127,9 +127,9 @@ interface IOffset {
   z: number;
 
   /*
-   * The footfall's second for a rotated box placement.
+   * The footfall's time for a rotated box placement.
    */
-  seconds?: number;
+  time?: number;
 }
 /*
  * A landed foot, its half-beat trajectory endpoint and its time.
@@ -221,7 +221,7 @@ interface ISteps {
    */
   rotate?: (
     placement: IAutoMovieMotionHumanFoot.IPlacement,
-    seconds: number,
+    t: number,
   ) => IAutoMovieMotionHumanFoot.IPlacement;
 }
 

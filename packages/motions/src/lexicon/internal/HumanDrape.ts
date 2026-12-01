@@ -111,13 +111,13 @@ function poised(
 ): IAutoMovieMotionHumanPosture {
   const joints: IAutoMovieMotionHumanLimits["joints"] =
     AutoMovieMotionHumanLimits.of(context).joints;
-  const most = (bone: keyof typeof joints, wanted: number): number =>
-    Math.min(wanted, joints[bone]?.flexion.maximum ?? wanted);
+  const most = (limit: (typeof joints)[keyof typeof joints], wanted: number): number =>
+    Math.min(wanted, limit?.flexion.maximum ?? wanted);
   // The fold: the hips at their full flexion, so the trunk and the thighs
   // part by 180 degrees less it.
   const hip: number = Math.min(
-    most("leftUpperLeg", 180),
-    most("rightUpperLeg", 180),
+    most(joints.leftUpperLeg, 180),
+    most(joints.rightUpperLeg, 180),
   );
   const spread: number = 180 - hip;
   // +1 with the head on the carrier's left (+X), -1 on its right.
@@ -129,8 +129,8 @@ function poised(
   };
   // The trunk tilted `tilt` degrees from plumb toward the head's side: yawed
   // a quarter turn to that side and pitched face down past the horizontal.
-  const fold = (share: number): IAutoMovieMotionHumanPosture => {
-    const tilt: number = share * spread;
+  const fold = (ratio: number): IAutoMovieMotionHumanPosture => {
+    const tilt: number = ratio * spread;
     const shoulder: number = 180 - tilt;
     return {
       root,
@@ -142,11 +142,11 @@ function poised(
         rightUpperLeg: [hip, 0, 0],
         leftLowerLeg: [0, 0, 0],
         rightLowerLeg: [0, 0, 0],
-        leftUpperArm: [most("leftUpperArm", shoulder), 0, 0],
-        rightUpperArm: [most("rightUpperArm", shoulder), 0, 0],
+        leftUpperArm: [most(joints.leftUpperArm, shoulder), 0, 0],
+        rightUpperArm: [most(joints.rightUpperArm, shoulder), 0, 0],
         leftLowerArm: [0, 0, 0],
         rightLowerArm: [0, 0, 0],
-        neck: [most("neck", tilt), 0, 0],
+        neck: [most(joints.neck, tilt), 0, 0],
       },
       limbs: {},
     };

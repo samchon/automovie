@@ -1,24 +1,20 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanJump,
   IAutoMovieMotionHumanStandUpright,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { jumpEndpoints } from "./jumpEndpoints";
 import { jumpLanding } from "./jumpLanding";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { jumpFlightSolve } from "./jumpFlight";
+import { prepareJumpFlightSolve } from "./jumpFlight";
 import type { IJumpFlightFlight } from "./jumpFlight";
 import type { IJumpLandingLanding } from "./jumpLanding";
 import type { IJumpEndpointsEnds } from "./jumpEndpoints";
-import type { IJumpPushProps } from "./jumpPush";
 import type { IJumpStateState } from "./jumpState";
 
 /*
@@ -45,37 +41,30 @@ export function jumpCapture(scope: IJumpCaptureScope): IJumpCaptureCapture {
     landingHeading,
     upright,
     headingChange,
-    endProps,
-    rootT,
-    landing,
-    landingKnee,
+    endpoints,
     startState,
     endState,
   }: IJumpCaptureScope = scope;
   // Ballistics and free goals inherit these same achieved endpoint poses.
-  const massBones: AutoMovieHumanoidBone[] = [];
-  for (const segment of model.segments)
-    if (!massBones.includes(segment.bone)) massBones.push(segment.bone);
-  const readMassBones: IHumanPoseBones = preparePoseBones(body, massBones);
-  const { takeoff: comT, landing: comL }: IPlan = ((): IPlanResult => {
-    return {
-      takeoff: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-        model,
-        readMassBones(startState.pose),
-      ),
-      landing: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-        model,
-        readMassBones(endState.pose),
-      ),
-    };
-  })();
-  const flight: IJumpFlightFlight = jumpFlightSolve(
-    comT,
-    comL,
-    context.params.apex,
-    l,
-    rise,
+  const readMassBones: IHumanPoseBones = preparePoseBones(
+    body,
+    model.segments.map(
+      (segment): AutoMovieHumanoidBone => segment.bone,
+    ),
   );
+  const comT: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+      model,
+      readMassBones(startState.pose),
+    );
+  const comL: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+      model,
+      readMassBones(endState.pose),
+    );
+  const solve: (comL: IAutoMovieVector3) => IJumpFlightFlight =
+    prepareJumpFlightSolve(comT, context.params.apex, l, rise);
+  const flight: IJumpFlightFlight = solve(comL);
   // The landing's capture (Hof 2008, Hum Mov Sci 27:112; Pratt et al. 2006,
   // the capture point): the root touches down behind the footprints by the
   // flight's horizontal speed over the body's pendulum frequency, the one
@@ -104,26 +93,13 @@ export function jumpCapture(scope: IJumpCaptureScope): IJumpCaptureCapture {
     headingChange !== 0,
     ahead / (flight.T + 1 / omega) / omega,
   );
-  const caughtEnds: IJumpEndpointsEnds = jumpEndpoints(
-    endProps,
-    rootT,
-    caught.touched,
-    landing,
-    landingHeading,
-    landingKnee,
-  );
+  const caughtEnds: IJumpEndpointsEnds = endpoints(caught.touched);
   const caughtCentre: IAutoMovieVector3 =
     AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
       model,
       readMassBones(caughtEnds.end.pose),
     );
-  const { vy, T, launch, land }: IJumpFlightFlight = jumpFlightSolve(
-    comT,
-    caughtCentre,
-    context.params.apex,
-    l,
-    rise,
-  );
+  const { vy, T, launch, land }: IJumpFlightFlight = solve(caughtCentre);
 
   return { comT, caught, caughtEnds, caughtCentre, vy, T, launch, land };
 }
@@ -182,36 +158,9 @@ export interface IJumpCaptureScope {
   headingChange: number;
 
   /*
-   * The push's terminal writer's props.
+   * The endpoints' reader, at the unlowered touchdown root.
    */
-  endProps: Pick<
-    IJumpPushProps,
-    | "body"
-    | "takeoff"
-    | "reaching"
-    | "supportPitch"
-    | "supportHeading"
-    | "ball"
-    | "upright"
-    | "heading"
-    | "tuck"
-    | "knee"
-  >;
-
-  /*
-   * The take-off root.
-   */
-  rootT: IAutoMovieVector3;
-
-  /*
-   * Each foot's landing footprint.
-   */
-  landing: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
-
-  /*
-   * The knee planes at landing.
-   */
-  landingKnee: IJumpPushProps["knee"];
+  endpoints: (rootL: IAutoMovieVector3) => IJumpEndpointsEnds;
 
   /*
    * The achieved take-off state.
@@ -269,12 +218,3 @@ export interface IJumpCaptureCapture {
   land: IJumpFlightFlight["land"];
 }
 
-interface IPlanResult {
-  takeoff: IAutoMovieVector3;
-  landing: IAutoMovieVector3;
-}
-
-interface IPlan {
-  takeoff: IAutoMovieVector3;
-  landing: IAutoMovieVector3;
-}

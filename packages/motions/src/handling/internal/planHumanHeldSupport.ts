@@ -132,14 +132,15 @@ export function planHumanHeldSupport(
       bound: AutoMovieEngineFilmTolerance.SELF,
     }),
   );
+  const carried: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    socket,
+    held.frame.position,
+  );
   function tool(hand: IAutoMovieResolvedBone): IAutoMovieRigidTransform {
     return {
       position: AutoMovieEngineVector3.add(
         hand.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
-          hand.worldRotation,
-          AutoMovieEngineVector3.add(socket, held.frame.position),
-        ),
+        AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, carried),
       ),
       rotation: AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(
@@ -178,11 +179,13 @@ export function planHumanHeldSupport(
   }
   const limb: PlanHumanHeldSupportLimb = `${other}Arm`;
   const supportBone: AutoMovieHumanoidBone = `${other}Hand`;
-  const supportArm: readonly string[] = [
-    supportBone,
-    `${other}UpperArm`,
-    `${other}LowerArm`,
-  ];
+  const supportUpper: AutoMovieHumanoidBone = `${other}UpperArm`;
+  const supportLower: AutoMovieHumanoidBone = `${other}LowerArm`;
+  function supportArm(bone: string): boolean {
+    return (
+      bone === supportBone || bone === supportUpper || bone === supportLower
+    );
+  }
   // A digit of the support hand, which its closure moves.
   function supportDigit(bone: string): boolean {
     return (
@@ -210,12 +213,18 @@ export function planHumanHeldSupport(
     if (selected !== undefined && selected.station !== station) break;
     for (const turn of turns) {
       const target: IAutoMovieMotionHumanHand.IWrist = goal(grip, turn, tilt);
+      const arm: IAutoMovieHumanLimbGoal = {
+        ...target,
+        bend,
+        contact: palm.point,
+        elbow: "strain",
+      };
       const pose: IAutoMoviePose = resolveHumanPosture(body, {
         ...at,
-        limbs: {
-          ...at.limbs,
-          [limb]: { ...target, bend, contact: palm.point, elbow: "strain" },
-        },
+        limbs:
+          other === "left"
+            ? { ...at.limbs, leftArm: arm }
+            : { ...at.limbs, rightArm: arm },
       }).pose;
       const shown: IAutoMovieResolvedBone =
         supportFit(pose)[AutoMovieEngineBoneIndex[supportBone]]!;
@@ -242,8 +251,8 @@ export function planHumanHeldSupport(
         AutoMovieMotionHumanAuditTangle.pose(body, shownBones).some(
           (pair): boolean =>
             pair.depth > AutoMovieEngineFilmTolerance.SELF &&
-            ((supportArm.includes(pair.a) && !supportDigit(pair.b)) ||
-              (supportArm.includes(pair.b) && !supportDigit(pair.a))),
+            ((supportArm(pair.a) && !supportDigit(pair.b)) ||
+              (supportArm(pair.b) && !supportDigit(pair.a))),
         )
       )
         continue;
@@ -341,12 +350,8 @@ export function planHumanHeldSupport(
         poseBones(body, closedPose),
       ).filter(
         (pair) =>
-          supportArm.includes(
-            AutoMovieMotionHumanAuditTangleModel.group(pair.a),
-          ) ||
-          supportArm.includes(
-            AutoMovieMotionHumanAuditTangleModel.group(pair.b),
-          ),
+          supportArm(AutoMovieMotionHumanAuditTangleModel.group(pair.a)) ||
+          supportArm(AutoMovieMotionHumanAuditTangleModel.group(pair.b)),
       );
       if (
         issues.some(
@@ -408,11 +413,11 @@ export function planHumanHeldSupport(
     { name: "supportRelax", seconds: span.relax },
     { name: "supportEnd", seconds: span.end },
   ]);
-  function weight(seconds: number): number {
+  function weight(t: number): number {
     return gesture.envelope(
       ["supportStart", "supportReady"],
       ["supportRelax", "supportEnd"],
-      seconds,
+      t,
     );
   }
   const digits: IAutoMovieMotionHumanPrimitive = {
@@ -471,8 +476,8 @@ export function planHumanHeldSupport(
     body,
     span,
     group.carries,
-    (seconds: number): IAutoMovieMotionHumanPosture =>
-      digits.write(lead.posture(seconds), seconds),
+    (t: number): IAutoMovieMotionHumanPosture =>
+      digits.write(lead.posture(t), t),
     group,
   );
   return [

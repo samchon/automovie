@@ -14,12 +14,14 @@ import { humanFramePoint } from "../../posture/internal/humanFramePoint";
  * heading, read from the push's body, heading, reaching foot and take-off
  * foot.
  * Parameter scope: What the push builds the pass from.
- * Returns: The bump at a share of the reaching foot's path.
+ * Returns: The bump's reader, at the reaching ankle's end and a ratio of its
+ * path.
  */
-export function jumpPushPassing(
+export function prepareJumpPushPassing(
   scope: IJumpPushPassingScope,
 ): JumpPushPassingPassing {
-  const { body, heading, reaching, support }: IJumpPushPassingScope = scope;
+  const { body, heading, reaching, support, from }: IJumpPushPassingScope =
+    scope;
   // The reaching foot passes the take-off shank on its own side: along the
   // heading its gap to the take-off ankle is linear in the path's share, so
   // it passes at s* = g0 / (g0 − g1); a lateral gap there under two shank
@@ -36,41 +38,36 @@ export function jumpPushPassing(
     reaching === "left" ? 1 : -1,
   );
   const clearance: number = 2 * body.measure.shankRadius;
-  function passing(
-    from: IAutoMovieVector3,
-    into: IAutoMovieVector3,
-    s: number,
-  ): IAutoMovieVector3 {
-    const g0: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(from, support.ankle),
-      forward,
-    );
+  const ankle: IAutoMovieVector3 = support.ankle;
+  const g0: number = AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.subtract(from, ankle),
+    forward,
+  );
+  return (into: IAutoMovieVector3, ratio: number): IAutoMovieVector3 => {
     const g1: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(into, support.ankle),
+      AutoMovieEngineVector3.subtract(into, ankle),
       forward,
     );
     // A pass is a sign change of two real gaps (`PASS_GAP`), strictly
     // inside the path.
     if (g0 * g1 >= 0 || Math.min(Math.abs(g0), Math.abs(g1)) <= PASS_GAP)
       return { x: 0, y: 0, z: 0 };
-    const at: number = g0 / (g0 - g1);
+    const passed: number = g0 / (g0 - g1);
     const gap: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.lerp(from, into, at),
-        support.ankle,
+        AutoMovieEngineVector3.lerp(from, into, passed),
+        ankle,
       ),
       aside,
     );
     const bump: number = Math.max(0, clearance - gap);
-    // Held at the full bump from the pass to its mirror share, so a pass
+    // Held at the full bump from the pass to its mirror ratio, so a pass
     // near either end does not swell the bump past it in between.
     return AutoMovieEngineVector3.scale(
       aside,
-      bump * Math.min(1, (s * (1 - s)) / (at * (1 - at))),
+      bump * Math.min(1, (ratio * (1 - ratio)) / (passed * (1 - passed))),
     );
-  }
-
-  return passing;
+  };
 }
 
 /*
@@ -100,19 +97,22 @@ export interface IJumpPushPassingScope {
    * The take-off foot as entered.
    */
   support: IAutoMovieMotionHumanFoot.IPlacement;
+
+  /*
+   * The reaching ankle's start, world metres.
+   */
+  from: IAutoMovieVector3;
 }
 
 /*
- * The bump that opens the pass at a share of the reaching foot's path.
- * Parameter from: The reaching ankle's start, world metres.
+ * The bump that opens the pass at a ratio of the reaching foot's path.
  * Parameter into: The reaching ankle's end, world metres.
- * Parameter s: The path's share.
+ * Parameter ratio: The path's ratio.
  * Returns: The bump, world metres.
  */
 export type JumpPushPassingPassing = (
-  from: IAutoMovieVector3,
   into: IAutoMovieVector3,
-  s: number,
+  ratio: number,
 ) => IAutoMovieVector3;
 
 /*

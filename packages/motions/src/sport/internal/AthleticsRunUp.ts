@@ -85,7 +85,7 @@ export function AthleticsRunUp(
     heading: AutoMovieEngineVector3.scale(flat, 1 / speed),
     ankle: { ...entry.feet[side].ankle },
     stance: end - from.share * from.plan.duration,
-    toeOff: AthleticsRunUp.hips(context.body, from.plan.posture(end)),
+    toeOff: AthleticsRunUp.prepareHips(context.body)(from.plan.posture(end)),
   };
 }
 
@@ -139,17 +139,18 @@ export namespace AthleticsRunUp {
    * Parameter posture: The posture.
    * Returns: World metres.
    */
-  export function hips(
+  export function prepareHips(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      posture.root,
-      AutoMovieEngineQuaternion.rotateVector(
-        humanPostureHeading(posture),
-        body.rest[AutoMovieEngineBoneIndex.hips]!,
-      ),
-    );
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+    const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+    return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        posture.root,
+        AutoMovieEngineQuaternion.rotateVector(
+          humanPostureHeading(posture),
+          rest,
+        ),
+      );
   }
 
   /*
@@ -157,30 +158,33 @@ export namespace AthleticsRunUp {
    * planned it.
    * Parameter context: The event's context, entered from a run.
    * Parameter foot: The planted take-off foot.
-   * Parameter seconds: Seconds after the cut, within the stance the approach
+   * Parameter t: Seconds after the cut, within the stance the approach
    * reports.
    * Returns: The ankle point and foot rotation the run's leg goal holds then,
    * or the entry's foot when the run sets no goal.
    */
-  export function stance(
+  export function prepareStance(
     context: Pick<IAutoMovieMotionHumanActionContext, "entry">,
     foot: AutoMovieHumanSide,
-    seconds: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
+  ): (t: number) => IAutoMovieMotionHumanFoot.IPlacement {
     const from: IAutoMovieMotionHumanEntryState.IFrom | undefined =
       context.entry.from;
-    const goal: IAutoMovieHumanLimbGoal | undefined =
-      from === undefined
-        ? undefined
-        : from.plan.posture(from.share * from.plan.duration + seconds).limbs[
-            `${foot}Leg`
-          ];
-    return goal?.rotation === undefined
-      ? {
-          ankle: { ...context.entry.feet[foot].ankle },
-          rotation: context.entry.feet[foot].rotation,
-        }
-      : { ankle: { ...goal.point }, rotation: goal.rotation };
+    const cut: number | undefined =
+      from === undefined ? undefined : from.share * from.plan.duration;
+    const entered: Pick<IAutoMovieMotionHumanFoot.IPlacement, "ankle" | "rotation"> =
+      context.entry.feet[foot];
+    return (t: number): IAutoMovieMotionHumanFoot.IPlacement => {
+      const goal: IAutoMovieHumanLimbGoal | undefined =
+        from === undefined || cut === undefined
+          ? undefined
+          : from.plan.posture(cut + t).limbs[`${foot}Leg`];
+      return goal?.rotation === undefined
+        ? {
+            ankle: { ...entered.ankle },
+            rotation: entered.rotation,
+          }
+        : { ankle: { ...goal.point }, rotation: goal.rotation };
+    };
   }
 }
 

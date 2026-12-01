@@ -162,16 +162,16 @@ export namespace HumanContactWindow {
    * end extrapolation reads.
    */
   export function fromPath(props: IPath): IContacts {
-    const count: number = Math.floor(props.duration * RATE) + 1;
+    const count: number = Math.floor(props.end * RATE) + 1;
     if (count < 4)
       throw new Error(
-        `A plan of ${props.duration} s holds fewer than the four samples a toe's velocity is extrapolated from`,
+        `A plan of ${props.end} s holds fewer than the four samples a toe's velocity is extrapolated from`,
       );
     // Each sample's second.
     const times: readonly number[] = Array.from(
       { length: count },
       (_: unknown, sample: number): number =>
-        Math.min(props.duration, sample / RATE),
+        Math.min(props.end, sample / RATE),
     );
     // The windows sorted once as they enter: each foot's bearing ones in
     // order, and every other, kept as declared.
@@ -198,13 +198,13 @@ export namespace HumanContactWindow {
       (toes: Toes): IAutoMovieVector3 => toes.rightFoot,
     );
     const leftTimed: ITimed = timed(
-      props.duration,
+      props.end,
       times,
       left,
       contacts(leftToes),
     );
     const rightTimed: ITimed = timed(
-      props.duration,
+      props.end,
       times,
       right,
       contacts(rightToes),
@@ -237,7 +237,7 @@ export namespace HumanContactWindow {
    * window keeps, so a foot the law holds in the air is never locked.
    */
   function timed(
-    duration: number,
+    length: number,
     times: readonly number[],
     declared: readonly IAutoMovieMotionHumanContactWindow[],
     states: readonly boolean[],
@@ -251,11 +251,11 @@ export namespace HumanContactWindow {
       const intent: IAutoMovieMotionHumanContactWindow | undefined =
         declared.find(
           (w: IAutoMovieMotionHumanContactWindow): boolean =>
-            w.from * duration <= end && start <= w.to * duration,
+            w.from * length <= end && start <= w.to * length,
         );
       if (intent === undefined) continue;
       labels.fill(true, run.first, run.last + 1);
-      windows.push({ ...intent, from: start / duration, to: end / duration });
+      windows.push({ ...intent, from: start / length, to: end / length });
     }
     return { windows, labels };
   }
@@ -267,24 +267,24 @@ export namespace HumanContactWindow {
    * by the locked contact's offset (`controller.cpp`). A leg with no world goal
    * is left as it is.
    * Parameter path: The plan's contacts, timed and locked.
-   * Parameter duration: The plan's length, seconds.
+   * Parameter end: The plan's end, seconds.
    * Returns: The reader of the posture with its feet locked, at the plan's
    * posture at an action second and that second.
    */
   export function prepareLocked(
     path: IContacts,
-    duration: number,
+    end: number,
   ): (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
   ) => IAutoMovieMotionHumanPosture {
     const left: LockedGoal = prepareLockedGoal(
       path.offsets.leftFoot,
-      duration,
+      end,
     );
     const right: LockedGoal = prepareLockedGoal(
       path.offsets.rightFoot,
-      duration,
+      end,
     );
     return (
       posture: IAutoMovieMotionHumanPosture,
@@ -312,18 +312,18 @@ export namespace HumanContactWindow {
    */
   function prepareLockedGoal(
     offsets: readonly IAutoMovieVector3[],
-    duration: number,
+    end: number,
   ): LockedGoal {
-    const end: number = offsets.length - 1;
+    const last: number = offsets.length - 1;
     return (
       goal: IAutoMovieHumanLimbGoal,
       t: number,
     ): IAutoMovieHumanLimbGoal => {
       const sample: number = Math.min(
-        end,
-        Math.max(0, Math.min(t, duration) * RATE),
+        last,
+        Math.max(0, Math.min(t, end) * RATE),
       );
-      const k: number = Math.min(end - 1, Math.floor(sample));
+      const k: number = Math.min(last - 1, Math.floor(sample));
       const offset: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
         offsets[k]!,
         offsets[k + 1]!,
@@ -360,9 +360,9 @@ export namespace HumanContactWindow {
     windows: readonly IAutoMovieMotionHumanContactWindow[];
 
     /*
-     * The plan's length, seconds.
+     * The plan's end, seconds.
      */
-    duration: number;
+    end: number;
 
     /*
      * Both feet's toe joints at an action second, each in the frame of the
@@ -691,5 +691,4 @@ export namespace HumanContactWindow {
    * `LN2f`, `common.h`.
    */
   const LN2: number = 0.69314718056;
-
 }

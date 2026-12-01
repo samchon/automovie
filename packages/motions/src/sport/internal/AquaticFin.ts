@@ -42,8 +42,9 @@ export namespace AquaticFin {
   ): IAutoMovieMotionHumanActionPlan {
     const { body, entry, params } = context;
     const area: number = blade(context);
-    const prone: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(entry.posture);
+    const prone: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         { pitch: 90, neck: -30 },
@@ -195,8 +196,7 @@ export namespace AquaticFin {
     const tBottom: number = PIKE + LIFT + down;
     const tAscend: number = tBottom + TURN;
     const duration: number = tAscend + up;
-    const headDown: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const headDown: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         { pitch: 180 },
@@ -206,16 +206,14 @@ export namespace AquaticFin {
         { shoulder: 170, raise: 5, elbow: 5 },
       ),
     );
-    const pike: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const pike: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         { pitch: 170 },
         { hip: 90, shoulder: 170, raise: 5, elbow: 5 },
       ),
     );
-    const headUp: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const headUp: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         { pitch: 0, neck: -20 },

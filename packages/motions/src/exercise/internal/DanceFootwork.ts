@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -69,10 +70,10 @@ export namespace DanceFootwork {
 
     /*
      * The foot's placement at an action second.
-     * Parameter seconds: Action seconds.
+     * Parameter t: Action seconds.
      * Returns: The placement.
      */
-    placed(seconds: number): IAutoMovieMotionHumanFoot.IPlacement;
+    placed(t: number): IAutoMovieMotionHumanFoot.IPlacement;
   }
 
   /*
@@ -97,8 +98,10 @@ export namespace DanceFootwork {
     ): IAutoMovieMotionHumanFoot.IPlacement {
       return key.hold === undefined ? key.place : key.hold(t);
     }
-    function placed(t: number): IAutoMovieMotionHumanFoot.IPlacement {
-      const i: number = last(keys, t);
+    function placedAt(
+      i: number,
+      t: number,
+    ): IAutoMovieMotionHumanFoot.IPlacement {
       const key: IAutoMovieMotionHumanDanceFootKey = keys[i]!;
       if (t <= key.leave || i + 1 >= keys.length)
         return dwelt(key, Math.min(t, key.leave));
@@ -126,14 +129,21 @@ export namespace DanceFootwork {
             ),
           );
     }
-    function gesture(t: number): boolean {
-      const key: IAutoMovieMotionHumanDanceFootKey = keys[last(keys, t)]!;
+    function placed(t: number): IAutoMovieMotionHumanFoot.IPlacement {
+      return placedAt(last(keys, t), t);
+    }
+    function gesturing(
+      key: IAutoMovieMotionHumanDanceFootKey,
+      t: number,
+    ): boolean {
       return (
         !key.bears && key.hold !== undefined && t >= key.at && t <= key.leave
       );
     }
-    function planted(t: number): boolean {
-      const key: IAutoMovieMotionHumanDanceFootKey = keys[last(keys, t)]!;
+    function standing(
+      key: IAutoMovieMotionHumanDanceFootKey,
+      t: number,
+    ): boolean {
       return key.bears && t >= key.at && t <= key.leave;
     }
     const contacts: IAutoMovieMotionHumanContactWindow[] = [];
@@ -158,13 +168,13 @@ export namespace DanceFootwork {
     // A travel with no clearance keeps the foot on the floor: it slides,
     // bearing as it goes (the moonwalk's backslide, a rise onto the ball).
     for (let i: number = 0; i + 1 < keys.length; i++) {
-      const from: number = keys[i]!.leave;
+      const start: number = keys[i]!.leave;
       const next: IAutoMovieMotionHumanDanceFootKey = keys[i + 1]!;
-      if (next.clearance === 0 && next.at > from)
+      if (next.clearance === 0 && next.at > start)
         contacts.push({
           part: `${side}Foot`,
           kind: "bear",
-          from: Math.max(0, from / duration),
+          from: Math.max(0, start / duration),
           to: Math.min(1, next.at / duration),
           support,
         });
@@ -185,27 +195,28 @@ export namespace DanceFootwork {
       placement: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,
-      ): IAutoMovieMotionHumanFoot.IPlacement =>
+      ): IAutoMovieMotionHumanFoot.IPlacement => {
+        const i: number = last(keys, t);
+        const key: IAutoMovieMotionHumanDanceFootKey = keys[i]!;
         // A gesture the law holds in the air (a retiré at the knee) is its
         // own placement, the foot turned as the law turns it.
-        gesture(t)
-          ? placed(t)
+        return gesturing(key, t)
+          ? placedAt(i, t)
           : motionHumanFootRelax(
               body,
               posture,
               side,
-              placed(t),
-              planted(t)
+              placedAt(i, t),
+              standing(key, t)
                 ? humanFootRelaxLoad(
                     t,
-                    last(keys, t) + 1 < keys.length
-                      ? keys[last(keys, t)]!.leave
-                      : Infinity,
-                    keys[last(keys, t)]!.at,
+                    i + 1 < keys.length ? key.leave : Infinity,
+                    key.at,
                   )
                 : 0,
-            ),
-      planted,
+            );
+      },
+      planted: (t: number): boolean => standing(keys[last(keys, t)]!, t),
     });
     // A foot risen on its ball at the floor bends its toes back by the heel's
     // lift, so they lie on the floor (as `AutoMovieMotionHumanRise` does).
@@ -232,10 +243,10 @@ export namespace DanceFootwork {
   export function carry(
     body: IAutoMovieMotionHumanBody,
     duration: number,
-    hips: (seconds: number) => IAutoMovieVector3,
-    yaw: (seconds: number) => number,
-    joints: (seconds: number) => IAutoMovieMotionHumanPosture["joints"],
-    hands?: (seconds: number) => IAutoMovieMotionHumanDanceTrajectory.IHands,
+    hips: (t: number) => IAutoMovieVector3,
+    yaw: (t: number) => number,
+    joints: (t: number) => IAutoMovieMotionHumanPosture["joints"],
+    hands?: (t: number) => IAutoMovieMotionHumanDanceTrajectory.IHands,
   ): IAutoMovieMotionHumanPrimitive {
     const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
     return {
@@ -358,7 +369,7 @@ export namespace DanceFootwork {
     entry: IAutoMovieMotionHumanEntryState,
     trajectory: Pick<IAutoMovieMotionHumanDanceTrajectory, OverTrajectory>,
     crouch: number,
-  ): (seconds: number) => IAutoMovieVector3 {
+  ): (t: number) => IAutoMovieVector3 {
     const ground: IAutoMovieMotionHumanContactWindow["support"] = {
       kind: "ground",
     };
@@ -432,14 +443,14 @@ export namespace DanceFootwork {
     keys: readonly IAutoMovieMotionHumanDanceFootKey[],
     t: number,
   ): number {
-    let lo: number = 0;
-    let hi: number = keys.length - 1;
-    while (lo < hi) {
-      const mid: number = (lo + hi + 1) >> 1;
-      if (keys[mid]!.at <= t) lo = mid;
-      else hi = mid - 1;
-    }
-    return lo;
+    return Math.max(
+      0,
+      AutoMovieEngineKeyframeSearch.firstAfter(
+        keys.length,
+        (i: number): number => keys[i]!.at,
+        t,
+      ) - 1,
+    );
   }
 }
 

@@ -238,8 +238,8 @@ export namespace ballSport {
       });
     const clock: IAutoMovieMotionClock = phases.clock;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    function into(s: number): number {
-      return clock.envelope(["start", "ready"], ["relax", "end"], s);
+    function into(t: number): number {
+      return clock.envelope(["start", "ready"], ["relax", "end"], t);
     }
     // The span the arms are planned over: the reach to the place, the hold and the return.
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
@@ -248,8 +248,8 @@ export namespace ballSport {
       relax: clock.at("relax"),
       end: clock.at("end"),
     };
-    function stroke(s: number): number {
-      return clock.progress("strokeStart", "stroke", s);
+    function stroke(t: number): number {
+      return clock.progress("strokeStart", "stroke", t);
     }
     const arm: number = m.upperArm + m.forearm;
     function local(
@@ -314,8 +314,8 @@ export namespace ballSport {
             // it (`ballCourt`), so the hand's goal names its bend instead of
             // searching one at every second the ball's flight is swept.
             bend: "forward",
-            place: (posture: IAutoMovieMotionHumanPosture, s: number) => {
-              const u: number = clock.linear("strokeStart", "strokeEnd", s);
+            place: (posture: IAutoMovieMotionHumanPosture, t: number) => {
+              const u: number = clock.linear("strokeStart", "strokeEnd", t);
               const down: number =
                 0.25 *
                 arm *
@@ -362,11 +362,11 @@ export namespace ballSport {
               together: stretching(),
               place: (
                 posture: IAutoMovieMotionHumanPosture,
-                s: number,
+                t: number,
               ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => {
                 // The platform: nearly straight arms from the displayed shoulders, lifted at the contact.
                 const below: number =
-                  ((PLATFORM - LIFT * stroke(s)) * Math.PI) / 180;
+                  ((PLATFORM - LIFT * stroke(t)) * Math.PI) / 180;
                 const along: IAutoMovieVector3 = local(posture, {
                   x: 0,
                   y: -Math.sin(below),
@@ -413,7 +413,7 @@ export namespace ballSport {
               weight: into,
               span,
               together: stretching(),
-              place: (posture: IAutoMovieMotionHumanPosture, s: number) => ({
+              place: (posture: IAutoMovieMotionHumanPosture, t: number) => ({
                 point: AutoMovieEngineVector3.lerp(
                   humanPlacedGrid(body, posture, side, {
                     height: "crown",
@@ -425,7 +425,7 @@ export namespace ballSport {
                     lateral: "inside",
                     distance: "close",
                   }),
-                  stroke(s),
+                  stroke(t),
                 ),
                 facing: { x: 0, y: 1, z: 0 },
                 forward: local(posture, { x: 0, y: 0, z: 1 }),
@@ -476,8 +476,8 @@ export namespace ballSport {
             body,
             from: 0,
             to: clock.duration,
-            angles: (s: number) => ({
-              pitch: into(s) * (-ARCH + (ARCH + FLEX) * stroke(s)),
+            angles: (t: number) => ({
+              pitch: into(t) * (-ARCH + (ARCH + FLEX) * stroke(t)),
               roll: 0,
             }),
           }),
@@ -534,6 +534,11 @@ export namespace ballSport {
             y: 0,
             z: 0,
           });
+          const facing: IAutoMovieVector3 = local(entry, {
+            x: side === "left" ? -1 : 1,
+            y: 0,
+            z: 0,
+          });
           primitives.push(
             ...AutoMovieMotionHumanPlaced.arm({
               body,
@@ -544,16 +549,12 @@ export namespace ballSport {
               weight: into,
               span,
               together: stretching(),
-              place: (_posture: IAutoMovieMotionHumanPosture, s: number) => ({
+              place: (_posture: IAutoMovieMotionHumanPosture, t: number) => ({
                 point: AutoMovieEngineVector3.add(
-                  AutoMovieEngineVector3.lerp(drawn, released, stroke(s)),
+                  AutoMovieEngineVector3.lerp(drawn, released, stroke(t)),
                   beside,
                 ),
-                facing: local(entry, {
-                  x: side === "left" ? -1 : 1,
-                  y: 0,
-                  z: 0,
-                }),
+                facing: { ...facing },
                 forward: { x: 0, y: 1, z: 0 },
               }),
               bend: "raised",

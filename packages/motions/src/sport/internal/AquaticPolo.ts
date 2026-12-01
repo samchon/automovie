@@ -56,8 +56,9 @@ export namespace AquaticPolo {
       raise: 45,
       elbow: 65,
     };
-    const base: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(entry.posture);
+    const base: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(body, { neck: -5 }, stance),
     );
     const mouth: number =
@@ -93,8 +94,7 @@ export namespace AquaticPolo {
       elbow: 82,
       twist: 90,
     };
-    const tuck: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const tuck: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         { yaw: -handed * 8, spine: [-8, 0, -handed * 18], neck: -8 },
@@ -113,8 +113,7 @@ export namespace AquaticPolo {
     // stance's sculling arm, under the surface, holds no ball. The elbow
     // leaves the water as the kick lifts the body into the throw (`rise`).
     const hold: IAutoMovieMotionHumanPosture = attack
-      ? AquaticPosture.key(
-          entry.posture,
+      ? keyed(
           ExerciseKey.from(
             body,
             { neck: -5 },
@@ -143,8 +142,7 @@ export namespace AquaticPolo {
       elbow: keeper ? 15 : 20,
       wrist: -10,
     };
-    const reach: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const reach: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         {

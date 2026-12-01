@@ -179,7 +179,7 @@ export namespace streetDance {
       at: (k: number): number => clock.at(k) + offset,
     };
     const end: number = beats.at(beats.count) + beats.period;
-    const envelope: (seconds: number) => number = danceGrooveEnvelope.prepare(
+    const envelope: (t: number) => number = danceGrooveEnvelope.prepare(
       beats,
       end,
     );
@@ -229,38 +229,45 @@ export namespace streetDance {
       const peaks: IRockHit[] = hits.map((h: number): IRockHit => {
         const beat: number = 1 + h / 4;
         const whole: number = Math.floor(beat);
+        const period: number = beats.at(whole + 1) - beats.at(whole);
         return {
-          at: beats.at(beat),
-          period: beats.at(whole + 1) - beats.at(whole),
+          time: beats.at(beat),
+          rise: RISE * period,
+          fall: 0.5 * period,
         };
       });
-      peaks.forEach((hit: IRockHit, n: number): void => {
-        instants.push({ name: `hit${n + 1}`, seconds: hit.at });
-      });
-      const phase: (seconds: number) => number = exact
+      instants.push(
+        ...peaks.map(
+          (hit: IRockHit, n: number): IAutoMovieMotionClockInstant => ({
+            name: `hit${n + 1}`,
+            seconds: hit.time,
+          }),
+        ),
+      );
+      const phase: (t: number) => number = exact
         ? prepareDanceBeats.progress(beats)
-        : (seconds: number): number => (seconds - beats.lead) / beats.period;
+        : (t: number): number => (t - beats.lead) / beats.period;
       function side(t: number): number {
         return Math.sin(Math.PI * phase(t)) * envelope(t);
       }
       function struck(t: number): number {
         let best: number = 0;
-        for (const { at: s, period } of peaks) {
-          const rise: number = RISE * period;
-          const fall: number = 0.5 * period;
+        for (const { time, rise, fall } of peaks) {
           const v: number =
-            t <= s - rise || t >= s + fall
+            t <= time - rise || t >= time + fall
               ? 0
-              : t <= s
-                ? Math.pow((t - (s - rise)) / rise, 3)
+              : t <= time
+                ? Math.pow((t - (time - rise)) / rise, 3)
                 : 1 -
                   AutoMovieEngineMotionSampling.minimumJerkShare(
-                    (t - s) / fall,
+                    (t - time) / fall,
                   );
           best = Math.max(best, v);
         }
         return best;
       }
+      const mixed: (weight: number) => IAutoMovieMotionHumanPosture["joints"] =
+        prepareBlend(loose, hit);
       const loose: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
         body,
         {},

@@ -32,13 +32,22 @@ export function prepareReadsPreparedTrack(
       other.type === track.type &&
       targeted(other) === targeted(track),
   );
-  if (
-    track.type === "root" ||
-    track.type === "posture" ||
-    track.type === "goals"
-  )
+  if (track.type === "root" || track.type === "posture")
     return (t: number): boolean =>
       start <= t && (t < end || (t === end && !met));
+  // A limb's goal closes only for a read of some limb.
+  if (track.type === "goals")
+    return (
+      t: number,
+      channels: readonly AutoMovieMotionHumanChannel[] | undefined,
+    ): boolean =>
+      start <= t &&
+      (t < end || (t === end && !met)) &&
+      (channels === undefined ||
+        channels.some(
+          (channel: AutoMovieMotionHumanChannel): boolean =>
+            channel !== "root" && channel !== "trunk" && channel !== "head",
+        ));
   const written: AutoMovieMotionHumanChannel =
     track.type === "limb"
       ? track.limb

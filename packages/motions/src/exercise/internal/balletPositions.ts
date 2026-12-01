@@ -128,31 +128,40 @@ export namespace balletPositions {
   }
 
   /*
-   * A foot risen onto its ball.
+   * Prepare a foot risen onto its ball.
    * Parameter body: The dancer's body.
    * Parameter side: Which foot.
    * Parameter flat: Its flat placement.
-   * Parameter share: How far risen, 0 flat to 1 on demi-pointe.
-   * Parameter turn: Degrees turned about the ball since it rose.
-   * Returns: The placement, the ball where it stood.
+   * Returns: The placement for how far risen, `ratio` 0 flat to 1 on
+   * demi-pointe, and the degrees turned about the ball since it rose, the ball
+   * where it stood.
    */
-  export function risen(
+  export function prepareRisen(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     flat: IAutoMovieMotionHumanFoot.IPlacement,
-    share: number,
-    turn: number = 0,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
-    if (share === 0 && turn === 0) return flat;
-    return humanFootPivot(
+  ): (ratio: number, turn?: number) => IAutoMovieMotionHumanFoot.IPlacement {
+    const ball: IAutoMovieVector3 = prepareHumanFootPoint(
       body,
       side,
-      { type: "socket", socket: "ball" },
-      prepareHumanFootPoint(body, side, "ball")(flat),
-      humanFootHeading(flat.rotation) + turn,
-      -RELEVE * share,
-      RELEVE * share,
-    );
+      "ball",
+    )(flat);
+    const heading: number = humanFootHeading(flat.rotation);
+    return (
+      ratio: number,
+      turn: number = 0,
+    ): IAutoMovieMotionHumanFoot.IPlacement => {
+      if (ratio === 0 && turn === 0) return flat;
+      return humanFootPivot(
+        body,
+        side,
+        { type: "socket", socket: "ball" },
+        ball,
+        heading + turn,
+        -RELEVE * ratio,
+        RELEVE * ratio,
+      );
+    };
   }
 
   /*
@@ -213,20 +222,20 @@ export namespace balletPositions {
     const arrive: number = beats.at(1);
     const end: number = beats.at(beats.count) + beats.period;
 
-    // The movement's share: 1 on even beats, 0 on odd ones and at the end.
-    function share(t: number): number {
+    // The movement's ratio: 1 on even beats, 0 on odd ones and at the end.
+    function ratio(t: number): number {
       if (movement === "hold" || t <= arrive) return 0;
       const k: number = Math.min(
         beats.count,
         Math.floor((t - arrive) / beats.period) + 1,
       );
-      const from: number = k % 2 === 0 ? 1 : 0;
+      const start: number = k % 2 === 0 ? 1 : 0;
       const at: number = beats.at(k);
       const next: number = k + 1 <= beats.count ? beats.at(k + 1) : end;
       const to: number = k + 1 <= beats.count ? ((k + 1) % 2 === 0 ? 1 : 0) : 0;
       return (
-        from +
-        (to - from) *
+        start +
+        (to - start) *
           AutoMovieEngineMotionSampling.minimumJerkShare(
             Math.min(1, (t - at) / (next - at)),
           )
@@ -236,18 +245,22 @@ export namespace balletPositions {
       side: AutoMovieHumanSide,
       at: number,
     ): IAutoMovieMotionHumanDanceFootKey {
+      const risen: ReturnType<typeof prepareRisen> | undefined =
+        movement === "releve"
+          ? prepareRisen(body, side, placed[side])
+          : undefined;
       return {
         at,
         leave: end,
         place: placed[side],
         bears: true,
         clearance: 0.03 * body.measure.stature,
-        ...(movement === "releve"
-          ? {
+        ...(risen === undefined
+          ? {}
+          : {
               hold: (t: number): IAutoMovieMotionHumanFoot.IPlacement =>
-                risen(body, side, placed[side], share(t)),
-            }
-          : {}),
+                risen(ratio(t)),
+            }),
       };
     }
     function stood(
@@ -267,7 +280,8 @@ export namespace balletPositions {
     }
     const standing: IAutoMovieVector3 = hips(body, entry);
     const rise: number =
-      risen(body, front, placed[front], 1).ankle.y - placed[front].ankle.y;
+      prepareRisen(body, front, placed[front])(1).ankle.y -
+      placed[front].ankle.y;
     const depth: number = drop(body);
     const ankles: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
       placed.left.ankle,
@@ -284,10 +298,18 @@ export namespace balletPositions {
       {},
       { shoulder: 25, raise: 20, elbow: 35 },
     ).joints;
-    const trajectory: IAutoMovieMotionHumanDanceTrajectory = {
+    const frontKeys: IAutoMovieMotionHumanDanceFootKey[] = [
+      stood(front, 0.05 * arrive),
+      key(front, 0.45 * arrive),
+    ];
+    const backKeys: IAutoMovieMotionHumanDanceFootKey[] = [
+      stood(back, 0.55 * arrive),
+      key(back, 0.95 * arrive),
+    ];
+    return {
       duration: end,
-      left: [],
-      right: [],
+      left: front === "left" ? frontKeys : backKeys,
+      right: front === "left" ? backKeys : frontKeys,
       hips: (t: number): IAutoMovieVector3 => {
         const moved: number = AutoMovieEngineMotionSampling.minimumJerkShare(
           Math.min(1, t / arrive),
@@ -297,7 +319,7 @@ export namespace balletPositions {
           ankles,
           moved,
         );
-        const m: number = share(t);
+        const m: number = ratio(t);
         return {
           x: standing.x + over.x - entered.x,
           y:
@@ -314,12 +336,6 @@ export namespace balletPositions {
       joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
       instants: [{ name: "position", seconds: arrive }],
     };
-    trajectory[front] = [
-      stood(front, 0.05 * arrive),
-      key(front, 0.45 * arrive),
-    ];
-    trajectory[back] = [stood(back, 0.55 * arrive), key(back, 0.95 * arrive)];
-    return trajectory;
   }
 
   /*

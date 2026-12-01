@@ -23,7 +23,7 @@ import type {
  * Parameter duration: The path's seconds.
  * Parameter a0: The start's acceleration, metres per second squared; rest when
  * absent.
- * Returns: A point reader at local seconds, held at the path's ends.
+ * Returns: A point reader at the path's own time, held at the path's ends.
  */
 export function prepareJumpPath(
   p0: IAutoMovieVector3,
@@ -61,20 +61,17 @@ export function prepareJumpPath(
 /*
  * A straight interpolation.
  * Parameter a: The start.
- * Parameter b: The end.
- * Parameter s: The share from `a` to `b`.
- * Returns: The point.
+ * Returns: The point's reader, at the end `b` and the ratio from `a` to `b`.
  */
-export function jumpPathLerp(
+export function prepareJumpPathLerp(
   a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  s: number,
-): IAutoMovieVector3 {
-  return {
-    x: a.x + (b.x - a.x) * s,
-    y: a.y + (b.y - a.y) * s,
-    z: a.z + (b.z - a.z) * s,
-  };
+): (b: IAutoMovieVector3, ratio: number) => IAutoMovieVector3 {
+  const { x, y, z }: IAutoMovieVector3 = a;
+  return (b: IAutoMovieVector3, ratio: number): IAutoMovieVector3 => ({
+    x: x + (b.x - x) * ratio,
+    y: y + (b.y - y) * ratio,
+    z: z + (b.z - z) * ratio,
+  });
 }
 
 /*

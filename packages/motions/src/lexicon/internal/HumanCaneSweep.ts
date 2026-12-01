@@ -7,6 +7,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -194,8 +195,11 @@ function planHumanCaneSweep(
 
   // The cane's frame at a second: the hand's grip at the midline, the tip at
   // its touch, and the cane turned about its shaft so the thumb stays on top.
+  const forearm: number = HumanCaneSweepData.AHEAD * m.forearm;
+  const twoPoint: boolean = (p.technique ?? "twoPoint") === "twoPoint";
+  const reach: number = length * length;
   function frameAt(
-    seconds: number,
+    t: number,
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieRigidTransform {
     const frame: IAutoMovieMotionHumanFrame = {
@@ -207,19 +211,14 @@ function planHumanCaneSweep(
       ...humanFramePoint(frame, {
         x: 0,
         y: 0,
-        z: HumanCaneSweepData.AHEAD * m.forearm,
+        z: forearm,
       }),
       y: m.waistHeight,
     };
     const { lateral, height }: humanCaneSweepTouches.ITip =
-      humanCaneSweepTouches.tip(
-        touches,
-        seconds,
-        wide,
-        (p.technique ?? "twoPoint") === "twoPoint",
-      );
+      humanCaneSweepTouches.tip(touches, t, wide, twoPoint);
     const drop: number = hand.y - height;
-    const ahead2: number = length * length - drop * drop - lateral * lateral;
+    const ahead2: number = reach - drop * drop - lateral * lateral;
     if (ahead2 <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
@@ -322,9 +321,9 @@ function planHumanCaneSweep(
     posture: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
     ): IAutoMovieMotionHumanPosture => {
-      const [seconds, requested, projection] = args;
+      const [t, requested, projection] = args;
       const base: IAutoMovieMotionHumanPosture = carrier.posture(
-        seconds,
+        t,
         requested,
         projection,
       );
@@ -340,25 +339,20 @@ function planHumanCaneSweep(
           body,
           side,
           held,
-          frameAt(seconds, base),
+          frameAt(t, base),
           AutoMovieMotionHumanBend.hang(body, base, side, 0.2),
         );
+      const arm: IAutoMovieHumanLimbGoal = {
+        ...HumanHand.place(body, side, "grip", target.point, target.rotation),
+        bend: target.bend,
+      };
       return {
         ...base,
         joints: { ...base.joints, ...grip },
-        limbs: {
-          ...base.limbs,
-          [limb]: {
-            ...HumanHand.place(
-              body,
-              side,
-              "grip",
-              target.point,
-              target.rotation,
-            ),
-            bend: target.bend,
-          },
-        },
+        limbs:
+          side === "left"
+            ? { ...base.limbs, leftArm: arm }
+            : { ...base.limbs, rightArm: arm },
       };
     },
   };

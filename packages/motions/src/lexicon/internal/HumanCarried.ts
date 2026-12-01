@@ -52,9 +52,9 @@ export namespace HumanCarried {
       plan: (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IParams>,
       ): IAutoMovieMotionHumanActionPlan => {
-        const { partner: by, hold: seconds } = context.params;
+        const { partner: by, hold: duration } = context.params;
         const bone: AutoMovieHumanoidBone = context.params.on ?? "upperChest";
-        AutoMovieMotionHumanRefusal.Bound.above("hold", seconds, 0, "s");
+        AutoMovieMotionHumanRefusal.Bound.above("hold", duration, 0, "s");
         if (by === context.subject)
           throw new AutoMovieMotionHumanRefusal({
             kind: "participant",
@@ -66,12 +66,11 @@ export namespace HumanCarried {
         const carrier: IAutoMovieMotionHumanPerformerReader =
           context.performer(by);
         const held: IAutoMovieMotionHumanPosture = context.entry.posture;
-        function frame(
-          at: number,
-        ): IAutoMovieMotionHumanCarryHumanPosture.IFrame {
+        const index: number = AutoMovieEngineBoneIndex[bone];
+        function frame(t: number): IAutoMovieMotionHumanCarryHumanPosture.IFrame {
           const resolved: IAutoMovieResolvedBone | undefined = carrier.bones(
-            context.start + at,
-          )[AutoMovieEngineBoneIndex[bone]];
+            context.start + t,
+          )[index];
           if (resolved === undefined)
             throw new AutoMovieMotionHumanRefusal({
               kind: "parameter",
@@ -90,7 +89,7 @@ export namespace HumanCarried {
         // read places the carrier first in the schedule's demand order.
         const origin: IAutoMovieMotionHumanCarryHumanPosture.IFrame = frame(0);
         return {
-          duration: seconds,
+          duration,
           events: [],
           contacts: [
             {
@@ -101,11 +100,11 @@ export namespace HumanCarried {
               support: { kind: "person", subject: by, region: "upperBack" },
             },
           ],
-          posture: (at: number): IAutoMovieMotionHumanPosture => {
+          posture: (t: number): IAutoMovieMotionHumanPosture => {
             return carryHumanPosture(
               held,
               origin,
-              frame(Math.min(seconds, Math.max(0, at))),
+              frame(Math.min(duration, Math.max(0, t))),
             );
           },
         };

@@ -44,26 +44,31 @@ export function jumpLanding(
     yaw: heading,
   });
   function footprint(
-    s: AutoMovieHumanSide,
+    way: number,
+    foot: IAutoMovieVector3,
+    out: number,
   ): IAutoMovieMotionHumanFoot.IPlacement {
     return {
       ankle: frame.point({
-        x:
-          (s === "left" ? 1 : -1) *
-          Math.abs(body.rest[AutoMovieEngineBoneIndex[`${s}Foot`]]!.x),
+        x: way * Math.abs(foot.x),
         y: m.ankleHeight + rise,
         z: 0,
       }),
-      rotation: HumanFootRotation(
-        heading + (s === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT),
-        0,
-      ),
+      rotation: HumanFootRotation(heading + out, 0),
     };
   }
   const feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
     {
-      left: footprint("left"),
-      right: footprint("right"),
+      left: footprint(
+        1,
+        body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
+        STAND_TOE_OUT,
+      ),
+      right: footprint(
+        -1,
+        body.rest[AutoMovieEngineBoneIndex.rightFoot]!,
+        -STAND_TOE_OUT,
+      ),
     };
 
   // The landing ends in the quiet stance over these feet, so it ends at

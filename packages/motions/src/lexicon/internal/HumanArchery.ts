@@ -317,8 +317,8 @@ function prepareToAnchor(
 }
 
 /*
- * The string's world point at a travel from its rest, the string's place among
- * the articulated affordances taken once.
+ * The string's world point at a travel from its rest, found in the affordances
+ * articulated at that travel, whose order the prop's author may change.
  * Parameter articulate: The prop's articulation.
  * Parameter state: The prop's slider state at the draw's start.
  * Parameter point: The string's affordance.
@@ -333,15 +333,11 @@ function prepareStringAt(
   rest: number,
   frame: IAutoMovieRigidTransform,
 ): (travel: number) => IAutoMovieVector3 | undefined {
-  const place: number = articulate({
-    ...state,
-    [point]: rest,
-  }).affordances.findIndex((a: IAutoMovieAffordance): boolean => a.id === point);
   return (travel: number): IAutoMovieVector3 | undefined => {
     const posed: IAutoMovieAffordance | undefined = articulate({
       ...state,
       [point]: rest + travel,
-    }).affordances[place];
+    }).affordances.find((a: IAutoMovieAffordance): boolean => a.id === point);
     return posed === undefined
       ? undefined
       : AutoMovieEngineVector3.add(

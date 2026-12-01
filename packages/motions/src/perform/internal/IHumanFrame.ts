@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
@@ -8,11 +9,14 @@ import type {
  */
 export interface IHumanFrame {
   /* Film seconds. */
-  seconds: number;
+  time: number;
 
   /* The evaluated posture, every joint written. */
   posture: IAutoMovieMotionHumanPosture;
 
   /* The same posture as a pose. */
   pose: IAutoMoviePose;
+
+  /* The fits it shows; none before the first action. */
+  fits: IAutoMovieMotionHumanComposed.IFits | undefined;
 }

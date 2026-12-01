@@ -113,6 +113,8 @@ export function prepareClosePreparedPosture(
     return {
       posture: written,
       closed: {
+        slot: track.slot,
+        goals,
         plants: solved.plants,
         seeds: solved.seeds,
         bare: read.digits === undefined && read.rotation === undefined,

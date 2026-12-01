@@ -1,10 +1,6 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanEntryState,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanEntryState } from "@automovie/interface";
 import { JUMP_JOINTS_SHOULDER_PER_ELBOW } from "./jumpJoints";
 import { JUMP_JOINTS_TAKEOFF } from "./jumpJoints";
-import type { IJumpPushPush } from "./jumpPush";
 import type { IJumpPushPhase } from "./jumpPush";
 import { STAND_ELBOW } from "../locomotion/STAND_ELBOW";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
@@ -17,56 +13,56 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * Parameter scope: What the push builds its arm tracks from.
  * Returns: The arm readers.
  */
-export function jumpPushArms(scope: IJumpPushArmsScope): IJumpPushArmsArms {
+export function prepareJumpPushArms(scope: IJumpPushArmsScope): IJumpPushArmsArms {
   const { entry }: IJumpPushArmsScope = scope;
-  function prepareArm(side: AutoMovieHumanSide): IArmTrack {
-    const from: number = entry.posture.joints[`${side}UpperArm`]?.[0] ?? 0;
-    const rate: number =
-      entry.velocity.joints[AutoMovieEngineBoneIndex[`${side}UpperArm`]]?.[0] ??
-      0;
-    // The jump's elbow rule is the relaxed elbow plus a third of the
-    // shoulder's flexion (`jumpJoints.SHOULDER_PER_ELBOW`); the entered
-    // elbow's gap from it, and that gap's rate, are what the push fades.
-    const ruled: number = STAND_ELBOW + from / JUMP_JOINTS_SHOULDER_PER_ELBOW;
-    const elbow: number | undefined =
-      entry.posture.joints[`${side}LowerArm`]?.[0];
-    return {
-      from,
-      delta: JUMP_JOINTS_TAKEOFF - from,
-      rate,
-      bend: elbow === undefined ? 0 : elbow - ruled,
-      bending:
-        elbow === undefined
-          ? 0
-          : (entry.velocity.joints[
-              AutoMovieEngineBoneIndex[`${side}LowerArm`]
-            ]?.[0] ?? 0) -
-            rate / JUMP_JOINTS_SHOULDER_PER_ELBOW,
-    };
-  }
-  const arms: Record<AutoMovieHumanSide, IArmTrack> = {
-    left: prepareArm("left"),
-    right: prepareArm("right"),
+  const joints: IAutoMovieMotionHumanEntryState["posture"]["joints"] =
+    entry.posture.joints;
+  const rates: IAutoMovieMotionHumanEntryState["velocity"]["joints"] =
+    entry.velocity.joints;
+  return {
+    left: prepareArm(
+      joints.leftUpperArm?.[0] ?? 0,
+      rates[AutoMovieEngineBoneIndex.leftUpperArm]?.[0] ?? 0,
+      joints.leftLowerArm?.[0],
+      rates[AutoMovieEngineBoneIndex.leftLowerArm]?.[0] ?? 0,
+    ),
+    right: prepareArm(
+      joints.rightUpperArm?.[0] ?? 0,
+      rates[AutoMovieEngineBoneIndex.rightUpperArm]?.[0] ?? 0,
+      joints.rightLowerArm?.[0],
+      rates[AutoMovieEngineBoneIndex.rightLowerArm]?.[0] ?? 0,
+    ),
   };
-  function swinging(side: AutoMovieHumanSide): number {
-    return arms[side].rate;
-  }
-  const armAt: IJumpPushPush["arm"] = (
-    phase: IJumpPushPhase,
-    side: AutoMovieHumanSide,
-  ): number => {
-    const track: IArmTrack = arms[side];
-    return track.from + track.delta * phase.progress + track.rate * phase.carry;
-  };
-  const elbowAt: IJumpPushPush["elbow"] = (
-    phase: IJumpPushPhase,
-    side: AutoMovieHumanSide,
-  ): number => {
-    const track: IArmTrack = arms[side];
-    return track.bend * (1 - phase.progress) + track.bending * phase.carry;
-  };
+}
 
-  return { swinging, armAt, elbowAt };
+/*
+ * One arm's readers, of its entered shoulder flexion and its rate, and of its
+ * entered elbow flexion, absent when the entry has no elbow, and its rate.
+ */
+function prepareArm(
+  from: number,
+  rate: number,
+  elbow: number | undefined,
+  elbowRate: number,
+): IJumpPushArmsArm {
+  // Sixty degrees minus the entered flexion, preserving the original
+  // subtraction.
+  const delta: number = JUMP_JOINTS_TAKEOFF - from;
+  // The jump's elbow rule is the relaxed elbow plus a third of the
+  // shoulder's flexion (`JUMP_JOINTS_SHOULDER_PER_ELBOW`); the entered
+  // elbow's gap from it, and that gap's rate, are what the push fades. Both
+  // are zero when the entry has no elbow.
+  const ruled: number = STAND_ELBOW + from / JUMP_JOINTS_SHOULDER_PER_ELBOW;
+  const bend: number = elbow === undefined ? 0 : elbow - ruled;
+  const bending: number =
+    elbow === undefined ? 0 : elbowRate - rate / JUMP_JOINTS_SHOULDER_PER_ELBOW;
+  return {
+    rate,
+    arm: (phase: IJumpPushPhase): number =>
+      from + delta * phase.ratio + rate * phase.carry,
+    elbow: (phase: IJumpPushPhase): number =>
+      bend * (1 - phase.ratio) + bending * phase.carry,
+  };
 }
 
 /*
@@ -84,56 +80,40 @@ export interface IJumpPushArmsScope {
 }
 
 /*
- * The arm readers.
+ * Both arms' readers.
  */
 export interface IJumpPushArmsArms {
   /*
-   * An upper arm's entry flexion rate (`jumpPush.IPush.swinging`).
+   * The left arm.
    */
-  swinging: IJumpPushPush["swinging"];
+  left: IJumpPushArmsArm;
 
   /*
-   * The upper-arm flexion at a push sample (`jumpPush.IPush.arm`).
+   * The right arm.
    */
-  armAt: IJumpPushPush["arm"];
-
-  /*
-   * An elbow's gap from the elbow rule (`jumpPush.IPush.elbow`).
-   */
-  elbowAt: IJumpPushPush["elbow"];
+  right: IJumpPushArmsArm;
 }
 
 /*
- * The original entered shoulder angle, its authored target difference and
- * carried flexion rate, with the entered elbow's gap from the jump's elbow
- * rule.
+ * One arm's readers.
  */
-interface IArmTrack {
+export interface IJumpPushArmsArm {
   /*
-   * Entered shoulder flexion, clinical degrees.
-   */
-  from: number;
-
-  /*
-   * Sixty degrees minus the entered flexion, preserving the original
-   * subtraction.
-   */
-  delta: number;
-
-  /*
-   * Entered flexion rate, degrees per second; zero when absent.
+   * The upper arm's entered flexion rate, degrees per second; zero when
+   * absent.
    */
   rate: number;
 
   /*
-   * The entered elbow flexion less the jump's elbow rule at the entered
-   * shoulder, clinical degrees; zero when the entry has no elbow.
+   * The upper-arm flexion at one current push sample, clinical degrees.
    */
-  bend: number;
+  arm: (phase: IJumpPushPhase) => number;
 
   /*
-   * That gap's entered rate, degrees per second: the elbow's rate less the
-   * rule's share of the shoulder's; zero when the entry has no elbow.
+   * How far the elbow stands from the jump's own elbow rule at one push
+   * sample, clinical degrees: the run's bent elbow is carried out like its
+   * shoulder, fading from its entered gap and gap rate to none at the
+   * take-off, so the elbow is not straightened ahead of the arm swing.
    */
-  bending: number;
+  elbow: (phase: IJumpPushPhase) => number;
 }

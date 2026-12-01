@@ -4,7 +4,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -31,26 +30,18 @@ export namespace handshakeReach {
    * the same heights, from `BAND[0]` to `BAND[1]`, taking the run of meeting
    * gaps nearest the gap the partners stand at, and bisecting each end of that
    * run.
-   * Parameter a: One partner's body and acting shoulder joint in world metres.
+   * Parameter a: One partner's acting shoulder joint in world metres.
    * Parameter b: The other's.
-   * Parameter side: The shaking hand of both.
-   * Parameter pump: How far the hands travel below the point after meeting, metres.
    * Parameter miss: The bound the meeting missed.
-   * Parameter attempt: The meeting, tried again along the partners' line.
+   * Parameter attempt: The meeting of the shaking hand and the pump, tried
+   * again along the partners' line.
    * Returns: The refusal.
    */
   export function refusal(
     a: handshakeOffer.ISide,
     b: handshakeOffer.ISide,
-    side: AutoMovieHumanSide,
-    pump: number,
     miss: IMiss,
-    attempt: (
-      a: handshakeOffer.ISide,
-      b: handshakeOffer.ISide,
-      side: AutoMovieHumanSide,
-      pump: number,
-    ) => IAttempt,
+    attempt: (a: handshakeOffer.ISide, b: handshakeOffer.ISide) => IAttempt,
   ): IAutoMovieMotionHumanRefusal {
     const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       b.shoulder,
@@ -62,39 +53,33 @@ export namespace handshakeReach {
         ? { x: span.x / level, y: 0, z: span.z / level }
         : { x: 0, y: 0, z: 1 };
     function meets(gap: number): boolean {
-      return attempt(
-        a,
-        {
-          body: b.body,
-          shoulder: {
-            x: a.shoulder.x + along.x * gap,
-            y: b.shoulder.y,
-            z: a.shoulder.z + along.z * gap,
-          },
+      return attempt(a, {
+        shoulder: {
+          x: a.shoulder.x + along.x * gap,
+          y: b.shoulder.y,
+          z: a.shoulder.z + along.z * gap,
         },
-        side,
-        pump,
-      ).success;
+      }).success;
     }
     // The runs of gaps that meet, each by its first and last centimetre.
-    const runs: [number, number][] = [];
+    const runs: IRun[] = [];
     for (let cm: number = BAND[0] * 100; cm <= BAND[1] * 100; cm++)
       if (meets(cm / 100)) {
-        const run: [number, number] | undefined = runs.at(-1);
-        if (run !== undefined && Math.abs(run[1] - (cm - 1) / 100) < 1e-9)
-          run[1] = cm / 100;
-        else runs.push([cm / 100, cm / 100]);
+        const run: IRun | undefined = runs.at(-1);
+        if (run !== undefined && Math.abs(run.last - (cm - 1) / 100) < 1e-9)
+          run.last = cm / 100;
+        else runs.push({ first: cm / 100, last: cm / 100 });
       }
-    // The run nearest the gap the partners stand at.
-    const nearest: [number, number] | undefined = runs
-      .slice()
-      .sort(
-        (x: [number, number], y: [number, number]): number =>
-          Math.max(x[0] - miss.gap, miss.gap - x[1]) -
-          Math.max(y[0] - miss.gap, miss.gap - y[1]),
-      )[0];
-    const first: number | undefined = nearest?.[0];
-    const last: number | undefined = nearest?.[1];
+    // The run nearest the gap the partners stand at, the earliest of equals.
+    function distance(run: IRun): number {
+      return Math.max(run.first - miss.gap, miss.gap - run.last);
+    }
+    let nearest: IRun | undefined;
+    for (const run of runs)
+      if (nearest === undefined || distance(run) < distance(nearest))
+        nearest = run;
+    const first: number | undefined = nearest?.first;
+    const last: number | undefined = nearest?.last;
     // Each end of the run, bisected over its centimetre to the film's
     // refinement (`AutoMovieEngineFilmTolerance.REFINEMENT`, 1 mm), the finest
     // gap between partners the camera reads.
@@ -232,6 +217,14 @@ interface IMet {
 interface IMissed {
   success: false;
   miss: handshakeReach.IMiss;
+}
+
+/*
+ * A run of gaps that meet, by its first and last centimetre.
+ */
+interface IRun {
+  first: number;
+  last: number;
 }
 
 /*

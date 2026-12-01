@@ -38,19 +38,19 @@ export namespace AthleticsSwing {
   }
 
   /*
-   * Prepare a swing's placement by progress.
+   * Prepare a swing's placement by ratio.
    * Parameter path: The swing.
-   * Returns: The placement at a progress in [0, 1], clamped.
+   * Returns: The placement at a ratio in [0, 1], clamped.
    */
   export function prepare(
     path: IPath,
-  ): (progress: number) => IAutoMovieMotionHumanFoot.IPlacement {
+  ): (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
     const control: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       AutoMovieEngineVector3.scale(path.over.ankle, 2),
       AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(path.from.ankle, path.to.ankle), 0.5),
     );
-    return (progress: number): IAutoMovieMotionHumanFoot.IPlacement => {
-      const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, progress)));
+    return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
+      const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, ratio)));
       const a: number = (1 - s) * (1 - s);
       const b: number = 2 * s * (1 - s);
       const c: number = s * s;

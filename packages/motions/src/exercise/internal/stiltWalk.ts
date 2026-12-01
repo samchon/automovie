@@ -181,7 +181,9 @@ export namespace stiltWalk {
       body.measure.hipHeight,
       p.steps,
     );
-    const keys: Record<
+    // Each side's keys as asked: a key leaves its place `SWING` of a step
+    // before the next one lands.
+    const asked: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanDanceFootKey[]
     > = {
@@ -191,17 +193,12 @@ export namespace stiltWalk {
     const instants: IAutoMovieMotionClockInstant[] = [];
     // Footfall k: the right foot first, each foot passing the other by a
     // stride, the last one closing beside it.
-    const advanced: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
     for (let k: number = 1; k <= steps; k++) {
       const side: AutoMovieHumanSide = k % 2 === 1 ? "right" : "left";
       const reach: number = Math.min(length, k * stride);
-      advanced[side] = reach;
       const at: number = (k - 1) * PERIOD + SWING * PERIOD;
-      const list: IAutoMovieMotionHumanDanceFootKey[] = keys[side];
-      const last: IAutoMovieMotionHumanDanceFootKey = list[list.length - 1]!;
-      last.leave = Math.max(last.at, at - SWING * PERIOD);
-      const from: IAutoMovieMotionHumanFoot.IPlacement = keys[side][0]!.place;
-      list.push({
+      const from: IAutoMovieMotionHumanFoot.IPlacement = asked[side][0]!.place;
+      asked[side].push({
         at,
         leave: Infinity,
         place: {
@@ -216,8 +213,26 @@ export namespace stiltWalk {
       });
       instants.push({ name: `step${k}`, seconds: at });
     }
-    for (const side of ["left", "right"] as const)
-      keys[side][keys[side].length - 1]!.leave = duration;
+    function sealed(
+      list: readonly IAutoMovieMotionHumanDanceFootKey[],
+    ): IAutoMovieMotionHumanDanceFootKey[] {
+      return list.map(
+        (
+          key: IAutoMovieMotionHumanDanceFootKey,
+          i: number,
+        ): IAutoMovieMotionHumanDanceFootKey => ({
+          ...key,
+          leave:
+            i + 1 < list.length
+              ? Math.max(key.at, list[i + 1]!.at - SWING * PERIOD)
+              : duration,
+        }),
+      );
+    }
+    const keys: Record<
+      AutoMovieHumanSide,
+      IAutoMovieMotionHumanDanceFootKey[]
+    > = { left: sealed(asked.left), right: sealed(asked.right) };
     instants.push({ name: "relax", seconds: duration - PERIOD / 2 });
 
     const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(

@@ -43,9 +43,10 @@ export namespace AquaticDistress {
     const struggle: number = params.duration ?? STRUGGLE;
     AutoMovieMotionHumanRefusal.Bound.within("seconds", struggle, 20, 60);
     const duration: number = struggle + SINK;
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(entry.posture);
     function key(raise: number): IAutoMovieMotionHumanPosture {
-      return AquaticPosture.key(
-        entry.posture,
+      return keyed(
         ExerciseKey.from(
           body,
           { neck: 25 },

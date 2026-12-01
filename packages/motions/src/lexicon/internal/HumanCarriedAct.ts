@@ -119,14 +119,7 @@ export namespace HumanCarriedAct {
     const first: IAutoMovieMotionHumanCarried.Carry | undefined =
       params.beside === undefined
         ? undefined
-        : (
-            Object.keys(
-              HumanCarriedCoupling.PAIRED,
-            ) as IAutoMovieMotionHumanCarried.Carry[]
-          ).find(
-            (c: IAutoMovieMotionHumanCarried.Carry): boolean =>
-              HumanCarriedCoupling.PAIRED[c] === carry,
-          );
+        : HumanCarriedCoupling.FIRST[carry];
     const lead: IAutoMovieMotionHumanCarried.Carry = first ?? carry;
     const other: IAutoMovieMotionHumanCarried.Carry | undefined =
       params.beside === undefined
@@ -253,7 +246,7 @@ function paired(
       value: helper,
       feasible: {
         kind: "alternatives",
-        values: Object.keys(HumanCarriedCoupling.PAIRED),
+        values: [...HumanCarriedCoupling.OPEN],
       },
       reason: `a second helper takes the other side of a carry that has one, and the ${carry} has none`,
       fix: "choose a carry with another side, or no second helper",

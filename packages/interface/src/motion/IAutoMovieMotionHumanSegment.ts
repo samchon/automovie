@@ -1,7 +1,13 @@
+import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { AutoMovieHumanLimb } from "./AutoMovieHumanLimb";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanChannelClaim";
+import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
+import type { IAutoMovieHumanLimbReference } from "./IAutoMovieHumanLimbReference";
 import type { IAutoMovieIntent } from "./IAutoMovieIntent";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanComposed } from "./IAutoMovieMotionHumanComposed";
@@ -11,7 +17,6 @@ import type { IAutoMovieMotionHumanLayer } from "./IAutoMovieMotionHumanLayer";
 import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerformer";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";
-import type { IAutoMovieMotionHumanPreparedJoint } from "./IAutoMovieMotionHumanPreparedJoint";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
 import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
@@ -78,8 +83,14 @@ export namespace IAutoMovieMotionHumanSegment {
     /** The film second of the contact. */
     seconds: number;
 
-    /** The striking limb's joints there, clinical degrees by bone. */
-    joints: IAutoMovieMotionHumanPosture["joints"];
+    /** The striking limb. */
+    limb: AutoMovieHumanLimb;
+
+    /**
+     * The limb's planted goal after it: its end and middle joints as the action
+     * displays them at the contact.
+     */
+    goal: IAutoMovieHumanLimbGoal;
   }
 
   /** One action placed over a carrier. */
@@ -132,12 +143,6 @@ export namespace IAutoMovieMotionHumanSegment {
      * set only while the performance prepares its actions.
      */
     ready?: ((seconds: number) => void) | undefined;
-
-    /**
-     * Whether the performance still prepares the person, whose acts may hold no
-     * fits yet; a display reads it only after.
-     */
-    resolving?: boolean;
   }
 
   /** A layer and the film seconds it runs in. */
@@ -214,11 +219,42 @@ export namespace IAutoMovieMotionHumanSegment {
     riding?: boolean | undefined;
 
     /**
-     * The holding arm and hand as the action that took hold left them,
-     * clinical degrees by bone, which later actions carry; absent until that
-     * action's end is placed.
+     * The holding arm in the moving frame the action that took hold left it in,
+     * which later actions carry; absent until that action's end is placed.
      */
-    carry?: IAutoMovieMotionHumanPosture["joints"];
+    carry?: IAutoMovieMotionHumanSegment.ICarry;
+  }
+
+  /** A holding arm in its moving frame. */
+  export interface ICarry {
+    /**
+     * The bone whose frame the carry is held in, the moving frame of its pose
+     * goal (MoveIt's `mobile_frame_` constraints): the bone the goal of the
+     * action that took hold rode, or the chest for a goal in the world, since a
+     * held object follows the upper trunk the arms hang from, not the pelvis
+     * that turns against it in gait.
+     */
+    frame: AutoMovieHumanoidBone;
+
+    /** The hand joint in that bone's frame, metres. */
+    position: IAutoMovieVector3;
+
+    /** The hand's rotation in that bone's frame. */
+    rotation: IAutoMovieQuaternion;
+
+    /** The elbow in that bone's frame, metres: the carry's bend hint. */
+    elbow: IAutoMovieVector3;
+
+    /** The arm's solution there. */
+    reference: IAutoMovieHumanLimbReference;
+
+    /**
+     * The holding hand's finger joints as the action that took hold left them,
+     * clinical degrees by bone: the grasp the hand keeps while it carries, as a
+     * grasp's `grasp_posture` is held while its object stays attached
+     * (`moveit_msgs/Grasp`).
+     */
+    digits: IAutoMovieMotionHumanPosture["joints"];
   }
 
   /** The `transition` of `IAutoMovieMotionHumanSegment`. */
@@ -231,7 +267,11 @@ export namespace IAutoMovieMotionHumanSegment {
     source: IAutoMovieMotionHumanSegment;
     /** Film second of the cut. */
     cut: number;
-    /** The joints' differences at the cut, decaying, on film seconds. */
-    offsets: readonly IAutoMovieMotionHumanPreparedJoint[];
+    /**
+     * A pose of the entered action with the difference at the cut laid over it,
+     * decayed to the seconds elapsed since; none for a redirection, and none
+     * until the action is placed.
+     */
+    offset?: (elapsed: number, pose: IAutoMoviePose) => IAutoMoviePose;
   }
 }

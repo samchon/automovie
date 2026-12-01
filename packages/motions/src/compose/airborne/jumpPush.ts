@@ -6,7 +6,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
@@ -15,13 +15,14 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { jumpPushArms } from "./jumpPushArms";
-import { jumpPushEnd } from "./jumpPushEnd";
-import { jumpPushPassing } from "./jumpPushPassing";
-import { jumpPushRocker } from "./jumpPushRocker";
+import { prepareJumpPushArms } from "./jumpPushArms";
+import { prepareJumpPushEnd } from "./jumpPushEnd";
+import { prepareJumpPushPassing } from "./jumpPushPassing";
+import { prepareJumpPushRocker } from "./jumpPushRocker";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { jumpPathLerp } from "./jumpPath";
+import { prepareJumpPathLerp } from "./jumpPath";
+import type { IJumpPushArmsArm } from "./jumpPushArms";
 import type { IJumpPushArmsArms } from "./jumpPushArms";
 import type { IJumpPushRockerRocker } from "./jumpPushRocker";
 import type { JumpPushPassingPassing } from "./jumpPushPassing";
@@ -34,7 +35,7 @@ import { JUMP_CARRY } from "./JUMP_CARRY";
  * Parameter props: What it is built from.
  * Returns: Its paths.
  */
-export function jumpPush(props: IJumpPushProps): IJumpPushPush {
+export function prepareJumpPush(props: IJumpPushProps): IJumpPushPush {
   const {
     body,
     entry,
@@ -52,13 +53,14 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
     knee,
   }: IJumpPushProps = props;
   const P: number = props.push;
-  // What an entry rate adds to a push-off path that starts at rest: the
-  // rate times this term, whose slope is one at the cut.
-  function carry(t: number): number {
-    return AutoMovieEngineMotionSampling.carriedRate(P, t);
-  }
-  const stride: IAutoMovieVector3 = entry.feet[reaching].velocity;
-  const spin: IAutoMovieVector3 = entry.feet[reaching].spin;
+  const left: boolean = takeoff === "left";
+  const free: IAutoMovieMotionHumanEntryState["feet"]["left"] =
+    reaching === "left" ? entry.feet.left : entry.feet.right;
+  const bearing: IAutoMovieMotionHumanEntryState["feet"]["left"] = left
+    ? entry.feet.left
+    : entry.feet.right;
+  const stride: IAutoMovieVector3 = free.velocity;
+  const spin: IAutoMovieVector3 = free.spin;
   const spinRate: number = Math.hypot(spin.x, spin.y, spin.z);
   // A spin below a nanoradian per second has no axis to normalize.
   const spinAxis: IAutoMovieVector3 | undefined =
@@ -70,11 +72,8 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
           z: spin.z / spinRate,
         };
   const reachingTurn: IAutoMovieQuaternion = HumanFootRotation(heading, 0);
-  const reachingRotation: (t: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(
-      entry.feet[reaching].rotation,
-      reachingTurn,
-    );
+  const reachingRotation: (u: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareSlerp(free.rotation, reachingTurn);
   const spinTurn: ((angleDeg: number) => IAutoMovieQuaternion) | undefined =
     spinAxis === undefined
       ? undefined
@@ -88,25 +87,22 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
   let reachingCarry: number = P;
   for (const point of ["heel", "ball"] as const) {
     const arm: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      entry.feet[reaching].rotation,
+      free.rotation,
       humanFootOffset(body, reaching, point),
     );
     const falling: number = -(stride.y + spin.z * arm.x - spin.x * arm.z);
     if (falling > JUMP_PIVOTING)
       reachingCarry = Math.min(
         reachingCarry,
-        Math.max(0, entry.feet[reaching].ankle.y + arm.y) /
+        Math.max(0, free.ankle.y + arm.y) /
           (AutoMovieEngineMotionSampling.carriedRatePeak() * falling),
       );
   }
   // The reaching ankle's entry acceleration fades over the same carry, so
   // the leg continues what the root's carried acceleration asks of it.
-  const surge: IAutoMovieVector3 = entry.feet[reaching].acceleration;
-  function reachBend(t: number): number {
-    return reachingCarry > JUMP_CARRY
-      ? AutoMovieEngineMotionSampling.carriedAcceleration(reachingCarry, t)
-      : 0;
-  }
+  const surge: IAutoMovieVector3 = free.acceleration;
+  const carry: number = reachingCarry;
+  const carried: boolean = carry > JUMP_CARRY;
   // The take-off foot's pitch rate about its lateral axis, degrees per
   // second, positive lifting the toes.
   const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -117,7 +113,7 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
       z: 0,
     },
   );
-  const roll: IAutoMovieVector3 = entry.feet[takeoff].spin;
+  const roll: IAutoMovieVector3 = bearing.spin;
   const rolling: number =
     (-(roll.x * lateral.x + roll.y * lateral.y + roll.z * lateral.z) * 180) /
     Math.PI;
@@ -142,33 +138,33 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
   const fromYaw: number = entry.posture.yaw;
   const yawDelta: number = heading - fromYaw;
   const turning: number = (entry.velocity.angular.y * 180) / Math.PI;
-  function sample(t: number): IJumpPushPhase {
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / P);
-    const k: number = carry(t);
+  const sample: IJumpPushPush["sample"] = (t: number): IJumpPushPhase => {
+    const ratio: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / P);
+    // What an entry rate adds to a push-off path that starts at rest: the
+    // rate times this term, whose slope is one at the cut.
+    const k: number = AutoMovieEngineMotionSampling.carriedRate(P, t);
     return {
-      seconds: t,
+      time: t,
       root: rootAt(t),
-      progress: s,
+      ratio,
       carry: k,
-      yaw: t >= P ? heading : fromYaw + yawDelta * s + turning * k,
+      yaw: t >= P ? heading : fromYaw + yawDelta * ratio + turning * k,
       pelvis:
         t >= P
           ? level
           : [
-              listed[0] + pelvisDelta[0] * s + listing[0] * k,
-              listed[1] + pelvisDelta[1] * s + listing[1] * k,
-              listed[2] + pelvisDelta[2] * s + listing[2] * k,
+              listed[0] + pelvisDelta[0] * ratio + listing[0] * k,
+              listed[1] + pelvisDelta[1] * ratio + listing[1] * k,
+              listed[2] + pelvisDelta[2] * ratio + listing[2] * k,
             ],
     };
-  }
+  };
   // The push's end, where its heel-rise rule is read once: a posture read
-  // holds the push at its end (`jumpPushPosture`), so its root there is
-  // the path's at `P`.
+  // holds the push at its end (`prepareJumpPushPosture`), so its root there
+  // is the path's at `P`.
   const ended: Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs"> =
-    jumpPushEnd(props, rootAt(P));
-  const { swinging, armAt, elbowAt }: IJumpPushArmsArms = jumpPushArms({
-    entry,
-  });
+    prepareJumpPushEnd(props)(rootAt(P));
+  const arms: IJumpPushArmsArms = prepareJumpPushArms({ entry });
 
   const {
     lowered,
@@ -177,7 +173,7 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
     heelContact,
     ballContact,
     pitchAt,
-  }: IJumpPushRockerRocker = jumpPushRocker({
+  }: IJumpPushRockerRocker = prepareJumpPushRocker({
     body,
     takeoff,
     heel,
@@ -190,65 +186,70 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
     CARRY: JUMP_CARRY,
   });
 
-  const passing: JumpPushPassingPassing = jumpPushPassing({
+  const passing: JumpPushPassingPassing = prepareJumpPushPassing({
     body,
     heading,
     reaching,
     support,
+    from: free.ankle,
   });
+  const withdrawn: (
+    b: IAutoMovieVector3,
+    ratio: number,
+  ) => IAutoMovieVector3 = prepareJumpPathLerp(free.ankle);
+  const plantedKnee: (root: IAutoMovieVector3) => IAutoMovieVector3 = knee(
+    takeoff,
+    supportHeading,
+  );
+  const reachingKnee: (root: IAutoMovieVector3) => IAutoMovieVector3 = knee(
+    reaching,
+    heading,
+  );
 
   return {
     sample,
-    swinging,
-    arm: armAt,
-    elbow: elbowAt,
+    left: arms.left,
+    right: arms.right,
     write: (
       phase: IJumpPushPhase,
-      joints: IAutoMovieMotionHumanPosture["joints"],
-      limbs: IAutoMovieMotionHumanPosture["limbs"],
-    ): void => {
-      const t: number = phase.seconds;
+    ): Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs"> => {
+      const t: number = phase.time;
       const root: IAutoMovieVector3 = phase.root;
-      if (t >= P) {
-        Object.assign(joints, ended.joints);
-        Object.assign(limbs, ended.limbs);
-        return;
-      }
-      joints.hips = phase.pelvis;
+      if (t >= P) return ended;
       // Push-off: the take-off foot rolls over its ball; the reaching leg withdraws under the body.
       // From the entry's own pitch and pitch rate, so a foot rolling on
       // its heel or its ball keeps rolling.
       const pitch: number = pitchAt(phase);
-      const about: "heel" | "mtp" = t < lowered ? "heel" : "mtp";
-      const foot: IAutoMovieMotionHumanFoot.IPlacement =
-        about === "heel" ? heelAt!(pitch) : ballAt(pitch);
-      limbs[`${takeoff}Leg`] = {
+      const heeled: boolean = t < lowered;
+      const foot: IAutoMovieMotionHumanFoot.IPlacement = heeled
+        ? heelAt!(pitch)
+        : ballAt(pitch);
+      const planted: IAutoMovieHumanLimbGoal = {
         point: foot.ankle,
         rotation: foot.rotation,
-        bend: knee(root, takeoff, supportHeading),
+        bend: plantedKnee(root),
         planted: true,
         // The point the foot turns about is the one that stays on the floor.
-        contact: (about === "heel" ? heelContact! : ballContact)(0),
+        contact: heeled ? heelContact! : ballContact,
       };
-      joints[`${takeoff}Toes`] = [-pitch, 0, 0];
       // The reaching foot leaves at once on a minimum-jerk path, carrying
       // the velocity and the spin it was entered with.
-      const s: number = phase.progress;
-      const k: number =
-        reachingCarry > JUMP_CARRY
-          ? reachingCarry === P
-            ? phase.carry
-            : AutoMovieEngineMotionSampling.carriedRate(reachingCarry, t)
-          : 0;
-      const b: number = reachBend(t);
-      const from: IAutoMovieVector3 = entry.feet[reaching].ankle;
+      const ratio: number = phase.ratio;
+      const k: number = carried
+        ? carry === P
+          ? phase.carry
+          : AutoMovieEngineMotionSampling.carriedRate(carry, t)
+        : 0;
+      const b: number = carried
+        ? AutoMovieEngineMotionSampling.carriedAcceleration(carry, t)
+        : 0;
       const into: IAutoMovieVector3 = reachingPoint(root);
       const path: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        jumpPathLerp(from, into, s),
-        passing(from, into, s),
+        withdrawn(into, ratio),
+        passing(into, ratio),
       );
-      const turned: IAutoMovieQuaternion = reachingRotation(s);
-      limbs[`${reaching}Leg`] = {
+      const turned: IAutoMovieQuaternion = reachingRotation(ratio);
+      const reached: IAutoMovieHumanLimbGoal = {
         point: {
           x: path.x + stride.x * k + surge.x * b,
           y: path.y + stride.y * k + surge.y * b,
@@ -263,8 +264,17 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
                   turned,
                 ),
               ),
-        bend: knee(root, reaching, heading),
+        bend: reachingKnee(root),
       };
+      return left
+        ? {
+            joints: { hips: phase.pelvis, leftToes: [-pitch, 0, 0] },
+            limbs: { leftLeg: planted, rightLeg: reached },
+          }
+        : {
+            joints: { hips: phase.pelvis, rightToes: [-pitch, 0, 0] },
+            limbs: { rightLeg: planted, leftLeg: reached },
+          };
     },
   };
 }
@@ -359,13 +369,12 @@ export interface IJumpPushProps {
   rootAt: (t: number) => IAutoMovieVector3;
 
   /*
-   * The knee's bend point for a root, a side and a heading.
+   * The knee's bend point for a side and a heading, read at a root.
    */
   knee: (
-    root: IAutoMovieVector3,
     side: AutoMovieHumanSide,
     yaw: number,
-  ) => IAutoMovieVector3;
+  ) => (root: IAutoMovieVector3) => IAutoMovieVector3;
 }
 
 /*
@@ -373,38 +382,26 @@ export interface IJumpPushProps {
  */
 export interface IJumpPushPush {
   /*
-   * Read one unlowered phase sample at local push seconds.
+   * Read one unlowered phase sample at the push's own time.
    */
   sample: (t: number) => IJumpPushPhase;
 
   /*
-   * An upper arm's entry flexion rate, degrees per second.
+   * The left arm's readers.
    */
-  swinging: (side: AutoMovieHumanSide) => number;
+  left: IJumpPushArmsArm;
 
   /*
-   * The upper-arm flexion at one current push sample, clinical degrees.
+   * The right arm's readers.
    */
-  arm: (phase: IJumpPushPhase, side: AutoMovieHumanSide) => number;
+  right: IJumpPushArmsArm;
 
   /*
-   * How far an elbow stands from the jump's own elbow rule at one push
-   * sample, clinical degrees: the run's bent elbow is carried out like its
-   * shoulder, fading from its entered gap and gap rate to none at the
-   * take-off, so the elbow is not straightened ahead of the arm swing.
-   */
-  elbow: (phase: IJumpPushPhase, side: AutoMovieHumanSide) => number;
-
-  /*
-   * Write the pelvis, both legs and toes at a local push second.
+   * The pelvis, both legs and toes at a push sample.
    */
   write: (
     phase: IJumpPushPhase,
-    joints: Partial<
-      Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-    >,
-    limbs: IAutoMovieMotionHumanPosture["limbs"],
-  ) => void;
+  ) => Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs">;
 }
 
 /*
@@ -412,9 +409,9 @@ export interface IJumpPushPush {
  */
 export interface IJumpPushPhase {
   /*
-   * Local elapsed push seconds.
+   * Seconds since the push's start.
    */
-  seconds: number;
+  time: number;
 
   /*
    * The original unlowered Hermite root, world metres.
@@ -422,9 +419,9 @@ export interface IJumpPushPhase {
   root: IAutoMovieVector3;
 
   /*
-   * The existing minimum-jerk progress at these seconds, unitless.
+   * The existing minimum-jerk ratio at this time, unitless.
    */
-  progress: number;
+  ratio: number;
 
   /*
    * The existing carried entry-rate coefficient, seconds per unit rate.
@@ -453,19 +450,25 @@ export interface IJumpPushPhase {
  * long jump's take-off foot 0.09 s into its push. Read at the hip the leg
  * stands from, the asked ankle is always within reach and the rule is
  * continuous through the push.
- * Parameter hip: The push's unlowered take-off hip joint, world metres.
- * Parameter ankle: The take-off ankle at the asked pitch, world metres.
  * Parameter short: The lowering one leg asks of the root at the least knee bend
  * (`prepareHumanPostureShort`).
- * Returns: The hip the leg stands from, world metres, or undefined for an
- * ankle horizontally beyond the leg's reach, which no lowering helps.
+ * Returns: The reader of the hip the leg stands from, world metres, at the
+ * push's unlowered take-off hip joint and the take-off ankle at the asked
+ * pitch, world metres; undefined for an ankle horizontally beyond the leg's
+ * reach, which no lowering helps.
  */
-export function jumpPushStanding(
+export function prepareJumpPushStanding(
+  short: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number,
+): (
   hip: IAutoMovieVector3,
   ankle: IAutoMovieVector3,
-  short: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number,
-): IAutoMovieVector3 | undefined {
-  const drop: number = short(hip, ankle);
-  if (drop === -Infinity) return undefined;
-  return drop > 0 ? { ...hip, y: hip.y - drop } : hip;
+) => IAutoMovieVector3 | undefined {
+  return (
+    hip: IAutoMovieVector3,
+    ankle: IAutoMovieVector3,
+  ): IAutoMovieVector3 | undefined => {
+    const drop: number = short(hip, ankle);
+    if (drop === -Infinity) return undefined;
+    return drop > 0 ? { ...hip, y: hip.y - drop } : hip;
+  };
 }

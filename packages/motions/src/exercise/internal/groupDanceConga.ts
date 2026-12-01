@@ -91,7 +91,9 @@ export namespace groupDanceConga {
       left: { ...context.entry.feet.left },
       right: { ...context.entry.feet.right },
     };
-    const keys: Record<
+    // Each side's keys as asked: a key leaves its place `travel` before the
+    // next one lands, but no later than it asked.
+    const asked: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanDanceFootKey[]
     > = {
@@ -114,36 +116,25 @@ export namespace groupDanceConga {
         },
       ],
     };
-    function push(
-      side: AutoMovieHumanSide,
-      key: IAutoMovieMotionHumanDanceFootKey,
-    ): void {
-      const list: IAutoMovieMotionHumanDanceFootKey[] = keys[side];
-      const last: IAutoMovieMotionHumanDanceFootKey = list[list.length - 1]!;
-      last.leave = Math.max(last.at, Math.min(last.leave, key.at - travel));
-      list.push(key);
-    }
     let lead: AutoMovieHumanSide = "right";
     for (let b: number = 0; b < bars; b++) {
       const other: AutoMovieHumanSide = lead === "left" ? "right" : "left";
-      [lead, other, lead].forEach(
-        (side: AutoMovieHumanSide, i: number): void => {
-          ground[side] = {
-            ankle: AutoMovieEngineVector3.add(
-              ground[side].ankle,
-              AutoMovieEngineVector3.scale(forward, step),
-            ),
-            rotation: ground[side].rotation,
-          };
-          push(side, {
-            at: beats.at(4 * b + i + 1),
-            leave: Infinity,
-            place: ground[side],
-            bears: true,
-            clearance: 0.02 * body.measure.stature,
-          });
-        },
-      );
+      for (const [i, side] of ([lead, other, lead] as const).entries()) {
+        ground[side] = {
+          ankle: AutoMovieEngineVector3.add(
+            ground[side].ankle,
+            AutoMovieEngineVector3.scale(forward, step),
+          ),
+          rotation: ground[side].rotation,
+        };
+        asked[side].push({
+          at: beats.at(4 * b + i + 1),
+          leave: Infinity,
+          place: ground[side],
+          bears: true,
+          clearance: 0.02 * body.measure.stature,
+        });
+      }
       // The kick: the other foot out to its side and up, unborne.
       const out: IAutoMovieMotionHumanFoot.IPlacement = {
         ankle: AutoMovieEngineVector3.add(
@@ -158,7 +149,7 @@ export namespace groupDanceConga {
           -20,
         ),
       };
-      push(other, {
+      asked[other].push({
         at: beats.at(4 * b + 4),
         leave: beats.at(4 * b + 4),
         place: out,
@@ -168,24 +159,47 @@ export namespace groupDanceConga {
       lead = other;
     }
     // The last kicked foot comes down beside the other.
-    push(lead, {
+    asked[lead].push({
       at: end - 0.2 * beats.period,
       leave: end,
       place: ground[lead],
       bears: true,
       clearance: 0.02 * body.measure.stature,
     });
-    for (const side of ["left", "right"] as const)
-      keys[side][keys[side].length - 1]!.leave = end;
+    function sealed(
+      list: readonly IAutoMovieMotionHumanDanceFootKey[],
+    ): IAutoMovieMotionHumanDanceFootKey[] {
+      return list.map(
+        (
+          key: IAutoMovieMotionHumanDanceFootKey,
+          i: number,
+        ): IAutoMovieMotionHumanDanceFootKey => ({
+          ...key,
+          leave:
+            i + 1 < list.length
+              ? Math.max(key.at, Math.min(key.leave, list[i + 1]!.at - travel))
+              : end,
+        }),
+      );
+    }
+    const keys: Record<
+      AutoMovieHumanSide,
+      IAutoMovieMotionHumanDanceFootKey[]
+    > = { left: sealed(asked.left), right: sealed(asked.right) };
 
     // The hands on the shoulders ahead.
     const ahead: string | undefined = p.ahead;
     const reach: number =
       body.measure.upperArm + body.measure.forearm + body.measure.hand;
-    function shoulder(t: number, side: AutoMovieHumanSide): IAutoMovieVector3 {
-      const bones: IAutoMovieResolvedBones = context
+    function shoulders(t: number): IAutoMovieResolvedBones {
+      return context
         .performer(ahead!)
         .bones(context.start + t, HUMAN_BONES_SHOULDERS);
+    }
+    function shoulder(
+      bones: IAutoMovieResolvedBones,
+      side: AutoMovieHumanSide,
+    ): IAutoMovieVector3 {
       return AutoMovieEngineVector3.add(
         bones[
           AutoMovieEngineBoneIndex[
@@ -207,7 +221,7 @@ export namespace groupDanceConga {
         },
       );
       const far: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(shoulder(0, "left"), mine),
+        AutoMovieEngineVector3.subtract(shoulder(shoulders(0), "left"), mine),
       );
       if (far > reach + body.measure.shoulderHalfWidth)
         throw new AutoMovieMotionHumanRefusal({
@@ -225,10 +239,10 @@ export namespace groupDanceConga {
         });
     }
     function target(
-      t: number,
+      bones: IAutoMovieResolvedBones,
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanArmTarget.ITarget {
-      const point: IAutoMovieVector3 = shoulder(t, side);
+      const point: IAutoMovieVector3 = shoulder(bones, side);
       return {
         surface: "palm",
         shape: "relaxed",
@@ -257,10 +271,13 @@ export namespace groupDanceConga {
         : {
             hands: (
               t: number,
-            ): IAutoMovieMotionHumanDanceTrajectory.IHands => ({
-              left: target(t, "left"),
-              right: target(t, "right"),
-            }),
+            ): IAutoMovieMotionHumanDanceTrajectory.IHands => {
+              const bones: IAutoMovieResolvedBones = shoulders(t);
+              return {
+                left: target(bones, "left"),
+                right: target(bones, "right"),
+              };
+            },
             holds: (["left", "right"] as const).map(
               (
                 side: AutoMovieHumanSide,

@@ -19,7 +19,8 @@ Read each clock time you write from the system clock in the same step, with its 
    - Read the latest completed checks, logs and artifacts.
    - Verify the revision, case and files behind each result.
 2. Correct the findings.
-   - Send each owner its findings grouped by cause, with locations and rules.
+   - Stop each owner at once, and resume it with its findings.
+     - Group them by cause, with locations and rules.
    - Have the owner revert each violating change and research its cause again.
    - Keep verified independent work.
    - Replace a worker that repeats a corrected violation.

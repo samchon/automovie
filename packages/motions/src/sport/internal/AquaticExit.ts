@@ -46,13 +46,13 @@ export namespace AquaticExit {
     const ground: IAutoMovieVector3 = AquaticPosture.prepareAlong(
       entry.posture,
     )(AHEAD * body.measure.stature, 0);
-    const stand: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(entry.posture);
+    const stand: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(body, {}, {}),
       ground,
     );
-    const crouch: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const crouch: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         { pitch: 35, spine: [15, 0, 0], neck: -15 },

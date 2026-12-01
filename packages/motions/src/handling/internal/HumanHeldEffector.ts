@@ -18,7 +18,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
- * Prepare the effector of a held prop's point (`HumanHeld.effector`): the point
+ * Prepare the effector of a held prop's point (`HumanHeld.prepareEffector`): the point
  * and its directions in the hand's frame, read once at the entry, and for an
  * upright vessel the ring of its rim, turned per call.
  * Parameter context: The body, the entry that holds the prop and the prop reader,
@@ -270,6 +270,9 @@ function across(
 function turning(
   fixed: IGeometry,
 ): (turn?: number) => IAutoMovieMotionHumanTouchEffector.IEffector {
+  const weights: ReturnType<typeof prepareWeights> = prepareWeights(
+    fixed.axes,
+  );
   return (turn: number = 0): IAutoMovieMotionHumanTouchEffector.IEffector => {
     let at: IAutoMovieVector3 = fixed.at;
     let facing: IAutoMovieVector3 = fixed.normal;
@@ -291,12 +294,9 @@ function turning(
     return {
       surface: fixed.surface,
       shape: fixed.shape,
-      tool: weights(
-        AutoMovieEngineVector3.scale(from, fixed.scale),
-        fixed.axes,
-      ),
-      facing: weights(facing, fixed.axes),
-      along: weights(fixed.along, fixed.axes),
+      tool: weights(AutoMovieEngineVector3.scale(from, fixed.scale)),
+      facing: weights(facing),
+      along: weights(fixed.along),
     };
   };
 }
@@ -308,13 +308,12 @@ type WeightsEntryResult = "fingers" | "palm" | "thumb";
 /*
  * A vector's components along the hand's anatomical axes.
  */
-function weights(
-  vector: IAutoMovieVector3,
+function prepareWeights(
   axes: IGeometry["axes"],
-): Record<WeightsEntryResult, number> {
-  return {
+): (vector: IAutoMovieVector3) => Record<WeightsEntryResult, number> {
+  return (vector: IAutoMovieVector3): Record<WeightsEntryResult, number> => ({
     fingers: AutoMovieEngineVector3.dot(vector, axes.fingers),
     palm: AutoMovieEngineVector3.dot(vector, axes.palm),
     thumb: AutoMovieEngineVector3.dot(vector, axes.thumb),
-  };
+  });
 }

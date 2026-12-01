@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDanceBeats,
@@ -68,21 +69,37 @@ export function danceAsynchrony(
   moved.push(duration);
   // Piecewise linear through the knots, the first and last pieces carried on
   // outside them; a piece of no length (a first beat at the start) is a step.
-  function through(
+  function prepareThrough(
     from: readonly number[],
     to: readonly number[],
-    seconds: number,
-  ): number {
-    let i: number = 1;
-    while (i < from.length - 1 && seconds > from[i]!) ++i;
-    const span: number = from[i]! - from[i - 1]!;
-    return span > 0
-      ? to[i - 1]! + ((to[i]! - to[i - 1]!) * (seconds - from[i - 1]!)) / span
-      : to[i]!;
+  ): (t: number) => number {
+    const spans: number[] = from
+      .slice(1)
+      .map((end: number, k: number): number => end - from[k]!);
+    const rises: number[] = to
+      .slice(1)
+      .map((end: number, k: number): number => end - to[k]!);
+    return (t: number): number => {
+      const i: number = Math.min(
+        from.length - 1,
+        Math.max(
+          1,
+          AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+            from.length,
+            (k: number): number => from[k]!,
+            t,
+          ),
+        ),
+      );
+      const span: number = spans[i - 1]!;
+      return span > 0
+        ? to[i - 1]! + (rises[i - 1]! * (t - from[i - 1]!)) / span
+        : to[i]!;
+    };
   }
   return {
-    score: (seconds: number): number => through(moved, score, seconds),
-    performed: (seconds: number): number => through(score, moved, seconds),
+    score: prepareThrough(moved, score),
+    performed: prepareThrough(score, moved),
   };
 }
 
@@ -114,17 +131,17 @@ export namespace danceAsynchrony {
   export interface IWarp {
     /*
      * The score's second a movement second performs.
-     * Parameter seconds: The movement's seconds into the step.
+     * Parameter t: The movement's seconds into the step.
      * Returns: The score's seconds into the step.
      */
-    score(seconds: number): number;
+    score(t: number): number;
 
     /*
      * The movement's second at which a score second is performed.
-     * Parameter seconds: The score's seconds into the step.
+     * Parameter t: The score's seconds into the step.
      * Returns: The movement's seconds into the step.
      */
-    performed(seconds: number): number;
+    performed(t: number): number;
   }
 }
 

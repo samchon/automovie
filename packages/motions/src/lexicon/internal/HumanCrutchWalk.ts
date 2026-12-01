@@ -38,9 +38,9 @@ export const HumanCrutchWalk: IAutoMovieMotionHumanCrutchWalk.ILaw = {
     start: IAutoMovieRigidTransform,
     params: IAutoMovieMotionHumanCrutchWalk,
     _side: AutoMovieHumanSide,
-    startsAt: number = 0,
+    offset: number = 0,
     localTip?: IAutoMovieVector3,
-  ): ((filmSecond: number) => IAutoMovieRigidTransform) => {
+  ): ((t: number) => IAutoMovieRigidTransform) => {
     const timing: crutchWalkTrajectory.IClock = crutchWalkTrajectory.clock(params);
     // A crutch moves rigidly with the walker: displaced by each station and
     // turned about the entry station (`origin`). Both crutches advance on one
@@ -51,8 +51,8 @@ export const HumanCrutchWalk: IAutoMovieMotionHumanCrutchWalk.ILaw = {
       timing,
       localTip,
     );
-    return (filmSecond: number): IAutoMovieRigidTransform =>
-      crutchWalkTrajectory.frameAt(moves, start, filmSecond - startsAt);
+    return (t: number): IAutoMovieRigidTransform =>
+      crutchWalkTrajectory.frameAt(moves, start, t - offset);
   },
 
   plan: HumanCrutchWalkPlan,

@@ -33,6 +33,32 @@ export namespace HumanCarriedCoupling {
   };
 
   /*
+   * The carry whose other side each second-helper carry is, the inverse of
+   * `PAIRED`.
+   */
+  export const FIRST: Readonly<
+    Partial<
+      Record<
+        IAutoMovieMotionHumanCarried.Carry,
+        IAutoMovieMotionHumanCarried.Carry
+      >
+    >
+  > = {
+    supportedLeft: "supported",
+    twoHandSeatRight: "twoHandSeat",
+    fourHandSeatRight: "fourHandSeat",
+  };
+
+  /*
+   * The carries that have another side, in the order of `PAIRED`.
+   */
+  export const OPEN: readonly IAutoMovieMotionHumanCarried.Carry[] = [
+    "supported",
+    "twoHandSeat",
+    "fourHandSeat",
+  ];
+
+  /*
    * The borne region each bearer hand holds, left hand then right, from the
    * carries' common descriptions: piggyback, under the thighs; cradle, under
    * the back and the knees; over the shoulder, the borne right wrist;
@@ -98,21 +124,12 @@ export namespace HumanCarriedCoupling {
   };
 
   /*
-   * The carries that drag the borne body, its lowest region bearing on the
-   * floor.
-   */
-  export const DRAGS: readonly IAutoMovieMotionHumanCarried.Carry[] = [
-    "armpitDrag",
-    "collarDrag",
-    "ankleDrag",
-  ];
-
-  /*
    * A named carry's key: its row's resting regions, turn, tip, legs and clings,
    * each hold gripping the carry's borne region, or locking with its own or
    * the other bearer's wrist under one, and waiting at the row's own place (a
    * hand seat names no resting regions, its body resting on the locks), the
-   * carry's nearer grips, and a drag's floor contact.
+   * carry's nearer grips, and a drag's floor contact (the armpit, collar and
+   * ankle drags drag the borne body, its lowest region bearing on the floor).
    * Parameter carry: The carry.
    * Parameter rows: The carries' rows (`HumanCarried.CARRIES`), passed by the
    * caller so this file does not import its consumer.
@@ -147,10 +164,8 @@ export namespace HumanCarriedCoupling {
           };
     };
     // A hand seat rests the body on its locked hands alone.
-    const seat: boolean = HOLDS[carry].some(
-      (taken: Taken | null): boolean =>
-        taken !== null && typeof taken !== "string" && taken.at !== undefined,
-    );
+    const seat: boolean = locks(HOLDS[carry][0]) || locks(HOLDS[carry][1]);
+    const nearer: readonly Grip[] | undefined = NEARER[carry];
     return {
       ...(seat ? {} : { rests: row.mine, on: row.theirs }),
       turn: row.turn,
@@ -160,11 +175,22 @@ export namespace HumanCarriedCoupling {
       ...(row.arms === undefined ? {} : { arms: row.arms }),
       clings: row.clings,
       holds: [hold(0), hold(1)],
-      ...(NEARER[carry] === undefined ? {} : { nearer: NEARER[carry] }),
-      ...(DRAGS.includes(carry) ? { ground: true } : {}),
+      ...(nearer === undefined ? {} : { nearer }),
+      ...(carry === "armpitDrag" ||
+      carry === "collarDrag" ||
+      carry === "ankleDrag"
+        ? { ground: true }
+        : {}),
       ...(row.rise === undefined ? {} : { rise: row.rise }),
     };
   }
+}
+
+/*
+ * Whether a bearer's hand locks with a wrist, its own or the other bearer's.
+ */
+function locks(taken: Taken | null): boolean {
+  return taken !== null && typeof taken !== "string" && taken.at !== undefined;
 }
 
 /*

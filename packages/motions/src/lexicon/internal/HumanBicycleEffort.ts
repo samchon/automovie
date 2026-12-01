@@ -222,19 +222,19 @@ function planHumanBicycleEffort(
    * pedal targets.
    */
   function posture(t: number): IAutoMovieMotionHumanPosture {
-    if (t <= seatOff || t >= seatOn) return ride.posture(t);
+    if (t < seatOff || t >= seatOn) return ride.posture(t);
     const { posture: riding, frame }: WorkingSeatRidePlan.IWritten =
       postureWithFrame(t);
 
-    const share: number =
+    const weight: number =
       AutoMovieEngineMotionSampling.minimumJerkShare((t - seatOff) / rise) *
       (1 -
         AutoMovieEngineMotionSampling.minimumJerkShare((t - lower) / settle));
-    const height: number = share * lift;
+    const height: number = weight * lift;
     const incline: ReturnType<typeof humanTrunkPoseIncline> =
       humanTrunkPoseIncline(
         riding.joints,
-        HumanBicycleEffortData.INCLINE * share,
+        HumanBicycleEffortData.INCLINE * weight,
         0,
       );
     const out: IAutoMovieMotionHumanPosture = {
@@ -283,12 +283,12 @@ function planHumanBicycleEffort(
   }
 
   // Check achievable displayed joints before declaring a supported effort.
-  const phases: readonly (readonly [number, number])[] = [
-    [seatOff, up],
-    [up, lower],
-    [lower, seatOn],
+  const phases: readonly { start: number; end: number }[] = [
+    { start: seatOff, end: up },
+    { start: up, end: lower },
+    { start: lower, end: seatOn },
   ];
-  for (const [start, end] of phases) {
+  for (const { start, end } of phases) {
     for (
       let index: number = 0;
       index <= HumanBicycleEffortData.INTERVALS;

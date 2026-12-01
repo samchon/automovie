@@ -185,7 +185,7 @@ export namespace dance {
       },
     };
     function root(
-      offset: (seconds: number) => IAutoMovieVector3,
+      offset: (t: number) => IAutoMovieVector3,
     ): IAutoMovieMotionHumanPrimitive {
       return {
         channels: ["root"],
@@ -194,10 +194,10 @@ export namespace dance {
         to: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieMotionHumanPosture => ({
           ...posture,
-          root: AutoMovieEngineVector3.add(posture.root, offset(seconds)),
+          root: AutoMovieEngineVector3.add(posture.root, offset(t)),
         }),
       };
     }
@@ -209,20 +209,20 @@ export namespace dance {
       case "bounce": {
         const depth: number = BOUNCE * m.stature * modifiers.extent;
         // Rises by the first beat and falls after the last, as before.
-        const settle: (seconds: number) => number = danceGrooveEnvelope.prepare(
+        const settle: (t: number) => number = danceGrooveEnvelope.prepare(
           clocked,
           duration,
         );
-        const phase: (seconds: number) => number =
+        const phase: (t: number) => number =
           prepareDanceBeats.progress(clocked);
         primitives.push(
           root(
-            (s: number): IAutoMovieVector3 => ({
+            (t: number): IAutoMovieVector3 => ({
               x: 0,
               y:
                 -depth *
-                settle(s) *
-                (0.5 + 0.5 * Math.cos(2 * Math.PI * phase(s))),
+                settle(t) *
+                (0.5 + 0.5 * Math.cos(2 * Math.PI * phase(t))),
               z: 0,
             }),
           ),
@@ -240,7 +240,7 @@ export namespace dance {
             2) *
           modifiers.extent;
         const first: number = (p.side ?? "right") === "right" ? -1 : 1;
-        const phase: (seconds: number) => number =
+        const phase: (t: number) => number =
           prepareDanceBeats.progress(clocked);
         // The hips' height over the ankles while standing: each hip joint
         // stands over its ankle, so a sideways travel at this height would
@@ -249,22 +249,23 @@ export namespace dance {
           m.hipHeight +
           entry.root.y -
           (stance.left.ankle.y + stance.right.ankle.y) / 2;
+        const finish: number = beatAt(beats);
+        const parity: number = Math.cos(Math.PI * (beats - 1));
         function ease(u: number): number {
           return u * u * (3 - 2 * u);
         }
-        function side(s: number): number {
-          return s <= lead
+        function side(t: number): number {
+          return t <= lead
             ? lead > 0
-              ? ease(s / lead)
+              ? ease(t / lead)
               : 1
-            : s >= beatAt(beats)
-              ? Math.cos(Math.PI * (beats - 1)) *
-                (1 - ease(Math.min(1, (s - beatAt(beats)) / period)))
-              : Math.cos(Math.PI * phase(s));
+            : t >= finish
+              ? parity * (1 - ease(Math.min(1, (t - finish) / period)))
+              : Math.cos(Math.PI * phase(t));
         }
         primitives.push(
-          root((s: number): IAutoMovieVector3 => {
-            const x: number = first * half * side(s);
+          root((t: number): IAutoMovieVector3 => {
+            const x: number = first * half * side(t);
             return AutoMovieEngineVector3.add(
               AutoMovieEngineVector3.scale(leftward, x),
               {
@@ -294,15 +295,6 @@ export namespace dance {
             forward,
             rotate: waltz?.rotate,
           });
-        function placed(
-          foot: AutoMovieHumanSide,
-          s: number,
-        ): IAutoMovieMotionHumanFoot.IPlacement {
-          return trajectories[foot].placed(s);
-        }
-        function planted(foot: AutoMovieHumanSide, s: number): boolean {
-          return trajectories[foot].planted(s);
-        }
         // The hips follow the feet's mean and sink until each leg reaches
         // its foot, the travelling one too: feet a shoulder width further
         // apart lie beyond the legs' standing length, and hips that waited
@@ -316,12 +308,12 @@ export namespace dance {
             pitch: 0,
             roll: 0,
           }),
-          shift: (s: number): IAutoMovieVector3 => {
+          shift: (t: number): IAutoMovieVector3 => {
             if (waltz !== undefined) {
               const moved: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
                 AutoMovieEngineVector3.lerp(
-                  placed("left", s).ankle,
-                  placed("right", s).ankle,
+                  trajectories.left.placed(t).ankle,
+                  trajectories.right.placed(t).ankle,
                   0.5,
                 ),
                 AutoMovieEngineVector3.lerp(
@@ -337,28 +329,28 @@ export namespace dance {
               };
             }
             const left: ReturnType<typeof trajectories.left.along> =
-              trajectories.left.along(s);
+              trajectories.left.along(t);
             const right: ReturnType<typeof trajectories.right.along> =
-              trajectories.right.along(s);
+              trajectories.right.along(t);
             return {
               x: (left.x + right.x) / 2,
               y: 0,
               z: (left.z + right.z) / 2,
             };
           },
-          legs: (s: number) => ({
+          legs: (t: number) => ({
             leftLeg: humanLegGoal(
               body,
               entry,
               "left",
-              placed("left", s),
+              trajectories.left.placed(t),
               true,
             ),
             rightLeg: humanLegGoal(
               body,
               entry,
               "right",
-              placed("right", s),
+              trajectories.right.placed(t),
               true,
             ),
           }),
@@ -370,20 +362,20 @@ export namespace dance {
                 ...sway,
                 write: (
                   posture,
-                  s,
+                  t,
                   before,
                   projection,
                 ): IAutoMovieMotionHumanPosture => {
                   const moved: IAutoMovieMotionHumanPosture = sway.write(
                     posture,
-                    s,
+                    t,
                     before,
                     projection,
                   );
                   const turned: IAutoMovieMotionHumanPosture = {
                     ...moved,
-                    yaw: moved.yaw + waltz.yaw(s),
-                    root: { ...moved.root, y: moved.root.y - waltz.depth(s) },
+                    yaw: moved.yaw + waltz.yaw(t),
+                    root: { ...moved.root, y: moved.root.y - waltz.depth(t) },
                   };
                   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
                     ...turned.limbs,
@@ -391,14 +383,14 @@ export namespace dance {
                       body,
                       turned,
                       "left",
-                      placed("left", s),
+                      trajectories.left.placed(t),
                       true,
                     ),
                     rightLeg: humanLegGoal(
                       body,
                       turned,
                       "right",
-                      placed("right", s),
+                      trajectories.right.placed(t),
                       true,
                     ),
                   };
@@ -422,9 +414,10 @@ export namespace dance {
               to: duration,
               placement: (
                 _: IAutoMovieMotionHumanPosture,
-                s: number,
-              ): IAutoMovieMotionHumanFoot.IPlacement => placed(foot, s),
-              planted: (s: number): boolean => planted(foot, s),
+                t: number,
+              ): IAutoMovieMotionHumanFoot.IPlacement =>
+                trajectories[foot].placed(t),
+              planted: (t: number): boolean => trajectories[foot].planted(t),
             }),
           );
 
@@ -432,21 +425,21 @@ export namespace dance {
         // its footfalls.
         contacts = [];
         for (const foot of ["left", "right"] as const) {
-          let from: number = 0;
+          let start: number = 0;
           for (const fall of [
             ...paths[foot],
             { beat: duration + period / 2 },
           ]) {
-            const lifts: number = Math.max(from, fall.beat - period / 2);
-            if (lifts > from)
+            const lifts: number = Math.max(start, fall.beat - period / 2);
+            if (lifts > start)
               contacts.push({
                 part: `${foot}Foot`,
                 kind: "plant",
-                from: from / duration,
+                from: start / duration,
                 to: Math.min(duration, lifts) / duration,
                 support: { kind: "ground" },
               });
-            from = fall.beat;
+            start = fall.beat;
           }
         }
         break;
@@ -482,8 +475,8 @@ export namespace dance {
           primitive: IAutoMovieMotionHumanPrimitive,
         ): IAutoMovieMotionHumanPrimitive => ({
           ...primitive,
-          write: (posture, seconds, ...rest): IAutoMovieMotionHumanPosture =>
-            primitive.write(posture, warp.score(seconds), ...rest),
+          write: (posture, t, ...rest): IAutoMovieMotionHumanPosture =>
+            primitive.write(posture, warp.score(t), ...rest),
         }),
       ),
     });

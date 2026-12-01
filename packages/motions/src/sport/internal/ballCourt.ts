@@ -27,7 +27,7 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ballCourtClock } from "./ballCourtClock";
-import { ballCourtHand } from "./ballCourtHand";
+import { ballCourtHand, prepareBallCourtHand } from "./ballCourtHand";
 import { ballCourtSphere } from "./ballCourtSphere";
 
 /*
@@ -142,15 +142,28 @@ export function ballCourt(
   }
   // The ball's centre at a key: on the midline between two palms, or one
   // radius off a lone palm along its facing.
-  function centre(u: number, follow: number): IAutoMovieVector3 {
-    const { offset, facing }: ballCourtHand.ITarget = ballCourtHand(
+  const reach: Readonly<
+    Record<AutoMovieHumanSide, ReturnType<typeof prepareBallCourtHand>>
+  > = {
+    left: prepareBallCourtHand(
       kind,
-      hands[0]!,
-      u,
-      follow,
+      "left",
       body.measure.shoulderHalfWidth,
       arm,
       radius,
+    ),
+    right: prepareBallCourtHand(
+      kind,
+      "right",
+      body.measure.shoulderHalfWidth,
+      arm,
+      radius,
+    ),
+  };
+  function centre(u: number, follow: number): IAutoMovieVector3 {
+    const { offset, facing }: ballCourtHand.ITarget = reach[hands[0]!](
+      u,
+      follow,
     );
     return one
       ? AutoMovieEngineVector3.add(
@@ -168,15 +181,7 @@ export function ballCourt(
     u: number,
     follow: number,
   ): IAutoMovieMotionHumanEffectorGoal {
-    const { offset, facing }: ballCourtHand.ITarget = ballCourtHand(
-      kind,
-      side,
-      u,
-      follow,
-      body.measure.shoulderHalfWidth,
-      arm,
-      radius,
-    );
+    const { offset, facing }: ballCourtHand.ITarget = reach[side](u, follow);
     return {
       effector: { type: "hand", side },
       target: key(

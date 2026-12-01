@@ -228,10 +228,10 @@ export namespace juggle {
     const queue: Record<AutoMovieHumanSide, IHeldBall[]> = {
       right: p.balls
         .filter((_: string, i: number): boolean => i % 2 === 0)
-        .map((ball: string): IHeldBall => ({ ball, from: 0 })),
+        .map((ball: string): IHeldBall => ({ ball, start: 0 })),
       left: p.balls
         .filter((_: string, i: number): boolean => i % 2 === 1)
-        .map((ball: string): IHeldBall => ({ ball, from: 0 })),
+        .map((ball: string): IHeldBall => ({ ball, start: 0 })),
     };
     let last: number = 0;
     for (let j: number = 0; j < throws; j++) {
@@ -267,7 +267,7 @@ export namespace juggle {
           z: 0,
         },
       );
-      held[from].push({ ball: which, from: taken.from, to: t });
+      held[from].push({ ball: which, start: taken.start, end: t });
       launches.push({
         prop: which,
         seconds: t,
@@ -297,14 +297,14 @@ export namespace juggle {
         continue;
       }
       instants.push({ name: `catch${j + 1}`, seconds: caught });
-      queue[to].push({ ball: which, from: caught });
+      queue[to].push({ ball: which, start: caught });
       last = Math.max(last, caught);
     }
     // Balls still held at the end stay in their hands.
     const end: number = last + 0.6;
     for (const side of ["left", "right"] as const)
-      for (const { ball, from } of queue[side])
-        held[side].push({ ball, from, to: end });
+      for (const { ball, start } of queue[side])
+        held[side].push({ ball, start, end });
     instants.push({ name: "relax", seconds: last });
 
     // Each hand: at its throw point when throwing, its catch point when
@@ -314,13 +314,13 @@ export namespace juggle {
     ): IAutoMovieMotionHumanPrimitive {
       const events: readonly IEvent[] = held[side]
         .flatMap((h: IHeld): IEvent[] => [
-          { at: h.from, kind: "catch" },
-          { at: h.to, kind: "throw" },
+          { time: h.start, kind: "catch" },
+          { time: h.end, kind: "throw" },
         ])
-        .filter((e: IEvent): boolean => e.at > 0 && e.at < end)
-        .sort((a: IEvent, b: IEvent): number => a.at - b.at);
-      const opening: IEvent = { at: 0, kind: "rest" };
-      const closing: IEvent = { at: end, kind: "rest" };
+        .filter((e: IEvent): boolean => e.time > 0 && e.time < end)
+        .sort((a: IEvent, b: IEvent): number => a.time - b.time);
+      const opening: IEvent = { time: 0, kind: "rest" };
+      const closing: IEvent = { time: end, kind: "rest" };
       const spots = points[side];
       const channel = side === "left" ? "leftArm" : "rightArm";
       // The palm cups up under the ball, with the fingers ahead.
@@ -338,7 +338,7 @@ export namespace juggle {
         return pole;
       }
       function eventAt(index: number): number {
-        return events[index]!.at;
+        return events[index]!.time;
       }
       function palm(t: number): IAutoMovieMotionHumanArmTarget.ITarget {
         // The strict upper bound keeps the last event in stable order at a tie.
@@ -354,7 +354,10 @@ export namespace juggle {
         const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
           Math.max(
             0,
-            Math.min(1, (t - before.at) / Math.max(1e-9, after.at - before.at)),
+            Math.min(
+              1,
+              (t - before.time) / Math.max(1e-9, after.time - before.time),
+            ),
           ),
         );
         const dip: number =
@@ -401,13 +404,13 @@ export namespace juggle {
       ...(["left", "right"] as const).flatMap(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] =>
           held[side]
-            .filter((h: IHeld): boolean => h.to > h.from)
+            .filter((h: IHeld): boolean => h.end > h.start)
             .map(
               (h: IHeld): IAutoMovieMotionHumanContactWindow => ({
                 part: side === "left" ? "leftHand" : "rightHand",
                 kind: "grip",
-                from: h.from / end,
-                to: h.to / end,
+                from: h.start / end,
+                to: h.end / end,
                 support: { kind: "prop", subject: h.ball },
               }),
             ),
@@ -433,12 +436,12 @@ export namespace juggle {
     /*
      * From when, action seconds.
      */
-    from: number;
+    start: number;
 
     /*
      * Until when.
      */
-    to: number;
+    end: number;
   }
 
   /*
@@ -453,7 +456,7 @@ export namespace juggle {
     /*
      * When, action seconds.
      */
-    at: number;
+    time: number;
 
     /*
      * What happens.
@@ -486,5 +489,5 @@ export namespace juggle {
  */
 interface IHeldBall {
   ball: string;
-  from: number;
+  start: number;
 }

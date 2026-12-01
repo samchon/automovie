@@ -116,12 +116,10 @@ export namespace HumanPhysics {
    * An action's named events and duration are sufficient to resolve its own
    * bounds.
    */
-  export interface ITiming {
-    /*
-     * The full duration of the action in seconds.
-     */
-    duration: number;
-
+  export interface ITiming extends Pick<
+    IAutoMovieMotionHumanActionPlan,
+    "duration"
+  > {
     /*
      * The events on that clock, in order and expressed as duration shares.
      */

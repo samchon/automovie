@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanCrutchSit,
-  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
@@ -73,8 +72,7 @@ function planHumanCrutchSit(
     holds: order.holds,
     wears: order.wears,
     ...(order.base === undefined ? {} : { base: order.base }),
-    posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-      order.posture(seconds),
+    posture: order.posture,
   };
   return trajectoryArmGoal({
     context,

@@ -3,7 +3,6 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieJointPose,
-  IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanPosture,
@@ -12,117 +11,85 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";
-import { findEnteredHumanSegment } from "./findEnteredHumanSegment";
+import { prepareFindEnteredHumanSegment } from "./findEnteredHumanSegment";
 import type { IHumanFrame } from "./IHumanFrame";
-import type { IPreparedPostureSolver } from "./IPreparedPostureSolver";
-import { PREPARED_POSTURE_SOLVER } from "./PREPARED_POSTURE_SOLVER";
 
 /*
- * A person at a film second: the composed motion of the last action entered,
- * read once through the one evaluator. It is the only place a performance
- * evaluates a person, and it keeps nothing between reads.
+ * A person at a film second: what the last action entered shows. It is the only
+ * place a performance evaluates a person, and it keeps nothing between reads.
+ *
+ * Past the end of the person's last action the body holds that action's final
+ * pose: the film can outlast it. An action chosen through the entry allowance
+ * is shown from its entry, where its transition and its holds apply, never a
+ * hair before it.
  */
-export function readHumanFrame(
-  person: readHumanFrame.IPerson,
-  seconds: number,
+export function prepareReadHumanFrame(
+  person: prepareReadHumanFrame.IPerson,
+): (
+  t: number,
   channels?: readonly AutoMovieMotionHumanChannel[],
-): IHumanFrame {
-  person.ready?.(seconds);
-  const segment: IAutoMovieMotionHumanSegment | undefined =
-    findEnteredHumanSegment(person.segments, seconds);
-  const at: number =
-    segment === undefined ? seconds : Math.max(seconds, segment.entryTime);
-  const posture: IAutoMovieMotionHumanPosture =
-    segment === undefined
-      ? person.initial
-      : evaluate(person, segment, at, channels);
-  return {
-    seconds: at,
-    posture,
-    pose: posed(person.performer.body, posture),
+  near?: IAutoMovieMotionHumanComposed.INear,
+  entering?: number,
+) => IHumanFrame {
+  const { body } = person.performer;
+  const posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
+    preparePosedHumanFrame(body);
+  const entered: ReturnType<typeof prepareFindEnteredHumanSegment> =
+    prepareFindEnteredHumanSegment(person.segments);
+  return (
+    t: number,
+    channels?: readonly AutoMovieMotionHumanChannel[],
+    near?: IAutoMovieMotionHumanComposed.INear,
+    entering?: number,
+  ): IHumanFrame => {
+    const shown: number = Math.min(
+      t,
+      person.segments.at(-1)?.end ?? Infinity,
+    );
+    person.ready?.(shown);
+    const segment: prepareReadHumanFrame.ISegment | undefined = entered(shown);
+    if (segment === undefined)
+      return {
+        time: shown,
+        posture: person.initial,
+        pose: posed(person.initial),
+        fits: undefined,
+      };
+    const time: number = Math.max(shown, segment.entryTime);
+    const { posture, fits }: IAutoMovieMotionHumanComposed.IShown =
+      segment.composed.read(time, channels, near, entering);
+    return { time, posture, pose: posed(posture), fits };
   };
 }
 
-export namespace readHumanFrame {
-  /* What a read takes of a person. */
-  export type IPerson = Pick<
-    IAutoMovieMotionHumanSegment.IPerson,
-    "performer" | "segments" | "initial" | "ready" | "resolving"
+export namespace prepareReadHumanFrame {
+  /* What a read takes of a placed action. */
+  export type ISegment = Pick<
+    IAutoMovieMotionHumanSegment,
+    "entryTime" | "end" | "composed"
   >;
-}
 
-/*
- * A composed motion at a film second. A live frame of the body itself is read
- * on what the tracks that read no such frame make of it, so it forms no cycle.
- */
-function evaluate(
-  person: readHumanFrame.IPerson,
-  segment: IAutoMovieMotionHumanSegment,
-  seconds: number,
-  channels: readonly AutoMovieMotionHumanChannel[] | undefined,
-): IAutoMovieMotionHumanPosture {
-  const body: IAutoMovieMotionHumanBody = person.performer.body;
-  const composed: IAutoMovieMotionHumanComposed = segment.composed;
-  const local: number = seconds - segment.context.start;
-  const others: readonly (IAutoMovieMotionFrameSample | undefined)[] =
-    composed.inputs.map(
-      (
-        input: IAutoMovieMotionHumanComposed.IInput,
-      ): IAutoMovieMotionFrameSample | undefined =>
-        input.own || !live(input, seconds) ? undefined : input.sample(local),
-    );
-  // While the performance is prepared an act may hold no fits yet: its goals
-  // are then solved at the second the preparation reads.
-  const solver: IPreparedPostureSolver | undefined =
-    person.resolving === true ? PREPARED_POSTURE_SOLVER : undefined;
-  function before(at: number): IAutoMovieMotionHumanPosture {
-    return AutoMovieMotionHumanEvaluator.sample({
-      motion: composed.free,
-      body,
-      seconds: segment.context.start + at,
-      inputs: others,
-    }, solver);
+  /* What a read takes of a person. */
+  export interface IPerson
+    extends Pick<
+      IAutoMovieMotionHumanSegment.IPerson,
+      "performer" | "initial" | "ready"
+    > {
+    /* The placed actions. */
+    segments: readonly ISegment[];
   }
-  return AutoMovieMotionHumanEvaluator.sample({
-    motion: composed.motion,
-    body,
-    seconds,
-    inputs: composed.inputs.map(
-      (
-        input: IAutoMovieMotionHumanComposed.IInput,
-        i: number,
-      ): IAutoMovieMotionFrameSample | undefined =>
-        input.own && live(input, seconds)
-          ? input.sample(local, before)
-          : others[i],
-    ),
-    ...(channels === undefined ? {} : { channels }),
-  }, solver);
-}
-
-/*
- * Whether a track reads an input at a film second.
- */
-function live(
-  input: IAutoMovieMotionHumanComposed.IInput,
-  seconds: number,
-): boolean {
-  return input.spans.some(
-    ([from, to]: readonly [number, number]): boolean =>
-      from <= seconds && seconds <= to,
-  );
 }
 
 /*
  * A posture whose joints are all written, as a pose.
  */
-function posed(
-  body: IAutoMovieMotionHumanBody,
+export function preparePosedHumanFrame({
+  skeleton: { id },
+}: IAutoMovieMotionHumanBody): (
   posture: IAutoMovieMotionHumanPosture,
-): IAutoMoviePose {
-  return {
-    skeleton: body.skeleton.id,
+) => IAutoMoviePose {
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose => ({
+    skeleton: id,
     root: AutoMovieEngineTransform.of(
       posture.root,
       humanPostureHeading(posture),
@@ -133,5 +100,5 @@ function posed(
         return { bone, flexion, abduction, twist };
       },
     ),
-  };
+  });
 }

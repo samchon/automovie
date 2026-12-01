@@ -21,58 +21,70 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * clamp and planted refit, before a free phase inherits that shape. This reads
  * the law's own posture, not arbitrary composed overlays or cuts.
  * Parameter body: The actual unchanged body.
- * Parameter posture: The law's already lowered raw endpoint.
- * Parameter legs: The knee/ankle FK reader `prepareLegs` built for this body by the
- * caller.
- * Returns: Owned canonical joint values and root-local achieved foot/knee
- * geometry.
- * When preparation is attempted after a whole-body flight
- * rotation or without a physical canonical root.
+ * Returns: The reader, at the law's already lowered raw endpoint, of owned
+ * canonical joint values and root-local achieved foot/knee geometry. It
+ * refuses an endpoint after a whole-body flight rotation or without a
+ * physical canonical root.
  */
-export function jumpState(
+export function prepareJumpState(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-  legs: IHumanPoseBones,
-): IJumpStateState {
-  if (posture.rotation !== undefined)
-    throw new Error(
-      "Jump endpoint preparation precedes whole-body flight rotation",
-    );
-  const resolved: IAutoMoviePose = resolveHumanPosture(
-    body,
-    posture,
-  ).pose;
-  const clamped: IAutoMoviePose = body.projection(resolved);
-  const pose: IAutoMoviePose = HumanSegmentPlant.fit(
-    body,
-    clamped,
-    posture.limbs,
-    undefined,
-  ).pose;
-  if (pose.root === null)
-    throw new Error("A jump endpoint requires its physical root");
-  const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-  for (const joint of pose.joints)
-    joints[joint.bone] = [
-      joint.flexion ?? 0,
-      joint.abduction ?? 0,
-      joint.twist ?? 0,
-    ];
-  const bones: IAutoMovieResolvedBones = legs({ ...pose, root: null });
-  function leg(side: AutoMovieHumanSide): IJumpStateLeg {
-    const foot: IAutoMovieResolvedBone =
-      bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+): (posture: IAutoMovieMotionHumanPosture) => IJumpStateState {
+  const legs: IHumanPoseBones = preparePoseBones(body, JUMP_STATE_LEG_BONES);
+  return (posture: IAutoMovieMotionHumanPosture): IJumpStateState => {
+    if (posture.rotation !== undefined)
+      throw new Error(
+        "Jump endpoint preparation precedes whole-body flight rotation",
+      );
+    const resolved: IAutoMoviePose = resolveHumanPosture(
+      body,
+      posture,
+    ).pose;
+    const clamped: IAutoMoviePose = body.projection(resolved);
+    const pose: IAutoMoviePose = HumanSegmentPlant.fit(
+      body,
+      clamped,
+      posture.limbs,
+      undefined,
+    ).pose;
+    if (pose.root === null)
+      throw new Error("A jump endpoint requires its physical root");
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const joint of pose.joints)
+      joints[joint.bone] = [
+        joint.flexion ?? 0,
+        joint.abduction ?? 0,
+        joint.twist ?? 0,
+      ];
+    const bones: IAutoMovieResolvedBones = legs({ ...pose, root: null });
     return {
-      point: foot.worldPosition,
-      rotation: foot.worldRotation,
-      bend: bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
+      pose,
+      root: { ...pose.root.translation },
+      joints,
+      legs: {
+        left: legOf(
+          bones[AutoMovieEngineBoneIndex.leftFoot]!,
+          bones[AutoMovieEngineBoneIndex.leftLowerLeg]!,
+        ),
+        right: legOf(
+          bones[AutoMovieEngineBoneIndex.rightFoot]!,
+          bones[AutoMovieEngineBoneIndex.rightLowerLeg]!,
+        ),
+      },
     };
-  }
+  };
+}
+
+/*
+ * One leg's achieved geometry of its resolved foot and lower leg.
+ */
+function legOf(
+  foot: IAutoMovieResolvedBone,
+  lower: IAutoMovieResolvedBone,
+): IJumpStateLeg {
   return {
-    pose,
-    root: { ...pose.root.translation },
-    joints,
-    legs: { left: leg("left"), right: leg("right") },
+    point: foot.worldPosition,
+    rotation: foot.worldRotation,
+    bend: lower.worldPosition,
   };
 }
 
@@ -130,15 +142,3 @@ export const JUMP_STATE_LEG_BONES: readonly AutoMovieHumanoidBone[] = [
   "leftLowerLeg",
   "rightLowerLeg",
 ];
-
-/*
- * Prepare the knee and ankle FK reader `of` reads endpoint legs with, once
- * per jump plan for its unchanged body.
- * Parameter body: The plan's unchanged body.
- * Returns: A reader of the four leg bones' frames for a pose.
- */
-export function prepareJumpStateLegs(
-  body: IAutoMovieMotionHumanBody,
-): IHumanPoseBones {
-  return preparePoseBones(body, JUMP_STATE_LEG_BONES);
-}
