@@ -10,11 +10,7 @@ Follow [scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md) fo
 
 ## What a production owns
 
-A production owns every file the scaffold writes, except AutoMovie's shipped agent instructions: `AGENTS.md` and `.agents/**`. Write each production file once. No AutoMovie command overwrites, regenerates or merges into it. An AutoMovie update bumps package versions, refreshes the shipped instructions and adds missing catalog entries.
-
-Ship every behavior a production needs from its owner package, as an exported function, plugin, preset or CLI command. That covers bundling setup, checks, the test runner and the capture and render hosts. Keep a production's configuration files to standard tool configs, such as `defineConfig`, `extends` or a preset call. They hold the user's preferences in plain sight and compose AutoMovie's setup through one import.
-
-Ship no machinery, tests of AutoMovie's own code or unused fixtures. Ship nothing that reveals this repository: no release version, license, private catalog name or build policy for a package the production does not use.
+The scaffold writes each production file once. AutoMovie's own files in a production are only `AGENTS.md` and `.agents/**`. Keep the shipped configuration files short standard tool configs, and ship no machinery or repository internals. [What a production owns](../../.agents/skills/project/SKILL.md#what-a-production-owns)
 
 ## Verify
 

@@ -93,6 +93,14 @@ Dependency and import boundaries:
 
 Productions live in [automovie-examples](https://github.com/samchon/automovie-examples). Its optional local checkout, `examples/`, keeps an independent pnpm workspace and lockfile and links this repository's packages by relative path.
 
+### What a production owns
+
+A production owns every file the scaffold writes, except AutoMovie's shipped agent instructions, `AGENTS.md` and `.agents/**`. The scaffold writes each production file once, and no AutoMovie command overwrites, regenerates or merges into it. An AutoMovie update bumps package versions, refreshes the shipped instructions and adds missing catalog entries.
+
+The packages own every behavior a production needs, such as bundling setup, checks, the test runner and the capture and render hosts. Each ships as an exported function, plugin, preset or CLI command. A production's configuration files stay short standard tool configs, such as `defineConfig`, `extends` or a preset call. They hold the user's preferences in plain sight and compose AutoMovie's setup through one import.
+
+The scaffold ships no machinery, tests of AutoMovie's own code or unused fixtures. Nothing in a production reveals this repository: no release version, license, private catalog name or build policy for a package the production does not use. AutoMovie commands read a production's configuration the way its tool does, so a rename or customization the tool accepts is never dropped.
+
 ## Commands
 
 Keep Node 22.23.2 as the floor for Human and generated projects. Older Node 22 loaders can expose an unevaluated ES module in a mixed CommonJS and ES-module graph.

@@ -6,7 +6,7 @@
 
 Change plans and drawing in `render` before adapting a host. Keep `@automovie/render`, `esbuild`, `playwright-core`, `ffmpeg-static` and `vite` optional peers; a command that needs one requires it in the production.
 
-Read a production's configuration the way its tool does, so a rename or customization the tool accepts is never dropped. Replace only AutoMovie's shipped instructions, `AGENTS.md` and `.agents/**`, in an existing production, and keep every other file it has. [What a production owns](../template/AGENTS.md#what-a-production-owns)
+Read a production's configuration the way its tool does, so a rename or customization the tool accepts is never dropped. Replace only AutoMovie's shipped instructions, `AGENTS.md` and `.agents/**`, in an existing production, and keep every other file it has. [What a production owns](../../.agents/skills/project/SKILL.md#what-a-production-owns)
 
 ## Commands
 
