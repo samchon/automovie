@@ -140,7 +140,7 @@ export function operateHand(
     // the knob's centred roll acts before its actual elbow is selected.
     const upright: boolean =
       mechanism.kind !== "button" && Math.abs(now.normal.y) < props.upright;
-    const spin: ReturnType<typeof AutoMovieEngineQuaternion.fromAxisAngle> =
+    const spin: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.fromAxisAngle(
         now.normal,
         mechanism.kind !== "knob"

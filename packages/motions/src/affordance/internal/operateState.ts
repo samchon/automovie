@@ -52,7 +52,7 @@ export namespace operateState {
     const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(place.normal);
     switch (mechanism.kind) {
       case "button":
-        return (progress: number): ReturnType<typeof at> => ({
+        return (progress: number): IAutoMovieMotionHumanOperateState.IAtResult => ({
           point: AutoMovieEngineVector3.add(
             place.point,
             AutoMovieEngineVector3.scale(n, -operateDrive.amount(mechanism) * progress),
@@ -61,13 +61,13 @@ export namespace operateState {
           roll: 0,
         });
       case "knob":
-        return (progress: number): ReturnType<typeof at> => ({
+        return (progress: number): IAutoMovieMotionHumanOperateState.IAtResult => ({
           point: place.point,
           normal: n,
           roll: mechanism.turn * progress,
         });
       case "slider":
-        return (progress: number): ReturnType<typeof at> => ({
+        return (progress: number): IAutoMovieMotionHumanOperateState.IAtResult => ({
           point: AutoMovieEngineVector3.add(
             place.point,
             AutoMovieEngineVector3.scale(n, mechanism.travel * progress),
@@ -85,7 +85,7 @@ export namespace operateState {
           AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(axis, arm), n) >= 0 ? 1 : -1;
         const turning: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
           AutoMovieEngineQuaternion.prepareAxisAngle(axis);
-        return (progress: number): ReturnType<typeof at> => {
+        return (progress: number): IAutoMovieMotionHumanOperateState.IAtResult => {
           const turn: ReturnType<typeof turning> = turning(
             sign * mechanism.swing * progress,
           );
@@ -97,7 +97,7 @@ export namespace operateState {
         };
       }
       case "insert":
-        return (progress: number): ReturnType<typeof at> => ({
+        return (progress: number): IAutoMovieMotionHumanOperateState.IAtResult => ({
           point: AutoMovieEngineVector3.add(
             place.point,
             AutoMovieEngineVector3.scale(n, -operateInsert.depth(mechanism, progress)),
