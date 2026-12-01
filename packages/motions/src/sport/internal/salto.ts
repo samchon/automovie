@@ -7,8 +7,10 @@ import type {
   IAutoMovieMotionHumanSalto,
 } from "@automovie/interface";
 
-import { jump } from "../../compose/airborne/jump";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanJump } from "../../next/AutoMovieMotionHumanJump";
+
+import jump = AutoMovieMotionHumanJump.jump;
 
 /*
  * A salto: a jump whose flight turns the whole body head over heels about its
@@ -62,7 +64,10 @@ export namespace salto {
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanSalto.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
-    const turns: number = HumanBound.whole("turns", p.turns ?? 1);
+    const turns: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "turns",
+      p.turns ?? 1,
+    );
 
     // A salto is a jump asked for whole somersaults: the flight
     // pass turns it by the momentum its composed shape needs, and a request

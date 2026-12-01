@@ -19,7 +19,6 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { DunkData } from "./DunkData";
 import { dunkPhases } from "./dunkPhases";
 import { dunkPlace } from "./dunkPlace";
@@ -99,7 +98,7 @@ function act(
     uses.push(quantified.use);
     return quantified.value;
   };
-  const hang: number = HumanBound.least(
+  const hang: number = AutoMovieMotionHumanRefusal.Bound.least(
     "hang",
     params.hang ?? read(DunkData.HANG),
     DunkData.SLAP,

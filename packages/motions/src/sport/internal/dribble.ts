@@ -18,7 +18,6 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { ballCourtSphere } from "./ballCourtSphere";
 
 /*
@@ -195,7 +194,10 @@ function act(
       fix: "put the dribble over a ground-level walk or run",
     });
   const side: AutoMovieHumanSide = context.params.hand ?? "right";
-  const count: number = HumanBound.whole("count", context.params.count ?? 4);
+  const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
+    "count",
+    context.params.count ?? 4,
+  );
   const ball: string = context.params.ball;
   ballCourtSphere(context, ball, [side]);
 
@@ -274,12 +276,13 @@ function act(
     },
     at,
   });
-  const stages: IAutoMovieMotionHumanReach.Stage<string>[] = [];
-  for (let i: number = 1; i <= count; ++i)
-    stages.push(
-      reach(LET_GO, `release${i}`, 2 * i - 1),
-      reach(TAKE, take(i + 1), 2 * i),
-    );
+  const stages: IAutoMovieMotionHumanReach.Stage<string>[] = Array.from(
+    { length: count },
+    (_: unknown, i: number): IAutoMovieMotionHumanReach.Stage<string>[] => [
+      reach(LET_GO, `release${i + 1}`, 2 * i + 1),
+      reach(TAKE, take(i + 2), 2 * i + 2),
+    ],
+  ).flat();
   return {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
