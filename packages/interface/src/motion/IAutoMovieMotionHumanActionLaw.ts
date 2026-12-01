@@ -210,7 +210,7 @@ export namespace IAutoMovieMotionHumanActionLaw {
 
   /**
    * A pose an action will hold a tool in: the arguments its plan judges the
-   * pose by (`StrikingHeld.strayed`) and the most it lets the tool stray.
+   * pose by and the most it lets the tool stray.
    */
   export interface IDemand {
     /**

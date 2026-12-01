@@ -9,7 +9,7 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * Each pose is a phrase: `enter` to `reachEnd` over 1.5 s (provisional, a
  * stretch is entered slowly), the hold, and the release over 1.5 s. The
  * intensity names the share of the joint's own range a stretch uses (`mild`
- * half, `moderate` deep, `AutoMovieMotionHumanRange`), never more than the
+ * half, `moderate` deep), never more than the
  * range table allows.
  *
  * - Neck side bend: the neck and head bend to one side by the share of the neck's

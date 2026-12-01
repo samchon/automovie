@@ -2,10 +2,10 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanCrossing } from "./IAutoMovieMotionHumanCrossing";
 
 /**
- * Stepping over a low obstacle placed in the scene, a kerb or a hurdle
- * (`HumanObstacle`), from standing in front of it: the lead foot lifts over it
- * and lands beyond, then the trail foot follows and lands beside it, both feet
- * clearing the obstacle's top.
+ * Stepping over a low obstacle placed in the scene, a kerb or a hurdle, from
+ * standing in front of it: the lead foot lifts over it and lands beyond, then
+ * the trail foot follows and lands beside it, both feet clearing the obstacle's
+ * top.
  *
  * The goals are footprints and clearance: each swinging foot takes the shortest
  * path from its footprint to its landing that keeps every sole point over the
@@ -58,7 +58,7 @@ export namespace IAutoMovieMotionHumanStepOver {
   export interface IParams {
     /**
      * The obstacle's prop subject: a kerb or a hurdle, whose near edge, height
-     * and depth its contacts declare (`HumanObstacle`).
+     * and depth its contacts declare.
      */
     obstacle: string;
 

@@ -26,13 +26,11 @@ import type { IAutoMovieMotionHumanWeaponTrack } from "./IAutoMovieMotionHumanWe
  * than `TURN` degrees off the heading is refused: the performer turns first.
  *
  * Timing (all provisional, no recoil or presentation study was read): `present`
- * brings the weapon onto the line in 0.9 s at novice to 0.5 s at elite skill
- * (`HumanWeaponPresent.PRESENT`). `fire` is the trigger press 0.1 s, the
- * muzzle's rise 0.07 s and its return 0.25 s, 0.42 s in all
- * (`HumanWeaponPresent.SHOT`), the muzzle rising 14 degrees at novice to 7 at
- * elite (`HumanWeaponPresent.RISE`). The bore may miss the aim point by 1
- * degree (`HumanWeaponPresent.DISPERSION`). A target more than 60 degrees off
- * the heading is refused (`HumanWeaponPresent.TURN`).
+ * brings the weapon onto the line in 0.9 s at novice to 0.5 s at elite skill.
+ * `fire` is the trigger press 0.1 s, the muzzle's rise 0.07 s and its return
+ * 0.25 s, 0.42 s in all, the muzzle rising 14 degrees at novice to 7 at elite.
+ * The bore may miss the aim point by 1 degree. A target more than 60 degrees
+ * off the heading is refused.
  *
  * First pass: the target is read once at the action's start, the holster is a
  * prop where the scene stands it and does not ride the body, and no reload is

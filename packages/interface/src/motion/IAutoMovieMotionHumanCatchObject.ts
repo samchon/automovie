@@ -20,7 +20,7 @@ import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanAct
  * and moved so the glove's pocket meets it. The fingers take the turn about the
  * palm's normal (`ROLLS`, upward first) the arm holds at the contact with the
  * least strain (`AutoMovieMotionHumanBend.strain`), so the wrist's range
- * decides it. The ball's size is the ball's own (`ball`, `HumanBall`). The
+ * decides it. The ball's size is the ball's own (`ball`). The
  * hands travel there on minimum-jerk progress over the aimed movement time to
  * an object of its size (McIntosh et al. 2018,
  * `motionHumanTiming.aimed`), arriving at contact; the anticipatory

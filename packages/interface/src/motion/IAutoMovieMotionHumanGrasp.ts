@@ -19,7 +19,7 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
  * facing into the object, and the wrapped axis runs along `+X`, the thumb side
  * toward `+X`. The grasp lays the hand's grip socket (the centre of a power
  * grip, 25 mm out from the palm) on the affordance point with the socket's palm
- * normal along `-Y` and its thumb-side forward along `+X` (`HumanHand.reach`),
+ * normal along `-Y` and its thumb-side forward along `+X`,
  * which fixes the hand's rotation, and then sets the palm on the grasped part's
  * near surface, half the grasped width back from the affordance point on the
  * part's axis, so a thick part is not entered by a palm placed for the socket's

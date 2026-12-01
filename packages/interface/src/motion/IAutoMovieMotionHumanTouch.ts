@@ -57,19 +57,18 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * hands over the ears), each item a row of `(effector, region, kind, timing)`.
  *
  * The hand reaches the region in the free-space transport time of the distance
- * (`motionHumanTiming.transport`), repeats the kind's stroke `count` times
- * (`AutoMovieMotionHumanTouchForm.FORMS`), dwells for the hold and goes back in
- * the reach's time; the manner's tempo scales every span and its extent the
- * lift and the travel. The feet stay planted and the body keeps the entry
- * posture. A region of the performer's limbs is read on the entry pose, so it
- * must ride a limb the touch does not move, except a region on the other arm: a
- * person scratching or patting their own forearm first brings it up, so that
- * arm is carried on the same envelope to its forearm held across the front of
- * the waist, palm down, and the region is read on the arm held there
- * (`present`). A region above the shoulder that the standing arm does not reach
- * (a taller person's cheek) is risen to on the toes, and a region beyond the
- * standing arm (a thigh slapped while standing) is leaned into, each as far as
- * the hand needs (`AutoMovieMotionHumanTouchStance`), a leg's region then read
+ * (`motionHumanTiming.transport`), repeats the kind's stroke `count` times,
+ * dwells for the hold and goes back in the reach's time; the manner's tempo
+ * scales every span and its extent the lift and the travel. The feet stay
+ * planted and the body keeps the entry posture. A region of the performer's
+ * limbs is read on the entry pose, so it must ride a limb the touch does not
+ * move, except a region on the other arm: a person scratching or patting their
+ * own forearm first brings it up, so that arm is carried on the same envelope
+ * to its forearm held across the front of the waist, palm down, and the region
+ * is read on the arm held there (`present`). A region above the shoulder that
+ * the standing arm does not reach (a taller person's cheek) is risen to on the
+ * toes, and a region beyond the standing arm (a thigh slapped while standing)
+ * is leaned into, each as far as the hand needs, a leg's region then read
  * on the legs as the lean leaves them; one still out of reach at the lean's
  * limit is refused. A seated or carried body does not rise.
  *
@@ -250,7 +249,7 @@ export namespace IAutoMovieMotionHumanTouch {
      * With `prop` on a region of the performer's own, the grasp the tool was
      * taken up by for its use (`pickUp`'s `handle` and `use.line`): the stroke
      * holds the tool as that grasp presents it at the region
-     * (`HumanGraspUse.presented`, the region as the use's place) and moves only
+     * (the region as the use's place) and moves only
      * its point, as a razor keeps its angle on the jaw. Absent, the prop's
      * point faces into the region.
      */
@@ -291,7 +290,7 @@ export namespace IAutoMovieMotionHumanTouch {
     /**
      * The arms' segments that lie on the performer's own body while the hands
      * are on their regions, as a self-hug's forearms lie on each other and on
-     * the chest (`AutoMovieMotionHumanTouchContacts.sided`); none when absent.
+     * the chest; none when absent.
      */
     rests?: readonly IAutoMovieMotionHumanTouchContacts.IDeclared[];
 
@@ -389,10 +388,9 @@ export namespace IAutoMovieMotionHumanTouch {
 
     /**
      * What the effector's along axis lies on: the travel's tangent, or `arm`,
-     * the direction away from the elbow across the region
-     * (`AutoMovieMotionHumanTouchPath.lay`), or `reach`, for an effector that
-     * meets its place end on: its facing axis runs from the elbow straight to
-     * the place (`AutoMovieMotionHumanTouchPath.reach`) and its along axis lies
+     * the direction away from the elbow across the region, or `reach`, for an
+     * effector that meets its place end on: its facing axis runs from the elbow
+     * straight to the place and its along axis lies
      * on the world's up, or `upright`, the world's up as a held vessel stands,
      * the effector facing against `facing`, or `limb`, the long axis of the
      * touched limb (`facing`) square to the region's normal, so a flat hand
@@ -404,7 +402,7 @@ export namespace IAutoMovieMotionHumanTouch {
     /**
      * The hand's rotation the stroke keeps, world, on the entry posture, turned
      * with the posture's heading: a held tool laid as the grasp chosen for its
-     * use presents it (`HumanGraspUse.presented`), so only its point moves. The
+     * use presents it, so only its point moves. The
      * effector is laid by `lay` when absent.
      */
     held?: IAutoMovieQuaternion;
@@ -422,21 +420,20 @@ export namespace IAutoMovieMotionHumanTouch {
     turn?: IAutoMovieMotionHumanTouch.ITurn;
 
     /**
-     * With `upright`, the level world direction the effector faces against
-     * (`AutoMovieMotionHumanTouchUpright`); the region's level normal when
-     * absent. With `limb`, the touched limb's long axis, world, that the
-     * effector's along axis follows; the travel's tangent when absent.
+     * With `upright`, the level world direction the effector faces against; the
+     * region's level normal when absent. With `limb`, the touched limb's long
+     * axis, world, that the effector's along axis follows; the travel's tangent
+     * when absent.
      */
     facing?: IAutoMovieVector3;
 
     /**
      * With `upright` or `held`, how far the vessel leans toward the region at
-     * the face, degrees (`AutoMovieMotionHumanTouchUpright.tip`): the goal
+     * the face, degrees: the goal
      * holds it so leaned, so the arm is carried toward the arm that holds it at
-     * the lips, while the hand's attitude on the way
-     * (`AutoMovieMotionHumanDrinkingArm.carried`) carries it as it is laid or
-     * held, tipped over the last `TIP` of the carry's progress and righted over
-     * the first `TIP` of the way back; no lean when absent.
+     * the lips, while the hand's attitude on the way carries it as it is laid
+     * or held, tipped over the last `TIP` of the carry's progress and righted
+     * over the first `TIP` of the way back; no lean when absent.
      */
     lean?: number;
 

@@ -3,7 +3,7 @@ import type { IAutoMovieProficiency } from "./IAutoMovieProficiency";
 /**
  * The shape of the attribute effect table (`HUMAN_ATTRIBUTE_EFFECTS`): what
  * each group attribute moves, each effect read between its value at the
- * attribute's 0 and at its 1 (`HumanAttribute.effect`).
+ * attribute's 0 and at its 1.
  */
 export interface IAutoMovieMotionHumanAttributeEffects {
   /** What discipline moves. */

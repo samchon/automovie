@@ -7,7 +7,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * distance past any plane is one sinusoid of the swivel, refused on the arc
  * between its roots (`swivelArcs`); a hint is kept when its swivel meets every
  * bound, else moved to the nearest swivel that does. The drinking range is four
- * such bounds (`AutoMovieMotionHumanDrinkingSwivel`).
+ * such bounds.
  */
 export namespace IAutoMovieMotionHumanSwivelBound {
   /** The half-space an elbow is kept in: `normal · (elbow - point) >= margin`. */

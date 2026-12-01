@@ -27,7 +27,7 @@ export namespace IAutoMovieMotionHumanEnsemble {
    * distributions, an optional role, and a place.
    *
    * The draws are keyed by the chain seed, the id, the member's index and the
-   * quantity (`HumanAttribute.stream`), so adding a member or an attribute
+   * quantity, so adding a member or an attribute
    * leaves every other member's values bit-identical. A preset names a set of
    * distributions (`HUMAN_ENSEMBLE_PRESETS`); `attributes` and `proficiency`
    * override its rows. A member's place is its formation slot at second 0, or
@@ -87,11 +87,10 @@ export namespace IAutoMovieMotionHumanEnsemble {
 
     /**
      * How much of each member is performed, by member: `full` performs it,
-     * `instanced` displays a template member's pose moved to its place
-     * (`HumanEnsemble.instance`), `population` hands it to the instanced
-     * population layer (`HumanPopulation`) and leaves it out of the
-     * performance. Declared by the author, never by a camera; `full` when
-     * absent.
+     * `instanced` displays a template member's pose moved to its place,
+     * `population` hands it to the instanced population layer
+     * (`HumanPopulation`) and leaves it out of the performance. Declared by the
+     * author, never by a camera; `full` when absent.
      */
     detail?: (
       member: IAutoMovieMotionHumanEnsemble.IMemberRef,

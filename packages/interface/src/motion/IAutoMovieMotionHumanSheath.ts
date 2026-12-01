@@ -59,9 +59,9 @@ export namespace IAutoMovieMotionHumanSheath {
   }
 
   /**
-   * Where a carrier hangs at its wearer's hip, as the wearer's own body sets it
-   * (`HumanSheath.hang`): on the hips at the belt line, its mouth off the
-   * pelvis by the room a hand on the seated blade's handle takes.
+   * Where a carrier hangs at its wearer's hip, as the wearer's own body sets
+   * it: on the hips at the belt line, its mouth off the pelvis by the room a
+   * hand on the seated blade's handle takes.
    */
   export interface IHang {
     /** The hip it hangs at. */

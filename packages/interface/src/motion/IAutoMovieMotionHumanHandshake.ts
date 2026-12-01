@@ -16,9 +16,9 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * hands then turn in their palms' planes together, the palms' contact
  * unchanged, to the pair of turns whose open hands keep every phalanx off the
  * other's forearm and which both arms reach best at the clasp and at the pump's
- * top and bottom alike (`HumanClasp.choose`), so each hand's fingers close
+ * top and bottom alike, so each hand's fingers close
  * round the other's hand rather than lie along its wrist. Inverse kinematics
- * solves each arm (`HumanHand.place`, an effector socket on a world target),
+ * solves each arm (an effector socket on a world target),
  * and through the clasp and
  * the pump the arm keeps the configuration it clasped in
  * (`IAutoMovieHumanLimbGoal.reference`); the feet stay planted as the stand law
@@ -26,7 +26,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * (`handshakeMeeting`), computed once from the two shoulders, so the palms meet
  * without either reading the other's moving hand. A seated pair whose arms
  * alone fall short leans its trunks forward over the seat, the hand's target
- * first (`HumanSeatedReach`, Chan and Dubey 1995), the lean coming in over the
+ * first (Chan and Dubey 1995), the lean coming in over the
  * reach and going over the return. The comfortable reach is the
  * shoulder-to-palm distance of an arm offering a hand: the upper arm 30 degrees
  * forward of hanging and the elbow flexed 45 degrees, which slopes the forearm
@@ -44,10 +44,10 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * Phases, the handshake's reach, grasp, shake and release (Jindai et al.,
  * reviewed by Prasad et al. 2022, Human-Robot Handshaking: A Review, Int. J.
  * Soc. Robot.): the reach is a minimum-jerk transport whose time is the
- * reach-to-grasp movement time over the comfortable reach (`HumanPrehension`),
+ * reach-to-grasp movement time over the comfortable reach,
  * the longer of the two partners' so both palms arrive together; the hand opens
  * during the reach to the offered hand of `HumanClasp.open` and its digits
- * close from there on the partner's hand by the clasp (`HumanGrip`); the shake
+ * close from there on the partner's hand by the clasp; the shake
  * moves the shared point up and down at 2.43 Hz for two cycles, the greeting
  * handshake of Tagne et al. 2016 (0.90 s of main shaking at 2.43 Hz, as
  * tabulated by Prasad et al.), with a vertical amplitude of 25 mm about the

@@ -3,8 +3,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
 /**
  * Taking, holding and releasing an object by hand: the grasp, the carry pose
- * and the regrasp. pickUp and putDown share one reach model
- * (`HumanPrehension`).
+ * and the regrasp. pickUp and putDown share one reach model.
  *
  * A method here is a method of `AutoMovieMotionHumanChain` when its name is in
  * `AutoMovieMotionHumanActionName`. Any other member is a registered law or
@@ -33,7 +32,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  *   297.27 ms per decade of amplitude A in millimetres and c = 0.65 ms per
  *   millimetre of width W (r^2 = 0.97). Amplitudes below the study's shortest
  *   (170 mm) take its value, since the fit is not valid there; skill varies the
- *   duration through the cross-task timing variability (`HumanSkill.jitter`),
+ *   duration through the cross-task timing variability,
  *   no study of reaching speed by proficiency having been located.
  * - Peak aperture. It scales with the object's width with a slope of about 0.8
  *   (Smeets and Brenner 1999, Motor Control 3:237, as cited by Utz et al.

@@ -587,8 +587,7 @@ export namespace IAutoMovieMotionHumanVariation {
     radius: number;
 
     /**
-     * The end point scatter of the striking hand or foot, metres
-     * (`HumanSkill.scatter`).
+     * The end point scatter of the striking hand or foot, metres.
      */
     scatter: number;
 

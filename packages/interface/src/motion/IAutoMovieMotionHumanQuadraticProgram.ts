@@ -27,9 +27,9 @@
  *
  * The curvature and the rows only couple variables within `band` of each other,
  * so every linear system is the banded reduced form `P + σI + Aᵀ diag(ρ) A`
- * (the paper's indirect form), factored by a banded Cholesky factorisation
- * (`HumanQuadraticBand`). A warm start carries the iterates of a solve of the
- * same rows with other bounds.
+ * (the paper's indirect form), factored by a banded Cholesky factorisation. A
+ * warm start carries the iterates of a solve of the same rows with other
+ * bounds.
  */
 export namespace IAutoMovieMotionHumanQuadraticProgram {
   /** The problem. */

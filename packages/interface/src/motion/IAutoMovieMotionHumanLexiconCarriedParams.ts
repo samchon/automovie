@@ -18,11 +18,11 @@ export interface IAutoMovieMotionHumanLexiconCarriedParams {
    * the same parameters. Over the first `lift` seconds the body is lifted from
    * where it stands onto the carrier, rising before it crosses; over the last
    * `setDown` seconds it is set down on its feet below where it rode. A second
-   * helper named by `with` takes the other side of a carry that has one
-   * (`HumanCarriedCoupling.PAIRED`), and the body rests on both. Refused: no
-   * carrier, or the person named as their own (`partner`); a second helper on a
-   * carry with no other side (`with`); a lift and set-down that leave nothing
-   * to hold (`lift`); a borne mass no lean of the carrier balances (`extra`).
+   * helper named by `with` takes the other side of a carry that has one, and
+   * the body rests on both. Refused: no carrier, or the person named as their
+   * own (`partner`); a second helper on a carry with no other side (`with`); a
+   * lift and set-down that leave nothing to hold (`lift`); a borne mass no lean
+   * of the carrier balances (`extra`).
    *
    * The coupling is solved once per cast and key, whichever role plans first,
    * and over the hold the key posture rides the carrier's displayed bone its

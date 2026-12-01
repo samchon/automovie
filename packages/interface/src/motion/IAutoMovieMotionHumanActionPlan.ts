@@ -235,9 +235,9 @@ export interface IAutoMovieMotionHumanActionPlan {
   ): void;
 
   /**
-   * The native playback phases a law attached to this plan
-   * (`HumanPreparedPlayback.attach`), which a display leaf evaluates in place
-   * of the posture reader; absent for a plan read only through `posture`.
+   * The native playback phases a law attached to this plan, which a display
+   * leaf evaluates in place of the posture reader; absent for a plan read only
+   * through `posture`.
    */
   playback?: IAutoMovieMotionHumanPlayback.IBinding;
 
@@ -390,7 +390,7 @@ export interface IAutoMovieMotionHumanActionPlan {
   /**
    * The span in which the body flies, touching nothing, and the angular
    * momentum it flies with. The performance turns the composed body through it
-   * after placement (`HumanPerformanceFlight`): the shape the carrier, its
+   * after placement: the shape the carrier, its
    * overlays and its layers give, integrated by conserved angular momentum,
    * handed back through `airborne`. Absent for an action with no flight, or one
    * whose flight does not turn.

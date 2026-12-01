@@ -12,9 +12,9 @@ import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
  * cut or reached, so `cycle` refuses a template whose window is not inside one
  * stepping action. `standing` holds a settled stand at every phase. The design
  * lays the formation's blocks for the engine's own `formationSlotPosition`,
- * whose placement with the facing turned about is the formation's
- * (`HumanFormation`), so a population member stands on the slot it would have
- * had as a performer; the performed members are its hero overrides.
+ * whose placement with the facing turned about is the formation's, so a
+ * population member stands on the slot it would have had as a performer; the
+ * performed members are its hero overrides.
  */
 export namespace IAutoMovieMotionHumanPopulation {
   /** A template's cycle, the record the render's pose take reads. */

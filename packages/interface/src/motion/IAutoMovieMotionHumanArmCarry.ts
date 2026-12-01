@@ -92,9 +92,9 @@ export namespace IAutoMovieMotionHumanArmCarry {
 
     /**
      * The action's instants the arm's whole action is planned over as one
-     * trajectory (`AutoMovieMotionHumanArmPlanned.planned`): the reach, the
+     * trajectory: the reach, the
      * hold on the goal's site and the return, in the clock's instants or as the
-     * weight states them (`AutoMovieMotionHumanArmPlanned.stated`); when
+     * weight states them; when
      * absent, the deprecated joint-space carry (`carry`), kept until every law
      * states its span.
      */
@@ -124,7 +124,7 @@ export namespace IAutoMovieMotionHumanArmCarry {
      * Whether the planned arm follows its goal from its reach on, a person who
      * moves (by the share of the reach made, then wholly on the hold): the plan
      * with a correction toward `goal` read at each second, moved within the
-     * audit's travel bound (`AutoMovieMotionHumanArmFollow.follower`); the plan
+     * audit's travel bound; the plan
      * alone when absent.
      */
     tracked?: boolean;
@@ -133,8 +133,8 @@ export namespace IAutoMovieMotionHumanArmCarry {
      * The law's own speed bound on the planned arm, for a stroke whose hold is
      * its delivery (a punch, a throw, a swing): the fastest the arm's probes
      * may move at each second, metres per second, which the planner admits the
-     * course against in place of the pace it reads off a daily reach
-     * (`HumanArmTrajectoryLaid`). Absent, that reach pace.
+     * course against in place of the pace it reads off a daily reach. Absent,
+     * that reach pace.
      *
      * @param seconds Seconds since the action's start.
      * @returns Metres per second, positive.
@@ -170,9 +170,8 @@ export namespace IAutoMovieMotionHumanArmCarry {
 
     /**
      * The radius about its site the hand's contact may land within on the hold,
-     * metres: the site's own, or the region's extent; the contact skin the
-     * audits read a hand on its region with
-     * (`AutoMovieMotionHumanAuditTangle.BUILT`) when absent.
+     * metres: the site's own, or the region's extent; when absent, the skin's
+     * 10 mm give (`AutoMovieEngineFilmTolerance.SELF`).
      */
     disc?: number;
     /**
@@ -198,7 +197,7 @@ export namespace IAutoMovieMotionHumanArmCarry {
     /**
      * The hand's world rotation on the way, for a hand that holds an object
      * whose attitude matters (a glass kept upright), solved at the wrist on the
-     * arm the blend places (`HumanHandAttitude.held`); the blend when absent.
+     * arm the blend places; the blend when absent.
      * Read only between the ends, it must meet the held end's hand at weight 0
      * and the goal's at 1, or the hand steps as the carry leaves or joins.
      *

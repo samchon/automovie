@@ -16,17 +16,17 @@
  * strain ({@link AutoMovieMotionHumanBend.strain}). A hammer turns about the
  * wrist up to `RAISE` degrees and strikes back down onto the work point once a
  * cycle; a saw pushes and pulls its teeth along its line over the work point by
- * a stroke of half the forearm; a spoon circles inside the vessel it stirs
- * (`HumanToolWork`); a screwdriver turns about its own axis into the work, the
- * forearm's pronation and supination of 60 degrees each way (inside the
- * functional forearm rotation of Giachino, Benoit and Heaney 2015, J Wrist Surg
- * 4). The hand reaches the working pose in the aimed movement time (McIntosh et
- * al. 2018), works `cycles` cycles of `PERIODS` seconds (provisional), and
- * returns, its fingers kept closed on the tool as the grip left them. Experts
- * vary amplitude less (Bril et al. 2010, J Exp Psychol Hum Percept Perform
- * 36:825); the seeded variation is not drawn yet. Events: `ready`, per cycle
- * `contact<n>` (the strike, the stroke's middle, the circle's nearest point,
- * the turn's end), and `recover`.
+ * a stroke of half the forearm; a spoon circles inside the vessel it stirs; a
+ * screwdriver turns about its own axis into the work, the forearm's pronation
+ * and supination of 60 degrees each way (inside the functional forearm rotation
+ * of Giachino, Benoit and Heaney 2015, J Wrist Surg 4). The hand reaches the
+ * working pose in the aimed movement time (McIntosh et al. 2018), works
+ * `cycles` cycles of `PERIODS` seconds (provisional), and returns, its fingers
+ * kept closed on the tool as the grip left them. Experts vary amplitude less
+ * (Bril et al. 2010, J Exp Psychol Hum Percept Perform 36:825); the seeded
+ * variation is not drawn yet. Events: `ready`, per cycle `contact<n>` (the
+ * strike, the stroke's middle, the circle's nearest point, the turn's end), and
+ * `recover`.
  *
  * The plan carries the tool's working point in the hand (`IPlan.tool`), so a
  * capture reads it from the displayed hand; the tool stays held after.

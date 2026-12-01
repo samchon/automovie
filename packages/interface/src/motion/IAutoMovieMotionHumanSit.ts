@@ -41,7 +41,7 @@ import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated"
  * window starts at contact.
  *
  * A seat above 1.2 of the popliteal height, or one sat astride, is got onto
- * instead ({@link HumanMountOn}): the feet leave the floor for the seat's rests
+ * instead: the feet leave the floor for the seat's rests
  * or hang, under the same parameters, events and cancel table.
  */
 export namespace IAutoMovieMotionHumanSit {

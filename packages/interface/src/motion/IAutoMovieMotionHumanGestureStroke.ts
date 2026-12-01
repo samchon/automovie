@@ -16,7 +16,7 @@ import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
  * Hand gestures are effector goals. Each names a hand surface, a world point
  * and a hand rotation; the gesture law transports the hand there in the
  * preparation phase and back in the retraction, and the arm is solved by
- * inverse kinematics ({@link HumanHand}). Points are built in the performer's
+ * inverse kinematics. Points are built in the performer's
  * own frame (`x` left, `y` up, `z` forward from the root) from the body's
  * measure, or on a target or on the body's own face, so every gesture fits any
  * stature and proportion. A place of the air is written in the names of

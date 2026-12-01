@@ -15,14 +15,14 @@ export interface IAutoMovieMotionHumanLexiconSwordParams {
    * The contact pose puts the landing part (`LANDS.cut` along the held thing's
    * edge, or its working point when it declares no edge) on the target with the
    * edge along the travel, the blade's lean back and its turn about the travel
-   * chosen by the arm's fit (`HumanSwordLanding`); the stroke is that pose
+   * chosen by the arm's fit; the stroke is that pose
    * turned back by `SWING` about the axis square to blade and travel, the hilt
    * going from a chamber by the shoulder to the contact on one progress, so the
    * edge leads through the whole arc. The aim, the contact pose, the chamber
    * and the path, then the shared stroke planner. `SWING`, the leans and turns
    * of the blade at contact and the chamber's place are provisional values
    * named in code and documentation; an unreachable target is refused, never
-   * shortened. The landing's fits (`HumanSwordLanding`), ending at the first
+   * shortened. The landing's fits, ending at the first
    * the arm holds exactly; each posture costs the stroke planner's two elbow
    * searches. Planned once per instance; nothing is shared between instances.
    * The plan closes over its constants and the entry state, released with the

@@ -31,7 +31,7 @@ export namespace IAutoMovieMotionHumanChainCore {
      * A hit instead of a named instant: the `index`-th hit on the struck
      * subject `on` (from 0), by the striking prop or anchored striker `by` when
      * given. Its strikers are composed before the struck performer, so the hit
-     * is known when this action is placed (`HumanHitTrack`). A reaction synced
+     * is known when this action is placed. A reaction synced
      * to a hit on its own performer goes in a chain of its own, composed after
      * the strikers' chains: inside the performer's main chain the hit track is
      * empty. Two people who strike and answer each other are composed as
@@ -70,7 +70,7 @@ export namespace IAutoMovieMotionHumanChainCore {
      * person answering the cue (a command, a shot), shortened by the
      * preparatory word when the track names one
      * (`AutoMovieMotionHumanCue.orders`), or a stated normal for a deliberate
-     * pause (`HumanResponse.latency`). Keyed by the performer, the synced
+     * pause. Keyed by the performer, the synced
      * action's id and `latency`, so it is the performer's own and no other draw
      * moves. None when absent.
      */

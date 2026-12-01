@@ -106,7 +106,7 @@ export namespace IAutoMovieMotionHumanPerformance {
 
     /**
      * What stands in the performers' way: the scene's walls and solid objects
-     * with their openings (`HumanObstacle`). A law that moves a body across the
+     * with their openings. A law that moves a body across the
      * floor reads them through its context and refuses a path through a solid;
      * none when absent, and then every path is free.
      */
@@ -114,7 +114,7 @@ export namespace IAutoMovieMotionHumanPerformance {
 
     /**
      * Blasts in the scene: each gives a hit to every person within its radius
-     * at its instant (`HumanBlast`, `hits`). None when absent.
+     * at its instant (`hits`). None when absent.
      */
     blasts?: readonly IAutoMovieMotionHumanBlast.IBlast[];
 

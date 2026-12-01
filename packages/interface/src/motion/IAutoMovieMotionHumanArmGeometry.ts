@@ -14,7 +14,7 @@ import type { IAutoMovieMotionHumanColliders } from "./IAutoMovieMotionHumanColl
  * swing-twist chart (`swingTwistRange.chart`, continuous and one to one over
  * the range, scaled so a unit is near a degree of swing), the elbow's and the
  * wrist's clinical angles; the arm's forward kinematics from its shoulder in a
- * posed frame (`HumanArmFrame`) and its probes; the shapes in its way and the
+ * posed frame and its probes; the shapes in its way and the
  * probes' distances to them are `HumanArmShapes`'.
  */
 export namespace IAutoMovieMotionHumanArmGeometry {
@@ -82,10 +82,9 @@ export namespace IAutoMovieMotionHumanArmGeometry {
   };
 
   /**
-   * The arm's posed geometry and obstacles prepared for one instant
-   * (`HumanArmFrame`). The trajectory retains this frame for its solve.
-   * `surface`, `owners`, `segments` and `corners` describe the same probes in
-   * matching index order.
+   * The arm's posed geometry and obstacles prepared for one instant. The
+   * trajectory retains this frame for its solve. `surface`, `owners`,
+   * `segments` and `corners` describe the same probes in matching index order.
    */
   export interface IFrame {
     /** The shoulder parent's unit world rotation and world position, metres. */

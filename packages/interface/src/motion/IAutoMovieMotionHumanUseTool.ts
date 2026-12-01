@@ -23,7 +23,7 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * strain. A hammer turns about the wrist up to 70 degrees and strikes back down
  * onto the work point once a cycle; a saw pushes and pulls its teeth along its
  * line over the work point by a stroke of half the forearm; a spoon circles
- * inside the vessel it stirs (`HumanToolWork`); a screwdriver turns about its
+ * inside the vessel it stirs; a screwdriver turns about its
  * own axis into the work, the forearm's pronation and supination of 30 degrees
  * each way. The hand reaches the working pose in the aimed movement time
  * (McIntosh et al. 2018), works `count` cycles, and returns, its fingers kept

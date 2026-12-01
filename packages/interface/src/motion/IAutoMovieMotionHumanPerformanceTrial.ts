@@ -7,7 +7,7 @@ import type { IAutoMovieMotionHumanPerformanceState } from "./IAutoMovieMotionHu
  * An alignment trial's planning, kept for the placement that follows it.
  *
  * An action synced to an instant is planned at the start found so far until
- * that start settles (`HumanPerformanceSchedule.align`), and then placed at the
+ * that start settles, and then placed at the
  * start the alignment returns. A plan is a pure function of its intent, the
  * start it is planned at and the placed state, so when the placement is of the
  * same intent, at the same start, with nothing placed in between, it would plan

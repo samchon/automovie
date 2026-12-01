@@ -9,7 +9,7 @@ import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGrasp
 /**
  * A held tool used as the grasp it was taken up by presents it: the act that
  * works with it keeps the hand's rotation the grasp was chosen to hold at the
- * place of use (`HumanGraspUse.presented`), so it asks the wrist only what the
+ * place of use, so it asks the wrist only what the
  * grip was taken for, and a second hand that steadies the tool (a camera's
  * other end) is laid on the tool's other handle where the first hand carries
  * it.
@@ -47,15 +47,14 @@ export namespace IAutoMovieMotionHumanHeldUse {
 
   /**
    * The other hand on a held tool's other handle: its reach, hold and return
-   * planned as one trajectory over the span the act's own weight states
-   * (`AutoMovieMotionHumanArm.stated`), from its entry angles to the grasp of
-   * that handle where the holding hand's goal puts the tool at each second, so
-   * it meets the tool as the tool arrives and leaves it as it goes. The turn
-   * about the handle is chosen once, the one the arm reaches best with the tool
-   * at its use (`HumanGrasp.reachable`), and the arm is held to that solution.
-   * Input props of HumanHeldUse.second. The act's context and clock, the
-   * holding hand and its goal, the tool, the other handle, the tool's pose at
-   * its use and the weight.
+   * planned as one trajectory over the span the act's own weight states, from
+   * its entry angles to the grasp of that handle where the holding hand's goal
+   * puts the tool at each second, so it meets the tool as the tool arrives and
+   * leaves it as it goes. The turn about the handle is chosen once, the one the
+   * arm reaches best with the tool at its use, and the arm is held to that
+   * solution. Input props of HumanHeldUse.second. The act's context and clock,
+   * the holding hand and its goal, the tool, the other handle, the tool's pose
+   * at its use and the weight.
    */
   export type ISecondProps = {
     /**

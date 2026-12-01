@@ -24,16 +24,16 @@ import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
  *
  * The flight carries the quadratic drag its model body declares
  * (`IAutoMovieBody.drag`), drag-free without it. What it meets is the one
- * sweep's (`HumanPropSweep`): every person but the launcher, the props that do
+ * sweep's: every person but the launcher, the props that do
  * not fly and the floor. Flights do not meet each other, and a flying prop is
  * no collider.
  *
- * At its first contact the body's flight data decide what follows
- * (`HumanPropOutcome`): it sticks embedded, passes through, bounces or rolls
- * on; a prop whose data grant none stays where it struck, on the floor, riding
- * a struck prop or a struck person's bone. A bounce or a pass is swept again,
- * contact by contact, until the prop stays, rolls to rest or the film ends. A
- * flight still in the air at the film's end is unended.
+ * At its first contact the body's flight data decide what follows: it sticks
+ * embedded, passes through, bounces or rolls on; a prop whose data grant none
+ * stays where it struck, on the floor, riding a struck prop or a struck
+ * person's bone. A bounce or a pass is swept again, contact by contact, until
+ * the prop stays, rolls to rest or the film ends. A flight still in the air at
+ * the film's end is unended.
  */
 export namespace IAutoMovieMotionHumanPropFlight {
   /** One flight of a prop. */
@@ -79,7 +79,7 @@ export namespace IAutoMovieMotionHumanPropFlight {
 
     /**
      * What follows the first contact, by the body's flight data: a bounce, a
-     * pass, a roll (`HumanPropOutcome`); none when it stays where it struck.
+     * pass, a roll; none when it stays where it struck.
      */
     legs?: readonly IAutoMovieMotionHumanPropOutcome.ILeg[];
   }
@@ -105,7 +105,7 @@ export namespace IAutoMovieMotionHumanPropFlight {
     offset: IAutoMovieRigidTransform;
 
     /**
-     * What the contact does (`HumanPropOutcome.decide`); `stick` where it
+     * What the contact does; `stick` where it
      * stays.
      */
     outcome: "stick" | "bounce" | "roll" | "pass";

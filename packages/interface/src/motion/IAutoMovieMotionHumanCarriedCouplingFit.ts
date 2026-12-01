@@ -15,7 +15,7 @@ export namespace IAutoMovieMotionHumanCarriedCouplingFit {
    */
   export interface IFit {
     /**
-     * The bearer's stance (`HumanCarriedCouplingPose.stance`): trunk
+     * The bearer's stance: trunk
      * inclination, degrees, and lowering, a share of a squat's drop.
      */
     stance: IFitStance;

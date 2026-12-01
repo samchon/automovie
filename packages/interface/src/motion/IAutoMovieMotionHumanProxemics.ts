@@ -35,7 +35,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 export namespace IAutoMovieMotionHumanProxemics {
   /** The gap of a request between two people. A named gap. */
   export type Band =
-    /** 0.3 m (`HumanProxemics.GAPS`): an embrace, a whisper. */
+    /** 0.3 m: an embrace, a whisper. */
     | "intimate"
     /**
      * 0.6 m: squared up within arm's reach; a confrontation, not a fight: a
@@ -46,7 +46,7 @@ export namespace IAutoMovieMotionHumanProxemics {
     | "personal"
     /**
      * 1.5 m: two striking fighters squared off, out of punching reach and a
-     * step from a kick (`HumanProxemics.GAPS`; Maloney, Renshaw and Farrow
+     * step from a kick (Maloney, Renshaw and Farrow
      * 2021).
      */
     | "fighting"
@@ -54,7 +54,7 @@ export namespace IAutoMovieMotionHumanProxemics {
     | "social"
     /**
      * The gap where both people's hands meet midway with the elbows bent 35
-     * degrees (`HumanProxemics.HANDING_ELBOW`); it follows the arm length.
+     * degrees; it follows the arm length.
      */
     | "handing";
 

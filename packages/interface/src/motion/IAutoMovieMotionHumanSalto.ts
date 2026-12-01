@@ -7,7 +7,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * flip).
  *
  * A row of `jump`: the jump asked for `turns` somersaults its way, so the
- * performance's flight pass (`HumanPerformanceFlight`) turns the composed body
+ * performance's flight pass turns the composed body
  * by the angular momentum that lands them, a tuck laid over the flight turning
  * it faster. A request the take-off cannot meet is the pass's refusal.
  *

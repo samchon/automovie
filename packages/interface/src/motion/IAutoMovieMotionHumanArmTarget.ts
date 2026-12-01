@@ -53,7 +53,7 @@ export namespace IAutoMovieMotionHumanArmTarget {
     /**
      * The surface's offset from the wrist under the shape, hand-local metres,
      * when the row's issuer read it once for every row of one body, side,
-     * surface and shape (`AutoMovieMotionHumanArmTarget.prepareTarget`); read
+     * surface and shape; read
      * from the hand when absent. A row that changes its surface or shape drops
      * it.
      */

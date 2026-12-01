@@ -8,7 +8,7 @@ import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHuman
  *
  * Two phases, each turning about one axis, the body's left one:
  *
- * 1. Supported: the body rolls as a wheel (`GymnasticsWheel`) over its feet, its
+ * 1. Supported: the body rolls as a wheel over its feet, its
  *    leading foot and its two hands, its shape going from standing to the lunge
  *    `lunged` by the angle `REACH` and from there to the arched line `arched`
  *    by `RELEASE`, where the hands leave. The angle grows with constant angular

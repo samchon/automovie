@@ -20,7 +20,7 @@ import type { IAutoMovieMotionHumanWalkFacing } from "./IAutoMovieMotionHumanWal
  * along the handle's `-Y`, the thumb's side along its `+X`), turned about the
  * handle as far as its symmetry makes the same grasp and slid along its grip
  * band to whichever grasp the arm, its wrist within range, keeps nearest the
- * handle through the push (the shared chooser, `HumanFreedomChoice`), so the
+ * handle through the push (the shared chooser), so the
  * handle is in the fist. Each hand's place is then kept in the chest's frame
  * for the rest of the push, its turn kept with it; a turn the arm cannot meet
  * gives way about the grip socket.

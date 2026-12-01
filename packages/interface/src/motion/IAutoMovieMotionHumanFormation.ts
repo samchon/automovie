@@ -58,7 +58,7 @@ export namespace IAutoMovieMotionHumanFormation {
     until?: number;
 
     /**
-     * The member's slow deviation from its slot (`HumanEnsemble.station`): its
+     * The member's slow deviation from its slot: its
      * bound, metres, and the stream seed its lateral and depth deviations are
      * drawn from; none when absent.
      */

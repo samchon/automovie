@@ -12,11 +12,10 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
 /**
  * An arm carried to a place of the air: the hand surface laid on a point with a
  * facing, the arm's reach, hold and return planned as one trajectory over the
- * span the law states (`AutoMovieMotionHumanArm.carried`) and the fingers
+ * span the law states and the fingers
  * shaped by the weight; without a span, the deprecated joint-space carry by the
  * weight. The exercise, stretching, dance and sport laws place their arms this
- * way, at named grid places of the body
- * (`AutoMovieMotionHumanTargetGrid.place`) moved by their own curves.
+ * way, at named grid places of the body moved by their own curves.
  */
 export namespace IAutoMovieMotionHumanPlaced {
   /** An arm laid at a place. */
@@ -49,7 +48,7 @@ export namespace IAutoMovieMotionHumanPlaced {
      * The action's instants the arm's whole action is planned over, the reach
      * to the place, the hold on it and the return
      * (`AutoMovieMotionHumanArm.carried`'s `span`), in the law's clock instants
-     * or as the weight states them (`AutoMovieMotionHumanArm.stated`); the
+     * or as the weight states them; the
      * deprecated joint-space carry when absent.
      */
     span?: IAutoMovieMotionHumanArmPlanned.ISpan;

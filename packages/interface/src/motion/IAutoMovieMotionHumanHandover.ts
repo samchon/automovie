@@ -54,7 +54,7 @@ export namespace IAutoMovieMotionHumanHandover {
 
     /**
      * Where the receiving grip is handed over, world metres, as the partners'
-     * meeting places it (`HumanHandoverMeeting`); the standing pair's mutual
+     * meeting places it; the standing pair's mutual
      * goal when absent.
      */
     meet?: IAutoMovieVector3;

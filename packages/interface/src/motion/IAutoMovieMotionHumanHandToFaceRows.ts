@@ -30,13 +30,13 @@ import type { IAutoMovieMotionHumanTouchForm } from "./IAutoMovieMotionHumanTouc
  *
  * With `prop`, the task is performed with the prop the hand already holds (a
  * glass a `pickUp` took): the prop's own point, a vessel's `lip` or a phone's
- * `screen`, replaces the implied tool (`HumanHeld`), the fingers keep their
+ * `screen`, replaces the implied tool, the fingers keep their
  * grip, and the hand holds the prop through the task and after it. A prop that
  * is not in the hand is refused. With the `grasp` the prop was taken up by for
- * its use, the hand holds it at the face as that grasp presents it there
- * (`HumanHeldUse`), so the task asks the wrist only what the grip was chosen
- * for; with `other` as well, the other hand takes the prop's other handle where
- * the first carries it, as a camera is held in both hands.
+ * its use, the hand holds it at the face as that grasp presents it there, so
+ * the task asks the wrist only what the grip was chosen for; with `other` as
+ * well, the other hand takes the prop's other handle where the first carries
+ * it, as a camera is held in both hands.
  */
 export namespace IAutoMovieMotionHumanHandToFaceRows {
   /** The tasks. */

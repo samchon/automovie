@@ -20,9 +20,8 @@ import type { IAutoMovieMotionHumanPrimitive } from "./IAutoMovieMotionHumanPrim
  * lowers the shoulder and takes it away from a place above it. Each moves by
  * the least angle that brings the wrist within the kept share of the arm, and
  * no further than the shoulder needs to come level with the wrist or than its
- * limit (`GIRDLE`, `RAISE`). What remains is leaned into
- * (`AutoMovieMotionHumanLeanInto`), which refuses a region still out of reach
- * at its limit.
+ * limit (`GIRDLE`, `RAISE`). What remains is leaned into, which refuses a
+ * region still out of reach at its limit.
  */
 export namespace IAutoMovieMotionHumanTouchStance {
   /** What a stance is solved from. */

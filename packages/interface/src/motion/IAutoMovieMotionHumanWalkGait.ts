@@ -56,8 +56,8 @@ export interface IAutoMovieMotionHumanWalkGait {
 
   /**
    * The trunk's forward inclination from the upright alignment, degrees, shared
-   * between the pelvis and the spine by the lumbopelvic rhythm
-   * (`HumanTrunk.incline`) and tipped about the hips.
+   * between the pelvis and the spine by the lumbopelvic rhythm and tipped about
+   * the hips.
    */
   lean: number;
 

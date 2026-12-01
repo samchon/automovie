@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 /**
  * An aim kept on a world target from a moving support, every second.
  *
- * A carried plan (`HumanSupportCarry`) keeps its goals on the support, so a
+ * A carried plan keeps its goals on the support, so a
  * line aimed at the start turns and moves with the support while the target
  * stays in the world. The aim re-takes that line at each second: the line from
  * the carried pivot (the eye, the cheek) to the target against the carried

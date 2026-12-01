@@ -24,13 +24,13 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * the turn before the forearm's neutral so the turn is centred in that range. A
  * lid's knob, its axis nearer the vertical than `UPRIGHT`, takes the palm from
  * above. Each part's place is a target, so it can be a prop's point; the part's
- * outward normal is its axis. A part beyond the standing arm is leaned into
- * (`AutoMovieMotionHumanLeanInto`): the trunk tips about the hips by the least
- * pitch that keeps the wrist within `REACH` of the arm's length and straightens
- * as the part comes nearer (a drawer pulled out); a part still out of reach at
- * the lean's limit is refused, since it is walked up to first.
+ * outward normal is its axis. A part beyond the standing arm is leaned into:
+ * the trunk tips about the hips by the least pitch that keeps the wrist within
+ * `REACH` of the arm's length and straightens as the part comes nearer (a
+ * drawer pulled out); a part still out of reach at the lean's limit is refused,
+ * since it is walked up to first.
  *
- * The action is one arm phrase (`AutoMovieMotionHumanArm.stroke`): the hand
+ * The action is one arm phrase: the hand
  * reaches the part by `ready` in the aimed movement time to its width (McIntosh
  * et al. 2018), waits a brief moment for the grip, moves the part from
  * `strokeStart` to `strokeEnd` at the mechanism's pace (`operate.PACE`,

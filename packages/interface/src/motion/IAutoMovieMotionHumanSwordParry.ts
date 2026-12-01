@@ -4,7 +4,7 @@ import type { IAutoMovieMotionHumanSword } from "./IAutoMovieMotionHumanSword";
  * The parry of blade work: the strong of the blade brought across an incoming
  * blade where its attack is stopped.
  *
- * A parry answers an attack the author declared `parried` (`HumanSword`), named
+ * A parry answers an attack the author declared `parried`, named
  * by its anchor. It reads the attacker's blade at the attack's decisive
  * instant, where that blade stands stopped, and puts its own blade across it
  * there: point up for a high line and down for a low one, on the defender's

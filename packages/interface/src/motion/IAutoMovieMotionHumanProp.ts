@@ -141,7 +141,7 @@ export interface IAutoMovieMotionHumanProp {
   /**
    * The prop's cloth or cord lattice, for a prop that bends: a towel, a flag, a
    * rope. Its particles are solved once over the performance from the displayed
-   * poses (`HumanPerformanceSoft`): its anchors may ride a performer's bone
+   * poses: its anchors may ride a performer's bone
    * (`actor-bone`) or a rigid prop's frame (a `node` binding naming that prop's
    * subject), its body capsules a performer's bones, and a hand's grip on the
    * prop holds the particle nearest the hand. Its rest is in world metres.
@@ -206,8 +206,8 @@ export interface IAutoMovieMotionHumanProp {
 
   /**
    * The prop's physical data as its model declares it: its mass, which a hit it
-   * delivers in flight carries, and the contact data its flights read
-   * (`HumanPropFlight`). Absent when the model declares none.
+   * delivers in flight carries, and the contact data its flights read. Absent
+   * when the model declares none.
    */
   body?: IAutoMovieBody;
 

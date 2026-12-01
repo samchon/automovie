@@ -4,7 +4,7 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 /** Contracts used by HumanPerformanceHold.prop. */
 export namespace IAutoMovieMotionHumanPerformanceHold {
   /**
-   * A prop's world frame at a film second (`HumanPerformanceRead.prop`). Input
+   * A prop's world frame at a film second. Input
    * own of HumanPerformanceHold.prop. The performer reading the prop and their
    * own bones, for a prop they may carry.
    */

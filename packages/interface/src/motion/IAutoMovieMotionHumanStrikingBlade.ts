@@ -21,7 +21,7 @@ import type { IAutoMovieMotionHumanStrikingHeld } from "./IAutoMovieMotionHumanS
  * An advance carries the body with the stroke: the leading foot leaves the
  * floor at `strokeStart` and lands at `stroke`, the pelvis travels a share of
  * the foot's travel and sinks until both legs reach their feet, and the foot
- * and the pelvis come back from `relax` to `end` (`StrikingAdvance`).
+ * and the pelvis come back from `relax` to `end`.
  */
 export namespace IAutoMovieMotionHumanStrikingBlade {
   /**
@@ -122,7 +122,7 @@ export namespace IAutoMovieMotionHumanStrikingBlade {
 
     /**
      * How far the advance carries the leading foot, metres; the advance's full
-     * travel (`StrikingAdvance.travel`) when absent.
+     * travel when absent.
      */
     travel?: number;
 

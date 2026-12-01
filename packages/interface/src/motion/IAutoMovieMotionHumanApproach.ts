@@ -11,7 +11,7 @@ import type { IAutoMovieMotionHumanProxemics } from "./IAutoMovieMotionHumanProx
  *
  * The goal is the stop, not the steps: the front of the performer's chest (the
  * sternum region) must end `gap` short of the target, horizontally, along the
- * line from where the performer stands to the target (`HumanProxemics`). The
+ * line from where the performer stands to the target. The
  * law turns that goal into the floor point the feet's midpoint must reach,
  * `gap` plus the chest's lead over the feet back from the target, and lets the
  * walk law place whole steps to it, so the stop is exact without sliding (the
@@ -38,7 +38,7 @@ import type { IAutoMovieMotionHumanProxemics } from "./IAutoMovieMotionHumanProx
  * walker's chest breadth, a waypoint abeam that person takes the walk round on
  * the side that deviates least. Walkers moving past each other are not avoided
  * here; reciprocal avoidance belongs to the engine. An Effort sets the walk's
- * step length, arm swing and elbow width (`HumanEffort`); bound flow's elbows
+ * step length, arm swing and elbow width; bound flow's elbows
  * held in cannot be shown, since the walk only widens them.
  *
  * With `track`, a person who moves is followed: their placed root is read ahead
@@ -87,7 +87,7 @@ export namespace IAutoMovieMotionHumanApproach {
 
     /**
      * Movement quality: Flow shortens the step by `0.15 flow`, Weight and Flow
-     * scale the arm swing, Flow draws the elbows in (`HumanEffort.modifiers`);
+     * scale the arm swing, Flow draws the elbows in;
      * its `time` factor is not read.
      */
     effort?: IAutoMovieMotionHumanEffort.IEffort;

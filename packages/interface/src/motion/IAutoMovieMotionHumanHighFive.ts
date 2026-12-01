@@ -16,7 +16,7 @@ import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
  * arms' reach demands. Partners of unequal stature therefore meet where the
  * shorter one can reach. Seated partners whose arms alone fall short lean their
  * trunks forward over the seat, the arm's target first, in equal shares of each
- * hip's flexion room (`HumanSeatedReach`, Chan and Dubey 1995); partners no
+ * hip's flexion room (Chan and Dubey 1995); partners no
  * point lies within both arms of, leaned as far as they can, are refused, never
  * stretched. Each role's hand reaches it in the free-space transport time of
  * its distance (`motionHumanTiming.transport`); the pair meets when the slower
@@ -32,7 +32,7 @@ import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
  * With `prop`, each role brings the prop its hand holds instead of the hand:
  * the prop's point (a glass's `lip`) comes to the shared point with the vessel
  * upright, so two glasses meet rim to rim as in a toast, and the hand keeps its
- * prop afterwards (`HumanHeld`).
+ * prop afterwards.
  *
  * Events: the phrase instants, with `meet` at `ready` and `rebound` at `relax`;
  * both partners share `meet`.

@@ -106,8 +106,7 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * solutions the last plan of the same action in the same performance reached
    * (an alignment trial's, a replan's over another span), by the arms solved
    * together, and the map this plan's solutions are written into for the next.
-   * A plan's arm groups read and write it
-   * (`AutoMovieMotionHumanArmPlanned.together`); a solution handed on is only
+   * A plan's arm groups read and write it; a solution handed on is only
    * the start of the next solve, which admits its own result. Absent, every
    * solve starts from its course.
    */
@@ -371,7 +370,7 @@ export namespace IAutoMovieMotionHumanActionContext {
     /**
      * What the carrier stands on when it is not the ground: the first prop its
      * plan plants a foot on (a stance on a cart's bed), so an overlay that
-     * begins with it is carried by that prop (`HumanSupportFrame`). Absent on
+     * begins with it is carried by that prop. Absent on
      * the ground.
      */
     support?: IAutoMovieMotionHumanContactWindow.Support;

@@ -123,9 +123,8 @@ export namespace IAutoMovieMotionHumanSegment {
 
     /**
      * Each stopped weapon's planted limb goal, by the weapon's id: the limb's
-     * end and middle joints as the action displays them at the committed stop
-     * (`HumanSegmentStop`); empty for an action whose law takes its stops
-     * itself.
+     * end and middle joints as the action displays them at the committed stop;
+     * empty for an action whose law takes its stops itself.
      */
     stops: ReadonlyMap<string, IAutoMovieHumanLimbGoal>;
 

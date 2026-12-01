@@ -11,7 +11,7 @@ import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
  * A handle can be wrapped from any side, and the side a hanging arm reaches
  * most easily leaves a blade or a barrel where the wrist cannot later aim it.
  * So a grasp taken for a use must also hold in one more key pose of the grasp's
- * choice (`HumanGrasp.reachable`): the tool presented ahead of the shoulder on
+ * choice: the tool presented ahead of the shoulder on
  * the line of its use.
  */
 export namespace IAutoMovieMotionHumanGraspUse {
@@ -77,9 +77,9 @@ export namespace IAutoMovieMotionHumanGraspUse {
      * the place; `along` lays the tool along the surface of its place with the
      * working point's own face on it, as a razor lies on the jaw or a comb on
      * the scalp, its way along the surface the hand's own (a place on the body
-     * only); `worn` puts the thing on that place as it is worn
-     * (`HumanWorn.frame`), the whole frame of its `wear` socket on the region,
-     * as a hat goes on the crown or spectacles on the nose (a region only).
+     * only); `worn` puts the thing on that place as it is worn, the whole frame
+     * of its `wear` socket on the region, as a hat goes on the crown or
+     * spectacles on the nose (a region only).
      */
     line: "forearm" | "oblique" | "square" | "across" | "along" | "worn";
 

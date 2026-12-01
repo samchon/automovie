@@ -5,10 +5,10 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * the back to the bar, a backward lay-out over it with the back arched, the
  * legs lifted after the hips pass, and a landing on the back.
  *
- * The take-off is the jump's push-off (`GymnasticsTakeoff`), aimed so the
+ * The take-off is the jump's push-off, aimed so the
  * centre of mass peaks at the bar axis plus the authored reserve. It comes down
  * at the landing place at the height it has lying on its back there. The flight
- * is ballistic in the centre of mass (`GymnasticsFlight`), and its rotation
+ * is ballistic in the centre of mass, and its rotation
  * runs through the whole flight from the take-off, as the angular momentum a
  * flop builds during the take-off (Dapena 1980, "Mechanics of rotation in the
  * Fosbury-flop", Med Sci Sports Exerc 12:45-53: most of the somersault's
@@ -21,7 +21,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * upright to inverted in a frame or two. The arch is keyed: the joints go from
  * the take-off's to `arched` at the apex and to `piked`, the legs lifted, after
  * it. The body comes down when the lowest of its shapes reaches the landing
- * surface, and lies on its back there (`GymnasticsMat`).
+ * surface, and lies on its back there.
  *
  * The bar is the scene's high jump, a prop whose `bar` affordance is the
  * crossbar (`createHighJump`'s). The law reads its axis where the prop stands

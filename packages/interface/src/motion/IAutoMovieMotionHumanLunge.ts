@@ -52,7 +52,7 @@ export interface IAutoMovieMotionHumanLunge {
    * than twice `transition`. Pivot steps follow the horse's bearing: one step
    * is two foot swings of the stance step's period, 0.7 s at the reference hip
    * (`step.PERIOD` 0.35 s), taken whenever the bearing has moved a third of the
-   * hip's twist from the feet (`HumanLungePivot.TRIGGER`).
+   * hip's twist from the feet.
    */
   duration: number;
 

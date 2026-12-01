@@ -39,7 +39,7 @@ export namespace IAutoMovieMotionHumanTouchEffector {
 
     /**
      * Extra flexion of the fingers over the shape, degrees, as the touch's kind
-     * curls them (`AutoMovieMotionHumanTouchForm.curled`); none when absent.
+     * curls them; none when absent.
      */
     curl?: number;
   }

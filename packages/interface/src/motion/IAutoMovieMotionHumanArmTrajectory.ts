@@ -8,10 +8,10 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
  * joint-space waypoints over the reach, the hold and the return are the
  * variables, the objective and the constraints are `HumanArmTrajectoryModel`'s,
  * and the problem is solved by penalty sequential convex optimisation with a
- * trust region (TrajOpt's Algorithm 1, `HumanArmOptimiser`) from a seed whose
+ * trust region (TrajOpt's Algorithm 1) from a seed whose
  * hold is solved by inverse kinematics and whose reach and return are a
- * sampling planner's clear paths (`HumanArmSeed`), its waypoints refined where
- * they do not bound what lies between them (`HumanArmRefine`). Two arms that
+ * sampling planner's clear paths, its waypoints refined where
+ * they do not bound what lies between them. Two arms that
  * move over one span are one problem, their probes kept clear of each other as
  * they both move: planning one after the other is incomplete where their paths
  * are coupled (Erdmann and Lozano-Pérez 1987, Algorithmica 2:477). A problem

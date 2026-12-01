@@ -257,7 +257,7 @@ export namespace IAutoMovieMotionHumanGesture {
     /**
      * A digit of `shape` aimed straight at the world's up or down: the moving
      * hands turn by the least rotation from the gesture's attitude, after
-     * `turn`, that points the digit's own direction (`HumanHandShape.digit`)
+     * `turn`, that points the digit's own direction
      * there, since a straight digit does not lie along the hand's axes (a
      * thumbs up's thumb stands about 35 degrees off the knuckle line). Requires
      * `shape`; no aim when absent.

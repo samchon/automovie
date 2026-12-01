@@ -4,7 +4,7 @@ import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmA
 import type { IAutoMovieMotionHumanArmCarry } from "./IAutoMovieMotionHumanArmCarry";
 
 /**
- * An arm's whole action planned as one trajectory (`HumanArmTrajectory`): its
+ * An arm's whole action planned as one trajectory: its
  * reach from rest, its hold on the goal's site and its return, read off the
  * posture so far and solved once, alone or with the other arm of the same
  * span.
@@ -96,10 +96,9 @@ export namespace IAutoMovieMotionHumanArmPlanned {
 
     /**
      * Whether the group's span is its law's own, which a replan at a slower
-     * tempo lengthens (`HumanPerformanceTempo`); unset for a span an end of
+     * tempo lengthens; unset for a span an end of
      * which another performer or a cue fixes (a meeting). Only such a span is
-     * handed back for a longer one before an optimisation
-     * (`HumanArmTrajectory.solve`).
+     * handed back for a longer one before an optimisation.
      */
     stretches?: boolean;
 
@@ -146,7 +145,7 @@ export namespace IAutoMovieMotionHumanArmPlanned {
     /** The span the solution was reached on. */
     span: IAutoMovieMotionHumanArmPlanned.ISpan;
 
-    /** The solver's state (`HumanArmTrajectory.ISolved.state`). */
+    /** The solver's state. */
     state: IAutoMovieMotionHumanArmTrajectory.IState;
   }
 }

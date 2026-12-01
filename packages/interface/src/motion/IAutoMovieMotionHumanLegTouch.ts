@@ -7,7 +7,7 @@ import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalanc
  * leg bearing the body.
  *
  * The body first moves over its standing foot: the root is shifted level until
- * the centre of mass lies over that ankle (`HumanBalance.support`), the
+ * the centre of mass lies over that ankle, the
  * standing leg keeping its planted goal. The moving leg is then a goal of the
  * posture resolver, as an arm is: for the toes and the heel the ankle is placed
  * so that part of the foot, read in the foot's rest frame and turned as the

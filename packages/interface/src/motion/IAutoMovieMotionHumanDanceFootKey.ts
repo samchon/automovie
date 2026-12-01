@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanFoot } from "./IAutoMovieMotionHumanFoot";
 
 /**
- * One key of a dancing foot's course (`DanceFootwork.foot`): the foot arrives
+ * One key of a dancing foot's course: the foot arrives
  * at `place` at `at`, dwells there until `leave`, and travels to the next key
  * between, lifted by that next key's `clearance`.
  */

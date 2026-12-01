@@ -29,9 +29,9 @@ import type { IAutoMovieMotionHumanStrikingHeld } from "./IAutoMovieMotionHumanS
  * The attack is planned on the target as it stands at the start, and its
  * landing then follows a target that moves, as a punch's does: each film
  * frame's change of the target's predicted place at contact is superposed on
- * the landing one correction latency later (`HumanSwordFollow`).
+ * the landing one correction latency later.
  *
- * Timing of every blade attack (`HumanSword.SPEED`, `HumanSwordTiming`): the
+ * Timing of every blade attack (`HumanSwordTiming`): the
  * hand moves each path as one minimum-jerk unit, lasting 1.875 times the path
  * over the point's peak speed. The thrust's point peaks at 2.6 m/s at novice to
  * 3.2 m/s at elite (Chen et al. 2017); the cut's edge peaks at 6 to 10 m/s

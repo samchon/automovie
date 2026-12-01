@@ -33,14 +33,13 @@
  * of a cue track; with `feet` each foot stays on a part that moves within the
  * support, a pedal on its crank or a stirrup; with `hands` each hand holds a
  * grip, a rein or a wheel's rim and follows it the same way, the trunk leaning
- * forward at each instant as far as the hands need to reach what they hold
- * (`HumanMountReach.reach`), as a fixed-seat rower leans to the catch the oar's
- * handle comes to. First pass: the rider leans exactly as the support does and
- * absorbs no bump, a pedalling foot keeps its pitch to the frame except where
- * the leg would run short and it points down about its ball
- * (`HumanMountRider`), and mounting and dismounting are the sitting actions.
- * The ride passes on the seat it was entered on as its base, so `rise` after it
- * gets off a saddle to the left unasked.
+ * forward at each instant as far as the hands need to reach what they hold, as
+ * a fixed-seat rower leans to the catch the oar's handle comes to. First pass:
+ * the rider leans exactly as the support does and absorbs no bump, a pedalling
+ * foot keeps its pitch to the frame except where the leg would run short and it
+ * points down about its ball, and mounting and dismounting are the sitting
+ * actions. The ride passes on the seat it was entered on as its base, so `rise`
+ * after it gets off a saddle to the left unasked.
  */
 export namespace IAutoMovieMotionHumanRide {
   /** Parameters of a ride. */
@@ -57,7 +56,7 @@ export namespace IAutoMovieMotionHumanRide {
      * diagonal, as the mount's own ride publishes them; a trot's stride time is
      * on `IAutoMovieMotionHumanMounted.stride`). The rider stands in the
      * stirrups and sits again once a stride, the seat rising `POST` thigh
-     * lengths (`HumanRide.POST`, 0.25, provisional) off the saddle, so both
+     * lengths (0.25, provisional) off the saddle, so both
      * feet must rest on the support. On a cue track the seat is down at each of
      * its instants and seated before the first and after the last. Seated
      * throughout when absent.
@@ -96,8 +95,7 @@ export namespace IAutoMovieMotionHumanRide {
      * skilled rider's are quicker and set off together, a novice's take the
      * left grip and then the right, and the seed varies each reach's time. The
      * arms are still yielded, so an arm action over the ride takes a hand off
-     * for as long as it lasts. The hand turns to the point and closes on it
-     * (`HumanMountRider.hold`).
+     * for as long as it lasts. The hand turns to the point and closes on it.
      */
     hands?: Partial<Record<"left" | "right", string>>;
 

@@ -59,10 +59,10 @@ export interface IAutoMovieMotionHumanPerformer {
   style?: IAutoMovieMotionHumanStyle;
 
   /**
-   * The person's group attributes, each in [0, 1], drawn by an ensemble
-   * (`HumanEnsemble.performers`) or given; an attribute absent reads as its
-   * neutral value, which the reader of `HUMAN_ATTRIBUTE_EFFECTS` names. Laws
-   * and layers read them from their context; none changes an outcome.
+   * The person's group attributes, each in [0, 1], drawn by an ensemble or
+   * given; an attribute absent reads as its neutral value, which the reader of
+   * `HUMAN_ATTRIBUTE_EFFECTS` names. Laws and layers read them from their
+   * context; none changes an outcome.
    */
   attributes?: Readonly<
     Partial<Record<IAutoMovieMotionHumanAttribute.Name, number>>

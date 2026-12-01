@@ -10,11 +10,11 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * Each action is a phrase: the parts rise to their place over the free-space
  * transport of the hand's travel (`motionHumanTiming.transport`), and
  * at least as long as each raised arm's path needs to keep within the audit's
- * travel bound (`AutoMovieMotionHumanArmPlanned.reaching`), or 0.4 s for the
+ * travel bound, or 0.4 s for the
  * head and the shoulders, perform the stroke, hold and return in the rise's
  * time. Each arm's raise, hold and lowering are planned as one trajectory over
- * the clock's instants (`AutoMovieMotionHumanArm.carried`), from the entry's
- * angles to a named place of the air (`AutoMovieMotionHumanTargetGrid.place`):
+ * the clock's instants, from the entry's
+ * angles to a named place of the air:
  * overhead above the shoulders for the stretch, palms up; overhead and outside
  * them for victory, the hands fists, as winners raise their arms above the
  * shoulders and away from the body with fists clenched (Hwang and Matsumoto

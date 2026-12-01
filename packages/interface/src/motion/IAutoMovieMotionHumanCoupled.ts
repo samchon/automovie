@@ -46,7 +46,7 @@ export namespace IAutoMovieMotionHumanCoupled {
     carry?: IAutoMovieMotionHumanCarried.Carry;
 
     /**
-     * Seconds carried; 2 s when absent (`HumanCarried.borne`, provisional: no
+     * Seconds carried; 2 s when absent (provisional: no
      * study of a carry's length). It is the whole span of the pair's coupled
      * meeting, lift and set-down included.
      */

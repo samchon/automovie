@@ -48,7 +48,7 @@ export namespace IAutoMovieMotionHumanSwimStroke {
     /**
      * The hips' speed, metres a second, along the way the stroke travels
      * (provisional): 0.9 for the breaststroke, 1 for the backstroke, 0 for
-     * floating (`SwimStroke.strokes`); the front crawl glides at 1 m/s
+     * floating; the front crawl glides at 1 m/s
      * (`swim`). Skill does not change it.
      */
     speed: number;

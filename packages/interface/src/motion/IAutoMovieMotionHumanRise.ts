@@ -54,7 +54,7 @@ import type { IAutoMovieMotionHumanFoot } from "./IAutoMovieMotionHumanFoot";
  * `standing`; the seat window ends at seat-off.
  *
  * A seat above 1.2 of the popliteal height with a foot off the floor, as a bar
- * stool or a saddle is sat on, is got off instead ({@link HumanMountOff}), ahead
+ * stool or a saddle is sat on, is got off instead, ahead
  * of the seat or to the side `to` names, with the same events.
  */
 export namespace IAutoMovieMotionHumanRise {

@@ -30,7 +30,7 @@
  *   skate, and a declared plant is neither loose nor afloat.
  * - `statics`: while a held body's bearing contacts all declare their load, the
  *   load-weighted contact centre lies under the centre of mass within 2 % of
- *   stature (`AutoMovieMotionHumanAuditStatics`).
+ *   stature.
  * - `range`: every joint stays within its range of motion, within
  *   `AutoMovieEngineRomTolerance` (0.01 degrees).
  * - `unloaded`: a foot no plant on the ground holds dorsiflexes no further than
@@ -38,8 +38,7 @@
  *   (`AutoMovieEngineAnkleDorsiflexion.unloaded`), within
  *   `AutoMovieEngineRomTolerance`.
  * - `turn`: no bone snaps by more than 5 degrees, the turn left once an interval
- *   is halved until a smooth turn is gone
- *   (`AutoMovieMotionHumanAuditSpin.SNAP`).
+ *   is halved until a smooth turn is gone.
  * - `partner`: two people do not pass more than 10 mm into each other.
  *
  * A performer who swims or climbs a ladder is not carried by the floor, so the

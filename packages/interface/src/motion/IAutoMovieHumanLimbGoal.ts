@@ -131,7 +131,7 @@ export interface IAutoMovieHumanLimbGoal {
    * way and at its goal (a partner whose head, cheek or back the hand is sent
    * to): its forearm keeps the clearance it keeps from its own trunk, except
    * that the wrist's own depth in them excuses nothing, since no goal put the
-   * wrist inside another person (`HumanArmClearance`). Ignored on a leg.
+   * wrist inside another person. Ignored on a leg.
    */
   clear?: readonly IAutoMovieMotionHumanColliders.IPlaced[];
 
@@ -157,7 +157,7 @@ export interface IAutoMovieHumanLimbGoal {
    * Another body's colliders, placed in the world, the goal lays the hand on
    * (the partner's segment a palm rests on): the forearm keeps clear of them as
    * of `clear`, except that near the wrist it asks no more room than the goal
-   * gives, since the goal puts the hand on their surface (`HumanArmClearance`).
+   * gives, since the goal puts the hand on their surface.
    * Ignored on a leg.
    */
   rests?: readonly IAutoMovieMotionHumanColliders.IPlaced[];

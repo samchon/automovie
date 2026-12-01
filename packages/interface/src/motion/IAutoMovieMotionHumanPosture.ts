@@ -66,10 +66,9 @@ export interface IAutoMovieMotionHumanPosture {
 
   /**
    * Digit goals, each solved by the digit's own inverse kinematics after every
-   * limb, so the arm places the hand first and the digit reaches from there
-   * (`HumanDigitFit`): a fingertip on a key, a thumb pad on a phone's screen. A
-   * digit with a goal takes the fit's angles instead of `joints`. None when
-   * absent.
+   * limb, so the arm places the hand first and the digit reaches from there: a
+   * fingertip on a key, a thumb pad on a phone's screen. A digit with a goal
+   * takes the fit's angles instead of `joints`. None when absent.
    */
   digits?: Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>>;
 

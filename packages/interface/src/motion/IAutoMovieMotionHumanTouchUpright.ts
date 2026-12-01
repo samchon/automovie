@@ -27,7 +27,7 @@ export namespace IAutoMovieMotionHumanTouchUpright {
 
     /**
      * How far the vessel's axis is asked to lean from the world's up toward the
-     * region, degrees (`AutoMovieMotionHumanTouchDrink`); 0 from `solve`.
+     * region, degrees; 0 from `solve`.
      */
     lean: number;
 

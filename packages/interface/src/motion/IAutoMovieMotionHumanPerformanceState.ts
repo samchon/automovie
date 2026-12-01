@@ -156,7 +156,7 @@ export interface IAutoMovieMotionHumanPerformanceState {
 
   /**
    * The resolved first contacts of every person's striking weapons, in time
-   * order, kept for the hit record (`HumanPerformanceHits`).
+   * order, kept for the hit record.
    */
   readonly strikes: IAutoMovieMotionHumanPerformanceState.IStrike[];
 
@@ -227,13 +227,13 @@ export interface IAutoMovieMotionHumanPerformanceState {
 
   /**
    * Each soft prop's solved lattice, by the prop, solved once when the
-   * performance is prepared (`HumanPerformanceSoft.prepare`).
+   * performance is prepared.
    */
   readonly soft: Map<string, IAutoMovieMotionHumanPerformanceSoft.ISolved>;
 
   /**
    * Each prop's articulation writers in film order, by the prop, solved once
-   * when the performance is prepared (`HumanPerformanceObject.writers`).
+   * when the performance is prepared.
    */
   readonly writers: Map<
     string,
@@ -242,7 +242,7 @@ export interface IAutoMovieMotionHumanPerformanceState {
 
   /**
    * Each launched prop's flights, by the prop, solved once when the performance
-   * is prepared (`HumanPropFlight.flights`).
+   * is prepared.
    */
   readonly flights: Map<
     string,
@@ -256,9 +256,8 @@ export interface IAutoMovieMotionHumanPerformanceState {
   readonly flying: Map<string, IAutoMovieMotionHumanPropFlight.IFlight[]>;
 
   /**
-   * Every hit of the placed performance in time order
-   * (`HumanPerformanceHits.hits`), solved once when the performance is
-   * prepared; none before.
+   * Every hit of the placed performance in time order, solved once when the
+   * performance is prepared; none before.
    */
   hits: readonly IAutoMovieInteractionEvent[] | undefined;
 }
@@ -375,8 +374,7 @@ export namespace IAutoMovieMotionHumanPerformanceState {
   };
 
   /**
-   * One timed writer of a prop articulation's travel
-   * (`HumanPerformanceObject.writers`).
+   * One timed writer of a prop articulation's travel.
    */
   export interface IWriter {
     /** The articulation affordance. */

@@ -6,12 +6,12 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * into its scabbard, a magazine into its well, an arrow back into a quiver, a
  * key into a lock.
  *
- * The hand holds the prop as it entered the operation (`StrikingHeld`) and the
+ * The hand holds the prop as it entered the operation and the
  * goal is the prop's working point (`tip`) on the socket's axis: at the
  * socket's mouth when the stroke begins, then pushed in along the axis, the
  * inverse of the socket's outward normal, by `depth`. The prop's line is kept
  * on the axis, so the hand's place and turn follow from the prop's own line as
- * the hand holds it (`StrikingRoll.hand`), and the elbow is placed by the bend
+ * the hand holds it, and the elbow is placed by the bend
  * search. With `withdraw` the prop is drawn back out over the second half of
  * the stroke along the same axis: the depth at a progress `p` of the stroke is
  * `depth (1 - cos 2 pi p) / 2`, at rest at the mouth, at the bottom and at the

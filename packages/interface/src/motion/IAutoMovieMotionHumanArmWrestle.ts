@@ -21,7 +21,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * elbow in place (the fitted elbow within `HELD` of its place, as far as
  * upright) is refused with the angle it holds. The winner's trunk holds its
  * lean; the loser's bends toward the pin as the pin comes, by the force
- * exchanged (`HumanForceTrunk`): its shoulder resists at its eccentric
+ * exchanged: its shoulder resists at its eccentric
  * internal-rotation peak per body mass (Tasiopoulos et al. 2018, provisional
  * beyond men at 60 degrees a second) and its trunk holds that torque at the
  * side-bending share its stiffness gives (Watt, Callaway and Williams 2022).

@@ -21,7 +21,7 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * A key posture is the static multi-contact posture nearest the posture the
  * body enters with that puts every contact on its target, keeps the centre of
  * mass over the hull of the bearing contacts and every joint in its range
- * (`HumanBodyFit`, Bouyarmane and Kheddar 2010; Escande, Kheddar and Miossec
+ * (Bouyarmane and Kheddar 2010; Escande, Kheddar and Miossec
  * 2013), solved from the key before it, as a planner grows its next stance from
  * its parent. Between two stances the planner solves a third key on the union
  * of both stances' contacts, so the new contacts bear before the old ones

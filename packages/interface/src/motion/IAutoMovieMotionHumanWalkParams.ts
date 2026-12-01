@@ -85,8 +85,8 @@ export interface IAutoMovieMotionHumanWalkParams {
    * divides the speed. `pace: 1.5` makes the speed 1.5 times the `pace` gait's
    * (a normal walk at the reference hip: about 2.3 m/s in steps of at most 0.75
    * m, so about 180 steps a minute); `pace: 0.8` makes it 0.8 times. An Effort
-   * `time` factor makes the speed `1 / (1 - 0.3 time)` times
-   * (`HumanEffort.modifiers`). Neutral when absent.
+   * `time` factor makes the speed `1 / (1 - 0.3 time)` times. Neutral when
+   * absent.
    */
   manner?: IAutoMovieMotionManner;
 

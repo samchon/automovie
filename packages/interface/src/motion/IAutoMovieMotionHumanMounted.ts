@@ -9,7 +9,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * to the bench on a surcingle's handles, are such lists on a horse given as a
  * moving prop.
  *
- * The law (`HumanMounted`) is entered seated on the carrier, as `sit` leaves a
+ * The law is entered seated on the carrier, as `sit` leaves a
  * body, and ends seated, so `ride` or `rise` follows it. A transfer between two
  * figures keeps at least one support held through it, the seat or a hand on the
  * same contact, so weight passes to the next support before the last is

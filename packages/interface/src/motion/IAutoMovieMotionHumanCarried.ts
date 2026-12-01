@@ -184,9 +184,8 @@ export namespace IAutoMovieMotionHumanCarried {
     mass?: number;
 
     /**
-     * The other helper's subject id when two helpers carry one person
-     * (`HumanCarriedCoupling.PAIRED`): this one is the second when its carry is
-     * the other side's; none when absent.
+     * The other helper's subject id when two helpers carry one person: this one
+     * is the second when its carry is the other side's; none when absent.
      */
     beside?: string;
 

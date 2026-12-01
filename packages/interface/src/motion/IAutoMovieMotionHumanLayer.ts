@@ -321,7 +321,7 @@ export namespace IAutoMovieMotionHumanLayer {
 
     /**
      * Seconds over which it comes in after `from` and goes out before `to`; an
-     * overlay's fade (`HumanSegment.FADE`) when absent.
+     * overlay's fade when absent.
      */
     fade?: number;
 

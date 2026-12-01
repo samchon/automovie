@@ -5,7 +5,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * down: turned about one of its own axes (a key in a lock, a cap), shifted to
  * another of its grips (a pen turned into a writing grip, a phone from a carry
  * grip to a texting grip), or rolled across the fingers (a coin). Rows name
- * each kind (`HumanRegrasp`).
+ * each kind.
  *
  * `twist`: the wrist does the turn and the grip holds. The hand, and the object
  * riding it with the offset stored at closure, rotate together about the
@@ -14,7 +14,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * angle is counter-clockwise looking down the axis.
  *
  * `regrip`: the object moves in the still hand from the grip it is held by to
- * the grip a named affordance takes (`HumanGrasp.hand`, the grip a pick-up of
+ * the grip a named affordance takes (the grip a pick-up of
  * that affordance would close), as the grip window's in-hand motion
  * (`IAutoMovieMotionHumanContactWindow.inHand`): its origin on a straight line
  * in the hand and its rotation along the shortest arc, both on one minimum-jerk

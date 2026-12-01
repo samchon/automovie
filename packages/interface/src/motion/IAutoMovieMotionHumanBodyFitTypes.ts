@@ -19,30 +19,28 @@ import type { IAutoMovieMotionHumanSequentialConvex } from "./IAutoMovieMotionHu
  * and manipulated objects") and Escande, Kheddar and Miossec 2013 (Robot Auton
  * Syst 61:428).
  *
- * The variables are any set of the posture's own (`HumanFitVariables`), the
+ * The variables are any set of the posture's own, the
  * whole body's when none is given, and the objective keeps them nearest the
  * preferred posture in joint space. A target brings a point riding a bone to a
  * world goal on the axes it names, a rotation to a goal, or, as a planar
  * contact, the contact frame's normal parallel to the surface's with its turn
  * about it free. Included angles between bone-carried landmarks and projections
  * of the physical centre of mass are constrained by the same fit, with their
- * own analytic Jacobians (`HumanFitGoals`). Goals may ride another bone, whose
+ * own analytic Jacobians. Goals may ride another bone, whose
  * frame and Jacobian move with the fit. A physical point radius is one distance
- * inequality, without widening it by the equality rows' numerical band
- * (`HumanFitTargets`). A bearing part touches the floor at its lowest point and
- * every other point of it stays out of the floor, so a rigid curved part rests
- * on one point and a planar contact's normal lays it flat. Required targets are
- * hard bounds in each quadratic step. Other rows carry an exact penalty at
- * their price (an elastic l1 sequential quadratic program; Fletcher 1985)
- * linearised by the analytic Jacobian of the posed body (`HumanJacobian`), and
- * the merit (`HumanBodyFitMerit`) prices exactly what the rows do, so the model
- * and the merit agree at every iterate (Nocedal and Wright 2006, section 18.5).
- * The steps are taken by the shared penalty sequential convex loop
- * (`HumanSequentialConvex`), its penalty steered at each iterate (Byrd, Nocedal
+ * inequality, without widening it by the equality rows' numerical band. A
+ * bearing part touches the floor at its lowest point and every other point of
+ * it stays out of the floor, so a rigid curved part rests on one point and a
+ * planar contact's normal lays it flat. Required targets are hard bounds in
+ * each quadratic step. Other rows carry an exact penalty at their price (an
+ * elastic l1 sequential quadratic program; Fletcher 1985) linearised by the
+ * analytic Jacobian of the posed body, and the merit prices exactly what the
+ * rows do, so the model and the merit agree at every iterate (Nocedal and
+ * Wright 2006, section 18.5). The steps are taken by the shared penalty
+ * sequential convex loop, its penalty steered at each iterate (Byrd, Nocedal
  * and Waltz 2008), each convex model solved by the shared quadratic program
- * (`HumanQuadraticProgram`) inside a trust region, with one second-order
- * correction of a rejected step (Nocedal and Wright 2006, (15.36) and Algorithm
- * 15.2).
+ * inside a trust region, with one second-order correction of a rejected step
+ * (Nocedal and Wright 2006, (15.36) and Algorithm 15.2).
  */
 export namespace IAutoMovieMotionHumanBodyFitTypes {
   /** One point or orientation goal on a bone in a fixed or carried frame. */
@@ -196,8 +194,7 @@ export namespace IAutoMovieMotionHumanBodyFitTypes {
     start?: IAutoMovieMotionHumanPosture;
 
     /**
-     * The variables moved; the whole body's (`HumanFitVariables.BODY`) when
-     * absent.
+     * The variables moved; every variable of the whole body when absent.
      */
     variables?: readonly IAutoMovieMotionHumanJacobian.IVariable[];
 
@@ -229,12 +226,11 @@ export namespace IAutoMovieMotionHumanBodyFitTypes {
     bearing?: readonly RegExp[];
 
     /**
-     * Whether the centre of mass is kept over the base of support
-     * (`HumanFitBalance`), at the floor's price: `true` over the feet's bearing
-     * outline, or over the hull of the points of the bearing parts named (each
-     * of `bearing` that one of `parts` matches by its pattern's source), every
-     * support candidate of theirs within the bearing margin of the part's
-     * lowest; not when absent.
+     * Whether the centre of mass is kept over the base of support, at the
+     * floor's price: `true` over the feet's bearing outline, or over the hull
+     * of the points of the bearing parts named (each of `bearing` that one of
+     * `parts` matches by its pattern's source), every support candidate of
+     * theirs within the bearing margin of the part's lowest; not when absent.
      */
     balance?: BalanceInput;
   }

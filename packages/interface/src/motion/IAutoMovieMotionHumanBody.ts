@@ -92,8 +92,7 @@ export interface IAutoMovieMotionHumanBody {
   reads: IAutoMovieMotionHumanLimbReads.IReads;
 
   /**
-   * The model the tangle audit reads a pose against
-   * (`AutoMovieMotionHumanAuditTangleModel.build`): each collider segment's
+   * The model the tangle audit reads a pose against: each collider segment's
    * probes, the related pairs, the rest and quiet-stance placements and every
    * ordered pair's reference depths, built once when the body is made from its
    * quiet stance.
@@ -101,9 +100,8 @@ export interface IAutoMovieMotionHumanBody {
   tangle: IAutoMovieMotionHumanAuditTangleModel.IModel;
 
   /**
-   * The rig's bound demand of every bone a collider rides
-   * (`HumanColliders.bones`), made once when the body is made: a whole-body
-   * reader of the colliders or the mass (`HumanBalance.centre`) reads a pose
+   * The rig's bound demand of every bone a collider rides, made once when the
+   * body is made: a whole-body reader of the colliders or the mass reads a pose
    * through it.
    */
   colliderBones: IAutoMovieSkeletonPoseResolution.IBoneDemand;

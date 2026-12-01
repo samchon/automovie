@@ -40,7 +40,7 @@ export interface IAutoMovieMotionHumanPlayback {
 /** Phase ranges and samples consumed by a human display leaf. */
 export namespace IAutoMovieMotionHumanPlayback {
   /**
-   * A plan's own copy of its native playback (`HumanPreparedPlayback.attach`):
+   * A plan's own copy of its native playback:
    * the body and the posture reader it was authored for, the reader placement
    * installed over it and where that placement stands, and whether its
    * event-dependent setup has run.

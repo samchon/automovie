@@ -7,7 +7,7 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
 import type { IAutoMovieMotionHumanDanceFootKey } from "./IAutoMovieMotionHumanDanceFootKey";
 
 /**
- * A keyed dance's whole course (`DanceFootwork.compose`): each foot's keys, the
+ * A keyed dance's whole course: each foot's keys, the
  * hips' world path and heading, the joints above the hips, and the named
  * instants, over the action's seconds.
  */

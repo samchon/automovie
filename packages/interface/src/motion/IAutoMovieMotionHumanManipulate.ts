@@ -5,7 +5,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * A keyed contact sequence: digits of one hand or both pressing sites of a prop
  * one after another, timed by the caller or by skill. Typing, a piano's keys, a
  * guitar's frets, a phone's keypad and a dial are the same structure and are
- * rows of this law (`HumanManipulate`).
+ * rows of this law.
  *
  * The prop's sites are its affordances: each contact names one, whose frame's
  * translation is the site and whose `+Y` is the site's outward normal, read in
