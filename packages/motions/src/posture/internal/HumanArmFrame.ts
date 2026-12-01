@@ -425,7 +425,37 @@ export function HumanArmFrame(
     colliders,
     shapes,
     body: near,
+    reach: segmentReach(surface, owners, colliders),
   };
+}
+
+/*
+ * Each segment's farthest read point from its joint, metres.
+ */
+function segmentReach(
+  surface: IAutoMovieMotionHumanArmGeometry.IFrame["surface"],
+  owners: IAutoMovieMotionHumanArmGeometry.IFrame["owners"],
+  colliders: IAutoMovieMotionHumanArmGeometry.IFrame["colliders"],
+): IAutoMovieMotionHumanArmGeometry.IFrame["reach"] {
+  const far: Record<"upper" | "lower" | "hand", number> = {
+    upper: 0,
+    lower: 0,
+    hand: 0,
+  };
+  surface.forEach((p: IAutoMovieVector3, i: number): void => {
+    const owner: "upper" | "lower" | "hand" = owners[i]!;
+    far[owner] = Math.max(far[owner], AutoMovieEngineVector3.length(p));
+  });
+  for (const collider of colliders)
+    for (const shape of collider.shapes) {
+      const ball: { centre: IAutoMovieVector3; radius: number } =
+        humanShapeFramingSphere(collider.pose, shape);
+      far[collider.owner] = Math.max(
+        far[collider.owner],
+        AutoMovieEngineVector3.length(ball.centre) + ball.radius,
+      );
+    }
+  return far;
 }
 
 /*

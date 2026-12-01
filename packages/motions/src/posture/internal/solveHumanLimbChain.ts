@@ -26,7 +26,7 @@ import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { fitHumanLimbContact } from "./fitHumanLimbContact";
 import { humanLimbChain } from "./humanLimbChain";
-import { humanLimbGoalClear } from "./humanLimbGoalClear";
+import { clearHumanLimbGoal, clearHumanLimbGoalExternal } from "./humanLimbGoalClear";
 import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { poseBones } from "./poseBones";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
@@ -132,10 +132,10 @@ export function solveHumanLimbChain(
           // Another body's colliders and those of what no human body carries
           // (a prop, an animal) alike.
           goal.clearExternal === undefined
-            ? humanLimbGoalClear.clear(goal)
+            ? clearHumanLimbGoal(goal)
             : [
-                ...humanLimbGoalClear.clear(goal),
-                ...humanLimbGoalClear.external(goal),
+                ...clearHumanLimbGoal(goal),
+                ...clearHumanLimbGoalExternal(goal),
               ],
           true,
           rival,

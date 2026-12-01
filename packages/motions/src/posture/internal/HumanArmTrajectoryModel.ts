@@ -238,15 +238,6 @@ export namespace HumanArmTrajectoryModel {
      */
     frames: IAutoMovieMotionHumanArmGeometry.IFrame[][];
     /*
-     * Link geometry shared by pair, overlap and sweep readers at a placement.
-     * A solver window keeps these records with its original frame objects.
-     * A context supplied directly can leave the records unset.
-     */
-    linkPlacements?: WeakMap<
-      IAutoMovieMotionHumanArmGeometry.IPlaced,
-      IHumanArmTrajectoryLinksPlacement
-    >;
-    /*
      * Each arm's site at each waypoint, on the hold.
      */
     sites: (ISite | undefined)[][];

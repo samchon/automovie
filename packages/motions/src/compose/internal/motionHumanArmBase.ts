@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import { humanLimbGoalClear } from "../../posture/internal/humanLimbGoalClear";
+import { clearHumanLimbGoal, clearHumanLimbGoalExternal } from "../../posture/internal/humanLimbGoalClear";
 
 /*
  * What the arms are read against at an instant: the pose with the planned
@@ -32,14 +32,14 @@ export function motionHumanArmBase(
     (
       goal: IAutoMovieHumanLimbGoal,
     ): IAutoMovieMotionHumanColliders.IExternal[] => [
-      ...humanLimbGoalClear.external(goal),
+      ...clearHumanLimbGoalExternal(goal),
     ],
   );
   const cleared: IAutoMovieMotionHumanColliders.IPlaced[] = goals.flatMap(
     (
       goal: IAutoMovieHumanLimbGoal,
     ): IAutoMovieMotionHumanColliders.IPlaced[] => [
-      ...humanLimbGoalClear.clear(goal),
+      ...clearHumanLimbGoal(goal),
     ],
   );
   function rested(

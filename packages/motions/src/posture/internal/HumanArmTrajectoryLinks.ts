@@ -32,10 +32,6 @@ export function HumanArmTrajectoryLinks(
   placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
 ): IHumanArmTrajectoryLinksLink[] {
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-  const cached: IHumanArmTrajectoryLinksPlacement | undefined =
-    c.linkPlacements?.get(placed);
-  if (cached?.frame === frame) return cached.links;
-
   const solids: Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> =
     humanArmLinkShapes(frame, placed);
   // Each part's probes, segment and offset belong to the frame, grouped once
@@ -77,7 +73,6 @@ export function HumanArmTrajectoryLinks(
       solids: solids.get(group.part) ?? [],
     };
   });
-  c.linkPlacements?.set(placed, { frame, links: result });
   return result;
 }
 
@@ -105,8 +100,6 @@ function grouped(
   frame: IAutoMovieMotionHumanArmGeometry.IFrame,
   model: IAutoMovieMotionHumanAuditTangleModel.IModel,
 ): readonly IGroup[] {
-  const known: readonly IGroup[] | undefined = GROUPS.get(frame);
-  if (known !== undefined) return known;
   const groups: Map<number, IGroup> = new Map();
   frame.segments.forEach((part: number, i: number): void => {
     let group: IGroup | undefined = groups.get(part);
@@ -121,18 +114,8 @@ function grouped(
     }
     group.probes.push(HumanArmGeometry.SURFACE + i);
   });
-  const out: readonly IGroup[] = [...groups.values()];
-  GROUPS.set(frame, out);
-  return out;
+  return [...groups.values()];
 }
-
-/*
- * Each frame's grouping, made once.
- */
-const GROUPS: WeakMap<
-  IAutoMovieMotionHumanArmGeometry.IFrame,
-  readonly IGroup[]
-> = new WeakMap();
 
 /*
  * An arm's own collider shapes placed, as convex solids, by the audit part

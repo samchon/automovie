@@ -765,16 +765,9 @@ interface IReverseFrame {
   overhang: Record<HumanArmTrajectoryShapeOwnersOwner, number>;
 }
 
-const REVERSE_FRAMES: WeakMap<
-  IAutoMovieMotionHumanArmGeometry.IFrame,
-  IReverseFrame
-> = new WeakMap();
-
 function reverseFrame(
   frame: IAutoMovieMotionHumanArmGeometry.IFrame,
 ): IReverseFrame {
-  const known: IReverseFrame | undefined = REVERSE_FRAMES.get(frame);
-  if (known !== undefined) return known;
   const overhang: Record<HumanArmTrajectoryShapeOwnersOwner, number> = {
     upper: 0,
     lower: 0,
@@ -793,13 +786,11 @@ function reverseFrame(
           screen.radius,
       );
     }
-  const fixed: IReverseFrame = {
+  return {
     clusters: HumanArmTrajectoryClusters(frame.body),
     solids: new Map(),
     overhang,
   };
-  REVERSE_FRAMES.set(frame, fixed);
-  return fixed;
 }
 
 /*

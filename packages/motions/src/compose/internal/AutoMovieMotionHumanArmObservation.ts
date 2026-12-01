@@ -21,7 +21,7 @@ import type {
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { humanLimbGoalClear } from "../../posture/internal/humanLimbGoalClear";
+import { clearHumanLimbGoal } from "../../posture/internal/humanLimbGoalClear";
 import { isHumanArmAlone } from "../../posture/internal/isHumanArmAlone";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -269,7 +269,7 @@ export function humanArmObservationMoved(
     contact: now.contact,
     base: {
       pose,
-      others: [...humanLimbGoalClear.clear(goal), ...(goal.rests ?? [])],
+      others: [...clearHumanLimbGoal(goal), ...(goal.rests ?? [])],
       ...(goal.rests === undefined || goal.rests.length === 0
         ? {}
         : { rests: goal.rests }),

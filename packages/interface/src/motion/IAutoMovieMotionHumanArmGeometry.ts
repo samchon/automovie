@@ -87,6 +87,9 @@ export namespace IAutoMovieMotionHumanArmGeometry {
    * `segments` and `corners` describe the same probes in matching index order.
    */
   export interface IFrame {
+    /** Each segment's farthest read point from its joint in the arm's rest, metres. */
+    reach: Readonly<Record<"upper" | "lower" | "hand", number>>;
+
     /** The shoulder parent's unit world rotation and world position, metres. */
     parent: IFrameParent;
 

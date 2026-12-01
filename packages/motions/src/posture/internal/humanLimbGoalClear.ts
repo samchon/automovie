@@ -24,86 +24,42 @@ import type {
  * its inradius about that centre (the least distance to a face plane), since
  * a convex body holding that ball, so scaled, contains the sum; a hull of no
  * volume becomes its bounding sphere about its centre, grown. A goal with no
- * clearance returns its sets by identity, and a grown set is built once per
- * source set and clearance and kept, so every read of one goal's grown set is
- * the same array.
+ * clearance returns its sets by identity.
  */
-export namespace humanLimbGoalClear {
-  /*
-   * A goal's other-body colliders, grown by its clearance.
-   * Parameter goal: The goal.
-   * Returns: Its `clear` set; empty when it has none.
-   */
-  export function clear(
-    goal: IAutoMovieHumanLimbGoal,
-  ): readonly IAutoMovieMotionHumanColliders.IPlaced[] {
-    const set: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-      goal.clear ?? NONE_PLACED;
-    return grownSet(PLACED, set, goal.clearance ?? 0);
-  }
-
-  /*
-   * A goal's non-human colliders, grown by its clearance.
-   * Parameter goal: The goal.
-   * Returns: Its `clearExternal` set; empty when it has none.
-   */
-  export function external(
-    goal: IAutoMovieHumanLimbGoal,
-  ): readonly IAutoMovieMotionHumanColliders.IExternal[] {
-    const set: readonly IAutoMovieMotionHumanColliders.IExternal[] =
-      goal.clearExternal ?? NONE_EXTERNAL;
-    return grownSet(EXTERNAL, set, goal.clearance ?? 0);
-  }
+export function clearHumanLimbGoal(
+  goal: IAutoMovieHumanLimbGoal,
+): readonly IAutoMovieMotionHumanColliders.IPlaced[] {
+  return grownSet(goal.clear ?? [], goal.clearance ?? 0);
 }
 
 /*
- * The empty sets a goal without colliders reads.
+ * A goal's non-human colliders, grown by its clearance.
+ * Parameter goal: The goal.
+ * Returns: Its external set; empty when it has none.
  */
-const NONE_PLACED: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [];
-const NONE_EXTERNAL: readonly IAutoMovieMotionHumanColliders.IExternal[] = [];
+export function clearHumanLimbGoalExternal(
+  goal: IAutoMovieHumanLimbGoal,
+): readonly IAutoMovieMotionHumanColliders.IExternal[] {
+  return grownSet(goal.clearExternal ?? [], goal.clearance ?? 0);
+}
 
 /*
- * Grown sets kept per source set and clearance, so a goal's grown set is built
- * once and read by identity; a source set no goal holds any more is released.
- */
-const PLACED: WeakMap<
-  readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  Map<number, readonly IAutoMovieMotionHumanColliders.IPlaced[]>
-> = new WeakMap();
-const EXTERNAL: WeakMap<
-  readonly IAutoMovieMotionHumanColliders.IExternal[],
-  Map<number, readonly IAutoMovieMotionHumanColliders.IExternal[]>
-> = new WeakMap();
-
-/*
- * A set of framed colliders grown by a clearance, built once per set and
- * clearance; the set itself for no clearance.
+ * A set of framed colliders grown by a clearance; the set itself for no clearance.
  */
 function grownSet<T extends IAutoMovieMotionHumanColliders.IFramed>(
-  memo: WeakMap<readonly T[], Map<number, readonly T[]>>,
   set: readonly T[],
   by: number,
 ): readonly T[] {
   if (!(by > 0) || set.length === 0) return set;
-  let byClearance: Map<number, readonly T[]> | undefined = memo.get(set);
-  if (byClearance === undefined) {
-    byClearance = new Map();
-    memo.set(set, byClearance);
-  }
-  let grownOne: readonly T[] | undefined = byClearance.get(by);
-  if (grownOne === undefined) {
-    grownOne = set.map(
-      (framed: T): T => ({
-        ...framed,
-        shapes: framed.shapes.map(
-          (shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape =>
-            grown(shape, by),
-        ),
-      }),
-    );
-    byClearance.set(by, grownOne);
-  }
-  return grownOne;
+  return set.map(
+    (framed: T): T => ({
+      ...framed,
+      shapes: framed.shapes.map(
+        (shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape =>
+          grown(shape, by),
+      ),
+    }),
+  );
 }
 
 /*

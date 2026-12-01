@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanLimbGoalClear } from "../../../../../packages/motions/src/posture/internal/humanLimbGoalClear";
+import { clearHumanLimbGoal } from "../../../../../packages/motions/src/posture/internal/humanLimbGoalClear";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -72,9 +72,9 @@ export function test_motions_authoring_clearance_grown(): void {
   };
   TestValidator.predicate(
     "a goal without clearance returns its set by identity",
-    humanLimbGoalClear.clear(bare) === bare.clear,
+    clearHumanLimbGoal(bare) === bare.clear,
   );
-  const grown = humanLimbGoalClear.clear({ ...bare, clearance: 0.05 })[0]!;
+  const grown = clearHumanLimbGoal({ ...bare, clearance: 0.05 })[0]!;
   const probe: IAutoMoviePhysicalShape = {
     id: "p",
     material: "m",

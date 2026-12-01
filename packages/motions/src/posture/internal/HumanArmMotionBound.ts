@@ -130,34 +130,6 @@ export namespace HumanArmMotionBound {
   }
 
   /*
-   * Each segment's reach in a frame, read once per frame.
-   * Parameter frame: The arm's frame at a waypoint.
-   * Returns: The reach.
-   */
-  export function reach(
-    frame: IAutoMovieMotionHumanArmGeometry.IFrame,
-  ): IReach {
-    const known: IReach | undefined = REACHES.get(frame);
-    if (known !== undefined) return known;
-    const far: IReach = { upper: 0, lower: 0, hand: 0 };
-    frame.surface.forEach((p: IAutoMovieVector3, i: number): void => {
-      const owner: Owner = frame.owners[i]!;
-      far[owner] = Math.max(far[owner], AutoMovieEngineVector3.length(p));
-    });
-    for (const collider of frame.colliders)
-      for (const shape of collider.shapes) {
-        const ball: { centre: IAutoMovieVector3; radius: number } =
-          humanShapeFramingSphere(collider.pose, shape);
-        far[collider.owner] = Math.max(
-          far[collider.owner],
-          AutoMovieEngineVector3.length(ball.centre) + ball.radius,
-        );
-      }
-    REACHES.set(frame, far);
-    return far;
-  }
-
-  /*
    * An upper bound on how far any point the reading reads on an arm moves
    * between two of its chains in one frame, metres: over its segments, the
    * joint's travel plus the segment's reach times the chord of its rotation.
@@ -277,7 +249,7 @@ export namespace HumanArmMotionBound {
     to: IChain,
     margins: readonly number[],
   ): number | undefined {
-    const far: IReach = reach(c.frames[a]![k]!);
+    const far: IReach = c.frames[a]![k]!.reach;
     const whole: readonly number[] = [far.upper, far.lower, far.hand];
     let most: number = 0;
     const each: IMotion[] = motions(from, to);
@@ -362,15 +334,6 @@ function chord(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
  * A segment of the arm.
  */
 type Owner = "upper" | "lower" | "hand";
-
-/*
- * The reach of each frame read so far; frames are prepared once and never
- * changed.
- */
-const REACHES: WeakMap<
-  IAutoMovieMotionHumanArmGeometry.IFrame,
-  HumanArmMotionBound.IReach
-> = new WeakMap();
 
 /*
  * How far, millimetres, a read distance may differ from the exact one: the

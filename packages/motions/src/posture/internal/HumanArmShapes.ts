@@ -405,13 +405,7 @@ export namespace HumanArmShapes {
     index: number,
   ): AutoMovieEnginePhysicsGjkTypes.ISolid {
     const shape: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[index]!;
-    const prior: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined =
-      FIXED_SOLIDS.get(shape);
-    if (prior !== undefined) return prior;
-    const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
-      AutoMovieEnginePhysics.physicalShapeGjkSolid(shape.pose, shape.shape);
-    FIXED_SOLIDS.set(shape, solid);
-    return solid;
+    return AutoMovieEnginePhysics.physicalShapeGjkSolid(shape.pose, shape.shape);
   }
 
   /*
@@ -443,24 +437,18 @@ export namespace HumanArmShapes {
     frame: IAutoMovieMotionHumanArmGeometry.IFrame,
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
   ): IPlacedColliders {
-    const prior: IPlacedRecord | undefined = PLACED_COLLIDERS.get(placed);
-    if (prior !== undefined && prior.frame === frame) return prior.colliders;
     const shapes: IAutoMovieMotionHumanArmGeometry.IShape[] = colliders(
       frame,
       placed,
     );
-    const solids: (AutoMovieEnginePhysicsGjkTypes.ISolid | undefined)[] =
-      new Array(shapes.length);
-    const made: IPlacedColliders = {
+    return {
       shapes,
       solid: (index: number): AutoMovieEnginePhysicsGjkTypes.ISolid =>
-        (solids[index] ??= AutoMovieEnginePhysics.physicalShapeGjkSolid(
+        AutoMovieEnginePhysics.physicalShapeGjkSolid(
           shapes[index]!.pose,
           shapes[index]!.shape,
-        )),
+        ),
     };
-    PLACED_COLLIDERS.set(placed, { frame, colliders: made });
-    return made;
   }
 
   /*
@@ -494,25 +482,6 @@ export namespace HumanArmShapes {
     };
   }
 }
-
-const FIXED_SOLIDS: WeakMap<
-  IAutoMovieMotionHumanArmGeometry.IShape,
-  AutoMovieEnginePhysicsGjkTypes.ISolid
-> = new WeakMap();
-
-/*
- * A placement's collider shapes and solids, with the frame they were placed
- * in (`HumanArmShapes.placedColliders`).
- */
-interface IPlacedRecord {
-  frame: IAutoMovieMotionHumanArmGeometry.IFrame;
-  colliders: HumanArmShapes.IPlacedColliders;
-}
-
-const PLACED_COLLIDERS: WeakMap<
-  IAutoMovieMotionHumanArmGeometry.IPlaced,
-  IPlacedRecord
-> = new WeakMap();
 
 /*
  * The record of `IRelativeResult`'s site.
