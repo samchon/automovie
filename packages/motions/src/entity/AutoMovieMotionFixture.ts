@@ -1,10 +1,25 @@
-import type { IAutoMovieMotionFixture } from "@automovie/interface";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionConveyor,
+  AutoMovieEngineMotionCycle,
+  AutoMovieEngineMotionProfile,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
+import type {
+  IAutoMovieJoint,
+  IAutoMovieMotionConveyor,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionFixture,
+  IAutoMovieMotionPose,
+  IAutoMovieMotionProfile,
+  IAutoMovieRigidTransform,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { fixtureConveyor } from "./internal/fixtureConveyor";
-import { fixtureElevator } from "./internal/fixtureElevator";
-import { fixtureSeesaw } from "./internal/fixtureSeesaw";
-import { fixtureSwing } from "./internal/fixtureSwing";
-import { fixtureTurntable } from "./internal/fixtureTurntable";
+import { fixtureAdmission } from "./internal/fixtureAdmission";
+import { fixtureFrame } from "./internal/fixtureFrame";
+import { latestMotion } from "./internal/latestMotion";
 
 /**
  * Fixture laws: an escalator or moving walkway running, a playground swing
@@ -43,7 +58,106 @@ export namespace AutoMovieMotionFixture {
   ):
     | IAutoMovieMotionFixture.IConveyor<Link>
     | IAutoMovieMotionFixture.IFailure {
-    return fixtureConveyor(props);
+    const refused: IAutoMovieMotionFixture.IFailure | null =
+      fixtureAdmission.prismatic(props.entity, props.band, "band") ??
+      fixtureAdmission.rated(props);
+    if (refused !== null) return refused;
+    const names: Set<string> = new Set();
+    for (const rail of props.rails ?? []) {
+      if (!names.has(rail.name)) {
+        names.add(rail.name);
+        continue;
+      }
+      return {
+        success: false,
+        axis: "rails",
+        value: rail.name,
+        feasible: null,
+        reason: `two rails are named ${rail.name}`,
+        fix: "name each rail once",
+      };
+    }
+    const velocity: number = props.direction * props.speed;
+    function travel(seconds: number): number {
+      return velocity * (seconds - props.epoch);
+    }
+    const band:
+      | IAutoMovieMotionConveyor.ISuccess
+      | IAutoMovieMotionConveyor.IFailure = AutoMovieEngineMotionConveyor.prepare(
+      {
+        path: props.path,
+        travel,
+        orientation: { type: "level" },
+      },
+    );
+    if (!band.success)
+      return {
+        success: false,
+        axis: "path",
+        value: props.path.length,
+        feasible: null,
+        reason: band.reason,
+        fix: "give the band's closed path through at least two distinct vertices",
+      };
+    const prepared: IAutoMovieMotionConveyor.IPrepared = band.value;
+    const root: IAutoMovieRigidTransform = fixtureFrame.copy(props.placement);
+    const rails: ReadonlyMap<string, IAutoMovieMotionFixture.IRail> = new Map(
+      (props.rails ?? []).map(
+        (
+          rail: IAutoMovieMotionFixture.IRail,
+        ): [string, IAutoMovieMotionFixture.IRail] => [rail.name, rail],
+      ),
+    );
+    function tread(station: number, seconds: number): IAutoMovieRigidTransform {
+      const local: IAutoMovieTransform = prepared.frame(station, seconds);
+      return fixtureFrame.place(props.placement, local.translation);
+    }
+    return {
+      success: true,
+      plan: {
+        entity: props.entity,
+        from: -Infinity,
+        to: Infinity,
+        pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
+          root,
+          links: {},
+          travels: { [props.band]: travel(seconds) } as Partial<
+            Record<Link, number>
+          >,
+        }),
+        rate: (): null => null,
+        cycles: [
+          AutoMovieEngineMotionCycle.fromTime({
+            name: "tread",
+            start: props.epoch,
+            frequency: props.speed / props.pitch,
+          }),
+        ],
+        instants: [],
+      },
+      tread,
+      rail: (
+        name: string,
+        station: number,
+        seconds: number,
+      ): IAutoMovieRigidTransform => {
+        const rail: IAutoMovieMotionFixture.IRail | undefined =
+          rails.get(name);
+        if (rail === undefined)
+          throw new Error(
+            `AutoMovieMotionFixture: the conveyor has no rail ${name}`,
+          );
+        const under: IAutoMovieVector3 = prepared.frame(
+          station,
+          seconds,
+        ).translation;
+        return fixtureFrame.place(props.placement, {
+          x: under.x + rail.offset,
+          y: under.y + rail.height,
+          z: under.z,
+        });
+      },
+    };
   }
   /**
    * Swing a pumped playground swing.
@@ -66,7 +180,100 @@ export namespace AutoMovieMotionFixture {
   export function swing<Link extends string>(
     props: IAutoMovieMotionFixture.ISwingProps<Link>,
   ): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {
-    return fixtureSwing(props);
+    const root: IAutoMovieRigidTransform = fixtureFrame.copy(props.placement);
+    const refused: IAutoMovieMotionFixture.IFailure | null =
+      fixtureAdmission.revolute(props.entity, props.hanger, "hanger") ??
+      fixtureAdmission.range(
+        "length",
+        props.length,
+        0,
+        null,
+        "m",
+        props.length > 0,
+      ) ??
+      fixtureAdmission.range(
+        "start",
+        props.start,
+        -60,
+        60,
+        "degrees",
+        Math.abs(props.start) < 60,
+      ) ??
+      fixtureAdmission.range(
+        "increment",
+        props.increment,
+        0,
+        15,
+        "degrees",
+        props.increment >= 0 && props.increment < 15,
+      ) ??
+      fixtureAdmission.range(
+        "pumps",
+        props.pumps,
+        0,
+        props.halves,
+        "",
+        props.pumps >= 0 && props.pumps <= props.halves,
+      );
+    if (refused !== null) return refused;
+    const omega: number = Math.sqrt(
+      AutoMovieEngineGravity.STANDARD / props.length,
+    );
+    const half: number = Math.PI / omega;
+    const turns: number[] = [props.start];
+    for (let k: number = 0; k < props.halves; ++k) {
+      const amplitude: number = Math.min(
+        59,
+        Math.abs(turns[k]!) + (k < props.pumps ? props.increment : 0),
+      );
+      turns.push(turns[k]! >= 0 ? -amplitude : amplitude);
+    }
+    function angle(seconds: number): number {
+      if (props.halves === 0) return props.start;
+      const elapsed: number = seconds - props.epoch;
+      const k: number = Math.max(
+        0,
+        Math.min(props.halves - 1, Math.floor(elapsed / half)),
+      );
+      const tau: number = Math.max(0, Math.min(half, elapsed - k * half));
+      const from: number = turns[k]!;
+      const to: number = turns[k + 1]!;
+      return (from + to) / 2 + ((from - to) / 2) * Math.cos(omega * tau);
+    }
+    const end: number = props.epoch + props.halves * half;
+    return {
+      success: true,
+      plan: {
+        entity: props.entity,
+        from: props.epoch,
+        to: end,
+        pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
+          root,
+          links: {},
+          travels: { [props.hanger]: angle(seconds) } as Partial<
+            Record<Link, number>
+          >,
+        }),
+        rate: (): null => null,
+        cycles:
+          props.halves === 0
+            ? []
+            : [
+                AutoMovieEngineMotionCycle.fromTime({
+                  name: "swing",
+                  start: props.epoch,
+                  end,
+                  frequency: 1 / (2 * half),
+                }),
+              ],
+        instants: turns.slice(1).map(
+          (_: number, i: number): IAutoMovieMotionEntityPlan.IInstant => ({
+            name: `turn${i + 1}`,
+            seconds: props.epoch + (i + 1) * half,
+          }),
+        ),
+      },
+    };
   }
 
   /**
@@ -91,7 +298,56 @@ export namespace AutoMovieMotionFixture {
   export function seesaw<Link extends string>(
     props: IAutoMovieMotionFixture.ISeesawProps<Link>,
   ): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {
-    return fixtureSeesaw(props);
+    const root: IAutoMovieRigidTransform = fixtureFrame.copy(props.placement);
+    const refused: IAutoMovieMotionFixture.IFailure | null =
+      beamStops(props) ??
+      fixtureAdmission.range("rock", props.rock, 0, null, "s", props.rock > 0) ??
+      spaced(props);
+    if (refused !== null) return refused;
+    const { settle, rock, limit, pushes } = props;
+    // Prepare each rock's starting side. A read needs only the latest rock.
+    const rocks: IRock[] = [
+      { start: settle, from: 0, to: limit },
+      ...pushes.map((start: number, index: number): IRock => {
+        const from: number = index % 2 === 0 ? limit : -limit;
+        return { start, from, to: -from };
+      }),
+    ];
+    function angle(seconds: number): number {
+      const phase: IRock | undefined = latestMotion(rocks, seconds);
+      if (phase === undefined) return 0;
+      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        (seconds - phase.start) / rock,
+      );
+      return phase.from + (phase.to - phase.from) * share;
+    }
+    return {
+      success: true,
+      plan: {
+        entity: props.entity,
+        from: -Infinity,
+        to: Infinity,
+        pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
+          root,
+          links: {},
+          travels: { [props.beam]: angle(seconds) } as Partial<
+            Record<Link, number>
+          >,
+        }),
+        rate: (): null => null,
+        cycles: [],
+        instants: [
+          { name: "release", seconds: settle },
+          { name: "landed", seconds: settle + rock },
+          ...pushes.flatMap(
+            (at: number, k: number): IAutoMovieMotionEntityPlan.IInstant[] => [
+              { name: `push${k + 1}`, seconds: at },
+              { name: `land${k + 1}`, seconds: at + rock },
+            ],
+          ),
+        ],
+      },
+    };
   }
 
   /**
@@ -115,7 +371,52 @@ export namespace AutoMovieMotionFixture {
   export function turntable<Link extends string>(
     props: IAutoMovieMotionFixture.ITurntableProps<Link>,
   ): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {
-    return fixtureTurntable(props);
+    const root: IAutoMovieRigidTransform = fixtureFrame.copy(props.placement);
+    const refused: IAutoMovieMotionFixture.IFailure | null =
+      fixtureAdmission.joint(props.entity, props.spindle, "spindle", [
+        "continuous",
+      ]);
+    if (refused !== null) return refused;
+    const push: IAutoMovieMotionProfile.IPlan =
+      AutoMovieEngineMotionProfile.prepare(props.push);
+    const releasing: IAutoMovieMotionFixture.IFailure | null =
+      fixtureAdmission.range(
+        "release",
+        props.release,
+        push.start,
+        push.end,
+        "s",
+        props.release >= push.start && props.release <= push.end,
+      );
+    if (releasing !== null) return releasing;
+    // The disc keeps the angle and angular speed it had when let go.
+    const released: IAutoMovieMotionProfile.IState = push.at(props.release);
+    function angle(seconds: number): number {
+      return seconds <= props.release
+        ? push.at(seconds).value
+        : released.value + released.rate * (seconds - props.release);
+    }
+    return {
+      success: true,
+      plan: {
+        entity: props.entity,
+        from: -Infinity,
+        to: Infinity,
+        pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
+          root,
+          links: {},
+          travels: { [props.spindle]: angle(seconds) } as Partial<
+            Record<Link, number>
+          >,
+        }),
+        rate: (): null => null,
+        cycles: [],
+        instants: [
+          { name: "push", seconds: push.start },
+          { name: "release", seconds: props.release },
+        ],
+      },
+    };
   }
 
   /**
@@ -139,6 +440,199 @@ export namespace AutoMovieMotionFixture {
   export function elevator<Link extends string>(
     props: IAutoMovieMotionFixture.IElevatorProps<Link>,
   ): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {
-    return fixtureElevator(props);
+    const root: IAutoMovieRigidTransform = fixtureFrame.copy(props.placement);
+    const caps: IAutoMovieMotionFixture.IFailure | null =
+      fixtureAdmission.prismatic(props.entity, props.car, "car") ??
+      fixtureAdmission.range(
+        "rated.speed",
+        props.rated.speed,
+        0,
+        null,
+        "m/s",
+        props.rated.speed > 0,
+      ) ??
+      fixtureAdmission.range(
+        "rated.acceleration",
+        props.rated.acceleration,
+        0,
+        null,
+        "m/s^2",
+        props.rated.acceleration > 0,
+      ) ??
+      fixtureAdmission.range(
+        "rated.jerk",
+        props.rated.jerk,
+        0,
+        null,
+        "m/s^3",
+        props.rated.jerk > 0,
+      ) ??
+      fixtureAdmission.range(
+        "doorTime",
+        props.doorTime,
+        0,
+        null,
+        "s",
+        props.doorTime > 0,
+      ) ??
+      fixtureAdmission.landing("landing", props.landing, props.landings.length);
+    if (caps !== null) return caps;
+    const initialHeight: number = props.landings[props.landing]!;
+    for (const [i, door] of (props.doors ?? []).entries()) {
+      const refused: IAutoMovieMotionFixture.IFailure | null =
+        fixtureAdmission.slide(props.entity, door.link, `doors[${i}].link`);
+      if (refused !== null) return refused;
+    }
+    // Plan the trips in order: each car move and its two door moves.
+    const moves: IAutoMovieMotionProfile.IPlan[] = [];
+    const doors: IDoorMove[] = [];
+    const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
+    let at: number = props.landing;
+    let ready: number = -Infinity;
+    for (const [i, trip] of props.trips.entries()) {
+      const refused: IAutoMovieMotionFixture.IFailure | null =
+        fixtureAdmission.landing(
+          `trips[${i}].to`,
+          trip.to,
+          props.landings.length,
+        ) ??
+        fixtureAdmission.range(
+          `trips[${i}].start`,
+          trip.start,
+          ready,
+          null,
+          "s",
+          trip.start >= ready,
+        );
+      if (refused !== null) return refused;
+      const depart: number = trip.start + props.doorTime;
+      const move: IAutoMovieMotionProfile.IPlan =
+        AutoMovieEngineMotionProfile.prepare({
+          type: "jerk-limited",
+          from: props.landings[at]!,
+          to: props.landings[trip.to]!,
+          start: depart,
+          rate: props.rated.speed,
+          acceleration: props.rated.acceleration,
+          jerk: props.rated.jerk,
+        });
+      moves.push(move);
+      doors.push(
+        { start: trip.start, opening: false },
+        { start: move.end, opening: true },
+      );
+      const k: number = i + 1;
+      instants.push(
+        { name: `shut${k}`, seconds: trip.start },
+        { name: `depart${k}`, seconds: depart },
+        { name: `arrive${k}`, seconds: move.end },
+        { name: `open${k}`, seconds: move.end + props.doorTime },
+      );
+      at = trip.to;
+      ready = move.end + props.doorTime;
+    }
+    function car(seconds: number): number {
+      return latestMotion(moves, seconds)?.at(seconds).value ?? initialHeight;
+    }
+    function door(seconds: number): number {
+      const move: IDoorMove | undefined = latestMotion(doors, seconds);
+      if (move === undefined) return 0;
+      const share: number = doorShare(move.start, props.doorTime, seconds);
+      return move.opening ? share : 1 - share;
+    }
+    const last: number = props.trips.length === 0 ? -Infinity : ready;
+    return {
+      success: true,
+      plan: {
+        entity: props.entity,
+        from: props.trips[0]?.start ?? -Infinity,
+        to: last,
+        pose: (seconds: number): IAutoMovieMotionPose<Link> => {
+          const travels: Partial<Record<Link, number>> = {};
+          travels[props.car] = car(seconds);
+          const share: number = door(seconds);
+          for (const each of props.doors ?? [])
+            travels[each.link] = share * each.open;
+          return { root, links: {}, travels };
+        },
+        rate: (): null => null,
+        cycles: [],
+        instants,
+      },
+    };
   }
+}
+
+/* One timed swing of the beam, in degrees. */
+interface IRock {
+  start: number;
+  from: number;
+  to: number;
+}
+
+/* Both ground stops must lie inside the beam's admitted rotation. */
+function beamStops<Link extends string>(
+  props: IAutoMovieMotionFixture.ISeesawProps<Link>,
+): IAutoMovieMotionFixture.IFailure | null {
+  const beam: IAutoMovieJoint | undefined = props.entity.rig.bones.find(
+    (bone: (typeof props.entity.rig.bones)[number]): boolean =>
+      bone.bone === props.beam,
+  )?.joint;
+  if (beam?.type !== "revolute")
+    return fixtureAdmission.revolute(props.entity, props.beam, "beam");
+  const maximum: number = Math.max(
+    0,
+    Math.min(90, -beam.limit.min, beam.limit.max),
+  );
+  return fixtureAdmission.range(
+    "limit",
+    props.limit,
+    0,
+    maximum,
+    "degrees",
+    props.limit > 0 && props.limit < 90 && props.limit <= maximum,
+  );
+}
+
+/*
+ * A push-off that starts before the previous rock has landed.
+ */
+function spaced<Link extends string>(
+  props: IAutoMovieMotionFixture.ISeesawProps<Link>,
+): IAutoMovieMotionFixture.IFailure | null {
+  for (let k: number = 0; k < props.pushes.length; ++k) {
+    const before: number = k === 0 ? props.settle : props.pushes[k - 1]!;
+    const at: number = props.pushes[k]!;
+    if (at >= before + props.rock) continue;
+    return {
+      success: false,
+      axis: `pushes[${k}]`,
+      value: at,
+      feasible: {
+        type: "range",
+        minimum: before + props.rock,
+        maximum: null,
+        unit: "s",
+      },
+      reason: `push-off ${k + 1} at ${at} s starts before the previous rock lands at ${before + props.rock} s`,
+      fix: "space the push-offs at least one rock apart, the first one rock after the release",
+    };
+  }
+  return null;
+}
+
+/* A close or open command on the elevator's clock. */
+interface IDoorMove {
+  start: number;
+  opening: boolean;
+}
+
+/*
+ * A door's share of the way from one state to the other over its time, held
+ * outside it, on the minimum-jerk profile (Flash and Hogan 1985).
+ */
+function doorShare(start: number, duration: number, seconds: number): number {
+  return AutoMovieEngineMotionSampling.minimumJerkShare(
+    (seconds - start) / duration,
+  );
 }

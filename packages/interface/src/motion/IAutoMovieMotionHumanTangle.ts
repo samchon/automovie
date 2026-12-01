@@ -1,6 +1,6 @@
 /**
- * The records of `AutoMovieMotionHumanTangle` in `@automovie/motions`, which
- * measures how close a body's parts come to passing through each other.
+ * The records of the tangle audit in `@automovie/motions`, which measures how
+ * close a body's parts come to passing through each other.
  */
 export namespace IAutoMovieMotionHumanTangle {
   /** A pair's excess and the travel that keeps it. */
@@ -8,7 +8,7 @@ export namespace IAutoMovieMotionHumanTangle {
     /** How deep beyond the reference the pair lies, metres; zero or more. */
     excess: number;
 
-    /** The travel margin, metres (`AutoMovieMotionHumanTangle.margin`). */
+    /** The travel margin, metres. */
     base: number;
   }
 }
