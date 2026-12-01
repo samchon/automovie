@@ -1,25 +1,36 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionTarget,
-  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 /*
- * The live frame a limb bound to a target follows: the named person's root,
- * the named prop's root, or the target's fixed place.
+ * The live frame a limb bound to a target follows, at any site the target
+ * names: another person's region, the wearer's own region or a prop's point,
+ * each as that entity's site, so a wrist tied to a chair's rail rides the
+ * rail and one tied to a partner's wrist rides that wrist; a point or a
+ * shadow target is the fixed place it was aimed at when the binding went on.
  */
 export function humanBoundTarget(
   target: IAutoMovieMotionTarget,
-  place: IAutoMovieRigidTransform,
+  place: IAutoMovieVector3,
 ): IAutoMovieMotionFrameTarget {
-  return "subject" in target && target.subject !== undefined
-    ? { type: "root", entity: target.subject }
-    : {
+  switch (target.kind) {
+    case "person":
+      return { type: "site", entity: target.subject, site: target.region };
+    case "self":
+      return { type: "site", site: target.region };
+    case "prop":
+      return { type: "site", entity: target.subject, site: target.point };
+    case "point":
+    case "none":
+      return {
         type: "world",
-        transform: AutoMovieEngineRigidTransform.compose(
-          AutoMovieEngineRigidTransform.identity(),
-          place,
-        ),
+        transform: {
+          position: place,
+          rotation: AutoMovieEngineQuaternion.identity(),
+        },
       };
+  }
 }

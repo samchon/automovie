@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPosture,
@@ -20,6 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -215,21 +216,19 @@ function layer(
             pose,
           ),
       );
-      const frame: IAutoMovieRigidTransform =
+      const target: IAutoMovieMotionFrameTarget =
         link.type === "target"
-          ? {
-              position: context.aim(link.target, from).point,
-              rotation: AutoMovieEngineQuaternion.identity(),
-            }
-          : bone(bones.get(carrier(limbs))!);
+          ? humanBoundTarget(link.target, context.aim(link.target, from).point)
+          : { type: "link", link: carrier(limbs) };
+      const frame: IAutoMovieRigidTransform =
+        target.type === "link"
+          ? bone(bones.get(carrier(limbs))!)
+          : bound(self, wearer, target, from);
       return prepareHumanPart({
         inputs: [
           {
             name,
-            target:
-              link.type === "target"
-                ? humanBoundTarget(link.target, frame)
-                : { type: "link", link: carrier(limbs) },
+            target,
           },
         ],
         tracks: drawn(
@@ -322,6 +321,37 @@ function drawn(
           rotation: place.rotation,
         }),
       );
+}
+
+/*
+ * A bound target's frame as the binding goes on, read as the wearer's played
+ * action reads its inputs (`AutoMovieMotionHumanFrame.at` on the segment
+ * playing then, or the last one begun before), so the limb's offset from the
+ * site is taken in the site's own frame and the limb does not step when the
+ * site is turned.
+ */
+function bound(
+  self: IAutoMovieMotionHumanPerformanceState,
+  wearer: string,
+  target: IAutoMovieMotionFrameTarget,
+  from: number,
+): IAutoMovieRigidTransform {
+  if (target.type === "world") return target.transform;
+  const segments: readonly IAutoMovieMotionHumanSegment[] =
+    HumanPerformanceRead.person(self, wearer).segments;
+  const segment: IAutoMovieMotionHumanSegment =
+    segments.find(
+      (s: IAutoMovieMotionHumanSegment): boolean =>
+        s.entryTime <= from && from <= s.end,
+    ) ??
+    segments.findLast(
+      (s: IAutoMovieMotionHumanSegment): boolean => s.start <= from,
+    ) ??
+    segments[0]!;
+  return AutoMovieMotionHumanFrame.at(segment.context, {
+    target,
+    seconds: from - segment.context.start,
+  });
 }
 
 /*
