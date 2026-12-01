@@ -16,7 +16,7 @@ import type {
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { humanGripChain } from "../../compose/internal/humanGripChain";
 import { humanShapeFramingSphere } from "./HumanShapeFraming";
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { readHumanBone } from "../../body/internal/readHumanBone";
 import type { IHumanArmBase } from "./IHumanArmBase";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
@@ -29,7 +29,7 @@ import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * The frame of a base: what an arm is read against at one instant
- * (`HumanArmGeometry.IFrame`), built from a base: the shoulder's parent, the
+ * (`IAutoMovieMotionHumanArmGeometry.IFrame`), built from a base: the shoulder's parent, the
  * fingertip, the shapes of the body and of another body in the arm's way, and
  * the arm's own colliders and their probes (the tangle audit's corners and bone
  * points) in the frame of the segment each rides on.
@@ -57,7 +57,7 @@ export function HumanArmFrame(
     ? "left"
     : "right";
   const parents: ReadonlyMap<string, IAutoMovieResolvedBone> = resolved;
-  const parentBone: string | null = HumanArmGeometry.parent(body, bones.upper);
+  const parentBone: string | null = readHumanBone(body, bones.upper)!.parent;
   const parent: IAutoMovieResolvedBone | undefined =
     parentBone === null ? undefined : parents.get(parentBone);
   if (parent === undefined)

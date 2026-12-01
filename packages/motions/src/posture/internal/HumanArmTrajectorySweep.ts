@@ -46,7 +46,7 @@ export namespace HumanArmTrajectorySweep {
   export interface ISwept {
     /*
      * The probe, by index among the placed arm's probes: one of its collider
-     * probes (from `HumanArmGeometry.SURFACE`).
+     * probes (from `HUMAN_ARM_SURFACE_PROBE`).
      */
     probe: number;
 

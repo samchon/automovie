@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
  * A run of consecutive body corners of one part
- * (`HumanArmGeometry.IFrame.body`) and the sphere about them.
+ * (`IAutoMovieMotionHumanArmGeometry.IFrame.body`) and the sphere about them.
  */
 export interface IHumanArmTrajectoryClustersCluster {
   /*

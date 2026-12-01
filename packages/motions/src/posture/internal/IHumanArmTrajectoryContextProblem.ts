@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
-import type { HumanArmGeometry } from "./HumanArmGeometry";
+import type { IHumanArmBase } from "./IHumanArmBase";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { IProblemArmsItem } from "./HumanArmTrajectoryContext";
 
@@ -21,7 +21,7 @@ export interface IHumanArmTrajectoryContextProblem {
   /*
    * What every arm is read against at each waypoint.
    */
-  bases: readonly HumanArmGeometry.IBase[];
+  bases: readonly IHumanArmBase[];
   /*
    * Native body geometry for the authored hand support, when present.
    */

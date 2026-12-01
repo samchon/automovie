@@ -1,6 +1,5 @@
 import { HumanKnotTimingExcess } from "./HumanKnotTimingExcess";
 import { HumanPathParameterization } from "./HumanPathParameterization";
-import { HumanSeidelProgram } from "./HumanSeidelProgram";
 import type { IHumanKnotTimingExcessExcess } from "./IHumanKnotTimingExcessExcess";
 import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
@@ -326,7 +325,7 @@ export namespace HumanKnotTiming {
   export function floor(length: number): number {
     return Math.max(
       Math.sqrt(Number.EPSILON) * length,
-      (HumanSeidelProgram.REL_TOLERANCE * HumanPathParameterization.INITIAL_X[1]) / 2,
+      (HUMAN_SEIDEL_REL_TOLERANCE * HumanPathParameterization.INITIAL_X[1]) / 2,
     );
   }
 }

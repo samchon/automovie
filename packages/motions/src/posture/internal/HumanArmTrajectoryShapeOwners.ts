@@ -4,7 +4,7 @@ import type { HumanArmTrajectoryShapeOwnersOwner } from "./HumanArmTrajectorySha
 /*
  * Each collider shape's segment, in the order `HumanArmShapes.colliders` places
  * the shapes.
- * Parameter colliders: The frame's colliders (`HumanArmGeometry.IFrame.colliders`).
+ * Parameter colliders: The frame's colliders (`IAutoMovieMotionHumanArmGeometry.IFrame.colliders`).
  * Returns: The segment of the arm each shape rides on, shape by shape.
  */
 export function HumanArmTrajectoryShapeOwners(

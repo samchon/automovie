@@ -47,7 +47,7 @@ export interface IHumanArmBase {
 
   /*
    * The pose whose fingers place the fingertip the speed bound reads
-   * (`HumanArmGeometry.TIP`) where the pose's own fingers are a hand changing
+   * (`HUMAN_ARM_TIP_PROBE`) where the pose's own fingers are a hand changing
    * shape that no arm joint moves: the action's own hand on a reach whose
    * shown fingers blend into it from the entry's
    * (`motionHumanArmPlannedReads`). The pose itself when absent.

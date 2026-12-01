@@ -71,7 +71,7 @@ export namespace HumanArmTrajectoryOverlap {
   }
 
   /*
-   * A corner of the body (`HumanArmGeometry.IFrame.body`), or an external
+   * A corner of the body (`IAutoMovieMotionHumanArmGeometry.IFrame.body`), or an external
    * solid (`exact`), inside a collider shape of the arm, read the same way.
    */
   export interface IEmbedded {
@@ -92,7 +92,7 @@ export namespace HumanArmTrajectoryOverlap {
     shape: IAutoMovieMotionHumanArmGeometry.IShape;
     /*
      * The shape's index among the arm's colliders
-     * (`HumanArmGeometry.colliders`).
+     * (`placeHumanArmGeometry`).
      */
     index: number;
     /*

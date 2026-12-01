@@ -1,6 +1,6 @@
 /*
  * Each arm coordinate's velocity limit, coordinate units (degrees) per second,
- * in the coordinates' order (`HumanArmGeometry.DIMENSIONS`): the shoulder's
+ * in the coordinates' order (`HUMAN_ARM_DIMENSIONS`): the shoulder's
  * chart (two), the shoulder's twist, the elbow's flexion, abduction and twist,
  * the wrist's flexion, abduction and twist. A joint's limit is symmetric, as a
  * kinematic tree's velocity limit is, so each is the faster of its two

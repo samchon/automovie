@@ -18,7 +18,7 @@ import type { HumanArmSegment } from "./HumanArmSegment";
 import type { HumanArmPart } from "./HumanArmPart";
 
 /*
- * The shapes an arm placed by the trajectory's coordinates (`HumanArmGeometry`)
+ * The shapes an arm placed by the trajectory's coordinates (`placeHumanArm`)
  * meets: the segment each of its probes lies on, the shapes a probe or a
  * segment may come within a reach of (screened by bounding spheres first, as
  * the tangle audit's own pose does), the arm's own colliders placed as shapes

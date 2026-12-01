@@ -1,5 +1,5 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { HumanArmGeometry } from "./HumanArmGeometry";
+import type { IHumanArmBase } from "./IHumanArmBase";
 import { HumanArmMirror } from "./HumanArmMirror";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
@@ -71,7 +71,7 @@ export namespace HumanArmTrajectoryMirror {
         ? {}
         : {
             material: {
-              at: (seconds: number): HumanArmGeometry.IBase =>
+              at: (seconds: number): IHumanArmBase =>
                 HumanArmMirror.mirrored(problem.material!.at(seconds)),
               bones: problem.material.bones.map((bone: string | undefined) =>
                 bone === undefined ? undefined : HumanArmMirror.opposite(bone),

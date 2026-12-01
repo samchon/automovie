@@ -11,7 +11,7 @@ import type { IHumanArmTrajectoryClustersCluster } from "./IHumanArmTrajectoryCl
  * The runs of a frame's body corners that share a part, each with the sphere
  * about its corners (`HumanArmTrajectoryOverlap.embedded`'s first level of its
  * bounding-volume hierarchy).
- * Parameter body: The frame's body corners (`HumanArmGeometry.IFrame.body`).
+ * Parameter body: The frame's body corners (`IAutoMovieMotionHumanArmGeometry.IFrame.body`).
  * Returns: The runs in the corners' order.
  */
 export function HumanArmTrajectoryClusters(

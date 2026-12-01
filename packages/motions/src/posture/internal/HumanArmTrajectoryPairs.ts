@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanArmGeometry } from "./HumanArmGeometry";
+import type { resolveHumanArmChain } from "./resolveHumanArmChain";
 import { HumanArmShapeBox } from "./HumanArmShapeBox";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
@@ -407,7 +407,7 @@ export namespace HumanArmTrajectoryPairs {
    * Returns: The point.
    */
   export function pad(
-    placed: ReturnType<typeof HumanArmGeometry.chain>,
+    placed: ReturnType<typeof resolveHumanArmChain>,
     contact: IAutoMovieVector3,
   ): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(

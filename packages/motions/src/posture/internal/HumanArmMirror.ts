@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanArmGeometry } from "./HumanArmGeometry";
+import type { IHumanArmBase } from "./IHumanArmBase";
 
 /*
  * The mirror image across the world's x = 0 plane of what an arm is read
@@ -88,8 +88,8 @@ export namespace HumanArmMirror {
    * Returns: Its mirror image.
    */
   export function mirrored(
-    base: HumanArmGeometry.IBase,
-  ): HumanArmGeometry.IBase {
+    base: IHumanArmBase,
+  ): IHumanArmBase {
     return mirroredWith(base, reflector());
   }
 
@@ -194,9 +194,9 @@ export namespace HumanArmMirror {
    * A base's mirror image, its colliders reflected by one reflector.
    */
   function mirroredWith(
-    base: HumanArmGeometry.IBase,
+    base: IHumanArmBase,
     by: IReflector,
-  ): HumanArmGeometry.IBase {
+  ): IHumanArmBase {
     return {
       pose: mirroredPose(base.pose),
       // The pose the speed bound's fingertip is read on, as its mirror image.
@@ -217,7 +217,7 @@ export namespace HumanArmMirror {
         ? {}
         : {
             arms: base.arms.map(
-              (arm: HumanArmGeometry.IBase): HumanArmGeometry.IBase =>
+              (arm: IHumanArmBase): IHumanArmBase =>
                 mirroredWith(arm, by),
             ),
           }),
@@ -229,8 +229,8 @@ export namespace HumanArmMirror {
    * other side, and each middle joint's abduction and twist negated.
    */
   function mirroredPose(
-    pose: HumanArmGeometry.IBase["pose"],
-  ): HumanArmGeometry.IBase["pose"] {
+    pose: IHumanArmBase["pose"],
+  ): IHumanArmBase["pose"] {
     return {
       ...pose,
       root:
@@ -242,7 +242,7 @@ export namespace HumanArmMirror {
               rotation: turn(pose.root.rotation),
             },
       joints: pose.joints.map(
-        (joint: HumanArmGeometry.IBase["pose"]["joints"][number]) =>
+        (joint: IHumanArmBase["pose"]["joints"][number]) =>
           joint.bone.startsWith("left") || joint.bone.startsWith("right")
             ? { ...joint, bone: opposite(joint.bone) }
             : {
@@ -258,9 +258,9 @@ export namespace HumanArmMirror {
    * The others reflected, and the rests among them as those same reflections.
    */
   function mirroredOthers(
-    base: HumanArmGeometry.IBase,
+    base: IHumanArmBase,
     by: IReflector,
-  ): Pick<HumanArmGeometry.IBase, MirroredOthersResult> {
+  ): Pick<IHumanArmBase, MirroredOthersResult> {
     const images: Map<
       IAutoMovieMotionHumanColliders.IPlaced,
       IAutoMovieMotionHumanColliders.IPlaced
