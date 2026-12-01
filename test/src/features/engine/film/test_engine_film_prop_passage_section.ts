@@ -1,6 +1,6 @@
 import {
   AutoMovieEngineArchitecture,
-  AutoMovieEngineFilm,
+  AutoMovieEngineProp,
 } from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
@@ -120,7 +120,7 @@ function corridors(): IAutoMovieBuiltEnvironment {
 
 /** The ids a probe volume is reported to block, in report order. */
 function blocked(bounds: IAutoMoviePropBox): string[] {
-  return AutoMovieEngineFilm.propBlockedPassages({
+  return AutoMovieEngineProp.propBlockedPassages({
     environment: corridors(),
     bounds,
   }).map((blockage: IAutoMoviePassageBlockage): string => blockage.id);
@@ -198,7 +198,7 @@ export function test_engine_film_prop_passage_section(): void {
           const stated: IAutoMovieBuiltEnvironment = corridors();
           stated.connectors[2]!.width = 2;
           stated.connectors[2]!.clearHeight = 2;
-          return AutoMovieEngineFilm.propBlockedPassages({
+          return AutoMovieEngineProp.propBlockedPassages({
             environment: stated,
             bounds: box(0, 19.5, 10, 20.5),
           }).some(

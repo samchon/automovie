@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineGate } from "@automovie/engine";
 import type {
   IAutoMovieClip,
   IAutoMovieConstraintViolation,
@@ -47,7 +47,7 @@ function gate(
     duration: 2,
     path: "$input.objectMotions",
   };
-  return AutoMovieEngineFilm.gateAuthoredObjectMotions(input);
+  return AutoMovieEngineGate.gateAuthoredObjectMotions(input);
 }
 function rejects(
   clips: readonly IAutoMovieClip[],

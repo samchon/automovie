@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProp } from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieConstraintViolation,
@@ -120,7 +120,7 @@ export function test_engine_film_prop_placement_identity(): void {
       }),
     );
     prop.placement!.relations = relations;
-    const distinct: IAutoMovieValidation = AutoMovieEngineFilm.validatePropPlacements({
+    const distinct: IAutoMovieValidation = AutoMovieEngineProp.validatePropPlacements({
       props: [prop],
       set: [],
       builtEnvironments: [],
@@ -135,7 +135,7 @@ export function test_engine_film_prop_placement_identity(): void {
       0,
     );
     relations.push(relations[0]!);
-    const repeated: IAutoMovieValidation = AutoMovieEngineFilm.validatePropPlacements({
+    const repeated: IAutoMovieValidation = AutoMovieEngineProp.validatePropPlacements({
       props: [prop],
       set: [],
       builtEnvironments: [],

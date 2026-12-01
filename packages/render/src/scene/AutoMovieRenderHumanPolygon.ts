@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProduction } from "@automovie/engine";
 import type {
   IAutoMovieHumanSkeleton,
   IAutoMoviePhysicalProfile,
@@ -268,7 +268,7 @@ export namespace AutoMovieRenderHumanPolygon {
         if (layer.shot !== shotId)
           throw new Error(`Polygon actor ${subject} belongs to shot ${shotId}`);
         const seconds: number =
-          AutoMovieEngineFilm.productionFrameBoundaryToSeconds({
+          AutoMovieEngineProduction.productionFrameBoundaryToSeconds({
             frame: layer.sourceFrame,
             frameRate,
           });

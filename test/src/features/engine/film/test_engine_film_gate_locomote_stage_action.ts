@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineGate,
   AutoMovieEngineViolationCollector,
 } from "@automovie/engine";
 import type {
@@ -81,7 +81,7 @@ export function test_engine_film_gate_locomote_stage_action(): void {
     index: number,
     gait: string = "walk",
   ): void {
-    return AutoMovieEngineFilm.gatePerformShotStageAction(
+    return AutoMovieEngineGate.gatePerformShotStageAction(
       context,
       plan,
       { verb: "locomote", actor: "actor", start: 0.75, duration: 1, gait, to },

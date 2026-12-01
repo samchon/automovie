@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineEditorial } from "@automovie/engine";
 import type {
   IAutoMovieSequenceEntry,
   IAutoMovieShot,
@@ -45,7 +45,7 @@ export function test_engine_film_cut_sequence(): void {
     };
   }
 
-  const cut = AutoMovieEngineFilm.cutSequence(
+  const cut = AutoMovieEngineEditorial.cutSequence(
     {
       sequence: { id: "seq-duel", name: "the duel" },
       fps: 24,
@@ -81,7 +81,7 @@ export function test_engine_film_cut_sequence(): void {
     TestValidator.predicate("runtime", nclose(cut.runtime, 7.5, 1e-12));
   }
 
-  const duplicate = AutoMovieEngineFilm.cutSequence(
+  const duplicate = AutoMovieEngineEditorial.cutSequence(
     {
       sequence: { id: "seq-duplicate-shot", name: "ambiguous source shots" },
       fps: 24,
@@ -105,7 +105,7 @@ export function test_engine_film_cut_sequence(): void {
   );
 
   const empty = shot("shot:zero", 0);
-  const zero = AutoMovieEngineFilm.cutSequence(
+  const zero = AutoMovieEngineEditorial.cutSequence(
     {
       sequence: { id: "seq-bad-shot-duration", name: "bad source shots" },
       fps: 24,
@@ -124,7 +124,7 @@ export function test_engine_film_cut_sequence(): void {
     zero.success === false && hasViolation(zero, "range", "$shots[1].duration"),
   );
 
-  const nothing = AutoMovieEngineFilm.cutSequence(
+  const nothing = AutoMovieEngineEditorial.cutSequence(
     {
       sequence: { id: "seq-empty", name: "nothing" },
       fps: 0,

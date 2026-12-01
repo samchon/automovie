@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineFraming } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -48,18 +48,18 @@ export function test_engine_film_rest_height(): void {
   }
   TestValidator.predicate(
     "fixture",
-    nclose(AutoMovieEngineFilm.computeRestHeight(createSkeleton()), 1.2, 1e-12),
+    nclose(AutoMovieEngineFraming.computeRestHeight(createSkeleton()), 1.2, 1e-12),
   );
   TestValidator.equals(
     "boneless",
-    AutoMovieEngineFilm.computeRestHeight({ id: "empty", bones: [] }),
+    AutoMovieEngineFraming.computeRestHeight({ id: "empty", bones: [] }),
     0,
   );
   TestValidator.predicate(
     "duplicate",
     throwsError(
       () =>
-        AutoMovieEngineFilm.computeRestHeight(
+        AutoMovieEngineFraming.computeRestHeight(
           rig([bone("hips", null), bone("hips", null)]),
         ),
       [
@@ -70,7 +70,7 @@ export function test_engine_film_rest_height(): void {
   TestValidator.predicate(
     "missing parent",
     throwsError(
-      () => AutoMovieEngineFilm.computeRestHeight(rig([bone("spine", "hips")])),
+      () => AutoMovieEngineFraming.computeRestHeight(rig([bone("spine", "hips")])),
       ['skeleton "bad-skeleton" bone "hips" was not provided'],
     ),
   );
@@ -78,7 +78,7 @@ export function test_engine_film_rest_height(): void {
     "cycle",
     throwsError(
       () =>
-        AutoMovieEngineFilm.computeRestHeight(
+        AutoMovieEngineFraming.computeRestHeight(
           rig([bone("hips", "spine"), bone("spine", "hips")]),
         ),
       ['skeleton "bad-skeleton" bone parent cycle includes "hips"'],

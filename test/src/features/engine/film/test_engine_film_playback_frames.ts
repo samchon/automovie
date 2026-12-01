@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEnginePlayback } from "@automovie/engine";
 import type {
   IAutoMoviePlaybackSample,
   IAutoMovieSequence,
@@ -48,7 +48,7 @@ export function test_engine_film_playback_frames(): void {
     ],
   };
   const samples: IAutoMoviePlaybackSample[] =
-    AutoMovieEngineFilm.playbackFrameSamples(sequence, [
+    AutoMovieEnginePlayback.playbackFrameSamples(sequence, [
       shot("a", 1),
       shot("b", 1),
     ]);
@@ -65,7 +65,7 @@ export function test_engine_film_playback_frames(): void {
     "zero fps",
     throwsError(
       () =>
-        AutoMovieEngineFilm.playbackFrameSamples({ ...sequence, fps: 0 }, [
+        AutoMovieEnginePlayback.playbackFrameSamples({ ...sequence, fps: 0 }, [
           shot("a", 1),
         ]),
       ["sequence fps", "> 0", "0"],

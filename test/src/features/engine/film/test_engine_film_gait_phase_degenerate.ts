@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineBeat } from "@automovie/engine";
 import {
   IAutoMovieBeatEndActorState,
   IAutoMovieGaitCycle,
@@ -62,7 +62,7 @@ function phaseOf(
   gaitCycle: IAutoMovieGaitCycle,
   duration: number = shot.duration,
 ): number | null {
-  return AutoMovieEngineFilm.resolveBeatEnd({
+  return AutoMovieEngineBeat.resolveBeatEnd({
     beat: "beat-1",
     scene,
     shot: { ...shot, duration },

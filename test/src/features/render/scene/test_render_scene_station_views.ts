@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeStorage } from "@automovie/archetypes";
 import {
   AutoMovieEngineBuiltEnvironment,
-  AutoMovieEngineFilm,
+  AutoMovieEngineFraming,
 } from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
@@ -60,7 +60,7 @@ export function test_render_scene_station_views(): void {
     kind: "wardrobe",
   });
   const rest: IAutoMoviePropBox =
-    AutoMovieEngineFilm.computeModelRestExtent(wardrobe)!;
+    AutoMovieEngineFraming.computeModelRestExtent(wardrobe)!;
   // The bedroom spans x 5…9 and z 0…4 on wall centrelines 0.15 m thick, so
   // the wardrobe's box meets the inner faces of the +x and -z walls.
   const corner: IAutoMovieVector3 = {

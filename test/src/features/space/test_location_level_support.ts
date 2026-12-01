@@ -1,4 +1,8 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEnginePerformance,
+  AutoMovieEngineShot,
+  AutoMovieEngineShotContract,
+} from "@automovie/engine";
 import {
   type IAutoMovieActorContext,
   type IAutoMovieBeatEndActorState,
@@ -88,7 +92,7 @@ function compileSupport(
     previous,
     seconds = 1,
   }: { previous?: IAutoMovieBeatEndState; seconds?: number } = {},
-): ReturnType<typeof AutoMovieEngineFilm.compileDefinedShot> {
+): ReturnType<typeof AutoMovieEngineShotContract.compileDefinedShot> {
   const rig: IAutoMovieSkeleton = createSkeleton();
   rig.bones.find(
     (bone: IAutoMovieSkeleton["bones"][number]): boolean =>
@@ -147,8 +151,8 @@ function compileSupport(
     },
     reviewFrames: [{ id: "middle", time: seconds / 2, passes: ["beauty"] }],
   };
-  return AutoMovieEngineFilm.compileDefinedShot({
-    shot: AutoMovieEngineFilm.defineShot("level-support", {
+  return AutoMovieEngineShotContract.compileDefinedShot({
+    shot: AutoMovieEngineShot.defineShot("level-support", {
       scene: stage.scene.id,
       contract: shotContract,
       build: (): IAutoMovieShotProgram => ({
@@ -218,7 +222,7 @@ function compileSupport(
     }),
     context: undefined,
     runtime: {
-      synthesize: AutoMovieEngineFilm.makeActorSynthesizer(contexts, positions),
+      synthesize: AutoMovieEnginePerformance.makeActorSynthesizer(contexts, positions),
       skeleton: (): IAutoMovieSkeleton => rig,
       frameFormat: { width: 1920, height: 1080 },
       previous,

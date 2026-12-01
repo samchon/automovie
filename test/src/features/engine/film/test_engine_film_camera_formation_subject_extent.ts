@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineDefaultSubjectHeight,
-  AutoMovieEngineFilm,
+  AutoMovieEngineFraming,
+  AutoMovieEngineProjection,
 } from "@automovie/engine";
 import {
   IAutoMovieCompiledFormation,
@@ -75,8 +76,8 @@ const MARCH: IAutoMovieFormationMotion[] = [
 function boxAt(
   seconds: number,
   motions: IAutoMovieFormationMotion[] = [],
-): ReturnType<typeof AutoMovieEngineFilm.formationSubjectBox> {
-  return AutoMovieEngineFilm.formationSubjectBox({
+): ReturnType<typeof AutoMovieEngineFraming.formationSubjectBox> {
+  return AutoMovieEngineFraming.formationSubjectBox({
     formation: UNIT,
     motions,
     member: MEMBER,
@@ -97,10 +98,10 @@ function lens(position: IAutoMovieVector3): IAutoMovieResolvedCamera {
 
 function sees(
   camera: IAutoMovieResolvedCamera,
-  box: ReturnType<typeof AutoMovieEngineFilm.formationSubjectBox>,
+  box: ReturnType<typeof AutoMovieEngineFraming.formationSubjectBox>,
   far: number = 200,
 ): boolean {
-  return AutoMovieEngineFilm.intersectsPerspectiveFrustumBox({
+  return AutoMovieEngineProjection.intersectsPerspectiveFrustumBox({
     camera,
     min: box.min,
     max: box.max,
@@ -116,7 +117,7 @@ function seesCentroid(
   camera: IAutoMovieResolvedCamera,
   far: number = 200,
 ): boolean {
-  return AutoMovieEngineFilm.intersectsPerspectiveFrustumSegment({
+  return AutoMovieEngineProjection.intersectsPerspectiveFrustumSegment({
     camera,
     from: UNIT.centroid,
     to: {
@@ -174,7 +175,7 @@ function seesCentroid(
  * @evidence contracts/development/testing.md#independent-expectations The authored 100-metre footprint gains a 0.5-metre radius on each edge and extends vertically from 0.2 to 2.4 metres. A view at the flank can intersect that box while missing the centered segment. Moving the formation 500 metres shifts its current box out of the same look.
  */
 export function test_engine_film_camera_formation_subject_extent(): void {
-  const rest: ReturnType<typeof AutoMovieEngineFilm.formationSubjectBox> =
+  const rest: ReturnType<typeof AutoMovieEngineFraming.formationSubjectBox> =
     boxAt(0);
   TestValidator.equals(
     "the box is the unit's transformed bounds, padded and raised",
@@ -192,7 +193,7 @@ export function test_engine_film_camera_formation_subject_extent(): void {
       [
         "base",
         (): boolean =>
-          vclose(AutoMovieEngineFilm.framedBoxOf(rest).base, {
+          vclose(AutoMovieEngineFraming.framedBoxOf(rest).base, {
             x: 0,
             y: MEMBER.min,
             z: 10,
@@ -202,7 +203,7 @@ export function test_engine_film_camera_formation_subject_extent(): void {
         "height",
         (): boolean =>
           nclose(
-            AutoMovieEngineFilm.framedBoxOf(rest).height,
+            AutoMovieEngineFraming.framedBoxOf(rest).height,
             MEMBER.max - MEMBER.min,
           ),
       ],
@@ -210,7 +211,7 @@ export function test_engine_film_camera_formation_subject_extent(): void {
         "radius",
         (): boolean =>
           nclose(
-            AutoMovieEngineFilm.framedBoxOf(rest).radius,
+            AutoMovieEngineFraming.framedBoxOf(rest).radius,
             Math.hypot(101, 21) / 2,
           ),
       ],
@@ -218,8 +219,8 @@ export function test_engine_film_camera_formation_subject_extent(): void {
     { min: true, max: true, base: true, height: true, radius: true },
   );
 
-  const fallback: ReturnType<typeof AutoMovieEngineFilm.formationMemberExtent> =
-    AutoMovieEngineFilm.formationMemberExtent(UNIT, []);
+  const fallback: ReturnType<typeof AutoMovieEngineFraming.formationMemberExtent> =
+    AutoMovieEngineFraming.formationMemberExtent(UNIT, []);
   // The whole extent is compared, so any field beside the two bounds is a
   // difference: the stand-in stands from the ground to its documented height.
   TestValidator.equals(
@@ -260,7 +261,7 @@ export function test_engine_film_camera_formation_subject_extent(): void {
     sees(lens({ x: 0, y: 1, z: -100 }), rest) === false,
   );
 
-  const marched: ReturnType<typeof AutoMovieEngineFilm.formationSubjectBox> =
+  const marched: ReturnType<typeof AutoMovieEngineFraming.formationSubjectBox> =
     boxAt(1, MARCH);
   TestValidator.equals(
     "a cue moves the box the camera is graded against",
@@ -281,10 +282,10 @@ export function test_engine_film_camera_formation_subject_extent(): void {
     },
   );
 
-  const withScout: ReturnType<typeof AutoMovieEngineFilm.unionSubjectBoxes> =
-    AutoMovieEngineFilm.unionSubjectBoxes([
+  const withScout: ReturnType<typeof AutoMovieEngineFraming.unionSubjectBoxes> =
+    AutoMovieEngineFraming.unionSubjectBoxes([
       rest,
-      AutoMovieEngineFilm.pointSubjectBox({ x: 0, y: 0, z: -30 }, MEMBER),
+      AutoMovieEngineFraming.pointSubjectBox({ x: 0, y: 0, z: -30 }, MEMBER),
     ]);
   TestValidator.equals(
     "a group's box is the union of what its members occupy",
@@ -295,8 +296,8 @@ export function test_engine_film_camera_formation_subject_extent(): void {
       [
         "widerThanTheLineAlone",
         (): boolean =>
-          AutoMovieEngineFilm.framedBoxOf(withScout!).radius >
-          AutoMovieEngineFilm.framedBoxOf(rest).radius,
+          AutoMovieEngineFraming.framedBoxOf(withScout!).radius >
+          AutoMovieEngineFraming.framedBoxOf(rest).radius,
       ],
     ]),
     {

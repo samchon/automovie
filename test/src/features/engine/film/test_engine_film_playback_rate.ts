@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineEditorial,
+  AutoMovieEnginePlayback,
+} from "@automovie/engine";
 import {
   type IAutoMovieCut,
   type IAutoMovieEditPlan,
@@ -79,7 +82,7 @@ export function test_engine_film_playback_rate(): void {
     ],
   };
 
-  const cut: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(plan, [shot]);
+  const cut: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(plan, [shot]);
   if (!cut.success) throw new Error("both plays must retain the handoff");
 
   TestValidator.predicate("retimed cut runtime", nclose(cut.runtime, 4.5));
@@ -115,7 +118,7 @@ export function test_engine_film_playback_rate(): void {
       nclose(frame.blend?.alpha ?? NaN, 0.5),
   );
   const scrubbed: IAutoMoviePlaybackSample | null =
-    AutoMovieEngineFilm.resolveSequencePlayback(cut.sequence, [shot], 0.75);
+    AutoMovieEnginePlayback.resolveSequencePlayback(cut.sequence, [shot], 0.75);
   TestValidator.predicate(
     "random access samples the same dissolve",
     nclose(scrubbed?.time ?? NaN, 0.625) &&
@@ -123,7 +126,7 @@ export function test_engine_film_playback_rate(): void {
       nclose(scrubbed?.blend?.alpha ?? NaN, 0.5),
   );
   const replays: IAutoMoviePlaybackEvent[] =
-    AutoMovieEngineFilm.sequenceEventTimeline(cut.sequence, [shot]).filter(
+    AutoMovieEngineEditorial.sequenceEventTimeline(cut.sequence, [shot]).filter(
       (event: IAutoMoviePlaybackEvent): boolean => event.id === handoff.id,
     );
   TestValidator.equals(
@@ -138,7 +141,7 @@ export function test_engine_film_playback_rate(): void {
       nclose(replays[1]!.globalTime, 2.5),
   );
 
-  const legacy: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(
+  const legacy: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
     {
       ...plan,
       entries: [entry, { ...entry, playbackRate: 1 }],
@@ -163,12 +166,12 @@ export function test_engine_film_playback_rate(): void {
   };
   TestValidator.equals(
     "legacy playback placement has no rate field",
-    AutoMovieEngineFilm.sequenceTimeline(legacy.sequence, [shot]).entries[0]!,
+    AutoMovieEngineEditorial.sequenceTimeline(legacy.sequence, [shot]).entries[0]!,
     placement,
   );
 
   for (const playbackRate of [0, -1, Number.MIN_VALUE]) {
-    const invalid: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(
+    const invalid: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
       { ...plan, entries: [{ ...entry, playbackRate }], requiredEvents: [] },
       [shot],
     );
@@ -178,7 +181,7 @@ export function test_engine_film_playback_rate(): void {
       "$input.entries[0].playbackRate",
     );
   }
-  const underflow: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(
+  const underflow: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
     {
       ...plan,
       entries: [{ ...entry, trim: null, playbackRate: 2 }],
@@ -195,7 +198,7 @@ export function test_engine_film_playback_rate(): void {
     "direct layout rejects an invalid rate",
     throwsError(
       (): unknown =>
-        AutoMovieEngineFilm.sequenceTimeline(
+        AutoMovieEngineEditorial.sequenceTimeline(
           { ...cut.sequence, shots: [{ ...entry, playbackRate: 0 }] },
           [shot],
         ),
@@ -203,7 +206,7 @@ export function test_engine_film_playback_rate(): void {
     ),
   );
 
-  const overlap: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(
+  const overlap: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
     {
       ...plan,
       entries: [

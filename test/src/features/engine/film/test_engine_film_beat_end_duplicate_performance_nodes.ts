@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineBeat } from "@automovie/engine";
 import {
   IAutoMovieMotion,
   IAutoMovieScene,
@@ -65,7 +65,7 @@ const shot: IAutoMovieShot = {
 export function test_engine_film_beat_end_duplicate_performance_nodes(): void {
   let thrown: unknown = null;
   try {
-    AutoMovieEngineFilm.resolveBeatEnd({
+    AutoMovieEngineBeat.resolveBeatEnd({
       beat: "beat-1",
       scene,
       shot,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProp } from "@automovie/engine";
 import {
   IAutoMovieConstraintViolation,
   type IAutoMovieForgedProp,
@@ -21,8 +21,8 @@ import { hasViolation } from "../../internal/predicates";
  */
 function broken(
   mutate: (spec: IAutoMoviePropSpec) => IAutoMoviePropSpec,
-): ReturnType<typeof AutoMovieEngineFilm.forgeProp> {
-  return AutoMovieEngineFilm.forgeProp(mutate(createDoorPropSpec()));
+): ReturnType<typeof AutoMovieEngineProp.forgeProp> {
+  return AutoMovieEngineProp.forgeProp(mutate(createDoorPropSpec()));
 }
 
 /**
@@ -65,7 +65,7 @@ export function test_engine_film_forge_prop_gates(): void {
       },
     ];
     spec.articulation.binding.boneMap = {};
-    const inherited: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(spec);
+    const inherited: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(spec);
     TestValidator.predicate(
       `inherited semantic key ${key} is not a binding`,
       inherited.success === false &&
@@ -79,7 +79,7 @@ export function test_engine_film_forge_prop_gates(): void {
     spec.articulation.binding.boneMap = { [key]: "hinge" };
     TestValidator.equals(
       `own semantic key ${key} maps the declared hinge`,
-      AutoMovieEngineFilm.forgeProp(spec).success,
+      AutoMovieEngineProp.forgeProp(spec).success,
       true,
     );
   }

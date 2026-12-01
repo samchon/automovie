@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieEngineRandom } from "../../random";
 import { AUTOMOVIE_ROOM_TONE } from "../constants/AUTOMOVIE_ROOM_TONE";
-import { AutoMovieEngineFilm } from "../../film/AutoMovieEngineFilm";
+import { AutoMovieEngineProduction } from "../../film/AutoMovieEngineProduction";
 
 /*
  * Generate every room-tone bed of a plan and add it, equally to both channels,
@@ -70,9 +70,9 @@ export function mixProductionRoomTone(
   const rate: number = plan.sampleRate;
   const frames: number = pcm.length / 2;
   function tick(frame: number): number {
-    return AutoMovieEngineFilm.productionFrameBoundaryToGridTick({
+    return AutoMovieEngineProduction.productionFrameBoundaryToGridTick({
       frame,
-      frameRate: AutoMovieEngineFilm.resolveProductionFrameRate(plan),
+      frameRate: AutoMovieEngineProduction.resolveProductionFrameRate(plan),
       ticksPerSecond: rate,
       rounding: "nearest",
     });

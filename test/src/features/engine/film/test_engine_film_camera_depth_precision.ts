@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineCameraClearance } from "@automovie/engine";
 import type { IAutoMovieCameraDepthPrecisionConstraint } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -13,13 +13,13 @@ const CONSTRAINT: IAutoMovieCameraDepthPrecisionConstraint = {
 function evaluate(
   overrides: Partial<
     Parameters<
-      typeof AutoMovieEngineFilm.evaluateAutoMovieCameraDepthPrecision
+      typeof AutoMovieEngineCameraClearance.evaluateAutoMovieCameraDepthPrecision
     >[0]
   > = {},
 ): ReturnType<
-  typeof AutoMovieEngineFilm.evaluateAutoMovieCameraDepthPrecision
+  typeof AutoMovieEngineCameraClearance.evaluateAutoMovieCameraDepthPrecision
 > {
-  return AutoMovieEngineFilm.evaluateAutoMovieCameraDepthPrecision({
+  return AutoMovieEngineCameraClearance.evaluateAutoMovieCameraDepthPrecision({
     camera: "camera-main",
     time: 1.25,
     near: 1,

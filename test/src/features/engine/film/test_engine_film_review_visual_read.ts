@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineGrammar } from "@automovie/engine";
 import {
   type IAutoMovieCamera,
   type IAutoMovieClip,
@@ -63,7 +63,7 @@ function framing(
   actor: IAutoMovieMotion,
   shotOver: Partial<IAutoMovieShot> = {},
 ): IAutoMovieReviewNote[] {
-  return AutoMovieEngineFilm.reviewVisualRead({
+  return AutoMovieEngineGrammar.reviewVisualRead({
     beat: "b1",
     scene: scene(cam),
     shot: shot(shotOver),
@@ -100,7 +100,7 @@ function contact(
   events: IAutoMovieInteractionEvent[],
   contactRadius?: number,
 ): IAutoMovieReviewNote[] {
-  return AutoMovieEngineFilm.reviewVisualRead({
+  return AutoMovieEngineGrammar.reviewVisualRead({
     beat: "b1",
     scene: scene(camera()),
     shot: shot({ camera: "nope", events }),
@@ -116,7 +116,7 @@ function silhouette(
   b: IAutoMovieMotion,
   silhouetteRadius?: number,
 ): IAutoMovieReviewNote[] {
-  return AutoMovieEngineFilm.reviewVisualRead({
+  return AutoMovieEngineGrammar.reviewVisualRead({
     beat: "b1",
     scene: {
       id: "s",
@@ -182,7 +182,7 @@ export function test_engine_film_review_visual_read(): void {
   // defaults hold: omit sampleRate (→ 12) and pass an explicit aspect.
   TestValidator.equals(
     "the default sample rate and an explicit aspect still frame a centered subject",
-    AutoMovieEngineFilm.reviewVisualRead({
+    AutoMovieEngineGrammar.reviewVisualRead({
       beat: "b1",
       scene: scene(camera()),
       shot: shot(),
@@ -393,7 +393,7 @@ export function test_engine_film_review_visual_read(): void {
   );
   TestValidator.equals(
     "an event whose target is held (null motion) is skipped",
-    AutoMovieEngineFilm.reviewVisualRead({
+    AutoMovieEngineGrammar.reviewVisualRead({
       beat: "b1",
       scene: scene(camera()),
       shot: shot({
@@ -470,7 +470,7 @@ export function test_engine_film_review_visual_read(): void {
     ]),
     { nearGuard: true, nearGuardIssueIncludes: true, nearGuardNN: true },
   );
-  const grammar: IAutoMovieReviewNote[] = AutoMovieEngineFilm.reviewVisualRead({
+  const grammar: IAutoMovieReviewNote[] = AutoMovieEngineGrammar.reviewVisualRead({
     beat: "b1",
     scene: scene(camera()),
     shot: shot({ camera: "nope", performances: [] }),

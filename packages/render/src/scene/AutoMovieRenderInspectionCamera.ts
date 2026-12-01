@@ -1,6 +1,6 @@
 import {
   AutoMovieEngineBuiltEnvironment,
-  AutoMovieEngineFilm,
+  AutoMovieEngineFraming,
   AutoMovieEngineMatrix4,
   AutoMovieEngineStaging,
   AutoMovieEngineText,
@@ -1425,7 +1425,7 @@ export namespace AutoMovieRenderInspectionCamera {
       const model: IAutoMovieModel | undefined = models.get(piece.model);
       if (model === undefined) continue;
       const rest: IAutoMovieComputeModelRestExtent.IResult =
-        AutoMovieEngineFilm.computeModelRestExtent(model);
+        AutoMovieEngineFraming.computeModelRestExtent(model);
       if (rest !== null) obstacles.push(stagedBox(piece, rest));
     }
 

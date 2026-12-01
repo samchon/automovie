@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineCamera } from "@automovie/engine";
 import { type IAutoMovieCameraIntent } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -34,7 +34,7 @@ export function test_engine_film_lens_pull(): void {
     fNumber: 2,
   };
   function depth(seconds: number): number | undefined {
-    return AutoMovieEngineFilm.resolveAutoMovieLensAt({
+    return AutoMovieEngineCamera.resolveAutoMovieLensAt({
       intents: [intent],
       seconds,
       position: { x: 0, y: 0, z: 0 },

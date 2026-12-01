@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEnginePlayback } from "@automovie/engine";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMoviePreparePhysicalGeometry,
@@ -228,11 +228,11 @@ function observeMotion(
   const playback: IAutoMovieRenderFilmProduction["playback"] =
     production.playback;
   const classified: ReturnType<
-    typeof AutoMovieEngineFilm.classifyAutoMoviePlaybackBoundary
+    typeof AutoMovieEnginePlayback.classifyAutoMoviePlaybackBoundary
   > | null =
     playback === undefined || from < 0
       ? null
-      : AutoMovieEngineFilm.classifyAutoMoviePlaybackBoundary({
+      : AutoMovieEnginePlayback.classifyAutoMoviePlaybackBoundary({
           sequence: playback.sequence,
           timeline: playback.timeline,
           before: from,

@@ -12,7 +12,7 @@ import type { IAutoMovieActionTarget } from "./IAutoMovieActionTarget";
  * gait lists, and a destination that resolves but leaves an actor no horizontal
  * travel, since a gait cannot climb straight up.
  *
- * The reference synthesizer (`AutoMovieEngineFilm.makeActorSynthesizer`) carries
+ * The reference synthesizer (`AutoMovieEnginePerformance.makeActorSynthesizer`) carries
  * whole gait cycles to the destination at the actor's ground speed, including
  * the destination's height change.
  * A numeric `duration` time-scales that walk to the stated span, and `"auto"`

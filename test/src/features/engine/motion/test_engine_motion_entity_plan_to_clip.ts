@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineBeat,
   AutoMovieEngineMotionClip,
 } from "@automovie/engine";
 import type {
@@ -68,12 +68,12 @@ export function test_engine_motion_entity_plan_to_clip(): void {
   TestValidator.equals("the clip spans the shot", clip.duration, 1.5);
   TestValidator.equals(
     "the node has no authority before its first key",
-    AutoMovieEngineFilm.bakedTransformFromClipsAt([clip], "car", 0.125),
+    AutoMovieEngineBeat.bakedTransformFromClipsAt([clip], "car", 0.125),
     null,
   );
   TestValidator.equals(
     "exact event placement plays at the shot cue",
-    AutoMovieEngineFilm.bakedTransformFromClipsAt([clip], "car", 1.125),
+    AutoMovieEngineBeat.bakedTransformFromClipsAt([clip], "car", 1.125),
     {
       translation: { x: 1.125, y: -2, z: 3 },
       rotation: { x: 0, y: 1, z: 0, w: 0 },
@@ -82,7 +82,7 @@ export function test_engine_motion_entity_plan_to_clip(): void {
   );
   TestValidator.equals(
     "the final placement holds",
-    AutoMovieEngineFilm.bakedTransformFromClipsAt([clip], "car", 1.5)
+    AutoMovieEngineBeat.bakedTransformFromClipsAt([clip], "car", 1.5)
       ?.translation.x,
     1.375,
   );

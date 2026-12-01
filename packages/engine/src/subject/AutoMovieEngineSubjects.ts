@@ -33,7 +33,7 @@ import type {
 
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineSubjectMemberSampleLimit } from "../constants/AutoMovieEngineSubjectMemberSampleLimit";
-import { AutoMovieEngineFilm } from "../film/AutoMovieEngineFilm";
+import { AutoMovieEngineFraming } from "../film/AutoMovieEngineFraming";
 import { AutoMovieEnginePopulationRuntime } from "../populationRuntime/AutoMovieEnginePopulationRuntime";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
@@ -180,7 +180,7 @@ export namespace AutoMovieEngineSubjects {
       transform: null,
       bounds: {
         declared: null,
-        content: AutoMovieEngineFilm.unionSubjectBoxes(content),
+        content: AutoMovieEngineFraming.unionSubjectBoxes(content),
         coordinateSpace: "world",
       },
       materials: [],

@@ -83,7 +83,7 @@ Without `optics`, physical light renders white, and the film's `shading` and any
 
 Meter each scene's key subject with `AutoMovieEngineExposure.meterAutoMovieIlluminance` from `@automovie/engine` under the metering rule [project context](../production/project-context.md#finishing-approach) records, and set `ev100` from `AutoMovieEngineExposure.autoMovieIncidentEv100` of its lux. Run `AutoMovieEngineExposure.checkAutoMovieExposureContinuity` over the film's cuts, grouped by screenplay scene, and mark each exposure change the screenplay decided with `change: true`. Check the camera response against the adopted look, metering rule and screenplay.
 
-Give the optics a `shutter`, 180 degrees unless the look decides otherwise, and `samples`, so motion blurs as on film. Where a shot decides focus, author `fNumber` on its frame action. Fill the optics' `lens` from `AutoMovieEngineFilm.resolveAutoMovieLensAt` at each second, so the focus and any focus pull reach the frame.
+Give the optics a `shutter`, 180 degrees unless the look decides otherwise, and `samples`, so motion blurs as on film. Where a shot decides focus, author `fNumber` on its frame action. Fill the optics' `lens` from `AutoMovieEngineCamera.resolveAutoMovieLensAt` at each second, so the focus and any focus pull reach the frame.
 
 ## What to look for
 

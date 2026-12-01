@@ -9,7 +9,7 @@ import {
 import {
   AutoMovieEngineBuiltEnvironment,
   AutoMovieEngineBuiltEnvironmentWorkflow,
-  AutoMovieEngineFilm,
+  AutoMovieEngineFraming,
 } from "@automovie/engine";
 import type {
   IAutoMovieBuiltElement,
@@ -65,7 +65,7 @@ import { namedFacts, nclose } from "../internal/predicates";
 export function test_environment_support_report(): void {
   const crate: IAutoMovieModel = AutoMovieArchetypeMoldedCrate.create({}, 1021);
   const crateRest: IAutoMoviePropBox =
-    AutoMovieEngineFilm.computeModelRestExtent(crate)!;
+    AutoMovieEngineFraming.computeModelRestExtent(crate)!;
   function level(): IAutoMovieEnvironmentItem {
     return {
       at: { x: -10, y: 0, z: -10 },

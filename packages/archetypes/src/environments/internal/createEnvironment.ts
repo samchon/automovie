@@ -1,6 +1,6 @@
 import {
   AutoMovieEngineBuiltEnvironmentWorkflow,
-  AutoMovieEngineFilm,
+  AutoMovieEngineProp,
   AutoMovieEngineQuaternion,
   AutoMovieEngineSubjects,
   AutoMovieEngineTransform,
@@ -255,7 +255,7 @@ export function createEnvironment(
   }
   if (props.length !== 0)
     requireValid(
-      AutoMovieEngineFilm.validatePropPlacements({
+      AutoMovieEngineProp.validatePropPlacements({
         set,
         props,
         builtEnvironments,

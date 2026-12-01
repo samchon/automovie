@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEnginePerformance } from "@automovie/engine";
 import {
   IAutoMovieActionCall,
   type IAutoMovieActionSynthesizer,
@@ -73,7 +73,7 @@ const nodes: Map<string, IAutoMovieVector3> = new Map<
 ]);
 
 const synth: IAutoMovieActionSynthesizer =
-  AutoMovieEngineFilm.makeActorSynthesizer(contexts, nodes);
+  AutoMovieEnginePerformance.makeActorSynthesizer(contexts, nodes);
 
 function lookAt(to: IAutoMovieActionTarget): IAutoMovieActionCall {
   return {

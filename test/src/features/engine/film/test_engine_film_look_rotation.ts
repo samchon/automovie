@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineCamera,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -39,7 +42,7 @@ export function test_engine_film_look_rotation(): void {
     { x: -0.5, y: 0.8, z: -0.5 },
   ];
   for (const direction of level) {
-    const q: IAutoMovieQuaternion = AutoMovieEngineFilm.lookRotation(direction);
+    const q: IAutoMovieQuaternion = AutoMovieEngineCamera.lookRotation(direction);
     const length: number = Math.hypot(direction.x, direction.y, direction.z);
     TestValidator.predicate(`unit ${JSON.stringify(direction)}`, qunit(q));
     TestValidator.predicate(
@@ -57,7 +60,7 @@ export function test_engine_film_look_rotation(): void {
   }
   TestValidator.predicate(
     "identity",
-    nclose(AutoMovieEngineFilm.lookRotation({ x: 0, y: 0, z: -1 }).w, 1, 1e-12),
+    nclose(AutoMovieEngineCamera.lookRotation({ x: 0, y: 0, z: -1 }).w, 1, 1e-12),
   );
   for (const direction of [
     { x: 0, y: -1, z: 0 },
@@ -66,12 +69,12 @@ export function test_engine_film_look_rotation(): void {
     TestValidator.predicate(
       `vertical ${JSON.stringify(direction)}`,
       vclose(
-        AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineFilm.lookRotation(direction), forward),
+        AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineCamera.lookRotation(direction), forward),
         direction,
       ),
     );
   TestValidator.predicate(
     "zero direction",
-    qclose(AutoMovieEngineFilm.lookRotation({ x: 0, y: 0, z: 0 }), { x: 0, y: 0, z: 0, w: 1 }),
+    qclose(AutoMovieEngineCamera.lookRotation({ x: 0, y: 0, z: 0 }), { x: 0, y: 0, z: 0, w: 1 }),
   );
 }

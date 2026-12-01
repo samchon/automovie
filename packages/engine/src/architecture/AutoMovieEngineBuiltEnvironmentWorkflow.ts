@@ -40,7 +40,8 @@ import { AutoMovieEngineBuiltPlanarEpsilon } from "./AutoMovieEngineBuiltPlanarE
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { convexHull2D } from "../math/internal/convexHull2D";
-import { AutoMovieEngineFilm } from "../film/AutoMovieEngineFilm";
+import { AutoMovieEngineFraming } from "../film/AutoMovieEngineFraming";
+import { AutoMovieEngineProp } from "../film/AutoMovieEngineProp";
 import { AutoMovieEngineStaging } from "../film/AutoMovieEngineStaging";
 import { transformedBoxBounds } from "../math/internal/transformedBoxBounds";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
@@ -137,7 +138,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
     for (const piece of props.set) {
       const model: IAutoMovieModel | undefined = models.get(piece.model);
       const rest: IAutoMoviePropBox | null =
-        model === undefined ? null : AutoMovieEngineFilm.computeModelRestExtent(model);
+        model === undefined ? null : AutoMovieEngineFraming.computeModelRestExtent(model);
       if (rest === null) continue;
       const matrix: number[] = AutoMovieEngineStaging.setPieceMatrix(piece);
       const corners: IAutoMovieVector3[] = [];
@@ -376,7 +377,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
         // plus the tolerance, and the one nearest it on either side.
         const candidates: ICandidate[] = [];
         for (const { id, face } of surfaces) {
-          const gap: number | null = AutoMovieEngineFilm.propSupportGap({
+          const gap: number | null = AutoMovieEngineProp.propSupportGap({
             face,
             bounds: subject.box,
           });
@@ -384,7 +385,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
         }
         for (const host of hosts)
           for (const face of facesOf(host).upward) {
-            const gap: number | null = AutoMovieEngineFilm.propSupportGap({
+            const gap: number | null = AutoMovieEngineProp.propSupportGap({
               face,
               bounds: subject.box,
             });
@@ -669,7 +670,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
       const union: IAutoMovieSubjectBox | null =
         solids === null || solids === undefined
           ? null
-          : AutoMovieEngineFilm.unionSubjectBoxes(solids);
+          : AutoMovieEngineFraming.unionSubjectBoxes(solids);
       if (solids === null || solids === undefined || union === null) return null;
       return {
         bounds: {

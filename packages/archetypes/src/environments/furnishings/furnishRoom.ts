@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineFraming,
   AutoMovieEngineQuaternion,
   AutoMovieEngineText,
 } from "@automovie/engine";
@@ -327,7 +327,7 @@ export namespace furnishRoom {
    */
   export function measure(model: IAutoMovieModel): IAutoMoviePropBox {
     const result: IAutoMoviePropBox | null =
-      AutoMovieEngineFilm.computeModelRestExtent(model);
+      AutoMovieEngineFraming.computeModelRestExtent(model);
     if (result === null)
       throw new Error(`${model.id} has no measurable furniture geometry`);
     return result;

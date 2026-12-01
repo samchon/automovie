@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProduction } from "@automovie/engine";
 import type {
   IAutoMovieProductionDesign,
   IAutoMovieProductionFrameRate,
@@ -31,9 +31,9 @@ export function resolveProductionRenderTierFrameFormat(
     );
   }
   const sourceRate: IAutoMovieProductionFrameRate =
-    AutoMovieEngineFilm.resolveProductionFrameRate(source);
+    AutoMovieEngineProduction.resolveProductionFrameRate(source);
   const frameRate: IAutoMovieProductionFrameRate =
-    AutoMovieEngineFilm.canonicalProductionFrameRate({
+    AutoMovieEngineProduction.canonicalProductionFrameRate({
       numerator: sourceRate.numerator,
       denominator: sourceRate.denominator * normalized.frameStep,
     });

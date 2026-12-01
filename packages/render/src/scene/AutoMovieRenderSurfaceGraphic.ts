@@ -1,6 +1,6 @@
 import {
   AutoMovieEngineAffordanceArticulation,
-  AutoMovieEngineFilm,
+  AutoMovieEnginePractical,
   AutoMovieEngineRenderNode,
   AutoMovieEngineRenderTexture,
 } from "@automovie/engine";
@@ -293,7 +293,7 @@ export namespace AutoMovieRenderSurfaceGraphic {
           );
         tracks.forEach(
           (track: IAutoMovieSurfaceGraphicTrack, index: number): void => {
-            const shown: number = AutoMovieEngineFilm.sampleSurfaceGraphicKey(
+            const shown: number = AutoMovieEnginePractical.sampleSurfaceGraphicKey(
               track,
               seconds,
             );

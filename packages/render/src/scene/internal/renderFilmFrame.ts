@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProduction } from "@automovie/engine";
 import type { AutoMovieGuidePass } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -47,8 +47,8 @@ export function renderFilmFrame<Layer extends { weight: number }>(
   }
   if (pass !== "beauty") {
     const selected: ReturnType<
-      typeof AutoMovieEngineFilm.productionRenderLayersForPass<Layer>
-    > = AutoMovieEngineFilm.productionRenderLayersForPass({ layers }, pass);
+      typeof AutoMovieEngineProduction.productionRenderLayersForPass<Layer>
+    > = AutoMovieEngineProduction.productionRenderLayersForPass({ layers }, pass);
     draw(selected[0]!);
   } else if (composition.kind === "direct") draw(composition.layer);
   else if (composition.kind === "fade")

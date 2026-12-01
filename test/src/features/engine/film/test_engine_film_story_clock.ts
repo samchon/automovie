@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineStory } from "@automovie/engine";
 import type {
   IAutoMovieShotStoryTime,
   IAutoMovieStoryInterval,
@@ -43,8 +43,8 @@ function sync(
     pin?: (shot: string) => IAutoMovieShotStoryTime | null;
     realized?: (shot: string, event: string) => number | null;
   } = {},
-): ReturnType<typeof AutoMovieEngineFilm.evaluateAutoMovieStorySync> {
-  return AutoMovieEngineFilm.evaluateAutoMovieStorySync({
+): ReturnType<typeof AutoMovieEngineStory.evaluateAutoMovieStorySync> {
+  return AutoMovieEngineStory.evaluateAutoMovieStorySync({
     events,
     toleranceSeconds,
     pin:
@@ -80,19 +80,19 @@ function sync(
  * @evidence contracts/development/testing.md#independent-expectations An origin and explicit multiplier map each authored local instant and interval by affine arithmetic. Pins chosen to meet create zero gap, and separated pins give a fixed gap compared to an inclusive tolerance. Each missing pin, realization or invalid arithmetic case lacks a specific independently required operand.
  */
 export function test_engine_film_story_clock(): void {
-  const defaultTime: number = AutoMovieEngineFilm.autoMovieStoryTime(
+  const defaultTime: number = AutoMovieEngineStory.autoMovieStoryTime(
     { originSeconds: 10 },
     4,
   );
-  const explicitTime: number = AutoMovieEngineFilm.autoMovieStoryTime(
+  const explicitTime: number = AutoMovieEngineStory.autoMovieStoryTime(
     { originSeconds: 10, rate: 0.5 },
     4,
   );
   const pin: IAutoMovieShotStoryTime = { originSeconds: 10, rate: 0.5 };
   const whole: IAutoMovieStoryInterval.IResult =
-    AutoMovieEngineFilm.autoMovieStoryInterval(pin, { from: 0, to: 6 });
+    AutoMovieEngineStory.autoMovieStoryInterval(pin, { from: 0, to: 6 });
   const event: IAutoMovieStoryInterval.IResult =
-    AutoMovieEngineFilm.autoMovieStoryInterval(pin, { from: 2, to: 6 });
+    AutoMovieEngineStory.autoMovieStoryInterval(pin, { from: 2, to: 6 });
   TestValidator.predicate(
     "a pin maps shot-local time onto the story clock",
     (): boolean =>

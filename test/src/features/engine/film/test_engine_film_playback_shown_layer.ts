@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineEditorial,
+  AutoMovieEnginePlayback,
+} from "@automovie/engine";
 import type {
   IAutoMovieCaptionSidecar,
   IAutoMoviePlaybackLayer,
@@ -74,11 +77,11 @@ const SEQUENCE: IAutoMovieSequence = {
  */
 export function test_engine_film_playback_shown_layer(): void {
   const timeline: IAutoMoviePlaybackTimeline =
-    AutoMovieEngineFilm.sequenceTimeline(SEQUENCE, SHOTS);
+    AutoMovieEngineEditorial.sequenceTimeline(SEQUENCE, SHOTS);
   function shown(seconds: number): [number, string] {
     const layer: IAutoMoviePlaybackLayer =
-      AutoMovieEngineFilm.playbackShownLayer(
-        AutoMovieEngineFilm.playbackLayersAt(SEQUENCE, timeline, seconds),
+      AutoMovieEnginePlayback.playbackShownLayer(
+        AutoMovieEnginePlayback.playbackLayersAt(SEQUENCE, timeline, seconds),
       );
     return [layer.entry, layer.shot];
   }
@@ -129,7 +132,7 @@ export function test_engine_film_playback_shown_layer(): void {
   TestValidator.predicate(
     "no layers is refused",
     throwsError(
-      (): IAutoMoviePlaybackLayer => AutoMovieEngineFilm.playbackShownLayer([]),
+      (): IAutoMoviePlaybackLayer => AutoMovieEnginePlayback.playbackShownLayer([]),
     ),
   );
 }

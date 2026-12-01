@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineFraming,
   AutoMovieEngineFramingAimFraction,
   AutoMovieEngineFramingHeightFraction,
 } from "@automovie/engine";
@@ -143,9 +143,9 @@ function model(): IAutoMovieModel {
  * @evidence contracts/development/testing.md#independent-expectations The fixture places floor and crown at zero and 1.72 metres while joints cover 0.24 through 0.92 of that height. Their 0.68 fraction must differ from visible height. Substituting each into the public framing fractions determines the illustrative floor and crown coverage.
  */
 export function test_engine_film_camera_subject_extent(): void {
-  const jointSpan: number = AutoMovieEngineFilm.computeRestHeight(skeleton());
-  const extent: ReturnType<typeof AutoMovieEngineFilm.computeModelRestExtentY> =
-    AutoMovieEngineFilm.computeModelRestExtentY(model());
+  const jointSpan: number = AutoMovieEngineFraming.computeRestHeight(skeleton());
+  const extent: ReturnType<typeof AutoMovieEngineFraming.computeModelRestExtentY> =
+    AutoMovieEngineFraming.computeModelRestExtentY(model());
 
   TestValidator.predicate(
     "the rig measurement is the joint span, not the figure",
@@ -205,8 +205,8 @@ export function test_engine_film_camera_subject_extent(): void {
     skeleton: null,
   };
   const propExtent: ReturnType<
-    typeof AutoMovieEngineFilm.computeModelRestExtentY
-  > = AutoMovieEngineFilm.computeModelRestExtentY(prop);
+    typeof AutoMovieEngineFraming.computeModelRestExtentY
+  > = AutoMovieEngineFraming.computeModelRestExtentY(prop);
   TestValidator.equals(
     "a rigless prop measures from its own geometry",
     namedFacts([
@@ -227,7 +227,7 @@ export function test_engine_film_camera_subject_extent(): void {
   );
   TestValidator.equals(
     "a model with nothing drawn measures nothing",
-    AutoMovieEngineFilm.computeModelRestExtentY({ ...model(), parts: [] }),
+    AutoMovieEngineFraming.computeModelRestExtentY({ ...model(), parts: [] }),
     null,
   );
 }

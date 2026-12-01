@@ -1,4 +1,9 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineCamera,
+  AutoMovieEngineFraming,
+  AutoMovieEngineProjection,
+  AutoMovieEngineShotContract,
+} from "@automovie/engine";
 import {
   type IAutoMovieCamera,
   type IAutoMovieCameraAction,
@@ -24,7 +29,7 @@ interface IWidthFixture {
   worldBox: (
     model: IAutoMovieModel,
     placement: IAutoMovieTransform,
-  ) => ReturnType<typeof AutoMovieEngineFilm.nodeSubjectBox>;
+  ) => ReturnType<typeof AutoMovieEngineFraming.nodeSubjectBox>;
   solve: (subject: IFilmFacadeSubject) => IAutoMovieClip;
   grade: (
     model: IAutoMovieModel,
@@ -130,18 +135,18 @@ export function createFilmCameraWidthFixture(props: {
   const worldBox: IWidthFixture["worldBox"] = (
     model: IAutoMovieModel,
     placement: IAutoMovieTransform,
-  ): ReturnType<typeof AutoMovieEngineFilm.nodeSubjectBox> =>
-    AutoMovieEngineFilm.nodeSubjectBox(
+  ): ReturnType<typeof AutoMovieEngineFraming.nodeSubjectBox> =>
+    AutoMovieEngineFraming.nodeSubjectBox(
       placement,
-      AutoMovieEngineFilm.nodeSubjectExtent(
-        AutoMovieEngineFilm.computeModelRestExtent(model),
+      AutoMovieEngineFraming.nodeSubjectExtent(
+        AutoMovieEngineFraming.computeModelRestExtent(model),
         null,
       ),
     );
   const solve: IWidthFixture["solve"] = (
     subject: IFilmFacadeSubject,
   ): IAutoMovieClip =>
-    AutoMovieEngineFilm.compileCameraMove({
+    AutoMovieEngineCamera.compileCameraMove({
       clipId: "clip",
       camera: camera(),
       entries: [{ action, subject: { ...subject, at: null } }],
@@ -153,8 +158,8 @@ export function createFilmCameraWidthFixture(props: {
     placement: IAutoMovieTransform,
     cameraMotion: IAutoMovieClip,
   ): IFilmFacadeGrade => {
-    const result: ReturnType<typeof AutoMovieEngineFilm.realizeShotContract> =
-      AutoMovieEngineFilm.realizeShotContract({
+    const result: ReturnType<typeof AutoMovieEngineShotContract.realizeShotContract> =
+      AutoMovieEngineShotContract.realizeShotContract({
         contract: createFilmFacadeContract(props.node),
         production: null,
         frameFormat: { width: 1920, height: 1080 },
@@ -204,8 +209,8 @@ export function createFilmCameraWidthFixture(props: {
     cameraMotion: IAutoMovieClip,
     point: IAutoMovieVector3,
   ): boolean =>
-    AutoMovieEngineFilm.intersectsPerspectiveFrustumBox({
-      camera: AutoMovieEngineFilm.resolveCameraAt(
+    AutoMovieEngineProjection.intersectsPerspectiveFrustumBox({
+      camera: AutoMovieEngineCamera.resolveCameraAt(
         camera().transform,
         cameraMotion,
         "cam",
@@ -222,7 +227,7 @@ export function createFilmCameraWidthFixture(props: {
     cameraMotion: IAutoMovieClip,
     aim: IAutoMovieVector3,
   ): number => {
-    const eye: IAutoMovieVector3 = AutoMovieEngineFilm.resolveCameraAt(
+    const eye: IAutoMovieVector3 = AutoMovieEngineCamera.resolveCameraAt(
       camera().transform,
       cameraMotion,
       "cam",

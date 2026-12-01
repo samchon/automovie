@@ -60,7 +60,8 @@ import { AutoMovieEngineSha256DigestPattern } from "../validation/AutoMovieEngin
 import { AutoMovieEngineAnalysis } from "../analysis/AutoMovieEngineAnalysis";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { assertProductionScoreDucking } from "./internal/assertProductionScoreDucking";
-import { AutoMovieEngineFilm } from "../film/AutoMovieEngineFilm";
+import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
+import { AutoMovieEngineProduction } from "../film/AutoMovieEngineProduction";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { clamp } from "../math/internal/clamp";
 import { deriveProductionSoundContact } from "./internal/deriveProductionSoundContact";
@@ -486,7 +487,7 @@ export namespace AutoMovieEngineSound {
             return;
           const frame: number =
             segment.startFrame + sourceFrame - segment.sourceInFrame;
-          const listener: IAutoMovieResolvedCamera = AutoMovieEngineFilm.resolveCameraAt(
+          const listener: IAutoMovieResolvedCamera = AutoMovieEngineCamera.resolveCameraAt(
             view.transform,
             motion,
             view.id,
@@ -780,9 +781,9 @@ export namespace AutoMovieEngineSound {
       props.plan,
       pcm,
       (frame: number): number =>
-        AutoMovieEngineFilm.productionFrameBoundaryToGridTick({
+        AutoMovieEngineProduction.productionFrameBoundaryToGridTick({
           frame,
-          frameRate: AutoMovieEngineFilm.resolveProductionFrameRate(props.plan),
+          frameRate: AutoMovieEngineProduction.resolveProductionFrameRate(props.plan),
           ticksPerSecond: props.plan.sampleRate,
           rounding: "nearest",
         }),
@@ -867,9 +868,9 @@ export namespace AutoMovieEngineSound {
     samples: ArrayLike<number>,
   ): Float64Array {
     function tick(frame: number): number {
-      return AutoMovieEngineFilm.productionFrameBoundaryToGridTick({
+      return AutoMovieEngineProduction.productionFrameBoundaryToGridTick({
         frame,
-        frameRate: AutoMovieEngineFilm.resolveProductionFrameRate(clock),
+        frameRate: AutoMovieEngineProduction.resolveProductionFrameRate(clock),
         ticksPerSecond: clock.sampleRate,
         rounding: "nearest",
       });
@@ -1048,9 +1049,9 @@ export namespace AutoMovieEngineSound {
         `A speech span needs a positive whole sample count, but the line has ${samples} samples.`,
       );
     const frameRate: IAutoMovieProductionFrameRate =
-      AutoMovieEngineFilm.resolveProductionFrameRate(clock);
+      AutoMovieEngineProduction.resolveProductionFrameRate(clock);
     function tick(frame: number): number {
-      return AutoMovieEngineFilm.productionFrameBoundaryToGridTick({
+      return AutoMovieEngineProduction.productionFrameBoundaryToGridTick({
         frame,
         frameRate,
         ticksPerSecond: clock.sampleRate,
@@ -1901,9 +1902,9 @@ export namespace AutoMovieEngineSound {
         `Production sound cue "${cue.id}" must play a positive whole-frame span inside its ${cue.sourceDurationFrames}-frame source and the ${plan.totalFrames}-frame film, but reads ${cue.durationFrames} frames from source frame ${cue.sourceOffsetFrame} at film frame ${cue.startFrame}.`,
       );
     const frameRate: IAutoMovieProductionFrameRate =
-      AutoMovieEngineFilm.resolveProductionFrameRate(plan);
+      AutoMovieEngineProduction.resolveProductionFrameRate(plan);
     function interval(startFrame: number): ICueSampleRangesIntervalResult {
-      return AutoMovieEngineFilm.productionFrameIntervalToGridTicks({
+      return AutoMovieEngineProduction.productionFrameIntervalToGridTicks({
         startFrame,
         endFrame: startFrame + cue.durationFrames,
         frameRate,
@@ -1925,9 +1926,9 @@ export namespace AutoMovieEngineSound {
     plan: IAutoMovieProductionSoundPlan,
     frame: number,
   ): number {
-    return AutoMovieEngineFilm.productionFrameBoundaryToGridTick({
+    return AutoMovieEngineProduction.productionFrameBoundaryToGridTick({
       frame,
-      frameRate: AutoMovieEngineFilm.resolveProductionFrameRate(plan),
+      frameRate: AutoMovieEngineProduction.resolveProductionFrameRate(plan),
       ticksPerSecond: plan.sampleRate,
       rounding: "nearest",
     });

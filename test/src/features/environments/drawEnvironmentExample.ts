@@ -1,4 +1,8 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineFilm, AutoMovieEnginePopulationRuntime } from "@automovie/engine";
+import {
+  AutoMovieEngineFraming,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEnginePopulationRuntime,
+} from "@automovie/engine";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieCamera,
@@ -125,7 +129,7 @@ export function drawEnvironmentExample(
     const model: IAutoMovieModel | undefined = modelTable.get(set.model);
     if (model === undefined || projectionRadii.has(model.id)) continue;
     const extent: IAutoMovieComputeModelRestExtent.IResult =
-      AutoMovieEngineFilm.computeModelRestExtent(model);
+      AutoMovieEngineFraming.computeModelRestExtent(model);
     if (extent !== null)
       projectionRadii.set(
         model.id,

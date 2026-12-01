@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEnginePerformance,
   AutoMovieEngineValidation,
 } from "@automovie/engine";
 import {
@@ -105,7 +105,7 @@ function aim(
     string,
     IAutoMovieActorContext
   >([["hero", contextOf(rig)]]);
-  return AutoMovieEngineFilm.makeActorSynthesizer(contexts, NODES)(
+  return AutoMovieEnginePerformance.makeActorSynthesizer(contexts, NODES)(
     action,
     "hero",
   )!.keyframes[0]!.pose;

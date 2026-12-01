@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineCamera,
   AutoMovieEngineFramingAimFraction,
   AutoMovieEngineFramingHeightFraction,
 } from "@automovie/engine";
@@ -51,8 +51,8 @@ function framedDistance(
   subject: IAutoMovieFramedSubject,
   aspect?: number,
 ): number {
-  const clip: ReturnType<typeof AutoMovieEngineFilm.compileCameraMove> =
-    AutoMovieEngineFilm.compileCameraMove({
+  const clip: ReturnType<typeof AutoMovieEngineCamera.compileCameraMove> =
+    AutoMovieEngineCamera.compileCameraMove({
       clipId: "clip",
       camera: camera(),
       entries: [{ action: WIDE, subject }],

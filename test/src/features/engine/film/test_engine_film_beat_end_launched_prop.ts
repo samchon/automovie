@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineBeat } from "@automovie/engine";
 import {
   IAutoMovieBeatEndActorState,
   IAutoMovieClip,
@@ -131,7 +131,7 @@ function stoneAt(
   duration: number,
   objectMotions: IAutoMovieClip[],
 ): IAutoMovieVector3 {
-  return AutoMovieEngineFilm.resolveBeatEnd({
+  return AutoMovieEngineBeat.resolveBeatEnd({
     beat: "beat-1",
     scene,
     shot: shotOf(duration, objectMotions),
@@ -189,7 +189,7 @@ export function test_engine_film_beat_end_launched_prop(): void {
     performances: [{ node: "stone", motion: null, startOffset: 1 }],
   };
   const offsetEnd: IAutoMovieBeatEndActorState =
-    AutoMovieEngineFilm.resolveBeatEnd({
+    AutoMovieEngineBeat.resolveBeatEnd({
       beat: "beat-1",
       scene,
       shot: offsetShot,
@@ -242,7 +242,7 @@ export function test_engine_film_beat_end_launched_prop(): void {
 
   // 6. the landed stone is not still flying.
   const landed: IAutoMovieBeatEndActorState =
-    AutoMovieEngineFilm.resolveBeatEnd({
+    AutoMovieEngineBeat.resolveBeatEnd({
       beat: "beat-1",
       scene,
       shot: shotOf(5, [HELD, FLIGHT]),
@@ -279,7 +279,7 @@ export function test_engine_film_beat_end_launched_prop(): void {
   );
 
   const justStarted: IAutoMovieBeatEndActorState =
-    AutoMovieEngineFilm.resolveBeatEnd({
+    AutoMovieEngineBeat.resolveBeatEnd({
       beat: "beat-1",
       scene,
       shot: shotOf(5, [JUST_STARTED]),
@@ -320,7 +320,7 @@ export function test_engine_film_beat_end_launched_prop(): void {
   TestValidator.predicate(
     "an authored scale reaches the beat end",
     vclose(
-      AutoMovieEngineFilm.resolveBeatEnd({
+      AutoMovieEngineBeat.resolveBeatEnd({
         beat: "beat-1",
         scene,
         shot: shotOf(5, [grown]),

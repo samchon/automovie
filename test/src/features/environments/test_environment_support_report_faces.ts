@@ -9,7 +9,7 @@ import {
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineBuiltEnvironmentWorkflow,
-  AutoMovieEngineFilm,
+  AutoMovieEngineFraming,
   AutoMovieEngineMatrix4,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
@@ -354,7 +354,7 @@ function heightAt(plane: IPlane, x: number, z: number): number {
  * A model's rest box, measured through the engine.
  */
 function rest(model: IAutoMovieModel): IAutoMoviePropBox {
-  return AutoMovieEngineFilm.computeModelRestExtent(model)!;
+  return AutoMovieEngineFraming.computeModelRestExtent(model)!;
 }
 
 /*

@@ -6,7 +6,7 @@ import {
   AutoMovieArchetypeTable,
 } from "@automovie/archetypes";
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineFraming,
   AutoMovieEngineQuaternion,
   AutoMovieEngineTransform,
 } from "@automovie/engine";
@@ -103,7 +103,7 @@ export function test_environment_furnishing_relations(): void {
   ): IBox {
     const frame: IAutoMovieTransform = environment.anchors[`room/${role}`]!;
     const rest: IAutoMoviePropBox =
-      AutoMovieEngineFilm.computeModelRestExtent(model)!;
+      AutoMovieEngineFraming.computeModelRestExtent(model)!;
     const corners: IAutoMovieVector3[] = [];
     for (const x of [rest.min.x, rest.max.x])
       for (const y of [rest.min.y, rest.max.y])
@@ -184,7 +184,7 @@ export function test_environment_furnishing_relations(): void {
   );
   function widthOf(model: IAutoMovieModel): number {
     const rest: IAutoMoviePropBox =
-      AutoMovieEngineFilm.computeModelRestExtent(model)!;
+      AutoMovieEngineFraming.computeModelRestExtent(model)!;
     return rest.max.x - rest.min.x;
   }
   const first: IAutoMovieEnvironment = lounge(sofaA);
@@ -239,7 +239,7 @@ export function test_environment_furnishing_relations(): void {
     1019,
   );
   const mirrorRest: IAutoMoviePropBox =
-    AutoMovieEngineFilm.computeModelRestExtent(mirror)!;
+    AutoMovieEngineFraming.computeModelRestExtent(mirror)!;
   const hungPieces: Readonly<Record<string, IAutoMovieFurnishingPiece>> = {
     sofa: { model: sofaA, place: { kind: "wall", wall: "-z", offset: 0.4 } },
     mirror: { model: mirror, place: { kind: "wall", wall: "+x", offset: 1.0 } },
@@ -286,7 +286,7 @@ export function test_environment_furnishing_relations(): void {
     );
   }
   const sofaRest: IAutoMoviePropBox =
-    AutoMovieEngineFilm.computeModelRestExtent(sofaA)!;
+    AutoMovieEngineFraming.computeModelRestExtent(sofaA)!;
 
   const facts: Record<string, boolean> = namedFacts([
     [

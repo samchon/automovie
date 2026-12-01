@@ -1,4 +1,8 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEnginePerformance,
+  AutoMovieEngineShot,
+  AutoMovieEngineShotContract,
+} from "@automovie/engine";
 import {
   type IAutoMovieActionCall,
   type IAutoMovieActorContext,
@@ -133,11 +137,11 @@ export function compileEnvironmentExample(
   for (const piece of stage.set ?? [])
     placements.set(piece.node, piece.position);
   const synthesize: ReturnType<
-    typeof AutoMovieEngineFilm.makeActorSynthesizer
-  > = AutoMovieEngineFilm.makeActorSynthesizer(contexts, placements);
+    typeof AutoMovieEnginePerformance.makeActorSynthesizer
+  > = AutoMovieEnginePerformance.makeActorSynthesizer(contexts, placements);
   const shot: IAutoMovieCompiledDefinedShot =
-    AutoMovieEngineFilm.compileDefinedShot({
-      shot: AutoMovieEngineFilm.defineShot(input.id, {
+    AutoMovieEngineShotContract.compileDefinedShot({
+      shot: AutoMovieEngineShot.defineShot(input.id, {
         scene: stage.scene.id,
         contract: {
           beat: input.id,

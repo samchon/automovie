@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm, AutoMovieEngineSpace } from "@automovie/engine";
+import { AutoMovieEngineProp, AutoMovieEngineSpace } from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMoviePropBox,
@@ -92,7 +92,7 @@ function patch(props: IFilmPropPatchInput): IAutoMoviePropSupportFace {
 function tableTop(
   piece: IAutoMovieStageSetPiece = propSet()[0]!,
 ): IAutoMoviePropSupportFace | null {
-  return AutoMovieEngineFilm.propSupportFace({
+  return AutoMovieEngineProp.propSupportFace({
     target: { kind: "prop-affordance", prop: "table", affordance: "top" },
     environments: [],
     props: propRegistry(),
@@ -126,7 +126,7 @@ function tipped(deg: number): IAutoMovieStageSetPiece["rotation"] {
  */
 function chairRing(props: IFilmChairRingInput): IFilmChairRing {
   const environment: IAutoMovieBuiltEnvironment = propEnvironment();
-  const anchor: IAutoMovieTransform = AutoMovieEngineFilm.propAnchorFrame({
+  const anchor: IAutoMovieTransform = AutoMovieEngineProp.propAnchorFrame({
     target: { kind: "surface", environment: "house", surface: "floor" },
     environments: [environment],
   })!;
@@ -213,7 +213,7 @@ export function test_engine_film_prop_placement_utility(): void {
           "derivedOccupancy",
           (): boolean =>
             boxClose(
-              AutoMovieEngineFilm.propOccupancyBounds({
+              AutoMovieEngineProp.propOccupancyBounds({
                 prop: table(),
                 piece: {
                   node: "table",
@@ -228,7 +228,7 @@ export function test_engine_film_prop_placement_utility(): void {
           "declaredFootprintWins",
           (): boolean =>
             boxClose(
-              AutoMovieEngineFilm.propOccupancyBounds({
+              AutoMovieEngineProp.propOccupancyBounds({
                 prop: {
                   ...table(),
                   placement: {
@@ -245,7 +245,7 @@ export function test_engine_film_prop_placement_utility(): void {
           "placementlessOccupancyIsDerived",
           (): boolean =>
             boxClose(
-              AutoMovieEngineFilm.propOccupancyBounds({
+              AutoMovieEngineProp.propOccupancyBounds({
                 prop: sculpture(),
                 piece: {
                   node: "sculpture",
@@ -262,7 +262,7 @@ export function test_engine_film_prop_placement_utility(): void {
           "verticeslessPropCollapsesToItsOrigin",
           (): boolean =>
             boxClose(
-              AutoMovieEngineFilm.propOccupancyBounds({
+              AutoMovieEngineProp.propOccupancyBounds({
                 prop: {
                   node: "empty",
                   model: { ...createModel(null), id: "empty", parts: [] },
@@ -277,7 +277,7 @@ export function test_engine_film_prop_placement_utility(): void {
           "facingDegDrivesTheSameTransform",
           (): boolean =>
             boxClose(
-              AutoMovieEngineFilm.propOccupancyBounds({
+              AutoMovieEngineProp.propOccupancyBounds({
                 prop: sculpture(),
                 piece: {
                   node: "sculpture",
@@ -293,11 +293,11 @@ export function test_engine_film_prop_placement_utility(): void {
         [
           "clearanceTransformsWithTheProp",
           (): boolean =>
-            AutoMovieEngineFilm.propClearanceBounds({
+            AutoMovieEngineProp.propClearanceBounds({
               prop: lamp(),
               piece: { ...UNIT, position: { x: 0, y: 0.9, z: 0 }, scale: 1.2 },
             }).length === 1 &&
-            AutoMovieEngineFilm.propClearanceBounds({
+            AutoMovieEngineProp.propClearanceBounds({
               prop: lamp(),
               piece: { ...UNIT, position: { x: 0, y: 0.9, z: 0 }, scale: 1.2 },
             }).every(
@@ -309,7 +309,7 @@ export function test_engine_film_prop_placement_utility(): void {
         [
           "placementlessPropDeclaresNoClearance",
           (): boolean =>
-            AutoMovieEngineFilm.propClearanceBounds({
+            AutoMovieEngineProp.propClearanceBounds({
               prop: sculpture(),
               piece: UNIT,
             }).length === 0,
@@ -317,7 +317,7 @@ export function test_engine_film_prop_placement_utility(): void {
         [
           "overlapIsTrueWhenVolumesIntersect",
           (): boolean =>
-            AutoMovieEngineFilm.propBoundsOverlap(
+            AutoMovieEngineProp.propBoundsOverlap(
               box(0, 0, 0, 1, 1, 1),
               box(0.5, 0.5, 0.5, 2, 2, 2),
             ),
@@ -334,7 +334,7 @@ export function test_engine_film_prop_placement_utility(): void {
               box(0, 0, -2, 1, 1, -1),
             ].every(
               (other: IAutoMoviePropBox): boolean =>
-                AutoMovieEngineFilm.propBoundsOverlap(
+                AutoMovieEngineProp.propBoundsOverlap(
                   box(0, 0, 0, 1, 1, 1),
                   other,
                 ) === false,
@@ -343,7 +343,7 @@ export function test_engine_film_prop_placement_utility(): void {
         [
           "containedBoundsAreInside",
           (): boolean =>
-            AutoMovieEngineFilm.propSpaceContainsBounds({
+            AutoMovieEngineProp.propSpaceContainsBounds({
               environment,
               space: "room",
               bounds: box(-1, 0, -1, 1, 1, 1),
@@ -352,7 +352,7 @@ export function test_engine_film_prop_placement_utility(): void {
         [
           "oneCornerOutsideIsOutside",
           (): boolean =>
-            AutoMovieEngineFilm.propSpaceContainsBounds({
+            AutoMovieEngineProp.propSpaceContainsBounds({
               environment,
               space: "room",
               bounds: box(-1, 0, -1, 6, 1, 1),
@@ -361,7 +361,7 @@ export function test_engine_film_prop_placement_utility(): void {
         [
           "cellLessPartitionExcludesNothing",
           (): boolean =>
-            AutoMovieEngineFilm.propSpaceContainsBounds({
+            AutoMovieEngineProp.propSpaceContainsBounds({
               environment,
               space: "annex",
               bounds: box(900, 900, 900, 901, 901, 901),
@@ -372,7 +372,7 @@ export function test_engine_film_prop_placement_utility(): void {
           (): boolean =>
             throwsError(
               (): boolean =>
-                AutoMovieEngineFilm.propSpaceContainsBounds({
+                AutoMovieEngineProp.propSpaceContainsBounds({
                   environment,
                   space: "missing",
                   bounds: box(0, 0, 0, 1, 1, 1),
@@ -413,7 +413,7 @@ export function test_engine_film_prop_placement_utility(): void {
       [
         "theRingValidates",
         (): boolean =>
-          AutoMovieEngineFilm.validatePropPlacements({
+          AutoMovieEngineProp.validatePropPlacements({
             props: first.specs,
             set: first.set,
             builtEnvironments: [environment],
@@ -431,7 +431,7 @@ export function test_engine_film_prop_placement_utility(): void {
       [
         "theReseededRingAlsoValidates",
         (): boolean =>
-          AutoMovieEngineFilm.validatePropPlacements({
+          AutoMovieEngineProp.validatePropPlacements({
             props: reseeded.specs,
             set: reseeded.set,
             builtEnvironments: [environment],

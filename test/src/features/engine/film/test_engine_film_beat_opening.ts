@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineBeat } from "@automovie/engine";
 import {
   type IAutoMovieBeatEndActorState,
   IAutoMovieMotion,
@@ -89,7 +89,7 @@ const shot: IAutoMovieShot = {
  * @evidence contracts/development/testing.md#independent-expectations The fixture's displacement is x = 2t from the staged origin. The opening at local time zero stays at x = 0 and the half-second ending reaches x = 1, so exchanging those instants fails.
  */
 export function test_engine_film_beat_opening(): void {
-  const opening: IAutoMovieBeatEndActorState = AutoMovieEngineFilm.resolveBeatOpening({
+  const opening: IAutoMovieBeatEndActorState = AutoMovieEngineBeat.resolveBeatOpening({
     beat: "beat-1",
     scene,
     shot,
@@ -109,7 +109,7 @@ export function test_engine_film_beat_opening(): void {
     nclose(opening.localTime, 0),
   );
 
-  const end: IAutoMovieBeatEndActorState = AutoMovieEngineFilm.resolveBeatEnd({
+  const end: IAutoMovieBeatEndActorState = AutoMovieEngineBeat.resolveBeatEnd({
     beat: "beat-1",
     scene,
     shot,

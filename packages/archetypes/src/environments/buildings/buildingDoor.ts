@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineFraming,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -140,7 +140,7 @@ export function buildingDoor(
     asset: null,
   };
   const bounds: IAutoMovieComputeModelRestExtent.IResult =
-    AutoMovieEngineFilm.computeModelRestExtent(fixed);
+    AutoMovieEngineFraming.computeModelRestExtent(fixed);
   if (bounds === null) throw new Error(`door "${id}" has no fixed frame`);
   const aperture: IAutoMovieAffordance = door.affordance("aperture");
   const travel: number = hinge.travel! * AutoMovieEngineQuaternion.DEG2RAD;

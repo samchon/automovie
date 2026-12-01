@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineBeat, AutoMovieEngineCamera } from "@automovie/engine";
 import {
   IAutoMovieCamera,
   IAutoMovieCameraAction,
@@ -96,7 +96,7 @@ function easeInOut(p: number): number {
 /** Camera translation the clip plays at one shot-local instant. */
 function at(clip: IAutoMovieClip, t: number): IAutoMovieVector3 {
   const transform: IAutoMovieTransform | null =
-    AutoMovieEngineFilm.bakedTransformFromClipsAt([clip], "cam", t);
+    AutoMovieEngineBeat.bakedTransformFromClipsAt([clip], "cam", t);
   if (transform === null) throw new Error("the camera clip writes no pose");
   return transform.translation;
 }
@@ -121,7 +121,7 @@ function compile(
   }>,
   frameRate: IAutoMovieProductionFrameRate | null = RATE,
 ): IAutoMovieClip {
-  return AutoMovieEngineFilm.compileCameraMove({
+  return AutoMovieEngineCamera.compileCameraMove({
     clipId: "clip",
     camera: CAMERA,
     entries: entries.map(

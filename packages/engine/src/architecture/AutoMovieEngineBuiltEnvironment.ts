@@ -72,7 +72,8 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { ObservationGeometry } from "./internal/ObservationGeometry";
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
-import { AutoMovieEngineFilm } from "../film/AutoMovieEngineFilm";
+import { AutoMovieEngineFraming } from "../film/AutoMovieEngineFraming";
+import { AutoMovieEngineProp } from "../film/AutoMovieEngineProp";
 import { AutoMovieEngineEnvelopeFacadeLimit } from "./AutoMovieEngineEnvelopeFacadeLimit";
 import { AutoMovieEngineSpace } from "../space";
 import { AutoMovieEngineSupportTolerance } from "./AutoMovieEngineSupportTolerance";
@@ -874,7 +875,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   ): IAutoMovieSubjectBox | null {
     const parts: IAutoMovieSubjectBox[] | null =
       environmentElementPartBounds(environment, elementId);
-    return parts === null ? null : AutoMovieEngineFilm.unionSubjectBoxes(parts);
+    return parts === null ? null : AutoMovieEngineFraming.unionSubjectBoxes(parts);
   }
 
   /**
@@ -1159,7 +1160,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
           ? "unresolved"
           : left.solids.some((leftPart: IAutoMovieSubjectBox): boolean =>
                 right.solids.some((rightPart: IAutoMovieSubjectBox): boolean =>
-                  AutoMovieEngineFilm.propBoundsOverlap(leftPart, rightPart),
+                  AutoMovieEngineProp.propBoundsOverlap(leftPart, rightPart),
                 ),
               )
             ? "overlapping"
@@ -1249,7 +1250,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
           active.splice(index, 1);
       for (const candidate of active) {
         ++compared;
-        if (AutoMovieEngineFilm.propBoundsOverlap(candidate.bounds, subject.bounds) === false)
+        if (AutoMovieEngineProp.propBoundsOverlap(candidate.bounds, subject.bounds) === false)
           continue;
         const first: ISweptBody =
           candidate.index < subject.index ? candidate : subject;
@@ -1432,7 +1433,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
             population.prototypeBounds,
           ),
         );
-    return AutoMovieEngineFilm.unionSubjectBoxes(boxes);
+    return AutoMovieEngineFraming.unionSubjectBoxes(boxes);
   }
 
   /**
@@ -1679,7 +1680,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
         subjectBasis: subject.basis,
         supportBasis: support.basis,
       };
-    const gap: number | null = AutoMovieEngineFilm.propSupportGap({
+    const gap: number | null = AutoMovieEngineProp.propSupportGap({
       face: support.face,
       bounds: subject,
     });
@@ -2175,7 +2176,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
           { x: panel.width, y: panel.height, z: 0 },
           { x: 0, y: panel.height, z: 0 },
         ];
-        const swept: IAutoMovieSubjectBox = AutoMovieEngineFilm.unionSubjectBoxes(
+        const swept: IAutoMovieSubjectBox = AutoMovieEngineFraming.unionSubjectBoxes(
           corners.map(
             (corner: IAutoMovieVector3): IAutoMovieSubjectBox =>
               sweptCornerBounds(base, panel.motion, corner),

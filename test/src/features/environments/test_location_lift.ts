@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineBeat,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -45,7 +45,7 @@ export function test_location_lift(): void {
     environmentLiftActor(fixture);
   const cab: string = `${fixture.id}/cab`;
   function at(node: string, time: number): IAutoMovieTransform {
-    return AutoMovieEngineFilm.bakedTransformFromClipsAt(
+    return AutoMovieEngineBeat.bakedTransformFromClipsAt(
       fixture.environment.runtime.objectMotions,
       node,
       time,
@@ -168,7 +168,7 @@ export function test_location_lift(): void {
     "another authored rise changes the sill, with the travelling cab at unit scale",
     nclose(taller.environment.anchors["lift/upper"]!.translation.y, 4.1) &&
       vclose(
-        AutoMovieEngineFilm.bakedTransformFromClipsAt(
+        AutoMovieEngineBeat.bakedTransformFromClipsAt(
           taller.environment.runtime.objectMotions,
           cab,
           halfway,

@@ -1,4 +1,7 @@
-import { AutoMovieEngineViolationCollector, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineGate,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
 import type {
   IAutoMovieAttachAction,
   IAutoMovieEnginePerformShotActionPlan,
@@ -87,7 +90,7 @@ export function test_engine_film_gate_attach_stage_action(): void {
     authored,
   ];
   requests.forEach((request: IAutoMovieAttachAction, index: number): void =>
-    AutoMovieEngineFilm.gatePerformShotStageAction(
+    AutoMovieEngineGate.gatePerformShotStageAction(
       context,
       plan,
       request,

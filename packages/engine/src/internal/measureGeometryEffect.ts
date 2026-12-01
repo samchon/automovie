@@ -15,7 +15,7 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
 import { createGeometryActorReader } from "./createGeometryActorReader";
-import { AutoMovieEngineFilm } from "../film/AutoMovieEngineFilm";
+import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
 import { AutoMovieEngineEffect } from "../effectRuntime/AutoMovieEngineEffect";
 
 /*
@@ -89,7 +89,7 @@ export function measureGeometryEffect(
       "Effect measurement requires current production frame format. Restore production design and compile.",
     );
 
-  const cameraTransform: IAutoMovieResolvedCamera = AutoMovieEngineFilm.resolveCameraAt(
+  const cameraTransform: IAutoMovieResolvedCamera = AutoMovieEngineCamera.resolveCameraAt(
     camera.transform,
     compiled.shot.cameraMotion,
     camera.id,

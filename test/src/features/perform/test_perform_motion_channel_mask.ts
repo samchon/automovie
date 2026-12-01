@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEnginePerformance } from "@automovie/engine";
 import type {
   IAutoMovieActionCall,
   IAutoMovieActionSynthesizer,
@@ -57,7 +57,7 @@ export function test_perform_motion_channel_mask(): void {
       1,
     );
   };
-  const lower = AutoMovieEngineFilm.compilePerformance(
+  const lower = AutoMovieEnginePerformance.compilePerformance(
     [action("lowerBody")],
     synth,
   );
@@ -80,7 +80,7 @@ export function test_perform_motion_channel_mask(): void {
         !k.pose.joints.some((j) => j.bone === "leftUpperArm"),
     ),
   );
-  const result = AutoMovieEngineFilm.compilePerformance(
+  const result = AutoMovieEnginePerformance.compilePerformance(
     [action("upperBody"), action("face")],
     synth,
   );

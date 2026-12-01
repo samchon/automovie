@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProp } from "@automovie/engine";
 import {
   type IAutoMovieForgedProp,
   IAutoMoviePropSpec,
@@ -26,7 +26,7 @@ import { createDoorPropSpec } from "../../internal/createDoorPropSpec";
  */
 export function test_engine_film_forge_prop(): void {
   const spec: IAutoMoviePropSpec = createDoorPropSpec();
-  const forged: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(spec);
+  const forged: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(spec);
   TestValidator.equals("articulated prop passes", forged.success, true);
   TestValidator.equals(
     "accepted spec echoed",
@@ -34,7 +34,7 @@ export function test_engine_film_forge_prop(): void {
     "door",
   );
 
-  const rigid: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp({
+  const rigid: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp({
     ...spec,
     articulation: null,
   });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProp } from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieConstraintViolation,
@@ -126,7 +126,7 @@ function validate(
   pieces: IAutoMovieStageSetPiece[] = set(),
   environments: IAutoMovieBuiltEnvironment[] = [propEnvironment()],
 ): IAutoMovieValidation {
-  return AutoMovieEngineFilm.validatePropPlacements({
+  return AutoMovieEngineProp.validatePropPlacements({
     props,
     set: pieces,
     builtEnvironments: environments,

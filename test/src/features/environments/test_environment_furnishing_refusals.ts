@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeMoldedCrate } from "@automovie/archetypes";
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineFraming } from "@automovie/engine";
 import type {
   IAutoMovieEnvironment,
   IAutoMovieFurnishingLayout,
@@ -42,7 +42,7 @@ import { nclose } from "../internal/predicates";
 export function test_environment_furnishing_refusals(): void {
   const crate: IAutoMovieModel = AutoMovieArchetypeMoldedCrate.create({}, 1021);
   const rest: IAutoMoviePropBox =
-    AutoMovieEngineFilm.computeModelRestExtent(crate)!;
+    AutoMovieEngineFraming.computeModelRestExtent(crate)!;
   const swing: IAutoMovieFurnishingLayout["keepClear"] = {
     swing: { x: -0.5, z: -0.5, width: 1, depth: 1 },
   };

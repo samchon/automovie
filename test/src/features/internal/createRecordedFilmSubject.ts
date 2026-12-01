@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineEditorial } from "@automovie/engine";
 import type {
   IAutoMovieFilmOptics,
   IAutoMovieSequence,
@@ -73,7 +73,7 @@ export function createRecordedFilmSubject(props: {
       width: 64,
       height: 36,
       sequence,
-      cut: AutoMovieEngineFilm.sequenceTimeline(sequence, [
+      cut: AutoMovieEngineEditorial.sequenceTimeline(sequence, [
         shot("shot:a", 3),
         shot("shot:b", 4),
       ]),

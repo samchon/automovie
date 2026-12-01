@@ -1,4 +1,9 @@
-import { AutoMovieEngineFilm, AutoMovieEngineText } from "@automovie/engine";
+import {
+  AutoMovieEngineEditorial,
+  AutoMovieEnginePlayback,
+  AutoMovieEngineProduction,
+  AutoMovieEngineText,
+} from "@automovie/engine";
 import type {
   IAutoMovieBeatCaption,
   IAutoMovieCaptionEntry,
@@ -131,7 +136,7 @@ export namespace AutoMovieRenderCaption {
      * empty or collapses on the millisecond clock, or a placement is unsupported.
      */
     const frameRate: IAutoMovieProductionFrameRate =
-      AutoMovieEngineFilm.resolveProductionFrameRate(timeline);
+      AutoMovieEngineProduction.resolveProductionFrameRate(timeline);
     const cues: ICaptionCue[] = [...timeline.tracks.captions].sort(
       (left: ICaptionCue, right: ICaptionCue): number =>
         left.startFrame - right.startFrame ||
@@ -143,7 +148,7 @@ export namespace AutoMovieRenderCaption {
       "",
       ...cues.flatMap((cue: ICaptionCue): string[] => {
         const interval: ICanonicalProductionWebVttInterval =
-          AutoMovieEngineFilm.productionFrameIntervalToGridTicks({
+          AutoMovieEngineProduction.productionFrameIntervalToGridTicks({
             startFrame: cue.startFrame,
             endFrame: cue.endFrame,
             frameRate,
@@ -374,7 +379,7 @@ export namespace AutoMovieRenderCaption {
     if (fps <= 0) throw new Error(`fps must be > 0, but was ${fps}`);
 
     const timeline: IAutoMoviePlaybackTimeline =
-      AutoMovieEngineFilm.sequenceTimeline(sequence, shots);
+      AutoMovieEngineEditorial.sequenceTimeline(sequence, shots);
     const times: number[] = AutoMovieRenderScrub.frameTimes(fps, timeline.runtime);
     if (times.length === 0)
       throw new Error(
@@ -384,8 +389,8 @@ export namespace AutoMovieRenderCaption {
     const entries: IAutoMovieCaptionEntry[] = [];
     times.forEach((time: number, frame: number): void => {
       const beat: string = shotBeat(
-        AutoMovieEngineFilm.playbackShownLayer(
-          AutoMovieEngineFilm.playbackLayersAt(sequence, timeline, time),
+        AutoMovieEnginePlayback.playbackShownLayer(
+          AutoMovieEnginePlayback.playbackLayersAt(sequence, timeline, time),
         ).shot,
       );
       const last: IAutoMovieCaptionEntry | undefined =

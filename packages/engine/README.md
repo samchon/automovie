@@ -25,9 +25,9 @@ A failure lists every violation, each with the JSON path of the value and the co
 | Entry | Use |
 | --- | --- |
 | `AutoMovieEngineValidation` | Check a model or other record |
-| `AutoMovieEngineFilm.stageScene` | Place the cast, set, cameras and lights |
-| `AutoMovieEngineFilm.performShot` | Compile one beat into a shot |
-| `AutoMovieEngineFilm.cutSequence` | Cut built shots into a sequence |
+| `AutoMovieEngineStage.stageScene` | Place the cast, set, cameras and lights |
+| `AutoMovieEngineShot.performShot` | Compile one beat into a shot |
+| `AutoMovieEngineEditorial.cutSequence` | Cut built shots into a sequence |
 | `AutoMovieEngineMotionSampling` | Sample a motion's pose or root at a second |
 | `AutoMovieEngineKinematics.resolvePose` | Resolve a pose to bone transforms |
 | `AutoMovieEngineVector3` | Vector math |

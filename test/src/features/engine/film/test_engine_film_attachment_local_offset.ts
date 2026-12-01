@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineCoupling,
   AutoMovieEngineSequence,
 } from "@automovie/engine";
 import type {
@@ -54,7 +54,7 @@ export function test_engine_film_attachment_local_offset(): void {
     fps: 1,
     shotDuration: 2,
   };
-  const clip: IAutoMovieClip = AutoMovieEngineFilm.compileAttach(input);
+  const clip: IAutoMovieClip = AutoMovieEngineCoupling.compileAttach(input);
   function matches(
     values: readonly number[],
     expected: readonly number[],
@@ -81,7 +81,7 @@ export function test_engine_film_attachment_local_offset(): void {
     }),
   );
 
-  const ridden: IAutoMovieClip = AutoMovieEngineFilm.compileAttach({
+  const ridden: IAutoMovieClip = AutoMovieEngineCoupling.compileAttach({
     ...input,
     parentTransformAt: (seconds: number): IAutoMovieTransform | null =>
       seconds < 1 ? null : { ...parent, translation: { x: 0, y: 2, z: 0 } },
@@ -105,7 +105,7 @@ export function test_engine_film_attachment_local_offset(): void {
     "an unrepresentable key count refuses before reading the parent frame",
     throwsError(
       (): IAutoMovieClip =>
-        AutoMovieEngineFilm.compileAttach({
+        AutoMovieEngineCoupling.compileAttach({
           ...input,
           duration: Number.MAX_SAFE_INTEGER,
           fps: 2,

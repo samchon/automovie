@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilm,
   AutoMovieEnginePopulationFormation,
   AutoMovieEngineSpace,
+  AutoMovieEngineStage,
   AutoMovieEngineWorld,
 } from "@automovie/engine";
 import {
@@ -203,7 +203,7 @@ export function test_motion_relief_height_authority(): void {
     ],
     [0, 7],
   );
-  const staged = AutoMovieEngineFilm.stageScene(
+  const staged = AutoMovieEngineStage.stageScene(
     makeScriptWrite(),
     makeStagingWrite({ space: flat }),
   );

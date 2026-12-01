@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEnginePerformance,
+} from "@automovie/engine";
 import type { IAutoMovieActionCall } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -42,7 +45,7 @@ export function test_perform_motion_layer_window(): void {
     preset: "happy",
     intensity: 1,
   };
-  const layered = AutoMovieEngineFilm.compilePerformance(
+  const layered = AutoMovieEnginePerformance.compilePerformance(
     [walk, look, face],
     synthesizeLayerTestAction,
   ).performances[actor]!;
@@ -59,7 +62,7 @@ export function test_perform_motion_layer_window(): void {
     active.pose.joints.some((j) => j.bone === "head") &&
       active.expression !== null,
   );
-  const padded = AutoMovieEngineFilm.compilePerformance([look, face], synthesizeLayerTestAction)
+  const padded = AutoMovieEnginePerformance.compilePerformance([look, face], synthesizeLayerTestAction)
     .performances[actor]!;
   const prior = AutoMovieEngineMotionSampling.sampleMotion(padded, 1.5);
   TestValidator.equals(

@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProjection } from "@automovie/engine";
 import type { IAutoMovieDeliveryCropNdc } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -33,8 +33,8 @@ export function test_engine_film_delivery_crop_ndc(): void {
   TestValidator.equals(
     "each crop in device coordinates",
     [
-      AutoMovieEngineFilm.deliveryCropNdc(undefined),
-      AutoMovieEngineFilm.deliveryCropNdc({ left: 0.25, top: 0.125, right: 0.75, bottom: 0.875 }),
+      AutoMovieEngineProjection.deliveryCropNdc(undefined),
+      AutoMovieEngineProjection.deliveryCropNdc({ left: 0.25, top: 0.125, right: 0.75, bottom: 0.875 }),
     ],
     [
       whole,
@@ -52,7 +52,7 @@ export function test_engine_film_delivery_crop_ndc(): void {
   TestValidator.predicate(
     "an unordered crop is refused",
     throwsError(
-      () => AutoMovieEngineFilm.deliveryCropNdc({ left: 0.75, top: 0, right: 0.25, bottom: 1 }),
+      () => AutoMovieEngineProjection.deliveryCropNdc({ left: 0.75, top: 0, right: 0.25, bottom: 1 }),
       "ordered",
     ),
   );

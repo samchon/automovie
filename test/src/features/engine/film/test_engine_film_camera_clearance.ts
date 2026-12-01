@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineCameraClearance,
   AutoMovieEngineViolationCollector,
 } from "@automovie/engine";
 import {
@@ -62,8 +62,8 @@ function envelope(
 
 function evaluate(
   over: IFilmCameraClearanceEvaluationOverrides = {},
-): ReturnType<typeof AutoMovieEngineFilm.evaluateCameraClearance> {
-  return AutoMovieEngineFilm.evaluateCameraClearance({
+): ReturnType<typeof AutoMovieEngineCameraClearance.evaluateCameraClearance> {
+  return AutoMovieEngineCameraClearance.evaluateCameraClearance({
     camera: "camera-main",
     envelope: over.envelope ?? envelope(),
     revision: over.revision ?? "revision-7",
@@ -179,12 +179,12 @@ export function test_engine_film_camera_clearance(): void {
     ],
   };
   const baseAdapterProps: Omit<
-    Parameters<typeof AutoMovieEngineFilm.compileCameraClearanceReports>[0],
+    Parameters<typeof AutoMovieEngineCameraClearance.compileCameraClearanceReports>[0],
     "out" | "runtime"
   > & {
     runtime: NonNullable<
       Parameters<
-        typeof AutoMovieEngineFilm.compileCameraClearanceReports
+        typeof AutoMovieEngineCameraClearance.compileCameraClearanceReports
       >[0]["runtime"]
     >;
   } = {
@@ -234,8 +234,8 @@ export function test_engine_film_camera_clearance(): void {
     const out: IAutoMovieViolationCollector =
       new AutoMovieEngineViolationCollector();
     const reports: ReturnType<
-      typeof AutoMovieEngineFilm.compileCameraClearanceReports
-    > = AutoMovieEngineFilm.compileCameraClearanceReports({
+      typeof AutoMovieEngineCameraClearance.compileCameraClearanceReports
+    > = AutoMovieEngineCameraClearance.compileCameraClearanceReports({
       ...baseAdapterProps,
       ...over,
       out,

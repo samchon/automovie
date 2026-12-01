@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineStory } from "@automovie/engine";
 import type { IAutoMovieScriptNode } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -32,18 +32,18 @@ export function test_engine_film_script_graph(): void {
   const tree: IAutoMovieScriptNode[] = createScriptTree();
   TestValidator.equals(
     "deep chain walks nearest-first to the root",
-    AutoMovieEngineFilm.scriptAncestors(tree, "b1"),
+    AutoMovieEngineStory.scriptAncestors(tree, "b1"),
     ["grp", "scene1", "act1", "root"],
   );
   TestValidator.equals(
     "the root has no ancestors",
-    AutoMovieEngineFilm.scriptAncestors(tree, "root"),
+    AutoMovieEngineStory.scriptAncestors(tree, "root"),
     [],
   );
   TestValidator.predicate(
     "unknown node id throws",
     throwsError(
-      (): string[] => AutoMovieEngineFilm.scriptAncestors(tree, "ghost"),
+      (): string[] => AutoMovieEngineStory.scriptAncestors(tree, "ghost"),
       "is not in the",
     ),
   );
@@ -51,7 +51,7 @@ export function test_engine_film_script_graph(): void {
     "dangling parent mid-walk throws",
     throwsError(
       (): string[] =>
-        AutoMovieEngineFilm.scriptAncestors(
+        AutoMovieEngineStory.scriptAncestors(
           tree.map(
             (node: IAutoMovieScriptNode): IAutoMovieScriptNode =>
               node.id === "scene1" ? { ...node, parent: "ghost" } : node,
@@ -65,7 +65,7 @@ export function test_engine_film_script_graph(): void {
     "cyclic parent chain throws",
     throwsError(
       (): string[] =>
-        AutoMovieEngineFilm.scriptAncestors(
+        AutoMovieEngineStory.scriptAncestors(
           tree.map(
             (node: IAutoMovieScriptNode): IAutoMovieScriptNode =>
               node.id === "root" ? { ...node, parent: "grp" } : node,
@@ -78,22 +78,22 @@ export function test_engine_film_script_graph(): void {
 
   TestValidator.equals(
     "beatNodeOf finds the claiming node",
-    AutoMovieEngineFilm.beatNodeOf(tree, "beat-2"),
+    AutoMovieEngineStory.beatNodeOf(tree, "beat-2"),
     "b2",
   );
   TestValidator.equals(
     "unclaimed beat yields null",
-    AutoMovieEngineFilm.beatNodeOf(tree, "beat-99"),
+    AutoMovieEngineStory.beatNodeOf(tree, "beat-99"),
     null,
   );
   TestValidator.equals(
     "null tree yields null",
-    AutoMovieEngineFilm.beatNodeOf(null, "beat-1"),
+    AutoMovieEngineStory.beatNodeOf(null, "beat-1"),
     null,
   );
   TestValidator.equals(
     "undefined tree yields null",
-    AutoMovieEngineFilm.beatNodeOf(undefined, "beat-1"),
+    AutoMovieEngineStory.beatNodeOf(undefined, "beat-1"),
     null,
   );
 }

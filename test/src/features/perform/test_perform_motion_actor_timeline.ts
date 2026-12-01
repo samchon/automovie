@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEnginePerformance } from "@automovie/engine";
 import type {
   IAutoMovieActionCall,
   IAutoMovieActionSynthesizer,
@@ -44,7 +44,7 @@ export function test_perform_motion_actor_timeline(): void {
     };
   }
   const reserved = ["__proto__", "constructor", "toString"];
-  const actors = AutoMovieEngineFilm.compilePerformance(
+  const actors = AutoMovieEnginePerformance.compilePerformance(
     [wave([...reserved, "silent"], 0, 2), wave("__proto__", 3)],
     synth,
   ).performances;
@@ -74,7 +74,7 @@ export function test_perform_motion_actor_timeline(): void {
   }
   TestValidator.equals(
     "empty action set",
-    Object.keys(AutoMovieEngineFilm.compilePerformance([], synth).performances),
+    Object.keys(AutoMovieEnginePerformance.compilePerformance([], synth).performances),
     [],
   );
 }

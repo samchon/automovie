@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm, AutoMovieEngineSpace } from "@automovie/engine";
+import { AutoMovieEngineProp, AutoMovieEngineSpace } from "@automovie/engine";
 import type {
   IAutoMovieBuiltSurface,
   IAutoMoviePropBox,
@@ -38,7 +38,7 @@ export function assertFilmPropSupportFaces(
         [
           "aPatchIsItsOwnPolygonAndHeight",
           (): boolean => {
-            const face: IAutoMoviePropSupportFace | null = AutoMovieEngineFilm.propSupportFace({
+            const face: IAutoMoviePropSupportFace | null = AutoMovieEngineProp.propSupportFace({
               target: {
                 kind: "surface",
                 environment: "house",
@@ -57,7 +57,7 @@ export function assertFilmPropSupportFaces(
         [
           "aRuledPatchAnswersFromItsRule",
           (): boolean => {
-            const face: IAutoMoviePropSupportFace | null = AutoMovieEngineFilm.propSupportFace({
+            const face: IAutoMoviePropSupportFace | null = AutoMovieEngineProp.propSupportFace({
               target: {
                 kind: "surface",
                 environment: "house",
@@ -79,7 +79,7 @@ export function assertFilmPropSupportFaces(
               face !== null &&
               nclose(AutoMovieEngineSpace.surfaceHeightAt(face.height, 0, 0), 0.6, 0) &&
               exactGap(
-                AutoMovieEngineFilm.propSupportGap({
+                AutoMovieEngineProp.propSupportGap({
                   face,
                   bounds: box(-0.1, 0.6, -0.1, 0.1, 1, 0.1),
                 }),
@@ -99,13 +99,13 @@ export function assertFilmPropSupportFaces(
               face !== null &&
               nclose(AutoMovieEngineSpace.surfaceHeightAt(face.height, 0, 0), 0.9) &&
               bearing(
-                AutoMovieEngineFilm.propSupportGap({
+                AutoMovieEngineProp.propSupportGap({
                   face,
                   bounds: box(0.8, 0.9, -0.1, 0.95, 1.2, 0.1),
                 }),
                 0,
               ) &&
-              AutoMovieEngineFilm.propSupportGap({
+              AutoMovieEngineProp.propSupportGap({
                 face,
                 bounds: box(1.4, 0.9, -0.1, 1.6, 1.2, 0.1),
               }) === null
@@ -143,7 +143,7 @@ export function assertFilmPropSupportFaces(
         [
           "aStackTopWithoutAnExtentStatesNoFace",
           (): boolean =>
-            AutoMovieEngineFilm.propSupportFace({
+            AutoMovieEngineProp.propSupportFace({
               target: {
                 kind: "prop-affordance",
                 prop: "shelf",
@@ -174,7 +174,7 @@ export function assertFilmPropSupportFaces(
         [
           "anEmptyPatchPolygonStatesNoFace",
           (): boolean =>
-            AutoMovieEngineFilm.propSupportFace({
+            AutoMovieEngineProp.propSupportFace({
               target: {
                 kind: "surface",
                 environment: "house",
@@ -240,7 +240,7 @@ export function assertFilmPropSupportFaces(
                       readonly affordance: "plug";
                     },
               ): boolean =>
-                AutoMovieEngineFilm.propSupportFace({
+                AutoMovieEngineProp.propSupportFace({
                   target,
                   environments: [environment],
                   props: propRegistry(),
@@ -251,7 +251,7 @@ export function assertFilmPropSupportFaces(
         [
           "anUnstagedOrUnregisteredHostStatesNoFace",
           (): boolean =>
-            AutoMovieEngineFilm.propSupportFace({
+            AutoMovieEngineProp.propSupportFace({
               target: {
                 kind: "prop-affordance",
                 prop: "table",
@@ -260,7 +260,7 @@ export function assertFilmPropSupportFaces(
               environments: [],
               props: propRegistry(),
             }) === null &&
-            AutoMovieEngineFilm.propSupportFace({
+            AutoMovieEngineProp.propSupportFace({
               target: {
                 kind: "prop-affordance",
                 prop: "table",
@@ -274,7 +274,7 @@ export function assertFilmPropSupportFaces(
           "restingIsExactlyZero",
           (): boolean =>
             exactGap(
-              AutoMovieEngineFilm.propSupportGap({
+              AutoMovieEngineProp.propSupportGap({
                 face: patch({ half: 2, originHeight: 0 }),
                 bounds: box(-1, 0, -1, 1, 2, 1),
               }),
@@ -285,7 +285,7 @@ export function assertFilmPropSupportFaces(
           "floatingIsPositive",
           (): boolean =>
             exactGap(
-              AutoMovieEngineFilm.propSupportGap({
+              AutoMovieEngineProp.propSupportGap({
                 face: patch({ half: 2, originHeight: 0 }),
                 bounds: box(-1, 0.25, -1, 1, 2, 1),
               }),
@@ -296,7 +296,7 @@ export function assertFilmPropSupportFaces(
           "sinkingIsNegative",
           (): boolean =>
             exactGap(
-              AutoMovieEngineFilm.propSupportGap({
+              AutoMovieEngineProp.propSupportGap({
                 face: patch({ half: 2, originHeight: 0 }),
                 bounds: box(-1, -0.25, -1, 1, 2, 1),
               }),
@@ -306,7 +306,7 @@ export function assertFilmPropSupportFaces(
         [
           "standingOffTheFaceIsNull",
           (): boolean =>
-            AutoMovieEngineFilm.propSupportGap({
+            AutoMovieEngineProp.propSupportGap({
               face: patch({ half: 2, originHeight: 0 }),
               bounds: box(5, 0, -1, 6, 2, 1),
             }) === null,
@@ -315,14 +315,14 @@ export function assertFilmPropSupportFaces(
           "aRampBearsAtItsHighestProbe",
           (): boolean =>
             exactGap(
-              AutoMovieEngineFilm.propSupportGap({
+              AutoMovieEngineProp.propSupportGap({
                 face: patch({ half: 2, originHeight: 0, slopeZ: 1 }),
                 bounds: box(-1, 1, -1, 1, 2, 1),
               }),
               0,
             ) &&
             exactGap(
-              AutoMovieEngineFilm.propSupportGap({
+              AutoMovieEngineProp.propSupportGap({
                 face: patch({ half: 2, originHeight: 0, slopeZ: 1 }),
                 bounds: box(-1, 0.5, -1, 1, 2, 1),
               }),
@@ -333,7 +333,7 @@ export function assertFilmPropSupportFaces(
           "aFaceSmallerThanTheFootprintIsFoundByItsCentre",
           (): boolean =>
             exactGap(
-              AutoMovieEngineFilm.propSupportGap({
+              AutoMovieEngineProp.propSupportGap({
                 face: patch({ half: 0.1, originHeight: 0 }),
                 bounds: box(-1, 0, -1, 1, 2, 1),
               }),
@@ -344,7 +344,7 @@ export function assertFilmPropSupportFaces(
           "aFaceOffTheFootprintsCentreIsFoundByItsOwnCorners",
           (): boolean =>
             exactGap(
-              AutoMovieEngineFilm.propSupportGap({
+              AutoMovieEngineProp.propSupportGap({
                 face: patch({ half: 0.1, originHeight: 0, atX: 0.3 }),
                 bounds: box(-3, 0, -0.5, 3, 2, 0.5),
               }),
@@ -361,7 +361,7 @@ export function assertFilmPropSupportFaces(
               ] as const
             ).every(
               (bounds: IAutoMoviePropBox): boolean =>
-                AutoMovieEngineFilm.propSupportGap({
+                AutoMovieEngineProp.propSupportGap({
                   face: patch({ half: 0.1, originHeight: 0 }),
                   bounds,
                 }) === null,

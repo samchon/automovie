@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineBeat } from "@automovie/engine";
 import type {
   IAutoMovieMotion,
   IAutoMovieResolveBeatProps,
@@ -47,12 +47,12 @@ export function test_engine_film_beat_snapshot(): void {
     },
     motions: [first, second],
   };
-  AutoMovieEngineFilm.resolveBeatSnapshot(props, 0);
+  AutoMovieEngineBeat.resolveBeatSnapshot(props, 0);
   TestValidator.predicate(
     "duplicate",
     throwsError(
       () =>
-        AutoMovieEngineFilm.resolveBeatSnapshot(
+        AutoMovieEngineBeat.resolveBeatSnapshot(
           { ...props, motions: [first, second, { ...first, duration: 2 }] },
           0,
         ),

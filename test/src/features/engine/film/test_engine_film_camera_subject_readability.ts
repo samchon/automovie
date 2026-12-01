@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineCamera,
+  AutoMovieEngineProjection,
+} from "@automovie/engine";
 import {
   IAutoMovieCamera,
   IAutoMovieCameraAction,
@@ -44,10 +47,10 @@ function frame(
 function solved(
   framing: IAutoMovieCameraAction["framing"],
   base: IAutoMovieVector3,
-): ReturnType<typeof AutoMovieEngineFilm.resolveCameraAt> {
+): ReturnType<typeof AutoMovieEngineCamera.resolveCameraAt> {
   const live: IAutoMovieCamera = camera();
-  const clip: ReturnType<typeof AutoMovieEngineFilm.compileCameraMove> =
-    AutoMovieEngineFilm.compileCameraMove({
+  const clip: ReturnType<typeof AutoMovieEngineCamera.compileCameraMove> =
+    AutoMovieEngineCamera.compileCameraMove({
       clipId: "clip",
       camera: live,
       entries: [
@@ -55,7 +58,7 @@ function solved(
       ],
       shotDuration: 4,
     });
-  return AutoMovieEngineFilm.resolveCameraAt(live.transform, clip, live.id, 2);
+  return AutoMovieEngineCamera.resolveCameraAt(live.transform, clip, live.id, 2);
 }
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -70,7 +73,7 @@ function readable(
   base: IAutoMovieVector3,
   framedOn: IAutoMovieVector3 = base,
 ): boolean {
-  return AutoMovieEngineFilm.intersectsPerspectiveFrustumSegment({
+  return AutoMovieEngineProjection.intersectsPerspectiveFrustumSegment({
     camera: solved(framing, framedOn),
     from: base,
     to: { x: base.x, y: base.y + HEIGHT, z: base.z },
@@ -144,11 +147,11 @@ export function test_engine_film_camera_subject_readability(): void {
   );
 
   function groundOnly(framing: IAutoMovieCameraAction["framing"]): boolean {
-    const resolved: ReturnType<typeof AutoMovieEngineFilm.resolveCameraAt> =
+    const resolved: ReturnType<typeof AutoMovieEngineCamera.resolveCameraAt> =
       solved(framing, ORIGIN);
     const halfY: number = Math.tan((camera().fovY * Math.PI) / 360);
-    const projection: ReturnType<typeof AutoMovieEngineFilm.projectToNdc> =
-      AutoMovieEngineFilm.projectToNdc(resolved, ORIGIN, halfY, ASPECT);
+    const projection: ReturnType<typeof AutoMovieEngineProjection.projectToNdc> =
+      AutoMovieEngineProjection.projectToNdc(resolved, ORIGIN, halfY, ASPECT);
     return (
       projection.depth >= camera().near &&
       projection.depth <= camera().far &&
@@ -170,7 +173,7 @@ export function test_engine_film_camera_subject_readability(): void {
   );
 
   function depthProbe(from: IAutoMovieVector3, to: IAutoMovieVector3): boolean {
-    return AutoMovieEngineFilm.intersectsPerspectiveFrustumSegment({
+    return AutoMovieEngineProjection.intersectsPerspectiveFrustumSegment({
       camera: solved("wide", ORIGIN),
       from,
       to,

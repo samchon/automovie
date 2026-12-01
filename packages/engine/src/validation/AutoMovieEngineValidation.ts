@@ -171,7 +171,8 @@ import { nearestHullEdge } from "../math/internal/nearestHullEdge";
 import { closestPointOnSegmentXZ } from "../math/internal/closestPointOnSegmentXZ";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { AutoMovieEngineFilm } from "../film/AutoMovieEngineFilm";
+import { AutoMovieEngineBeat } from "../film/AutoMovieEngineBeat";
+import { AutoMovieEngineFraming } from "../film/AutoMovieEngineFraming";
 import { physicalShapeBoundsImplementation } from "../physics/internal/physicalShapeBoundsImplementation";
 import { validateJointAxesBasis } from "../kinematics/internal/validateJointAxesBasis";
 import { validateTextureReference } from "./internal/validateTextureReference";
@@ -3329,8 +3330,8 @@ export namespace AutoMovieEngineValidation {
       (
         beat: IAutoMovieResolveBeatProps,
       ): { end: IAutoMovieBeatEndState; opening: IAutoMovieBeatEndState } => ({
-        end: AutoMovieEngineFilm.resolveBeatEnd(beat),
-        opening: AutoMovieEngineFilm.resolveBeatOpening(beat),
+        end: AutoMovieEngineBeat.resolveBeatEnd(beat),
+        opening: AutoMovieEngineBeat.resolveBeatOpening(beat),
       }),
     );
     for (let i: number = 1; i < snapshots.length; ++i)
@@ -6385,7 +6386,7 @@ export namespace AutoMovieEngineValidation {
         group.sort((a: IPreparedPart, b: IPreparedPart): number =>
           AutoMovieEngineText.compareCodeUnits(a.source.id, b.source.id),
         );
-        const bounds: IAutoMovieSubjectBox = AutoMovieEngineFilm.unionSubjectBoxes(
+        const bounds: IAutoMovieSubjectBox = AutoMovieEngineFraming.unionSubjectBoxes(
           group.map((part: IPreparedPart): IAutoMovieSubjectBox => part.bounds),
         )!;
         return {
@@ -6418,7 +6419,7 @@ export namespace AutoMovieEngineValidation {
       regions,
       ([id, region]: [string, IPreparedPart[]]): IMeasureSceneCollisionRegion => ({
         id,
-        bounds: AutoMovieEngineFilm.unionSubjectBoxes(
+        bounds: AutoMovieEngineFraming.unionSubjectBoxes(
           region.map((part: IPreparedPart): IAutoMovieSubjectBox => part.bounds),
         )!,
         parts: region,

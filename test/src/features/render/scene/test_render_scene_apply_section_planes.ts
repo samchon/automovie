@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineCameraClearance } from "@automovie/engine";
 import type { IAutoMovieSectionPlane } from "@automovie/interface";
 import { AutoMovieRenderThreeKind } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
@@ -138,7 +138,7 @@ export function test_render_scene_apply_section_planes(): void {
     TestValidator.equals(
       `renderer and engine agree ${label} the cut`,
       plane.distanceToPoint(new THREE.Vector3(0, y, 0)) >= 0,
-      AutoMovieEngineFilm.autoMovieSectionPlanesKeepPoint([CEILING], {
+      AutoMovieEngineCameraClearance.autoMovieSectionPlanesKeepPoint([CEILING], {
         x: 0,
         y,
         z: 0,

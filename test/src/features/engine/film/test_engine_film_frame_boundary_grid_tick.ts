@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProduction } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
@@ -27,37 +27,37 @@ export function test_engine_film_frame_boundary_grid_tick(): void {
   TestValidator.equals(
     "each boundary's tick",
     [
-      AutoMovieEngineFilm.productionFrameBoundaryToGridTick({
+      AutoMovieEngineProduction.productionFrameBoundaryToGridTick({
         frame: 1,
         frameRate: ntsc,
         ticksPerSecond: 48000,
         rounding: "floor",
       }),
-      AutoMovieEngineFilm.productionFrameBoundaryToGridTick({
+      AutoMovieEngineProduction.productionFrameBoundaryToGridTick({
         frame: 1,
         frameRate: ntsc,
         ticksPerSecond: 48000,
         rounding: "ceiling",
       }),
-      AutoMovieEngineFilm.productionFrameBoundaryToGridTick({
+      AutoMovieEngineProduction.productionFrameBoundaryToGridTick({
         frame: 1,
         frameRate: ntsc,
         ticksPerSecond: 48000,
         rounding: "nearest",
       }),
-      AutoMovieEngineFilm.productionFrameBoundaryToGridTick({
+      AutoMovieEngineProduction.productionFrameBoundaryToGridTick({
         frame: 1,
         frameRate: two,
         ticksPerSecond: 3,
         rounding: "nearest",
       }),
-      AutoMovieEngineFilm.productionFrameBoundaryToGridTick({
+      AutoMovieEngineProduction.productionFrameBoundaryToGridTick({
         frame: 1,
         frameRate: two,
         ticksPerSecond: 3,
         rounding: "floor",
       }),
-      AutoMovieEngineFilm.productionFrameBoundaryToGridTick({
+      AutoMovieEngineProduction.productionFrameBoundaryToGridTick({
         frame: 0,
         frameRate: ntsc,
         ticksPerSecond: 48000,
@@ -70,7 +70,7 @@ export function test_engine_film_frame_boundary_grid_tick(): void {
     "a negative frame and a zero clock are refused",
     throwsError(
       () =>
-        AutoMovieEngineFilm.productionFrameBoundaryToGridTick({
+        AutoMovieEngineProduction.productionFrameBoundaryToGridTick({
           frame: -1,
           frameRate: two,
           ticksPerSecond: 3,
@@ -80,7 +80,7 @@ export function test_engine_film_frame_boundary_grid_tick(): void {
     ) &&
       throwsError(
         () =>
-          AutoMovieEngineFilm.productionFrameBoundaryToGridTick({
+          AutoMovieEngineProduction.productionFrameBoundaryToGridTick({
             frame: 1,
             frameRate: two,
             ticksPerSecond: 0,

@@ -5,7 +5,7 @@ import {
 import {
   AutoMovieEngineBuiltEnvironment,
   AutoMovieEngineBuiltEnvironmentWorkflow,
-  AutoMovieEngineFilm,
+  AutoMovieEngineFraming,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -57,9 +57,9 @@ export function test_environment_opening_clearance(): void {
     kind: "cup",
   });
   const crateRest: IAutoMoviePropBox =
-    AutoMovieEngineFilm.computeModelRestExtent(crate)!;
+    AutoMovieEngineFraming.computeModelRestExtent(crate)!;
   const cupRest: IAutoMoviePropBox =
-    AutoMovieEngineFilm.computeModelRestExtent(cup)!;
+    AutoMovieEngineFraming.computeModelRestExtent(cup)!;
   const house: ReturnType<typeof AutoMovieArchetypeEnvironment.building> =
     AutoMovieArchetypeEnvironment.building({
       type: "levels",

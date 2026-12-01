@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
-  AutoMovieEngineFilm,
+  AutoMovieEngineGate,
   AutoMovieEngineMatrix4,
   AutoMovieEngineMotionClip,
   AutoMovieEngineMotionTrajectoryPlanner,
@@ -147,7 +147,7 @@ export function test_engine_motion_entity_plan_link_clip(): void {
   };
   TestValidator.equals(
     "the film gate admits the two scoped prop nodes",
-    AutoMovieEngineFilm.gateAuthoredObjectMotions({
+    AutoMovieEngineGate.gateAuthoredObjectMotions({
       scene,
       props: [spec],
       clips: [clip],

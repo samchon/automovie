@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineCameraClearance,
   AutoMovieEngineViolationCollector,
 } from "@automovie/engine";
 import {
@@ -64,12 +64,12 @@ export function test_engine_film_camera_clearance_boundaries(): void {
   function compile(
     out: IAutoMovieViolationCollector,
     coverage: Parameters<
-      typeof AutoMovieEngineFilm.compileCameraClearanceReports
+      typeof AutoMovieEngineCameraClearance.compileCameraClearanceReports
     >[0]["coverage"] = [],
     duration: number = 1,
     sampleRate: number = 4,
   ): IAutoMovieCameraClearanceReport[] | undefined {
-    return AutoMovieEngineFilm.compileCameraClearanceReports({
+    return AutoMovieEngineCameraClearance.compileCameraClearanceReports({
       scene,
       hero: { camera: hero, motion: null },
       coverage,
@@ -146,7 +146,7 @@ export function test_engine_film_camera_clearance_boundaries(): void {
     max: { x: 1, y: 1, z: 1 },
   };
   type ISample = Parameters<
-    typeof AutoMovieEngineFilm.evaluateCameraClearance
+    typeof AutoMovieEngineCameraClearance.evaluateCameraClearance
   >[0]["samples"][number];
   const evaluation: IAutoMovieCameraClearanceEvaluation = {
     camera: "camera-main",
@@ -170,7 +170,7 @@ export function test_engine_film_camera_clearance_boundaries(): void {
     ),
   };
   const ordered: IAutoMovieCameraClearanceReport =
-    AutoMovieEngineFilm.evaluateCameraClearance(evaluation);
+    AutoMovieEngineCameraClearance.evaluateCameraClearance(evaluation);
   TestValidator.equals(
     "findings follow code-unit order",
     ordered.findings.map(
@@ -179,7 +179,7 @@ export function test_engine_film_camera_clearance_boundaries(): void {
     ["B-post", "a-post"],
   );
   function approach(y: number): IAutoMovieCameraClearanceReport {
-    return AutoMovieEngineFilm.evaluateCameraClearance({
+    return AutoMovieEngineCameraClearance.evaluateCameraClearance({
       ...evaluation,
       envelope: {
         body: { center: { x: 0, y: 0, z: 0 }, radius: 0.125 },
@@ -202,7 +202,7 @@ export function test_engine_film_camera_clearance_boundaries(): void {
     "the evaluator refuses nonfinite duration and rate on their own fields",
     throwsError(
       () =>
-        AutoMovieEngineFilm.evaluateCameraClearance({
+        AutoMovieEngineCameraClearance.evaluateCameraClearance({
           ...evaluation,
           duration: Infinity,
         }),
@@ -210,7 +210,7 @@ export function test_engine_film_camera_clearance_boundaries(): void {
     ) &&
       throwsError(
         () =>
-          AutoMovieEngineFilm.evaluateCameraClearance({
+          AutoMovieEngineCameraClearance.evaluateCameraClearance({
             ...evaluation,
             duration: 0,
             sampleRate: Infinity,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProp } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieForgedProp,
@@ -70,7 +70,7 @@ export function assertFilmImportedLodClosure(
         (): boolean => {
           const spec: IAutoMoviePropSpec = createImportedPropSpec();
           spec.model.imported!.lod[0]!.digest = "sha256:";
-          const result: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(spec);
+          const result: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(spec);
           return (
             result.success === false &&
             result.violations.every(
@@ -131,7 +131,7 @@ export function assertFilmImportedLodClosure(
         (): boolean => {
           const spec: IAutoMoviePropSpec = createImportedPropSpec();
           spec.model.asset = null;
-          const result: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(spec);
+          const result: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(spec);
           return (
             result.success === false &&
             result.violations.every(

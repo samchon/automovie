@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineFraming,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
@@ -93,7 +93,7 @@ export function test_environment_room_kits(): void {
     environment: IAutoMovieEnvironment,
     role: string,
   ): IAutoMoviePropBox {
-    return AutoMovieEngineFilm.computeModelRestExtent(
+    return AutoMovieEngineFraming.computeModelRestExtent(
       modelOf(environment, role),
     )!;
   }

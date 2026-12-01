@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineEditorial,
+  AutoMovieEnginePlayback,
+} from "@automovie/engine";
 import {
   type IAutoMoviePlaybackEntry,
   type IAutoMoviePlaybackSample,
@@ -91,11 +94,11 @@ export function test_engine_film_playback_cursor(): void {
       },
     ],
   };
-  const timeline: IAutoMoviePlaybackTimeline = AutoMovieEngineFilm.sequenceTimeline(
+  const timeline: IAutoMoviePlaybackTimeline = AutoMovieEngineEditorial.sequenceTimeline(
     sequence,
     shots,
   );
-  const cursor: (seconds: number) => IAutoMoviePlaybackSample = AutoMovieEngineFilm.playbackCursor(
+  const cursor: (seconds: number) => IAutoMoviePlaybackSample = AutoMovieEnginePlayback.playbackCursor(
     sequence,
     timeline,
   );
@@ -109,7 +112,7 @@ export function test_engine_film_playback_cursor(): void {
   const seen: Set<string> = new Set<string>();
   for (let i: number = 0; i < count; ++i) {
     const t: number = i / rate;
-    const scan: IAutoMoviePlaybackSample = AutoMovieEngineFilm.resolveFromTimeline(
+    const scan: IAutoMoviePlaybackSample = AutoMovieEnginePlayback.resolveFromTimeline(
       sequence,
       timeline,
       t,
@@ -135,12 +138,12 @@ export function test_engine_film_playback_cursor(): void {
     (e: IAutoMoviePlaybackEntry): number => e.start,
   )) {
     const freshCursor: (seconds: number) => IAutoMoviePlaybackSample =
-      AutoMovieEngineFilm.playbackCursor(sequence, timeline);
+      AutoMovieEnginePlayback.playbackCursor(sequence, timeline);
     TestValidator.predicate(
       `cursor==scan exactly at entry start ${start}`,
       sameSample(
         freshCursor(start),
-        AutoMovieEngineFilm.resolveFromTimeline(sequence, timeline, start),
+        AutoMovieEnginePlayback.resolveFromTimeline(sequence, timeline, start),
       ),
     );
   }
@@ -167,7 +170,7 @@ export function test_engine_film_playback_cursor(): void {
   };
   TestValidator.equals(
     "cutSequence accepts a full-overlap dissolve (equal adjacent starts)",
-    AutoMovieEngineFilm.cutSequence(
+    AutoMovieEngineEditorial.cutSequence(
       {
         sequence: { id: "overlap", name: "overlap" },
         fps: 24,
@@ -179,7 +182,7 @@ export function test_engine_film_playback_cursor(): void {
     ).success,
     true,
   );
-  const overlapTimeline: IAutoMoviePlaybackTimeline = AutoMovieEngineFilm.sequenceTimeline(
+  const overlapTimeline: IAutoMoviePlaybackTimeline = AutoMovieEngineEditorial.sequenceTimeline(
     overlapSequence,
     overlapShots,
   );
@@ -191,12 +194,12 @@ export function test_engine_film_playback_cursor(): void {
     ),
   );
   const overlapCursor: (seconds: number) => IAutoMoviePlaybackSample =
-    AutoMovieEngineFilm.playbackCursor(overlapSequence, overlapTimeline);
+    AutoMovieEnginePlayback.playbackCursor(overlapSequence, overlapTimeline);
   TestValidator.predicate(
     "at the shared start the cursor lands on the incoming entry, like the scan",
     sameSample(
       overlapCursor(overlapTimeline.entries[1]!.start),
-      AutoMovieEngineFilm.resolveFromTimeline(
+      AutoMovieEnginePlayback.resolveFromTimeline(
         overlapSequence,
         overlapTimeline,
         overlapTimeline.entries[1]!.start,
@@ -223,17 +226,17 @@ export function test_engine_film_playback_cursor(): void {
       }),
     ),
   };
-  const bigTimeline: IAutoMoviePlaybackTimeline = AutoMovieEngineFilm.sequenceTimeline(
+  const bigTimeline: IAutoMoviePlaybackTimeline = AutoMovieEngineEditorial.sequenceTimeline(
     bigSequence,
     bigShots,
   );
   TestValidator.predicate("large-N runtime", nclose(bigTimeline.runtime, 200));
   const bigCursor: (seconds: number) => IAutoMoviePlaybackSample =
-    AutoMovieEngineFilm.playbackCursor(bigSequence, bigTimeline);
+    AutoMovieEnginePlayback.playbackCursor(bigSequence, bigTimeline);
   const bigSeen: Set<string> = new Set<string>();
   for (let i: number = 0; i < 200 * 4; ++i) {
     const t: number = i / 4; // 4 Hz sweep, monotone
-    const scan: IAutoMoviePlaybackSample = AutoMovieEngineFilm.resolveFromTimeline(
+    const scan: IAutoMoviePlaybackSample = AutoMovieEnginePlayback.resolveFromTimeline(
       bigSequence,
       bigTimeline,
       t,

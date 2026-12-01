@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineBeat,
+  AutoMovieEngineCoupling,
+} from "@automovie/engine";
 import type {
   IAutoMovieAttachJob,
   IAutoMovieBeatEndActorState,
@@ -71,7 +74,7 @@ export function test_engine_film_motion_follow_handoff(): void {
       },
     }),
   );
-  const handoff: IAutoMovieCoupleObjects.IResult = AutoMovieEngineFilm.coupleObjects({
+  const handoff: IAutoMovieCoupleObjects.IResult = AutoMovieEngineCoupling.coupleObjects({
     ...base,
     attachments: jobs,
   });
@@ -99,7 +102,7 @@ export function test_engine_film_motion_follow_handoff(): void {
     input: IAutoMovieResolveBeatProps,
     id: string,
   ): IAutoMovieBeatEndActorState {
-    const state: IAutoMovieBeatEndActorState | undefined = AutoMovieEngineFilm.resolveBeatSnapshot(
+    const state: IAutoMovieBeatEndActorState | undefined = AutoMovieEngineBeat.resolveBeatSnapshot(
       input,
       2,
     ).actors.find((a: IAutoMovieBeatEndActorState): boolean => a.node === id);
@@ -131,7 +134,7 @@ export function test_engine_film_motion_follow_handoff(): void {
   const binding: IAutoMovieCoupleObjects.IProps["mounts"] = [
     { node: "marker", binding: { parent: "carrier", bone: "leftHand" } },
   ];
-  const mounted: IAutoMovieCoupleObjects.IResult = AutoMovieEngineFilm.coupleObjects({
+  const mounted: IAutoMovieCoupleObjects.IResult = AutoMovieEngineCoupling.coupleObjects({
     ...base,
     mounts: binding,
   });

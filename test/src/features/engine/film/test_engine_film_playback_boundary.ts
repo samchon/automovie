@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineEditorial,
+  AutoMovieEnginePlayback,
+} from "@automovie/engine";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMoviePlaybackTimeline,
@@ -85,7 +88,7 @@ export function test_engine_film_playback_boundary(): void {
     ],
   };
   const timeline: IAutoMoviePlaybackTimeline =
-    AutoMovieEngineFilm.sequenceTimeline(sequence, shots);
+    AutoMovieEngineEditorial.sequenceTimeline(sequence, shots);
   function classify(
     before: number,
     after: number,
@@ -93,7 +96,7 @@ export function test_engine_film_playback_boundary(): void {
     cut: IAutoMovieSequence = sequence,
     layout: IAutoMoviePlaybackTimeline = timeline,
   ) {
-    return AutoMovieEngineFilm.classifyAutoMoviePlaybackBoundary({
+    return AutoMovieEnginePlayback.classifyAutoMoviePlaybackBoundary({
       sequence: cut,
       timeline: layout,
       before,
@@ -121,7 +124,7 @@ export function test_engine_film_playback_boundary(): void {
     ),
   };
   const skippedTimeline: IAutoMoviePlaybackTimeline =
-    AutoMovieEngineFilm.sequenceTimeline(skipped, shots);
+    AutoMovieEngineEditorial.sequenceTimeline(skipped, shots);
   TestValidator.predicate(
     "a skipped seam, a change of shot and a dissolve overlap are cuts",
     () =>

@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineBeat } from "@automovie/engine";
 import type {
   IAutoMovieModel,
   IAutoMovieMotionHumanObject,
@@ -34,7 +34,7 @@ export function locationTrackedRidePassenger(
   )!.model;
   function placed(time: number): IAutoMovieMotionHumanObject.IPlacement {
     const frame: IAutoMovieTransform =
-      AutoMovieEngineFilm.bakedTransformFromClipsAt(
+      AutoMovieEngineBeat.bakedTransformFromClipsAt(
         environment.runtime.objectMotions,
         carrier,
         time,

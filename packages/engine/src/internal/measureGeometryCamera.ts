@@ -12,7 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { createGeometryActorReader } from "./createGeometryActorReader";
-import { AutoMovieEngineFilm } from "../film/AutoMovieEngineFilm";
+import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
+import { AutoMovieEngineProjection } from "../film/AutoMovieEngineProjection";
 
 /*
  * Project unique requested actor root points through the sampled camera and
@@ -71,7 +72,7 @@ export function measureGeometryCamera(
       "Camera measurement requires current production frame format. Restore production design and compile.",
     );
 
-  const resolvedCamera: IAutoMovieResolvedCamera = AutoMovieEngineFilm.resolveCameraAt(
+  const resolvedCamera: IAutoMovieResolvedCamera = AutoMovieEngineCamera.resolveCameraAt(
     camera.transform,
     compiled.shot.cameraMotion,
     camera.id,
@@ -102,7 +103,7 @@ export function measureGeometryCamera(
         subject,
         request.time,
       );
-      const projection: IAutoMovieProjectToNdc.IResult = AutoMovieEngineFilm.projectToNdc(
+      const projection: IAutoMovieProjectToNdc.IResult = AutoMovieEngineProjection.projectToNdc(
         resolvedCamera,
         point,
         halfY,

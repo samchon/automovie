@@ -1,10 +1,10 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProjection } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts } from "../../internal/predicates";
 
 const camera: Parameters<
-  typeof AutoMovieEngineFilm.intersectsPerspectiveFrustumSphere
+  typeof AutoMovieEngineProjection.intersectsPerspectiveFrustumSphere
 >[0]["camera"] = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -14,7 +14,7 @@ function visible(
   center: { x: number; y: number; z: number },
   radius: number,
 ): boolean {
-  return AutoMovieEngineFilm.intersectsPerspectiveFrustumSphere({
+  return AutoMovieEngineProjection.intersectsPerspectiveFrustumSphere({
     camera,
     center,
     radius,
@@ -94,7 +94,7 @@ export function test_engine_film_camera_projection_sphere(): void {
   const half: number = Math.SQRT1_2;
   TestValidator.predicate(
     "camera world placement resolves before the shared frustum test",
-    AutoMovieEngineFilm.intersectsPerspectiveFrustumSphere({
+    AutoMovieEngineProjection.intersectsPerspectiveFrustumSphere({
       camera: {
         position: { x: 1, y: 2, z: 3 },
         rotation: { x: 0, y: half, z: 0, w: half },

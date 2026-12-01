@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineBeat } from "@automovie/engine";
 import {
   type IAutoMovieBeatEndActorState,
   IAutoMovieBeatEndFootPlant,
@@ -126,7 +126,7 @@ function plant(
  */
 export function test_engine_film_beat_end_sim_state(): void {
   const flight: IAutoMovieBeatEndActorState =
-    AutoMovieEngineFilm.resolveBeatEnd({
+    AutoMovieEngineBeat.resolveBeatEnd({
       beat: "beat-1",
       scene,
       shot: shotOf(0.5),
@@ -138,7 +138,7 @@ export function test_engine_film_beat_end_sim_state(): void {
     vclose(flight.rootVelocity!, { x: 2, y: 0, z: 0 }, 1e-9),
   );
 
-  const atCut: IAutoMovieBeatEndActorState = AutoMovieEngineFilm.resolveBeatEnd(
+  const atCut: IAutoMovieBeatEndActorState = AutoMovieEngineBeat.resolveBeatEnd(
     {
       beat: "beat-1",
       scene,
@@ -151,7 +151,7 @@ export function test_engine_film_beat_end_sim_state(): void {
     vclose(atCut.rootVelocity!, { x: 2, y: 0, z: 0 }, 1e-9),
   );
 
-  const ended: IAutoMovieBeatEndActorState = AutoMovieEngineFilm.resolveBeatEnd(
+  const ended: IAutoMovieBeatEndActorState = AutoMovieEngineBeat.resolveBeatEnd(
     {
       beat: "beat-1",
       scene,
@@ -165,7 +165,7 @@ export function test_engine_film_beat_end_sim_state(): void {
     vclose(ended.rootVelocity!, { x: 0, y: 0, z: 0 }),
   );
 
-  const withData: IAutoMovieBeatEndState = AutoMovieEngineFilm.resolveBeatEnd({
+  const withData: IAutoMovieBeatEndState = AutoMovieEngineBeat.resolveBeatEnd({
     beat: "beat-1",
     scene,
     shot: shotOf(2),
@@ -225,7 +225,7 @@ export function test_engine_film_beat_end_sim_state(): void {
   });
 
   const noData: IAutoMovieBeatEndActorState =
-    AutoMovieEngineFilm.resolveBeatEnd({
+    AutoMovieEngineBeat.resolveBeatEnd({
       beat: "beat-1",
       scene,
       shot: shotOf(2),
@@ -235,7 +235,7 @@ export function test_engine_film_beat_end_sim_state(): void {
   TestValidator.equals("no mount data yields null", noData.mount, null);
 
   const inactive: IAutoMovieBeatEndActorState =
-    AutoMovieEngineFilm.resolveBeatEnd({
+    AutoMovieEngineBeat.resolveBeatEnd({
       beat: "beat-1",
       scene,
       shot: shotOf(2),
@@ -257,7 +257,7 @@ export function test_engine_film_beat_end_sim_state(): void {
     "duplicated plant node throws",
     throwsError(
       (): IAutoMovieBeatEndState =>
-        AutoMovieEngineFilm.resolveBeatEnd({
+        AutoMovieEngineBeat.resolveBeatEnd({
           beat: "beat-1",
           scene,
           shot: shotOf(2),
@@ -274,7 +274,7 @@ export function test_engine_film_beat_end_sim_state(): void {
     "duplicated mount node throws",
     throwsError(
       (): IAutoMovieBeatEndState =>
-        AutoMovieEngineFilm.resolveBeatEnd({
+        AutoMovieEngineBeat.resolveBeatEnd({
           beat: "beat-1",
           scene,
           shot: shotOf(2),
@@ -293,7 +293,7 @@ export function test_engine_film_beat_end_sim_state(): void {
     id: "dash",
   };
   const degenerate: IAutoMovieBeatEndActorState =
-    AutoMovieEngineFilm.resolveBeatEnd({
+    AutoMovieEngineBeat.resolveBeatEnd({
       beat: "beat-1",
       scene,
       shot: shotOf(2),
@@ -310,7 +310,7 @@ export function test_engine_film_beat_end_sim_state(): void {
   );
 
   const unstarted: IAutoMovieBeatEndActorState =
-    AutoMovieEngineFilm.resolveBeatEnd({
+    AutoMovieEngineBeat.resolveBeatEnd({
       beat: "beat-1",
       scene,
       shot: {

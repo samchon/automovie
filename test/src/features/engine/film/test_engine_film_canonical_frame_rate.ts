@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProduction } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
@@ -21,12 +21,12 @@ export function test_engine_film_canonical_frame_rate(): void {
   TestValidator.equals(
     "each rate's reduced identity",
     [
-      AutoMovieEngineFilm.canonicalProductionFrameRate(24),
-      AutoMovieEngineFilm.canonicalProductionFrameRate({
+      AutoMovieEngineProduction.canonicalProductionFrameRate(24),
+      AutoMovieEngineProduction.canonicalProductionFrameRate({
         numerator: 48,
         denominator: 2,
       }),
-      AutoMovieEngineFilm.canonicalProductionFrameRate({
+      AutoMovieEngineProduction.canonicalProductionFrameRate({
         numerator: 30000,
         denominator: 1001,
       }),
@@ -40,12 +40,12 @@ export function test_engine_film_canonical_frame_rate(): void {
   TestValidator.predicate(
     "nonpositive rates are refused",
     throwsError(
-      () => AutoMovieEngineFilm.canonicalProductionFrameRate(0),
+      () => AutoMovieEngineProduction.canonicalProductionFrameRate(0),
       "positive integer",
     ) &&
       throwsError(
         () =>
-          AutoMovieEngineFilm.canonicalProductionFrameRate({
+          AutoMovieEngineProduction.canonicalProductionFrameRate({
             numerator: 24,
             denominator: 0,
           }),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineEditorial } from "@automovie/engine";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieCut,
@@ -142,7 +142,7 @@ export async function test_render_film_subject(): Promise<void> {
     duration: 4,
     events: [{ ...cue, id: "before-trim", time: 0.5 }, cue],
   };
-  const cut: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(
+  const cut: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
     {
       sequence: { id: "cut", name: "Handoff" },
       fps: 24,
@@ -165,7 +165,7 @@ export async function test_render_film_subject(): Promise<void> {
     [{ shot: shot.id, seconds: 1.625 }];
   const playback: IAutoMovieRenderFilmProduction["playback"] = {
     sequence: cut.sequence,
-    timeline: AutoMovieEngineFilm.sequenceTimeline(cut.sequence, [shot]),
+    timeline: AutoMovieEngineEditorial.sequenceTimeline(cut.sequence, [shot]),
     discontinuities,
   };
   const withShots: IAutoMovieRenderDrawScene =

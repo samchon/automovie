@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProduction } from "@automovie/engine";
 import type {
   AutoMovieGuidePass,
   IAutoMovieProductionRenderFrame,
@@ -42,12 +42,12 @@ export function test_engine_film_production_pass_layers(): void {
     { shot: "b", sourceFrame: 3, weight: 0.25 },
   ]);
   const beauty: IAutoMovieProductionRenderLayer[] =
-    AutoMovieEngineFilm.productionRenderLayersForPass(outgoingHeavy, "beauty");
+    AutoMovieEngineProduction.productionRenderLayersForPass(outgoingHeavy, "beauty");
   beauty[0]!.weight = 0;
   TestValidator.predicate(
     "beauty keeps the sampled blend and returns a copy",
     sameFilmProductionRenderLayers(
-      AutoMovieEngineFilm.productionRenderLayersForPass(
+      AutoMovieEngineProduction.productionRenderLayersForPass(
         outgoingHeavy,
         "beauty",
       ),
@@ -74,14 +74,14 @@ export function test_engine_film_production_pass_layers(): void {
     structural.every(
       (pass: AutoMovieGuidePass): boolean =>
         sameFilmProductionRenderLayers(
-          AutoMovieEngineFilm.productionRenderLayersForPass(
+          AutoMovieEngineProduction.productionRenderLayersForPass(
             outgoingHeavy,
             pass,
           ),
           [{ shot: "a", sourceFrame: 20, weight: 1 }],
         ) &&
         sameFilmProductionRenderLayers(
-          AutoMovieEngineFilm.productionRenderLayersForPass(
+          AutoMovieEngineProduction.productionRenderLayersForPass(
             incomingHeavy,
             pass,
           ),
@@ -92,7 +92,7 @@ export function test_engine_film_production_pass_layers(): void {
   TestValidator.predicate(
     "an exact tie selects the incoming layer",
     sameFilmProductionRenderLayers(
-      AutoMovieEngineFilm.productionRenderLayersForPass(
+      AutoMovieEngineProduction.productionRenderLayersForPass(
         frame([
           { shot: "a", sourceFrame: 20, weight: 0.5 },
           { shot: "b", sourceFrame: 3, weight: 0.5 },
@@ -108,11 +108,11 @@ export function test_engine_film_production_pass_layers(): void {
   TestValidator.predicate(
     "a fading layer is full weight for structure and faded for beauty",
     sameFilmProductionRenderLayers(
-      AutoMovieEngineFilm.productionRenderLayersForPass(fading, "depth"),
+      AutoMovieEngineProduction.productionRenderLayersForPass(fading, "depth"),
       [{ shot: "f", sourceFrame: 9, weight: 1 }],
     ) &&
       sameFilmProductionRenderLayers(
-        AutoMovieEngineFilm.productionRenderLayersForPass(fading, "beauty"),
+        AutoMovieEngineProduction.productionRenderLayersForPass(fading, "beauty"),
         [{ shot: "f", sourceFrame: 9, weight: 0.25 }],
       ),
   );

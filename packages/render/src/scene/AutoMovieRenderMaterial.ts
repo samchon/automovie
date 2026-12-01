@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEnginePractical } from "@automovie/engine";
 import {
   type AutoMovieBuiltinTexturePurpose,
   type IAutoMovieColor,
@@ -316,7 +316,7 @@ export namespace AutoMovieRenderMaterial {
           `Practical surface "${track.node}" part "${track.part}" has no distinct single-material mesh`,
         );
 
-      const selected: string = AutoMovieEngineFilm.samplePracticalSurfaceTrackMaterial(
+      const selected: string = AutoMovieEnginePractical.samplePracticalSurfaceTrackMaterial(
         track,
         seconds,
       );

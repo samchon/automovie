@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineEditorial } from "@automovie/engine";
 import type {
   IAutoMovieEditorialMarker,
   IAutoMoviePlaybackEditorialMarker,
@@ -50,10 +50,10 @@ export function test_render_root_plan_sequence_render_editorial_marker_seam(): v
   };
   function renderSequence(
     source: IAutoMovieShot,
-    entries: Parameters<typeof AutoMovieEngineFilm.cutSequence>[0]["entries"],
+    entries: Parameters<typeof AutoMovieEngineEditorial.cutSequence>[0]["entries"],
   ): ReturnType<typeof AutoMovieRenderSequence.plan> {
-    const cut: ReturnType<typeof AutoMovieEngineFilm.cutSequence> =
-      AutoMovieEngineFilm.cutSequence(
+    const cut: ReturnType<typeof AutoMovieEngineEditorial.cutSequence> =
+      AutoMovieEngineEditorial.cutSequence(
         {
           sequence: { id: "marker-playback", name: "Marker playback" },
           fps: 24,
@@ -79,7 +79,7 @@ export function test_render_root_plan_sequence_render_editorial_marker_seam(): v
   }
 
   const incoming: Parameters<
-    typeof AutoMovieEngineFilm.cutSequence
+    typeof AutoMovieEngineEditorial.cutSequence
   >[0]["entries"][number] = {
     shot: shot.id,
     trim: { start: seam, duration: 0.25 },

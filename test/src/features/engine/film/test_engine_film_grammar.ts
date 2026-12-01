@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineGrammar } from "@automovie/engine";
 import {
   type IAutoMovieGrammarDiagnostic,
   type IAutoMovieGrammarShotObservation,
@@ -326,7 +326,7 @@ export function test_engine_film_grammar(): void {
     ]),
     { pacingReported: true, allCarryGuidance: true },
   );
-  const notes: IAutoMovieReviewNote[] = AutoMovieEngineFilm.grammarDiagnosticsToReviewNotes({
+  const notes: IAutoMovieReviewNote[] = AutoMovieEngineGrammar.grammarDiagnosticsToReviewNotes({
     beat: "beat-grammar",
     diagnostics,
   });

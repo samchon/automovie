@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineEditorial,
+  AutoMovieEnginePlayback,
+} from "@automovie/engine";
 import type {
   IAutoMoviePlaybackLayer,
   IAutoMoviePlaybackSample,
@@ -100,9 +103,9 @@ function layered(
  */
 export function test_engine_film_playback_layers(): void {
   const timeline: IAutoMoviePlaybackTimeline =
-    AutoMovieEngineFilm.sequenceTimeline(SEQUENCE, SHOTS);
+    AutoMovieEngineEditorial.sequenceTimeline(SEQUENCE, SHOTS);
   function at(seconds: number): IAutoMoviePlaybackLayer[] {
-    return AutoMovieEngineFilm.playbackLayersAt(SEQUENCE, timeline, seconds);
+    return AutoMovieEnginePlayback.playbackLayersAt(SEQUENCE, timeline, seconds);
   }
 
   // 1. Direct.
@@ -158,7 +161,7 @@ export function test_engine_film_playback_layers(): void {
 
   // 7. The layers sit on the cursor's samples.
   const cursor: (seconds: number) => IAutoMoviePlaybackSample =
-    AutoMovieEngineFilm.playbackCursor(SEQUENCE, timeline);
+    AutoMovieEnginePlayback.playbackCursor(SEQUENCE, timeline);
   let agreed: boolean = true;
   for (let frame: number = 0; frame < 400; ++frame) {
     const seconds: number = frame / 50;

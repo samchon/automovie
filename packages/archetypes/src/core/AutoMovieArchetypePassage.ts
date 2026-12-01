@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineFraming,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
@@ -135,7 +135,7 @@ export namespace AutoMovieArchetypePassage {
    */
   export function footprint(model: IAutoMovieModel): IFootprint {
     const extent: IAutoMovieComputeModelRestExtent.IResult =
-      AutoMovieEngineFilm.computeModelRestExtent(model);
+      AutoMovieEngineFraming.computeModelRestExtent(model);
     if (extent === null)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
@@ -195,7 +195,7 @@ export namespace AutoMovieArchetypePassage {
       const sample: AutoMovieArchetypeRide.ISample<string, string> =
         ride.at(seconds);
       const posed: IAutoMovieComputeModelRestExtent.IResult =
-        AutoMovieEngineFilm.computeModelRestExtent(sample.archetype);
+        AutoMovieEngineFraming.computeModelRestExtent(sample.archetype);
       if (posed !== null) {
         grow(posed.min.x, posed.min.z);
         grow(posed.max.x, posed.max.z);

@@ -24,7 +24,7 @@ export const script: IAutoMovieScript = {
 };
 ```
 
-`AutoMovieEngineFilm.stageScene` takes this script and an `IAutoMovieStage` that places its cast.
+`AutoMovieEngineStage.stageScene` takes this script and an `IAutoMovieStage` that places its cast.
 
 ## Main types
 

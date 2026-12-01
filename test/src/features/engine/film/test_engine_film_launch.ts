@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineAir,
-  AutoMovieEngineFilm,
   AutoMovieEngineGravity,
+  AutoMovieEnginePerformance,
 } from "@automovie/engine";
 import {
   type AutoMovieInteractionEventKind,
@@ -83,7 +83,7 @@ export function test_engine_film_launch(): void {
   const origin: IAutoMovieVector3 = { x: 0, y: 1.6, z: 0 };
   const target: IAutoMovieVector3 = { x: 12, y: 1.4, z: 0 };
 
-  const hit: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch({
+  const hit: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
     action: launch({ onHit: { force: 0.7, unbalance: true } }),
     origin,
     target,
@@ -268,7 +268,7 @@ export function test_engine_film_launch(): void {
   );
 
   // 4. no onHit → no scheduled reaction
-  const quiet: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch({
+  const quiet: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
     action: launch(),
     origin,
     target,
@@ -289,7 +289,7 @@ export function test_engine_film_launch(): void {
     quiet.events[1]!.reaction,
     null,
   );
-  const listedActor: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch(
+  const listedActor: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch(
     {
       action: launch({ actor: ["archer", "spotter"] }),
       origin,
@@ -302,7 +302,7 @@ export function test_engine_film_launch(): void {
     listedActor.events[0]!.actor,
     "archer",
   );
-  const emptyActor: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch({
+  const emptyActor: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
     action: launch({ actor: [] }),
     origin,
     target,
@@ -315,7 +315,7 @@ export function test_engine_film_launch(): void {
   );
 
   // 4b. A literal aim without onHit still flies and records contact only.
-  const pointed: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch({
+  const pointed: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
     action: launch({ at: { kind: "point", point: target } }),
     origin,
     target,
@@ -346,7 +346,7 @@ export function test_engine_film_launch(): void {
       "a requested reaction without an identified struck actor is refused",
       throwsError(
         (): unknown =>
-          AutoMovieEngineFilm.compileLaunch({
+          AutoMovieEnginePerformance.compileLaunch({
             action: launch({ onHit: { force: 0.9 } }),
             origin,
             target,
@@ -357,13 +357,13 @@ export function test_engine_film_launch(): void {
     );
 
   // 5. the high arc flies longer than the direct arc to the same target
-  const direct: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch({
+  const direct: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
     action: launch(),
     origin,
     target,
     targetNode: "foe",
   })!;
-  const high: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch({
+  const high: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
     action: launch(),
     origin,
     target,
@@ -382,7 +382,7 @@ export function test_engine_film_launch(): void {
   // 6. out of range → null
   TestValidator.equals(
     "a target out of range → null",
-    AutoMovieEngineFilm.compileLaunch({
+    AutoMovieEnginePerformance.compileLaunch({
       action: launch({ speed: 4 }),
       origin,
       target: { x: 200, y: 1.4, z: 0 },
@@ -395,7 +395,7 @@ export function test_engine_film_launch(): void {
   // g = 8 → apex 100/16 = 6.25 m (all exact in float), where the projectile
   // arrives with zero velocity. The incoming direction degenerates, so `from`
   // falls back to the sightline (straight up), one meter below the target.
-  const apex: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch({
+  const apex: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
     action: launch({ speed: 10, onHit: { force: 0.5 } }),
     origin: { x: 0, y: 0, z: 0 },
     target: { x: 0, y: 6.25, z: 0 },
@@ -439,7 +439,7 @@ export function test_engine_film_launch(): void {
       z: startAt.z,
     };
   }
-  const led: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch({
+  const led: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
     action: launch({ speed: 24, onHit: { force: 0.6 } }),
     origin,
     target: startAt,

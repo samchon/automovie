@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineFraming } from "@automovie/engine";
 import type {
   IAutoMovieClip,
   IAutoMovieModel,
@@ -93,8 +93,8 @@ const {
 export function test_engine_film_camera_node_subject_width(): void {
   const model: IAutoMovieModel = facade("facade-model", WIDTH / 2);
   const origin: IAutoMovieTransform = transform(0, 0, 0);
-  const extent: ReturnType<typeof AutoMovieEngineFilm.computeModelRestExtent> =
-    AutoMovieEngineFilm.computeModelRestExtent(model);
+  const extent: ReturnType<typeof AutoMovieEngineFraming.computeModelRestExtent> =
+    AutoMovieEngineFraming.computeModelRestExtent(model);
 
   // 1. the fixture draws what it claims.
   TestValidator.equals(
@@ -104,7 +104,7 @@ export function test_engine_film_camera_node_subject_width(): void {
   );
 
   // 2. restated for the framing grammar.
-  const measured: ReturnType<typeof AutoMovieEngineFilm.framedBoxOf> = AutoMovieEngineFilm.framedBoxOf(
+  const measured: ReturnType<typeof AutoMovieEngineFraming.framedBoxOf> = AutoMovieEngineFraming.framedBoxOf(
     worldBox(model, origin),
   );
   const RADIUS: number = Math.hypot(WIDTH, DEPTH) / 2;
@@ -238,7 +238,7 @@ export function test_engine_film_camera_node_subject_width(): void {
 
   // 7. the grade follows the geometry rather than growing around the origin.
   const remote: IAutoMovieModel = facade("remote-facade-model", 100);
-  const remoteMeasured: ReturnType<typeof AutoMovieEngineFilm.framedBoxOf> = AutoMovieEngineFilm.framedBoxOf(
+  const remoteMeasured: ReturnType<typeof AutoMovieEngineFraming.framedBoxOf> = AutoMovieEngineFraming.framedBoxOf(
     worldBox(remote, origin),
   );
   const remotePole: IFilmFacadeGrade = grade(
@@ -281,8 +281,8 @@ export function test_engine_film_camera_node_subject_width(): void {
   );
 
   // 8. an ingested mesh is measured on the same terms as a generated primitive.
-  const meshExtent: ReturnType<typeof AutoMovieEngineFilm.computeModelRestExtent> =
-    AutoMovieEngineFilm.computeModelRestExtent(meshFacade("mesh-facade-model", WIDTH / 2));
+  const meshExtent: ReturnType<typeof AutoMovieEngineFraming.computeModelRestExtent> =
+    AutoMovieEngineFraming.computeModelRestExtent(meshFacade("mesh-facade-model", WIDTH / 2));
   TestValidator.equals(
     "a mesh wall draws the same box its primitive twin does",
     meshExtent === null ? null : micrometres(meshExtent),
@@ -290,7 +290,7 @@ export function test_engine_film_camera_node_subject_width(): void {
   );
 
   // 9. boundaries: nothing to measure, and nothing vertical to measure.
-  const standIn: ReturnType<typeof AutoMovieEngineFilm.nodeSubjectExtent> = AutoMovieEngineFilm.nodeSubjectExtent(
+  const standIn: ReturnType<typeof AutoMovieEngineFraming.nodeSubjectExtent> = AutoMovieEngineFraming.nodeSubjectExtent(
     null,
     null,
   );
@@ -299,7 +299,7 @@ export function test_engine_film_camera_node_subject_width(): void {
     micrometres(standIn),
     { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 1.7, z: 0 } },
   );
-  const rigOnly: ReturnType<typeof AutoMovieEngineFilm.nodeSubjectExtent> = AutoMovieEngineFilm.nodeSubjectExtent(
+  const rigOnly: ReturnType<typeof AutoMovieEngineFraming.nodeSubjectExtent> = AutoMovieEngineFraming.nodeSubjectExtent(
     null,
     1.9,
   );
@@ -308,7 +308,7 @@ export function test_engine_film_camera_node_subject_width(): void {
     micrometres(rigOnly),
     { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 1.9, z: 0 } },
   );
-  const thin: ReturnType<typeof AutoMovieEngineFilm.nodeSubjectExtent> = AutoMovieEngineFilm.nodeSubjectExtent(
+  const thin: ReturnType<typeof AutoMovieEngineFraming.nodeSubjectExtent> = AutoMovieEngineFraming.nodeSubjectExtent(
     {
       min: { x: 0, y: 4, z: -WIDTH / 2 },
       max: { x: WIDTH, y: 4.02, z: WIDTH / 2 },

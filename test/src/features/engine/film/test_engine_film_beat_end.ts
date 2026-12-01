@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineBeat,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import {
@@ -147,7 +147,7 @@ const shot: IAutoMovieShot = {
  * @evidence contracts/development/testing.md#independent-expectations The shot duration and offset set the hero's local time to one second. The authored walk reaches two metres and a 90-degree turn there. The held guard has one authored joint and the crowd clip clamps to its last joint pose at the sampled scene time.
  */
 export function test_engine_film_beat_end(): void {
-  const end: IAutoMovieBeatEndState = AutoMovieEngineFilm.resolveBeatEnd({
+  const end: IAutoMovieBeatEndState = AutoMovieEngineBeat.resolveBeatEnd({
     beat: "beat-1",
     scene,
     shot,
@@ -224,7 +224,7 @@ export function test_engine_film_beat_end(): void {
     "missing motion throws",
     throwsError(
       (): IAutoMovieBeatEndState =>
-        AutoMovieEngineFilm.resolveBeatEnd({
+        AutoMovieEngineBeat.resolveBeatEnd({
           beat: "beat-1",
           scene,
           shot,

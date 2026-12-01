@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineProduction,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import {
@@ -153,7 +153,7 @@ export function test_engine_film_production_lighting(): void {
   const staged: IAutoMovieLight[] = [practical, stagedDaylight];
   function at(originSeconds: number, seconds: number = 0): IAutoMovieLight {
     return lightOf(
-      AutoMovieEngineFilm.inheritProductionLighting({
+      AutoMovieEngineProduction.inheritProductionLighting({
         lighting: lighting(),
         lights: staged,
         pin: { originSeconds },
@@ -185,7 +185,7 @@ export function test_engine_film_production_lighting(): void {
   // 2. a compressed shot crosses the whole span from inside two seconds.
   function compressed(seconds: number): IAutoMovieLight {
     return lightOf(
-      AutoMovieEngineFilm.inheritProductionLighting({
+      AutoMovieEngineProduction.inheritProductionLighting({
         lighting: lighting(),
         lights: staged,
         pin: { originSeconds: 0, rate: SPAN / 2 },
@@ -202,14 +202,14 @@ export function test_engine_film_production_lighting(): void {
 
   // 3. nothing declared, or nothing pinned: unchanged, element by element.
   const undeclared: IAutoMovieLight[] =
-    AutoMovieEngineFilm.inheritProductionLighting({
+    AutoMovieEngineProduction.inheritProductionLighting({
       lighting: null,
       lights: staged,
       pin: { originSeconds: SPAN },
       seconds: 0,
     });
   const unpinned: IAutoMovieLight[] =
-    AutoMovieEngineFilm.inheritProductionLighting({
+    AutoMovieEngineProduction.inheritProductionLighting({
       lighting: lighting(),
       lights: staged,
       pin: null,
@@ -248,7 +248,7 @@ export function test_engine_film_production_lighting(): void {
 
   // 4. replace by id in place, keep the rest by identity, append the unstaged.
   const merged: IAutoMovieLight[] =
-    AutoMovieEngineFilm.inheritProductionLighting({
+    AutoMovieEngineProduction.inheritProductionLighting({
       lighting: lighting({ lights: [daylight, moon] }),
       lights: staged,
       pin: { originSeconds: SPAN },

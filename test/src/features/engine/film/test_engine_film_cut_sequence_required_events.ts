@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineEditorial } from "@automovie/engine";
 import {
   type IAutoMovieCut,
   type IAutoMovieEditPlan,
@@ -64,10 +64,10 @@ export function test_engine_film_cut_sequence_required_events(): void {
     ...plan,
     requiredEvents: [{ entry: 1, event: handoff.id }],
   };
-  const kept: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(needed, [shot]);
+  const kept: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(needed, [shot]);
   if (!kept.success) throw new Error("the second play must retain the handoff");
   const events: IAutoMoviePlaybackEvent[] =
-    AutoMovieEngineFilm.sequenceEventTimeline(kept.sequence, [shot]);
+    AutoMovieEngineEditorial.sequenceEventTimeline(kept.sequence, [shot]);
   TestValidator.equals(
     "only the incoming play retains the source event",
     events.map((event: IAutoMoviePlaybackEvent): [string, number] => [
@@ -101,7 +101,7 @@ export function test_engine_film_cut_sequence_required_events(): void {
     ],
   ];
   for (const [label, candidate, source, paths] of refusals) {
-    const result: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(candidate, [
+    const result: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(candidate, [
       source,
     ]);
     TestValidator.equals(

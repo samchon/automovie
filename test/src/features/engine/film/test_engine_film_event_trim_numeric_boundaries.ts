@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineEditorial } from "@automovie/engine";
 import {
   type IAutoMovieCut,
   type IAutoMovieCutSuccess,
@@ -63,12 +63,12 @@ export function test_engine_film_event_trim_numeric_boundaries(): void {
     pacing: "Retain the handoff.",
     continuity: "Cut between setup and release.",
   };
-  const decimal: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(plan, [shot]);
+  const decimal: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(plan, [shot]);
   if (!decimal.success) throw new Error("the decimal span must be admitted");
   expectEvent("rounded numeric end", decimal, shot, 0.05);
 
   const tiny: IAutoMovieShot = { ...shot, events: [{ ...anchor, time: 1 }] };
-  const collapsed: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(
+  const collapsed: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
     {
       ...plan,
       entries: [
@@ -96,7 +96,7 @@ export function test_engine_film_event_trim_numeric_boundaries(): void {
     time: number,
   ): void {
     const events: IAutoMoviePlaybackEvent[] =
-      AutoMovieEngineFilm.sequenceEventTimeline(result.sequence, [source]);
+      AutoMovieEngineEditorial.sequenceEventTimeline(result.sequence, [source]);
     TestValidator.predicate(
       label,
       events.length === 1 &&

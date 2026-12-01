@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineBeat,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineSequence,
@@ -289,7 +289,7 @@ export function test_environment_production(): void {
     return floors.find((actor) => actor.node === node)!.transform.translation;
   }
   function cab(time: number): IAutoMovieVector3 {
-    return AutoMovieEngineFilm.bakedTransformFromClipsAt(
+    return AutoMovieEngineBeat.bakedTransformFromClipsAt(
       bridge.shot.source.shot.objectMotions,
       "campus/lift/cab",
       time,
@@ -323,7 +323,7 @@ export function test_environment_production(): void {
   const park: compileEnvironmentExample.IOutput =
     compileEnvironmentExample(parkInput);
   function coaster(time: number): IAutoMovieVector3 {
-    return AutoMovieEngineFilm.bakedTransformFromClipsAt(
+    return AutoMovieEngineBeat.bakedTransformFromClipsAt(
       park.shot.source.shot.objectMotions,
       "park/coaster/carrier",
       time,
@@ -352,7 +352,7 @@ export function test_environment_production(): void {
     compileEnvironmentExample(trainInput);
   const rider: string = trainInput.actors[0]!.node;
   function coach(time: number): IAutoMovieVector3 {
-    return AutoMovieEngineFilm.bakedTransformFromClipsAt(
+    return AutoMovieEngineBeat.bakedTransformFromClipsAt(
       train.shot.source.shot.objectMotions,
       "rail/shuttle/carrier",
       time,

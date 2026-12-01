@@ -13,7 +13,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AUTOMOVIE_CONTACT_MODES } from "../constants/AUTOMOVIE_CONTACT_MODES";
 import { sampleSoundSubject } from "./sampleSoundSubject";
 import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
-import { AutoMovieEngineFilm } from "../../film/AutoMovieEngineFilm";
+import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
 
 /*
  * The physical quantities of one contact event: each subject's acoustic class
@@ -168,7 +168,7 @@ function participantSize(
   extents: Map<IAutoMovieModel, IAutoMovieComputeModelRestExtent.IResult>,
 ): number {
   if (model === undefined) return AUTOMOVIE_CONTACT_MODES.referenceSizeMeters;
-  if (!extents.has(model)) extents.set(model, AutoMovieEngineFilm.computeModelRestExtent(model));
+  if (!extents.has(model)) extents.set(model, AutoMovieEngineFraming.computeModelRestExtent(model));
   const extent: IAutoMovieComputeModelRestExtent.IResult = extents.get(model)!;
   return extent === null
     ? AUTOMOVIE_CONTACT_MODES.referenceSizeMeters

@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProp } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieForgedProp,
@@ -32,7 +32,7 @@ function refuses(
 ): boolean {
   const spec: IAutoMoviePropSpec = createImportedPropSpec();
   mutate(spec);
-  const result: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(spec);
+  const result: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(spec);
   return (
     result.success === false &&
     result.violations.some(
@@ -51,7 +51,7 @@ function refuses(
 function tolerated(mutate: (spec: IAutoMoviePropSpec) => void): boolean {
   const spec: IAutoMoviePropSpec = createImportedPropSpec();
   mutate(spec);
-  return AutoMovieEngineFilm.forgeProp(spec).success;
+  return AutoMovieEngineProp.forgeProp(spec).success;
 }
 
 /**
@@ -99,7 +99,7 @@ function tolerated(mutate: (spec: IAutoMoviePropSpec) => void): boolean {
  * @evidence contracts/development/testing.md#independent-expectations The registered chair's rigid profile and sealed paths/digests establish its byte and level identity. Empty or repeated paths and invalid digest syntax break independent prerequisites. Imported bytes change only appearance, so the same generated-prop authorship and physical proxy requirements still determine ordinary model and joint results.
  */
 export function test_engine_film_prop_imported_appearance(): void {
-  const forged: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(
+  const forged: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(
     createImportedPropSpec(),
   );
   TestValidator.predicate(
@@ -120,7 +120,7 @@ export function test_engine_film_prop_imported_appearance(): void {
       [
         "generatedDoorStillForges",
         (): boolean =>
-          AutoMovieEngineFilm.forgeProp(createDoorPropSpec()).success,
+          AutoMovieEngineProp.forgeProp(createDoorPropSpec()).success,
       ],
       [
         "importedWithoutReferenceIsRefusedVerbatim",
@@ -128,7 +128,7 @@ export function test_engine_film_prop_imported_appearance(): void {
           const spec: IAutoMoviePropSpec = createImportedPropSpec();
           delete spec.modelRef;
           const result: IAutoMovieForgedProp =
-            AutoMovieEngineFilm.forgeProp(spec);
+            AutoMovieEngineProp.forgeProp(spec);
           return (
             result.success === false &&
             result.violations.some(
@@ -146,7 +146,7 @@ export function test_engine_film_prop_imported_appearance(): void {
           const spec: IAutoMoviePropSpec = createImportedPropSpec();
           spec.modelRef = null;
           const result: IAutoMovieForgedProp =
-            AutoMovieEngineFilm.forgeProp(spec);
+            AutoMovieEngineProp.forgeProp(spec);
           return (
             result.success === false &&
             result.violations.some(
@@ -163,7 +163,7 @@ export function test_engine_film_prop_imported_appearance(): void {
         (): boolean => {
           const spec: IAutoMoviePropSpec = createDoorPropSpec();
           const result: IAutoMovieForgedProp =
-            AutoMovieEngineFilm.forgeProp(spec);
+            AutoMovieEngineProp.forgeProp(spec);
           return result.success === true && (spec.modelRef ?? null) === null;
         },
       ],
@@ -213,7 +213,7 @@ export function test_engine_film_prop_imported_appearance(): void {
           const spec: IAutoMoviePropSpec = createImportedPropSpec();
           delete spec.model.imported;
           const result: IAutoMovieForgedProp =
-            AutoMovieEngineFilm.forgeProp(spec);
+            AutoMovieEngineProp.forgeProp(spec);
           return (
             result.success === false &&
             result.violations.every(
@@ -305,7 +305,7 @@ export function test_engine_film_prop_imported_appearance(): void {
           spec.model.imported!.assets[0]!.path = "";
           spec.model.imported!.assets[1]!.path = "";
           const result: IAutoMovieForgedProp =
-            AutoMovieEngineFilm.forgeProp(spec);
+            AutoMovieEngineProp.forgeProp(spec);
           return (
             result.success === false &&
             result.violations.every(

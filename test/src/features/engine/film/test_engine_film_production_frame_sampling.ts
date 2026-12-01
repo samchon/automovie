@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProduction } from "@automovie/engine";
 import {
   IAutoMovieFilmTimeline,
   IAutoMovieFilmTimelineSegment,
@@ -91,7 +91,7 @@ export function test_engine_film_production_frame_sampling(): void {
     20,
   );
   function layers(frame: number): IAutoMovieProductionRenderLayer[] {
-    return AutoMovieEngineFilm.sampleProductionRenderFrame(edit, frame).layers;
+    return AutoMovieEngineProduction.sampleProductionRenderFrame(edit, frame).layers;
   }
 
   TestValidator.predicate(
@@ -168,7 +168,7 @@ export function test_engine_film_production_frame_sampling(): void {
     [0, 1, 2, 3]
       .map(
         (frame: number): number =>
-          AutoMovieEngineFilm.sampleProductionRenderFrame(shortFade, frame)
+          AutoMovieEngineProduction.sampleProductionRenderFrame(shortFade, frame)
             .layers[0]!.weight,
       )
       .every((weight: number, index: number): boolean =>
@@ -203,7 +203,7 @@ export function test_engine_film_production_frame_sampling(): void {
     ].every(
       (expected: IAutoMovieProductionRenderLayer[], index: number): boolean =>
         sameFilmProductionRenderLayers(
-          AutoMovieEngineFilm.sampleProductionRenderFrame(cut, [5, 6][index]!)
+          AutoMovieEngineProduction.sampleProductionRenderFrame(cut, [5, 6][index]!)
             .layers,
           expected,
         ),
@@ -226,7 +226,7 @@ export function test_engine_film_production_frame_sampling(): void {
   TestValidator.predicate(
     "a rational clock stamps the independently calculated frame time within 1e-6",
     sameFilmProductionRenderFrames(
-      [AutoMovieEngineFilm.sampleProductionRenderFrame(rational, 3)],
+      [AutoMovieEngineProduction.sampleProductionRenderFrame(rational, 3)],
       [
         {
           globalFrame: 3,
@@ -240,12 +240,12 @@ export function test_engine_film_production_frame_sampling(): void {
   const forward: IAutoMovieProductionRenderFrame[] = Array.from(
     { length: 20 },
     (_: unknown, frame: number): IAutoMovieProductionRenderFrame =>
-      AutoMovieEngineFilm.sampleProductionRenderFrame(edit, frame),
+      AutoMovieEngineProduction.sampleProductionRenderFrame(edit, frame),
   );
   const reverse: IAutoMovieProductionRenderFrame[] = Array.from(
     { length: 20 },
     (_: unknown, index: number): IAutoMovieProductionRenderFrame =>
-      AutoMovieEngineFilm.sampleProductionRenderFrame(edit, 19 - index),
+      AutoMovieEngineProduction.sampleProductionRenderFrame(edit, 19 - index),
   ).reverse();
   TestValidator.predicate(
     "reverse sampling equals the forward schedule",
@@ -282,22 +282,22 @@ export function test_engine_film_production_frame_sampling(): void {
     {
       negative: throwsError(
         (): IAutoMovieProductionRenderFrame =>
-          AutoMovieEngineFilm.sampleProductionRenderFrame(edit, -1),
+          AutoMovieEngineProduction.sampleProductionRenderFrame(edit, -1),
         "Film-global frame -1 is outside 0..19.",
       ),
       end: throwsError(
         (): IAutoMovieProductionRenderFrame =>
-          AutoMovieEngineFilm.sampleProductionRenderFrame(edit, 20),
+          AutoMovieEngineProduction.sampleProductionRenderFrame(edit, 20),
         "outside 0..19",
       ),
       uncovered: throwsError(
         (): IAutoMovieProductionRenderFrame =>
-          AutoMovieEngineFilm.sampleProductionRenderFrame(gap, 5),
+          AutoMovieEngineProduction.sampleProductionRenderFrame(gap, 5),
         "Film-global frame 5 has no builder-owned video segment.",
       ),
       orphanDissolve: throwsError(
         (): IAutoMovieProductionRenderFrame =>
-          AutoMovieEngineFilm.sampleProductionRenderFrame(firstDissolve, 0),
+          AutoMovieEngineProduction.sampleProductionRenderFrame(firstDissolve, 0),
         'Segment "x" dissolves without an outgoing segment.',
       ),
     },
@@ -311,7 +311,7 @@ export function test_engine_film_production_frame_sampling(): void {
   TestValidator.predicate(
     "the orphan segment samples normally after its dissolve window",
     sameFilmProductionRenderLayers(
-      AutoMovieEngineFilm.sampleProductionRenderFrame(firstDissolve, 2).layers,
+      AutoMovieEngineProduction.sampleProductionRenderFrame(firstDissolve, 2).layers,
       [{ shot: "x", sourceFrame: 2, weight: 1 }],
     ),
   );

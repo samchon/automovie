@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineBeat,
   AutoMovieEngineBuiltEnvironment,
   AutoMovieEngineBuiltEnvironmentWorkflow,
-  AutoMovieEngineFilm,
   AutoMovieEngineGeometry,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
@@ -450,7 +450,7 @@ function addThreshold(
         thickness,
       ).map(
         (point: IAutoMoviePlanarPoint): IAutoMovieVector3 =>
-          AutoMovieEngineFilm.placeTransformedPoint(
+          AutoMovieEngineBeat.placeTransformedPoint(
             world,
             AutoMovieEngineVector3.create(point.x, 0, point.y),
           ),
@@ -472,7 +472,7 @@ function addThreshold(
       bidirectional: true,
       route: [-thickness / 2, thickness / 2].map(
         (z: number): IAutoMovieVector3 =>
-          AutoMovieEngineFilm.placeTransformedPoint(
+          AutoMovieEngineBeat.placeTransformedPoint(
             world,
             AutoMovieEngineVector3.create(center, 0, z),
           ),

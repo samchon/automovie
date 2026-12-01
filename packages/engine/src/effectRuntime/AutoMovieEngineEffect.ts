@@ -30,7 +30,7 @@ import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
 import { AutoMovieEngineFilmEffectRuntimeError } from "./AutoMovieEngineFilmEffectRuntimeError";
-import { AutoMovieEngineFilm } from "../film/AutoMovieEngineFilm";
+import { AutoMovieEngineProduction } from "../film/AutoMovieEngineProduction";
 import { AutoMovieEngineSha256DigestPattern } from "../validation/AutoMovieEngineSha256DigestPattern";
 import { AutoMovieEngineCanonicalJsonError } from "../text/AutoMovieEngineCanonicalJsonError";
 
@@ -460,11 +460,11 @@ export namespace AutoMovieEngineEffect {
           (cue: FilmEffectCue): IAutoMovieShotEffectCue => ({
             id: cue.id,
             zone: cue.zone,
-            start: AutoMovieEngineFilm.productionFrameBoundaryToSeconds({
+            start: AutoMovieEngineProduction.productionFrameBoundaryToSeconds({
               frame: cue.startFrame,
               frameRate,
             }),
-            end: AutoMovieEngineFilm.productionFrameBoundaryToSeconds({
+            end: AutoMovieEngineProduction.productionFrameBoundaryToSeconds({
               frame: cue.startFrame + cue.durationFrames,
               frameRate,
             }),
@@ -543,7 +543,7 @@ export namespace AutoMovieEngineEffect {
     code: "film-effect-input-invalid" | "film-effect-runtime-invalid",
   ): IAutoMovieProductionFrameRate {
     try {
-      return AutoMovieEngineFilm.canonicalProductionFrameRate(frameRate);
+      return AutoMovieEngineProduction.canonicalProductionFrameRate(frameRate);
     } catch {
       throw new AutoMovieEngineFilmEffectRuntimeError(
         code,
@@ -565,7 +565,7 @@ export namespace AutoMovieEngineEffect {
     timeline: Pick<IAutoMovieFilmTimeline, "fps" | "frameRate">,
   ): IAutoMovieProductionFrameRate {
     try {
-      return AutoMovieEngineFilm.resolveProductionFrameRate(timeline);
+      return AutoMovieEngineProduction.resolveProductionFrameRate(timeline);
     } catch {
       throw new AutoMovieEngineFilmEffectRuntimeError(
         "film-effect-input-invalid",
@@ -722,7 +722,7 @@ export namespace AutoMovieEngineEffect {
           runtime: structuredClone(runtime),
           sample: sample(
             runtime.effect,
-            AutoMovieEngineFilm.productionFrameBoundaryToSeconds({
+            AutoMovieEngineProduction.productionFrameBoundaryToSeconds({
               frame: props.timelineFrame,
               frameRate: runtime.frameRate,
             }),
@@ -837,12 +837,12 @@ export namespace AutoMovieEngineEffect {
       runtime.effect.digest !== expectedEffectDigest ||
       runtime.digest !== expectedRuntimeDigest ||
       runtime.effect.start !==
-        AutoMovieEngineFilm.productionFrameBoundaryToSeconds({
+        AutoMovieEngineProduction.productionFrameBoundaryToSeconds({
           frame: runtime.startFrame,
           frameRate,
         }) ||
       runtime.effect.end !==
-        AutoMovieEngineFilm.productionFrameBoundaryToSeconds({
+        AutoMovieEngineProduction.productionFrameBoundaryToSeconds({
           frame: runtime.endFrame,
           frameRate,
         }) ||
@@ -1005,11 +1005,11 @@ export namespace AutoMovieEngineEffect {
     if (frame === null) return null;
     while (
       frame > 0 &&
-      AutoMovieEngineFilm.productionFrameBoundaryToSeconds({ frame, frameRate }) > seconds
+      AutoMovieEngineProduction.productionFrameBoundaryToSeconds({ frame, frameRate }) > seconds
     )
       frame -= 1;
     while (
-      AutoMovieEngineFilm.productionFrameBoundaryToSeconds({ frame: frame + 1, frameRate }) <= seconds
+      AutoMovieEngineProduction.productionFrameBoundaryToSeconds({ frame: frame + 1, frameRate }) <= seconds
     )
       frame += 1;
     return frame;
@@ -1066,10 +1066,10 @@ export namespace AutoMovieEngineEffect {
     if (frame === null) return null;
     while (
       frame > 0 &&
-      AutoMovieEngineFilm.productionFrameBoundaryToSeconds({ frame: frame - 1, frameRate }) >= seconds
+      AutoMovieEngineProduction.productionFrameBoundaryToSeconds({ frame: frame - 1, frameRate }) >= seconds
     )
       frame -= 1;
-    while (AutoMovieEngineFilm.productionFrameBoundaryToSeconds({ frame, frameRate }) < seconds)
+    while (AutoMovieEngineProduction.productionFrameBoundaryToSeconds({ frame, frameRate }) < seconds)
       frame += 1;
     return frame;
   }

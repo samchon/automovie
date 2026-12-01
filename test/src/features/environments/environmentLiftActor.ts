@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineBeat,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -62,7 +62,7 @@ export function environmentLiftActor(input: {
     )!;
     function frame(time: number): IAutoMovieRigidTransform {
       const placed: IAutoMovieTransform | null =
-        AutoMovieEngineFilm.bakedTransformFromClipsAt(
+        AutoMovieEngineBeat.bakedTransformFromClipsAt(
           environment.runtime.objectMotions,
           node,
           time,

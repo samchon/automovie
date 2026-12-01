@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEnginePerformance } from "@automovie/engine";
 import {
   IAutoMovieActionCall,
   type IAutoMovieActorContext,
@@ -45,8 +45,8 @@ const NODES: Map<string, IAutoMovieVector3> = new Map<
   ["exit", EXIT],
 ]);
 
-const synth: ReturnType<typeof AutoMovieEngineFilm.makeActorSynthesizer> =
-  AutoMovieEngineFilm.makeActorSynthesizer(
+const synth: ReturnType<typeof AutoMovieEnginePerformance.makeActorSynthesizer> =
+  AutoMovieEnginePerformance.makeActorSynthesizer(
     new Map<string, IAutoMovieActorContext>([["hero", HERO]]),
     NODES,
   );
@@ -135,7 +135,7 @@ export function test_motion_perform_locomotion_duration(): void {
   TestValidator.predicate(
     "compiled action ends at its placement plus span",
     nclose(
-      AutoMovieEngineFilm.compilePerformance([walk(7.5, 2.5)], synth)
+      AutoMovieEnginePerformance.compilePerformance([walk(7.5, 2.5)], synth)
         .performances.hero!.duration,
       10,
     ),

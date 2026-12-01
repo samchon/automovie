@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineBeat,
   AutoMovieEngineQuaternion,
   AutoMovieEngineTransform,
   AutoMovieEngineVector3,
@@ -39,7 +39,7 @@ export function railShuttlePassenger(
   )!.model;
   function placement(time: number): IAutoMovieRigidTransform {
     const frame: IAutoMovieTransform =
-      AutoMovieEngineFilm.bakedTransformFromClipsAt(
+      AutoMovieEngineBeat.bakedTransformFromClipsAt(
         environment.runtime.objectMotions,
         carrier,
         Math.max(0, time),

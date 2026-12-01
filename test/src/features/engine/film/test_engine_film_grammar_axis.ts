@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineGrammar } from "@automovie/engine";
 import type {
   IAutoMovieGrammarDiagnostic,
   IAutoMovieGrammarReading,
@@ -159,7 +159,7 @@ export function test_engine_film_grammar_axis(): void {
     }),
   );
 
-  const crossing: IAutoMovieGrammarReading = AutoMovieEngineFilm.readFilmGrammar({
+  const crossing: IAutoMovieGrammarReading = AutoMovieEngineGrammar.readFilmGrammar({
     shots: [positive, negative],
   });
   TestValidator.predicate(
@@ -170,7 +170,7 @@ export function test_engine_film_grammar_axis(): void {
         diagnostic.recovery.includes("mark axis-cross"),
     ),
   );
-  const marked: IAutoMovieGrammarReading = AutoMovieEngineFilm.readFilmGrammar({
+  const marked: IAutoMovieGrammarReading = AutoMovieEngineGrammar.readFilmGrammar({
     shots: [positive, { ...negative, styleIntent: ["axis-cross"] }],
   });
   TestValidator.predicate(

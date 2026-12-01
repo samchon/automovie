@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineBuiltEnvironment,
   AutoMovieEngineDrawing,
-  AutoMovieEngineFilm,
   AutoMovieEngineGeometry,
+  AutoMovieEngineProp,
   AutoMovieEngineSpace,
   AutoMovieEngineValidation,
 } from "@automovie/engine";
@@ -266,7 +266,7 @@ export function assertFootprintVoidGeometry(
   );
 
   const environment: IAutoMovieBuiltEnvironment = gallery();
-  const face: IAutoMoviePropSupportFace = AutoMovieEngineFilm.propSupportFace({
+  const face: IAutoMoviePropSupportFace = AutoMovieEngineProp.propSupportFace({
     target: { kind: "surface", environment: "gallery", surface: "plate" },
     environments: [environment],
   })!;
@@ -290,7 +290,7 @@ export function assertFootprintVoidGeometry(
         "aCrateOverAnArmBears",
         (): boolean =>
           nclose(
-            AutoMovieEngineFilm.propSupportGap({ face, bounds: crate(1, 4) }) ??
+            AutoMovieEngineProp.propSupportGap({ face, bounds: crate(1, 4) }) ??
               NaN,
             0,
             0,
@@ -299,13 +299,13 @@ export function assertFootprintVoidGeometry(
       [
         "aCrateOverTheAtriumBearsOnNothing",
         (): boolean =>
-          AutoMovieEngineFilm.propSupportGap({ face, bounds: crate(4, 4) }) ===
+          AutoMovieEngineProp.propSupportGap({ face, bounds: crate(4, 4) }) ===
           null,
       ],
       [
         "aPatchWithNoAreaIsNoFace",
         (): boolean =>
-          AutoMovieEngineFilm.propSupportFace({
+          AutoMovieEngineProp.propSupportFace({
             target: {
               kind: "surface",
               environment: "gallery",

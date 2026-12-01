@@ -1,9 +1,10 @@
 import {
   AutoMovieEngineCanonicalJson,
+  AutoMovieEngineEditorial,
   AutoMovieEngineEffect,
-  AutoMovieEngineFilm,
   AutoMovieEngineFilmEffectRuntimeError,
   AutoMovieEnginePhysicalGeometry,
+  AutoMovieEngineProduction,
   AutoMovieEngineRenderTarget,
   AutoMovieEngineText,
 } from "@automovie/engine";
@@ -75,7 +76,7 @@ export namespace AutoMovieRenderFilm {
         let playedCues: IAutoMoviePlaybackEvent[] | undefined;
         if (playback?.shots !== undefined) {
           try {
-            playedCues = AutoMovieEngineFilm.sequenceEventTimeline(
+            playedCues = AutoMovieEngineEditorial.sequenceEventTimeline(
               playback.sequence,
               [...playback.shots],
             );
@@ -319,22 +320,22 @@ export namespace AutoMovieRenderFilm {
     const frameFormat: IAutoMovieProductionDesign["frameFormat"] =
       resolveProductionRenderTierFrameFormat(props.production.frameFormat, tier);
     const outputRate: IAutoMovieProductionFrameRate =
-      AutoMovieEngineFilm.resolveProductionFrameRate(frameFormat);
+      AutoMovieEngineProduction.resolveProductionFrameRate(frameFormat);
     if (frameFormat.width % 2 !== 0 || frameFormat.height % 2 !== 0)
       throw new Error(
         "The production H.264 render adapter requires even width and height.",
       );
     const timelineRate: IAutoMovieProductionFrameRate =
-      AutoMovieEngineFilm.resolveProductionFrameRate(props.timeline);
+      AutoMovieEngineProduction.resolveProductionFrameRate(props.timeline);
     const productionRate: IAutoMovieProductionFrameRate =
-      AutoMovieEngineFilm.resolveProductionFrameRate(
+      AutoMovieEngineProduction.resolveProductionFrameRate(
         props.production.frameFormat,
       );
     if (
       props.production.id.trim().length === 0 ||
       props.timeline.id !== props.production.id ||
       validDigest(props.timeline.inputFingerprint) === false ||
-      AutoMovieEngineFilm.equalProductionFrameRates(
+      AutoMovieEngineProduction.equalProductionFrameRates(
         timelineRate,
         productionRate,
       ) === false ||
@@ -371,7 +372,7 @@ export namespace AutoMovieRenderFilm {
       if (
         asset === undefined ||
         asset.sourceFrames !==
-          AutoMovieEngineFilm.productionFrameBoundaryToGridTick({
+          AutoMovieEngineProduction.productionFrameBoundaryToGridTick({
             frame: cue.sourceDurationFrames,
             frameRate: timelineRate,
             ticksPerSecond: asset.sampleRate,
@@ -404,7 +405,7 @@ export namespace AutoMovieRenderFilm {
       (_: unknown, outputFrame: number): IAutoMovieProductionRenderFrame => {
         const timelineFrame: number = outputFrame * tier.frameStep;
         return {
-          ...AutoMovieEngineFilm.sampleProductionRenderFrame(
+          ...AutoMovieEngineProduction.sampleProductionRenderFrame(
             props.timeline,
             timelineFrame,
           ),

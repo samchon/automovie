@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineShot,
   AutoMovieEngineViolationCollector,
 } from "@automovie/engine";
 import type {
@@ -32,7 +32,7 @@ export function test_engine_film_resolve_perform_shot_target(): void {
     new AutoMovieEngineViolationCollector();
   const liveReads: [IAutoMovieActionTarget["kind"], number][] = [];
   const context: Parameters<
-    typeof AutoMovieEngineFilm.resolvePerformShotTarget
+    typeof AutoMovieEngineShot.resolvePerformShotTarget
   >[0] = {
     out,
     nodeIds: new Set<string>(["performer"]),
@@ -57,7 +57,7 @@ export function test_engine_film_resolve_perform_shot_target(): void {
     target: IAutoMovieActionTarget,
     formationsFramed: boolean = false,
   ): IAutoMovieVector3 | null {
-    return AutoMovieEngineFilm.resolvePerformShotTarget(context, {
+    return AutoMovieEngineShot.resolvePerformShotTarget(context, {
       target,
       path: address,
       label: "look target",

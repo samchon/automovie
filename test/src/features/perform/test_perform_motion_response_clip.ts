@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilm,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
+  AutoMovieEnginePerformance,
   AutoMovieEngineValidation,
 } from "@automovie/engine";
 import type {
@@ -46,7 +46,7 @@ export function test_perform_motion_response_clip(): void {
     ["left", { x: 2, y: 0, z: 0 }],
     ["right", { x: -2, y: 0, z: 0 }],
   ]);
-  const synth = AutoMovieEngineFilm.makeActorSynthesizer(
+  const synth = AutoMovieEnginePerformance.makeActorSynthesizer(
     new Map([["actor", ctx]]),
     nodes,
   );
@@ -104,7 +104,7 @@ export function test_perform_motion_response_clip(): void {
     "mirrored displacements",
     read("left") < -0.01 && read("right") > 0.01,
   );
-  const rigless = AutoMovieEngineFilm.makeActorSynthesizer(
+  const rigless = AutoMovieEnginePerformance.makeActorSynthesizer(
     new Map([["actor", { ...ctx, rig: undefined }]]),
     nodes,
   );

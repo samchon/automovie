@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProduction } from "@automovie/engine";
 import type {
   IAutoMovieAssertProductionVideoProfileProps,
   IAutoMovieProductionFrameRate,
@@ -66,11 +66,11 @@ export function assertProductionVideoProfile(
       "frameRate",
       true,
       clockValid &&
-        AutoMovieEngineFilm.equalProductionFrameRates(
+        AutoMovieEngineProduction.equalProductionFrameRates(
           expected.frameRate,
           actualRate,
         ) &&
-        AutoMovieEngineFilm.equalProductionFrameRates(
+        AutoMovieEngineProduction.equalProductionFrameRates(
           actual.frameRate,
           actualRate,
         ),

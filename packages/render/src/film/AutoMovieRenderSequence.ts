@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineEditorial,
+  AutoMovieEnginePlayback,
+} from "@automovie/engine";
 import type {
   AutoMovieGuidePass,
   IAutoMoviePlanChunkedSequenceRenderProps,
@@ -47,7 +50,7 @@ export namespace AutoMovieRenderSequence {
       );
 
     const playback: IAutoMoviePreparePlaybackTimeline.IResult =
-      AutoMovieEngineFilm.preparePlaybackTimeline(props.sequence, props.shots);
+      AutoMovieEnginePlayback.preparePlaybackTimeline(props.sequence, props.shots);
     const timeline: IAutoMoviePlaybackTimeline = playback.timeline;
     const times: number[] = AutoMovieRenderScrub.frameTimes(
       props.spec.frameFormat.fps,
@@ -63,7 +66,7 @@ export namespace AutoMovieRenderSequence {
     const outputPath: string = props.outputPath ?? `${stem}.mp4`;
     const inputPattern: string = `${frameDir}/${framePattern()}`;
     const editorialMarkers: IAutoMoviePlaybackEditorialMarker[] =
-      AutoMovieEngineFilm.sequenceEditorialMarkerTimeline(
+      AutoMovieEngineEditorial.sequenceEditorialMarkerTimeline(
         props.sequence,
         playback,
       );
@@ -345,8 +348,8 @@ function frameSamples(
   times: number[],
   frameDir: string,
 ): IAutoMovieSequenceRenderFrame[] {
-  const cursor: ReturnType<typeof AutoMovieEngineFilm.playbackCursor> =
-    AutoMovieEngineFilm.playbackCursor(sequence, timeline);
+  const cursor: ReturnType<typeof AutoMovieEnginePlayback.playbackCursor> =
+    AutoMovieEnginePlayback.playbackCursor(sequence, timeline);
   return times.map(
     (time: number, index: number): IAutoMovieSequenceRenderFrame => {
       const sample: ReturnType<typeof cursor> = cursor(time);

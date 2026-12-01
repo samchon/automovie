@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineFilm,
   AutoMovieEngineMotionClip,
+  AutoMovieEnginePerformance,
 } from "@automovie/engine";
 import {
   AutoMovieGestureKind,
@@ -72,7 +72,7 @@ function gesture(
  */
 export function test_motion_gesture_region_projection(): void {
   function at(actions: IAutoMovieActionCall[], t: number) {
-    return AutoMovieEngineFilm.compilePerformance(
+    return AutoMovieEnginePerformance.compilePerformance(
       actions,
       synth,
     ).performances.hero!.keyframes.find((frame) => nclose(frame.time, t))!.pose;

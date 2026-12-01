@@ -17,7 +17,7 @@ import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineH
 import { resolvePose } from "../kinematics/internal/resolvePose";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
-import { AutoMovieEngineFilm } from "../film/AutoMovieEngineFilm";
+import { AutoMovieEngineBeat } from "../film/AutoMovieEngineBeat";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 
 /*
@@ -99,14 +99,14 @@ function resolveSelector(
   const rootPoint: IAutoMovieVector3 =
     spatial.poseRoot === null
       ? bone.worldPosition
-      : AutoMovieEngineFilm.placeTransformedPoint(
+      : AutoMovieEngineBeat.placeTransformedPoint(
           AutoMovieEngineTransform.of(
             spatial.poseRoot.translation,
             spatial.poseRoot.rotation,
           ),
           bone.worldPosition,
         );
-  return AutoMovieEngineFilm.placeTransformedPoint(spatial.nodeTransform, rootPoint);
+  return AutoMovieEngineBeat.placeTransformedPoint(spatial.nodeTransform, rootPoint);
 }
 
 function findCompiledActor(
@@ -263,7 +263,7 @@ function actorSpatialAt(
     position:
       pose.root === null
         ? nodeTransform.translation
-        : AutoMovieEngineFilm.placeTransformedPoint(nodeTransform, pose.root.translation),
+        : AutoMovieEngineBeat.placeTransformedPoint(nodeTransform, pose.root.translation),
   };
 }
 

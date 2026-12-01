@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilm,
   AutoMovieEnginePopulationFormation,
   AutoMovieEnginePopulationRuntime,
+  AutoMovieEngineProjection,
 } from "@automovie/engine";
 import {
   IAutoMovieCompiledFormationHero,
@@ -549,7 +549,7 @@ export namespace AutoMovieRenderFormation {
                   Math.abs(transformed.scale.z),
                 );
               object.visible =
-                AutoMovieEngineFilm.intersectsPerspectiveFrustumSphere({
+                AutoMovieEngineProjection.intersectsPerspectiveFrustumSphere({
                   camera: {
                     position: {
                       x: cameraPosition.x,

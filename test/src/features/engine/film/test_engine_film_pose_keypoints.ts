@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProjection } from "@automovie/engine";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieCamera,
@@ -69,7 +69,7 @@ function keypoints(props: {
   cameraMotion?: IAutoMovieClip | null;
   time?: number;
 }): IAutoMoviePoseKeypoint[] {
-  return AutoMovieEngineFilm.resolvePoseKeypoints({
+  return AutoMovieEngineProjection.resolvePoseKeypoints({
     pose: props.pose,
     skeleton: skeleton(props.headRest ?? t3(0, 1, 0)),
     node: { transform: props.node ?? t3(0, 0, 0) },
@@ -174,7 +174,7 @@ export function test_engine_film_pose_keypoints(): void {
   );
   TestValidator.equals(
     "the default joint set emits only the rig's bones",
-    AutoMovieEngineFilm.resolvePoseKeypoints({
+    AutoMovieEngineProjection.resolvePoseKeypoints({
       pose: poseAt(0, 0, -5),
       skeleton: skeleton(t3(0, 1, 0)),
       node: { transform: t3(0, 0, 0) },

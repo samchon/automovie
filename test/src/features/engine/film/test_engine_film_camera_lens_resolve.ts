@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineCamera } from "@automovie/engine";
 import {
   type IAutoMovieCameraIntent,
   type IAutoMovieFilmOptics,
@@ -47,7 +47,7 @@ export function test_engine_film_camera_lens_resolve(): void {
     seconds: number,
     z: number = 0,
   ): IAutoMovieFilmOptics.ILens | null {
-    return AutoMovieEngineFilm.resolveAutoMovieLensAt({
+    return AutoMovieEngineCamera.resolveAutoMovieLensAt({
       intents,
       seconds,
       position: { x: 0, y: 0, z },

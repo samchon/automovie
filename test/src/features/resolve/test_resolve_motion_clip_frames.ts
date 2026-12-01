@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineFilm,
   AutoMovieEngineKinematics,
   AutoMovieEngineMatrix4,
   AutoMovieEngineMotionClip,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineResolve,
+  AutoMovieEngineStage,
 } from "@automovie/engine";
 import type { IAutoMovieClip, IAutoMovieMotion } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -33,7 +33,7 @@ import { qclose, vclose } from "../internal/predicates";
  * @evidence contracts/development/common.md#meaningful-documentation Two performers with different clip lengths share the endpoint-inclusive clock. Bone transforms agree between graph and clinical resolution, with independent hip placements.
  */
 export function test_resolve_motion_clip_frames(): void {
-  const staged = AutoMovieEngineFilm.stageScene(
+  const staged = AutoMovieEngineStage.stageScene(
     makeScriptWrite(),
     makeStagingWrite(),
   );

@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineEditorial,
+  AutoMovieEnginePlayback,
+} from "@automovie/engine";
 import {
   type IAutoMoviePlaybackEntry,
   type IAutoMoviePlaybackEvent,
@@ -103,7 +106,7 @@ const SEQUENCE: IAutoMovieSequence = {
  */
 export function test_engine_film_playback_resolver(): void {
   const timeline: IAutoMoviePlaybackTimeline =
-    AutoMovieEngineFilm.sequenceTimeline(SEQUENCE, SHOTS);
+    AutoMovieEngineEditorial.sequenceTimeline(SEQUENCE, SHOTS);
   TestValidator.predicate(
     "entry starts",
     timeline.entries.length === 3 &&
@@ -115,7 +118,7 @@ export function test_engine_film_playback_resolver(): void {
   TestValidator.predicate("runtime", nclose(timeline.runtime, 7.5));
 
   function at(t: number): IAutoMoviePlaybackSample | null {
-    return AutoMovieEngineFilm.resolveSequencePlayback(SEQUENCE, SHOTS, t);
+    return AutoMovieEnginePlayback.resolveSequencePlayback(SEQUENCE, SHOTS, t);
   }
 
   const t1: IAutoMoviePlaybackSample = at(1)!;
@@ -152,7 +155,7 @@ export function test_engine_film_playback_resolver(): void {
     "duplicate playback shots reject ambiguous lookup",
     throwsError(
       (): IAutoMoviePlaybackTimeline =>
-        AutoMovieEngineFilm.sequenceTimeline(SEQUENCE, [
+        AutoMovieEngineEditorial.sequenceTimeline(SEQUENCE, [
           SHOTS[0]!,
           { ...SHOTS[0]!, duration: 9 },
           SHOTS[1]!,
@@ -164,7 +167,7 @@ export function test_engine_film_playback_resolver(): void {
     "missing trimmed playback shot rejects bad sequence entry",
     throwsError(
       (): IAutoMoviePlaybackTimeline =>
-        AutoMovieEngineFilm.sequenceTimeline(
+        AutoMovieEngineEditorial.sequenceTimeline(
           {
             ...SEQUENCE,
             shots: [
@@ -184,7 +187,7 @@ export function test_engine_film_playback_resolver(): void {
     "empty playback sequence rejects before sampling",
     throwsError(
       (): IAutoMoviePlaybackTimeline =>
-        AutoMovieEngineFilm.sequenceTimeline({ ...SEQUENCE, shots: [] }, SHOTS),
+        AutoMovieEngineEditorial.sequenceTimeline({ ...SEQUENCE, shots: [] }, SHOTS),
       ['sequence "seq"', "at least one shot"],
     ),
   );
@@ -192,7 +195,7 @@ export function test_engine_film_playback_resolver(): void {
     "first playback transition rejects missing outgoing entry",
     throwsError(
       (): IAutoMoviePlaybackSample | null =>
-        AutoMovieEngineFilm.resolveSequencePlayback(
+        AutoMovieEnginePlayback.resolveSequencePlayback(
           {
             ...SEQUENCE,
             shots: [
@@ -245,7 +248,7 @@ export function test_engine_film_playback_resolver(): void {
     ],
   };
   const events: IAutoMoviePlaybackEvent[] =
-    AutoMovieEngineFilm.sequenceEventTimeline(eventSequence, eventShots);
+    AutoMovieEngineEditorial.sequenceEventTimeline(eventSequence, eventShots);
   TestValidator.equals(
     "sequence events keep only events inside trims",
     events.map((e: IAutoMoviePlaybackEvent): string => e.id),
@@ -268,7 +271,7 @@ export function test_engine_film_playback_resolver(): void {
   );
   TestValidator.equals(
     "shots without interaction metadata produce no sequence events",
-    AutoMovieEngineFilm.sequenceEventTimeline(SEQUENCE, SHOTS),
+    AutoMovieEngineEditorial.sequenceEventTimeline(SEQUENCE, SHOTS),
     [],
   );
 
@@ -283,7 +286,7 @@ export function test_engine_film_playback_resolver(): void {
     },
   ];
   const seamEvents: IAutoMoviePlaybackEvent[] =
-    AutoMovieEngineFilm.sequenceEventTimeline(
+    AutoMovieEngineEditorial.sequenceEventTimeline(
       {
         id: "seq-seam",
         name: null,
@@ -324,7 +327,7 @@ export function test_engine_film_playback_resolver(): void {
     shot("shot:beat-2", 1),
   ];
   const cutEvents: IAutoMoviePlaybackEvent[] =
-    AutoMovieEngineFilm.sequenceEventTimeline(
+    AutoMovieEngineEditorial.sequenceEventTimeline(
       {
         id: "seq-cut",
         name: null,
@@ -357,7 +360,7 @@ export function test_engine_film_playback_resolver(): void {
     },
   ];
   const flashbackEvents: IAutoMoviePlaybackEvent[] =
-    AutoMovieEngineFilm.sequenceEventTimeline(
+    AutoMovieEngineEditorial.sequenceEventTimeline(
       {
         id: "seq-flashback",
         name: null,

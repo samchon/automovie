@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProjection } from "@automovie/engine";
 import {
   IAutoMovieDeliveryCrop,
   type IAutoMovieResolvedCamera,
@@ -21,7 +21,7 @@ const RIGHT_HALF: IAutoMovieDeliveryCrop = {
 };
 
 function segment(x: number, crop: IAutoMovieDeliveryCrop | undefined): boolean {
-  return AutoMovieEngineFilm.intersectsPerspectiveFrustumSegment({
+  return AutoMovieEngineProjection.intersectsPerspectiveFrustumSegment({
     camera: CAMERA,
     from: { x, y: 0, z: -2 },
     to: { x, y: 0.5, z: -2 },
@@ -37,7 +37,7 @@ function verticalSegment(
   y: number,
   crop: IAutoMovieDeliveryCrop | undefined,
 ): boolean {
-  return AutoMovieEngineFilm.intersectsPerspectiveFrustumSegment({
+  return AutoMovieEngineProjection.intersectsPerspectiveFrustumSegment({
     camera: CAMERA,
     from: { x: 0, y, z: -2 },
     to: { x: 0.5, y, z: -2 },
@@ -68,18 +68,18 @@ function verticalSegment(
  */
 export function test_engine_film_camera_delivery_crop(): void {
   const whole: ReturnType<
-    typeof AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop
-  > = AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop(undefined);
+    typeof AutoMovieEngineProjection.resolveAutoMovieDeliveryCrop
+  > = AutoMovieEngineProjection.resolveAutoMovieDeliveryCrop(undefined);
   const explicitWhole: IAutoMovieDeliveryCrop = {
     left: 0,
     top: 0,
     right: 1,
     bottom: 1,
   };
-  const uncropped: ReturnType<typeof AutoMovieEngineFilm.projectToNdc> =
-    AutoMovieEngineFilm.projectToNdc(CAMERA, { x: 0.5, y: 0.25, z: -1 }, 1, 1);
-  const explicit: ReturnType<typeof AutoMovieEngineFilm.projectToNdc> =
-    AutoMovieEngineFilm.projectToNdc(
+  const uncropped: ReturnType<typeof AutoMovieEngineProjection.projectToNdc> =
+    AutoMovieEngineProjection.projectToNdc(CAMERA, { x: 0.5, y: 0.25, z: -1 }, 1, 1);
+  const explicit: ReturnType<typeof AutoMovieEngineProjection.projectToNdc> =
+    AutoMovieEngineProjection.projectToNdc(
       CAMERA,
       { x: 0.5, y: 0.25, z: -1 },
       1,
@@ -101,15 +101,15 @@ export function test_engine_film_camera_delivery_crop(): void {
     bottom: 0.75,
   };
   const resolved: ReturnType<
-    typeof AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop
-  > = AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop(source);
+    typeof AutoMovieEngineProjection.resolveAutoMovieDeliveryCrop
+  > = AutoMovieEngineProjection.resolveAutoMovieDeliveryCrop(source);
   source.left = 0;
   TestValidator.predicate(
     "a crop resolves by value and maps its window onto the complete output",
     test12ValuesClose(
       {
         resolved,
-        projected: AutoMovieEngineFilm.projectToNdc(
+        projected: AutoMovieEngineProjection.projectToNdc(
           CAMERA,
           { x: 0.5, y: 0.25, z: -1 },
           1,
@@ -174,7 +174,7 @@ export function test_engine_film_camera_delivery_crop(): void {
       [
         "boxAtCropEdge",
         (): boolean =>
-          AutoMovieEngineFilm.intersectsPerspectiveFrustumBox({
+          AutoMovieEngineProjection.intersectsPerspectiveFrustumBox({
             camera: CAMERA,
             min: { x: 0, y: -0.1, z: -2.1 },
             max: { x: 0.1, y: 0.1, z: -1.9 },
@@ -188,7 +188,7 @@ export function test_engine_film_camera_delivery_crop(): void {
       [
         "boxOutsideCrop",
         (): boolean =>
-          AutoMovieEngineFilm.intersectsPerspectiveFrustumBox({
+          AutoMovieEngineProjection.intersectsPerspectiveFrustumBox({
             camera: CAMERA,
             min: { x: -0.2, y: -0.1, z: -2.1 },
             max: { x: -0.1, y: 0.1, z: -1.9 },
@@ -202,7 +202,7 @@ export function test_engine_film_camera_delivery_crop(): void {
       [
         "sphereAtCropEdge",
         (): boolean =>
-          AutoMovieEngineFilm.intersectsPerspectiveFrustumSphere({
+          AutoMovieEngineProjection.intersectsPerspectiveFrustumSphere({
             camera: CAMERA,
             center: { x: 0, y: 0, z: -2 },
             radius: 0,
@@ -216,7 +216,7 @@ export function test_engine_film_camera_delivery_crop(): void {
       [
         "sphereOutsideCrop",
         (): boolean =>
-          AutoMovieEngineFilm.intersectsPerspectiveFrustumSphere({
+          AutoMovieEngineProjection.intersectsPerspectiveFrustumSphere({
             camera: CAMERA,
             center: { x: -0.001, y: 0, z: -2 },
             radius: 0,
@@ -247,8 +247,8 @@ export function test_engine_film_camera_delivery_crop(): void {
     invalid.every((crop: IAutoMovieDeliveryCrop): boolean =>
       throwsError(
         (): ReturnType<
-          typeof AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop
-        > => AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop(crop),
+          typeof AutoMovieEngineProjection.resolveAutoMovieDeliveryCrop
+        > => AutoMovieEngineProjection.resolveAutoMovieDeliveryCrop(crop),
       ),
     ),
   );

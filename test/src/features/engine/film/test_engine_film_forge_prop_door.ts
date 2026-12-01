@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm, AutoMovieEngineResolve } from "@automovie/engine";
+import { AutoMovieEngineProp, AutoMovieEngineResolve } from "@automovie/engine";
 import {
   IAutoMovieClip,
   type IAutoMovieForgedProp,
@@ -76,7 +76,7 @@ function basisX(m: number[]): [number, number, number] {
  * @evidence contracts/development/testing.md#independent-expectations The declared upper bound is 110 degrees. Its world X basis components are cos(110 degrees), zero and negative sin(110 degrees). The 90-degree input stays within range and the 150-degree input must resolve to the declared endpoint.
  */
 export function test_engine_film_forge_prop_door(): void {
-  const forged: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(createDoorPropSpec());
+  const forged: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(createDoorPropSpec());
   TestValidator.equals("the door forges", forged.success, true);
   if (forged.success !== true) return;
 

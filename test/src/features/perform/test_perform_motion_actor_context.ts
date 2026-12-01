@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilm,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
+  AutoMovieEnginePerformance,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
@@ -56,7 +56,7 @@ function gaitPeriod(): void {
     to: { kind: "node", node: "unplaced" },
   };
   function resume(given: IAutoMovieActorContext): IAutoMovieMotion {
-    return AutoMovieEngineFilm.makeActorSynthesizer(
+    return AutoMovieEnginePerformance.makeActorSynthesizer(
       new Map([["runner", given]]),
       new Map(),
     )(call, "runner")!;
@@ -121,7 +121,7 @@ export function test_perform_motion_actor_context(): void {
       ["reader", other.position],
       ["walker", rig.position],
     ]);
-  const make = AutoMovieEngineFilm.makeActorSynthesizer(actors, nodes);
+  const make = AutoMovieEnginePerformance.makeActorSynthesizer(actors, nodes);
   const to = { kind: "node", node: "reader" } as const;
   const walk: IAutoMovieActionCall = {
     verb: "locomote",
@@ -146,7 +146,7 @@ export function test_perform_motion_actor_context(): void {
     start: 0,
     duration: 5,
   };
-  const records = AutoMovieEngineFilm.compilePerformance(
+  const records = AutoMovieEnginePerformance.compilePerformance(
     [
       walk,
       look,
@@ -183,7 +183,7 @@ export function test_perform_motion_actor_context(): void {
   TestValidator.predicate(
     "ambiguous gait name",
     throwsError(() =>
-      AutoMovieEngineFilm.makeActorSynthesizer(
+      AutoMovieEnginePerformance.makeActorSynthesizer(
         new Map([["walker", { ...rig, gaits: [...rig.gaits, ...rig.gaits] }]]),
         nodes,
       )(walk, "walker"),
@@ -213,7 +213,7 @@ export function test_perform_motion_actor_context(): void {
     AutoMovieEngineKinematics.resolveActorWorldFrame(rig, undefined, 0),
     null,
   );
-  const moving = AutoMovieEngineFilm.makeActorSynthesizer(
+  const moving = AutoMovieEnginePerformance.makeActorSynthesizer(
     actors,
     nodes,
     undefined,

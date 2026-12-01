@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineFraming } from "@automovie/engine";
 import type {
   IAutoMovieGrammarDiagnostic,
   IAutoMovieGrammarShotObservation,
@@ -55,17 +55,17 @@ export function test_engine_film_grammar_admission(): void {
   );
   TestValidator.equals(
     "smallest positive occupancy remains wide",
-    AutoMovieEngineFilm.classifyGrammarShotSize(Number.MIN_VALUE),
+    AutoMovieEngineFraming.classifyGrammarShotSize(Number.MIN_VALUE),
     "wide",
   );
   TestValidator.equals(
     "largest finite occupancy remains close",
-    AutoMovieEngineFilm.classifyGrammarShotSize(Number.MAX_VALUE),
+    AutoMovieEngineFraming.classifyGrammarShotSize(Number.MAX_VALUE),
     "close",
   );
   TestValidator.equals(
     "occupancy classification follows framing-height grammar",
-    AutoMovieEngineFilm.classifyGrammarShotSize(1 / 4),
+    AutoMovieEngineFraming.classifyGrammarShotSize(1 / 4),
     "wide",
   );
   TestValidator.equals(
@@ -74,17 +74,17 @@ export function test_engine_film_grammar_admission(): void {
       [
         "classifyGrammarShotSizeFull",
         (): boolean =>
-          AutoMovieEngineFilm.classifyGrammarShotSize(1 / 1.15) === "full",
+          AutoMovieEngineFraming.classifyGrammarShotSize(1 / 1.15) === "full",
       ],
       [
         "classifyGrammarShotSizeMedium",
         (): boolean =>
-          AutoMovieEngineFilm.classifyGrammarShotSize(1 / 0.62) === "medium",
+          AutoMovieEngineFraming.classifyGrammarShotSize(1 / 0.62) === "medium",
       ],
       [
         "classifyGrammarShotSizeClose",
         (): boolean =>
-          AutoMovieEngineFilm.classifyGrammarShotSize(1 / 0.28) === "close",
+          AutoMovieEngineFraming.classifyGrammarShotSize(1 / 0.28) === "close",
       ],
     ]),
     {
@@ -117,7 +117,7 @@ export function test_engine_film_grammar_admission(): void {
     "zero occupancy is invalid",
     throwsError(
       (): "wide" | "full" | "medium" | "close" =>
-        AutoMovieEngineFilm.classifyGrammarShotSize(0),
+        AutoMovieEngineFraming.classifyGrammarShotSize(0),
       ["frameOccupancy", "must be positive"],
     ),
   );

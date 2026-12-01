@@ -49,7 +49,7 @@ import {
   IAutoMovieBuiltElement,
   AutoMovieWetGrade,
 } from "@automovie/interface";
-import { AutoMovieEngineFilm } from "../film/AutoMovieEngineFilm";
+import { AutoMovieEngineProp } from "../film/AutoMovieEngineProp";
 import { AutoMovieEngineServiceEpsilon } from "./AutoMovieEngineServiceEpsilon";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { meshSweep } from "../geometry/sweep/internal/meshSweep";
@@ -160,7 +160,7 @@ export namespace AutoMovieEngineService {
   ): void {
     if (!props.spaceIds.has(props.space)) return;
     if (
-      AutoMovieEngineFilm.propSpaceContainsBounds({
+      AutoMovieEngineProp.propSpaceContainsBounds({
         environment: props.environment,
         space: props.space,
         bounds: { min: props.point, max: props.point },
@@ -264,7 +264,7 @@ export namespace AutoMovieEngineService {
         const spans: IAutoMoviePropBox[] = serviceSegmentSpanBounds(segment);
         if (
           !spans.some((span: IAutoMoviePropBox): boolean =>
-            AutoMovieEngineFilm.propBoundsOverlap(envelope, span),
+            AutoMovieEngineProp.propBoundsOverlap(envelope, span),
           )
         )
           continue;
@@ -1167,7 +1167,7 @@ export namespace AutoMovieEngineService {
     return props.network.nodes
       .filter((node: IAutoMovieServiceNode): boolean => {
         const envelope: IAutoMoviePropBox | null = serviceMaintenanceBounds(node);
-        return envelope !== null && AutoMovieEngineFilm.propBoundsOverlap(props.bounds, envelope);
+        return envelope !== null && AutoMovieEngineProp.propBoundsOverlap(props.bounds, envelope);
       })
       .map((node: IAutoMovieServiceNode): string => node.id);
   }
@@ -1379,7 +1379,7 @@ export namespace AutoMovieEngineService {
         const hit: boolean = spans[left]!.some(
           (one: IAutoMoviePropBox): boolean =>
             spans[right]!.some((other: IAutoMoviePropBox): boolean =>
-              AutoMovieEngineFilm.propBoundsOverlap(one, other),
+              AutoMovieEngineProp.propBoundsOverlap(one, other),
             ),
         );
         if (hit)

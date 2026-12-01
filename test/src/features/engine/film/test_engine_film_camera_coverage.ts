@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineCamera } from "@automovie/engine";
 import {
   IAutoMovieCamera,
   type IAutoMovieCameraCoverageEntry,
@@ -94,8 +94,8 @@ function entry(
  */
 export function test_engine_film_camera_coverage(): void {
   // 1. the covering camera's own staged bearing frames its own angle.
-  const side: ReturnType<typeof AutoMovieEngineFilm.compileCameraCoverage> =
-    AutoMovieEngineFilm.compileCameraCoverage({
+  const side: ReturnType<typeof AutoMovieEngineCamera.compileCameraCoverage> =
+    AutoMovieEngineCamera.compileCameraCoverage({
       camera: ALT,
       clipId: "cam:beat-1:cam-alt",
       entries: [entry(0, "static", intent(0))],
@@ -149,15 +149,15 @@ export function test_engine_film_camera_coverage(): void {
     entry(0, "static", intents[0]!),
     entry(1, "push-in", intents[1]!),
   ];
-  const take: ReturnType<typeof AutoMovieEngineFilm.compileCameraCoverage> =
-    AutoMovieEngineFilm.compileCameraCoverage({
+  const take: ReturnType<typeof AutoMovieEngineCamera.compileCameraCoverage> =
+    AutoMovieEngineCamera.compileCameraCoverage({
       camera: ALT,
       clipId: "cam:beat-1:cam-alt",
       entries,
       shotDuration: 3,
     });
-  const hero: ReturnType<typeof AutoMovieEngineFilm.compileCameraMove> =
-    AutoMovieEngineFilm.compileCameraMove({
+  const hero: ReturnType<typeof AutoMovieEngineCamera.compileCameraMove> =
+    AutoMovieEngineCamera.compileCameraMove({
       clipId: "cam:beat-1:cam-alt",
       camera: ALT,
       entries,
@@ -179,8 +179,8 @@ export function test_engine_film_camera_coverage(): void {
   );
 
   // 3. no frame spans: a locked-off covering camera.
-  const locked: ReturnType<typeof AutoMovieEngineFilm.compileCameraCoverage> =
-    AutoMovieEngineFilm.compileCameraCoverage({
+  const locked: ReturnType<typeof AutoMovieEngineCamera.compileCameraCoverage> =
+    AutoMovieEngineCamera.compileCameraCoverage({
       camera: ALT,
       clipId: "cam:beat-1:cam-alt",
       entries: [],

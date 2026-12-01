@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilm, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEnginePlayback,
+} from "@automovie/engine";
 import type {
   AutoMovieGuidePass,
   IAutoMovieCaptureCell,
@@ -147,7 +150,7 @@ export namespace AutoMovieRenderDraw {
     seconds: number,
   ): IAutoMoviePlaybackLayer[] | null {
     if (scene.sequence === undefined || scene.cut === undefined) return null;
-    const layers: IAutoMoviePlaybackLayer[] = AutoMovieEngineFilm.playbackLayersAt(
+    const layers: IAutoMoviePlaybackLayer[] = AutoMovieEnginePlayback.playbackLayersAt(
       scene.sequence,
       scene.cut,
       seconds,
@@ -204,7 +207,7 @@ export namespace AutoMovieRenderDraw {
       seconds,
     );
     const shown: IAutoMoviePlaybackLayer | null =
-      layers === null ? null : AutoMovieEngineFilm.playbackShownLayer(layers);
+      layers === null ? null : AutoMovieEnginePlayback.playbackShownLayer(layers);
     return {
       layers,
       shown,
@@ -212,7 +215,7 @@ export namespace AutoMovieRenderDraw {
         shown ??
         (scene.cut === undefined
           ? null
-          : AutoMovieEngineFilm.playbackEntryAt(scene.cut.entries, seconds)),
+          : AutoMovieEnginePlayback.playbackEntryAt(scene.cut.entries, seconds)),
     };
   }
 
@@ -315,7 +318,7 @@ export namespace AutoMovieRenderDraw {
         ? undefined
         : (before: number, after: number): boolean => {
             const relation =
-              AutoMovieEngineFilm.classifyAutoMoviePlaybackBoundary({
+              AutoMovieEnginePlayback.classifyAutoMoviePlaybackBoundary({
                 sequence,
                 timeline: cut,
                 before,
@@ -352,7 +355,7 @@ export namespace AutoMovieRenderDraw {
             : {
                 shot: {
                   path: entry.shot,
-                  seconds: AutoMovieEngineFilm.playbackEntryTime(entry, at),
+                  seconds: AutoMovieEnginePlayback.playbackEntryTime(entry, at),
                 },
               }),
         };
@@ -765,13 +768,13 @@ export namespace AutoMovieRenderDraw {
       );
     if (
       seconds >= entry.start &&
-      AutoMovieEngineFilm.playbackEntryAt(entries, seconds).entry === layer.entry
+      AutoMovieEnginePlayback.playbackEntryAt(entries, seconds).entry === layer.entry
     )
       return scene.seek(seconds);
     if (scene.seekShot !== undefined)
       return scene.seekShot(
         layer.shot,
-        AutoMovieEngineFilm.playbackEntryTime(entry, seconds),
+        AutoMovieEnginePlayback.playbackEntryTime(entry, seconds),
         seconds,
       );
 

@@ -1,4 +1,8 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineEditorial,
+  AutoMovieEngineMotionTake,
+  AutoMovieEnginePlayback,
+} from "@automovie/engine";
 import type {
   IAutoMovieCut,
   IAutoMovieMotionHumanPerformer,
@@ -30,7 +34,7 @@ export namespace AutoMovieCliMotionTake {
     /** Omit to reopen. Creation requires an unused artifact destination. */
     create?:
       | ({ mode: "save" } & Parameters<
-          typeof AutoMovieEngineFilm.resolveMotionTakeAnchor
+          typeof AutoMovieEngineMotionTake.resolveMotionTakeAnchor
         >[2])
       | { mode: "branch" };
   }
@@ -136,7 +140,7 @@ export namespace AutoMovieCliMotionTake {
           "take-provenance: branch requires a distinct take in the original production",
         );
       parentCut = resolveAnchor(parent, original.take.anchor);
-      AutoMovieEngineFilm.verifyMotionTake(original.take, {
+      AutoMovieEngineMotionTake.verifyMotionTake(original.take, {
         production: parent.production,
         take: parent.take,
         anchor: parentCut.anchor,
@@ -151,7 +155,7 @@ export namespace AutoMovieCliMotionTake {
     const parentAnchor: IAutoMovieMotionTakeAnchor | undefined =
       parentCut?.anchor;
     const selection:
-      | Parameters<typeof AutoMovieEngineFilm.resolveMotionTakeAnchor>[2]
+      | Parameters<typeof AutoMovieEngineMotionTake.resolveMotionTakeAnchor>[2]
       | undefined =
       parentAnchor ??
       saved?.anchor ??
@@ -170,7 +174,7 @@ export namespace AutoMovieCliMotionTake {
         anchor.sourceSeconds !== parentAnchor.sourceSeconds)
     )
       throw new Error("take-anchor: branch changes the original saved placement");
-    const current: IAutoMovieMotionTake = AutoMovieEngineFilm.admitMotionTake({
+    const current: IAutoMovieMotionTake = AutoMovieEngineMotionTake.admitMotionTake({
       version: 1,
       production: recipe.production,
       take: recipe.take,
@@ -180,7 +184,7 @@ export namespace AutoMovieCliMotionTake {
       provenance,
       ...(lineage === undefined ? {} : { parent: lineage }),
     });
-    if (saved) AutoMovieEngineFilm.verifyMotionTake(saved, current);
+    if (saved) AutoMovieEngineMotionTake.verifyMotionTake(saved, current);
 
     const replay: ReturnType<typeof replayMotionTake> = replayMotionTake(
       root,
@@ -276,23 +280,23 @@ export namespace AutoMovieCliMotionTake {
  */
 function resolveAnchor(
   { edit, shots }: IAutoMovieCliMotionTakeSource,
-  selection: Parameters<typeof AutoMovieEngineFilm.resolveMotionTakeAnchor>[2],
+  selection: Parameters<typeof AutoMovieEngineMotionTake.resolveMotionTakeAnchor>[2],
 ): Parameters<typeof verifyMotionTakeEditPrefix>[0] & {
   anchor: IAutoMovieMotionTakeAnchor;
 } {
-  const cut: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(edit, [...shots]);
+  const cut: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(edit, [...shots]);
   if (!cut.success)
     throw new Error(
       `take-anchor: edit was refused ${JSON.stringify(cut.violations)}`,
     );
   const prepared: ReturnType<
-    typeof AutoMovieEngineFilm.preparePlaybackTimeline
-  > = AutoMovieEngineFilm.preparePlaybackTimeline(cut.sequence, shots);
+    typeof AutoMovieEnginePlayback.preparePlaybackTimeline
+  > = AutoMovieEnginePlayback.preparePlaybackTimeline(cut.sequence, shots);
   return {
     sequence: cut.sequence,
     shots,
     prepared,
-    anchor: AutoMovieEngineFilm.resolveMotionTakeAnchor(
+    anchor: AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
       cut.sequence,
       prepared,
       selection,

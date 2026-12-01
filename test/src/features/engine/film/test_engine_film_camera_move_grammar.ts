@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineCamera,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import {
@@ -75,8 +75,8 @@ const SUBJECT: IAutoMovieFramedSubject = {
  * @evidence contracts/development/testing.md#independent-expectations For a 90-degree field of view the medium span 1.24 metres requires distance 0.62 and aim height 1.44. Applying the authored dolly multipliers gives 0.775 and 0.496 metres and the closed-form easing fixes the quarter key. A whip's authored pan changes orientation at the same position.
  */
 export function test_engine_film_camera_move_grammar(): void {
-  const still: ReturnType<typeof AutoMovieEngineFilm.compileCameraMove> =
-    AutoMovieEngineFilm.compileCameraMove({
+  const still: ReturnType<typeof AutoMovieEngineCamera.compileCameraMove> =
+    AutoMovieEngineCamera.compileCameraMove({
       clipId: "clip",
       camera: camera(),
       entries: [{ action: frame("static", "medium"), subject: SUBJECT }],
@@ -125,8 +125,8 @@ export function test_engine_film_camera_move_grammar(): void {
   );
 
   const dolly: NonNullable<
-    ReturnType<typeof AutoMovieEngineFilm.compileCameraMove>
-  > = AutoMovieEngineFilm.compileCameraMove({
+    ReturnType<typeof AutoMovieEngineCamera.compileCameraMove>
+  > = AutoMovieEngineCamera.compileCameraMove({
     clipId: "clip",
     camera: camera(),
     entries: [{ action: frame("push-in", "medium"), subject: SUBJECT }],
@@ -175,8 +175,8 @@ export function test_engine_film_camera_move_grammar(): void {
     w: Math.SQRT1_2,
   });
   const whip: NonNullable<
-    ReturnType<typeof AutoMovieEngineFilm.compileCameraMove>
-  > = AutoMovieEngineFilm.compileCameraMove({
+    ReturnType<typeof AutoMovieEngineCamera.compileCameraMove>
+  > = AutoMovieEngineCamera.compileCameraMove({
     clipId: "clip",
     camera: yawed,
     entries: [{ action: frame("whip", "medium"), subject: SUBJECT }],

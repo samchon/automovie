@@ -1,6 +1,10 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineBeat,
+  AutoMovieEngineCamera,
+  AutoMovieEngineEditorial,
   AutoMovieEngineMotionSampling,
+  AutoMovieEnginePlayback,
+  AutoMovieEngineProjection,
   AutoMovieEngineScene,
 } from "@automovie/engine";
 import type {
@@ -32,7 +36,7 @@ export namespace AutoMovieRenderPoseKeypointSidecar {
   ): IAutoMoviePoseKeypointSidecar {
     if (props.fps <= 0) throw new Error(`fps must be > 0, but was ${props.fps}`);
     const timeline: IAutoMoviePlaybackTimeline =
-      AutoMovieEngineFilm.sequenceTimeline(props.sequence, props.shots);
+      AutoMovieEngineEditorial.sequenceTimeline(props.sequence, props.shots);
     const times: number[] = AutoMovieRenderScrub.frameTimes(props.fps, timeline.runtime);
     if (times.length === 0)
       throw new Error(
@@ -74,8 +78,8 @@ export namespace AutoMovieRenderPoseKeypointSidecar {
     const frames: IAutoMoviePoseKeypointFrame[] = times.map(
       (time: number, frame: number): IAutoMoviePoseKeypointFrame => {
         const sample: IAutoMoviePlaybackLayer =
-          AutoMovieEngineFilm.playbackShownLayer(
-            AutoMovieEngineFilm.playbackLayersAt(props.sequence, timeline, time),
+          AutoMovieEnginePlayback.playbackShownLayer(
+            AutoMovieEnginePlayback.playbackLayersAt(props.sequence, timeline, time),
           );
         // sequenceTimeline already threw for any entry whose shot was not
         // provided, so every cursor sample names a known shot.
@@ -192,7 +196,7 @@ function actorsAt(
     const fog: IAutoMovieScene["fog"] = staging.scene.fog;
     actors.push({
       node: performance.node,
-      keypoints: AutoMovieEngineFilm.resolvePoseKeypoints({
+      keypoints: AutoMovieEngineProjection.resolvePoseKeypoints({
         pose,
         skeleton,
         node,
@@ -216,7 +220,7 @@ function actorsAt(
                 staging.camera,
                 shot.cameraMotion,
                 time,
-                AutoMovieEngineFilm.foldRoot(node.transform, pose.root)
+                AutoMovieEngineBeat.foldRoot(node.transform, pose.root)
                   .translation,
               ),
             ),
@@ -241,8 +245,8 @@ function cameraDepth(
   time: number,
   point: IAutoMovieVector3,
 ): number {
-  return AutoMovieEngineFilm.projectToNdc(
-    AutoMovieEngineFilm.resolveCameraAt(
+  return AutoMovieEngineProjection.projectToNdc(
+    AutoMovieEngineCamera.resolveCameraAt(
       camera.transform,
       cameraMotion,
       camera.id,
