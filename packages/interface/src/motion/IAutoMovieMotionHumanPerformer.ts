@@ -35,7 +35,8 @@ export interface IAutoMovieMotionHumanPerformer {
 
   /**
    * Skill, for every action the performer takes: what a level changes is on
-   * {@link IAutoMovieProficiency}. A champion is `elite`.
+   * {@link IAutoMovieProficiency}. A champion is `{ type: "level", level:
+   * "elite" }`.
    */
   proficiency: IAutoMovieProficiency;
 
