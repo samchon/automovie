@@ -28,6 +28,11 @@ export namespace IAutoMovieMotionHumanTrace {
   /**
    * An effector moved along a path over a window.
    *
+   * Use it for a held tool's tip with a held effector: a conductor's beat
+   * figure timed by `shares`, a pen, a bow's hair along a string. Give the
+   * window from `AutoMovieMotionHumanTrace.length` at the stroke's speed.
+   * Use it for a touchscreen swipe with a fingertip pad and a slab `contact`.
+   *
    * @template Instant The instants the phases name.
    */
   export interface IAlong<

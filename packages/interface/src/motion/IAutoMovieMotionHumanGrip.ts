@@ -74,6 +74,10 @@ export namespace IAutoMovieMotionHumanGrip {
   /**
    * A hand that reaches a site, closes on it, moves through stages and opens.
    *
+   * Use it for a grip on another person, such as a collar, a wrist or a waist,
+   * by a partner's site as `target`. Pair it with
+   * `AutoMovieMotionHumanForce.paired` for the stances the grip's force moves.
+   *
    * @template Instant The instants the phases name.
    */
   export interface IOn<

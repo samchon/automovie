@@ -145,6 +145,55 @@ export namespace IAutoMovieMotionHumanFrame {
     seconds: number;
   }
 
+  /**
+   * `affords`'s inputs: whether a prop has what an act needs at a second.
+   *
+   * Use it for an act's checks on a prop instead of testing its geometry: a
+   * ball to dribble, the sites a coat must declare, a valve already open.
+   * Every condition given must hold; with none, it answers whether the prop
+   * exists. No refusal: an unmet condition answers false.
+   *
+   * Modeled on three.js `Object3D.getObjectByName`, which finds a named part
+   * of an object (mrdoob/three.js, commit 60a398e3975a,
+   * `src/core/Object3D.js`).
+   *
+   * @todo Not implemented: `AutoMovieMotionHumanFrame.affords` has no body.
+   */
+  export interface IAffordsProps {
+    /** The prop's subject id. */
+    prop: string;
+
+    /**
+     * Whether the prop is a ball: held in a hand, free to carry and spherical.
+     * Unchecked when absent.
+     */
+    ball?: boolean;
+
+    /** Affordance ids the prop must declare; none when absent. */
+    sites?: readonly string[];
+
+    /**
+     * Articulations whose travel must lie in a range at `seconds`; none when
+     * absent.
+     */
+    articulations?: readonly IAutoMovieMotionHumanFrame.IArticulationRange[];
+
+    /** Seconds since the action's start. */
+    seconds: number;
+  }
+
+  /** A range an articulation's travel must lie in. */
+  export interface IArticulationRange {
+    /** The articulation's id on the prop. */
+    id: string;
+
+    /** The least travel, in the articulation's own unit. */
+    minimum: number;
+
+    /** The greatest travel, in the articulation's own unit. */
+    maximum: number;
+  }
+
   /** `under`'s inputs. */
   export interface IUnderProps {
     /** The link's name. */

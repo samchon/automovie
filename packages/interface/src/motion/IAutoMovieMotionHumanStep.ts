@@ -357,6 +357,9 @@ export namespace IAutoMovieMotionHumanStep {
   /**
    * Walking with a partner at a kept offset (`AutoMovieMotionHumanStep.follow`).
    *
+   * Use it for a hostage walked backward by its holder, and for a conga
+   * line: each dancer follows the one ahead.
+   *
    * @template Instant The instants the phases name.
    */
   export interface IFollowPartner<

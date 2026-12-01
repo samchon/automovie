@@ -240,7 +240,8 @@ export namespace IAutoMovieMotionHumanBase {
   /**
    * A body hung on hand and foot holds over an act
    * (`AutoMovieMotionHumanBase.hang`): a ladder, a rope, a tree, a climbing
-   * wall, monkey bars.
+   * wall, monkey bars. Hand-over-hand travel along a rope or bars is a hang
+   * whose stances move one hand at a time.
    *
    * The stances follow one another on the act's phases. Each is reached at its
    * instant, and its holds bear from then until the next stance's instant; the
@@ -1212,6 +1213,12 @@ export namespace IAutoMovieMotionHumanBase {
 
   /**
    * A body borne on any of its parts (`AutoMovieMotionHumanBase.support`).
+   *
+   * Use it for keyed exercise postures: each key's posture over the contacts
+   * that bear it, a plank on forearms and toes, a wall sit on the back. Hold a
+   * load with `AutoMovieMotionHumanCustody.carry` over the same window. Use it
+   * for an inchworm: hand and foot contacts that open and close in turn, with
+   * the keys between them.
    *
    * @template Instant The instants the phases name.
    */
