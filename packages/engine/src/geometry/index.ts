@@ -130,7 +130,6 @@ export * from "./AutoMovieEngineConstructionPortBand";
 export * from "./AutoMovieEngineConstructionPortField";
 export * from "./AutoMovieEnginePeriodicCubic";
 export * from "./AutoMovieEngineConstruction";
-export * from "./AutoMovieEngineBernstein64";
 export * from "./AutoMovieEngineBernsteinAlgebra64";
 export * from "./AutoMovieEngineBernsteinGrid64";
 export * from "./AutoMovieEngineBernsteinRational64";
