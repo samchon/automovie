@@ -16,7 +16,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { stand } from "../../compose/locomotion/stand";
+import { standFeet } from "../../compose/locomotion/standFeet";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { StandData } from "../../compose/locomotion/StandData";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
@@ -24,7 +24,7 @@ import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayb
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { HumanTrunk } from "./HumanTrunk";
+import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import { braceArms } from "./braceArms";
 import { braceBody } from "./braceBody";
 import { gestureHands } from "./gestureHands";
@@ -182,11 +182,11 @@ export namespace brace {
     const p: IAutoMovieMotionHumanBrace.IParams = context.params;
     const duration: number = Math.max(SET + HELD, p.hold ?? SECONDS);
     const yaw: number = context.entry.posture.yaw;
-    const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = stand.feet(
+    const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = standFeet(
       body,
       context.entry,
       yaw,
-    );
+    ).flat;
     const middle: IAutoMovieVector3 = {
       x: (feet.left.x + feet.right.x) / 2,
       y: 0,
@@ -291,7 +291,7 @@ export namespace brace {
     const goal: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
       const resolution: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution();
-      const tilt: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
+      const tilt: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
         relaxed,
         lean * bearing,
       );

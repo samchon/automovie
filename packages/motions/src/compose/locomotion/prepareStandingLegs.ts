@@ -8,6 +8,7 @@ import type {
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { StandData } from "./StandData";
 import { standingLegs } from "./standingLegs";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
@@ -17,13 +18,11 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
  * and reads its supplied world-metre ankle targets.
  * Parameter body: The unchanged body of this stance.
  * Parameter yaw: Its fixed heading, degrees about +Y.
- * Parameter toeOut: The standing law's outward foot progression angle, degrees.
  * Returns: A fresh pair of planted leg goals for a root and two ankle points.
  */
 export function prepareStandingLegs(
   body: IAutoMovieMotionHumanBody,
   yaw: number,
-  toeOut: number,
 ): (
   root: IAutoMovieVector3,
   feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
@@ -32,7 +31,7 @@ export function prepareStandingLegs(
    * Fixed heading rotation and body-local contact of one side.
    */
   function foot(side: AutoMovieHumanSide): IFootResult {
-    const heading: number = yaw + (side === "left" ? toeOut : -toeOut);
+    const heading: number = yaw + (side === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT);
     const rest: ReturnType<typeof HumanFrame.preparePoint> =
       HumanFrame.preparePoint(yaw, body.rest.get(`${side}LowerLeg`)!);
     const ahead: ReturnType<typeof HumanFrame.preparePoint> =
@@ -52,7 +51,7 @@ export function prepareStandingLegs(
     root: IAutoMovieVector3,
     feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
   ): IAutoMovieMotionHumanPosture["limbs"] =>
-    standingLegs(body, root, yaw, feet, toeOut, fixed);
+    standingLegs(body, root, yaw, feet, StandData.TOE_OUT, fixed);
 }
 
 interface IFootResult {

@@ -29,7 +29,8 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { LongToolStroke } from "../../tasks/internal/LongToolStroke";
 import { humanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles";
 import { toolWorkPhase } from "./toolWorkPhase";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { humanHeldPoint } from "../internal/motionHumanHeld";
+import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 
 /* Prepare both arms as one held tool trajectory over planted feet. */
 export function motionHumanLongTool(
@@ -54,7 +55,7 @@ export function motionHumanLongTool(
     trail,
     params.prop,
   );
-  const face: IAutoMovieMotionHumanHeld.IPointResult = motionHumanHeld.point(
+  const face: IAutoMovieMotionHumanHeld.IPointResult = humanHeldPoint(
     held,
     "face",
   );
@@ -63,8 +64,8 @@ export function motionHumanLongTool(
     face.point,
     1 / length,
   );
-  const align: ReturnType<typeof alignHumanHandSurface.prepare> =
-    alignHumanHandSurface.prepare({ normal: line, forward: face.direction });
+  const align: ReturnType<typeof prepareHumanHandAlignment> =
+    prepareHumanHandAlignment({ normal: line, forward: face.direction });
 
   // The body where it stands.
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
@@ -184,8 +185,8 @@ export function motionHumanLongTool(
     lead,
     "grip",
   );
-  const alignLead: ReturnType<typeof alignHumanHandSurface.prepare> =
-    alignHumanHandSurface.prepare(leadGrip);
+  const alignLead: ReturnType<typeof prepareHumanHandAlignment> =
+    prepareHumanHandAlignment(leadGrip);
   const leftFoot: ReturnType<typeof prepareHumanLegGoal> =
     prepareHumanLegGoal(body, "left", entry.feet.left, true);
   const rightFoot: ReturnType<typeof prepareHumanLegGoal> =
@@ -261,7 +262,7 @@ export function motionHumanLongTool(
  */
 function closed(
   contact: IAutoMovieVector3,
-  align: ReturnType<typeof alignHumanHandSurface.prepare>,
+  align: ReturnType<typeof prepareHumanHandAlignment>,
   point: IAutoMovieVector3,
   line: IAutoMovieVector3,
   chest: IAutoMovieVector3,

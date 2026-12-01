@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../compose/locomotion/stand";
+import { standFeet } from "../../compose/locomotion/standFeet";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
@@ -185,11 +185,11 @@ export namespace sit {
         true,
       );
     // The feet stand on that floor.
-    const entered: Record<AutoMovieHumanSide, IAutoMovieVector3> = stand.feet(
+    const entered: Record<AutoMovieHumanSide, IAutoMovieVector3> = standFeet(
       body,
       context.entry,
       context.entry.posture.yaw,
-    );
+    ).flat;
     let goal: IAutoMovieVector3 = seated.point(body, seat);
     let final: (typeof sitPlace.BACKS)[typeof back] = sitPlace.BACKS[back];
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = {

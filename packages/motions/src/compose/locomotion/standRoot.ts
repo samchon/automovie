@@ -9,9 +9,9 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { readUpright } from "./standUpright";
 
 /*
- * The root of a quiet stance over two ankle points (`stand.root`): the pelvis
+ * The root of a quiet stance over two ankle points : the pelvis
  * over the feet's midpoint as it stands over its rest feet, shifted forward by
- * the upright alignment's lean (`standUpright`), `drop` below its rest height
+ * the upright alignment's lean (`standUpright`), `StandData.DROP` below its rest height
  * above the mean ankle plane, and lowered where feet set wider or staggered
  * than the rest feet (a fighting stance kept from the entry) would hold a hip
  * farther from its ankle than the quiet stance does, so each leg spans its foot
@@ -20,22 +20,19 @@ import { readUpright } from "./standUpright";
  * Parameter body: The body.
  * Parameter feet: Ankle points, world metres.
  * Parameter yaw: The heading, degrees.
- * Parameter drop: How far the quiet stance's root sits below its rest height,
- * metres.
  * Returns: The root, world metres.
  */
 export function standRoot(
   body: IAutoMovieMotionHumanBody,
   feet: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
   yaw: number,
-  drop: number,
 ): IAutoMovieVector3 {
-  const placed: IAutoMovieVector3 = level(body, feet, yaw, drop);
+  const placed: IAutoMovieVector3 = level(body, feet, yaw);
   const quiet: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: { ...body.rest.get("leftFoot")!, y: body.measure.ankleHeight },
     right: { ...body.rest.get("rightFoot")!, y: body.measure.ankleHeight },
   };
-  const rested: IAutoMovieVector3 = level(body, quiet, 0, drop);
+  const rested: IAutoMovieVector3 = level(body, quiet, 0);
   let y: number = placed.y;
   for (const side of ["left", "right"] as const) {
     const hip: IAutoMovieVector3 = body.rest.get(`${side}UpperLeg`)!;
@@ -62,14 +59,13 @@ export function standRoot(
 }
 
 /*
- * The root before the legs' reach: over the feet's midpoint, leaned, `drop`
+ * The root before the legs' reach: over the feet's midpoint, leaned, `StandData.DROP`
  * below the rest height.
  */
 function level(
   body: IAutoMovieMotionHumanBody,
   feet: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
   yaw: number,
-  drop: number,
 ): IAutoMovieVector3 {
   const l: IAutoMovieVector3 = body.rest.get("leftFoot")!;
   const r: IAutoMovieVector3 = body.rest.get("rightFoot")!;
@@ -83,7 +79,7 @@ function level(
   );
   return {
     x: (feet.left.x + feet.right.x) / 2 - mid.x + lean.x,
-    y: (feet.left.y + feet.right.y) / 2 - body.measure.ankleHeight - drop,
+    y: (feet.left.y + feet.right.y) / 2 - body.measure.ankleHeight - StandData.DROP,
     z: (feet.left.z + feet.right.z) / 2 - mid.z + lean.z,
   };
 }

@@ -12,6 +12,8 @@ import { JumpGroundPostureData } from "./JumpGroundPostureData";
 import { rangeSteppingFoot } from "../locomotion/rangeSteppingFoot";
 import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import type { HumanArmSwingAngles } from "../../posture/internal/HumanArmSwingAngles";
+import { swingHumanArmTrajectory } from "../../posture/internal/HumanArmSwing";
 
 /*
  * Fit the reaching foot during push-off and clear the arms against the bent
@@ -30,7 +32,7 @@ export function jumpGroundPosture(
   phase: "left" | "right" | "landing",
   read: IAutoMoviePoseResolution.Getter,
   solved?: number,
-  hinted?: HumanArmSwing.Angles,
+  hinted?: HumanArmSwingAngles,
 ): IAutoMovieMotionHumanPosture {
   const lowered: IAutoMovieMotionHumanPosture =
     phase === "landing"
@@ -61,10 +63,10 @@ export function jumpGroundPostureTrajectory(
   phase: "left" | "right" | "landing",
   posture: (seconds: number) => IAutoMovieMotionHumanPosture,
   pitch?: (seconds: number) => number,
-): ReturnType<typeof HumanArmSwing.trajectory> {
+): ReturnType<typeof swingHumanArmTrajectory> {
   const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
-  return HumanArmSwing.trajectory(
+  return swingHumanArmTrajectory(
     body,
     from,
     to,
@@ -103,7 +105,7 @@ export function jumpGroundPostureSample(
   read: IAutoMoviePoseResolution.Getter,
   projection?: IAutoMovieMotionHumanPosture.Projection,
   solved?: number,
-  hinted?: HumanArmSwing.Angles,
+  hinted?: HumanArmSwingAngles,
 ): IAutoMovieMotionHumanPlayback.ISample {
   const lowered: IAutoMovieMotionHumanPosture =
     phase === "landing"

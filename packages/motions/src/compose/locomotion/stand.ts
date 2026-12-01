@@ -97,22 +97,6 @@ export namespace stand {
     return out;
   })();
 
-  /*
-   * Quiet ankle targets: a planted foot flattened about its displayed bearing
-   * socket; another foot at rest on the same measured floor. The world contact
-   * stays fixed while the ankle follows its rocker.
-   * Parameter body: The body.
-   * Parameter entry: The entry state.
-   * Parameter yaw: The heading, degrees.
-   * Returns: Ankle points, world metres.
-   */
-  export function feet(
-    body: IAutoMovieMotionHumanBody,
-    entry: IAutoMovieMotionHumanEntryState,
-    yaw: number,
-  ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
-    return standFeet(body, entry, yaw).flat;
-  }
 }
 
 /*

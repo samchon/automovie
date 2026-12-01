@@ -10,9 +10,10 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Read the pin and floor of a support interval's direct joint blend together.
@@ -35,13 +36,13 @@ export function prepareSupportPinFloor(
   const target: IAutoMovieMotionHumanBodyFitTypes.ITarget =
     prepareSupportContactForm(body, false)(contact, at).target;
   const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-    ...HumanColliders.bones(body),
+    ...humanColliderBones(body),
     target.bone,
   ]);
   const posed: ReturnType<typeof StrikingBody.prepareTrunk> =
     StrikingBody.prepareTrunk(body, requested);
-  const minima: ReturnType<typeof HumanColliders.prepareMinima> =
-    HumanColliders.prepareMinima(body);
+  const minima: ReturnType<typeof prepareHumanColliderMinima> =
+    prepareHumanColliderMinima(body);
   const offset: IAutoMovieVector3 = target.point ?? { x: 0, y: 0, z: 0 };
   return (
     posture: IAutoMovieMotionHumanPosture,

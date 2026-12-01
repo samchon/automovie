@@ -28,7 +28,7 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanGrip } from "../../handling/internal/HumanGrip";
+import { humanGripFingers } from "../internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -46,7 +46,8 @@ import { humanArmMoveMove } from "../internal/AutoMovieMotionHumanArmMove";
 import { humanArmTargetOrigin, humanArmTargetPoint } from "../internal/AutoMovieMotionHumanArmTarget";
 import { ToolCycleData } from "./ToolCycleData";
 import { toolWorkPhase } from "./toolWorkPhase";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { humanHeldGrip, humanHeldHold, humanHeldPoint } from "../internal/motionHumanHeld";
+import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 
 /* Prepare a held tool's measured reach, recurring work and return once. */
 export function motionHumanToolCycles(
@@ -88,10 +89,10 @@ export function motionHumanToolCycles(
     side,
     subject,
   );
-  const face: IPlanFace = motionHumanHeld.point(held, "face");
+  const face: IPlanFace = humanHeldPoint(held, "face");
   const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     face.point,
-    motionHumanHeld.point(held, "grip").point,
+    humanHeldPoint(held, "grip").point,
   );
   const length: number = AutoMovieEngineVector3.length(reach);
 
@@ -135,8 +136,8 @@ export function motionHumanToolCycles(
   const keyed: boolean =
     (kind === "hammer" || kind === "saw") &&
     Math.abs(AutoMovieEngineVector3.dot(face.direction, line)) < 0.95;
-  const align: ReturnType<typeof alignHumanHandSurface.prepare> =
-    alignHumanHandSurface.prepare({
+  const align: ReturnType<typeof prepareHumanHandAlignment> =
+    prepareHumanHandAlignment({
       normal: line,
       forward: keyed ? face.direction : PALM,
     });
@@ -340,7 +341,7 @@ export function motionHumanToolCycles(
   }
   const composed: IAutoMovieMotionHumanActionPlan = compose(hand);
   // The fingers stay closed on the tool as the grip left them.
-  const fingers: IAutoMovieMotionHumanPosture["joints"] = HumanGrip.fingers(
+  const fingers: IAutoMovieMotionHumanPosture["joints"] = humanGripFingers(
     context.entry.pose,
     side,
   );
@@ -362,8 +363,8 @@ export function motionHumanToolCycles(
   }
   const plan: IAutoMovieMotionHumanUseTool.IPlan = {
     ...composed,
-    contacts: [...composed.contacts, motionHumanHeld.grip(held)],
-    holds: [motionHumanHeld.hold(context, held)],
+    contacts: [...composed.contacts, humanHeldGrip(held)],
+    holds: [humanHeldHold(context, held)],
     wields: { prop: subject, side, tip: "face" },
     posture: (
       seconds: number,

@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { StandData } from "./StandData";
 import { standRoot } from "./standRoot";
 import { standingLegs } from "./standingLegs";
 import { readUpright } from "./standUpright";
@@ -34,13 +33,13 @@ export function standStance(
     left: foot("left"),
     right: foot("right"),
   };
-  const placed: IAutoMovieVector3 = standRoot(body, feet, yaw, StandData.DROP);
+  const placed: IAutoMovieVector3 = standRoot(body, feet, yaw);
   return {
     root: placed,
     yaw,
     pitch: 0,
     roll: 0,
     joints: { ...arms, ...readUpright(body).joints },
-    limbs: standingLegs(body, placed, yaw, feet, StandData.TOE_OUT),
+    limbs: standingLegs(body, placed, yaw, feet),
   };
 }

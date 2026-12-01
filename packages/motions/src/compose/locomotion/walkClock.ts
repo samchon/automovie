@@ -13,7 +13,7 @@ import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { walkStation } from "./walkStation";
 import { walkSteps } from "./walkSteps";
 import { walkTempo } from "./walkTempo";
-import { walkTempoPlayback } from "./walkTempo";
+import { retimeWalk } from "./walkTempo";
 import { walkStationPoint } from "./walkStation";
 import { walkStationRests } from "./walkStation";
 import { planWalkSteps } from "./walkSteps";
@@ -54,7 +54,7 @@ export function walkClock(
 ): walkStation.IPlan {
   const tempo: walkStation.IPlan =
     clock !== null
-      ? walkTempoPlayback(planned, clock)
+      ? retimeWalk(planned, clock)
       : gait.called === true
         ? planned
         : walkTempo(

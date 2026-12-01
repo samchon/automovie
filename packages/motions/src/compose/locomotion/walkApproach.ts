@@ -14,7 +14,7 @@ import type {
 
 import { HumanEffort } from "../../everyday/internal/HumanEffort";
 import { HumanProxemics } from "../../everyday/internal/HumanProxemics";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { humanTrunkRegion } from "../internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { approachAbeam } from "./approachAbeam";
@@ -218,7 +218,7 @@ export function walkApproachChest(body: IAutoMovieMotionHumanBody): number {
     { x: 0, y: 0, z: 0 },
     0,
   );
-  const sternum: IAutoMovieVector3 = HumanTrunk.region(
+  const sternum: IAutoMovieVector3 = humanTrunkRegion(
     body,
     posture,
     "sternum",
@@ -385,7 +385,7 @@ function to(
   // closing step, places the chest a few centimetres off the standing
   // estimate).
   const first: IAutoMovieMotionHumanActionPlan = walkTo(stop.at);
-  const arrived: IAutoMovieVector3 = HumanTrunk.region(
+  const arrived: IAutoMovieVector3 = humanTrunkRegion(
     body,
     first.posture(first.duration),
     "sternum",

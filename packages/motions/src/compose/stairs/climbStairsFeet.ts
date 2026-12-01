@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
-import { motionClock } from "../internal/motionClock";
+import { prepareMotionClock } from "../internal/motionClock";
 
 /*
  * Prepare each stair foot's timed swings and select its active interval.
@@ -35,7 +35,7 @@ export function climbStairsFeet(
         off: clock.at(`toeOff${step}`),
         on: clock.at(`treadContact${step}`),
         from,
-        progress: motionClock.prepare(
+        progress: prepareMotionClock(
           clock,
           `toeOff${step}`,
           `treadContact${step}`,

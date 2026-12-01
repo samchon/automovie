@@ -26,13 +26,13 @@ import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
-import { stand } from "../../compose/locomotion/stand";
+import { standFeet } from "../../compose/locomotion/standFeet";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanMountOff } from "../../lexicon/internal/HumanMountOff";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { HumanBalance } from "./HumanBalance";
+import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HumanBalance";
 import { prepareBearingTrunkBalance } from "./prepareBearingTrunkBalance";
 import { prepareGroundedBalance } from "./prepareGroundedBalance";
 import { prepareRiseFeet } from "./prepareRiseFeet";
@@ -206,11 +206,11 @@ export namespace rise {
       body,
       entryHeading,
     );
-    const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = stand.feet(
+    const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = standFeet(
       body,
       context.entry,
       yaw,
-    );
+    ).flat;
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
       ...standRelaxed(body),
       ...readUpright(body).joints,
@@ -336,9 +336,9 @@ export namespace rise {
     });
 
     // The standing posture the rise ends in: the stand law's pelvis over the drawn feet.
-    const standRoot: IAutoMovieVector3 = standRoot(body, drawn, yaw);
+    const standing: IAutoMovieVector3 = standRoot(body, drawn, yaw);
     const goal: IAutoMovieVector3 = seated.socket(body, {
-      root: standRoot,
+      root: standing,
       yaw,
       pitch: 0,
       roll: 0,
@@ -490,7 +490,7 @@ export namespace rise {
               seconds: number,
             ): IAutoMovieMotionHumanPosture => adjust(posture, seconds),
             {
-              root: HumanBalance.TOLERANCE,
+              root: HUMAN_BALANCE_TOLERANCE,
               angle: AutoMovieEngineRomTolerance,
               step: HUMAN_ARM_TRAJECTORY_STEP,
             },

@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../internal/motionHumanHeld";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../internal/HumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 
@@ -61,7 +61,7 @@ export function walkPoleFrame(
     // The forearm's way in the hand at the wrist's neutral: the arm at
     // clinical zero.
     const hung: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      HumanTrunk.resolve(
+      resolveHumanTrunk(
         context.body,
         context.entry.posture,
         {
@@ -447,7 +447,7 @@ export function walkPoleFramePower(
     limbs: {},
   };
   const hung: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    HumanTrunk.resolve(
+    resolveHumanTrunk(
       body,
       posture,
       {

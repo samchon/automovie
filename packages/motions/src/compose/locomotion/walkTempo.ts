@@ -127,7 +127,7 @@ function warped(
     walkTempoStrikes(plan),
     length,
   );
-  return clock === undefined ? plan : retime(plan, clock);
+  return clock === undefined ? plan : retimeWalk(plan, clock);
 }
 
 /*
@@ -207,7 +207,7 @@ function makeClock(
 /*
  * Send the pose, events and contacts through the same clock.
  */
-function retime(
+export function retimeWalk(
   plan: walkStation.IPlan,
   clock: walkTempo.IClock,
 ): walkStation.IPlan {
@@ -320,17 +320,4 @@ export function walkTempoEntrainment(
       );
     return lasts;
   });
-}
-
-/*
- * Play an action and its contact windows through a previously prepared clock.
- * Parameter plan: The action on the stepping clock.
- * Parameter clock: The same clock used to place its footprints.
- * Returns: The action on the film clock.
- */
-export function walkTempoPlayback(
-  plan: walkStation.IPlan,
-  clock: walkTempo.IClock,
-): walkStation.IPlan {
-  return retime(plan, clock);
 }

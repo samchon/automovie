@@ -28,6 +28,7 @@ import { standClearArms } from "./standClearArms";
 import { standFeet } from "./standFeet";
 import { standRoot } from "./standRoot";
 import { readUpright } from "./standUpright";
+import { swingHumanArmTrajectory } from "../../posture/internal/HumanArmSwing";
 
 /*
  * Prepare a quiet standing entry once when its owning action discovers its
@@ -51,7 +52,6 @@ export function prepareStand(
     context.body,
     trajectory.flat,
     yaw,
-    StandData.DROP,
   );
   const from: IAutoMovieVector3 = context.entry.posture.root;
   // The arms hang relaxed beside the thighs of the stance settled on the
@@ -191,7 +191,7 @@ export function prepareStand(
         carry,
       );
     }
-    let arms: ReturnType<typeof HumanArmSwing.trajectory> | undefined;
+    let arms: ReturnType<typeof swingHumanArmTrajectory> | undefined;
     const plan: IAutoMovieMotionHumanActionPlan = {
       duration,
       events: [{ name: "settled", share: settle / duration }],
@@ -217,7 +217,7 @@ export function prepareStand(
         ? {}
         : {
             prepare: (): void => {
-              arms ??= HumanArmSwing.trajectory(
+              arms ??= swingHumanArmTrajectory(
                 context.body,
                 0,
                 settle,

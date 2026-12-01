@@ -4,7 +4,8 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { HUMAN_ARM_SWING_PHASES } from "../../posture/internal/HumanArmSwing";
+import { humanArmCarriage } from "../../posture/internal/HumanArmSwing";
 
 /*
  * A take's carriage.
@@ -40,8 +41,8 @@ export function walkCarriage(
   for (let i: number = 1; i < bounds.length; i++) {
     const a: number = bounds[i - 1]!;
     const b: number = bounds[i]!;
-    for (let k: number = 0; k < HumanArmSwing.PHASES; k++)
-      times.push(a + ((b - a) * k) / HumanArmSwing.PHASES);
+    for (let k: number = 0; k < HUMAN_ARM_SWING_PHASES; k++)
+      times.push(a + ((b - a) * k) / HUMAN_ARM_SWING_PHASES);
   }
   // And each footfall's toe-off and heel strike with the middle between
   // successive ones, where a swinging thigh rises furthest: a stepping turn
@@ -58,7 +59,7 @@ export function walkCarriage(
     const next: number = footfalls[i + 1] ?? duration;
     times.push((s + next) / 2);
   });
-  return HumanArmSwing.carriage(
+  return humanArmCarriage(
     body,
     times,
     posture,

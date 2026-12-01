@@ -18,8 +18,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { HumanGrip } from "../../handling/internal/HumanGrip";
+import { resolveHumanTrunk } from "../internal/HumanTrunk";
+import { humanGripFingers } from "../internal/HumanGrip";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { walkFoot } from "./walkFoot";
 import { walkPoleFrame } from "./walkPoleFrame";
@@ -162,7 +162,7 @@ export function prepareWalkPoleCarriage(
       );
     }
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      HumanTrunk.resolve(
+      resolveHumanTrunk(
         context.body,
         context.entry.posture,
         {
@@ -283,7 +283,7 @@ export function walkPoleCarriageKept(
         side: hand.side,
         prop: hold.pole.prop,
         from: 0,
-        fingers: HumanGrip.fingers(context.entry.pose, hand.side),
+        fingers: humanGripFingers(context.entry.pose, hand.side),
       }),
     ),
   );

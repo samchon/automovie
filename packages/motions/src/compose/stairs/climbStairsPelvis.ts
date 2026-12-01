@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../internal/motionClock";
+import { prepareMotionClock } from "../internal/motionClock";
 
 /*
  * The pelvis's path.
@@ -30,7 +30,7 @@ export function climbStairsPelvis(
   const lifts: ((seconds: number) => number)[] = Array.from(
     { length: steps },
     (_: unknown, i: number): ((seconds: number) => number) =>
-      motionClock.prepare(clock, `toeOff${i + 1}`, `treadContact${i + 1}`)
+      prepareMotionClock(clock, `toeOff${i + 1}`, `treadContact${i + 1}`)
         .progress,
   );
   const ends: number[] = contacts.map((contact: number, i: number): number =>

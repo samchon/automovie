@@ -8,6 +8,7 @@ import type {
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { StandData } from "./StandData";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
@@ -26,7 +27,7 @@ export function standingLegs(
   root: IAutoMovieVector3,
   yaw: number,
   feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
-  toeOut: number,
+  toeOut: number = StandData.TOE_OUT,
   fixed?: Readonly<Record<AutoMovieHumanSide, IFixedEntryItem>>,
 ): IAutoMovieMotionHumanPosture["limbs"] {
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};

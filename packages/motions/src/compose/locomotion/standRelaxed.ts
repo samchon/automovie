@@ -17,7 +17,6 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanDigitFit } from "../../posture/internal/HumanDigitFit";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -25,6 +24,8 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StandData } from "./StandData";
 import { standStance } from "./standStance";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The relaxed hanging arms of a body, the body's own quiet-stance property
@@ -140,7 +141,7 @@ export function standRelaxedSolve(
     "rightUpperArm",
   ]);
   let placeCarried:
-    | ReturnType<typeof HumanColliders.preparePlaced>
+    | ReturnType<typeof prepareHumanCollidersPlaced>
     | undefined;
   function shape(
     resolved: IAutoMoviePose,
@@ -217,12 +218,12 @@ export function standRelaxedSolve(
     ) {
       carried = below(body, ["leftUpperArm", "rightUpperArm"]);
       const fixed: Set<AutoMovieHumanoidBone> = new Set();
-      for (const bone of HumanColliders.bones(body))
+      for (const bone of humanColliderBones(body))
         if (!carried.has(bone)) fixed.add(bone);
-      placeCarried = HumanColliders.preparePlaced(body, carried);
+      placeCarried = prepareHumanCollidersPlaced(body, carried);
       first = {
         pose: shaped,
-        still: HumanColliders.preparePlaced(body, fixed)(bones),
+        still: prepareHumanCollidersPlaced(body, fixed)(bones),
       };
       const placed: IAutoMovieMotionHumanColliders.IPlaced[] = [
         ...first.still,

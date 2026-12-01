@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { humanTrunkIncline } from "../internal/HumanTrunk";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -96,7 +96,7 @@ export function walkPosture(
 
     // The inclination grows and fades with the gait, leaving and joining
     // upright standing while its pelvis share turns about the fixed hips.
-    const inclined: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
+    const inclined: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
       upright.joints,
       gait.lean * amount,
     );

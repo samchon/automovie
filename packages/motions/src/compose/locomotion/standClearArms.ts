@@ -16,12 +16,12 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanDigitReach } from "../../posture/internal/HumanDigitReach";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { standRelaxed } from "./standRelaxed";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The relaxed hanging arms of a body over the stance it actually stands in: the
@@ -168,7 +168,7 @@ function sinking(
       HumanDigitReach.depthAt(
         body,
         bones,
-        HumanColliders.placed(body, bones),
+        HumanColliderPlacement(body, bones),
         side,
         0,
       ) > 0

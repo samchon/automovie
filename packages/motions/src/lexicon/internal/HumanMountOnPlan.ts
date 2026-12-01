@@ -22,11 +22,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../compose/locomotion/stand";
+import { standFeet } from "../../compose/locomotion/standFeet";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import { motionManner } from "../../compose/internal/motionManner";
 import { StandData } from "../../compose/locomotion/StandData";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { humanTrunkPelvisPitch } from "../../compose/internal/HumanTrunk";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../everyday/internal/seated";
 import { sitCarried } from "../../everyday/internal/sitCarried";
@@ -78,7 +78,7 @@ export function HumanMountOnPlan(
     return {
       root: context.entry.posture.root,
       yaw: yaw1,
-      pitch: HumanTrunk.pelvisPitch(final.pitch) + (seat.pitch ?? 0),
+      pitch: humanTrunkPelvisPitch(final.pitch) + (seat.pitch ?? 0),
       roll: seat.roll ?? 0,
       joints:
         final.joints.hips === undefined ? {} : { hips: final.joints.hips },
@@ -208,11 +208,11 @@ export function HumanMountOnPlan(
   }
 
   // Where each foot ends: on its rest when the seated leg reaches it, on the floor when the hanging leg would pass it, hanging otherwise.
-  const floor: Record<AutoMovieHumanSide, IAutoMovieVector3> = stand.feet(
+  const floor: Record<AutoMovieHumanSide, IAutoMovieVector3> = standFeet(
     body,
     context.entry,
     yaw0,
-  );
+  ).flat;
   const seatedHips: Record<AutoMovieHumanSide, IAutoMovieVector3> =
     hipsAt(climb);
   // The seated pelvis's pitch, which the hip's flexion to a rest is read off.

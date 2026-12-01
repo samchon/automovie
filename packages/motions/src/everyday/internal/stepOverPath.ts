@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../compose/locomotion/stand";
+import { standFeet } from "../../compose/locomotion/standFeet";
 import { walkRoot } from "../../compose/locomotion/walkRoot";
 import { motionManner } from "../../compose/internal/motionManner";
 import { StandData } from "../../compose/locomotion/StandData";
@@ -46,11 +46,11 @@ export function stepOverPath(
   const lead: AutoMovieHumanSide = context.params.lead ?? "right";
   const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const yaw: number = context.entry.posture.yaw;
-  const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = stand.feet(
+  const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = standFeet(
     body,
     context.entry,
     yaw,
-  );
+  ).flat;
   const origin: IAutoMovieVector3 = {
     x: (feet.left.x + feet.right.x) / 2,
     y: (feet.left.y + feet.right.y) / 2 - m.ankleHeight,

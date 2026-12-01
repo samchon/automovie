@@ -19,13 +19,13 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "../internal/AutoMovieMotionHumanTarget";
-import { motionMeeting } from "../internal/motionMeeting";
 import { getUpPoses } from "../floor/getUpPoses";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { SupportAssistData } from "./SupportAssistData";
 import { supportKeyPreferred } from "./supportKey";
 import { supportContactOnFloors } from "./supportContact";
+import { motionMeetingPlace } from "../internal/motionMeeting";
 
 /*
  * The synchronized grip's point at the current support key.
@@ -49,7 +49,7 @@ export function supportAssist(
   const hand: IAutoMovieMotionHumanSupport.Part = `${assist.hand}Hand`;
   const keys: readonly IAutoMovieVector3[] = SupportAssistData.CONTACTS.map(
     (phase: Phase): IAutoMovieVector3 =>
-      motionMeeting.place(meeting, phase, context.entry.posture).point,
+      motionMeetingPlace(meeting, phase, context.entry.posture).point,
   );
   return (
     contact: IAutoMovieMotionHumanSupport.IContact,

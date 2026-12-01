@@ -16,8 +16,8 @@ import type {
 
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { HumanArmObstacleBones } from "../../posture/internal/HumanArmObstacleBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "../../posture/internal/HumanArmObstacleBones";
 
 /*
  * The trunk as a constraint on a floor law's way between two of its postures.
@@ -93,7 +93,7 @@ const ZERO: readonly [0, 0, 0] = [0, 0, 0];
  * The colliders the arm room reads: the trunk, the thighs and both arms.
  */
 const READ: ReadonlySet<string> = new Set<string>([
-  ...HumanArmObstacleBones.TRUNK,
+  ...HUMAN_ARM_OBSTACLE_BONES_TRUNK,
   "leftUpperLeg",
   "rightUpperLeg",
   "leftUpperArm",

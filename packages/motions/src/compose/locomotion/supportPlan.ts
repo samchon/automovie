@@ -29,6 +29,7 @@ import { supportTrajectoryCarried } from "./supportTrajectory";
 import { supportTrajectoryBearings } from "./supportTrajectory";
 import { supportTrajectoryApply } from "./supportTrajectory";
 import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
+import { swingHumanArmTrajectory } from "../../posture/internal/HumanArmSwing";
 
 /*
  * Build the plan from solved keys.
@@ -318,7 +319,7 @@ export function supportPlan(
           )
             armTrajectory[index] = {
               revision,
-              read: HumanArmSwing.trajectory(
+              read: swingHumanArmTrajectory(
                 body,
                 from,
                 to,
@@ -426,7 +427,7 @@ interface IOfUnbalancedResult { name: string; share: number }
 /* A free arm curve on one prepared state of its support interval. */
 interface IArmTrajectory {
   revision: number;
-  read: ReturnType<typeof HumanArmSwing.trajectory>;
+  read: ReturnType<typeof swingHumanArmTrajectory>;
 }
 
 /*

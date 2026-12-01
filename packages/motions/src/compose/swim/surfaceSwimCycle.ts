@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { humanTrunkRegion } from "../internal/HumanTrunk";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanArmPhraseSwing } from "../internal/AutoMovieMotionHumanArmPhrase";
@@ -158,7 +158,7 @@ export function planSurfaceSwimCycle(
     : undefined;
   const mouth: number = prone
     ? 0
-    : HumanTrunk.region(body, entry, "mouth").point.y - entry.root.y;
+    : humanTrunkRegion(body, entry, "mouth").point.y - entry.root.y;
   const primitives: IAutoMovieMotionHumanPrimitive[] = [];
 
   // The root floats: upright with the mouth above the plane, or prone with the hips under it.
@@ -230,7 +230,7 @@ export function planSurfaceSwimCycle(
           hipOffset!,
         );
         const rise: number =
-          HumanTrunk.region(body, rolled(breath, -surfaceSwimCycle.ROLL, hips), "mouth").point
+          humanTrunkRegion(body, rolled(breath, -surfaceSwimCycle.ROLL, hips), "mouth").point
             .y - hips.y;
         return Math.min(m.chestDepth / 2, rise - surfaceSwimCycle.CLEAR);
       })()

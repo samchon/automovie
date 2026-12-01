@@ -9,7 +9,7 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/AutoMovieMotionHumanArmTrajectory";
 import { prepareHumanPostureCorrection } from "../internal/prepareHumanPostureCorrection";
-import { HumanBalance } from "../../everyday/internal/HumanBalance";
+import { HUMAN_BALANCE_TOLERANCE } from "../internal/HumanBalance";
 import { prepareBearingTrunkBalance } from "../../everyday/internal/prepareBearingTrunkBalance";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareSupportCorrection } from "./prepareSupportCorrection";
@@ -69,7 +69,7 @@ export function supportBalance<P extends HumanPhysics.IBalanced>(
         seconds: number,
       ): IAutoMovieMotionHumanPosture => adjust(posture, seconds),
       {
-        root: HumanBalance.TOLERANCE,
+        root: HUMAN_BALANCE_TOLERANCE,
         angle: AutoMovieEngineRomTolerance,
         step: HUMAN_ARM_TRAJECTORY_STEP,
       },

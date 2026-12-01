@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../compose/locomotion/stand";
+import { standFeet } from "../../compose/locomotion/standFeet";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -136,11 +136,11 @@ export namespace shift {
     const travelZ: number = goal.z - start.z;
     const slide: number = 0.6 + Math.abs(by);
     const duration: number = slide + (context.params.hold ?? 0.5);
-    const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = stand.feet(
+    const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = standFeet(
       body,
       context.entry,
       entry.yaw,
-    );
+    ).flat;
     const legged: ReturnType<typeof prepareStandingLegs> = prepareStandingLegs(
       body,
       entry.yaw,

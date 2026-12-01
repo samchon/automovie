@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { humanArmTargetFromWrist } from "../internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 
 /*
  * A hand's goal on a bar it grips from in front, such as a ladder's rung or
@@ -36,14 +36,14 @@ export function hangHands(
   // The grip socket points toward the thumb along the grasped cylinder.
   const frames: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanHandTarget.prepareFrame>
+    ReturnType<typeof prepareHumanHandTargetFrame>
   > = {
-    left: HumanHandTarget.prepareFrame(body, "left", normal, {
+    left: prepareHumanHandTargetFrame(body, "left", normal, {
       surface: "grip",
       shape: "relaxed",
       forward: along,
     }),
-    right: HumanHandTarget.prepareFrame(body, "right", normal, {
+    right: prepareHumanHandTargetFrame(body, "right", normal, {
       surface: "grip",
       shape: "relaxed",
       forward: AutoMovieEngineVector3.scale(along, -1),

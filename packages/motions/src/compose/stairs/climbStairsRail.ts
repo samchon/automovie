@@ -23,15 +23,16 @@ import type {
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { humanArmTargetFromWrist } from "../internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { motionHumanArmJointTrajectory } from "../internal/motionHumanArmJointTrajectory";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles";
 import { motionHumanArmJointCarry } from "../internal/motionHumanArmJointCarry";
 import { climbStairsRailLine } from "./climbStairsRailLine";
+import type { IHumanArmJointTrajectoryCarrier } from "../internal/IHumanArmJointTrajectoryCarrier";
+import { humanArmJointTrajectoryCarrier } from "../internal/motionHumanArmJointTrajectory";
+import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 
 /*
  * Carry a stance hand along a fixed rail on the stair's existing clock. The
@@ -89,8 +90,8 @@ export function climbStairsRail(
   const side: AutoMovieHumanSide = rail.hand;
   const arm: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
   const body: IAutoMovieMotionHumanBody = context.body;
-  const place: ReturnType<typeof HumanHandTarget.prepareFrame> =
-    HumanHandTarget.prepareFrame(body, side, normal, {
+  const place: ReturnType<typeof prepareHumanHandTargetFrame> =
+    prepareHumanHandTargetFrame(body, side, normal, {
       surface: "grip",
       shape: "relaxed",
       forward:
@@ -106,8 +107,8 @@ export function climbStairsRail(
   const release: number = duration - transit;
   // The carry, solved at knots from the plan's own posture once the
   // performance is prepared.
-  const carrier: motionHumanArmJointTrajectory.ICarrier =
-    motionHumanArmJointTrajectory.carrier(body);
+  const carrier: IHumanArmJointTrajectoryCarrier =
+    humanArmJointTrajectoryCarrier(body);
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds,
     channels,

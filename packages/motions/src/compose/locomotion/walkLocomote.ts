@@ -15,7 +15,6 @@ import type {
 import { motionManner } from "../internal/motionManner";
 import { walk } from "./walk";
 import { walkStation } from "./walkStation";
-import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { walkCarriage } from "./walkCarriage";
@@ -47,6 +46,7 @@ import { prepareWalkPoleCarriage } from "./walkPoleCarriage";
 import { walkPoleCarriageGrips } from "./walkPoleCarriage";
 import { walkPoleCarriageKept } from "./walkPoleCarriage";
 import { walkPoleCarriageWrite } from "./walkPoleCarriage";
+import { carryHumanArmSwing } from "../../posture/internal/HumanArmSwing";
 
 /*
  * Plan stepping locomotion in a gait: footprints, their timing, the pelvis and
@@ -279,7 +279,7 @@ export function walkLocomote(
       // the walk is cut into (`walkPoleCarriage`).
       return walkPoleCarriageWrite(
         body,
-        HumanArmSwing.carry(posture, carried),
+        carryHumanArmSwing(posture, carried),
         poles,
         seconds,
       );

@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The legs' geometry the clearance reads (`walkLegClearance`): one body's
@@ -64,12 +64,12 @@ export namespace walkLegCapsules {
 
     /*
      * A side's collider placement reader for its four leg bones
-     * (`HumanColliders.preparePlaced`), prepared when a reading first places
+     * (`prepareHumanCollidersPlaced`), prepared when a reading first places
      * that side.
      */
     placements: (
       side: AutoMovieHumanSide,
-    ) => ReturnType<typeof HumanColliders.preparePlaced>;
+    ) => ReturnType<typeof prepareHumanCollidersPlaced>;
   }
 
   /*
@@ -216,13 +216,13 @@ export function prepareWalkLegCapsules(body: IAutoMovieMotionHumanBody): walkLeg
   }
   const placed: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanColliders.preparePlaced>
+    ReturnType<typeof prepareHumanCollidersPlaced>
   > = {
-    left: HumanColliders.preparePlaced(
+    left: prepareHumanCollidersPlaced(
       body,
       new Set<AutoMovieHumanoidBone>(Object.values(walkLegCapsules.NAMES.left)),
     ),
-    right: HumanColliders.preparePlaced(
+    right: prepareHumanCollidersPlaced(
       body,
       new Set<AutoMovieHumanoidBone>(Object.values(walkLegCapsules.NAMES.right)),
     ),
@@ -251,7 +251,7 @@ export function prepareWalkLegCapsules(body: IAutoMovieMotionHumanBody): walkLeg
     toes: { left: offset("left"), right: offset("right") },
     placements: (
       side: AutoMovieHumanSide,
-    ): ReturnType<typeof HumanColliders.preparePlaced> => placed[side],
+    ): ReturnType<typeof prepareHumanCollidersPlaced> => placed[side],
   };
 }
 

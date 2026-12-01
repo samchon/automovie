@@ -147,7 +147,6 @@ export function standFeet(
   const legged: ReturnType<typeof prepareStandingLegs> = prepareStandingLegs(
     body,
     yaw,
-    StandData.TOE_OUT,
   );
   const sample: standFeet.ITrajectory["sample"] = (
     share: number,
@@ -193,7 +192,6 @@ export function standFeet(
                 posture.root,
                 posture.yaw,
                 feet,
-                StandData.TOE_OUT,
               );
         const joints: IAutoMovieMotionHumanPosture["joints"] = {
           ...posture.joints,
