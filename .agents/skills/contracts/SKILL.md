@@ -20,23 +20,25 @@ Answer one checklist item per H2. Package declarations answer in Evidence docume
 2. Answer every fact the item asks for from what the code does.
 3. Fix gaps in the code and state any that remain.
 
-Mirror the source path under `predicate/`, replacing `src/` and using `.md` instead of `.ts`. For example, `src/nature/AutoMovieArchetypeRock.ts` uses `predicate/nature/AutoMovieArchetypeRock.md`. Each H1 is the declaration's address in its defining file, such as `# src/nature/AutoMovieArchetypeRock.ts#AutoMovieArchetypeRock.create`.
+Put a declaration's Evidence document at its source path with `predicate/` for `src/` and `.md` for `.ts`. Each H1 is the declaration's address in its defining file, such as `# src/nature/AutoMovieArchetypeRock.ts#AutoMovieArchetypeRock.create`.
 
-Under the declaration's H1, write `## @evidence contracts/development/<file>.md#<anchor>` and put the reason in the paragraph below. If the reason opens with inline code, put it on the heading line after the target. Evidence drops reason paragraphs that start with a backtick.
+Under the declaration's H1, write `## @evidence contracts/development/<file>.md#<anchor>` and put the reason in the paragraph below. If the reason opens with inline code, put it on the heading line after the target.
 
 In a test's doc comment, write `@evidence contracts/development/<file>.md#<anchor> <reason>` after a blank comment line.
 
-Use `@evidenceExclude` in the same format when a selected item does not apply. Exclude individual items only. Update the declaration's Evidence document in the same commit as the declaration.
+Use `@evidenceExclude` in the same format when a selected item does not apply. Exclude individual items only.
+
+Update the declaration's Evidence document in the same commit as the declaration.
 
 ## Selection
 
-Package `evidence.config.ts` selects source files directly under `src/` and one topic directory below it, using the package's configured extensions. Claims select declaration kinds within those files. Test configuration selects tests and maintained test helpers separately.
+`evidence.config.ts` in each package and in `test/` selects the files and declaration kinds.
 
-From a package, run `pnpm exec evidence list` or `pnpm exec evidence inspect '<target>'`. An inactive claim indicates an unmatched selector, which may lack a diagnostic. Coverage counts checklist sections.
+From a package, run `pnpm exec evidence list` or `pnpm exec evidence inspect '<target>'`. An inactive claim means an unmatched selector, which may lack a diagnostic.
 
-Never narrow a selector or lower severity to pass the check. Exclude only:
+Never narrow a selector or lower severity to pass the check. Exclude from selection only:
 
-- Generated, copied, or dependency material with verified provenance.
+- Generated, copied or dependency material with verified provenance.
 - Files the adapter cannot address.
 
 Review files the adapter cannot address, including default-export configs and global augmentations.
@@ -45,4 +47,4 @@ Review files the adapter cannot address, including default-export configs and gl
 
 Adding, renaming or removing an H2 requires an authorized migration of its Evidence references.
 
-The common, design and implementation checklists also ship to productions through scaffold placeholders, and productions answer them in doc comments. Word each of their items so it holds in any codebase.
+The common, design and implementation checklists also ship to productions, which answer them in doc comments. Word each of their items so it holds in any codebase.
