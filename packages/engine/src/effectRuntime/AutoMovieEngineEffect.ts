@@ -25,7 +25,7 @@ import type {
 } from "@automovie/interface";
 
 import { lerp } from "../math/internal/lerp";
-import { mixSeed } from "../math/internal/mixSeed";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
@@ -922,8 +922,8 @@ export namespace AutoMovieEngineEffect {
    * changing this fold would make identical compiled bytes replay differently.
    */
   function effectValue(seed: number, index: number, domain: number): number {
-    let state: number = mixSeed(seed, domain);
-    state = mixSeed(index, state);
+    let state: number = AutoMovieEngineMath.mixSeed(seed, domain);
+    state = AutoMovieEngineMath.mixSeed(index, state);
     state = (state + 0x6d2b79f5) >>> 0;
     let output: number = state;
     output = Math.imul(output ^ (output >>> 15), output | 1);

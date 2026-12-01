@@ -35,7 +35,7 @@ import {
 } from "@automovie/interface";
 import { seededValue } from "../math/internal/seededValue";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { mixSeed } from "../math/internal/mixSeed";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEnginePlantingMaxMembers } from "./AutoMovieEnginePlantingMaxMembers";
 import { AutoMovieEnginePlantingMaxAttempts } from "./AutoMovieEnginePlantingMaxAttempts";
@@ -247,7 +247,10 @@ export namespace AutoMovieEnginePlanting {
         (child: IAutoMoviePlantingChild, index: number): void => {
           const emergence: number = child.offset * length;
           if (emergence > grown) return;
-          const key: number = mixSeed(index + 1, props.key);
+          const key: number = AutoMovieEngineMath.mixSeed(
+            index + 1,
+            props.key,
+          );
           emit({
             id: `${props.id}/${child.id}`,
             parent: props.id,
@@ -269,7 +272,10 @@ export namespace AutoMovieEnginePlanting {
       );
     }
 
-    const trunkKey: number = mixSeed(domain.seed, SALT_TRUNK);
+    const trunkKey: number = AutoMovieEngineMath.mixSeed(
+      domain.seed,
+      SALT_TRUNK,
+    );
     emit({
       id: "trunk",
       parent: null,

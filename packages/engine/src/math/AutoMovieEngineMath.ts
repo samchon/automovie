@@ -91,7 +91,6 @@ import { linearColorToSrgbHex as linearColorToSrgbHexImplementation } from "./in
 import { measureQuadraticState as measureQuadraticStateImplementation } from "./internal/measureQuadraticState";
 import { midpoint as midpointImplementation } from "./internal/midpoint";
 import { minimizeSimplexQuadratic as minimizeSimplexQuadraticImplementation } from "./internal/minimizeSimplexQuadratic";
-import { mixSeed as mixSeedImplementation } from "./internal/mixSeed";
 import { nearestAngleAlias as nearestAngleAliasImplementation } from "./internal/nearestAngleAlias";
 import { nearestHullEdge as nearestHullEdgeImplementation } from "./internal/nearestHullEdge";
 import { orderQuadraticMatrix as orderQuadraticMatrixImplementation } from "./internal/orderQuadraticMatrix";
@@ -910,7 +909,13 @@ export namespace AutoMovieEngineMath {
    * instance-set runtimes.
    */
   export function mixSeed(seed: number, salt: number): number {
-    return mixSeedImplementation(seed, salt);
+    const integer: number = Math.trunc(seed);
+    const low: number = integer >>> 0;
+    const high: number = Math.floor(integer / 4_294_967_296) >>> 0;
+    let value: number = (salt ^ low) >>> 0;
+    value = Math.imul(value ^ (value >>> 16), 0x7feb352d);
+    value = Math.imul(value ^ (value >>> 15) ^ high, 0x846ca68b);
+    return (value ^ (value >>> 16)) >>> 0;
   }
 
   /**

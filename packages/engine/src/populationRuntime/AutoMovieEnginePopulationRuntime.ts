@@ -50,7 +50,7 @@ import { readGroundHeight } from "../space/world/internal/readGroundHeight";
 import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
 import { AutoMovieEngineFormationChunkSize } from "./AutoMovieEngineFormationChunkSize";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
-import { mixSeed } from "../math/internal/mixSeed";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 
 /** Public operations for Auto Movie Engine Population Runtime. */
 export namespace AutoMovieEnginePopulationRuntime {
@@ -963,7 +963,7 @@ export namespace AutoMovieEnginePopulationRuntime {
       // unit produced: cadence is the ground a unit's cues cover, and a seeded
       // period made a halted crowd march in place and a marching one skate.
       phase: {
-        seed: mixSeed(formation.seed, 0x70686173),
+        seed: AutoMovieEngineMath.mixSeed(formation.seed, 0x70686173),
       },
     };
     return {
