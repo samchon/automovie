@@ -120,8 +120,8 @@ export namespace fitSeededChainToTarget {
   /*
    * Prepare one unchanged source for a synchronous search whose goals may
    * change bend, rotation, reference, obstruction, strain or near mode. Source
-   * creation performs no rig/FK admission; the first actual binding prepares it
-   * at the ordinary prepare site. Keep every source dependency, source joint
+   * creation admits the rig and resolves the source FK once, here, so a
+   * refused source refuses at creation, before any binding. Keep every source dependency, source joint
    * and supplied authored reader unchanged until release.
    *
    * Each options binding owns fresh reference/weight admission, continuity,
@@ -141,7 +141,20 @@ export namespace fitSeededChainToTarget {
   ): (
     options: AutoMovieEngineMotionKinematics.ISeededChainFitOptions,
   ) => AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
-    let fixed: prepareChainFit.IWorkspace | undefined;
+    const {
+      skeleton,
+      pose,
+      chain,
+      topology,
+      jointAxes,
+      restFrames,
+    }: AutoMovieEngineMotionKinematics.ISeededChainFitSource = source;
+    const fixed: prepareChainFit.IWorkspace = prepareChainFit(
+      { skeleton, pose, chain, topology, jointAxes, restFrames },
+      readAuthored,
+      resolution,
+      poseResolution,
+    );
     return (
       options: AutoMovieEngineMotionKinematics.ISeededChainFitOptions,
     ): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace => {
@@ -154,22 +167,6 @@ export namespace fitSeededChainToTarget {
         strain,
         near,
       }: AutoMovieEngineMotionKinematics.ISeededChainFitOptions = options;
-      if (fixed === undefined) {
-        const {
-          skeleton,
-          pose,
-          chain,
-          topology,
-          jointAxes,
-          restFrames,
-        }: AutoMovieEngineMotionKinematics.ISeededChainFitSource = source;
-        fixed = prepareChainFit(
-          { skeleton, pose, chain, topology, jointAxes, restFrames },
-          readAuthored,
-          resolution,
-          poseResolution,
-        );
-      }
       const props: Omit<IAutoMovieFitChainToTargetProps, "target"> = {
         ...fixed.props,
         bend,

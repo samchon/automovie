@@ -1,5 +1,4 @@
 import type {
-  AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieChainBone,
@@ -13,7 +12,6 @@ import type {
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
-  IAutoMovieResolvedJointAngles,
   IAutoMovieRestFrame,
   IAutoMovieSeededChainFit,
   IAutoMovieSkeletonPoseResolution,
@@ -24,14 +22,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { fitChainToTarget as fitChainToTargetImplementation } from "./internal/fitChainToTarget";
 import { fitHingedChainAt as fitHingedChainAtImplementation } from "./internal/fitHingedChainAt";
 import { fitHingedChainCandidate as fitHingedChainCandidateImplementation } from "./internal/fitHingedChainCandidate";
 import { fitSeededChainToTarget as fitSeededChainToTargetImplementation } from "./internal/fitSeededChainToTarget";
 import { readHingedChainSeed as readHingedChainSeedImplementation } from "./internal/readHingedChainSeed";
 import type { IAutoMovieEngineChainContinuationObserver } from "./IAutoMovieEngineChainContinuationObserver";
-import { decomposeJointRotationOnBasis } from "../kinematics/internal/decomposeJointRotationOnBasis";
-import { jointToQuaternionOnBasis } from "../kinematics/internal/jointToQuaternionOnBasis";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
 import { getConstraint } from "../rom/internal/getConstraint";
@@ -498,80 +495,49 @@ export namespace AutoMovieEngineMotionKinematics {
         effector: clampEffector,
       };
 
-    // Own the successful scalar snapshot, so reused caller records can change
-    // between queries and a failed conversion cannot mark old data as current.
-    let lowerComponents: readonly [number, number, number, number] | undefined;
-    let lowerJoint: IAutoMovieJointPose | undefined;
-    let clamped: IAutoMovieQuaternion | undefined;
-    let heldRotation: IAutoMovieQuaternion | undefined;
-    let heldInverse: IAutoMovieQuaternion | undefined;
-    let composeLower:
-      | (( joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>, ) => IAutoMovieQuaternion)
-      | undefined;
-    let preparedEffector: AutoMovieEngineMotionDistalTwist.IPrepared | undefined;
+    // Everything the fixed source gives is prepared here, once: the lower
+    // composer, the effector's fixed readings and, without a rig, the held
+    // world rotation and its inverse.
+    const lowerRotation: AutoMovieEngineKinematicsJointRotation.IComposer =
+      AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+        lowerBasis,
+        lowerFrame,
+      );
+    const preparedEffector: AutoMovieEngineMotionDistalTwist.IPrepared =
+      rig?.distalTwist() ??
+      AutoMovieEngineMotionDistalTwist.prepare({
+        effectorRest: rest,
+        effectorBasis,
+        effectorFrame,
+      });
+    const heldRotation: IAutoMovieQuaternion | undefined =
+      rig === undefined
+        ? AutoMovieEngineQuaternion.multiply(
+            rest,
+            AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
+              held,
+              effectorBasis,
+              effectorFrame,
+            ),
+          )
+        : undefined;
+    const heldInverse: IAutoMovieQuaternion | undefined =
+      heldRotation === undefined
+        ? undefined
+        : AutoMovieEngineQuaternion.inverse(heldRotation);
 
     /*
-     * Share pure lower-axis factors only inside this target's scorer.
-     */
-    const lowerRotation: ( joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>, ) => IAutoMovieQuaternion = (
-      joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
-    ): IAutoMovieQuaternion => {
-      composeLower ??= jointToQuaternionOnBasis.prepare(lowerBasis, lowerFrame);
-      return composeLower(joint);
-    };
-
-    /*
-     * Prepare lazy raw readers once for this immutable lower record.
-     */
-    function prepareLowerReadings(
-      joint: IAutoMovieJointPose,
-    ): Pick<
-      AutoMovieEngineMotionDistalTwist.IProps,
-      "readArticulated" | "readUntwisted"
-    > {
-      let articulated: IAutoMovieQuaternion | undefined;
-      let untwisted: IAutoMovieQuaternion | undefined;
-      return {
-        readArticulated: (): IAutoMovieQuaternion => {
-          if (articulated === undefined) articulated = lowerRotation(joint);
-          return articulated;
-        },
-        readUntwisted: (): IAutoMovieQuaternion => {
-          if (untwisted === undefined)
-            untwisted = lowerRotation({
-              ...joint,
-              twist: AutoMovieEngineClinicalAngle.toClinicalAngle(
-                0,
-                lowerFrame?.twist,
-              ),
-            });
-          return untwisted;
-        },
-      };
-    }
-    let lowerReadings: Pick< AutoMovieEngineMotionDistalTwist.IProps, "readArticulated" | "readUntwisted" > | undefined;
-
-    /*
-     * Read source-only held rotation at the solver's original first-use site.
+     * The held world rotation: the rig's own, or the one prepared above.
      */
     function readHeldRotation(): IAutoMovieQuaternion {
-      if (rig !== undefined) return rig.heldRotation();
-      if (heldRotation === undefined)
-        heldRotation = AutoMovieEngineQuaternion.multiply(
-          rest,
-          jointToQuaternionOnBasis.run(held, effectorBasis, effectorFrame),
-        );
-      return heldRotation;
+      return rig === undefined ? heldRotation! : rig.heldRotation();
     }
 
     /*
-     * The actual held raw was read first; share only its unchanged inverse.
+     * The held rotation's inverse: the rig's own, or the one prepared above.
      */
-    function readHeldInverse(raw: IAutoMovieQuaternion): IAutoMovieQuaternion {
-      if (rig !== undefined) return rig.heldRotationInverse();
-      if (heldInverse === undefined)
-        heldInverse = AutoMovieEngineQuaternion.inverse(raw);
-      return heldInverse;
+    function readHeldInverse(): IAutoMovieQuaternion {
+      return rig === undefined ? heldInverse! : rig.heldRotationInverse();
     }
     return (
       upper: IAutoMovieQuaternion,
@@ -584,39 +550,19 @@ export namespace AutoMovieEngineMotionKinematics {
           AutoMovieEngineQuaternion.multiply(prepared.upper.worldRotation, upper),
           prepared.lowerRotation,
         );
-      const x: number = lower.x;
-      const y: number = lower.y;
-      const z: number = lower.z;
-      const w: number = lower.w;
-      if (
-        lowerJoint === undefined ||
-        lowerComponents === undefined ||
-        !Object.is(lowerComponents[0], x) ||
-        !Object.is(lowerComponents[1], y) ||
-        !Object.is(lowerComponents[2], z) ||
-        !Object.is(lowerComponents[3], w)
-      ) {
-        const angles: IAutoMovieResolvedJointAngles =
-          decomposeJointRotationOnBasis.run(
-            lower,
-            lowerBasis,
-            lowerFrame,
-            prepared.lowerDomain,
-          );
-        const admitted: IAutoMovieJointPose = {
-          bone: props.chain.lower,
-          ...angles,
-        };
-        const nextClamped: IAutoMovieQuaternion | undefined =
-          lowerBasis.twistPlacement === "distal"
-            ? undefined
-            : lowerRotation(clampLower({ ...admitted }));
-        lowerJoint = admitted;
-        lowerReadings = undefined;
-        clamped = nextClamped;
-        lowerComponents = [x, y, z, w];
-      }
-      const joint: IAutoMovieJointPose = lowerJoint;
+      const joint: IAutoMovieJointPose = {
+        bone: props.chain.lower,
+        ...AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
+          lower,
+          lowerBasis,
+          lowerFrame,
+          prepared.lowerDomain,
+        ),
+      };
+      const clamped: IAutoMovieQuaternion | undefined =
+        lowerBasis.twistPlacement === "distal"
+          ? undefined
+          : lowerRotation(clampLower({ ...joint }));
       let projected: AutoMovieEngineMotionDistalTwist.IProjection | undefined;
       let lowerRotationResult: IAutoMovieQuaternion | undefined = clamped;
       if (lowerRotationResult === undefined) {
@@ -640,14 +586,16 @@ export namespace AutoMovieEngineMotionKinematics {
             projectEffector: project,
             projectEffectorWithQuaternion: project.withQuaternion,
             composeLower: lowerRotation,
-            preparedEffector: (preparedEffector ??=
-              rig?.distalTwist() ??
-              AutoMovieEngineMotionDistalTwist.prepare({
-                effectorRest: rest,
-                effectorBasis,
-                effectorFrame,
-              })),
-            ...(lowerReadings ??= prepareLowerReadings(joint)),
+            preparedEffector,
+            readArticulated: (): IAutoMovieQuaternion => lowerRotation(joint),
+            readUntwisted: (): IAutoMovieQuaternion =>
+              lowerRotation({
+                ...joint,
+                twist: AutoMovieEngineClinicalAngle.toClinicalAngle(
+                  0,
+                  lowerFrame?.twist,
+                ),
+              }),
             readHeldRotation,
             readHeldInverse,
           });

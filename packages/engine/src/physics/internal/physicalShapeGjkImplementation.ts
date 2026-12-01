@@ -69,16 +69,16 @@ function physicalShapeGjkWitness(
         point: witnessPoint(candidate, { x: 0, y: 0, z: 0 }),
       };
     const length: number = AutoMovieEngineVector3.length({
-      x: closestX,
-      y: closestY,
-      z: closestZ,
+      x: candidate.closestX,
+      y: candidate.closestY,
+      z: candidate.closestZ,
     });
     if (length >= distance) break;
     copySimplex(candidate, simplex);
     distance = length;
-    ax = closestX;
-    ay = closestY;
-    az = closestZ;
+    ax = candidate.closestX;
+    ay = candidate.closestY;
+    az = candidate.closestZ;
   }
   return { distance, point: witnessPoint(simplex, { x: ax, y: ay, z: az }) };
 }
@@ -245,8 +245,8 @@ function physicalShapeGjk(
       );
   }
 
-  // The query calls nothing that could query again, so it reuses one
-  // simplex; Jolt keeps its simplex in fixed arrays the same way (`mY`).
+  // The query owns its simplex and the reduction state on it; Jolt keeps
+  // its simplex in fixed arrays the same way (`mY`).
   const simplex: ISimplex = distanceSimplex;
   simplex.count = 0;
   append(simplex, vx, vy, vz, undefined);
@@ -270,12 +270,12 @@ function physicalShapeGjk(
     append(simplex, wx, wy, wz, undefined);
     if (!reduce(simplex)) return { lower: -Infinity, upper: -radius };
     const after: number =
-      closestX * closestX + closestY * closestY + closestZ * closestZ;
+      simplex.closestX * simplex.closestX + simplex.closestY * simplex.closestY + simplex.closestZ * simplex.closestZ;
     if (after >= squared)
       return finish(lower, upper, radius, { x: vx, y: vy, z: vz });
-    vx = closestX;
-    vy = closestY;
-    vz = closestZ;
+    vx = simplex.closestX;
+    vy = simplex.closestY;
+    vz = simplex.closestZ;
     squared = after;
   }
 }
@@ -499,19 +499,43 @@ interface ISimplex {
   points: Float64Array;
   count: number;
   sources: (IAutoMovieVector3 | undefined)[];
+
+  /*
+   * The last reduction's point nearest the origin, and the slots of the
+   * feature it lies on, in the order the simplex keeps them.
+   */
+  closestX: number;
+  closestY: number;
+  closestZ: number;
+  kept: Int8Array;
+  keptCount: number;
+
+  /*
+   * Staging for a cut and for the best face of a tetrahedron.
+   */
+  staged: Float64Array;
+  stagedSources: (IAutoMovieVector3 | undefined)[];
+  bestKept: Int8Array;
 }
 
 /*
  * A new, empty simplex.
  */
 function createSimplex(): ISimplex {
-  return { points: new Float64Array(12), count: 0, sources: [] };
+  return {
+    points: new Float64Array(12),
+    count: 0,
+    sources: [],
+    closestX: 0,
+    closestY: 0,
+    closestZ: 0,
+    kept: new Int8Array(3),
+    keptCount: 0,
+    staged: new Float64Array(12),
+    stagedSources: [],
+    bestKept: new Int8Array(3),
+  };
 }
-
-/*
- * The distance query's simplex, reused by every query.
- */
-const distanceSimplex: ISimplex = createSimplex();
 
 /*
  * Add a point to a simplex.
@@ -541,28 +565,10 @@ function copySimplex(from: ISimplex, to: ISimplex): void {
 }
 
 /*
- * The last reduction's point nearest the origin, and the slots of the feature
- * it lies on, in the order the simplex keeps them. One reduction runs at a
- * time and calls nothing, so these are shared.
- */
-let closestX: number = 0;
-let closestY: number = 0;
-let closestZ: number = 0;
-const kept: Int8Array = new Int8Array(3);
-let keptCount: number = 0;
-
-/*
  * The tetrahedron's faces, each with the vertex opposite it: `[p, q, r, s]`,
  * `[p, r, s, q]`, `[p, s, q, r]` and `[q, s, r, p]` of its slots 0 to 3.
  */
 const FACES: Int8Array = new Int8Array([0, 1, 2, 3, 0, 2, 3, 1, 0, 3, 1, 2, 1, 3, 2, 0]);
-
-/*
- * Staging for a cut and for the best face of a tetrahedron.
- */
-const staged: Float64Array = new Float64Array(12);
-const stagedSources: (IAutoMovieVector3 | undefined)[] = [];
-const bestKept: Int8Array = new Int8Array(3);
 
 /*
  * The point of a simplex's hull nearest the origin, read into `closest`, and
@@ -573,12 +579,12 @@ const bestKept: Int8Array = new Int8Array(3);
 function reduce(simplex: ISimplex): boolean {
   const points: Float64Array = simplex.points;
   if (simplex.count === 2) {
-    segment(points, 0, 1);
+    segment(simplex, points, 0, 1);
     cut(simplex);
     return true;
   }
   if (simplex.count === 3) {
-    triangle(points, 0, 1, 2);
+    triangle(simplex, points, 0, 1, 2);
     cut(simplex);
     return true;
   }
@@ -593,25 +599,25 @@ function reduce(simplex: ISimplex): boolean {
       !outside(points, FACES[f]!, FACES[f + 1]!, FACES[f + 2]!, FACES[f + 3]!)
     )
       continue;
-    triangle(points, FACES[f]!, FACES[f + 1]!, FACES[f + 2]!);
+    triangle(simplex, points, FACES[f]!, FACES[f + 1]!, FACES[f + 2]!);
     const d: number =
-      closestX * closestX + closestY * closestY + closestZ * closestZ;
+      simplex.closestX * simplex.closestX + simplex.closestY * simplex.closestY + simplex.closestZ * simplex.closestZ;
     if (d < least) {
       least = d;
       found = true;
-      bx = closestX;
-      by = closestY;
-      bz = closestZ;
-      bestCount = keptCount;
-      bestKept.set(kept);
+      bx = simplex.closestX;
+      by = simplex.closestY;
+      bz = simplex.closestZ;
+      bestCount = simplex.keptCount;
+      simplex.bestKept.set(simplex.kept);
     }
   }
   if (!found) return false;
-  closestX = bx;
-  closestY = by;
-  closestZ = bz;
-  keptCount = bestCount;
-  kept.set(bestKept);
+  simplex.closestX = bx;
+  simplex.closestY = by;
+  simplex.closestZ = bz;
+  simplex.keptCount = bestCount;
+  simplex.kept.set(simplex.bestKept);
   cut(simplex);
   return true;
 }
@@ -621,23 +627,23 @@ function reduce(simplex: ISimplex): boolean {
  */
 function cut(simplex: ISimplex): void {
   const points: Float64Array = simplex.points;
-  for (let i: number = 0; i < keptCount; ++i) {
-    const from: number = 3 * kept[i]!;
-    staged[3 * i] = points[from]!;
-    staged[3 * i + 1] = points[from + 1]!;
-    staged[3 * i + 2] = points[from + 2]!;
-    stagedSources[i] = simplex.sources[kept[i]!];
+  for (let i: number = 0; i < simplex.keptCount; ++i) {
+    const from: number = 3 * simplex.kept[i]!;
+    simplex.staged[3 * i] = points[from]!;
+    simplex.staged[3 * i + 1] = points[from + 1]!;
+    simplex.staged[3 * i + 2] = points[from + 2]!;
+    simplex.stagedSources[i] = simplex.sources[simplex.kept[i]!];
   }
-  for (let i: number = 0; i < 3 * keptCount; ++i) points[i] = staged[i]!;
-  for (let i: number = 0; i < keptCount; ++i)
-    simplex.sources[i] = stagedSources[i];
-  simplex.count = keptCount;
+  for (let i: number = 0; i < 3 * simplex.keptCount; ++i) points[i] = simplex.staged[i]!;
+  for (let i: number = 0; i < simplex.keptCount; ++i)
+    simplex.sources[i] = simplex.stagedSources[i];
+  simplex.count = simplex.keptCount;
 }
 
 /*
  * A segment's point nearest the origin, and the endpoints that hold it.
  */
-function segment(points: Float64Array, p: number, q: number): void {
+function segment(simplex: ISimplex, points: Float64Array, p: number, q: number): void {
   const px: number = points[3 * p]!;
   const py: number = points[3 * p + 1]!;
   const pz: number = points[3 * p + 2]!;
@@ -650,19 +656,19 @@ function segment(points: Float64Array, p: number, q: number): void {
       ? Math.min(1, Math.max(0, -(px * pqx + py * pqy + pz * pqz) / length))
       : 0;
   if (t <= 0) {
-    kept[0] = p;
-    keptCount = 1;
+    simplex.kept[0] = p;
+    simplex.keptCount = 1;
   } else if (t >= 1) {
-    kept[0] = q;
-    keptCount = 1;
+    simplex.kept[0] = q;
+    simplex.keptCount = 1;
   } else {
-    kept[0] = p;
-    kept[1] = q;
-    keptCount = 2;
+    simplex.kept[0] = p;
+    simplex.kept[1] = q;
+    simplex.keptCount = 2;
   }
-  closestX = px + pqx * t;
-  closestY = py + pqy * t;
-  closestZ = pz + pqz * t;
+  simplex.closestX = px + pqx * t;
+  simplex.closestY = py + pqy * t;
+  simplex.closestZ = pz + pqz * t;
 }
 
 /*
@@ -670,7 +676,7 @@ function segment(points: Float64Array, p: number, q: number): void {
  * `ClosestPtPointTriangle`, with the point at the origin), and the vertices of
  * the feature it lies on.
  */
-function triangle(points: Float64Array, a: number, b: number, c: number): void {
+function triangle(simplex: ISimplex, points: Float64Array, a: number, b: number, c: number): void {
   const ax: number = points[3 * a]!;
   const ay: number = points[3 * a + 1]!;
   const az: number = points[3 * a + 2]!;
@@ -688,28 +694,28 @@ function triangle(points: Float64Array, a: number, b: number, c: number): void {
   const acz: number = cz - az;
   const d1: number = -(abx * ax + aby * ay + abz * az);
   const d2: number = -(acx * ax + acy * ay + acz * az);
-  if (d1 <= 0 && d2 <= 0) return vertex(a, ax, ay, az);
+  if (d1 <= 0 && d2 <= 0) return vertex(simplex, a, ax, ay, az);
   const d3: number = -(abx * bx + aby * by + abz * bz);
   const d4: number = -(acx * bx + acy * by + acz * bz);
-  if (d3 >= 0 && d4 <= d3) return vertex(b, bx, by, bz);
+  if (d3 >= 0 && d4 <= d3) return vertex(simplex, b, bx, by, bz);
   const vc: number = d1 * d4 - d3 * d2;
   if (vc <= 0 && d1 >= 0 && d3 <= 0) {
     const s: number = d1 / (d1 - d3);
-    return edge(a, b, ax + abx * s, ay + aby * s, az + abz * s);
+    return edge(simplex, a, b, ax + abx * s, ay + aby * s, az + abz * s);
   }
   const d5: number = -(abx * cx + aby * cy + abz * cz);
   const d6: number = -(acx * cx + acy * cy + acz * cz);
-  if (d6 >= 0 && d5 <= d6) return vertex(c, cx, cy, cz);
+  if (d6 >= 0 && d5 <= d6) return vertex(simplex, c, cx, cy, cz);
   const vb: number = d5 * d2 - d1 * d6;
   if (vb <= 0 && d2 >= 0 && d6 <= 0) {
     const s: number = d2 / (d2 - d6);
-    return edge(a, c, ax + acx * s, ay + acy * s, az + acz * s);
+    return edge(simplex, a, c, ax + acx * s, ay + acy * s, az + acz * s);
   }
   const va: number = d3 * d6 - d5 * d4;
   if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
     const s: number = (d4 - d3) / (d4 - d3 + (d5 - d6));
     return edge(
-      b,
+      simplex, b,
       c,
       bx + (cx - bx) * s,
       by + (cy - by) * s,
@@ -732,60 +738,60 @@ function triangle(points: Float64Array, a: number, b: number, c: number): void {
       [b, c],
       [a, c],
     ] as const) {
-      segment(points, p, q);
+      segment(simplex, points, p, q);
       const d: number =
-        closestX * closestX + closestY * closestY + closestZ * closestZ;
+        simplex.closestX * simplex.closestX + simplex.closestY * simplex.closestY + simplex.closestZ * simplex.closestZ;
       if (d < least) {
         least = d;
-        nx = closestX;
-        ny = closestY;
-        nz = closestZ;
-        first = kept[0]!;
-        second = kept[1]!;
-        count = keptCount;
+        nx = simplex.closestX;
+        ny = simplex.closestY;
+        nz = simplex.closestZ;
+        first = simplex.kept[0]!;
+        second = simplex.kept[1]!;
+        count = simplex.keptCount;
       }
     }
-    if (count === 0) return segment(points, a, b);
-    closestX = nx;
-    closestY = ny;
-    closestZ = nz;
-    kept[0] = first;
-    kept[1] = second;
-    keptCount = count;
+    if (count === 0) return segment(simplex, points, a, b);
+    simplex.closestX = nx;
+    simplex.closestY = ny;
+    simplex.closestZ = nz;
+    simplex.kept[0] = first;
+    simplex.kept[1] = second;
+    simplex.keptCount = count;
     return;
   }
   const v: number = vb / sum;
   const w: number = vc / sum;
-  closestX = ax + (abx * v + acx * w);
-  closestY = ay + (aby * v + acy * w);
-  closestZ = az + (abz * v + acz * w);
-  kept[0] = a;
-  kept[1] = b;
-  kept[2] = c;
-  keptCount = 3;
+  simplex.closestX = ax + (abx * v + acx * w);
+  simplex.closestY = ay + (aby * v + acy * w);
+  simplex.closestZ = az + (abz * v + acz * w);
+  simplex.kept[0] = a;
+  simplex.kept[1] = b;
+  simplex.kept[2] = c;
+  simplex.keptCount = 3;
 }
 
 /*
  * The nearest point at one vertex.
  */
-function vertex(i: number, x: number, y: number, z: number): void {
-  closestX = x;
-  closestY = y;
-  closestZ = z;
-  kept[0] = i;
-  keptCount = 1;
+function vertex(simplex: ISimplex, i: number, x: number, y: number, z: number): void {
+  simplex.closestX = x;
+  simplex.closestY = y;
+  simplex.closestZ = z;
+  simplex.kept[0] = i;
+  simplex.keptCount = 1;
 }
 
 /*
  * The nearest point on one edge.
  */
-function edge(i: number, j: number, x: number, y: number, z: number): void {
-  closestX = x;
-  closestY = y;
-  closestZ = z;
-  kept[0] = i;
-  kept[1] = j;
-  keptCount = 2;
+function edge(simplex: ISimplex, i: number, j: number, x: number, y: number, z: number): void {
+  simplex.closestX = x;
+  simplex.closestY = y;
+  simplex.closestZ = z;
+  simplex.kept[0] = i;
+  simplex.kept[1] = j;
+  simplex.keptCount = 2;
 }
 
 /*
