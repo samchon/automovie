@@ -1,8 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieMotionHumanHand } from "../AutoMovieMotionHumanHand";
 
 /*
  * The digits of one hand's presses: each press's own digit, or the Viterbi
@@ -14,15 +17,20 @@ import type {
  * report of a fretting hand.
  */
 export function fingerSites(
+  body: IAutoMovieMotionHumanBody,
   presses: readonly IFreePress[],
-  wrist: (press: IAutoMovieMotionHumanHand.ISitePress) => IAutoMovieVector3,
-  hover: number,
+  aim: IAutoMovieMotionHumanHand.IPressWrist,
 ): readonly IAutoMovieMotionHumanHand.DigitSurface[] {
+  const hover: number = aim.hover;
   const last: readonly IStep[] = presses.reduce(
     (steps: readonly IStep[], press: IFreePress, i: number): readonly IStep[] =>
       (press.digit === undefined ? TIPS : [press.digit]).map(
         (digit: IAutoMovieMotionHumanHand.DigitSurface): IStep => {
-          const place: IAutoMovieVector3 = wrist({ ...press, digit });
+          const place: IAutoMovieVector3 = AutoMovieMotionHumanHand.pressWrist(
+            body,
+            aim,
+            { ...press, digit },
+          );
           return i === 0
             ? { digit, place, cost: 0, before: null }
             : cheapest(

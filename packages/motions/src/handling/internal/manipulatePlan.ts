@@ -61,17 +61,6 @@ export function manipulatePlan(
     const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanHand.pressFacing(
       { side, from: hold.root, point: mine[0]!.site, normal: mine[0]!.normal },
     );
-    const wristOf: (
-      press: IAutoMovieMotionHumanHand.ISitePress,
-    ) => IAutoMovieVector3 = AutoMovieMotionHumanHand.pressWrist(body, {
-      side,
-      rotation,
-      hover: typeText.HOVER,
-    });
-    const shapeOf: (
-      press: IAutoMovieMotionHumanHand.IShapedPress,
-    ) => IAutoMovieMotionHumanHand.IPressShaped =
-      AutoMovieMotionHumanHand.pressShape(body, { side, hover: typeText.HOVER });
     const handBone: AutoMovieHumanoidBone = `${side}Hand`;
     const bones: ReadonlySet<AutoMovieHumanoidBone> = new Set([handBone]);
     const handFrame: IHumanPoseBones = preparePoseBones(
@@ -86,12 +75,16 @@ export function manipulatePlan(
     );
     const prepared: IPress[] = mine.map(
       (press: IAutoMovieMotionHumanManipulate.IPress): IPress => {
-        const wrist: IAutoMovieVector3 = wristOf({
-          digit: `${press.digit}Tip`,
-          point: press.site,
-          normal: press.normal,
-          travel: press.depth,
-        });
+        const wrist: IAutoMovieVector3 = AutoMovieMotionHumanHand.pressWrist(
+          body,
+          { side, rotation, hover: typeText.HOVER },
+          {
+            digit: `${press.digit}Tip`,
+            point: press.site,
+            normal: press.normal,
+            travel: press.depth,
+          },
+        );
         const contact: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(rotation),
           AutoMovieEngineVector3.subtract(
@@ -120,15 +113,20 @@ export function manipulatePlan(
             bones,
           ).pose,
         ).get(handBone)!;
-        const shape: IAutoMovieMotionHumanHand.IPressShaped = shapeOf({
-          digit: `${press.digit}Tip`,
-          wrist: {
-            point: achieved.worldPosition,
-            rotation: achieved.worldRotation,
-          },
-          point: press.site,
-          normal: press.normal,
-        });
+        const shape: IAutoMovieMotionHumanHand.IPressShaped =
+          AutoMovieMotionHumanHand.pressShape(
+            body,
+            { side, hover: typeText.HOVER },
+            {
+              digit: `${press.digit}Tip`,
+              wrist: {
+                point: achieved.worldPosition,
+                rotation: achieved.worldRotation,
+              },
+              point: press.site,
+              normal: press.normal,
+            },
+          );
         return {
           press,
           ...shape,
