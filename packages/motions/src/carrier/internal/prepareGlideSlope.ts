@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -223,9 +224,10 @@ export namespace prepareGlideSlope {
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /*
- * Small tolerance for the entering boots' material gap, metres.
+ * How far the entering boots' material may lie off the slope's plane, metres:
+ * a contact site's placement bound (`AutoMovieEngineFilmTolerance.SITE`).
  */
-const CONTACT: number = 0.005;
+const CONTACT: number = AutoMovieEngineFilmTolerance.SITE;
 
 /*
  * Angular agreement required between the material and authored plane.

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -75,7 +76,11 @@ export function prepareVaultArmFrames(
       return [...frame("left"), ...frame("right")];
     },
     step: AutoMovieMotionHumanArmCourse.STEP,
-    tolerance: { kind: "absolute", absolute: 0.00025 },
+    // The film's position resolution bounds the course's fit to its frames.
+    tolerance: {
+      kind: "absolute",
+      absolute: AutoMovieEngineFilmTolerance.REFINEMENT,
+    },
   });
   return (
     seconds: number,
