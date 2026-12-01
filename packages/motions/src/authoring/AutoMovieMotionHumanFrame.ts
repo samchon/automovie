@@ -1,28 +1,15 @@
 import {
   AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionFrame,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
-  AutoMovieEngineSweepRotation,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanSide,
-  IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetLink,
-  IAutoMovieMotionFrameTargetOffset,
-  IAutoMovieMotionFrameTargetPlace,
   IAutoMovieMotionFrameTargetSegment,
-  IAutoMovieMotionFrameTargetWorn,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanTarget,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -30,17 +17,10 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "../compose/internal/HUMAN_TARGET_DEFAULTS";
-import { humanTargetFallback } from "../compose/internal/humanTargetFallback";
 import { resolveHumanTarget } from "../compose/internal/resolveHumanTarget";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
-import type { IHumanBehindHeadRay } from "./internal/IHumanBehindHeadRay";
-import type { IHumanFrameSolves } from "./internal/IHumanFrameSolves";
-import { HUMAN_BEHIND_HEAD_OUTSIDE } from "./internal/HUMAN_BEHIND_HEAD_OUTSIDE";
-import { fingersHumanBehindHead } from "./internal/fingersHumanBehindHead";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import { rayHumanBehindHead } from "./internal/rayHumanBehindHead";
 import { frameHumanSurface } from "./internal/frameHumanSurface";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import { squareHumanFrameVector } from "./internal/squareHumanFrameVector";

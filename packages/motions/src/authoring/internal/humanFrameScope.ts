@@ -11,7 +11,6 @@ import type {
   IAutoMovieCurlChainUntilContact,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionEntityReader,
-  IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTargetSegment,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
