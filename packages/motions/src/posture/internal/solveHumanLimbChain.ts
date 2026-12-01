@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmClearance } from "./HumanArmClearance";
-import { HumanArmObstacleBones } from "./HumanArmObstacleBones";
+import { readHumanArmObstacleBones } from "./readHumanArmObstacleBones";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { fitHumanLimbContact } from "./fitHumanLimbContact";
@@ -96,7 +96,7 @@ export function solveHumanLimbChain(
           pose,
           readResolution(),
           new Set([
-            ...(arm ? HumanArmObstacleBones(others) : []),
+            ...(arm ? readHumanArmObstacleBones(others) : []),
             humanLimbChain(limb).effector,
             attached.on,
             ...(constants === undefined || constants.parent === null

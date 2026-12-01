@@ -3,12 +3,15 @@ import type {
   AutoMovieHumanoidBone,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "./HUMAN_ARM_OBSTACLE_BONES_TRUNK";
+
 /*
  * Bone frames whose colliders the forearm clearance reads: the trunk and both
  * whole legs, the segments the tangle audit reads an arm against, plus each
- * already placed arm's three segments.
+ * already placed arm's three segments. The four subsets are built once and
+ * shared, so the tangle audit may key its own reads by the returned set.
  */
-export function HumanArmObstacleBones(
+export function readHumanArmObstacleBones(
   arms: readonly AutoMovieHumanSide[] = [],
 ): ReadonlySet<AutoMovieHumanoidBone> {
   let mask: number = 0;
@@ -18,22 +21,6 @@ export function HumanArmObstacleBones(
   }
   return SETS[mask]!;
 }
-
-/*
- * Original axial collider names; leave this shared set unchanged.
- *
- * Defines the borrowed canonical trunk names shared by trunk filtering and
- * obstacle demand.
- */
-export const HUMAN_ARM_OBSTACLE_BONES_TRUNK: ReadonlySet<AutoMovieHumanoidBone> =
-  new Set<AutoMovieHumanoidBone>([
-    "hips",
-    "spine",
-    "chest",
-    "upperChest",
-    "neck",
-    "head",
-  ]);
 
 /*
  * Both legs' segments, whole: the tangle audit reads an arm against every
@@ -55,19 +42,24 @@ const LEGS: readonly AutoMovieHumanoidBone[] = [
  * The left arm's obstacle bones.
  */
 const LEFT_ARM: readonly AutoMovieHumanoidBone[] = [
-  "leftUpperArm", "leftLowerArm", "leftHand",
+  "leftUpperArm",
+  "leftLowerArm",
+  "leftHand",
 ];
 
 /*
  * The right arm's obstacle bones.
  */
 const RIGHT_ARM: readonly AutoMovieHumanoidBone[] = [
-  "rightUpperArm", "rightLowerArm", "rightHand",
+  "rightUpperArm",
+  "rightLowerArm",
+  "rightHand",
 ];
 
 /*
  * Four fixed membership subsets; actual placement retains profile order.
  */
+// A Set, since the tangle audit's obstacle contract reads one.
 const SETS: readonly ReadonlySet<AutoMovieHumanoidBone>[] = Array.from(
   { length: 4 },
   (_: unknown, mask: number): ReadonlySet<AutoMovieHumanoidBone> =>

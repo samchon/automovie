@@ -17,7 +17,7 @@ import type {
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "../../posture/internal/HumanArmObstacleBones";
+import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "../../posture/internal/HUMAN_ARM_OBSTACLE_BONES_TRUNK";
 
 /*
  * The trunk as a constraint on a floor law's way between two of its postures.

@@ -2,13 +2,13 @@ import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieJointPose, IA
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { solveHumanArmClearing } from "./solveHumanArmClearing";
-import { HumanArmObstacleBones } from "./HumanArmObstacleBones";
+import { readHumanArmObstacleBones } from "./readHumanArmObstacleBones";
 import { HumanArmOvershoot } from "./HumanArmOvershoot";
 import { poseBones } from "./poseBones";
 import { prepareHumanJointRom } from "./prepareHumanJointRom";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
-import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "./HumanArmObstacleBones";
+import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "./HUMAN_ARM_OBSTACLE_BONES_TRUNK";
 
 /*
  * The room a forearm needs beside its own trunk and beside the other arm.
@@ -46,7 +46,7 @@ export namespace HumanArmClearance {
   ): IAutoMovieMotionHumanColliders.IPlaced[] {
     return HumanColliderPlacement(body, bones).filter(
       (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-        HUMAN_ARM_OBSTACLE_BONES_TRUNK.has(segment.bone),
+        HUMAN_ARM_OBSTACLE_BONES_TRUNK.includes(segment.bone),
     );
   }
 
@@ -71,7 +71,7 @@ export namespace HumanArmClearance {
     placed?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   ): IAutoMovieMotionHumanColliders.IPlaced[] {
     const limbs: ReadonlySet<AutoMovieHumanoidBone> =
-      HumanArmObstacleBones(arms);
+      readHumanArmObstacleBones(arms);
     return (placed ?? HumanColliderPlacement(body, bones)).filter(
       (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
         limbs.has(segment.bone),

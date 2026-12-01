@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { HumanArmObstacleBones } from "../../../../../packages/motions/src/posture/internal/HumanArmObstacleBones";
+import { readHumanArmObstacleBones } from "../../../../../packages/motions/src/posture/internal/readHumanArmObstacleBones";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -37,7 +37,7 @@ import { HumanColliderPlacement } from "../../../../../packages/motions/src/post
 export async function test_motions_audit_auto_movie_motion_human_audit_tangle_arm_bound(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const m: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
-  const obstacles: ReadonlySet<AutoMovieHumanoidBone> = HumanArmObstacleBones();
+  const obstacles: ReadonlySet<AutoMovieHumanoidBone> = readHumanArmObstacleBones();
   const standing: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },

@@ -9,7 +9,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { HumanArmObstacleBones } from "./HumanArmObstacleBones";
+import { readHumanArmObstacleBones } from "./readHumanArmObstacleBones";
 
 /*
  * What each limb's fit reads of a pose, read once off the rig: per limb and per
@@ -50,7 +50,7 @@ export function humanLimbReads(
       ? [side === "left" ? "right" : "left"]
       : [];
     const obstacles: HumanLimbReadsReadObstacles = arm
-      ? HumanArmObstacleBones(others)
+      ? readHumanArmObstacleBones(others)
       : [];
 
     // The view's bones: the obstacles and the limb's own, closed under

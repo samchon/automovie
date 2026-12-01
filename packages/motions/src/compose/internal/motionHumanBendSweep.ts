@@ -11,8 +11,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieHingedArticulation,
   IAutoMovieJointAxes,
@@ -22,6 +22,7 @@ import type {
   IAutoMovieMotionHumanAuditTangle,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
+  IAutoMoviePrepareJointRotationProjection,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedJointAngles,
@@ -32,7 +33,7 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { HumanArmObstacleBones } from "../../posture/internal/HumanArmObstacleBones";
+import { readHumanArmObstacleBones } from "../../posture/internal/readHumanArmObstacleBones";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { prepareHumanBendBound } from "./prepareHumanBendBound";
 import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
@@ -40,7 +41,8 @@ import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
 import { motionHumanBendStrain } from "./motionHumanBendStrain";
 import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
-import { humanBendStrainHandOf, humanBendStrainLeast } from "./motionHumanBendStrain";
+import { humanBendStrainHandOf } from "./humanBendStrainHandOf";
+import { humanBendStrainLeast } from "./humanBendStrainLeast";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 
 /*
@@ -153,7 +155,7 @@ export function motionHumanBendSweep(
   // pair it cannot (`AutoMovieMotionHumanAuditTangle.arm`).
   const among: IAutoMovieMotionHumanAuditTangle.IAmong = {
     segments: new Set<AutoMovieHumanoidBone>([upperBone, lowerBone]),
-    obstacles: HumanArmObstacleBones(),
+    obstacles: readHumanArmObstacleBones(),
     allowance: HumanArmTrajectoryTerms.DEPTH,
   };
   const profile: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
@@ -441,7 +443,7 @@ export function motionHumanBendSweep(
   // prepared once for every candidate, as the arm planner prepares it
   // (`HumanArmTrajectoryDistal`).
   const projectHand:
-    | AutoMovieEngineMotionJointProjection.IProjector
+    | IAutoMoviePrepareJointRotationProjection.IProjector
     | undefined = distal
     ? AutoMovieEngineMotionJointProjection.prepare({
         domain: {
