@@ -43,10 +43,12 @@ import { readCommandArguments } from "./readCommandArguments";
  *   reported a script error.
  *
  * `create` and `add` take their files from `AutoMovieTemplateScaffold.create`
- * and refuse a non-empty target without `--force`, which writes over same-path
- * files and keeps every other file. On success they list the written files
- * relative to the target, then the next steps. A failed write stops there and
- * leaves the files already written.
+ * and refuse a non-empty target without `--force`. With it they replace only
+ * AutoMovie's shipped instructions, write missing files and keep every other
+ * existing file; an existing `pnpm-workspace.yaml` gains only missing catalog
+ * entries. On success they list the written and kept files relative to the
+ * target, then the next steps. A failed write stops there and leaves the files
+ * already written.
  *
  * Resolves to the process exit code, 0 after queuing the requested stdout text
  * or 1 after queuing a caught error's message and distinct `cause` objects'
@@ -211,7 +213,9 @@ Options:
   --workspace     Create a pnpm workspace root instead of a single production.
   --name          Package name; create asks for one when the target is the
                   current directory, and add defaults to the directory name.
-  --force         Install into a non-empty directory, replacing same-path files.
+  --force         Install into a non-empty directory. Replaces AutoMovie's
+                  AGENTS.md and .agents/, writes missing files and keeps
+                  every other existing file.
   --module        capture, inspect, render: the module whose subjects(props)
                   the page draws.
   --port          inspect: the port to serve on; default a free port.
@@ -244,9 +248,16 @@ Options:
 `;
 
 /*
- * Write one created installation into `directory`, then list the written files
- * and the next steps. A non-empty directory is refused unless `force` is set,
- * which writes over same-path files and keeps every other file.
+ * Write one created installation into `directory`, then list the written and
+ * kept files and the next steps. A non-empty directory is refused unless
+ * `force` is set.
+ *
+ * Only AutoMovie's shipped instructions (`AutoMovieTemplateScaffold.isInstruction`)
+ * replace an existing file. Every other existing file, configuration included,
+ * belongs to the project and is kept; a missing one is written, as Nx devkit's
+ * `generateFiles` does with `OverwriteStrategy.KeepExisting`. An existing
+ * `pnpm-workspace.yaml` only gains the catalog entries it lacks, keeping its
+ * pins.
  */
 function write(
   directory: string,
@@ -261,28 +272,43 @@ function write(
     fs.readdirSync(directory).length !== 0
   )
     throw new Error(
-      `${directory} is not empty; pass --force to write into it, replacing same-path files.`,
+      `${directory} is not empty; pass --force to write into it, keeping its existing files except AutoMovie's AGENTS.md and .agents/.`,
     );
   if (workspaceFile !== undefined) completeCatalogs(workspaceFile);
+  const written: string[] = [];
+  const kept: string[] = [];
   for (const [relative, content] of Object.entries(files)) {
     const file: string = path.join(directory, relative);
+    if (
+      AutoMovieTemplateScaffold.isInstruction(relative) === false &&
+      fs.existsSync(file)
+    ) {
+      if (relative === "pnpm-workspace.yaml" && completeCatalogs(file))
+        written.push(relative);
+      else kept.push(relative);
+      continue;
+    }
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, content, "utf8");
+    written.push(relative);
   }
   process.stdout.write(
-    `Scaffolded ${Object.keys(files).length} files into ${directory}\n\n` +
-      Object.keys(files)
-        .map((relative: string): string => `  ${relative}`)
-        .join("\n") +
+    `Scaffolded ${written.length} files into ${directory}\n\n` +
+      written.map((relative: string): string => `  ${relative}`).join("\n") +
+      (kept.length === 0
+        ? ""
+        : `\n\nKept ${kept.length} existing project files\n\n` +
+          kept.map((relative: string): string => `  ${relative}`).join("\n")) +
       AutoMovieCliScaffold.renderNextSteps(directory, props.kind),
   );
 }
 
 /*
- * Replace an incomplete catalog atomically. A concurrent updater or editor
- * leaves this invocation free to retry.
+ * Replace an incomplete catalog atomically and report whether the file
+ * changed. A concurrent updater or editor leaves this invocation free to
+ * retry.
  */
-function completeCatalogs(file: string): void {
+function completeCatalogs(file: string): boolean {
   const target: string = fs.realpathSync(file);
   const source: string = fs.readFileSync(target, "utf8");
   const next: string = AutoMovieTemplateScaffold.renderWorkspace({
@@ -290,7 +316,7 @@ function completeCatalogs(file: string): void {
     directory: path.dirname(file),
     source,
   });
-  if (next === source) return;
+  if (next === source) return false;
   const pending: string = `${target}.${randomUUID()}.tmp`;
   const descriptor: number = fs.openSync(
     pending,
@@ -305,14 +331,15 @@ function completeCatalogs(file: string): void {
       fs.closeSync(descriptor);
     }
     const current: string = fs.readFileSync(target, "utf8");
-    if (current === next) return;
+    if (current === next) return true;
     if (current !== source)
-      throw new Error(`${file} changed during add. Run the command again.`);
+      throw new Error(`${file} changed during install. Run the command again.`);
     fs.renameSync(pending, target);
     renamed = true;
   } finally {
     if (!renamed) fs.unlinkSync(pending);
   }
+  return true;
 }
 
 /*

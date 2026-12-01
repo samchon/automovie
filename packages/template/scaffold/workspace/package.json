@@ -2,8 +2,6 @@
   "name": "{{name}}",
   "private": true,
   "type": "module",
-  "version": "0.4.3",
-  "license": "MIT",
   "description": "An AutoMovie workspace of productions and their shared packages.",
   "engines": {
     "node": ">=22.23.2"

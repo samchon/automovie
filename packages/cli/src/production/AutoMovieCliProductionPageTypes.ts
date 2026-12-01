@@ -26,7 +26,10 @@ export namespace AutoMovieCliProductionPageTypes {
     /** The page's folder, the root it is served from. */
     folder: string;
 
-    /** The production's `vite.config.ts`, or `false` when it has none. */
+    /**
+     * The production's Vite config file, under any name Vite searches, or
+     * `false` when it has none.
+     */
     configFile: string | false;
 
     /** The production's `public` folder, or `false` when it has none. */

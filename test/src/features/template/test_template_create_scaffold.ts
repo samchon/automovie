@@ -16,7 +16,8 @@ interface IWorkspaceYaml {
 
 interface IManifest {
   name: string;
-  version: string;
+  version?: string;
+  license?: string;
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
 }
@@ -40,6 +41,10 @@ const ROOT: string = repositoryRoot();
  *    which names a skills root only inside a workspace.
  * 4. Rejected directory syntax throws. A name that resembles a replacement or
  *    another scaffold token is preserved in each layout's manifest.
+ * 5. The project owns its configuration: the production's `vite.config.ts`
+ *    imports only `vite`, no manifest carries AutoMovie's release version or a
+ *    license, and `isInstruction` claims exactly the files a workspace member
+ *    lacks besides `pnpm-workspace.yaml`, the shipped instructions.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public generator for every kind and checks the selected files, name, catalog ranges, installed guide and shared section. Leaking a citation, marker or dropping part of the section changes the expected output.
  * @evidence contracts/development/testing.md#independent-expectations Ranges come from the repository catalogs and template manifest. The expected guide is the authored Markdown with its source paragraph omitted. The three layouts differ in shared files and Evidence roots. A literal admitted name and a refused path distinguish substitution from admission.
@@ -225,4 +230,47 @@ export function test_template_create_scaffold(): void {
         ),
       );
   }
+
+  // 5. Project-owned configuration and AutoMovie-owned instructions.
+  TestValidator.equals(
+    "vite.config.ts imports only vite",
+    [...production["vite.config.ts"]!.matchAll(/from "([^"]+)"/gu)].map(
+      (match: RegExpMatchArray): string => match[1]!,
+    ),
+    ["vite"],
+  );
+  TestValidator.equals(
+    "no release version or license",
+    [production, workspace, member].map(
+      (files: Record<string, string>): [unknown, unknown] => {
+        const manifest: IManifest = JSON.parse(
+          files["package.json"]!,
+        ) as IManifest;
+        return [manifest.version, manifest.license];
+      },
+    ),
+    [
+      [undefined, undefined],
+      [undefined, undefined],
+      [undefined, undefined],
+    ],
+  );
+  for (const [kind, files] of [
+    ["production", production],
+    ["workspace", workspace],
+  ] as const)
+    TestValidator.equals(
+      `${kind} instructions are the files a member lacks`,
+      Object.keys(files)
+        .filter((relative: string): boolean =>
+          AutoMovieTemplateScaffold.isInstruction(relative),
+        )
+        .sort(),
+      Object.keys(files)
+        .filter(
+          (relative: string): boolean =>
+            !(relative in member) && relative !== "pnpm-workspace.yaml",
+        )
+        .sort(),
+    );
 }

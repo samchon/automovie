@@ -13,8 +13,8 @@ export interface IAutoMovieAddCommand {
   directory: string;
 
   /**
-   * False refuses a nonempty target. True allows replacing matching scaffold
-   * paths and keeps unrelated files.
+   * False refuses a nonempty target. True installs into it: missing files are
+   * written and every existing file, configuration included, is kept.
    */
   force: boolean;
 

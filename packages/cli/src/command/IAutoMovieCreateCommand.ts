@@ -14,8 +14,10 @@ export interface IAutoMovieCreateCommand {
   workspace: boolean;
 
   /**
-   * False refuses a nonempty target. True allows writing the scaffold's files
-   * there, replacing matching paths and retaining unrelated files.
+   * False refuses a nonempty target. True installs into it: AutoMovie's
+   * `AGENTS.md` and `.agents/` are replaced, missing files are written and
+   * every other existing file, configuration included, is kept. An existing
+   * `pnpm-workspace.yaml` gains only missing catalog entries.
    */
   force: boolean;
 

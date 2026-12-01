@@ -2,6 +2,7 @@ import type { IAutoMovieTemplateScaffoldProps } from "./IAutoMovieTemplateScaffo
 import type { IAutoMovieTemplateWorkspaceRequest } from "./IAutoMovieTemplateWorkspaceRequest";
 import { assertProjectName as assertProjectNameInternal } from "./internal/assertProjectName";
 import { create as createInternal } from "./internal/create";
+import { isInstruction as isInstructionInternal } from "./internal/isInstruction";
 import { renderWorkspace as renderWorkspaceInternal } from "./internal/renderWorkspace";
 
 /** Prepare the files and workspace settings used by the AutoMovie creator. */
@@ -23,6 +24,24 @@ export namespace AutoMovieTemplateScaffold {
     props: IAutoMovieTemplateScaffoldProps,
   ): Record<string, string> {
     return createInternal(props);
+  }
+
+  /**
+   * Tell whether AutoMovie owns a path `create` returns.
+   *
+   * AutoMovie owns only its shipped agent instructions: `AGENTS.md` and
+   * everything under `.agents/`. An installer replaces them with the
+   * installed version. Every other file, such as `package.json`,
+   * `vite.config.ts`, `tsconfig.json`, `PROJECT.md` and source, belongs to
+   * the project once written. An installer writes it only when it is missing
+   * and never overwrites the project's copy.
+   *
+   * @param relative A key of the map `create` returns: relative to the
+   *   installation, with forward slashes.
+   * @returns True for AutoMovie's shipped instructions.
+   */
+  export function isInstruction(relative: string): boolean {
+    return isInstructionInternal(relative);
   }
 
   /**

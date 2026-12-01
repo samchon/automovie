@@ -29,7 +29,7 @@ automovie candidate <open|present|request|complete|rate> [options]
 
 `add` runs at a workspace root and writes a production into `movies/shorts/<name>` or `movies/series/<name>`. A short runs brief → screenplay, and a series the long route. It fills missing dependency entries in `pnpm-workspace.yaml` and keeps existing pins and overrides. Run `pnpm install` again to link the production.
 
-`create` and `add` refuse a non-empty target unless `--force` is given, which replaces files at the same paths and keeps every other file.
+`create` and `add` refuse a non-empty target unless `--force` is given. With it, they replace only AutoMovie's shipped instructions, `AGENTS.md` and `.agents/`, and write missing files. Every other existing file, such as `vite.config.ts`, `package.json` or `PROJECT.md`, belongs to the project and is kept. An existing `pnpm-workspace.yaml` gains only the catalog entries it lacks.
 
 ## capture
 
@@ -63,7 +63,7 @@ These options belong to the commands themselves; every other option of `capture`
 | --- | --- |
 | `--workspace` | `create`: a pnpm workspace root instead of a single production |
 | `--name` | `create`, `add`: the package name |
-| `--force` | `create`, `add`: install into a non-empty directory, replacing same-path files |
+| `--force` | `create`, `add`: install into a non-empty directory, replacing only AutoMovie's `AGENTS.md` and `.agents/` and keeping every other existing file |
 | `--module` | `capture`, `inspect`, `render`: the module whose `subjects(props)` the page draws |
 | `--props` | `capture`, `inspect`, `render`: a JSON file the module's `subjects` is called with, `null` by default |
 | `--file` | `capture`: an encoded video file instead of a subject |

@@ -40,7 +40,10 @@ export namespace AutoMovieCliCommand {
    * `automovie-examples`. Add requires `pnpm-workspace.yaml` in the working
    * directory, completes its missing catalog entries and writes the production
    * to `movies/<family>/<directory>`. A failed file write can leave a catalog
-   * update and earlier files in place.
+   * update and earlier files in place. With `--force` into a non-empty
+   * target, create and add replace only AutoMovie's `AGENTS.md` and
+   * `.agents/`, write missing files and keep every other existing file, such
+   * as `vite.config.ts`, `package.json` and `PROJECT.md`.
    *
    * Capture, inspect, render, review and check run from the current working
    * directory. Inspect serves its page until stopped. Review can record the

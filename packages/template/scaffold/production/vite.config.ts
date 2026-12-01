@@ -1,6 +1,4 @@
-import automovie from "automovie";
+import { defineConfig } from "vite";
 
-export default automovie.AutoMovieCliProductionPage.viteConfig(
-  import.meta.url,
-  import.meta.resolve,
-);
+// https://vite.dev/config/
+export default defineConfig({});

@@ -14,7 +14,8 @@ import type { AutoMovieCliProductionPageTypes } from "../AutoMovieCliProductionP
  * `main.js` whose text `script` writes from the module's import specifier, a
  * path relative to the folder with the module's own extension, so the page
  * imports exactly the named file even where a compiled `.js` lies beside it.
- * `configFile` is the production's `vite.config.ts` when it has one, and
+ * `configFile` is the production's Vite config file when it has one, found
+ * under the names and in the order Vite itself searches a root, and
  * `publicDir` its `public` folder when it has one, `false` otherwise.
  *
  * It throws naming the module when the module does not exist, before anything
@@ -48,12 +49,28 @@ export function writeProductionModulePage(
     props.script(relative.startsWith(".") ? relative : `./${relative}`),
   );
 
-  const config: string = path.join(props.root, "vite.config.ts");
+  const config: string | undefined = VITE_CONFIG_FILES.map(
+    (name: string): string => path.join(props.root, name),
+  ).find((file: string): boolean => fs.existsSync(file));
   const publicDir: string = path.join(props.root, "public");
   return {
     folder,
-    configFile: fs.existsSync(config) ? config : false,
+    configFile: config ?? false,
     publicDir: fs.existsSync(publicDir) ? publicDir : false,
     remove: (): void => fs.rmSync(folder, { recursive: true, force: true }),
   };
 }
+
+/*
+ * The config file names Vite looks for in a root, in Vite's order
+ * (`DEFAULT_CONFIG_FILES` in vite 5.4 `src/node/constants.ts`), so a
+ * production that renames its config keeps it in every CLI page.
+ */
+const VITE_CONFIG_FILES: readonly string[] = [
+  "vite.config.js",
+  "vite.config.mjs",
+  "vite.config.ts",
+  "vite.config.cjs",
+  "vite.config.mts",
+  "vite.config.cts",
+];
