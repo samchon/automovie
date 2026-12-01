@@ -19,7 +19,6 @@ import { AutoMovieArchetypeShoppingTrolley } from "./AutoMovieArchetypeShoppingT
 import { AutoMovieArchetypeWagon } from "./AutoMovieArchetypeWagon";
 import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
 import { CartFit } from "./internal/CartFit";
-import { CartRecipe } from "./internal/CartRecipe";
 import { cartTowed } from "./internal/cartTowed";
 import type { ICartModels } from "./internal/ICartModels";
 import type { ICartRest } from "./internal/ICartRest";
@@ -249,7 +248,16 @@ export namespace AutoMovieArchetypeCart {
   ];
 
   /** Each kind's model name. */
-  export const NAMES: Readonly<Record<Kind, string>> = CartRecipe.NAMES;
+  export const NAMES: Readonly<Record<Kind, string>> = {
+    trolley: "shopping trolley",
+    wheelbarrow: "wheelbarrow",
+    cart: "two-wheeled cart",
+    rickshaw: "rickshaw",
+    chariot: "chariot",
+    limber: "limber",
+    wagon: "wagon",
+    carriage: "brougham",
+  };
 
   /**
    * What each kind rests on and on what ground, for its body's friction
@@ -260,7 +268,16 @@ export namespace AutoMovieArchetypeCart {
    * rickshaw's (the Hong Kong rules of 1882 give its tyre's width only), the
    * chariot's (rawhide or wood) and the limber's.
    */
-  export const RESTS: Readonly<Record<Kind, IRestsEntry>> = CartRecipe.RESTS;
+  export const RESTS: Readonly<Record<Kind, IRestsEntry>> = {
+    trolley: {},
+    wheelbarrow: { rests: "rubber" },
+    cart: {},
+    rickshaw: {},
+    chariot: {},
+    limber: {},
+    wagon: { rests: "steel", ground: "stone" },
+    carriage: {},
+  };
 
   /**
    * The read carriers by kind, each whole, with the options picked on their own
@@ -681,7 +698,30 @@ export namespace AutoMovieArchetypeCart {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = CartRecipe.UNITS;
+  > = {
+    length: "m",
+    width: "m",
+    handleHeight: "m",
+    handleSpacing: "m",
+    gripDiameter: "m",
+    wheelDiameter: "m",
+    track: "m",
+    shaftLength: "m",
+    clearance: "m",
+    seatHeight: "m",
+    gripHeight: "m",
+    floorWidth: "m",
+    floorDepth: "m",
+    railHeight: "m",
+    poleLength: "m",
+    withersHeight: "m",
+    girth: "m",
+    height: "m",
+    bedDepth: "m",
+    frontWheelDiameter: "m",
+    wheelbase: "m",
+    mass: "kg",
+  };
 
   /**
    * The parameters: the kind, its read model and options, and any free

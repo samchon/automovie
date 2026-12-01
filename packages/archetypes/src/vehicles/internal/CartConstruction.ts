@@ -3,7 +3,6 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
 import { CartFit } from "./CartFit";
-import { CartRecipe } from "./CartRecipe";
 
 /*
  * Assemble a land carrier from the historical catalogue.
@@ -32,7 +31,7 @@ export function CartConstruction(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCart.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCart.Dimension>(
       "cart",
-      CartRecipe.UNITS,
+      AutoMovieArchetypeCart.UNITS,
       seed,
       params,
     );
@@ -73,11 +72,11 @@ export function CartConstruction(
     material: "composite",
     acoustic: kind === "trolley" || kind === "wheelbarrow" ? "metal" : "wood",
     id: params.id,
-    name: CartRecipe.NAMES[kind],
+    name: AutoMovieArchetypeCart.NAMES[kind],
     draw,
   });
   build(builder, d);
-  return builder.build(d.mass!, CartRecipe.RESTS[kind]);
+  return builder.build(d.mass!, AutoMovieArchetypeCart.RESTS[kind]);
 }
 
 /*
