@@ -67,66 +67,64 @@ export function admitHumanLimbGoal(
   return goal;
 }
 
-export namespace admitHumanLimbGoal {
-  /*
-   * How far past the limb's reach an exact goal may lie before it is refused,
-   * metres: the millimetre the fit and the planner read positions to.
-   */
-  export const REACH_TOLERANCE: number = 0.001;
+/*
+ * How far past the limb's reach an exact goal may lie before it is refused,
+ * metres: the millimetre the fit and the planner read positions to.
+ */
+export const ADMIT_HUMAN_LIMB_GOAL_REACH_TOLERANCE: number = 0.001;
 
-  /*
-   * Admit an exact goal (`IAutoMovieHumanLimbGoal.reach`) only within the
-   * limb's reach: its end-joint point no farther from the limb's root joint
-   * (shoulder or hip), as the pose before the fit places it, than the limb's
-   * two segments reach, plus `REACH_TOLERANCE`. A goal attached to a bone is
-   * read in the world first (`humanLimbGoalWorld`). A goal that reaches
-   * `"toward"` (the default) is admitted as it is: the limb stops short of it.
-   * Parameter body: The performer's body.
-   * Parameter pose: The pose before the fit.
-   * Parameter limb: The limb.
-   * Parameter goal: The goal.
-   * Returns: The goal, unchanged.
-   * A `reach` refusal on `<limb>.point` whose value is the shortfall,
-   * millimetres.
-   */
-  export function reach(
-    body: IAutoMovieMotionHumanBody,
-    pose: IAutoMoviePose,
-    limb: AutoMovieHumanLimb,
-    goal: IAutoMovieHumanLimbGoal,
-  ): IAutoMovieHumanLimbGoal {
-    if (goal.reach !== "exact") return goal;
-    const chain: IAutoMoviePlantChain = humanLimbChain(limb);
-    const bones = poseBones(
-      body,
-      pose,
-      undefined,
-      new Set([chain.upper, chain.lower, chain.effector]),
-    );
-    const root: IAutoMovieVector3 = bones.get(chain.upper)!.worldPosition;
-    const middle: IAutoMovieVector3 = bones.get(chain.lower)!.worldPosition;
-    const end: IAutoMovieVector3 = bones.get(chain.effector)!.worldPosition;
-    const length: number =
-      AutoMovieEngineVector3.distance(root, middle) +
-      AutoMovieEngineVector3.distance(middle, end);
-    const point: IAutoMovieVector3 = humanLimbGoalWorld(
-      body,
-      pose,
-      limb,
-      goal,
-    ).point;
-    const distance: number = AutoMovieEngineVector3.distance(root, point);
-    if (distance <= length + REACH_TOLERANCE) return goal;
-    const short: number = (distance - length) * 1000;
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: `${limb}.point`,
-      value: short,
-      feasible: { kind: "range", minimum: 0, maximum: length, unit: "m" },
-      reason: `the ${limb}'s exact goal lies ${short.toFixed(1)} mm past its reach: ${distance.toFixed(3)} m from its root joint, which its segments reach ${length.toFixed(3)} m from`,
-      fix: "bring the goal within the limb's reach, or let the limb reach toward it",
-    });
-  }
+/*
+ * Admit an exact goal (`IAutoMovieHumanLimbGoal.reach`) only within the
+ * limb's reach: its end-joint point no farther from the limb's root joint
+ * (shoulder or hip), as the pose before the fit places it, than the limb's
+ * two segments reach, plus `REACH_TOLERANCE`. A goal attached to a bone is
+ * read in the world first (`humanLimbGoalWorld`). A goal that reaches
+ * `"toward"` (the default) is admitted as it is: the limb stops short of it.
+ * Parameter body: The performer's body.
+ * Parameter pose: The pose before the fit.
+ * Parameter limb: The limb.
+ * Parameter goal: The goal.
+ * Returns: The goal, unchanged.
+ * A `reach` refusal on `<limb>.point` whose value is the shortfall,
+ * millimetres.
+ */
+export function admitHumanLimbReach(
+  body: IAutoMovieMotionHumanBody,
+  pose: IAutoMoviePose,
+  limb: AutoMovieHumanLimb,
+  goal: IAutoMovieHumanLimbGoal,
+): IAutoMovieHumanLimbGoal {
+  if (goal.reach !== "exact") return goal;
+  const chain: IAutoMoviePlantChain = humanLimbChain(limb);
+  const bones = poseBones(
+    body,
+    pose,
+    undefined,
+    new Set([chain.upper, chain.lower, chain.effector]),
+  );
+  const root: IAutoMovieVector3 = bones.get(chain.upper)!.worldPosition;
+  const middle: IAutoMovieVector3 = bones.get(chain.lower)!.worldPosition;
+  const end: IAutoMovieVector3 = bones.get(chain.effector)!.worldPosition;
+  const length: number =
+    AutoMovieEngineVector3.distance(root, middle) +
+    AutoMovieEngineVector3.distance(middle, end);
+  const point: IAutoMovieVector3 = humanLimbGoalWorld(
+    body,
+    pose,
+    limb,
+    goal,
+  ).point;
+  const distance: number = AutoMovieEngineVector3.distance(root, point);
+  if (distance <= length + ADMIT_HUMAN_LIMB_GOAL_REACH_TOLERANCE) return goal;
+  const short: number = (distance - length) * 1000;
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "reach",
+    axis: `${limb}.point`,
+    value: short,
+    feasible: { kind: "range", minimum: 0, maximum: length, unit: "m" },
+    reason: `the ${limb}'s exact goal lies ${short.toFixed(1)} mm past its reach: ${distance.toFixed(3)} m from its root joint, which its segments reach ${length.toFixed(3)} m from`,
+    fix: "bring the goal within the limb's reach, or let the limb reach toward it",
+  });
 }
 
 /*

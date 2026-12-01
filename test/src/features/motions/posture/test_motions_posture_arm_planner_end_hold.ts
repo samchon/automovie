@@ -7,9 +7,10 @@ import { TestValidator } from "@nestia/e2e";
 import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
 import { HumanArmSeed } from "../../../../../packages/motions/src/posture/internal/HumanArmSeed";
 import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
-import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
+import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+import { windowHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 
 /**
  * A trajectory that ends as its hold begins, where the law fixes the arm there, is
@@ -45,8 +46,8 @@ export async function test_motions_posture_arm_planner_end_hold(): Promise<void>
       }),
     ),
   };
-  const of: ReturnType<typeof HumanArmTrajectoryContext.prepare> =
-    HumanArmTrajectoryContext.prepare(
+  const of: ReturnType<typeof prepareHumanArmTrajectoryContext> =
+    prepareHumanArmTrajectoryContext(
       loaded.whole.body,
       loaded.whole.arms.map(
         (arm: HumanArmTrajectory.IArm): AutoMovieHumanSide => arm.side,
@@ -77,9 +78,9 @@ export async function test_motions_posture_arm_planner_end_hold(): Promise<void>
   // 3. A window ending there stays fixed; one ending earlier is solved.
   const tail: number[] = [last - 3, last - 2, last - 1, last];
   const ending: HumanArmTrajectoryModel.IContext | undefined =
-    HumanArmTrajectoryContext.window(fixed, tail, false);
+    windowHumanArmTrajectoryContext(fixed, tail, false);
   const inner: HumanArmTrajectoryModel.IContext | undefined =
-    HumanArmTrajectoryContext.window(
+    windowHumanArmTrajectoryContext(
       fixed,
       tail.map((k: number): number => k - 1),
       false,

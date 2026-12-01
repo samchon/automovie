@@ -9,6 +9,7 @@ import type {
 
 import type { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 
 /*
  * Read a contact's height above the outward side of its authored surface.
@@ -26,7 +27,7 @@ import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 export function HumanArmSurfaceLift(
   at: HumanArmTrajectoryPairs.ILocated,
   contact: IAutoMovieVector3,
-): HumanArmSurfaceLift.IReading | undefined {
+): IHumanArmSurfaceLiftReading | undefined {
   if (at.normal === undefined || at.shape === undefined) return undefined;
   // Bound after narrowing: the hoisted `point` below reads the normal.
   const normal: IAutoMovieVector3 = at.normal;
@@ -39,7 +40,7 @@ export function HumanArmSurfaceLift(
       contact,
       contact,
     );
-  function local(): HumanArmSurfaceLift.IReading {
+  function local(): IHumanArmSurfaceLiftReading {
     return {
       metres: nearest.distance - height,
       normal: at.normalAt(contact),
@@ -92,22 +93,3 @@ export function HumanArmSurfaceLift(
   return { metres: -high, normal };
 }
 
-/*
- * A surface height shared by admission and its convex subproblem.
- */
-export namespace HumanArmSurfaceLift {
-  /*
-   * The height and the direction in which it increases.
-   */
-  export interface IReading {
-    /*
-     * Signed clearance, metres.
-     */
-    metres: number;
-
-    /*
-     * The direction of positive change in world coordinates.
-     */
-    normal: IAutoMovieVector3;
-  }
-}

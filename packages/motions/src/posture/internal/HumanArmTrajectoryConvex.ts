@@ -11,20 +11,23 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmShapes } from "./HumanArmShapes";
-import type { HumanArmSurfaceLift } from "./HumanArmSurfaceLift";
-import { HumanArmSweepGradient } from "./HumanArmSweepGradient";
 import { HumanArmTrajectoryJacobians } from "./HumanArmTrajectoryJacobians";
-import { HumanArmTrajectoryLimits } from "./HumanArmTrajectoryLimits";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryRanges } from "./HumanArmTrajectoryRanges";
 import { HumanArmTrajectorySiteError } from "./HumanArmTrajectorySiteError";
-import { HumanArmTrajectorySmooth } from "./HumanArmTrajectorySmooth";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 import { HumanContactFreedom } from "./HumanContactFreedom";
+import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
+import { humanArmSmoothGradient } from "./HumanArmTrajectorySmooth";
+import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";
+import { humanArmCarriedJacobian } from "./HumanArmTrajectoryJacobians";
+import { humanArmSweepEnds } from "./HumanArmSweepGradient";
+import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
+import { humanArmTrajectoryLimitRows } from "./HumanArmTrajectoryLimits";
 
 /*
  * The convex subproblem of an arms' trajectory about an iterate
@@ -63,13 +66,13 @@ export namespace HumanArmTrajectoryConvex {
     x: readonly (readonly number[])[][],
     at0: HumanArmTrajectoryModel.IEvaluation,
     mu: number,
-    smooth: HumanArmTrajectorySmooth.ISmooth,
+    smooth: IHumanArmTrajectorySmooth,
     fixSite: boolean | "region" = false,
   ): IAutoMovieMotionHumanQuadraticProgram.IProblem {
     const at: HumanArmTrajectoryModel.IEvaluation = at0;
     const n: number = c.n;
     const width: number = c.width;
-    const { vars, band }: HumanArmTrajectorySmooth.ISmooth = smooth;
+    const { vars, band }: IHumanArmTrajectorySmooth = smooth;
     let variables: number = vars;
 
     // The accelerations' and the anchor's terms are exact: their curvature
@@ -78,7 +81,7 @@ export namespace HumanArmTrajectoryConvex {
       (row: Float64Array): Float64Array => Float64Array.from(row),
     );
     const q: Float64Array = new Float64Array(vars);
-    HumanArmTrajectorySmooth.gradient(smooth, x, q);
+    humanArmSmoothGradient(smooth, x, q);
     const rows: IAutoMovieMotionHumanQuadraticProgram.IRow[] = [];
     function index(a: number, k: number, f: number): number {
       return (k - 1) * width + c.offset[a]! + f;
@@ -101,7 +104,7 @@ export namespace HumanArmTrajectoryConvex {
     }
     // The Jacobians of every probe, the contact and the hand's rotation
     // (`HumanArmTrajectoryJacobians`).
-    const jac: HumanArmTrajectoryJacobians.IJacobian[][] = HumanArmTrajectoryJacobians(c, x, at);
+    const jac: IHumanArmTrajectoryJacobiansJacobian[][] = HumanArmTrajectoryJacobians(c, x, at);
     function along(
       a: number,
       k: number,
@@ -129,7 +132,7 @@ export namespace HumanArmTrajectoryConvex {
       owner: ConvexifyCarriedOwner,
       p: IAutoMovieVector3,
     ): IAutoMovieVector3[] {
-      return HumanArmTrajectoryJacobians.carried(at, jac, b, k, owner, p);
+      return humanArmCarriedJacobian(at, jac, b, k, owner, p);
     }
     x.forEach((arm, a: number): void => {
       for (let k: number = 0; k + 1 < n; ++k) {
@@ -223,7 +226,7 @@ export namespace HumanArmTrajectoryConvex {
           const s0: IAutoMovieMotionHumanArmGeometry.IShape =
             frame.shapes[shape]!;
           const [ga, gb]: [IAutoMovieVector3, IAutoMovieVector3] =
-            HumanArmSweepGradient.ends(s0, sweep);
+            humanArmSweepEnds(s0, sweep);
           const s: ILinear = join(
             ...(inner(start)
               ? [along(a, start, jac[a]![start]!.probe(probe), ga)]
@@ -308,7 +311,7 @@ export namespace HumanArmTrajectoryConvex {
               weight: mu,
             });
           }
-          const surface: HumanArmSurfaceLift.IReading | undefined =
+          const surface: IHumanArmSurfaceLiftReading | undefined =
             at0.lifts[a]![k];
           if (surface !== undefined) {
             const v: ILinear = relative(surface.normal);
@@ -323,7 +326,7 @@ export namespace HumanArmTrajectoryConvex {
             });
             square(HumanArmTrajectoryTerms.LIFT, lift, v.idx, v.coef);
           }
-          rows.push(...HumanArmTrajectoryLimits.rows(c, at0, jac, a, k, site, mu, index));
+          rows.push(...humanArmTrajectoryLimitRows(c, at0, jac, a, k, site, mu, index));
           if (site.rotation !== undefined) {
             // Off the asked rotation turned by the hand's twist about the
             // site's free axis (`HumanArmTrajectoryPairs.held`), and only across that axis: the

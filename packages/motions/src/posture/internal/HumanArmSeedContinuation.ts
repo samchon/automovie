@@ -51,7 +51,7 @@ export function HumanArmSeedContinuation(
       return { point: HumanArmTrajectoryPairs.pad(placed, site.contact), rotation: placed.hand };
     },
   );
-  const steps: number = Math.ceil(1 / HumanArmSeedContinuation.NEEDLE);
+  const steps: number = Math.ceil(1 / HUMAN_ARM_SEED_CONTINUATION_NEEDLE);
   let q: number[][] = rest.map((v: readonly number[]): number[] => [...v]);
   for (let s: number = 1; s < steps; ++s) {
     const share: number = s / steps;
@@ -92,16 +92,11 @@ export function HumanArmSeedContinuation(
   return closed.met ? closed.x : undefined;
 }
 /*
- * Step-size parameter for the inverse-kinematics continuation.
+ * The share of a coordinate's range a needle solution's basin stays within:
+ * no solve started 0.02 of the range from the hat-on-crown hold instant's
+ * solution (6 trials) reconverged to it.
  */
-export namespace HumanArmSeedContinuation {
-  /*
-   * The share of a coordinate's range a needle solution's basin stays within:
-   * no solve started 0.02 of the range from the hat-on-crown hold instant's
-   * solution (6 trials) reconverged to it.
-   */
-  export const NEEDLE: number = 0.02;
-}
+export const HUMAN_ARM_SEED_CONTINUATION_NEEDLE: number = 0.02;
 
 /*
  * A local solve's result.

@@ -20,7 +20,6 @@ import path from "node:path";
 import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
 import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryContactContinuation } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactContinuation";
-import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
 import type { IHumanFixture } from "../fixtures/IHumanFixture";
@@ -28,6 +27,7 @@ import { humanFixture } from "../fixtures/humanFixture";
 import { repositoryRoot } from "../repositoryRoot";
 import { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
+import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 
 /**
  * An arm-planner problem a law handed the planner, stored once under
@@ -286,7 +286,7 @@ export namespace armPlannerFixture {
     const { body, stored, whole } = loaded;
     const out: string[] = [];
     const c: HumanArmTrajectoryModel.IContext =
-      HumanArmTrajectoryContext.prepare(
+      prepareHumanArmTrajectoryContext(
         body,
         stored.problem.arms.map(
           (arm: IStoredArm): AutoMovieHumanSide => arm.side,

@@ -17,43 +17,38 @@ export function alignHumanHandSurface(
 }
 
 /*
- * Fixed-rest alignment for repeated actual world direction pairs.
+ * Prepare the fixed inverse rest basis once. Each world-frame read projects
+ * its own forward direction, refuses a parallel frame and composes the same
+ * normalized rotation as the direct entry for admitted geometry.
  */
-export namespace alignHumanHandSurface {
-  /*
-   * Prepare the fixed inverse rest basis once. Each world-frame read projects
-   * its own forward direction, refuses a parallel frame and composes the same
-   * normalized rotation as the direct entry for admitted geometry.
-   */
-  export function prepare(
-    rest: Pick<
-      IAutoMovieMotionHumanHand.IFrame,
-      AlignHumanHandSurfacePrepareRest
-    >,
-  ): (
+export function prepareHumanHandAlignment(
+  rest: Pick<
+    IAutoMovieMotionHumanHand.IFrame,
+    AlignHumanHandSurfacePrepareRest
+  >,
+): (
+  world: Pick<
+    IAutoMovieMotionHumanHand.IFrame,
+    AlignHumanHandSurfacePrepareWorldResult
+  >,
+) => IAutoMovieQuaternion {
+  const fixed: Pick<
+    IAutoMovieMotionHumanHand.IFrame,
+    AlignHumanHandSurfacePrepareFixed
+  > = {
+    normal: { ...rest.normal },
+    forward: { ...rest.forward },
+  };
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(basis(fixed));
+  return (
     world: Pick<
       IAutoMovieMotionHumanHand.IFrame,
-      AlignHumanHandSurfacePrepareWorldResult
+      AlignHumanHandSurfacePrepareWorld
     >,
-  ) => IAutoMovieQuaternion {
-    const fixed: Pick<
-      IAutoMovieMotionHumanHand.IFrame,
-      AlignHumanHandSurfacePrepareFixed
-    > = {
-      normal: { ...rest.normal },
-      forward: { ...rest.forward },
-    };
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(basis(fixed));
-    return (
-      world: Pick<
-        IAutoMovieMotionHumanHand.IFrame,
-        AlignHumanHandSurfacePrepareWorld
-      >,
-    ): IAutoMovieQuaternion => {
-      const into: IAutoMovieQuaternion = basis(world);
-      return composed(into, inverse);
-    };
-  }
+  ): IAutoMovieQuaternion => {
+    const into: IAutoMovieQuaternion = basis(world);
+    return composed(into, inverse);
+  };
 }
 
 /*

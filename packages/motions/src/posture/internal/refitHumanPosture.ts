@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { HumanLimbPair } from "./HumanLimbPair";
-import type { HumanLimbView } from "./HumanLimbView";
 import { applyHumanLimbFit } from "./applyHumanLimbFit";
 import { fitHumanLimbContact } from "./fitHumanLimbContact";
 import { orderHumanLimbs } from "./orderHumanLimbs";
@@ -25,6 +24,7 @@ import type { IHumanPostureRoute } from "./IHumanPostureRoute";
 import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { prepareHumanLimbAt } from "./prepareHumanLimbAt";
 import { humanLimbChain } from "./humanLimbChain";
+import { admitHumanLimbPose } from "./HumanLimbView";
 
 /*
  * Fit one person's already placed pose in attachment order, with independent
@@ -81,7 +81,7 @@ export function refitHumanPosture(
   // A pose the assembly just made holds one record a bone, each with the
   // bone's own name and three angles, so its admission has nothing to
   // refuse and is not run. The root is read by every fit's own reduced pose.
-  if (read !== null && !assembled) HumanLimbView.admitted(body, pose);
+  if (read !== null && !assembled) admitHumanLimbPose(body, pose);
   const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] = {};
   const values: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["values"] = {};
   const placed: AutoMovieHumanSide[] = (["left", "right"] as const).filter(

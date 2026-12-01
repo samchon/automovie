@@ -1,5 +1,7 @@
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import type { IHumanArmTrajectorySmoothTerm } from "./IHumanArmTrajectorySmoothTerm";
+import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
 
 /*
  * A context's quadratic terms and their curvature.
@@ -8,7 +10,7 @@ import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
  */
 export function HumanArmTrajectorySmooth(
   c: HumanArmTrajectoryModel.IContext,
-): HumanArmTrajectorySmooth.ISmooth {
+): IHumanArmTrajectorySmooth {
   const n: number = c.n;
   const vars: number = (c.open ? n - 1 : n - 2) * c.width;
   const band: number = 3 * c.width - 1;
@@ -16,7 +18,7 @@ export function HumanArmTrajectorySmooth(
     { length: vars },
     (): Float64Array => new Float64Array(band + 1),
   );
-  const terms: HumanArmTrajectorySmooth.ITerm[] = [];
+  const terms: IHumanArmTrajectorySmoothTerm[] = [];
   function variable(a: number, k: number, f: number): number {
     return (k - 1) * c.width + c.offset[a]! + f;
   }
@@ -86,102 +88,23 @@ export function HumanArmTrajectorySmooth(
 }
 
 /*
- * The part of an arms' trajectory's objective that is quadratic in the
- * coordinates themselves (`HumanArmTrajectoryModel`): each free coordinate's
- * squared second difference over the waypoints, and a still configuration's
- * squared distance from its anchor. Its curvature depends on the waypoints'
- * count and the free coordinates alone, so it is built once for a context and
- * every convex model of that context starts from a copy of it; only its
- * gradient is read at an iterate.
+ * Add the terms' gradient at an iterate to a convex model's linear term: `2 w
+ * c r` per term, with `r` its residual at the iterate.
+ * Parameter smooth: The context's terms.
+ * Parameter x: Each arm's coordinates at each waypoint.
+ * Parameter q: The linear term, added to in place.
  */
-export namespace HumanArmTrajectorySmooth {
-  /*
-   * One squared residual `weight * r^2` with `r` linear in the coordinates.
-   */
-  export interface ITerm {
-    /*
-     * The term's weight.
-     */
-    weight: number;
-
-    /*
-     * The variables the residual moves with, by index in the convex model.
-     */
-    index: number[];
-
-    /*
-     * Each variable's coefficient in the residual.
-     */
-    coef: number[];
-
-    /*
-     * The arm whose coordinates the residual's value is read from.
-     */
-    arm: number;
-
-    /*
-     * The coordinate, among the arm's nine.
-     */
-    coordinate: number;
-
-    /*
-     * The waypoints the value sums, each with its factor, in the order summed.
-     */
-    from: readonly (readonly [number, number])[];
-
-    /*
-     * A constant added to the value: the anchor's coordinate, negated; zero for
-     * a second difference.
-     */
-    offset: number;
-  }
-
-  /*
-   * The quadratic terms of a context and their curvature.
-   */
-  export interface ISmooth {
-    /*
-     * The convex model's variables.
-     */
-    vars: number;
-
-    /*
-     * Its half-bandwidth.
-     */
-    band: number;
-
-    /*
-     * The terms' summed curvature, twice each weight times its coefficients'
-     * outer product.
-     */
-    p: Float64Array[];
-
-    /*
-     * The terms, each arm's second differences by waypoint and coordinate, then
-     * its anchor's.
-     */
-    terms: ITerm[];
-  }
-
-  /*
-   * Add the terms' gradient at an iterate to a convex model's linear term: `2 w
-   * c r` per term, with `r` its residual at the iterate.
-   * Parameter smooth: The context's terms.
-   * Parameter x: Each arm's coordinates at each waypoint.
-   * Parameter q: The linear term, added to in place.
-   */
-  export function gradient(
-    smooth: ISmooth,
-    x: readonly (readonly (readonly number[])[])[],
-    q: Float64Array,
-  ): void {
-    for (const term of smooth.terms) {
-      let r: number = term.offset;
-      for (const [k, w] of term.from)
-        r += w * x[term.arm]![k]![term.coordinate]!;
-      for (let i: number = 0; i < term.index.length; ++i)
-        q[term.index[i]!] =
-          q[term.index[i]!]! + 2 * term.weight * term.coef[i]! * r;
-    }
+export function humanArmSmoothGradient(
+  smooth: IHumanArmTrajectorySmooth,
+  x: readonly (readonly (readonly number[])[])[],
+  q: Float64Array,
+): void {
+  for (const term of smooth.terms) {
+    let r: number = term.offset;
+    for (const [k, w] of term.from)
+      r += w * x[term.arm]![k]![term.coordinate]!;
+    for (let i: number = 0; i < term.index.length; ++i)
+      q[term.index[i]!] =
+        q[term.index[i]!]! + 2 * term.weight * term.coef[i]! * r;
   }
 }

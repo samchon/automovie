@@ -27,9 +27,7 @@ import { walkDelayed } from "../../compose/locomotion/walkDelayed";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
-import { motionHumanArmJointTrajectory } from "../../compose/internal/motionHumanArmJointTrajectory";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFreedomChoice } from "../../posture/internal/HumanFreedomChoice";
@@ -43,11 +41,14 @@ import { pushSled } from "./pushSled";
 import { pushSledCarry } from "./pushSledCarry";
 import { pushSledHandles } from "./pushSledHandles";
 import { pushSledStance } from "./pushSledStance";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { planWalk } from "../../compose/locomotion/walk";
 import { planStand } from "../../compose/locomotion/stand";
+import { humanTrunkPoseSunk } from "../../compose/internal/HumanTrunkPose";
+import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
+import { humanArmJointTrajectoryCarrier } from "../../compose/internal/motionHumanArmJointTrajectory";
+import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * Plan a push.
@@ -109,7 +110,7 @@ export function pushSledPlan(
 
   // The trunk inclined into the push by a hinge at the hips, the pelvis
   // and the spine sharing it by the lumbopelvic rhythm
-  // (`HumanTrunkPose.sunk`), and the sink onto bent knees, both
+  // (`humanTrunkPoseSunk`), and the sink onto bent knees, both
   // read from the handles (`pushSledStance`), a share of the way in.
   const stance: pushSledStance.IStance = pushSledStance.solved(
     body,
@@ -124,7 +125,7 @@ export function pushSledPlan(
     posture: IAutoMovieMotionHumanPosture,
     share: number,
   ): IAutoMovieMotionHumanPosture {
-    return HumanTrunkPose.sunk(
+    return humanTrunkPoseSunk(
       body,
       posture,
       stance.sink * share,
@@ -136,7 +137,7 @@ export function pushSledPlan(
     posture: IAutoMovieMotionHumanPosture,
     resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
   ): IAutoMovieResolvedBone {
-    return HumanTrunk.resolve(
+    return resolveHumanTrunk(
       body,
       posture,
       undefined,
@@ -220,8 +221,8 @@ export function pushSledPlan(
   function take(side: AutoMovieHumanSide): Held {
     const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
-    const align: ReturnType<typeof alignHumanHandSurface.prepare> =
-      alignHumanHandSurface.prepare(hands[side]);
+    const align: ReturnType<typeof prepareHumanHandAlignment> =
+      prepareHumanHandAlignment(hands[side]);
     const gripAt: ReturnType<typeof HumanHand.preparePoint> =
       HumanHand.preparePoint(body, side, "grip", "fist");
     const { frame: at, symmetry, length } = grips[side];
@@ -406,8 +407,8 @@ export function pushSledPlan(
   });
   // The settle's joint-space carry, solved at its branch points once the
   // performance is prepared.
-  const carrier: motionHumanArmJointTrajectory.ICarrier =
-    motionHumanArmJointTrajectory.carrier(body);
+  const carrier: IHumanArmJointTrajectoryCarrier =
+    humanArmJointTrajectoryCarrier(body);
   const plan: IAutoMovieMotionHumanActionPlan = {
     duration,
     events: [

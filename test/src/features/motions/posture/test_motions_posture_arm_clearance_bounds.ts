@@ -9,6 +9,10 @@ import { HumanArmSweepGradient } from "../../../../../packages/motions/src/postu
 import { HumanArmTrajectoryClusters } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryClusters";
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
 import { nclose } from "../../internal/nclose";
+import type { IHumanArmTrajectoryClustersCluster } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryClustersCluster";
+import { reachesHumanArmCluster } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryClusters";
+import { humanArmSweepEnds } from "../../../../../packages/motions/src/posture/internal/HumanArmSweepGradient";
+import { prepareHumanArmShapeBox } from "../../../../../packages/motions/src/posture/internal/HumanArmShapeBox";
 
 /** Sixteen rounded operations on unit-scale face normals and their weights. */
 const FACE_ROUNDING: number = 16 * Number.EPSILON;
@@ -50,7 +54,7 @@ export function test_motions_posture_arm_clearance_bounds(): void {
     { point: { x: 1, y: 0, z: 0 }, part: 0, corner: 1, bone: "chest" },
     { point: { x: 7, y: 0, z: 0 }, part: 1, corner: 0, bone: "head" },
   ];
-  const clusters: HumanArmTrajectoryClusters.ICluster[] =
+  const clusters: IHumanArmTrajectoryClustersCluster[] =
     HumanArmTrajectoryClusters(body);
   TestValidator.equals("each part's bounding sphere", clusters, [
     { start: 0, end: 2, centre: { x: 0, y: 0, z: 0 }, radius: 1 },
@@ -58,12 +62,12 @@ export function test_motions_posture_arm_clearance_bounds(): void {
   ]);
   TestValidator.predicate(
     "retain potentially close spheres and omit separated spheres",
-    HumanArmTrajectoryClusters.reaches(
+    reachesHumanArmCluster(
       clusters[0]!,
       { x: 1.08, y: 0, z: 0 },
       0.05,
     ) &&
-      !HumanArmTrajectoryClusters.reaches(
+      !reachesHumanArmCluster(
         clusters[0]!,
         { x: 1.12, y: 0, z: 0 },
         0.05,
@@ -74,11 +78,11 @@ export function test_motions_posture_arm_clearance_bounds(): void {
   const centre: IAutoMovieVector3 = { x: 3, y: 2, z: 0 };
   const normal: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-  const sphere: Parameters<typeof HumanArmSweepGradient.ends>[0] = {
+  const sphere: Parameters<typeof humanArmSweepEnds>[0] = {
     pose: { position: centre, rotation: identity },
     shape: armTrajectoryReading.sphere(1),
   };
-  const witness: Parameters<typeof HumanArmSweepGradient.ends>[1] = {
+  const witness: Parameters<typeof humanArmSweepEnds>[1] = {
     start,
     to: { x: 4, y: 0, z: 0 },
     first: identity,
@@ -92,7 +96,7 @@ export function test_motions_posture_arm_clearance_bounds(): void {
   };
   TestValidator.equals(
     "the closest-point gradient in the two endpoint frames",
-    HumanArmSweepGradient.ends(sphere, witness),
+    humanArmSweepEnds(sphere, witness),
     [
       { x: 0, y: -1 / 4, z: 0 },
       { x: 0, y: 3 / 4, z: 0 },
@@ -100,7 +104,7 @@ export function test_motions_posture_arm_clearance_bounds(): void {
   );
   TestValidator.equals(
     "a collapsed chord reads only its first endpoint",
-    HumanArmSweepGradient.ends(sphere, {
+    humanArmSweepEnds(sphere, {
       ...witness,
       start: witness.near.at,
       to: witness.near.at,
@@ -166,7 +170,7 @@ export function test_motions_posture_arm_clearance_bounds(): void {
     centre: { x: 4, y: 4, z: 10 },
     radius: 9,
   };
-  const hullBox: NonNullable<typeof hull.hullBox> = HumanArmShapeBox.prepare(
+  const hullBox: NonNullable<typeof hull.hullBox> = prepareHumanArmShapeBox(
     hull.shape,
   )!;
   TestValidator.equals(

@@ -9,13 +9,13 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
-import { HumanArmTrajectoryContactCircle } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactCircle";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { pinnedHumanArmContact } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactCircle";
 
 /** One evaluation of the arm and its swivel circle's hold at the site. */
 interface IReading {
@@ -103,7 +103,7 @@ export async function test_motions_posture_arm_site_attitude_hold(): Promise<voi
     ];
     return {
       evaluation: HumanArmTrajectoryModel.evaluate(context, coordinates),
-      pinned: HumanArmTrajectoryContactCircle.pinned(context, 0, 1, fixture.zero()),
+      pinned: pinnedHumanArmContact(context, 0, 1, fixture.zero()),
     };
   }
   const asked: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(

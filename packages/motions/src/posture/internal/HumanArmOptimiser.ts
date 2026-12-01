@@ -20,6 +20,7 @@ import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
 import { HumanQuadraticInterior } from "./HumanQuadraticInterior";
 import { HumanQuadraticValue } from "./HumanQuadraticValue";
+import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
 
 /*
  * TrajOpt's solve of an arms' waypoints (Schulman et al. 2014, "Motion planning
@@ -124,7 +125,7 @@ export namespace HumanArmOptimiser {
           })();
 
     // The objective's exact quadratic terms, the same at every iterate.
-    const smooth: HumanArmTrajectorySmooth.ISmooth =
+    const smooth: IHumanArmTrajectorySmooth =
       HumanArmTrajectorySmooth(read);
 
     // The subproblems of one solve share one interior-point session; a model

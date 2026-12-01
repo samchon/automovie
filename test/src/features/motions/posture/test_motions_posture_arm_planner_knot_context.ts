@@ -1,11 +1,12 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import type { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryStretch } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryStretch";
 import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
+import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+import { windowHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 
 /**
  * The knots' context read through the frame grid's context is the context a
@@ -27,7 +28,7 @@ export async function test_motions_posture_arm_planner_knot_context(): Promise<v
     await armPlannerFixture.load("tipHatSmall");
   const grid: readonly number[] = loaded.stored.grid;
   const contextOf: HumanArmTrajectoryStretch.ContextOf =
-    HumanArmTrajectoryContext.prepare(
+    prepareHumanArmTrajectoryContext(
       loaded.body,
       loaded.stored.problem.arms.map(
         (arm: armPlannerFixture.IStoredArm): AutoMovieHumanSide => arm.side,
@@ -45,7 +46,7 @@ export async function test_motions_posture_arm_planner_knot_context(): Promise<v
   );
   TestValidator.predicate(
     "the knots stand inside the frame grid's window",
-    HumanArmTrajectoryContext.window(whole.fine, knots, whole.fine.still) !==
+    windowHumanArmTrajectoryContext(whole.fine, knots, whole.fine.still) !==
       undefined,
   );
   const on: HumanArmTrajectoryStretch.IKnots = HumanArmTrajectoryStretch.on(

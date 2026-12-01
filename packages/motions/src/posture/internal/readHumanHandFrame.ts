@@ -53,65 +53,60 @@ export function readHumanHandFrame(
 }
 
 /*
- * Exact world-bone demand and fixed point geometry of a hand-surface read.
+ * Prepare a point-only read for fixed admitted body/side/surface/form
+ * geometry. The first non-digit read looks up the hand before
+ * acquiring/copying its offset, then each actual bones map produces one fresh
+ * world point through the same cold numerical owner. No normal/forward world
+ * rotations run. Digital surfaces retain the complete original frame path,
+ * including current actual region/custom-bone lookup, offset order and
+ * hand-forward behavior. Release this fixed local-point reader with its
+ * owner; it keeps no pose, bones map, queried time, world point or result
+ * history.
  */
-export namespace readHumanHandFrame {
-  /*
-   * Prepare a point-only read for fixed admitted body/side/surface/form
-   * geometry. The first non-digit read looks up the hand before
-   * acquiring/copying its offset, then each actual bones map produces one fresh
-   * world point through the same cold numerical owner. No normal/forward world
-   * rotations run. Digital surfaces retain the complete original frame path,
-   * including current actual region/custom-bone lookup, offset order and
-   * hand-forward behavior. Release this fixed local-point reader with its
-   * owner; it keeps no pose, bones map, queried time, world point or result
-   * history.
-   */
-  export function preparePoint(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    surface: IAutoMovieMotionHumanHand.Surface,
-    offset: () => IAutoMovieMotionHumanHand.IFrame,
-    digital: boolean,
-  ): (bones: Bones) => IAutoMovieVector3 {
-    if (digital)
-      return (bones: Bones): IAutoMovieVector3 =>
-        readHumanHandFrame(body, bones, side, surface, offset, true).point;
-    let local: IAutoMovieVector3 | undefined;
-    return (bones: Bones): IAutoMovieVector3 => {
-      const hand: WorldBone = bones.get(`${side}Hand`)!;
-      if (local === undefined) {
-        const point: IAutoMovieVector3 = offset().point;
-        local = { x: point.x, y: point.y, z: point.z };
-      }
-      return worldPoint(hand.worldPosition, local, hand.worldRotation);
-    };
-  }
+export function prepareHumanHandFramePoint(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  surface: IAutoMovieMotionHumanHand.Surface,
+  offset: () => IAutoMovieMotionHumanHand.IFrame,
+  digital: boolean,
+): (bones: Bones) => IAutoMovieVector3 {
+  if (digital)
+    return (bones: Bones): IAutoMovieVector3 =>
+      readHumanHandFrame(body, bones, side, surface, offset, true).point;
+  let local: IAutoMovieVector3 | undefined;
+  return (bones: Bones): IAutoMovieVector3 => {
+    const hand: WorldBone = bones.get(`${side}Hand`)!;
+    if (local === undefined) {
+      const point: IAutoMovieVector3 = offset().point;
+      local = { x: point.x, y: point.y, z: point.z };
+    }
+    return worldPoint(hand.worldPosition, local, hand.worldRotation);
+  };
+}
 
-  /*
-   * Request precisely the frames the same surface read consumes.
-   *
-   * The boolean is HumanHand.digital's result for this surface; output is a
-   * fresh set containing hand and any actual digital-region bone. The returned
-   * dependency names mirror the numerical frame reader's actual map lookups.
-   * One hand insertion and the same optional region lookup avoid duplicating
-   * region-bone policy in consumers. No pose, guessed distal bone, default
-   * region or unrelated body frame substitutes for declared geometry. Constant
-   * lookup and at most two set entries without FK or a body traversal. The
-   * query coordinates no retained work. Returns a fresh caller-owned set and
-   * retains no body or metadata.
-   */
-  export function bones(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    surface: IAutoMovieMotionHumanHand.Surface,
-    digital: boolean,
-  ): ReadonlySet<AutoMovieHumanoidBone> {
-    const requested: Set<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([`${side}Hand`]);
-    if (digital) requested.add(region(body, side, surface).bone);
-    return requested;
-  }
+/*
+ * Request precisely the frames the same surface read consumes.
+ *
+ * The boolean is HumanHand.digital's result for this surface; output is a
+ * fresh set containing hand and any actual digital-region bone. The returned
+ * dependency names mirror the numerical frame reader's actual map lookups.
+ * One hand insertion and the same optional region lookup avoid duplicating
+ * region-bone policy in consumers. No pose, guessed distal bone, default
+ * region or unrelated body frame substitutes for declared geometry. Constant
+ * lookup and at most two set entries without FK or a body traversal. The
+ * query coordinates no retained work. Returns a fresh caller-owned set and
+ * retains no body or metadata.
+ */
+export function humanHandFrameBones(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  surface: IAutoMovieMotionHumanHand.Surface,
+  digital: boolean,
+): ReadonlySet<AutoMovieHumanoidBone> {
+  const requested: Set<AutoMovieHumanoidBone> =
+    new Set<AutoMovieHumanoidBone>([`${side}Hand`]);
+  if (digital) requested.add(region(body, side, surface).bone);
+  return requested;
 }
 
 /*

@@ -9,7 +9,6 @@ import type {
 import { HumanArmGeometry } from "./HumanArmGeometry";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import { HumanArmTrajectoryClear } from "./HumanArmTrajectoryClear";
-import { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryLay } from "./HumanArmTrajectoryLay";
 import { HumanArmTrajectoryMirror } from "./HumanArmTrajectoryMirror";
@@ -17,6 +16,9 @@ import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
+import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
+import type { IHumanArmTrajectoryLayScope } from "./IHumanArmTrajectoryLayScope";
+import type { IHumanArmTrajectoryLayLaid } from "./IHumanArmTrajectoryLayLaid";
 
 /*
  * An arms' trajectory laid without optimisation and read by the trajectory model
@@ -101,8 +103,8 @@ export namespace HumanArmTrajectoryLaid {
     const read: HumanArmTrajectory.IProblem = HumanArmTrajectoryMirror.leftFirst(problem)
       ? HumanArmTrajectoryMirror.mirrored(problem)
       : problem;
-    const of: ReturnType<typeof HumanArmTrajectoryContext.prepare> =
-      HumanArmTrajectoryContext.prepare(
+    const of: ReturnType<typeof prepareHumanArmTrajectoryContext> =
+      prepareHumanArmTrajectoryContext(
         read.body,
         read.arms.map(
           (arm: HumanArmTrajectory.IArm): AutoMovieHumanSide => arm.side,
@@ -150,7 +152,7 @@ export namespace HumanArmTrajectoryLaid {
     /*
      * The context builder.
      */
-    of: ReturnType<typeof HumanArmTrajectoryContext.prepare>;
+    of: ReturnType<typeof prepareHumanArmTrajectoryContext>;
 
     /*
      * The context at the trajectory's waypoints, the frame grid of the span.
@@ -238,13 +240,13 @@ export namespace HumanArmTrajectoryLaid {
                   : HumanArmTrajectoryModel.ranged(context, a, HumanArmGeometry.encode(context.setups[a]!, arm)),
         ),
     );
-    const scope: HumanArmTrajectoryLay.IScope = { context, read, x, times };
+    const scope: IHumanArmTrajectoryLayScope = { context, read, x, times };
     function lay(
       from: number,
       to: number,
       detours: readonly HumanArmTrajectoryClear.IDetour[],
       known?: number,
-    ): HumanArmTrajectoryLay.ILaid {
+    ): IHumanArmTrajectoryLayLaid {
       return HumanArmTrajectoryLay(scope, from, to, detours, known);
     }
 
@@ -260,7 +262,7 @@ export namespace HumanArmTrajectoryLaid {
       from: number;
       to: number;
       detours: HumanArmTrajectoryClear.IDetour[];
-      laid: HumanArmTrajectoryLay.ILaid;
+      laid: IHumanArmTrajectoryLayLaid;
       region: number;
       depth?: number;
       last: number;

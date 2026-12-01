@@ -18,6 +18,8 @@ import { HumanLimbView } from "./HumanLimbView";
 import { humanLimbChain } from "./humanLimbChain";
 import { humanLimbRequest } from "./humanLimbRequest";
 import { poseBones } from "./poseBones";
+import { admitHumanLimbPose } from "./HumanLimbView";
+import type { IHumanLimbView } from "./IHumanLimbView";
 
 /*
  * The swivel and branch of a posed limb.
@@ -35,8 +37,8 @@ export function readHumanLimbSeed(
 ): IAutoMovieSwivelSeed | null {
   // Read on the records the chain's frames depend on (`HumanLimbView`), a
   // left limb's in their mirror image; the whole pose is admitted first.
-  HumanLimbView.admitted(body, pose);
-  const view: HumanLimbView.IView = HumanLimbView(
+  admitHumanLimbPose(body, pose);
+  const view: IHumanLimbView = HumanLimbView(
     body,
     pose,
     limb,

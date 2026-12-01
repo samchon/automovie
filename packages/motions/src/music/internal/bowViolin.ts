@@ -33,16 +33,17 @@ import { humanArmMoveMove } from "../../compose/internal/AutoMovieMotionHumanArm
 import { humanArmTargetOrigin, humanArmTargetPoint, prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { prepareHumanElbowPath } from "../../compose/internal/prepareHumanElbowPath";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { poseBones } from "../../posture/internal/poseBones";
 import { BowViolinData } from "./BowViolinData";
 import { bowViolinGrip } from "./bowViolinGrip";
 import { bowViolinHairAxis } from "./bowViolinHairAxis";
 import { bowViolinStroke } from "./bowViolinStroke";
+import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
+import { humanTimingAimed } from "../../compose/internal/motionHumanTiming";
+import { prepareHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 
 /*
  * One scored open-string stroke, with free coordination in the arm and the
@@ -171,11 +172,11 @@ function planStroke(
     outward,
     params.string,
   );
-  const frog: IAutoMovieMotionHumanHeld.IPointResult = motionHumanHeld.point(
+  const frog: IAutoMovieMotionHumanHeld.IPointResult = humanHeldPoint(
     held,
     "hairFrog",
   );
-  const tip: IAutoMovieMotionHumanHeld.IPointResult = motionHumanHeld.point(
+  const tip: IAutoMovieMotionHumanHeld.IPointResult = humanHeldPoint(
     held,
     "hairTip",
   );
@@ -215,7 +216,7 @@ function planStroke(
       "right",
       "grip",
     );
-  const reach: number = motionHumanTiming.aimed(
+  const reach: number = humanTimingAimed(
     AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
         grip(bowViolinStroke.from(params.direction), BowViolinData.CLEARANCE),
@@ -245,8 +246,8 @@ function planStroke(
     "right",
     "grip",
   ).point;
-  const wrist: ReturnType<typeof placeHumanHandSurface.prepare> =
-    placeHumanHandSurface.prepare(surface, rotation);
+  const wrist: ReturnType<typeof prepareHumanHandSurface> =
+    prepareHumanHandSurface(surface, rotation);
   function pointAt(time: number): IAutoMovieVector3 {
     const at: bowViolinStroke.IStroke = stroked(time);
     return grip(at.share, at.lift);

@@ -20,25 +20,20 @@ export function HumanArmObstacleBones(
 }
 
 /*
- * The existing trunk-only clearance membership, shared with obstacle demand.
+ * Original axial collider names; leave this shared set unchanged.
+ *
+ * Defines the borrowed canonical trunk names shared by trunk filtering and
+ * obstacle demand.
  */
-export namespace HumanArmObstacleBones {
-  /*
-   * Original axial collider names; leave this shared set unchanged.
-   *
-   * Defines the borrowed canonical trunk names shared by trunk filtering and
-   * obstacle demand.
-   */
-  export const TRUNK: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([
-      "hips",
-      "spine",
-      "chest",
-      "upperChest",
-      "neck",
-      "head",
-    ]);
-}
+export const HUMAN_ARM_OBSTACLE_BONES_TRUNK: ReadonlySet<AutoMovieHumanoidBone> =
+  new Set<AutoMovieHumanoidBone>([
+    "hips",
+    "spine",
+    "chest",
+    "upperChest",
+    "neck",
+    "head",
+  ]);
 
 /*
  * Both legs' segments, whole: the tangle audit reads an arm against every
@@ -77,7 +72,7 @@ const SETS: readonly ReadonlySet<AutoMovieHumanoidBone>[] = Array.from(
   { length: 4 },
   (_: unknown, mask: number): ReadonlySet<AutoMovieHumanoidBone> =>
     new Set<AutoMovieHumanoidBone>([
-      ...HumanArmObstacleBones.TRUNK,
+      ...HUMAN_ARM_OBSTACLE_BONES_TRUNK,
       ...LEGS,
       ...((mask & 1) === 0 ? [] : LEFT_ARM),
       ...((mask & 2) === 0 ? [] : RIGHT_ARM),

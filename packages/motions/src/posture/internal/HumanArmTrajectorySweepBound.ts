@@ -6,8 +6,8 @@ import {
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
-import type { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import type { IHumanArmTrajectoryLinksStep } from "./IHumanArmTrajectoryLinksStep";
 
 /*
  * The motion bound the arm's sweeps (`HumanArmTrajectorySweep.links`) certify
@@ -39,11 +39,11 @@ export namespace HumanArmTrajectorySweepBound {
     a: number,
     k: number,
     part: number,
-    steps: readonly HumanArmTrajectoryLinks.IStep[],
+    steps: readonly IHumanArmTrajectoryLinksStep[],
     shape: number,
   ): AutoMovieEngineMotionBound.IPrepared | undefined {
     // The part's solids' points at a frame, carried, in solid and point order.
-    function carried(step: HumanArmTrajectoryLinks.IStep): IAutoMovieVector3[] {
+    function carried(step: IHumanArmTrajectoryLinksStep): IAutoMovieVector3[] {
       return (step.solids.get(part) ?? []).flatMap(
         (solid: AutoMovieEnginePhysicsGjkTypes.ISolid): IAutoMovieVector3[] =>
           solid.points.map(
@@ -55,7 +55,7 @@ export namespace HumanArmTrajectorySweepBound {
     }
 
     const along: number[] = steps.map(
-      (step: HumanArmTrajectoryLinks.IStep): number =>
+      (step: IHumanArmTrajectoryLinksStep): number =>
         Math.abs(c.times[step.at]! - c.times[k]!),
     );
     let before: IAutoMovieVector3[] = carried(steps[0]!);

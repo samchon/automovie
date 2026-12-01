@@ -20,6 +20,9 @@ import { alignHumanHandSurface } from "./alignHumanHandSurface";
 import { placeHumanHandSurface } from "./placeHumanHandSurface";
 import { readHumanHandFrame } from "./readHumanHandFrame";
 import { humanColliderBones } from "./HumanColliderPlacement";
+import { humanHandFrameBones } from "./readHumanHandFrame";
+import { prepareHumanHandFramePoint } from "./readHumanHandFrame";
+import { prepareHumanHandAlignment } from "./alignHumanHandSurface";
 
 /*
  * A hand brought to a target: which wrist point and hand rotation put a chosen
@@ -522,7 +525,7 @@ export namespace HumanHand {
     side: AutoMovieHumanSide,
     surface: IAutoMovieMotionHumanHand.Surface,
   ): ReadonlySet<AutoMovieHumanoidBone> {
-    return readHumanHandFrame.bones(body, side, surface, digital(surface));
+    return humanHandFrameBones(body, side, surface, digital(surface));
   }
 
   /*
@@ -534,8 +537,8 @@ export namespace HumanHand {
     side: AutoMovieHumanSide,
     surface: IAutoMovieMotionHumanHand.Surface,
     form: IAutoMovieMotionHumanHand.Shape = "relaxed",
-  ): ReturnType<typeof readHumanHandFrame.preparePoint> {
-    return readHumanHandFrame.preparePoint(
+  ): ReturnType<typeof prepareHumanHandFramePoint> {
+    return prepareHumanHandFramePoint(
       body,
       side,
       surface,
@@ -568,8 +571,8 @@ type OffsetSide = "Left" | "Right";
 /*
  * Canonical left rest basis, inverted once at construction.
  */
-const LEFT_ROTATION: ReturnType<typeof alignHumanHandSurface.prepare> =
-  alignHumanHandSurface.prepare({
+const LEFT_ROTATION: ReturnType<typeof prepareHumanHandAlignment> =
+  prepareHumanHandAlignment({
     normal: { x: 1, y: 0, z: 0 },
     forward: { x: 0, y: -1, z: 0 },
   });
@@ -577,8 +580,8 @@ const LEFT_ROTATION: ReturnType<typeof alignHumanHandSurface.prepare> =
 /*
  * Canonical right rest directions; no world frame or result is retained.
  */
-const RIGHT_ROTATION: ReturnType<typeof alignHumanHandSurface.prepare> =
-  alignHumanHandSurface.prepare({
+const RIGHT_ROTATION: ReturnType<typeof prepareHumanHandAlignment> =
+  prepareHumanHandAlignment({
     normal: { x: -1, y: 0, z: 0 },
     forward: { x: 0, y: -1, z: 0 },
   });

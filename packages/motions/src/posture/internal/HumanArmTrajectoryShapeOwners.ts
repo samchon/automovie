@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
+import type { HumanArmTrajectoryShapeOwnersOwner } from "./HumanArmTrajectoryShapeOwnersOwner";
 
 /*
  * Each collider shape's segment, in the order `HumanArmShapes.colliders` places
@@ -8,20 +9,10 @@ import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
  */
 export function HumanArmTrajectoryShapeOwners(
   colliders: IAutoMovieMotionHumanArmGeometry.IFrame["colliders"],
-): HumanArmTrajectoryShapeOwners.Owner[] {
-  const out: HumanArmTrajectoryShapeOwners.Owner[] = [];
+): HumanArmTrajectoryShapeOwnersOwner[] {
+  const out: HumanArmTrajectoryShapeOwnersOwner[] = [];
   for (const col of colliders)
     for (let s: number = 0; s < col.shapes.length; ++s) out.push(col.owner);
   return out;
 }
 
-/*
- * The segment a collider shape of the arm rides on.
- */
-export namespace HumanArmTrajectoryShapeOwners {
-  /*
-   * The segment of the arm a collider shape rides on.
-   */
-  export type Owner =
-    IAutoMovieMotionHumanArmGeometry.IFrame["colliders"][number]["owner"];
-}

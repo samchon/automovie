@@ -6,13 +6,14 @@ import { HumanArmRefine } from "./HumanArmRefine";
 import { HumanArmSeed } from "./HumanArmSeed";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { HumanArmTrajectoryAdmission } from "./HumanArmTrajectoryAdmission";
-import { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryMirror } from "./HumanArmTrajectoryMirror";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPace } from "./HumanArmTrajectoryPace";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
+import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 
 /*
  * One stretch of an arm trajectory solved by trajectory optimisation alone:
@@ -36,7 +37,7 @@ export namespace HumanArmTrajectoryStretch {
   /*
    * The context builder the solve reads every refinement's problem with.
    */
-  export type ContextOf = ReturnType<typeof HumanArmTrajectoryContext.prepare>;
+  export type ContextOf = ReturnType<typeof prepareHumanArmTrajectoryContext>;
 
   /*
    * What a solve reads its knots on.
@@ -177,7 +178,7 @@ export namespace HumanArmTrajectoryStretch {
     problem: HumanArmTrajectory.IProblem,
   ): HumanArmTrajectoryModel.IContext {
     return (
-      HumanArmTrajectoryContext.window(grid.fine, knots, grid.fine.still) ??
+      windowHumanArmTrajectoryContext(grid.fine, knots, grid.fine.still) ??
       grid.contextOf(problem, grid.fine)
     );
   }
@@ -495,7 +496,7 @@ export namespace HumanArmTrajectoryStretch {
     const problem: HumanArmTrajectory.IProblem = flip
       ? HumanArmTrajectoryMirror.mirrored(author)
       : author;
-    const contextOf: ContextOf = HumanArmTrajectoryContext.prepare(
+    const contextOf: ContextOf = prepareHumanArmTrajectoryContext(
       problem.body,
       problem.arms.map(
         (arm: HumanArmTrajectory.IArm): AutoMovieHumanSide => arm.side,

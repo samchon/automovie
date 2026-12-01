@@ -1,17 +1,15 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanArmGeometry,
-  IAutoMovieMotionHumanAuditTangleModel,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmShapes } from "./HumanArmShapes";
-import type { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
-import type { HumanArmTrajectoryWaypoint } from "./HumanArmTrajectoryWaypoint";
+import type { IHumanArmTrajectoryAllowancesScope } from "./IHumanArmTrajectoryAllowancesScope";
+import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
+import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
+import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 
 /*
  * The pair readers of an arms' trajectory context
@@ -30,8 +28,8 @@ import type { HumanArmTrajectoryWaypoint } from "./HumanArmTrajectoryWaypoint";
  * Returns: The readers.
  */
 export function HumanArmTrajectoryAllowances(
-  scope: HumanArmTrajectoryAllowances.IScope,
-): HumanArmTrajectoryAllowances.IReaders {
+  scope: IHumanArmTrajectoryAllowancesScope,
+): IHumanArmTrajectoryAllowancesReaders {
   const {
     problem,
     setups,
@@ -39,7 +37,7 @@ export function HumanArmTrajectoryAllowances(
     points,
     frames,
     sites,
-  }: HumanArmTrajectoryAllowances.IScope = scope;
+  }: IHumanArmTrajectoryAllowancesScope = scope;
   const restLists: readonly (readonly HumanArmTrajectoryModel.IRest[])[] = problem.arms.map(
     (arm: Arm): readonly HumanArmTrajectoryModel.IRest[] => arm.rests ?? [],
   );
@@ -129,7 +127,7 @@ export function HumanArmTrajectoryAllowances(
   // A probe belongs to the same arm segment against every collider at this
   // waypoint. Resolve its segment once for both pair tables.
   const probeSegments: Uint8Array[][] = points.map(
-    (point: HumanArmTrajectoryWaypoint.IWaypoint): Uint8Array[] =>
+    (point: IHumanArmTrajectoryWaypoint): Uint8Array[] =>
       point.frames.map(
         (frame: IAutoMovieMotionHumanArmGeometry.IFrame): Uint8Array => {
           const segments: Uint8Array = new Uint8Array(
@@ -148,7 +146,7 @@ export function HumanArmTrajectoryAllowances(
   // `HumanArmTrajectorySweep.links`); an axis sphere's entry keeps the skin
   // and no reader asks for it.
   const allowedTable: Float64Array[][] = points.map(
-    (point: HumanArmTrajectoryWaypoint.IWaypoint, k: number): Float64Array[] =>
+    (point: IHumanArmTrajectoryWaypoint, k: number): Float64Array[] =>
       point.frames.map(
         (
           frame: IAutoMovieMotionHumanArmGeometry.IFrame,
@@ -205,7 +203,7 @@ export function HumanArmTrajectoryAllowances(
   // Each probe of one arm against each collider of the other, both at
   // rest, by `probe * colliders + collider`.
   const betweenTable: Float64Array[][] = points.map(
-    (point: HumanArmTrajectoryWaypoint.IWaypoint, k: number): Float64Array[] =>
+    (point: IHumanArmTrajectoryWaypoint, k: number): Float64Array[] =>
       point.frames.map(
         (
           frame: IAutoMovieMotionHumanArmGeometry.IFrame,
@@ -261,7 +259,7 @@ export function HumanArmTrajectoryAllowances(
     table: Float64Array;
   }[] = [];
   const insideTable: Float64Array[][] = points.map(
-    (point: HumanArmTrajectoryWaypoint.IWaypoint, k: number): Float64Array[] =>
+    (point: IHumanArmTrajectoryWaypoint, k: number): Float64Array[] =>
       point.frames.map(
         (
           frame: IAutoMovieMotionHumanArmGeometry.IFrame,
@@ -523,62 +521,6 @@ function sameInsideLayout(
 }
 
 /*
- * What the pair readers read and what they are.
- */
-export namespace HumanArmTrajectoryAllowances {
-  /*
-   * What an arms' trajectory context builds its pair readers from.
-   */
-  export interface IScope {
-    /*
-     * The problem.
-     */
-    problem: HumanArmTrajectoryContext.IProblem;
-
-    /*
-     * Each arm's setup.
-     */
-    setups: IAutoMovieMotionHumanArmGeometry.ISetup[];
-
-    /*
-     * The body's tangle audit model.
-     */
-    model: IAutoMovieMotionHumanAuditTangleModel.IModel;
-
-    /*
-     * Each waypoint's record.
-     */
-    points: HumanArmTrajectoryWaypoint.IWaypoint[];
-
-    /*
-     * Each arm's frame at each waypoint.
-     */
-    frames: IAutoMovieMotionHumanArmGeometry.IFrame[][];
-
-    /*
-     * Each arm's site at each waypoint.
-     */
-    sites: (HumanArmTrajectoryModel.ISite | undefined)[][];
-  }
-
-  /*
-   * The context members the pair readers are.
-   */
-  export type Reader =
-    | "rested"
-    | "allowed"
-    | "between"
-    | "lying"
-    | "inside"
-    | "grasped";
-
-  /*
-   * The pair readers.
-   */
-  export type IReaders = Pick<HumanArmTrajectoryModel.IContext, Reader>;
-}
-
-/*
  * The arm's three segments, in the order the tables index them.
  */
 const SEGMENTS: readonly HumanArmTrajectoryModel.Segment[] = ["upperArm", "lowerArm", "hand"];
@@ -602,7 +544,7 @@ function boneOf(side: string, segment: HumanArmTrajectoryModel.Segment): string 
 /*
  * One arm of the problem.
  */
-type Arm = HumanArmTrajectoryContext.IProblem["arms"][number];
+type Arm = IHumanArmTrajectoryContextProblem["arms"][number];
 
 /*
  * One collider of an arm's frame.

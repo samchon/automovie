@@ -11,14 +11,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { HumanArmShapeBox } from "../../../../../packages/motions/src/posture/internal/HumanArmShapeBox";
 import { HumanArmTrajectoryDeepestStep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryDeepestStep";
-import type { HumanArmTrajectoryLinks } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectorySweep";
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import { prepareHumanArmShapeBox } from "../../../../../packages/motions/src/posture/internal/HumanArmShapeBox";
+import type { IHumanArmTrajectoryLinksLink } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryLinksLink";
 
 /** The probe's allowance from the obstacle, metres. */
 const ALLOWANCE: number = 1 / 32;
@@ -94,7 +94,7 @@ export async function test_motions_posture_arm_trajectory_deepest_step(): Promis
     shape,
     centre: world({ x: 0, y: 0, z: 0 }),
     radius: Math.hypot(1, 1 / 16, 1 / 16),
-    hullBox: HumanArmShapeBox.prepare(shape),
+    hullBox: prepareHumanArmShapeBox(shape),
   };
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = {
     ...armTrajectoryReading.frame(setup, 0, []),
@@ -124,7 +124,7 @@ export async function test_motions_posture_arm_trajectory_deepest_step(): Promis
       hand: turn,
     };
   }
-  const link: HumanArmTrajectoryLinks.ILink = {
+  const link: IHumanArmTrajectoryLinksLink = {
     part: 0,
     owner: "hand",
     probes: [0],

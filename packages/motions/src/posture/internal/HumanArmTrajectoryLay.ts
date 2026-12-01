@@ -5,12 +5,13 @@ import {
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
 import { HumanArmGeometry } from "./HumanArmGeometry";
-import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import { HumanArmTrajectoryBridge } from "./HumanArmTrajectoryBridge";
 import { HumanArmTrajectoryClear } from "./HumanArmTrajectoryClear";
 import { HumanArmTrajectoryEffector } from "./HumanArmTrajectoryEffector";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import type { IHumanArmTrajectoryLayScope } from "./IHumanArmTrajectoryLayScope";
+import type { IHumanArmTrajectoryLayLaid } from "./IHumanArmTrajectoryLayLaid";
 
 /*
  * One transport of a laid trajectory between two waypoints already laid
@@ -29,13 +30,13 @@ import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
  * whether it follows a straight wrist path.
  */
 export function HumanArmTrajectoryLay(
-  scope: HumanArmTrajectoryLay.IScope,
+  scope: IHumanArmTrajectoryLayScope,
   from: number,
   to: number,
   detours: readonly HumanArmTrajectoryClear.IDetour[],
   known?: number,
-): HumanArmTrajectoryLay.ILaid {
-  const { context, read, x, times }: HumanArmTrajectoryLay.IScope = scope;
+): IHumanArmTrajectoryLayLaid {
+  const { context, read, x, times }: IHumanArmTrajectoryLayScope = scope;
   const shares: number[] = [];
   shares[from] = 0;
   shares[to] = 1;
@@ -159,54 +160,6 @@ export function HumanArmTrajectoryLay(
     });
   }
   return { shares, pace, effector: false };
-}
-
-/*
- * A laid transport's trajectory and result.
- */
-export namespace HumanArmTrajectoryLay {
-  /*
-   * The trajectory a transport is laid into and what it is read on.
-   */
-  export interface IScope {
-    /*
-     * The context of the trajectory's waypoints.
-     */
-    context: HumanArmTrajectoryModel.IContext;
-
-    /*
-     * The problem as read (in the mirror image where the first arm is left).
-     */
-    read: HumanArmTrajectory.IProblem;
-
-    /*
-     * The trajectory's coordinates, each arm's at each waypoint, written into.
-     */
-    x: number[][][];
-
-    /*
-     * The waypoints' seconds.
-     */
-    times: readonly number[];
-  }
-
-  /*
-   * A laid transport.
-   */
-  export interface ILaid {
-    /*
-     * Each waypoint's progress along this transport.
-     */
-    shares: number[];
-    /*
-     * The original joint arc's speed bound, metres per second.
-     */
-    pace: number;
-    /*
-     * The transport follows a straight wrist path in the carrier frame.
-     */
-    effector: boolean;
-  }
 }
 
 /*

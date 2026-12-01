@@ -11,12 +11,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanLimbMirror } from "./HumanLimbMirror";
-import { HumanLimbView } from "./HumanLimbView";
 import type { IHumanLimbPlaced } from "./IHumanLimbPlaced";
 import type { IHumanLimbRead } from "./IHumanLimbRead";
 import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { humanLimbRequest } from "./humanLimbRequest";
 import { readHumanLimbRequest } from "./readHumanLimbRequest";
+import { mergeHumanLimbView } from "./HumanLimbView";
 
 /*
  * One limb of one pose placed toward any point of one goal at a prescribed
@@ -84,7 +84,7 @@ function placed(
     ? null
     : {
         ...posed,
-        pose: HumanLimbView.merged(
+        pose: mergeHumanLimbView(
           pose,
           read.view,
           read.image.joints,

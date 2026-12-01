@@ -29,7 +29,6 @@ import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanBoneGroups } from "./HumanBoneGroups";
 import { humanLimbGoalClear } from "./humanLimbGoalClear";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
-import type { HumanLimbView } from "./HumanLimbView";
 import { applyHumanLimbFit } from "./applyHumanLimbFit";
 import { compareHumanLimbPair } from "./compareHumanLimbPair";
 import { poseBones } from "./poseBones";
@@ -38,6 +37,8 @@ import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanLimbMirror } from "./HumanLimbMirror";
 import { readHumanLimbSeed } from "./readHumanLimbSeed";
+import { admitHumanLimbPose } from "./HumanLimbView";
+import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 
 /*
  * Two arms with goals fitted as one coupled problem, symmetric in the two arms
@@ -205,7 +206,7 @@ function solved(
     ),
   };
   // Both arms are fitted on this one pose, so it is admitted once for both.
-  HumanLimbView.admitted(body, pose);
+  admitHumanLimbPose(body, pose);
   const own: Record<AutoMovieHumanSide, IAutoMovieSeededChainFit> = {
     left: applyHumanLimbFit(
       body,
@@ -360,7 +361,7 @@ function solved(
     arms: sides.map(
       (
         side: AutoMovieHumanSide,
-      ): HumanArmTrajectoryContext.IProblem["arms"][number] => ({
+      ): IHumanArmTrajectoryContextProblem["arms"][number] => ({
         side,
         rest: arm(pose, side),
         sites: [undefined, site(side), undefined],

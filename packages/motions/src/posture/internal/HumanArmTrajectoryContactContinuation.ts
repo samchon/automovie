@@ -11,13 +11,14 @@ import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import { HumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
-import { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { pinnedHumanArmContact } from "./HumanArmTrajectoryContactCircle";
+import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 
 /*
  * Trace each feasible endpoint swivel component towards an admitted hold in
@@ -82,7 +83,7 @@ export function HumanArmTrajectoryContactContinuation(
     )
       return true;
     if (site.freedom !== undefined)
-      return HumanArmTrajectoryContactCircle.pinned(c, a, k, q);
+      return pinnedHumanArmContact(c, a, k, q);
     const before: readonly number[] | undefined = repaired[a]![k];
     return (
       turned(c, a, k, site, q) <=
@@ -97,7 +98,7 @@ export function HumanArmTrajectoryContactContinuation(
   // Retain the original geometry and allowances at each physical instant.
   function subcontext(frames: readonly number[], still: boolean): HumanArmTrajectoryModel.IContext {
     return (
-      HumanArmTrajectoryContext.window(c, frames, still) ??
+      windowHumanArmTrajectoryContext(c, frames, still) ??
       trajectory.read.of(
         {
           ...canonical,

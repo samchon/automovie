@@ -12,7 +12,6 @@ import { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmTrajectory } from "./HumanArmTrajectory";
 import { HumanArmTrajectoryAdmission } from "./HumanArmTrajectoryAdmission";
 import { HumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
-import { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryMirror } from "./HumanArmTrajectoryMirror";
@@ -26,6 +25,8 @@ import { HumanArmTrajectoryStretch } from "./HumanArmTrajectoryStretch";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
+import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
+import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 
 /*
  * The work of `HumanArmTrajectory.solve`: one solve per span. A refused
@@ -75,7 +76,7 @@ export function planHumanArmTrajectory(
     : first;
   const contextOf: HumanArmTrajectoryStretch.ContextOf =
     trajectory?.read.of ??
-    HumanArmTrajectoryContext.prepare(
+    prepareHumanArmTrajectoryContext(
       problem.body,
       problem.arms.map(
         (arm: HumanArmTrajectory.IArm): AutoMovieHumanSide => arm.side,
@@ -373,7 +374,7 @@ function repair(
         { length: to - from + 1 },
         (_, i: number): number => from + i,
       );
-      const window: HumanArmTrajectoryModel.IContext | undefined = HumanArmTrajectoryContext.window(
+      const window: HumanArmTrajectoryModel.IContext | undefined = windowHumanArmTrajectoryContext(
         fine,
         selected,
         false,

@@ -6,10 +6,10 @@ import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmMotionBound } from "./HumanArmMotionBound";
 import { HumanArmSeedHold } from "./HumanArmSeedHold";
 import { HumanArmSeedSpace } from "./HumanArmSeedSpace";
-import type { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 
 /*
  * Hold poses solved by inverse kinematics, plus the initial path connecting
@@ -22,11 +22,11 @@ export namespace HumanArmSeed {
   /*
    * What the seed reads.
    */
-  export interface IProblem extends HumanArmTrajectoryContext.IProblem {
+  export interface IProblem extends IHumanArmTrajectoryContextProblem {
     /*
      * Each arm and its optional first inverse-kinematics seed.
      */
-    arms: readonly (HumanArmTrajectoryContext.IProblem["arms"][number] & {
+    arms: readonly (IHumanArmTrajectoryContextProblem["arms"][number] & {
       /*
        * The law's goal pose for the arm.
        */

@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
 import { HumanArmGeometry } from "./HumanArmGeometry";
-import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { humanArmSwingRadius } from "./HumanArmTrajectoryInvalid";
 
 /*
  * Build the elastic domain rows at one arm's inner waypoint.
@@ -35,7 +35,7 @@ export function HumanArmTrajectoryRanges(
       index: [index(a, k, 0), index(a, k, 1)],
       coef: [(HumanArmTrajectoryTerms.RANGE * v[0]!) / xy, (HumanArmTrajectoryTerms.RANGE * v[1]!) / xy],
       l: -Infinity,
-      u: HumanArmTrajectoryTerms.RANGE * (HumanArmTrajectoryInvalid.swing(c, a) - xy),
+      u: HumanArmTrajectoryTerms.RANGE * (humanArmSwingRadius(c, a) - xy),
       weight,
     });
   c.free[a]!.forEach((d: number, f: number): void => {

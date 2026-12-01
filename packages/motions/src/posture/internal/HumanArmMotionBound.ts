@@ -11,6 +11,7 @@ import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
 import { humanShapeFramingSphere } from "./HumanShapeFraming";
+import { readHumanArmCoordinateExcess } from "./HumanArmTrajectoryInvalid";
 
 /*
  * How far the points an arm's validity reads can move between two of its
@@ -305,7 +306,7 @@ export namespace HumanArmMotionBound {
     if (to.ranged === undefined) {
       let worst: number = -Infinity;
       to.q.forEach((v: readonly number[], a: number): void =>
-        HumanArmTrajectoryInvalid.coordinates(c, a, v, (value: number): void => {
+        readHumanArmCoordinateExcess(c, a, v, (value: number): void => {
           if (value > worst) worst = value;
         }),
       );

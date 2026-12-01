@@ -19,6 +19,12 @@ import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { HumanLimbView } from "./HumanLimbView";
 import type { ISolveHumanLimbFitProps } from "./ISolveHumanLimbFitProps";
 import { solveHumanLimbChain } from "./solveHumanLimbChain";
+import { admitHumanLimbPose } from "./HumanLimbView";
+import type { IHumanLimbView } from "./IHumanLimbView";
+import { frameHumanLimbPose } from "./HumanLimbFitFrame";
+import { frameHumanLimbGoal } from "./HumanLimbFitFrame";
+import { frameHumanLimbPoint } from "./HumanLimbFitFrame";
+import { mergeHumanLimbView } from "./HumanLimbView";
 
 /*
  * Solve one limb fit directly, every time, with no memory of earlier fits.
@@ -58,8 +64,8 @@ export function solveHumanLimbFit(
     admitted = false,
     incumbent,
   } = props;
-  if (!admitted) HumanLimbView.admitted(body, pose);
-  const view: HumanLimbView.IView = HumanLimbView(
+  if (!admitted) admitHumanLimbPose(body, pose);
+  const view: IHumanLimbView = HumanLimbView(
     body,
     pose,
     limb,
@@ -94,13 +100,13 @@ export function solveHumanLimbFit(
   const framed: IAutoMovieMotionHumanLimbFitFrame.IFrame | null =
     frame === "root" ? HumanLimbFitFrame(image, asked) : null;
   const own: IAutoMoviePose =
-    framed === null ? image : HumanLimbFitFrame.pose(framed, image);
+    framed === null ? image : frameHumanLimbPose(framed, image);
   const aim: IAutoMovieHumanLimbGoal =
-    framed === null ? asked : HumanLimbFitFrame.goal(framed, asked);
+    framed === null ? asked : frameHumanLimbGoal(framed, asked);
   const away: IAutoMovieVector3 | undefined =
     framed === null || coming === undefined
       ? coming
-      : HumanLimbFitFrame.point(framed, coming);
+      : frameHumanLimbPoint(framed, coming);
   let out: IAutoMovieSeededChainFit;
   try {
     out = solveHumanLimbChain(
@@ -126,7 +132,7 @@ export function solveHumanLimbFit(
   const toes: AutoMovieHumanoidBone | null = chain.endsWith("Leg")
     ? `${chain.startsWith("left") ? "left" : "right"}Toes`
     : null;
-  const merged: IAutoMoviePose = HumanLimbView.merged(
+  const merged: IAutoMoviePose = mergeHumanLimbView(
     pose,
     view,
     image.joints,

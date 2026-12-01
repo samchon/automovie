@@ -9,10 +9,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmShapes } from "./HumanArmShapes";
-import { HumanArmTrajectoryJacobians } from "./HumanArmTrajectoryJacobians";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";
+import { humanArmWaypointJacobian } from "./HumanArmTrajectoryJacobians";
+import { humanArmCarriedJacobian } from "./HumanArmTrajectoryJacobians";
 
 /*
  * The detour that lays a transport of an arms' trajectory clear of the body
@@ -189,8 +191,8 @@ export namespace HumanArmTrajectoryClear {
     // distance must gain to reach its bound less the tolerance. Only this
     // waypoint's Jacobian is read, so only it is made (`HumanArmTrajectoryJacobians.waypoint`), held
     // where `HumanArmTrajectoryJacobians.carried` reads it.
-    const jac: HumanArmTrajectoryJacobians.IJacobian = HumanArmTrajectoryJacobians.waypoint(c, x, at, arm, waypoint);
-    const all: HumanArmTrajectoryJacobians.IJacobian[][] = [];
+    const jac: IHumanArmTrajectoryJacobiansJacobian = humanArmWaypointJacobian(c, x, at, arm, waypoint);
+    const all: IHumanArmTrajectoryJacobiansJacobian[][] = [];
     all[arm] = [];
     all[arm]![waypoint] = jac;
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame =
@@ -253,7 +255,7 @@ export namespace HumanArmTrajectoryClear {
         ),
       );
       rows.push({
-        coef: HumanArmTrajectoryJacobians.carried(at, all, arm, waypoint, pair.owner, p).map(
+        coef: humanArmCarriedJacobian(at, all, arm, waypoint, pair.owner, p).map(
           (v: IAutoMovieVector3): number => -AutoMovieEngineVector3.dot(v, g),
         ),
         gain: pair.short + HumanArmTrajectoryTerms.TOLERANCE,

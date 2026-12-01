@@ -18,12 +18,13 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { humanArmAnglesAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
-import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
+import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
+import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 
 /**
  * A part an external segment declares pressed on it may sink into it to the
@@ -119,13 +120,13 @@ export async function test_motions_posture_arm_pressed_external(): Promise<void>
         ? {}
         : { pressed: { bones: pressed, depth: PAD } }),
     };
-    const base: HumanArmTrajectoryContext.IProblem["bases"][number] = {
+    const base: IHumanArmTrajectoryContextProblem["bases"][number] = {
       pose,
       others: [],
       externals: [external],
     };
     const context: HumanArmTrajectoryModel.IContext =
-      HumanArmTrajectoryContext.prepare(body, ["right"])({
+      prepareHumanArmTrajectoryContext(body, ["right"])({
         body,
         times: [0, 0.5, 1],
         bases: [base, base, base],

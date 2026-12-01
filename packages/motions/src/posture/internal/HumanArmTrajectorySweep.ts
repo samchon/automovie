@@ -17,8 +17,11 @@ import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectorySweepBound } from "./HumanArmTrajectorySweepBound";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
-import { HumanAuditModel } from "./HumanAuditModel";
 import { HumanLinkCertificate } from "./HumanLinkCertificate";
+import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
+import type { IHumanArmTrajectoryLinksStep } from "./IHumanArmTrajectoryLinksStep";
+import { humanArmLinkShapes } from "./HumanArmTrajectoryLinks";
+import { castHumanArmLink } from "./HumanArmTrajectoryLinks";
 
 /*
  * The arm's collider probes swept between two read waypoints of its trajectory
@@ -154,7 +157,7 @@ export namespace HumanArmTrajectorySweep {
     ];
     const moving: HumanArmTrajectoryHalfStep.ITravel =
       HumanArmTrajectoryHalfStep.travel(c, a, k, from, near);
-    const parts: HumanArmTrajectoryLinks.ILink[] = HumanArmTrajectoryLinks(
+    const parts: IHumanArmTrajectoryLinksLink[] = HumanArmTrajectoryLinks(
       c,
       a,
       k,
@@ -188,23 +191,23 @@ export namespace HumanArmTrajectorySweep {
     );
 
     // The first cast frame uses the same part solids that screened the cast.
-    const steps: HumanArmTrajectoryLinks.IStep[] = casts
+    const steps: IHumanArmTrajectoryLinksStep[] = casts
       ? frames.map(
-          (at: number, i: number): HumanArmTrajectoryLinks.IStep => ({
+          (at: number, i: number): IHumanArmTrajectoryLinksStep => ({
             at,
             solids:
               i === 0
                 ? new Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]>(
                     parts.map(
                       (
-                        link: HumanArmTrajectoryLinks.ILink,
+                        link: IHumanArmTrajectoryLinksLink,
                       ): [number, AutoMovieEnginePhysicsGjkTypes.ISolid[]] => [
                         link.part,
                         link.solids,
                       ],
                     ),
                   )
-                : HumanArmTrajectoryLinks.shapes(
+                : humanArmLinkShapes(
                     c.frames[a]![at]!,
                     placed[at]!,
                   ),
@@ -212,7 +215,7 @@ export namespace HumanArmTrajectorySweep {
         )
       : [];
     for (let p: number = 0; p < parts.length; ++p) {
-      const link: HumanArmTrajectoryLinks.ILink = parts[p]!;
+      const link: IHumanArmTrajectoryLinksLink = parts[p]!;
       for (const shape of close[p]!) {
         const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
         // A declared rest touches its shape by design: no cast certifies it,
@@ -226,12 +229,12 @@ export namespace HumanArmTrajectorySweep {
         // The cast's certified clearance, metres; negative infinity where
         // no cast is read.
         function certified(
-          over: readonly HumanArmTrajectoryLinks.IStep[],
+          over: readonly IHumanArmTrajectoryLinksStep[],
         ): number {
           return solid === undefined
             ? -Infinity
             : HumanLinkCertificate.certify(
-                HumanArmTrajectoryLinks.cast(c, a, k, link.part, over, shape),
+                castHumanArmLink(c, a, k, link.part, over, shape),
                 link.offset,
                 solid,
                 0,

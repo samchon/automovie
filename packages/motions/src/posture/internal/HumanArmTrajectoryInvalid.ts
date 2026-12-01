@@ -98,7 +98,7 @@ export function HumanArmTrajectoryInvalid(
         () =>
           `the body's ${pair.bone} ${pair.short.toFixed(1)} mm inside the arm's ${pair.shape.bone}`,
       );
-    HumanArmTrajectoryInvalid.coordinates(c, a, v, note);
+    readHumanArmCoordinateExcess(c, a, v, note);
   });
   if (q.length === 2)
     for (const pair of HumanArmTrajectoryOverlap.crossing(
@@ -118,60 +118,51 @@ export function HumanArmTrajectoryInvalid(
 }
 
 /*
- * Configuration validity for the arm path and its refinement: the forward
- * surface probes, reverse body corners, two arms' crossings, hard task points
- * and joint ranges. A forward interval certificate spares only its own directed
- * probe reading; every other constraint is still checked at the actual inner
- * waypoint.
+ * The coordinate terms of the reading, in its order: each free coordinate's
+ * excess over its hard range, then the chart's swing past its disc. They
+ * read the coordinates alone, so a state certified clear by its motion from
+ * another reading (`HumanArmMotionBound`) still reads them itself.
+ * Parameter c: The context.
+ * Parameter a: The arm.
+ * Parameter v: Its coordinates.
+ * Parameter note: Receives each term, coordinate units, and what it is.
  */
-export namespace HumanArmTrajectoryInvalid {
-  /*
-   * The coordinate terms of the reading, in its order: each free coordinate's
-   * excess over its hard range, then the chart's swing past its disc. They
-   * read the coordinates alone, so a state certified clear by its motion from
-   * another reading (`HumanArmMotionBound`) still reads them itself.
-   * Parameter c: The context.
-   * Parameter a: The arm.
-   * Parameter v: Its coordinates.
-   * Parameter note: Receives each term, coordinate units, and what it is.
-   */
-  export function coordinates(
-    c: Pick<HumanArmTrajectoryModel.IContext, "free" | "bounds" | "rest" | "back">,
-    a: number,
-    v: readonly number[],
-    note: (value: number, what: () => string) => void,
-  ): void {
-    c.free[a]!.forEach((d: number): void => {
-      const b: [number, number] | null | undefined = c.bounds[a]![d];
-      if (b !== null && b !== undefined)
-        note(
-          Math.max(b[0] - v[d]!, v[d]! - b[1]),
-          () => `coordinate ${d} out of its range`,
-        );
-    });
-    note(
-      Math.hypot(v[0]!, v[1]!) - swing(c, a),
-      () => "the swing out of its chart",
-    );
-  }
+export function readHumanArmCoordinateExcess(
+  c: Pick<HumanArmTrajectoryModel.IContext, "free" | "bounds" | "rest" | "back">,
+  a: number,
+  v: readonly number[],
+  note: (value: number, what: () => string) => void,
+): void {
+  c.free[a]!.forEach((d: number): void => {
+    const b: [number, number] | null | undefined = c.bounds[a]![d];
+    if (b !== null && b !== undefined)
+      note(
+        Math.max(b[0] - v[d]!, v[d]! - b[1]),
+        () => `coordinate ${d} out of its range`,
+      );
+  });
+  note(
+    Math.hypot(v[0]!, v[1]!) - humanArmSwingRadius(c, a),
+    () => "the swing out of its chart",
+  );
+}
 
-  /*
-   * The radius of an arm's chart disc in coordinate units: the chart's unit
-   * disc, widened to the rest and the back arm's own swing.
-   * Parameter c: The context.
-   * Parameter a: The arm.
-   * Returns: The radius.
-   */
-  export function swing(
-    c: Pick<HumanArmTrajectoryModel.IContext, "rest" | "back">,
-    a: number,
-  ): number {
-    return Math.max(
-      HumanArmGeometry.SCALE,
-      Math.hypot(c.rest[a]![0]!, c.rest[a]![1]!),
-      Math.hypot(c.back[a]![0]!, c.back[a]![1]!),
-    );
-  }
+/*
+ * The radius of an arm's chart disc in coordinate units: the chart's unit
+ * disc, widened to the rest and the back arm's own swing.
+ * Parameter c: The context.
+ * Parameter a: The arm.
+ * Returns: The radius.
+ */
+export function humanArmSwingRadius(
+  c: Pick<HumanArmTrajectoryModel.IContext, "rest" | "back">,
+  a: number,
+): number {
+  return Math.max(
+    HumanArmGeometry.SCALE,
+    Math.hypot(c.rest[a]![0]!, c.rest[a]![1]!),
+    Math.hypot(c.back[a]![0]!, c.back[a]![1]!),
+  );
 }
 
 /*

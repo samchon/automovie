@@ -20,6 +20,7 @@ import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { admitHumanLimbGoal } from "./admitHumanLimbGoal";
 import { solveHumanLimbFit } from "./solveHumanLimbFit";
+import { admitHumanLimbReach } from "./admitHumanLimbGoal";
 
 /*
  * The fit of one limb by the engine's two-bone solver; with a contact, the
@@ -81,7 +82,7 @@ export function fitHumanLimb(
   policy: HumanLimbFitPolicy = "ordinary",
 ): IAutoMovieSeededChainFit {
   return rolled(
-    admitHumanLimbGoal.reach(
+    admitHumanLimbReach(
       body,
       pose,
       limb,

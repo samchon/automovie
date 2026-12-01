@@ -19,6 +19,7 @@ import type {
 import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmTrajectoryDistal } from "./HumanArmTrajectoryDistal";
 import { HumanArmTrajectoryLiftTurn } from "./HumanArmTrajectoryLiftTurn";
+import type { IHumanArmTrajectoryEffectorEnd } from "./IHumanArmTrajectoryEffectorEnd";
 
 /*
  * Prepare a straight wrist path in the shoulder parent's moving frame. A hand
@@ -40,8 +41,8 @@ import { HumanArmTrajectoryLiftTurn } from "./HumanArmTrajectoryLiftTurn";
  */
 export function HumanArmTrajectoryEffector(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
-  from: HumanArmTrajectoryEffector.IEnd,
-  to: HumanArmTrajectoryEffector.IEnd,
+  from: IHumanArmTrajectoryEffectorEnd,
+  to: IHumanArmTrajectoryEffectorEnd,
   contact?: IAutoMovieVector3,
 ): (progress: number, reference: readonly number[]) => number[] | undefined {
   const start: Chain = HumanArmGeometry.chain(setup, from.frame, from.coordinates);
@@ -196,26 +197,6 @@ export function HumanArmTrajectoryEffector(
     }
     return undefined;
   };
-}
-
-/*
- * Endpoint types of the carrier-relative arm trajectory.
- */
-export namespace HumanArmTrajectoryEffector {
-  /*
-   * The endpoint's shoulder frame and the arm placed in it.
-   */
-  export interface IEnd {
-    /*
-     * This endpoint's shoulder-parent frame.
-     */
-    frame: IAutoMovieMotionHumanArmGeometry.IFrame;
-
-    /*
-     * The trajectory chart's nine coordinates.
-     */
-    coordinates: readonly number[];
-  }
 }
 
 /*

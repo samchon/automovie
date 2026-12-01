@@ -21,6 +21,7 @@ import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/pos
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { HumanArmTrajectoryInvalid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryInvalid";
 import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
+import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
 
 /**
  * Binary64 rounding of a displacement of points a metre from the shoulder,
@@ -61,7 +62,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
     lower: [0, 0, 0],
     hand: [0, 0, 0],
   };
-  const base: HumanArmTrajectoryContext.IProblem["bases"][number] = {
+  const base: IHumanArmTrajectoryContextProblem["bases"][number] = {
     pose,
     others: [],
   };

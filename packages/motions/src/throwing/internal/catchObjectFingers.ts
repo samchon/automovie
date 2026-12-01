@@ -10,7 +10,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
+import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
 
 /*
  * Rank the palm rolls for one catching hand by the displayed arm's strain.
@@ -56,8 +56,8 @@ export function catchObjectFingers(
   };
   const bends: ReturnType<typeof AutoMovieMotionHumanBend.prepare> =
     AutoMovieMotionHumanBend.prepare({ body, posture: standing, side });
-  const hand: ReturnType<typeof HumanHandTarget.prepareMoving> =
-    HumanHandTarget.prepareMoving(body, side, {
+  const hand: ReturnType<typeof prepareHumanHandMovingTarget> =
+    prepareHumanHandMovingTarget(body, side, {
       surface: "palm",
       shape: "relaxed",
     });

@@ -3,13 +3,11 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanHandTarget
-} from "../../../../../packages/motions/src/posture/internal/HumanHandTarget";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { throwsError } from "../../internal/throwsError";
+import { prepareHumanHandTargetFrame } from "../../../../../packages/motions/src/posture/internal/HumanHandTarget";
 
 /**
  * A fixed normal and explicit forward prepare the hand's rigid local offset.
@@ -41,8 +39,8 @@ export async function test_motions_posture_hand_frame_preparation(): Promise<voi
   const normal: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
   const target: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
   const root: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const fixed: ReturnType<typeof HumanHandTarget.prepareFrame> =
-    HumanHandTarget.prepareFrame(body, "left", normal, {
+  const fixed: ReturnType<typeof prepareHumanHandTargetFrame> =
+    prepareHumanHandTargetFrame(body, "left", normal, {
       forward: { x: 0, y: 1, z: 0 },
     });
   const frame: ReturnType<typeof fixed> = fixed({ root, yaw: 0 });
@@ -61,8 +59,8 @@ export async function test_motions_posture_hand_frame_preparation(): Promise<voi
       reread.rotation.w === 1,
   );
 
-  const moving: ReturnType<typeof HumanHandTarget.prepareFrame> =
-    HumanHandTarget.prepareFrame(body, "left", normal);
+  const moving: ReturnType<typeof prepareHumanHandTargetFrame> =
+    prepareHumanHandTargetFrame(body, "left", normal);
   const turn: IAutoMovieVector3 = moving({ root, yaw: 0 }).place(target).point;
   const fallback: IAutoMovieVector3 = moving({ root, yaw: 90 }).place(
     target,
@@ -81,7 +79,7 @@ export async function test_motions_posture_hand_frame_preparation(): Promise<voi
     "fixed parallel directions fail before the first sample",
     throwsError(
       (): unknown =>
-        HumanHandTarget.prepareFrame(body, "left", normal, {
+        prepareHumanHandTargetFrame(body, "left", normal, {
           forward: { x: 1, y: 0, z: 0 },
         }),
       "must not be parallel",

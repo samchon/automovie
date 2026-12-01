@@ -12,6 +12,10 @@ import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import type { IHumanArmTrajectoryLinksPlacement } from "./IHumanArmTrajectoryLinksPlacement";
+import type { HumanArmTrajectoryLinksOwner } from "./HumanArmTrajectoryLinksOwner";
+import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
+import type { IHumanArmTrajectoryLinksStep } from "./IHumanArmTrajectoryLinksStep";
 
 /*
  * An arm's parts at a placement with its collider probes.
@@ -26,22 +30,22 @@ export function HumanArmTrajectoryLinks(
   a: number,
   k: number,
   placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-): HumanArmTrajectoryLinks.ILink[] {
+): IHumanArmTrajectoryLinksLink[] {
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-  const cached: HumanArmTrajectoryLinks.IPlacement | undefined =
+  const cached: IHumanArmTrajectoryLinksPlacement | undefined =
     c.linkPlacements?.get(placed);
   if (cached?.frame === frame) return cached.links;
 
   const solids: Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> =
-    HumanArmTrajectoryLinks.shapes(frame, placed);
+    humanArmLinkShapes(frame, placed);
   // Each part's probes, segment and offset belong to the frame, grouped once
   // (`grouped`); a placement reads only the sphere about its probes. A
   // placement without its collider probes has no parts.
-  const result: HumanArmTrajectoryLinks.ILink[] = (
+  const result: IHumanArmTrajectoryLinksLink[] = (
     placed.probes.length > HumanArmGeometry.SURFACE
       ? grouped(frame, c.setups[a]!.body.tangle)
       : []
-  ).map((group: IGroup): HumanArmTrajectoryLinks.ILink => {
+  ).map((group: IGroup): IHumanArmTrajectoryLinksLink => {
     let x: number = 0;
     let y: number = 0;
     let z: number = 0;
@@ -89,7 +93,7 @@ export function HumanArmTrajectoryLinks(
  */
 interface IGroup {
   part: number;
-  owner: HumanArmTrajectoryLinks.Owner;
+  owner: HumanArmTrajectoryLinksOwner;
   probes: number[];
   offset: number;
 }
@@ -131,158 +135,80 @@ const GROUPS: WeakMap<
 > = new WeakMap();
 
 /*
- * An arm's audit parts as link pairs read them (`HumanAuditModel.certify`):
- * each part's probes, the sphere about them, its own collider shapes as convex
- * solids, and how far its probes lie outside them. A pair of a part and a shape
- * is read first as one GJK between the part's solids and the shape, at the
- * waypoint and as casts over the intervals to its neighbouring read waypoints
- * (trajopt's link pairs and cast hulls), and only a pair that reading leaves is
- * read probe by probe.
+ * An arm's own collider shapes placed, as convex solids, by the audit part
+ * each belongs to.
+ * Parameter frame: The frame.
+ * Parameter placed: The arm placed in it.
+ * Returns: The solids by part, in the frame's collider order.
  */
-export namespace HumanArmTrajectoryLinks {
-  /* One placement's link geometry in its original frame. */
-  export interface IPlacement {
-    frame: IAutoMovieMotionHumanArmGeometry.IFrame;
-    links: ILink[];
-  }
-
-  /*
-   * An arm segment a collider rides on.
-   */
-  export type Owner = IAutoMovieMotionHumanArmGeometry.IFrame["owners"][number];
-
-  /*
-   * One audit part of an arm, placed.
-   */
-  export interface ILink {
-    /*
-     * The part, by its index in the body's tangle model.
-     */
-    part: number;
-
-    /*
-     * The arm segment it rides on.
-     */
-    owner: Owner;
-
-    /*
-     * Its collider probes, by index among the placed arm's probes.
-     */
-    probes: number[];
-
-    /*
-     * The centre of the sphere about its probes, world metres.
-     */
-    centre: IAutoMovieVector3;
-
-    /*
-     * That sphere's radius, metres.
-     */
-    radius: number;
-
-    /*
-     * How far its probes lie outside its own shapes, at most, metres
-     * (`IAutoMovieMotionHumanAuditTangleModel.IPart.offset`).
-     */
-    offset: number;
-
-    /*
-     * Its own collider shapes placed, as convex solids.
-     */
-    solids: AutoMovieEnginePhysicsGjkTypes.ISolid[];
-  }
-
-  /*
-   * An arm's own collider shapes placed, as convex solids, by the audit part
-   * each belongs to.
-   * Parameter frame: The frame.
-   * Parameter placed: The arm placed in it.
-   * Returns: The solids by part, in the frame's collider order.
-   */
-  export function shapes(
-    frame: IAutoMovieMotionHumanArmGeometry.IFrame,
-    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-  ): Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> {
-    // The placement's own solids (`HumanArmShapes.placedColliders`), in the
-    // same collider and shape order, built once for every reader.
-    const placedColliders: HumanArmShapes.IPlacedColliders = HumanArmShapes.placedColliders(
-      frame,
-      placed,
+export function humanArmLinkShapes(
+  frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+  placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+): Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> {
+  // The placement's own solids (`HumanArmShapes.placedColliders`), in the
+  // same collider and shape order, built once for every reader.
+  const placedColliders: HumanArmShapes.IPlacedColliders = HumanArmShapes.placedColliders(
+    frame,
+    placed,
+  );
+  const out: Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> = new Map();
+  let index: number = 0;
+  for (const collider of frame.colliders) {
+    let list: AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined = out.get(
+      collider.part,
     );
-    const out: Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> = new Map();
-    let index: number = 0;
-    for (const collider of frame.colliders) {
-      let list: AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined = out.get(
-        collider.part,
-      );
-      for (let s: number = 0; s < collider.shapes.length; ++s) {
-        if (list === undefined) out.set(collider.part, (list = []));
-        list.push(placedColliders.solid(index++));
-      }
+    for (let s: number = 0; s < collider.shapes.length; ++s) {
+      if (list === undefined) out.set(collider.part, (list = []));
+      list.push(placedColliders.solid(index++));
     }
-    return out;
   }
+  return out;
+}
 
-  /*
-   * An arm's solids at one frame of an interval.
-   */
-  export interface IStep {
-    /*
-     * The frame's waypoint.
-     */
-    at: number;
-
-    /*
-     * The arm's solids there, by part (`shapes`).
-     */
-    solids: Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]>;
-  }
-
-  /*
-   * Each of a part's solids cast over frames of an interval: the convex hull of
-   * its places at those frames, each carried into a shape's frame at the
-   * interval's first waypoint (`HumanArmTrajectoryHalfStep.carry`): the cast
-   * hull of trajopt, the convex hull of consecutive poses (Schulman et al.
-   * 2014, section IV-B), over the whole interval or over one frame step of it.
-   * Parameter c: The context.
-   * Parameter a: The arm.
-   * Parameter k: The interval's first waypoint, whose frame of the shape the places
-   * are carried into.
-   * Parameter part: The part.
-   * Parameter steps: The arm's solids at the frames cast over, in order.
-   * Parameter shape: The shape, by its index in the frame at `k`.
-   * Returns: The casts, one per solid the part has at the first frame.
-   */
-  export function cast(
-    c: HumanArmTrajectoryModel.IContext,
-    a: number,
-    k: number,
-    part: number,
-    steps: readonly IStep[],
-    shape: number,
-  ): AutoMovieEnginePhysicsGjkTypes.ISolid[] {
-    const first: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
-      steps[0]?.solids.get(part) ?? [];
-    return first.map(
-      (
-        _: AutoMovieEnginePhysicsGjkTypes.ISolid,
-        i: number,
-      ): AutoMovieEnginePhysicsGjkTypes.ISolid => {
-        const points: IAutoMovieVector3[] = [];
-        let radius: number = 0;
-        for (const step of steps) {
-          const at: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined =
-            step.solids.get(part)?.[i];
-          if (at === undefined) continue;
-          radius = Math.max(radius, at.radius);
-          for (const p of at.points)
-            points.push(
-              HumanArmTrajectoryHalfStep.carry(c, a, k, step.at, shape, p)
-                .point,
-            );
-        }
-        return { points, radius };
-      },
-    );
-  }
+/*
+ * Each of a part's solids cast over frames of an interval: the convex hull of
+ * its places at those frames, each carried into a shape's frame at the
+ * interval's first waypoint (`HumanArmTrajectoryHalfStep.carry`): the cast
+ * hull of trajopt, the convex hull of consecutive poses (Schulman et al.
+ * 2014, section IV-B), over the whole interval or over one frame step of it.
+ * Parameter c: The context.
+ * Parameter a: The arm.
+ * Parameter k: The interval's first waypoint, whose frame of the shape the places
+ * are carried into.
+ * Parameter part: The part.
+ * Parameter steps: The arm's solids at the frames cast over, in order.
+ * Parameter shape: The shape, by its index in the frame at `k`.
+ * Returns: The casts, one per solid the part has at the first frame.
+ */
+export function castHumanArmLink(
+  c: HumanArmTrajectoryModel.IContext,
+  a: number,
+  k: number,
+  part: number,
+  steps: readonly IHumanArmTrajectoryLinksStep[],
+  shape: number,
+): AutoMovieEnginePhysicsGjkTypes.ISolid[] {
+  const first: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
+    steps[0]?.solids.get(part) ?? [];
+  return first.map(
+    (
+      _: AutoMovieEnginePhysicsGjkTypes.ISolid,
+      i: number,
+    ): AutoMovieEnginePhysicsGjkTypes.ISolid => {
+      const points: IAutoMovieVector3[] = [];
+      let radius: number = 0;
+      for (const step of steps) {
+        const at: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined =
+          step.solids.get(part)?.[i];
+        if (at === undefined) continue;
+        radius = Math.max(radius, at.radius);
+        for (const p of at.points)
+          points.push(
+            HumanArmTrajectoryHalfStep.carry(c, a, k, step.at, shape, p)
+              .point,
+          );
+      }
+      return { points, radius };
+    },
+  );
 }

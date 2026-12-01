@@ -10,7 +10,7 @@ import type {
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
+import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 
 /*
  * Prepare the crawl's two flat-palm frames. Each current palm is placed once,
@@ -39,15 +39,15 @@ export function prepareCrawlPalms(
 ) => IAutoMovieMotionHumanPosture {
   const frames: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanHandTarget.prepareFrame>
+    ReturnType<typeof prepareHumanHandTargetFrame>
   > = {
-    left: HumanHandTarget.prepareFrame(
+    left: prepareHumanHandTargetFrame(
       body,
       "left",
       { x: 0, y: 1, z: 0 },
       { surface: "palm", shape: "flat", forward },
     ),
-    right: HumanHandTarget.prepareFrame(
+    right: prepareHumanHandTargetFrame(
       body,
       "right",
       { x: 0, y: 1, z: 0 },
@@ -68,7 +68,7 @@ export function prepareCrawlPalms(
     let out: IAutoMovieMotionHumanPosture = posture;
     for (const side of ["left", "right"] as const) {
       const point: IAutoMovieVector3 = palm(side);
-      const frame: ReturnType<ReturnType<typeof HumanHandTarget.prepareFrame>> =
+      const frame: ReturnType<ReturnType<typeof prepareHumanHandTargetFrame>> =
         frames[side](out);
       const wrist: IAutoMovieMotionHumanHand.IWrist = frame.place(point);
       const bend: IAutoMovieVector3 = both(side).solve({

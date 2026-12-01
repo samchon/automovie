@@ -420,48 +420,42 @@ export function HumanArmTrajectoryContactCircle(
 }
 
 /*
- * The held contact's frame rule, shared with the frames a contact's trajectory
- * builds otherwise (`HumanArmTrajectoryContactContinuation`).
+ * Whether an arm at a frame holds the hand's frame its site asks: no site,
+ * a site on another arm, one that asks no attitude or one that declares no
+ * freedom asks nothing of it; otherwise the hand's world rotation is the
+ * site's, turned with the hand by the site's free turns
+ * (`HumanContactFreedom.held`), to `HumanArmTrajectoryTerms.TURN`.
+ * Parameter c: The trajectory's context.
+ * Parameter a: The arm.
+ * Parameter k: The frame.
+ * Parameter q: The arm's coordinates there.
+ * Returns: Whether the frame keeps the held contact's frame.
  */
-export namespace HumanArmTrajectoryContactCircle {
-  /*
-   * Whether an arm at a frame holds the hand's frame its site asks: no site,
-   * a site on another arm, one that asks no attitude or one that declares no
-   * freedom asks nothing of it; otherwise the hand's world rotation is the
-   * site's, turned with the hand by the site's free turns
-   * (`HumanContactFreedom.held`), to `HumanArmTrajectoryTerms.TURN`.
-   * Parameter c: The trajectory's context.
-   * Parameter a: The arm.
-   * Parameter k: The frame.
-   * Parameter q: The arm's coordinates there.
-   * Returns: Whether the frame keeps the held contact's frame.
-   */
-  export function pinned(
-    c: HumanArmTrajectoryModel.IContext,
-    a: number,
-    k: number,
-    q: readonly number[],
-  ): boolean {
-    const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![k];
-    if (
-      site === undefined ||
-      site.on !== undefined ||
-      site.rotation === undefined ||
-      site.freedom === undefined
-    )
-      return true;
-    const hand: IAutoMovieQuaternion = HumanArmGeometry.chain(
-      c.setups[a]!,
-      c.frames[a]![k]!,
-      q,
-    ).hand;
-    return (
-      HumanArmTrajectoryPairs.angle(
-        hand,
-        HumanContactFreedom.held(site.rotation, site.freedom, hand),
-      ) <= AutoMovieEngineRomTolerance
-    );
-  }
+export function pinnedHumanArmContact(
+  c: HumanArmTrajectoryModel.IContext,
+  a: number,
+  k: number,
+  q: readonly number[],
+): boolean {
+  const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![k];
+  if (
+    site === undefined ||
+    site.on !== undefined ||
+    site.rotation === undefined ||
+    site.freedom === undefined
+  )
+    return true;
+  const hand: IAutoMovieQuaternion = HumanArmGeometry.chain(
+    c.setups[a]!,
+    c.frames[a]![k]!,
+    q,
+  ).hand;
+  return (
+    HumanArmTrajectoryPairs.angle(
+      hand,
+      HumanContactFreedom.held(site.rotation, site.freedom, hand),
+    ) <= AutoMovieEngineRomTolerance
+  );
 }
 
 /*

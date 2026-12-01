@@ -17,6 +17,7 @@ import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/p
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
 
 /** Four rounded operations bound the unit-scale linear site displacement. */
 const POSITION_ROUNDING: number = 4 * Number.EPSILON;
@@ -50,7 +51,7 @@ export async function test_motions_posture_arm_seed_continuation(): Promise<void
     lower: [0, 0, 0],
     hand: [0, 0, 0],
   };
-  const base: HumanArmTrajectoryContext.IProblem["bases"][number] = {
+  const base: IHumanArmTrajectoryContextProblem["bases"][number] = {
     pose,
     others: [],
   };

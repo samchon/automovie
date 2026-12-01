@@ -22,7 +22,6 @@ import type {
 
 import { HumanArmClearance } from "./HumanArmClearance";
 import { HumanArmObstacleBones } from "./HumanArmObstacleBones";
-import { HumanArmOvershoot } from "./HumanArmOvershoot";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { fitHumanLimbContact } from "./fitHumanLimbContact";
@@ -32,6 +31,7 @@ import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { poseBones } from "./poseBones";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
+import { prepareHumanArmOvershoot } from "./HumanArmOvershoot";
 
 /*
  * The fit of a limb's own chain in the pose and frame given, with no mirror
@@ -125,7 +125,7 @@ export function solveHumanLimbChain(
   const clear: IObstruction | undefined =
     trunk === null
       ? undefined
-      : HumanArmOvershoot.prepare(
+      : prepareHumanArmOvershoot(
           body,
           trunk,
           side,

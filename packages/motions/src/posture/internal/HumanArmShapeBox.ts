@@ -52,19 +52,14 @@ export function HumanArmShapeBox(
 }
 
 /*
- * The local box used to bound signed distance to a hull.
+ * Take a fixed obstacle's axis extrema once when its frame is prepared.
+ * Parameter shape: The obstacle's borrowed shape.
+ * Returns: The hull's local least x, y, z and greatest x, y, z, in metres.
  */
-export namespace HumanArmShapeBox {
-  /*
-   * Take a fixed obstacle's axis extrema once when its frame is prepared.
-   * Parameter shape: The obstacle's borrowed shape.
-   * Returns: The hull's local least x, y, z and greatest x, y, z, in metres.
-   */
-  export function prepare(
-    shape: IAutoMovieMotionHumanArmGeometry.IShape["shape"],
-  ): IAutoMovieMotionHumanArmGeometry.IShape["hullBox"] {
-    return shape.kind === "hull" ? extrema(shape.points) : undefined;
-  }
+export function prepareHumanArmShapeBox(
+  shape: IAutoMovieMotionHumanArmGeometry.IShape["shape"],
+): IAutoMovieMotionHumanArmGeometry.IShape["hullBox"] {
+  return shape.kind === "hull" ? extrema(shape.points) : undefined;
 }
 
 /*
@@ -117,7 +112,6 @@ function unturn(
     z: vz + q.w * tz + (qx * ty - qy * tx),
   };
 }
-
 
 /*
  * Metres taken off the box's distance: far more than the rounding of two

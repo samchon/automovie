@@ -20,6 +20,7 @@ import { poseBones } from "./poseBones";
 import { prepareHumanJointRom } from "./prepareHumanJointRom";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
+import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "./HumanArmObstacleBones";
 
 /*
  * The room a forearm needs beside its own trunk and beside the other arm.
@@ -57,7 +58,7 @@ export namespace HumanArmClearance {
   ): IAutoMovieMotionHumanColliders.IPlaced[] {
     return HumanColliderPlacement(body, bones).filter(
       (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-        HumanArmObstacleBones.TRUNK.has(segment.bone),
+        HUMAN_ARM_OBSTACLE_BONES_TRUNK.has(segment.bone),
     );
   }
 

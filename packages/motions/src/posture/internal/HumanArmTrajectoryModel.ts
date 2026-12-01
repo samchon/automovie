@@ -7,15 +7,14 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanArmGeometryTypes } from "./HumanArmGeometryTypes";
-import type { HumanArmSurfaceLift } from "./HumanArmSurfaceLift";
 import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
-import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
-import type { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { HumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import type { IHumanArmTrajectoryLinksPlacement } from "./IHumanArmTrajectoryLinksPlacement";
+import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
+import { humanArmSwingRadius } from "./HumanArmTrajectoryInvalid";
 
 /*
  * The objective and the constraints of an arms' trajectory
@@ -246,7 +245,7 @@ export namespace HumanArmTrajectoryModel {
      */
     linkPlacements?: WeakMap<
       IAutoMovieMotionHumanArmGeometry.IPlaced,
-      HumanArmTrajectoryLinks.IPlacement
+      IHumanArmTrajectoryLinksPlacement
     >;
     /*
      * Each arm's site at each waypoint, on the hold.
@@ -422,7 +421,7 @@ export namespace HumanArmTrajectoryModel {
     /*
      * The one-sided clearance of each hand on a touched surface.
      */
-    lifts: (HumanArmSurfaceLift.IReading | undefined)[][];
+    lifts: (IHumanArmSurfaceLiftReading | undefined)[][];
     /*
      * Each arm's probes' sweeps over each interval, by its first waypoint: the
      * collider probes' (`HumanArmTrajectorySweep.links`), as the reading found
@@ -477,7 +476,7 @@ export namespace HumanArmTrajectoryModel {
   ): number[] {
     const out: number[] = [...v];
     const xy: number = Math.hypot(out[0]!, out[1]!);
-    const disc: number = HumanArmTrajectoryInvalid.swing(c, a);
+    const disc: number = humanArmSwingRadius(c, a);
     if (xy > disc) {
       out[0] = (out[0]! * disc) / xy;
       out[1] = (out[1]! * disc) / xy;

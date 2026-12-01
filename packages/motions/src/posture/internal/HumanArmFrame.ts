@@ -16,12 +16,12 @@ import type {
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { humanGripChain } from "../../compose/internal/HumanGrip";
 import { HumanArmGeometry } from "./HumanArmGeometry";
-import { HumanArmShapeBox } from "./HumanArmShapeBox";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanColliderCorners } from "./HumanColliderCorners";
 import { poseBones } from "./poseBones";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
+import { prepareHumanArmShapeBox } from "./HumanArmShapeBox";
 
 /*
  * The frame of a base: what an arm is read against at one instant
@@ -193,7 +193,7 @@ export function HumanArmFrame(
           part,
           segment.pose,
           shape,
-          HumanArmShapeBox.prepare(shape),
+          prepareHumanArmShapeBox(shape),
         ),
       );
   }
@@ -320,7 +320,7 @@ export function HumanArmFrame(
             model.parts.length + others.length + i,
             segment.pose,
             shape,
-            HumanArmShapeBox.prepare(shape),
+            prepareHumanArmShapeBox(shape),
           ),
           external: true,
           ...(segment.rigid === true ? { rigid: true as const } : {}),

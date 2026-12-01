@@ -3,7 +3,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import type { HumanLimbView } from "./HumanLimbView";
+import type { IHumanLimbView } from "./IHumanLimbView";
 
 /*
  * A limb's request as the fit reads it: on the records the chain reads
@@ -14,7 +14,7 @@ export interface IHumanLimbRead {
   /*
    * The records the chain reads.
    */
-  view: HumanLimbView.IView;
+  view: IHumanLimbView;
 
   /*
    * Whether the limb is a left one, read in its mirror image.

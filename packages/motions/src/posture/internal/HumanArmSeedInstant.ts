@@ -1,5 +1,6 @@
 import { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 
 /*
  * A hold instant's still context: the waypoint between its neighbours, read on
@@ -12,7 +13,7 @@ import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
  * Returns: The still context.
  */
 export function HumanArmSeedInstant(
-  problem: HumanArmTrajectoryContext.IProblem,
+  problem: IHumanArmTrajectoryContextProblem,
   around: readonly number[],
   moved?: readonly (HumanArmTrajectoryModel.ISite | undefined)[],
 ): HumanArmTrajectoryModel.IContext {
@@ -20,16 +21,16 @@ export function HumanArmSeedInstant(
     body: problem.body,
     times: around.map((j: number): number => problem.times[j]!),
     bases: around.map(
-      (j: number): HumanArmTrajectoryContext.IProblem["bases"][number] =>
+      (j: number): IHumanArmTrajectoryContextProblem["bases"][number] =>
         problem.bases[j]!,
     ),
     ...(problem.material === undefined ? {} : { material: problem.material }),
     ...(problem.share === undefined ? {} : { share: problem.share }),
     arms: problem.arms.map(
       (
-        arm: HumanArmTrajectoryContext.IProblem["arms"][number],
+        arm: IHumanArmTrajectoryContextProblem["arms"][number],
         a: number,
-      ): HumanArmTrajectoryContext.IProblem["arms"][number] => ({
+      ): IHumanArmTrajectoryContextProblem["arms"][number] => ({
         side: arm.side,
         rest: arm.rest,
         ...(arm.back === undefined ? {} : { back: arm.back }),
@@ -40,7 +41,7 @@ export function HumanArmSeedInstant(
         sites: around.map(
           (
             j: number,
-          ): HumanArmTrajectoryContext.IProblem["arms"][number]["sites"][number] =>
+          ): IHumanArmTrajectoryContextProblem["arms"][number]["sites"][number] =>
             moved === undefined || arm.sites[j] === undefined
               ? arm.sites[j]
               : moved[a],

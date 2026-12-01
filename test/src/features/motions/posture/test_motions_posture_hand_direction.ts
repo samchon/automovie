@@ -4,6 +4,7 @@ import { TestValidator } from "@nestia/e2e";
 import { HumanHandDirection } from "../../../../../packages/motions/src/posture/internal/HumanHandDirection";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
+import { prepareHumanHandDirection } from "../../../../../packages/motions/src/posture/internal/HumanHandDirection";
 
 /** Rounding of a heading's turn. */
 const ROUNDING: number = 1e-15;
@@ -137,10 +138,10 @@ export function test_motions_posture_hand_direction(): void {
   );
 
   // 5. Prepared.
-  const right: ReturnType<typeof HumanHandDirection.prepare> =
-    HumanHandDirection.prepare("right");
-  const left: ReturnType<typeof HumanHandDirection.prepare> =
-    HumanHandDirection.prepare("left");
+  const right: ReturnType<typeof prepareHumanHandDirection> =
+    prepareHumanHandDirection("right");
+  const left: ReturnType<typeof prepareHumanHandDirection> =
+    prepareHumanHandDirection("left");
   const given: IAutoMovieVector3 = right(90, "out");
   const outward: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   const initial: boolean = vclose(given, outward, ROUNDING);

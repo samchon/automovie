@@ -7,14 +7,12 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import {
   HumanArmSurfaceLift
 } from "../../../../../packages/motions/src/posture/internal/HumanArmSurfaceLift";
-import {
-  HumanArmTrajectoryModel
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { TestValidator } from "@nestia/e2e";
 
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
 import { nclose } from "../../internal/nclose";
 import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
+import type { IHumanArmSurfaceLiftReading } from "../../../../../packages/motions/src/posture/internal/IHumanArmSurfaceLiftReading";
 
 /** Two multiplications, one sum and the square root in the unit 3–4–5 triangle. */
 const SPHERE_ROUNDING: number = 4 * Number.EPSILON;
@@ -63,7 +61,7 @@ export function test_motions_posture_arm_surface_lift(): void {
       SPHERE_ROUNDING,
     ),
   );
-  const behind: HumanArmSurfaceLift.IReading = HumanArmSurfaceLift(
+  const behind: IHumanArmSurfaceLiftReading = HumanArmSurfaceLift(
     { ...at, point: { x: 0, y: 1.125, z: 0 }, height: 1 / 8 },
     { x: 0, y: -1.25, z: 0 },
   )!;

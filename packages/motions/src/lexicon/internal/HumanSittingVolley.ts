@@ -18,17 +18,17 @@ import type {
 
 import { humanArmTargetFromWrist } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSittingVolleyData } from "./HumanSittingVolleyData";
 import { humanSittingVolleyPhases } from "./humanSittingVolleyPhases";
+import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 
 /*
  * Shift a court-supported seat by pressing on one stationary palm, then release
@@ -125,8 +125,8 @@ function planHumanSittingVolley(
     body,
     entry.pose,
   );
-  const palmFrame: ReturnType<typeof HumanHandTarget.prepareFrame> =
-    HumanHandTarget.prepareFrame(
+  const palmFrame: ReturnType<typeof prepareHumanHandTargetFrame> =
+    prepareHumanHandTargetFrame(
       body,
       hand,
       { x: 0, y: 1, z: 0 },
@@ -165,7 +165,7 @@ function planHumanSittingVolley(
         position: moved,
       },
     );
-    const incline: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
+    const incline: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
       bodyPose.joints,
       HumanSittingVolleyData.LEAN * (reaching + 0.4 * platform),
     );

@@ -15,6 +15,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
 
 /**
  * The seed sets both fixed ends and turns RRT's timed state at each free
@@ -42,7 +43,7 @@ export async function test_motions_posture_arm_seed_path(): Promise<void> {
     lower: [0, 0, 0],
     hand: [0, 0, 0],
   };
-  const base: HumanArmTrajectoryContext.IProblem["bases"][number] = {
+  const base: IHumanArmTrajectoryContextProblem["bases"][number] = {
     pose,
     others: [],
   };

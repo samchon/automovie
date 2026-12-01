@@ -1,12 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanColliders } from "@automovie/interface";
 
 import { HumanShapeFraming } from "./HumanShapeFraming";
-import type { IHumanShapeFramingFramed } from "./IHumanShapeFramingFramed";
+import type { IHumanArmOvershootRoomShape } from "./IHumanArmOvershootRoomShape";
+import type { IHumanArmOvershootRoom } from "./IHumanArmOvershootRoom";
 
 /*
  * The room of a reading's colliders, built by the sweep's preparation once per
@@ -24,7 +21,7 @@ export function HumanArmOvershootRoom(
   others: readonly IAutoMovieMotionHumanColliders.IFramed[],
   rests: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   side: AutoMovieHumanSide,
-): HumanArmOvershootRoom.IRoom {
+): IHumanArmOvershootRoom {
   const chest: IAutoMovieMotionHumanColliders.IPlaced | undefined =
     shapes.find(
       (s: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
@@ -82,11 +79,11 @@ export function HumanArmOvershootRoom(
         IAutoMovieMotionHumanColliders.IFramed,
         boolean,
         boolean,
-      ]): HumanArmOvershootRoom.IShape[] =>
+      ]): IHumanArmOvershootRoomShape[] =>
         segment.shapes.map(
           (
             shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-          ): HumanArmOvershootRoom.IShape => ({
+          ): IHumanArmOvershootRoomShape => ({
             pose: segment.pose,
             shape,
             free,
@@ -98,70 +95,3 @@ export function HumanArmOvershootRoom(
   };
 }
 
-/*
- * The room a forearm reading reads of its colliders (`HumanArmOvershoot`): the
- * chest and its outward side, whether the other arm's colliders are among the
- * trunk's, and every shape with its frame and its role, built once per list and
- * side.
- */
-export namespace HumanArmOvershootRoom {
-  /*
-   * One shape with the posed frame of its segment.
-   */
-  export interface IShape {
-    /*
-     * The segment's posed frame.
-     */
-    pose: IAutoMovieMotionHumanColliders.IPlaced["pose"];
-
-    /*
-     * The shape.
-     */
-    shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number];
-
-    /*
-     * Whether the wrist has no goal on the shape, so its own depth excuses
-     * nothing.
-     */
-    free: boolean;
-
-    /*
-     * Whether the goal lays the hand on the shape, so the wrist's shortfall
-     * from its room excuses that much.
-     */
-    rest: boolean;
-
-    /*
-     * Its bounding sphere and hull frame (`HumanShapeFraming.of`).
-     */
-    framed: IHumanShapeFramingFramed;
-  }
-
-  /*
-   * What a reading reads of its colliders besides the elbow and the wrist.
-   */
-  export interface IRoom {
-    /*
-     * The chest's collider, whose median plane the elbow keeps its side of;
-     * none for a rig without one.
-     */
-    chest: IAutoMovieMotionHumanColliders.IPlaced | undefined;
-
-    /*
-     * The chest's outward axis on the arm's side, world; unused without a
-     * chest.
-     */
-    out: IAutoMovieVector3;
-
-    /*
-     * Whether the other arm's colliders are among the trunk's.
-     */
-    present: boolean;
-
-    /*
-     * The trunk's shapes, then the others', then the rests', each with its
-     * frame.
-     */
-    shapes: IShape[];
-  }
-}

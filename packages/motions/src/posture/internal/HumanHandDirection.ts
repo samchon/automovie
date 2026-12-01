@@ -61,35 +61,28 @@ export function HumanHandDirection(
 }
 
 /*
- * A named direction of a hand as a world vector: how `HumanHand.Direction`, an
- * axis of the performer's floor frame, a share of the way between two axes or
- * explicit components, is read for one hand of a performer.
+ * Prepare a fixed hand's named axes for changing actual headings.
+ * Parameter side: The unchanged acting hand; the ordinary right-side fallback is
+ * preserved.
+ * Returns: A fresh world vector for each named floor axis and requested
+ * yaw in degrees. The local axis stays fixed and each query applies its
+ * own heading.
  */
-export namespace HumanHandDirection {
-  /*
-   * Prepare a fixed hand's named axes for changing actual headings.
-   * Parameter side: The unchanged acting hand; the ordinary right-side fallback is
-   * preserved.
-   * Returns: A fresh world vector for each named floor axis and requested
-   * yaw in degrees. The local axis stays fixed and each query applies its
-   * own heading.
-   */
-  export function prepare(
-    side: AutoMovieHumanSide,
-  ): (
+export function prepareHumanHandDirection(
+  side: AutoMovieHumanSide,
+): (
+  yaw: number,
+  direction: AutoMovieMotionHumanHandAxis,
+) => IAutoMovieVector3 {
+  const local: HumanHandDirectionData.IAxes =
+    side === "left"
+      ? HumanHandDirectionData.AXES.left
+      : HumanHandDirectionData.AXES.right;
+  return (
     yaw: number,
     direction: AutoMovieMotionHumanHandAxis,
-  ) => IAutoMovieVector3 {
-    const local: HumanHandDirectionData.IAxes =
-      side === "left"
-        ? HumanHandDirectionData.AXES.left
-        : HumanHandDirectionData.AXES.right;
-    return (
-      yaw: number,
-      direction: AutoMovieMotionHumanHandAxis,
-    ): IAutoMovieVector3 =>
-      HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw }, local[direction]);
-  }
+  ): IAutoMovieVector3 =>
+    HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw }, local[direction]);
 }
 
 /*

@@ -32,7 +32,7 @@ export function* HumanArmSeedRestarts(
 ): IterableIterator<number[][]> {
   const space: HumanArmSeedSpace.ISpace = HumanArmSeedSpace.sampler(context);
   const arms: number = context.rest.length;
-  for (let i: number = 1; i <= HumanArmSeedRestarts.RESTARTS; ++i) {
+  for (let i: number = 1; i <= HUMAN_ARM_SEED_RESTARTS_RESTARTS; ++i) {
       const q: number[] = [...space.low];
       for (let a: number = 0; a < arms; ++a)
         for (let d: number = 0; d < HumanArmGeometry.DIMENSIONS; ++d) {
@@ -60,30 +60,25 @@ export function* HumanArmSeedRestarts(
   }
 }
 /*
- * Coverage parameters for the deterministic inverse-kinematics starts.
+ * The measured basin radius, a share of each coordinate's range.
  */
-export namespace HumanArmSeedRestarts {
-  /*
-   * The measured basin radius, a share of each coordinate's range.
-   */
-  export const BASIN: number = 0.5;
+export const HUMAN_ARM_SEED_RESTARTS_BASIN: number = 0.5;
 
-  /*
-   * The probability the restarts reach a basin.
-   */
-  export const SUCCESS: number = 0.95;
+/*
+ * The probability the restarts reach a basin.
+ */
+export const HUMAN_ARM_SEED_RESTARTS_SUCCESS: number = 0.95;
 
-  /*
-   * The restarts' count: `⌈ln(1 − SUCCESS) / ln(1 − v)⌉`, `v` the volume of the
-   * 7-dimensional ball of radius `BASIN`, `π^3.5 / Γ(4.5) · BASIN^7`.
-   */
-  export const RESTARTS: number = Math.ceil(
-    Math.log(1 - SUCCESS) /
-      Math.log(
-        1 - (Math.PI ** 3.5 / ((105 / 16) * Math.sqrt(Math.PI))) * BASIN ** 7,
-      ),
-  );
-}
+/*
+ * The restarts' count: `⌈ln(1 − SUCCESS) / ln(1 − v)⌉`, `v` the volume of the
+ * 7-dimensional ball of radius `BASIN`, `π^3.5 / Γ(4.5) · BASIN^7`.
+ */
+export const HUMAN_ARM_SEED_RESTARTS_RESTARTS: number = Math.ceil(
+  Math.log(1 - HUMAN_ARM_SEED_RESTARTS_SUCCESS) /
+    Math.log(
+      1 - (Math.PI ** 3.5 / ((105 / 16) * Math.sqrt(Math.PI))) * HUMAN_ARM_SEED_RESTARTS_BASIN ** 7,
+    ),
+);
 
 /*
  * The first primes: each arm its own, one base per coordinate and two for its

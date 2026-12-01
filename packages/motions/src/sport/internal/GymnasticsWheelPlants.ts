@@ -21,7 +21,6 @@ import { motionHumanElbowPole } from "../../compose/internal/motionHumanElbowPol
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -29,6 +28,7 @@ import { GymnasticsPalmRise } from "./GymnasticsPalmRise";
 import { layGymnasticsWheelFoot } from "./layGymnasticsWheelFoot";
 import { solveGymnasticsLaidArm } from "./solveGymnasticsLaidArm";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
 
 /*
  * The writer of a wheel's bearing limbs.
@@ -100,8 +100,8 @@ export function GymnasticsWheelPlants(
         ...(edge === undefined ? {} : { edge }),
       };
       if (hand) {
-        const target: ReturnType<typeof HumanHandTarget.prepareGoal> =
-          HumanHandTarget.prepareGoal(body, side, {
+        const target: ReturnType<typeof prepareHumanHandGoal> =
+          prepareHumanHandGoal(body, side, {
             surface: "palm",
             shape: "flat",
           });

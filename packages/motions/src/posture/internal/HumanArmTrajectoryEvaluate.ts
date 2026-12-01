@@ -16,9 +16,10 @@ import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
-import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
+import { humanArmSwingRadius } from "./HumanArmTrajectoryInvalid";
+import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 
 /*
  * The objective and the constraints' violations of an arms' trajectory at an
@@ -301,7 +302,7 @@ export function HumanArmTrajectoryEvaluate(
       here = k;
       // The ranges at every frame, the trajectory between knots included.
       note(
-        HumanArmTrajectoryRangeExcess(c, a, arm[k]!, HumanArmTrajectoryInvalid.swing(c, a)),
+        HumanArmTrajectoryRangeExcess(c, a, arm[k]!, humanArmSwingRadius(c, a)),
         "range",
         () => `a coordinate out of its range at ${times[k]!.toFixed(3)} s`,
       );
@@ -332,7 +333,7 @@ export function HumanArmTrajectoryEvaluate(
               ),
         );
         // Keep the site's height on its authored side of the touched solid.
-        const surface: HumanArmSurfaceLift.IReading | undefined =
+        const surface: IHumanArmSurfaceLiftReading | undefined =
           HumanArmSurfaceLift(at, contact);
         lifts[a]![k] = surface;
         const lift: number = 1000 * (surface?.metres ?? 0);

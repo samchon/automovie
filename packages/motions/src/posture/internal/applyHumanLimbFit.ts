@@ -15,6 +15,7 @@ import type {
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { admitHumanLimbGoal } from "./admitHumanLimbGoal";
 import { solveHumanLimbFit } from "./solveHumanLimbFit";
+import { admitHumanLimbReach } from "./admitHumanLimbGoal";
 
 /*
  * The limb fit an ordered refit applies (`refitHumanPosture`), the paired arms'
@@ -45,7 +46,7 @@ export function applyHumanLimbFit(
     body,
     pose,
     limb,
-    goal: admitHumanLimbGoal.reach(
+    goal: admitHumanLimbReach(
       body,
       pose,
       limb,
