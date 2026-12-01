@@ -3,10 +3,10 @@
  *
  * The product is a film, not a physics simulation: a frame shows a body to
  * about a millimetre, so a solve refines no finer than a camera resolves and a
- * check reads what a camera would show, visible interpenetration beyond the
+ * check reads what a camera would show: visible interpenetration beyond the
  * skin's give, a contact held where it is shown, a joint within its range and
- * natural motion (campaign #4329, the user's standing rules of 2026-12-01 and
- * the integrator's decisions on them). A refinement stops at `REFINEMENT` or
+ * natural motion. Read every such bound here, never from a constant of a law,
+ * planner or check of its own. A refinement stops at `REFINEMENT` or
  * `REFINEMENT_ANGLE`; a contact site is placed within `SITE` and
  * `SITE_ATTITUDE`; the body against itself is graded within `SELF`; a part
  * against a rigid object within `RIGID`; a planted foot within `SLIP`; a
