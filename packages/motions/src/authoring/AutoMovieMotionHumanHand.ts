@@ -52,7 +52,6 @@ import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlaceme
 import { HumanDigitFit } from "../posture/internal/HumanDigitFit";
 import { HumanFingering } from "../posture/internal/HumanFingering";
 import { HumanHand } from "../posture/internal/HumanHand";
-import { HumanPinch } from "../posture/internal/HumanPinch";
 import { typeTextTiming } from "../compose/internal/typeTextTiming";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
@@ -66,7 +65,6 @@ import { influenceWeightKeys } from "./internal/influenceWeightKeys";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
-import { alignHumanHandSurface } from "../posture/internal/alignHumanHandSurface";
 import { HumanHandDirection } from "../posture/internal/HumanHandDirection";
 import type { IHumanTypingFinger } from "../posture/internal/IHumanTypingFinger";
 import { humanTypingFinger } from "../posture/internal/HumanTyping";
@@ -415,7 +413,7 @@ export namespace AutoMovieMotionHumanHand {
    * Use it for a hand whose fingers take a posture of their own, touching
    * nothing: a gesture, a ready hand before a grasp, a fist. For digits closed
    * on a prop or a body, use `close`, which solves the angles against the
-   * site's solids; for a thumb-and-index pinch on a small item, use `pinch`.
+   * site's solids.
    *
    * Inputs:
    *
@@ -521,9 +519,8 @@ export namespace AutoMovieMotionHumanHand {
    * Use it in a law whose hand another part already brings to the site (a grip,
    * a reach): the hand arrives, the digits close on the solids there, hold
    * through the carry, the hold or the use, and open at a release (a handle, a
-   * partner's wrist in a handshake, one's own forearm). For the closure's
-   * angles alone (to rank grasps or test one), use `closed`; for a fingertip
-   * pinch on a small item, `pinch`; for a posture touching nothing, `shape`.
+   * partner's wrist in a handshake, one's own forearm). For a posture
+   * touching nothing, use `shape`.
    *
    * Inputs:
    *
@@ -534,8 +531,10 @@ export namespace AutoMovieMotionHumanHand {
    *   itself), they close on the performer's own colliders on the posture so
    *   far, the closing hand and its forearm left out.
    * - `grip`: the grip kind (`power`, `lateral`, `two-hand`, `hook`, `precision`,
-   *   as `closed` closes each); a prop site's affordance's own grip when
-   *   absent, else `power`.
+   *   each closing its own digits: `power`, `lateral` and `two-hand` the four
+   *   fingers then the thumb, `hook` the four fingers, `precision` the thumb,
+   *   the index and the middle finger); a prop site's affordance's own grip
+   *   when absent, else `power`.
    * - `at`: the instant the digits are closed. They start closing the defaults
    *   key `grip.closure` (seconds) earlier, or at the action's start if that is
    *   sooner.
@@ -549,7 +548,8 @@ export namespace AutoMovieMotionHumanHand {
    *   into it (the reach-to-grasp aperture, Jeannerod 1984). Absent, the
    *   digits close from where they are.
    *
-   * The closed angles are solved once, at `at`, by `closed`: the hand where the
+   * The closed angles are solved once, at `at`, each digit curled proximal to
+   * distal until each phalanx first touches the solids: the hand where the
    * arm's goal beneath holds it at `at` (the last limb track of the parts the
    * context carries, `AutoMovieMotionHumanAuthoring.over`; the entry pose's
    * hand when none), the site's solids where they are at that second (the
@@ -818,8 +818,7 @@ export namespace AutoMovieMotionHumanHand {
    * along the digit by what its swing down to the site's bottom shortens its
    * reach.
    *
-   * Use it to place the arm's goal over a key at each press of a run. For a
-   * surface laid on a frame with no press, use `wrist`.
+   * Use it to place the arm's goal over a key at each press of a run.
    *
    * A straight digit of length r from its first joint, swung down by the hover
    * height and the key's travel d, reaches sqrt(r² − d²) ahead of that joint,

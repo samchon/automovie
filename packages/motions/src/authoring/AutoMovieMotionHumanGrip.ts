@@ -62,6 +62,7 @@ import { HumanHand } from "../posture/internal/HumanHand";
 import { prepareHumanShapeBlend } from "../posture/internal/prepareHumanShapeBlend";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { closeHumanGrip } from "../compose/internal/HumanGrip";
 import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSlot } from "./AutoMovieMotionHumanSlot";
@@ -778,12 +779,13 @@ export namespace AutoMovieMotionHumanGrip {
       },
     };
     const closure: IAutoMovieMotionHumanGrip.ICloseResult =
-      AutoMovieMotionHumanHand.closed(context.body, {
-        side: props.side,
-        grip: props.grip ?? read.target.grip,
-        hand: { point: goal.point, rotation: goal.rotation! },
-        colliders: read.target.colliders,
-      });
+      closeHumanGrip(
+        context.body,
+        props.side,
+        props.grip ?? read.target.grip,
+        { point: goal.point, rotation: goal.rotation! },
+        read.target.colliders,
+      );
     const inside: [string, number] | undefined = Object.entries(
       closure.gaps,
     ).find(
@@ -1436,12 +1438,13 @@ function affordance<Instant extends string>(
     ...(rides.length === 0 ? {} : { rides }),
   });
   const closure: IAutoMovieMotionHumanGrip.ICloseResult =
-    AutoMovieMotionHumanHand.closed(context.body, {
-      side: props.side,
-      grip: chosen.grip,
-      hand: chosen.wrist,
-      colliders: chosen.colliders,
-    });
+    closeHumanGrip(
+      context.body,
+      props.side,
+      chosen.grip,
+      chosen.wrist,
+      chosen.colliders,
+    );
   const inside: [string, number] | undefined = Object.entries(
     closure.gaps,
   ).find(([, gap]: [string, number | undefined]): boolean => (gap ?? 0) < 0) as
