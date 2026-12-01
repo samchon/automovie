@@ -4,7 +4,7 @@ These conventions apply to `packages/`, and every public SDK follows them withou
 
 ## Names
 
-Prefix top-level public names with `AutoMovie` and the owning package's name in PascalCase, as in `AutoMovieEngine`, unless the package's `AGENTS.md` sets another prefix.
+Prefix top-level public names with `AutoMovie` and the owning package's name in PascalCase, unless the package's `AGENTS.md` sets another prefix.
 
 Use camelCase for methods and utility functions, and PascalCase for React components. Prefix interfaces and other public object contracts with `I`. Prefix a union whose members are all object types with `I` too; a string-literal union keeps its plain name.
 
@@ -27,7 +27,7 @@ Name object types. Give each object variant in a union a named interface with a 
 
 Put each public union variant in its own file and export it from its topic. Refer to exported types by their owning declaration.
 
-Write a string-literal union plainly, as `"a" | "b"`, never derived from a tuple such as `(typeof NAMES)[number]`.
+Write a string-literal union plainly, never derived from a tuple.
 
 ## Legacy forms
 
@@ -38,8 +38,7 @@ Keep no legacy, deprecated or compatibility form, since AutoMovie has never been
 Trust declared types; callers match the contract.
 
 - Never test a typed value for its type, shape or `NaN`.
-- Never reject `Infinity`, which IEEE 754 gives a limit meaning.
-  - An empty three.js `Box3` holds infinite bounds by design.
+- Never reject `Infinity`.
 - Decode external bytes or text by their grammar alone.
 - Never test decoded numbers for `NaN` or `Infinity`.
 
@@ -65,12 +64,6 @@ Export every SDK operation and its types from its package's entry point. Land th
 
 Write JSDoc under the [writing rules](../prompting/documentation.md).
 
-### Public JSDoc
+Open with one short line. After a blank line, detail only what the name, type and signature leave unsaid.
 
-Open with one short line that says what the declaration is or does. After a blank line, explain in detail whatever a caller needs beyond its name, type and signature. Where those say it all, the first line is the whole JSDoc.
-
-Write it in the author's terms, such as a hand, a step or a lean, as finished documentation that names no campaign, work in progress or internal declaration.
-
-### Private comments
-
-Private declarations take JSDoc of the same form and need no Evidence.
+Private declarations take the same form and need no Evidence.
