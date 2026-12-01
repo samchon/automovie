@@ -86,12 +86,43 @@ export namespace prepareHumanAdaptiveKnots {
               (Math.abs(reference) + props.tolerance.scale * width);
     }
 
+    // The instant of `instants` nearest a time strictly inside (a, b), the
+    // earlier of two as near; none where no instant lies inside. Without
+    // `instants` every time is one.
+    const instants: readonly number[] | undefined = props.instants;
+    function inside(time: number, a: number, b: number): number | undefined {
+      if (instants === undefined) return time;
+      let low: number = 0;
+      let high: number = instants.length;
+      while (low < high) {
+        const mid: number = (low + high) >> 1;
+        if (instants[mid]! < time) low = mid + 1;
+        else high = mid;
+      }
+      let best: number | undefined;
+      for (const j of [low - 1, low]) {
+        const at: number | undefined = instants[j];
+        if (at === undefined || at <= a || at >= b) continue;
+        if (best === undefined || Math.abs(at - time) < Math.abs(best - time))
+          best = at;
+      }
+      return best;
+    }
+
     // Keep the exact endpoints and skip indistinguishable interior seconds.
     const grid: number[] = [props.from];
     for (let i: number = 1; i < INITIAL - 1; ++i) {
-      const time: number =
-        props.from + ((props.to - props.from) * i) / (INITIAL - 1);
-      if (time > grid[grid.length - 1]! && time < props.to) grid.push(time);
+      const time: number | undefined = inside(
+        props.from + ((props.to - props.from) * i) / (INITIAL - 1),
+        props.from,
+        props.to,
+      );
+      if (
+        time !== undefined &&
+        time > grid[grid.length - 1]! &&
+        time < props.to
+      )
+        grid.push(time);
     }
     grid.push(props.to);
     const times: number[] =
@@ -128,29 +159,50 @@ export namespace prepareHumanAdaptiveKnots {
           const a: number = times[i]!;
           const b: number = times[i + 1]!;
           const h: number = b - a;
-          const middle: number = (a + b) / 2;
+          // The tested point: the middle, or the instant nearest it where the
+          // function is read only at `instants`.
+          const middle: number | undefined = inside((a + b) / 2, a, b);
           // A sub-interval binary64 cannot halve any further is as fine as
-          // the time itself resolves, and one whose halves would be narrower
-          // than the caller's finest is as fine as its readings resolve: it
-          // is left converged, unsplit.
-          if (middle === a || middle === b || h / 2 < finest) {
+          // the time itself resolves, one whose halves would be narrower than
+          // the caller's finest is as fine as its readings resolve, and one
+          // holding no instant the function is read at is as fine as those
+          // instants: it is left converged, unsplit.
+          if (
+            middle === undefined ||
+            middle === a ||
+            middle === b ||
+            h / 2 < finest
+          ) {
             status[i] = CONVERGED;
             continue;
           }
           const point: IPoint<T> = props.evaluate(middle, points[i]);
           const guess: readonly number[] = course.position(middle);
           const integral: readonly number[] = gauss(course, a, b);
+          // The integral through the three points by the quadratic through
+          // them: Simpson's 1/3 rule where the point is the middle, and at an
+          // instant off it the same rule for uneven spacing, as SciPy's
+          // `_basic_simpson` integrates unevenly spaced samples (scipy v1.13.0,
+          // `scipy/integrate/_quadrature.py`, BSD-3-Clause: `hsum / 6 * (y0
+          // (2 - h1 / h0) + y1 hsum^2 / (h0 h1) + y2 (2 - h0 / h1))`).
+          const h0: number = middle - a;
+          const h1: number = b - middle;
+          const centred: boolean = middle === (a + b) / 2;
           const pass: boolean =
             point.values.every((v: number, c: number): boolean => {
-              const simpson: number =
-                (h / 6) *
-                (points[i]!.values[c]! + 4 * v + points[i + 1]!.values[c]!);
+              const simpson: number = centred
+                ? (h / 6) *
+                  (points[i]!.values[c]! + 4 * v + points[i + 1]!.values[c]!)
+                : (h / 6) *
+                  ((2 - h1 / h0) * points[i]!.values[c]! +
+                    ((h * h) / (h0 * h1)) * v +
+                    (2 - h0 / h1) * points[i + 1]!.values[c]!);
               return (
                 within(Math.abs(v - guess[c]!), v, 1) &&
                 within(Math.abs(simpson - integral[c]!), simpson, h)
               );
             }) &&
-            (props.accept?.(point, points[i]!, points[i + 1]!) ?? true);
+            (props.accept?.(point, points[i]!, points[i + 1]!, guess) ?? true);
           added.set(i, { at: middle, point, pass });
         }
         // Each tested sub-interval split at its midpoint, both halves at the
@@ -248,9 +300,16 @@ export namespace prepareHumanAdaptiveKnots {
      * Parameter middle: The midpoint's evaluation.
      * Parameter left: The sub-interval's first knot.
      * Parameter right: Its last.
+     * Parameter guess: The course's values there before the midpoint is a
+     * knot, the interpolant the paper's first criterion reads.
      * Returns: Whether the sub-interval may converge.
      */
-    accept?(middle: IPoint<T>, left: IPoint<T>, right: IPoint<T>): boolean;
+    accept?(
+      middle: IPoint<T>,
+      left: IPoint<T>,
+      right: IPoint<T>,
+      guess: readonly number[],
+    ): boolean;
   }
 
   /*
@@ -319,6 +378,15 @@ export namespace prepareHumanAdaptiveKnots {
      * resolution of the time; none when absent.
      */
     finest?: number;
+
+    /*
+     * The only instants the function may be read at, ascending (a frame grid
+     * whose readings other work shares): each first knot is the instant
+     * nearest its uniform place, and each tested point the instant nearest its
+     * sub-interval's middle strictly inside it; a sub-interval with no instant
+     * inside is converged, unsplit. Every time may be read when absent.
+     */
+    instants?: readonly number[];
   }
 
   /*
