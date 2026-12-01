@@ -77,15 +77,7 @@ export namespace AutoMovieEnginePlanting {
   ): IAutoMoviePlantingArrangement {
     const placements: IAutoMoviePlantingPlacement[] = [];
     const spacing: number = cluster.minSpacing * cluster.minSpacing;
-    // With no spacing rule nothing can ever be refused, so no index is built and
-    // no neighbourhood is walked: `dx² + dz² < 0` has no solutions.
-    const occupied: Map<
-      string,
-      IArrangePlantingClusterOccupiedEntryItem[]
-    > | null =
-      cluster.minSpacing > 0
-        ? new Map<string, { x: number; z: number }[]>()
-        : null;
+
     let rejected: number = 0;
     for (let slot: number = 0; slot < cluster.count; ++slot) {
       let placed: boolean = false;
@@ -116,20 +108,11 @@ export namespace AutoMovieEnginePlanting {
             ) -
             1) *
             cluster.extent.z;
-        if (
-          occupied !== null &&
-          crowded(occupied, cluster.minSpacing, spacing, x, z)
-        )
+        // With no spacing rule nothing can ever be refused: `dx² + dz² < 0`
+        // has no solutions.
+        if (cluster.minSpacing > 0 && crowded(placements, spacing, x, z))
           continue;
         placed = true;
-        if (occupied !== null) {
-          const [cx, cz]: [number, number] = cell(cluster.minSpacing, x, z);
-          const key: string = `${cx},${cz}`;
-          const bucket: IArrangePlantingClusterBucketItem[] | undefined =
-            occupied.get(key);
-          if (bucket === undefined) occupied.set(key, [{ x, z }]);
-          else bucket.push({ x, z });
-        }
         placements.push({
           id: `${cluster.id}#${slot}`,
           slot,
@@ -874,7 +857,7 @@ export namespace AutoMovieEnginePlanting {
         structure.children.length,
         structure.children.length - AutoMovieEnginePlantingMaxChildren,
       );
-    const childIds: Set<string> = new Set<string>();
+    const childIds: string[] = [];
     structure.children.forEach(
       (child: IAutoMoviePlantingChild, index: number): void => {
         const path: string = `${root}.structure.children[${index}]`;
@@ -1054,62 +1037,19 @@ export namespace AutoMovieEnginePlanting {
       new AutoMovieEngineViolationCollector();
     const root: string = "$input";
 
-    const spaces: Map<string, IAutoMovieBuiltSpace> = new Map(
-      environment.spaces.map(
-        (space: IAutoMovieBuiltSpace): [string, IAutoMovieBuiltSpace] => [
-          space.id,
-          space,
-        ],
-      ),
-    );
-    const elements: Set<string> = new Set(
-      environment.elements.map(
-        (element: IAutoMovieBuiltElement): string => element.id,
-      ),
-    );
-    const boundaries: Set<string> = new Set(
-      environment.boundaries.map(
-        (boundary: IAutoMovieBuiltBoundary): string => boundary.id,
-      ),
-    );
-    const surfaces: Set<string> = new Set(
-      environment.surfaces.map(
-        (surface: IAutoMovieBuiltSurface): string => surface.surface.id,
-      ),
-    );
-    const byCluster: Map<string, IAutoMoviePlantingCluster> = new Map(
-      clusters.map(
-        (
-          cluster: IAutoMoviePlantingCluster,
-        ): [string, IAutoMoviePlantingCluster] => [cluster.id, cluster],
-      ),
-    );
-    const byDomain: Map<string, IAutoMoviePlantingDomain> = new Map(
-      domains.map(
-        (
-          domain: IAutoMoviePlantingDomain,
-        ): [string, IAutoMoviePlantingDomain] => [domain.id, domain],
-      ),
-    );
-    const byFluid: Map<string, IAutoMovieFluidDomain> = new Map(
-      (props.fluidDomains ?? []).map(
-        (domain: IAutoMovieFluidDomain): [string, IAutoMovieFluidDomain] => [
-          domain.id,
-          domain,
-        ],
-      ),
-    );
-
-    const seenDomains: Set<string> = new Set<string>();
     domains.forEach((domain: IAutoMoviePlantingDomain, index: number): void => {
-      if (seenDomains.has(domain.id))
+      if (
+        domains
+          .slice(0, index)
+          .some((earlier): boolean => earlier.id === domain.id)
+      )
         out.push(
           "type",
           `${root}.domains[${index}].id`,
           `planting recipe id "${domain.id}" is duplicated`,
           domain.id,
         );
-      seenDomains.add(domain.id);
+
       repath(
         out,
         `${root}.domains[${index}]`,
@@ -1117,20 +1057,23 @@ export namespace AutoMovieEnginePlanting {
       );
     });
 
-    const seenClusters: Set<string> = new Set<string>();
     clusters.forEach(
       (cluster: IAutoMoviePlantingCluster, index: number): void => {
         const path: string = `${root}.clusters[${index}]`;
-        if (seenClusters.has(cluster.id))
+        if (
+          clusters
+            .slice(0, index)
+            .some((earlier): boolean => earlier.id === cluster.id)
+        )
           out.push(
             "type",
             `${path}.id`,
             `planting cluster id "${cluster.id}" is duplicated`,
             cluster.id,
           );
-        seenClusters.add(cluster.id);
+
         repath(out, path, validatePlantingCluster({ cluster }));
-        if (!byDomain.has(cluster.domain))
+        if (!domains.some((domain): boolean => domain.id === cluster.domain))
           out.push(
             "type",
             `${path}.domain`,
@@ -1140,19 +1083,18 @@ export namespace AutoMovieEnginePlanting {
       },
     );
 
-    const seenInstallations: Set<string> = new Set<string>();
-    const placedClusters: Map<string, string> = new Map<string, string>();
     installations.forEach(
       (installation: IAutoMoviePlantingInstallation, index: number): void => {
         const path: string = `${root}.installations[${index}]`;
-        if (seenInstallations.has(installation.id))
+        const earlier: readonly IAutoMoviePlantingInstallation[] =
+          installations.slice(0, index);
+        if (earlier.some((other): boolean => other.id === installation.id))
           out.push(
             "type",
             `${path}.id`,
             `planting installation id "${installation.id}" is duplicated`,
             installation.id,
           );
-        seenInstallations.add(installation.id);
 
         if (installation.environment !== environment.id)
           out.push(
@@ -1162,8 +1104,8 @@ export namespace AutoMovieEnginePlanting {
             installation.environment,
           );
 
-        const space: IAutoMovieBuiltSpace | undefined = spaces.get(
-          installation.space,
+        const space: IAutoMovieBuiltSpace | undefined = environment.spaces.findLast(
+          (candidate): boolean => candidate.id === installation.space,
         );
         if (space === undefined)
           out.push(
@@ -1174,21 +1116,27 @@ export namespace AutoMovieEnginePlanting {
           );
 
         const support: IAutoMoviePlantingSupport = installation.support;
-        if (support.kind === "surface" && !surfaces.has(support.surface))
+        if (support.kind === "surface" && !environment.surfaces.some(
+            ({ surface }): boolean => surface.id === support.surface,
+          ))
           out.push(
             "type",
             `${path}.support.surface`,
             `support patch "${support.surface}" does not resolve in built environment "${environment.id}"`,
             support.surface,
           );
-        if (support.kind === "element" && !elements.has(support.element))
+        if (support.kind === "element" && !environment.elements.some(
+            (element): boolean => element.id === support.element,
+          ))
           out.push(
             "type",
             `${path}.support.element`,
             `support element "${support.element}" does not resolve in built environment "${environment.id}"`,
             support.element,
           );
-        if (support.kind === "boundary" && !boundaries.has(support.boundary))
+        if (support.kind === "boundary" && !environment.boundaries.some(
+            (boundary): boolean => boundary.id === support.boundary,
+          ))
           out.push(
             "type",
             `${path}.support.boundary`,
@@ -1209,7 +1157,9 @@ export namespace AutoMovieEnginePlanting {
         const irrigation: IAutoMoviePlantingIrrigation | null =
           installation.irrigation;
         if (irrigation !== null) {
-          if (!elements.has(irrigation.port))
+          if (!environment.elements.some(
+              (element): boolean => element.id === irrigation.port,
+            ))
             out.push(
               "type",
               `${path}.irrigation.port`,
@@ -1242,7 +1192,9 @@ export namespace AutoMovieEnginePlanting {
             submerged,
           );
         const water: IAutoMovieFluidDomain | undefined =
-          submerged === null ? undefined : byFluid.get(submerged);
+          submerged === null ? undefined : props.fluidDomains?.findLast(
+                (domain): boolean => domain.id === submerged,
+              );
         if (submerged !== null && water === undefined)
           out.push(
             "type",
@@ -1254,9 +1206,9 @@ export namespace AutoMovieEnginePlanting {
         // A cluster is a world-space arrangement, so a second installation placing
         // it does not put a second bed anywhere: it draws the same members twice,
         // at the same coordinates, and charges a render budget for both.
-        const placedBy: string | undefined = placedClusters.get(
-          installation.cluster,
-        );
+        const placedBy: string | undefined = earlier.find(
+          (other): boolean => other.cluster === installation.cluster,
+        )?.id;
         if (placedBy !== undefined)
           out.push(
             "type",
@@ -1264,10 +1216,9 @@ export namespace AutoMovieEnginePlanting {
             `planting cluster "${installation.cluster}" is already placed by installation "${placedBy}"`,
             installation.cluster,
           );
-        else placedClusters.set(installation.cluster, installation.id);
 
-        const cluster: IAutoMoviePlantingCluster | undefined = byCluster.get(
-          installation.cluster,
+        const cluster: IAutoMoviePlantingCluster | undefined = clusters.findLast(
+          (candidate): boolean => candidate.id === installation.cluster,
         );
         if (cluster === undefined) {
           out.push(
@@ -1286,8 +1237,8 @@ export namespace AutoMovieEnginePlanting {
         // exactly the collision this binding exists to catch, and testing one point
         // per member would report it clean. The recipe is derived once and its
         // corner box is carried through each member's own transform.
-        const recipe: IAutoMoviePlantingDomain | undefined = byDomain.get(
-          cluster.domain,
+        const recipe: IAutoMoviePlantingDomain | undefined = domains.findLast(
+          (candidate): boolean => candidate.id === cluster.domain,
         );
         const canopy: IAutoMovieSoftBounds | null =
           recipe !== undefined &&
@@ -1364,34 +1315,18 @@ function cell(side: number, x: number, z: number): [number, number] {
 
 /*
  * Whether an accepted member already stands closer than the minimum spacing.
- *
- * The grid side is the spacing itself, so a member within that distance can
- * only be in the candidate's own cell or one of the eight around it. Walking
- * those nine answers exactly what walking every member would under
- * representable-grid premises; visited bucket populations determine the cost,
- * which can grow with the size of an ungated or numerically degenerate bed.
  */
 function crowded(
-  occupied: Map<string, ICrowdedOccupiedEntryItem[]>,
-  side: number,
+  placements: readonly IAutoMoviePlantingPlacement[],
   spacing: number,
   x: number,
   z: number,
 ): boolean {
-  const [cx, cz]: [number, number] = cell(side, x, z);
-  for (let dx: number = -1; dx <= 1; ++dx)
-    for (let dz: number = -1; dz <= 1; ++dz) {
-      const bucket: ICrowdedBucketItem[] | undefined = occupied.get(
-        `${cx + dx},${cz + dz}`,
-      );
-      if (bucket === undefined) continue;
-      for (const other of bucket) {
-        const ox: number = other.x - x;
-        const oz: number = other.z - z;
-        if (ox * ox + oz * oz < spacing) return true;
-      }
-    }
-  return false;
+  return placements.some(({ translation }): boolean => {
+    const ox: number = translation.x - x;
+    const oz: number = translation.z - z;
+    return ox * ox + oz * oz < spacing;
+  });
 }
 
 /*
@@ -1399,26 +1334,6 @@ function crowded(
  */
 function between(min: number, max: number, sample: number): number {
   return min + (max - min) * sample;
-}
-
-interface IArrangePlantingClusterOccupiedEntryItem {
-  x: number;
-  z: number;
-}
-
-interface IArrangePlantingClusterBucketItem {
-  x: number;
-  z: number;
-}
-
-interface ICrowdedOccupiedEntryItem {
-  x: number;
-  z: number;
-}
-
-interface ICrowdedBucketItem {
-  x: number;
-  z: number;
 }
 
 /*

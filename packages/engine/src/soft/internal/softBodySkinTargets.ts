@@ -1,10 +1,11 @@
 import {
-  AutoMovieHumanoidBone,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSoftSkin,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
 /*
@@ -32,7 +33,7 @@ export function softBodySkinTargets(
   skin: IAutoMovieSoftSkin,
   slot: Int32Array<ArrayBufferLike>,
   offsets: Float64Array<ArrayBufferLike>,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   target: Float64Array<ArrayBufferLike>,
   normal: Float64Array<ArrayBufferLike>,
 ): void {
@@ -43,7 +44,7 @@ export function softBodySkinTargets(
     let y: number = 0;
     let z: number = 0;
     for (const weight of entry.weights) {
-      const bone: IAutoMovieResolvedBone = bones.get(weight.bone)!;
+      const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[weight.bone]]!;
       const moved: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         bone.worldRotation,
         { x: offsets[at], y: offsets[at + 1], z: offsets[at + 2] },

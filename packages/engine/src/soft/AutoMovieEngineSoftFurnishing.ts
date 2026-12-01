@@ -133,28 +133,15 @@ export namespace AutoMovieEngineSoftFurnishing {
   export function validateAutoMovieSoftFurnishingDomainOwnership(
     furnishings: readonly IAutoMovieSoftFurnishing[],
   ): IAutoMovieValidation {
-    const byDomain: Map<
-      string,
-      IValidateSoftFurnishingDomainOwnershipByDomainEntryItem[]
-    > = new Map<
-      string,
-      { furnishing: IAutoMovieSoftFurnishing; index: number }[]
-    >();
-    furnishings.forEach(
-      (furnishing: IAutoMovieSoftFurnishing, index: number): void => {
-        const owners: IValidateSoftFurnishingDomainOwnershipOwner[] =
-          byDomain.get(furnishing.domain) ?? [];
-        owners.push({ furnishing, index });
-        byDomain.set(furnishing.domain, owners);
-      },
-    );
     const out: IAutoMovieViolationCollector =
       new AutoMovieEngineViolationCollector();
-    for (const domain of [...byDomain.keys()].sort(
-      AutoMovieEngineText.compareCodeUnits,
-    )) {
-      const owners: IValidateSoftFurnishingDomainOwnershipOwnersOwner[] = byDomain
-        .get(domain)!
+    for (const domain of furnishings
+      .map((furnishing: IAutoMovieSoftFurnishing): string => furnishing.domain)
+      .filter((id, at, ids): boolean => ids.indexOf(id) === at)
+      .sort(AutoMovieEngineText.compareCodeUnits)) {
+      const owners: IValidateSoftFurnishingDomainOwnershipOwnersOwner[] = furnishings
+        .map((furnishing, index) => ({ furnishing, index }))
+        .filter(({ furnishing }): boolean => furnishing.domain === domain)
         .sort(
           (
             left: { furnishing: IAutoMovieSoftFurnishing; index: number },
@@ -197,37 +184,19 @@ export namespace AutoMovieEngineSoftFurnishing {
       if (ownership.success === false) out.items.push(...ownership.violations);
     }
 
-    const spaces: Map<string, IAutoMovieBuiltSpace> = new Map(
-      environment.spaces.map(
-        (space: IAutoMovieBuiltSpace): [string, IAutoMovieBuiltSpace] => [
-          space.id,
-          space,
-        ],
-      ),
-    );
-    const elements: Set<string> = new Set(
-      environment.elements.map(
-        (element: IAutoMovieBuiltElement): string => element.id,
-      ),
-    );
-    const byDomain: Map<string, IAutoMovieSoftBodyDomain> = new Map(
-      domains.map(
-        (
-          domain: IAutoMovieSoftBodyDomain,
-        ): [string, IAutoMovieSoftBodyDomain] => [domain.id, domain],
-      ),
-    );
-
-    const seenDomains: Set<string> = new Set<string>();
     domains.forEach((domain: IAutoMovieSoftBodyDomain, index: number): void => {
-      if (seenDomains.has(domain.id))
+      if (
+        domains
+          .slice(0, index)
+          .some((earlier): boolean => earlier.id === domain.id)
+      )
         out.push(
           "type",
           `${root}.domains[${index}].id`,
           `soft body domain id "${domain.id}" is duplicated`,
           domain.id,
         );
-      seenDomains.add(domain.id);
+
       const validation: IAutoMovieValidation = AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain });
       // Re-path rather than re-word: the domain's own violation keeps its kind,
       // its measured overshoot and its severity, so a binding report reads as the
@@ -241,18 +210,20 @@ export namespace AutoMovieEngineSoftFurnishing {
           });
     });
 
-    const seenFurnishings: Set<string> = new Set<string>();
     furnishings.forEach(
       (furnishing: IAutoMovieSoftFurnishing, index: number): void => {
         const path: string = `${root}.furnishings[${index}]`;
-        if (seenFurnishings.has(furnishing.id))
+        if (
+          furnishings
+            .slice(0, index)
+            .some((earlier): boolean => earlier.id === furnishing.id)
+        )
           out.push(
             "type",
             `${path}.id`,
             `soft furnishing id "${furnishing.id}" is duplicated`,
             furnishing.id,
           );
-        seenFurnishings.add(furnishing.id);
 
         if (furnishing.environment !== environment.id)
           out.push(
@@ -262,8 +233,8 @@ export namespace AutoMovieEngineSoftFurnishing {
             furnishing.environment,
           );
 
-        const space: IAutoMovieBuiltSpace | undefined = spaces.get(
-          furnishing.space,
+        const space: IAutoMovieBuiltSpace | undefined = environment.spaces.findLast(
+          (candidate): boolean => candidate.id === furnishing.space,
         );
         if (space === undefined)
           out.push(
@@ -273,27 +244,26 @@ export namespace AutoMovieEngineSoftFurnishing {
             furnishing.space,
           );
 
-        const seenSupports: Set<string> = new Set<string>();
         furnishing.supports.forEach((id: string, at: number): void => {
-          if (!elements.has(id))
+          if (!environment.elements.some((element): boolean => element.id === id))
             out.push(
               "type",
               `${path}.supports[${at}]`,
               `support element "${id}" does not resolve in built environment "${environment.id}"`,
               id,
             );
-          else if (seenSupports.has(id))
+          else if (furnishing.supports.indexOf(id) !== at)
             out.push(
               "type",
               `${path}.supports[${at}]`,
               `support element "${id}" is duplicated`,
               id,
             );
-          seenSupports.add(id);
+
         });
 
-        const domain: IAutoMovieSoftBodyDomain | undefined = byDomain.get(
-          furnishing.domain,
+        const domain: IAutoMovieSoftBodyDomain | undefined = domains.findLast(
+          (candidate): boolean => candidate.id === furnishing.domain,
         );
         if (domain === undefined) {
           out.push(
@@ -357,16 +327,6 @@ export namespace AutoMovieEngineSoftFurnishing {
 
     return out.toValidation();
   }
-}
-
-interface IValidateSoftFurnishingDomainOwnershipByDomainEntryItem {
-  furnishing: IAutoMovieSoftFurnishing;
-  index: number;
-}
-
-interface IValidateSoftFurnishingDomainOwnershipOwner {
-  furnishing: IAutoMovieSoftFurnishing;
-  index: number;
 }
 
 interface IValidateSoftFurnishingDomainOwnershipOwnersOwner {

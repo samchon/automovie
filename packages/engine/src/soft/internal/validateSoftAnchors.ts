@@ -36,8 +36,8 @@ export function validateSoftAnchors(
     domain.anchors.length,
     AutoMovieEngineSoftMaxAnchors,
   );
-  const anchorIds: Set<string> = new Set<string>();
-  const anchoredParticles: Set<number> = new Set<number>();
+  const anchorIds: string[] = [];
+  const anchoredParticles: number[] = [];
   domain.anchors.forEach(
     (anchor: IAutoMovieSoftAnchor, index: number): void => {
       const path: string = `${root}.anchors[${index}]`;
@@ -50,14 +50,14 @@ export function validateSoftAnchors(
         0,
         count - 1,
       );
-      if (anchoredParticles.has(anchor.particle))
+      if (anchoredParticles.includes(anchor.particle))
         out.push(
           "type",
           `${path}.particle`,
           `particle ${anchor.particle} is already held by another anchor`,
           anchor.particle,
         );
-      anchoredParticles.add(anchor.particle);
+      anchoredParticles.push(anchor.particle);
       if (anchor.position !== null)
         AutoMovieEngineSoftBody.validateSoftVector(out, `${path}.position`, anchor.position);
       if (anchor.binding !== undefined) {
@@ -80,30 +80,30 @@ export function validateSoftAnchors(
     domain.states.length,
     AutoMovieEngineSoftMaxStates,
   );
-  const stateIds: Set<string> = new Set<string>();
+  const stateIds: string[] = [];
   domain.states.forEach(
     (state: IAutoMovieSoftNamedState, index: number): void => {
       const path: string = `${root}.states[${index}]`;
       AutoMovieEngineSoftBody.validateSoftIdentity(out, path, "named state", state.id, stateIds);
-      const posed: Set<string> = new Set<string>();
+      const posed: string[] = [];
       state.anchors.forEach(
         (pose: IAutoMovieSoftAnchorPose, at: number): void => {
           const posePath: string = `${path}.anchors[${at}]`;
-          if (!anchorIds.has(pose.anchor))
+          if (!anchorIds.includes(pose.anchor))
             out.push(
               "type",
               `${posePath}.anchor`,
               `named state cites anchor "${pose.anchor}", which the domain does not declare`,
               pose.anchor,
             );
-          else if (posed.has(pose.anchor))
+          else if (posed.includes(pose.anchor))
             out.push(
               "type",
               `${posePath}.anchor`,
               `named state poses anchor "${pose.anchor}" twice`,
               pose.anchor,
             );
-          posed.add(pose.anchor);
+          posed.push(pose.anchor);
           AutoMovieEngineSoftBody.validateSoftVector(out, `${posePath}.position`, pose.position);
         },
       );

@@ -45,17 +45,12 @@ export function validateSoftSkin(
   const skin: IAutoMovieSoftSkin | null = domain.skin ?? null;
   if (skin === null) return;
 
-  const anchored: Set<number> = new Set(
-    domain.anchors.map(
-      (anchor: IAutoMovieSoftAnchor): number => anchor.particle,
-    ),
-  );
-  const skinned: Set<number> = new Set(
-    skin.particles.map(
-      (entry: IAutoMovieSoftSkin.IParticle): number => entry.particle,
-    ),
-  );
-  const seen: Set<number> = new Set<number>();
+  // By particle.
+  const anchored: boolean[] = [];
+  for (const anchor of domain.anchors) anchored[anchor.particle] = true;
+  const skinned: boolean[] = [];
+  for (const entry of skin.particles) skinned[entry.particle] = true;
+  const seen: boolean[] = [];
   skin.particles.forEach(
     (entry: IAutoMovieSoftSkin.IParticle, index: number): void => {
       const path: string = `${root}.skin.particles[${index}]`;
@@ -67,15 +62,15 @@ export function validateSoftSkin(
         0,
         count - 1,
       );
-      if (seen.has(entry.particle))
+      if (seen[entry.particle])
         out.push(
           "type",
           `${path}.particle`,
           `particle ${entry.particle} is already skinned`,
           entry.particle,
         );
-      seen.add(entry.particle);
-      if (anchored.has(entry.particle))
+      seen[entry.particle] = true;
+      if (anchored[entry.particle])
         out.push(
           "type",
           `${path}.particle`,
@@ -90,7 +85,7 @@ export function validateSoftSkin(
           `a skinned particle needs one to four weights, but has ${entry.weights.length}`,
           entry.weights.length,
         );
-      const bones: Set<AutoMovieHumanoidBone> = new Set();
+      const bones: AutoMovieHumanoidBone[] = [];
       let sum: number = 0;
       entry.weights.forEach(
         (weight: IAutoMovieSoftSkin.IWeight, at: number): void => {
@@ -103,14 +98,14 @@ export function validateSoftSkin(
             true,
             1,
           );
-          if (bones.has(weight.bone))
+          if (bones.includes(weight.bone))
             out.push(
               "type",
               `${path}.weights[${at}].bone`,
               `skin bone "${weight.bone}" is weighted twice`,
               weight.bone,
             );
-          bones.add(weight.bone);
+          bones.push(weight.bone);
           sum += weight.weight;
         },
       );
@@ -170,7 +165,7 @@ export function validateSoftSkin(
  */
 function surfaced(
   domain: IAutoMovieSoftBodyDomain,
-  skinned: ReadonlySet<number>,
+  skinned: readonly boolean[],
   particle: number,
 ): boolean {
   const columns: number = domain.lattice.columns;
@@ -187,7 +182,7 @@ function surfaced(
       ] as const)
         if (
           triangle.includes(particle) &&
-          triangle.every((vertex: number): boolean => skinned.has(vertex))
+          triangle.every((vertex: number): boolean => skinned[vertex] === true)
         )
           return true;
     }
