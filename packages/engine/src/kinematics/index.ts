@@ -22,5 +22,6 @@ export * from "./AutoMovieEngineSwivelJointReadings";
 export * from "./AutoMovieEngineDefaultJointAxes";
 export * from "./AutoMovieEngineGazePresetChannels";
 export * from "./AutoMovieEngineHumanoidJointAxes";
-export * from "./AutoMovieEngineSkeletonRootParent";
+export * from "./AutoMovieEngineBoneIndex";
+export * from "./AutoMovieEngineBoneNames";
 export * from "./AutoMovieEngineJacobian";

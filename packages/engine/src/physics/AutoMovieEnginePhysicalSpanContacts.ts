@@ -1,5 +1,6 @@
 import type {
   IAutoMovieContactReceipt,
+  IAutoMovieEntry,
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieVector3,
@@ -34,11 +35,9 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
   export function record(input: IInput): void {
     const { bound, settings } = input;
     const dt: number = 1 / (settings.rate * settings.substeps!);
-    const floor: IAutoMovieContactReceipt["a"] | undefined = [
-      ...bound.colliders.values(),
-    ].find(
-      (collider: IAutoMovieContactReceipt["a"]): boolean =>
-        collider.body === "floor",
+    const floor: IAutoMovieContactReceipt["a"] | undefined = bound.colliders.find(
+      (collider: IAutoMovieContactReceipt["a"] | undefined): boolean =>
+        collider?.body === "floor",
     );
     if (!floor) return;
     for (const body of settings.bodies) {
@@ -74,12 +73,12 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
       );
       for (const bone of bones) {
         const share: number = sample.loads[bone]!;
-        const collider: IAutoMovieContactReceipt["a"] | undefined = [
-          ...bound.colliders.values(),
-        ].find(
-          (candidate: IAutoMovieContactReceipt["a"]): boolean =>
-            candidate.body === body.id && candidate.bone === bone,
-        );
+        const collider: IAutoMovieContactReceipt["a"] | undefined =
+          bound.colliders.find(
+            (
+              candidate: IAutoMovieContactReceipt["a"] | undefined,
+            ): boolean => candidate?.body === body.id && candidate.bone === bone,
+          );
         if (!collider || share <= 0) continue;
         const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           sample.feet[bone]!,
@@ -136,7 +135,7 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
     /** Simulation rates and admitted bodies. */
     settings: ISettings;
     /** Native geometry and current recorded span bindings. */
-    bound: Pick<IAutoMovieEnginePhysicalBinding, "colliders" | "supportWrenches" | "spans" | "segments">;
+    bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "colliders" | "supportWrenches" | "spans" | "segments">;
     /** Disturbance recovery states keyed by body. */
     recovery: Readonly<Record<string, IAutoMoviePhysicalRecoveryState>>;
     /** Current substep time in seconds. */
@@ -148,9 +147,9 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
     /** Receipt collection that receives recorded samples. */
     contacts: IAutoMovieContactReceipt[];
     /** Open contact receipts by key. */
-    active: Map<string, IAutoMovieContactReceipt>;
+    active: IAutoMovieEntry<string, IAutoMovieContactReceipt>[];
     /** Contact keys touched during this frame. */
-    found: Set<string>;
+    found: string[];
   }
 
   /** The simulation rates and admitted bodies a span reads. */

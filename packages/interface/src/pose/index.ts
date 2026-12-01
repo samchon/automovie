@@ -1,5 +1,4 @@
 export type * from "./AutoMovieClinicalAxis";
-export type * from "./AutoMovieSkeletonParentKey";
 export type * from "./IAutoMovieArmChainFault";
 export type * from "./IAutoMovieArticulatedRigReader";
 export type * from "./IAutoMovieAxisFrame";
@@ -36,6 +35,7 @@ export type * from "./IAutoMoviePoseRig";
 export type * from "./IAutoMovieResolveBalanceOutcome";
 export type * from "./IAutoMovieResolveCenterOfMass";
 export type * from "./IAutoMovieResolvedBone";
+export type * from "./IAutoMovieResolvedBones";
 export type * from "./IAutoMovieResolvedJointAngles";
 export type * from "./IAutoMovieResolveHumanoidRingModules";
 export type * from "./IAutoMovieRestFrame";

@@ -17,13 +17,14 @@ import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTrack
 export function physicalBodyWithdrawn(
   body: IAutoMoviePhysicalSimulationInput.IBody,
   target: IAutoMoviePhysicalSimulationInput.ITarget,
-  bound: Pick<IAutoMovieEnginePhysicalBinding, "dynamic" | "handoffs">,
+  bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "dynamic" | "handoffs">,
 ): boolean {
+  const at: number = bound.ids.indexOf(body.id);
   return (
     body.mode.kind !== "kinematic" &&
     AutoMovieEnginePhysicalTracking.withdrawn(target) &&
     target.dynamicSegments === undefined &&
-    bound.dynamic.get(body.id)?.size === body.profile.segments.length &&
-    !hasPhysicalHandoff(bound.handoffs.get(body.id))
+    bound.dynamic[at]?.length === body.profile.segments.length &&
+    !hasPhysicalHandoff(bound.handoffs[at])
   );
 }

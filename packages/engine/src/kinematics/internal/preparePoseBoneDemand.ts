@@ -1,26 +1,25 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
+import { AutoMovieEngineBoneIndex } from "../AutoMovieEngineBoneIndex";
+
 /*
- * Copy a live requested-name set into this immutable rig's parent-first output
- * indices. An omitted set selects every indexed node; unreachable names are
- * absent. The returned list is private prepared input, kept unchanged by its
- * caller, and contains no FK result or pose dependency.
+ * The rows of the requested bones, ascending, each once; every row when no
+ * names are given. A name the rig does not reach has none.
  */
 export function preparePoseBoneDemand(
-  indices: ReadonlyMap<AutoMovieHumanoidBone, number>,
+  rows: Int32Array,
   count: number,
-  requested?: ReadonlySet<AutoMovieHumanoidBone>,
+  requested?: readonly AutoMovieHumanoidBone[],
 ): readonly number[] {
   const demanded: number[] = [];
   if (requested === undefined)
-    for (let index: number = 0; index < count; ++index) demanded.push(index);
+    for (let row: number = 0; row < count; ++row) demanded.push(row);
   else {
     for (const name of requested) {
-      const index: number | undefined = indices.get(name);
-      if (index !== undefined) demanded.push(index);
+      const row: number = rows[AutoMovieEngineBoneIndex[name]] ?? -1;
+      if (row >= 0 && !demanded.includes(row)) demanded.push(row);
     }
-    if (demanded.length > 1)
-      demanded.sort((left: number, right: number): number => left - right);
+    demanded.sort((left: number, right: number): number => left - right);
   }
   return demanded;
 }

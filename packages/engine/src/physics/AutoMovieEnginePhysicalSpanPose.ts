@@ -73,13 +73,11 @@ export namespace AutoMovieEnginePhysicalSpanPose {
     // Every segment below the root composed from its parent's pose by its
     // authored joint rotation, so each joint's anchors meet as the profile
     // places them, whatever the authored poses leave between them.
-    const children: Set<string> = new Set(
-      body.profile.joints.map(
-        (joint: IAutoMoviePhysicalJoint): string => joint.child,
-      ),
+    const children: string[] = body.profile.joints.map(
+      (joint: IAutoMoviePhysicalJoint): string => joint.child,
     );
-    const posed: Set<string> = new Set(
-      Object.keys(out).filter((bone: string): boolean => !children.has(bone)),
+    const posed: string[] = Object.keys(out).filter(
+      (bone: string): boolean => !children.includes(bone),
     );
     const authoredPoses: Record<string, IAutoMovieRigidTransform> =
       Object.fromEntries(
@@ -92,11 +90,11 @@ export namespace AutoMovieEnginePhysicalSpanPose {
       );
     for (
       let pass: number = 0;
-      pass < body.profile.joints.length && posed.size < Object.keys(out).length;
+      pass < body.profile.joints.length && posed.length < Object.keys(out).length;
       ++pass
     )
       for (const joint of body.profile.joints) {
-        if (posed.has(joint.child) || !posed.has(joint.parent)) continue;
+        if (posed.includes(joint.child) || !posed.includes(joint.parent)) continue;
         if (!authoredPoses[joint.parent] || !authoredPoses[joint.child])
           continue;
         const pose: IAutoMovieRigidTransform =
@@ -108,7 +106,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
             share: 0,
           })[joint.child]!;
         out[joint.child] = { ...out[joint.child]!, pose };
-        posed.add(joint.child);
+        posed.push(joint.child);
       }
     const limbs = (body.supportTracking?.pattern ?? body.balance?.pattern)
       ?.limbs;
@@ -193,7 +191,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
    *   body may be handed to authored poses (`admissible`), else undefined.
    */
   export function play(
-    bound: Pick<IAutoMovieEnginePhysicalBinding, "spans" | "segments">,
+    bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "spans" | "segments">,
     body: IBody,
     state: IAutoMoviePhysicalRecoveryState | undefined,
     seconds: number,
@@ -202,13 +200,14 @@ export namespace AutoMovieEnginePhysicalSpanPose {
     | undefined {
     const recorded: IAutoMoviePhysicalRecoveryState["span"] = state?.span;
     if (!recorded || seconds <= recorded.seconds) return undefined;
-    let held = bound.spans.get(body.id);
+    const at: number = bound.ids.indexOf(body.id);
+    let held = bound.spans[at];
     if (held?.input !== recorded) {
       held = {
         input: recorded,
         span: AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(recorded),
       };
-      bound.spans.set(body.id, held);
+      bound.spans[at] = held;
     }
     if (seconds >= held.span.until) return undefined;
     if (!held.started) {
@@ -276,7 +275,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
     goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
     seconds: number,
   ): void {
-    const held = bound.spans.get(body.id);
+    const held = bound.spans[bound.ids.indexOf(body.id)];
     if (!state?.span || !held || held.input !== state.span || held.handed)
       return;
     if (seconds < held.span.until) return;
@@ -332,15 +331,15 @@ export namespace AutoMovieEnginePhysicalSpanPose {
   /*
    * The body's actual poses judged by `admissible`.
    */
-  function handable(bound: Pick<IAutoMovieEnginePhysicalBinding, "segments">, body: IBody): boolean {
-    const segments = bound.segments?.get(body.id);
+  function handable(bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "segments">, body: IBody): boolean {
+    const segments = bound.segments?.[bound.ids.indexOf(body.id)];
     const limit: number | undefined = body.handoffLimits?.maximumLinearError;
     if (!segments || limit === undefined) return true;
     return admissible({
       joints: body.profile.joints,
       poses: Object.fromEntries(
-        [...segments].map(
-          ([bone, rigid]): [string, IAutoMovieRigidTransform] => [
+        segments.map(
+          ({ key: bone, value: rigid }): [string, IAutoMovieRigidTransform] => [
             bone,
             { position: rigid.translation(), rotation: rigid.rotation() },
           ],

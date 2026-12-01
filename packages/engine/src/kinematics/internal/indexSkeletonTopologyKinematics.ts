@@ -1,42 +1,52 @@
-import {
+import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieSkeleton,
-  type IAutoMovieSkeletonTopology,
+  IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSkeletonRootParent } from "../AutoMovieEngineSkeletonRootParent";
-import {
-  indexSkeletonTopologyChildrenKinematics,
-} from "./indexSkeletonTopologyChildrenKinematics";
+import { AutoMovieEngineBoneIndex } from "../AutoMovieEngineBoneIndex";
 
 /*
  * Index a skeleton's parent-child topology once, for forward-kinematics work
  * repeated over many poses of the same skeleton.
  *
- * `childrenByParent` lists each bone under its parent, in declaration order,
- * with null-parent roots under `AutoMovieEngineSkeletonRootParent`. `reachableBones` holds
- * every bone whose parent chain ends at such a root: a bone whose parent is
- * undeclared, or whose chain is a cycle, is never entered from a root and is
- * absent. The index is a snapshot; it holds the skeleton's bone objects, so a
- * caller that later changes `skeleton.bones` must build a new one. Duplicate
- * bone names throw before traversal because one identity cannot own two parent
- * links or two rest transforms.
+ * `roots` lists the bones without a parent and `children` each bone's children,
+ * both in declaration order. `reachableBones` holds every bone whose parent
+ * chain ends at such a root: a bone whose parent is undeclared, or whose chain
+ * is a cycle, is never entered from a root and is absent. The index is a
+ * snapshot; it holds the skeleton's bone objects, so a caller that later
+ * changes `skeleton.bones` must build a new one. Duplicate bone names throw
+ * before traversal because one identity cannot own two parent links or two rest
+ * transforms.
  * Parameter skeleton: Rig to index; read, never modified.
  */
 export function indexSkeletonTopologyKinematics(
   skeleton: IAutoMovieSkeleton,
 ): IAutoMovieSkeletonTopology {
-  const childrenByParent: IAutoMovieSkeletonTopology["childrenByParent"] =
-    indexSkeletonTopologyChildrenKinematics(skeleton);
-  const reachableBones: Set<AutoMovieHumanoidBone> = new Set();
-  function walk(bone: IAutoMovieBone): void {
-    reachableBones.add(bone.bone);
-    for (const child of childrenByParent.get(bone.bone) ?? []) walk(child);
+  const roots: IAutoMovieBone[] = [];
+  const children: (IAutoMovieBone[] | undefined)[] = [];
+  const named: boolean[] = [];
+  for (const bone of skeleton.bones) {
+    const index: number = AutoMovieEngineBoneIndex[bone.bone];
+    if (named[index] === true)
+      throw new Error(`Skeleton topology has duplicate bone "${bone.bone}".`);
+    named[index] = true;
+    if (bone.parent === null) {
+      roots.push(bone);
+      continue;
+    }
+    const parent: number = AutoMovieEngineBoneIndex[bone.parent];
+    const siblings: IAutoMovieBone[] = children[parent] ?? [];
+    siblings.push(bone);
+    children[parent] = siblings;
   }
-  for (const root of childrenByParent.get(AutoMovieEngineSkeletonRootParent) ??
-    [])
-    walk(root);
-
-  return { childrenByParent, reachableBones };
+  const reachableBones: AutoMovieHumanoidBone[] = [];
+  function walk(bone: IAutoMovieBone): void {
+    reachableBones.push(bone.bone);
+    for (const child of children[AutoMovieEngineBoneIndex[bone.bone]] ?? [])
+      walk(child);
+  }
+  for (const root of roots) walk(root);
+  return { roots, children, reachableBones };
 }

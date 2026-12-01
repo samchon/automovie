@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEntry,
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalMaterial,
   IAutoMoviePhysicalProfile,
@@ -44,20 +45,15 @@ export function bindPhysicalWorld(
         ): [string, IAutoMoviePhysicalProfile] => [body.id, body.profile],
       ),
     ),
-    index: Object.fromEntries(
-      input.bodies.map(
-        (
-          body: IAutoMoviePhysicalSimulationInput.IBody,
-          index: number,
-        ): [string, number] => [body.id, index],
-      ),
+    ids: input.bodies.map(
+      (body: IAutoMoviePhysicalSimulationInput.IBody): string => body.id,
     ),
     segments: [],
     joints: [],
     colliders: [],
     surfaces: [],
     released: input.bodies.map((): boolean => false),
-    contactReleased: input.bodies.map((): boolean => false),
+    contactReleased: [],
     settled: input.bodies.map((): undefined => undefined),
     still: input.bodies.map((): number => 0),
     dynamic: [],
@@ -88,20 +84,15 @@ export function bindPhysicalWorld(
   let ci: number = 0;
   let ji: number = 0;
   for (const body of input.bodies) {
-    const local: Record<string, AutoMovieEngineXpbdBody> = Object.create(null);
+    const local: IAutoMovieEntry<string, AutoMovieEngineXpbdBody>[] = [];
     const dynamic: string[] = [];
     bound.segments.push(local);
     bound.dynamic.push(dynamic);
-    const parents: Record<string, IAutoMoviePhysicalJoint> = Object.assign(
-      Object.create(null),
-      Object.fromEntries(
-        body.profile.joints.map(
-          (
-            joint: IAutoMoviePhysicalJoint,
-          ): [string, IAutoMoviePhysicalJoint] => [joint.child, joint],
-        ),
-      ),
-    );
+    const parents: IAutoMovieEntry<string, IAutoMoviePhysicalJoint>[] =
+      body.profile.joints.map((joint: IAutoMoviePhysicalJoint) => ({
+        key: joint.child,
+        value: joint,
+      }));
     bound.jointByChild.push(parents);
     for (const segment of body.profile.segments) {
       const target: IAutoMovieRigidTransform =
@@ -154,7 +145,7 @@ export function bindPhysicalWorld(
           rigid.setAngvel(sampled.angularVelocity);
         }
       }
-      local[segment.bone] = rigid;
+      local.push({ key: segment.bone, value: rigid });
       // Simulation-only colliders collide with the segment's own shapes.
       for (const shape of [
         ...segment.shapes,
@@ -243,25 +234,31 @@ export function bindPhysicalWorld(
         }
       }
     }
-    const solved: Record<string, AutoMovieEngineXpbdJoint> =
-      Object.create(null);
+    const solved: IAutoMovieEntry<string, AutoMovieEngineXpbdJoint>[] = [];
     for (const joint of body.profile.joints)
-      solved[joint.id] = restored
-        ? joints[ji++]!
-        : world.createJoint(joint, local[joint.parent]!, local[joint.child]!);
+      solved.push({
+        key: joint.id,
+        value: restored
+          ? joints[ji++]!
+          : world.createJoint(
+              joint,
+              local.find((entry) => entry.key === joint.parent)!.value,
+              local.find((entry) => entry.key === joint.child)!.value,
+            ),
+      });
     bound.joints.push(solved);
     const order: IAutoMoviePhysicalJoint[] = [];
-    const pending: Set<IAutoMoviePhysicalJoint> = new Set(body.profile.joints);
-    while (pending.size > 0)
-      for (const joint of pending)
+    const pending: IAutoMoviePhysicalJoint[] = [...body.profile.joints];
+    while (pending.length > 0)
+      for (const joint of [...pending])
         if (
-          ![...pending].some(
+          !pending.some(
             (next: IAutoMoviePhysicalJoint): boolean =>
               next.parent === joint.child,
           )
         ) {
           order.push(joint);
-          pending.delete(joint);
+          pending.splice(pending.indexOf(joint), 1);
         }
     bound.gravityOrder.push(order);
     bound.order.push([
@@ -283,52 +280,59 @@ export function bindPhysicalWorld(
         ),
     ]);
   }
-  for (const body of input.bodies) {
-    const parents: Map<string, IAutoMoviePhysicalJoint> =
-      bound.jointByChild.get(body.id)!;
-    const posture: Set<string> = new Set(
+  for (const [at, body] of input.bodies.entries()) {
+    const parents: readonly IAutoMovieEntry<string, IAutoMoviePhysicalJoint>[] =
+      bound.jointByChild[at]!;
+    const order: readonly IAutoMoviePhysicalSegment[] = bound.order[at]!;
+    const posture: string[] = (
       body.balance?.pattern.limbs.flatMap(
         (
           limb: NonNullable<typeof body.balance>["pattern"]["limbs"][number],
         ): string[] => limb.chain,
-      ) ?? [],
-    );
+      ) ?? []
+    ).filter((bone, index, list) => list.indexOf(bone) === index);
     if (body.supportTracking && (body.supportTracking.iterations ?? 24) > 0) {
       for (const bone of [...posture]) {
-        let parent: string | undefined = parents.get(bone)?.parent;
+        let parent: string | undefined = parents.find(
+          (entry) => entry.key === bone,
+        )?.value.parent;
         while (parent !== undefined) {
-          posture.add(parent);
-          parent = parents.get(parent)?.parent;
+          const from: string = parent;
+          if (!posture.includes(from)) posture.push(from);
+          parent = parents.find((entry) => entry.key === from)?.value.parent;
         }
       }
-      posture.delete(bound.order.get(body.id)![0]!.bone);
+      const root: number = posture.indexOf(order[0]!.bone);
+      if (root >= 0) posture.splice(root, 1);
     }
-    bound.posture.set(body.id, posture);
-    const descendants: Map<string, readonly string[]> = new Map();
-    const children: Map<string, string[]> = new Map();
-    for (const joint of body.profile.joints) {
-      const list: string[] = children.get(joint.parent) ?? [];
-      list.push(joint.child);
-      children.set(joint.parent, list);
-    }
-    for (const segment of [...bound.order.get(body.id)!].reverse())
-      descendants.set(segment.bone, [
-        segment.bone,
-        ...(children.get(segment.bone) ?? []).flatMap(
-          (bone: string): readonly string[] => descendants.get(bone)!,
-        ),
-      ]);
-    bound.descendants.set(body.id, descendants);
-    function select(excluded: ReadonlySet<string>): ReadonlySet<string> {
-      return new Set(
-        (body.supportTracking?.pattern.limbs ?? [])
+    bound.posture.push(posture);
+    const descendants: IAutoMovieEntry<string, readonly string[]>[] = [];
+    for (const segment of [...order].reverse())
+      descendants.push({
+        key: segment.bone,
+        value: [
+          segment.bone,
+          ...body.profile.joints
+            .filter(
+              (joint: IAutoMoviePhysicalJoint): boolean =>
+                joint.parent === segment.bone,
+            )
+            .flatMap(
+              (joint: IAutoMoviePhysicalJoint): readonly string[] =>
+                descendants.find((entry) => entry.key === joint.child)!.value,
+            ),
+        ],
+      });
+    bound.descendants.push(descendants);
+    function select(excluded: readonly string[]): readonly string[] {
+      return (body.supportTracking?.pattern.limbs ?? [])
           .filter(
             (
               limb: NonNullable<
                 typeof body.supportTracking
               >["pattern"]["limbs"][number],
             ): boolean =>
-              !limb.chain.some((bone: string): boolean => excluded.has(bone)),
+              !limb.chain.some((bone: string): boolean => excluded.includes(bone)),
           )
           .flatMap(
             (
@@ -337,15 +341,18 @@ export function bindPhysicalWorld(
               >["pattern"]["limbs"][number],
             ): readonly string[] =>
               limb.chain
-                .filter((bone: string): boolean => parents.has(bone))
+                .filter((bone: string): boolean =>
+                  parents.some((entry) => entry.key === bone),
+                )
                 .flatMap(
-                  (bone: string): readonly string[] => descendants.get(bone)!,
+                  (bone: string): readonly string[] =>
+                    descendants.find((entry) => entry.key === bone)!.value,
                 ),
-          ),
-      );
+          )
+          .filter((bone, index, list) => list.indexOf(bone) === index);
     }
-    bound.supportCoordinates.set(body.id, {
-      all: select(new Set()),
+    bound.supportCoordinates.push({
+      all: select([]),
       disjoint: select(posture),
     });
   }
@@ -381,19 +388,19 @@ export function bindPhysicalWorld(
         false,
       );
   bound.floor = floor.parent()!;
-  bound.colliders.set(floor.handle, {
+  bound.colliders[floor.handle] = {
     body: "floor",
     bone: "floor",
     shape: "plane",
     material: "floor",
-  });
-  bound.surfaces.set(floor.handle, {
+  };
+  bound.surfaces[floor.handle] = {
     body: "floor",
     compliance: 0,
     damping: 0,
     friction: 0.7,
     gain: 1,
-  });
+  };
 
   return bound;
 }

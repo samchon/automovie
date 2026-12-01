@@ -15,19 +15,21 @@ export function readPhysicalFrame(
   seconds: number,
 ): IAutoMoviePhysicalFrame {
   const bodies: IAutoMoviePhysicalFrame["bodies"] = Object.create(null);
-  for (const [key, body] of bound.bodies) {
-    const slash: number = key.indexOf("/");
-    const id: string = key.slice(0, slash);
-    const bone: string = key.slice(slash + 1);
-    const position: IAutoMovieVector3 = { ...body.translation() };
-    (bodies[id] ??= Object.create(null))[bone] = {
-      position,
-      rotation: { ...body.rotation() },
-      velocity: {
-        ...body.velocityAtPoint(position),
-      },
-      angularVelocity: { ...body.angvel() },
-    };
+  for (const [at, segments] of bound.segments.entries()) {
+    const placed: IAutoMoviePhysicalFrame["bodies"][string] =
+      Object.create(null);
+    for (const { key: bone, value: body } of segments) {
+      const position: IAutoMovieVector3 = { ...body.translation() };
+      placed[bone] = {
+        position,
+        rotation: { ...body.rotation() },
+        velocity: {
+          ...body.velocityAtPoint(position),
+        },
+        angularVelocity: { ...body.angvel() },
+      };
+    }
+    bodies[bound.ids[at]!] = placed;
   }
   return { seconds, bodies };
 }

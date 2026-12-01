@@ -15,6 +15,7 @@ export type * from "./IAutoMovieDrivenCurve";
 export type * from "./IAutoMovieDrivenCurvePoint";
 export type * from "./IAutoMovieDrivenDriver";
 export type * from "./IAutoMovieDriver";
+export type * from "./IAutoMovieEntry";
 export type * from "./IAutoMovieIKDriver";
 export type * from "./IAutoMovieIKPole";
 export type * from "./IAutoMovieImpactBody";

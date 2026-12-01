@@ -1,5 +1,6 @@
 import type {
   IAutoMovieContactReceipt,
+  IAutoMovieEntry,
   IAutoMoviePhysicalCoupledTargetFit,
   IAutoMoviePhysicalHandoff,
   IAutoMoviePhysicalJoint,
@@ -25,7 +26,7 @@ import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
  * restore.
  *
  * Scene bodies are addressed by their index in the input's bodies
- * (`index`), and colliders by their handle; each per-body list follows the
+ * (`ids`), and colliders by their handle; each per-body list follows the
  * input's body order and each per-collider list the colliders' creation order.
  */
 export interface IAutoMovieEnginePhysicalBinding {
@@ -38,14 +39,14 @@ export interface IAutoMovieEnginePhysicalBinding {
    */
   floor?: AutoMovieEngineXpbdBody;
 
-  /** Each scene body's index in the input's bodies, by its id. */
-  index: Record<string, number>;
+  /** The scene bodies' ids, in the input's body order. */
+  ids: readonly string[];
 
   /** Each body's live rigid segments by bone, in profile segment order. */
-  segments: Record<string, AutoMovieEngineXpbdBody>[];
+  segments: IAutoMovieEntry<string, AutoMovieEngineXpbdBody>[][];
 
   /** Each body's solver joints by joint id, in profile joint order. */
-  joints: Record<string, AutoMovieEngineXpbdJoint>[];
+  joints: IAutoMovieEntry<string, AutoMovieEngineXpbdJoint>[][];
 
   /** Contact source identity indexed by collider handle. */
   colliders: IAutoMovieContactReceipt["a"][];
@@ -59,8 +60,8 @@ export interface IAutoMovieEnginePhysicalBinding {
   /** Each body's persistent motor forces were already cleared on withdrawal. */
   released: boolean[];
 
-  /** Each body's declared contact-triggered withdrawal has actually occurred. */
-  contactReleased: boolean[];
+  /** Bodies whose declared contact-triggered withdrawal has actually occurred. */
+  contactReleased: string[];
 
   /**
    * Each settled body's held segment states by bone, absent while it is
@@ -126,13 +127,13 @@ export interface IAutoMovieEnginePhysicalBinding {
   order: IAutoMoviePhysicalSegment[][];
 
   /** Each body's immutable parent joints by child bone. */
-  jointByChild: Record<string, IAutoMoviePhysicalJoint>[];
+  jointByChild: IAutoMovieEntry<string, IAutoMoviePhysicalJoint>[][];
 
   /**
    * Each body's exact descendant lists by bone, compiled once for
    * related-branch coordinate updates.
    */
-  descendants: Record<string, readonly string[]>[];
+  descendants: IAutoMovieEntry<string, readonly string[]>[][];
 
   /** Each body's balance posture bones and required ancestors. */
   posture: (readonly string[])[];
@@ -189,21 +190,23 @@ export namespace IAutoMovieEnginePhysicalBinding {
    */
   export interface ICoupledTargetRun {
     /**
-     * Groups admitted with the run's input, indexed by output step; a step
-     * without a group holds none.
+     * Groups admitted with the run's input, by output step in ascending order; a
+     * step without a group has no entry.
      */
-    readonly schedule: readonly (readonly ICoupledTargetGroup[] | undefined)[];
+    readonly schedule: ICoupledTargetSchedule;
 
     /**
-     * Converged reports by output step, then group. A later report for the
-     * same step and group replaces the earlier one, as a refit within the step
-     * does.
+     * Converged reports, one per step and group. A later report for the same
+     * step and group replaces the earlier one, as a refit within the step does.
      */
-    readonly fits: Record<
-      number,
-      Record<string, IAutoMoviePhysicalCoupledTargetFit.IConverged>
-    >;
+    readonly fits: IAutoMoviePhysicalCoupledTargetFit.IConverged[];
   }
+
+  /** Each sampled step's groups, in step order. */
+  export type ICoupledTargetSchedule = readonly IAutoMovieEntry<
+    number,
+    readonly ICoupledTargetGroup[]
+  >[];
 
   /**
    * One group of borrowed, already admitted bodies at a sampled step.

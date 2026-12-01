@@ -1,5 +1,6 @@
 import type {
   IAutoMoviePhysicalSimulationInput,
+  IAutoMoviePhysicalTargetInterval,
   IAutoMoviePoses,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -22,7 +23,8 @@ export function preparePhysicalContactTargetSeed(
   revision: number,
   scene: Readonly<Record<string, IAutoMoviePoses>>,
 ): IPhysicalContactTargetSeed {
-  const root: string = bound.order.get(body.id)![0]!.bone;
+  const at: number = bound.ids.indexOf(body.id);
+  const root: string = bound.order[at]![0]!.bone;
   const authoredRoot: boolean =
     body.mode.kind === "kinematic" ||
     (target.dynamicSegments !== undefined &&
@@ -38,11 +40,10 @@ export function preparePhysicalContactTargetSeed(
     };
 
   // Root forces already used these plans earlier in the same substep.
-  const balance: ReturnType<typeof bound.planned.get> = bound.planned.get(
-    body.id,
-  );
-  const support: ReturnType<typeof bound.supportPlanned.get> =
-    bound.supportPlanned.get(body.id);
+  const balance: IAutoMovieEnginePhysicalBinding.IPlannedRecovery | undefined =
+    bound.planned[at];
+  const support: IAutoMoviePhysicalTargetInterval.IPlan | undefined =
+    bound.supportPlanned[at];
   const targets: Record<string, IAutoMovieRigidTransform> =
     support?.step === step && support.revision === revision
       ? support.targets
