@@ -1,15 +1,14 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
   IAutoMoviePoseResolution,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { dive } from "./dive";
-import {
-  humanTrunkPosePlanted,
-  prepareHumanTrunkPosePlanted,
-} from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPosePlanted } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * The take-off's crouch at a share: a third of the way into the dive's shape,
@@ -54,7 +53,7 @@ export function diveCrouchedOn(
       },
     };
     return on === undefined
-      ? plant(placed)
+      ? humanTrunkPosePlanted(body, placed, plant, ["left", "right"])
       : humanTrunkPosePlanted(body, placed, on, ["left", "right"]);
   };
 }
@@ -92,9 +91,9 @@ export namespace diveCrouchedOn {
     stature: number;
 
     /*
-     * The `plant` `dive.plan` prepared.
+     * Where the entry posture plants the feet.
      */
-    plant: ReturnType<typeof prepareHumanTrunkPosePlanted>;
+    plant: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
 
     /*
      * The `body` `dive.plan` prepared.

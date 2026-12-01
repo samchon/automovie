@@ -23,11 +23,8 @@ import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
 import { exercise } from "../../exercise/internal/exercise";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { AutoMovieMotionHumanBaseball as baseball } from "./AutoMovieMotionHumanBaseball";
-import {
-  humanTrunkPoseFooting,
-  humanTrunkPoseSunk,
-  prepareHumanTrunkPosePlanted,
-} from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseFooting, humanTrunkPoseSunk } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPosePlanted } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * A fielder's ground ball: the crouch to the ball and both hands placed, the
@@ -96,12 +93,12 @@ export function baseballGroundBall(
     // The hips fall to the squat's depth. Find the trunk's remaining
     // inclination in the same planted geometry the display will use.
     const depth: number = exercise.drop(m, "parallel");
-    const plants: ReturnType<typeof prepareHumanTrunkPosePlanted> =
-      prepareHumanTrunkPosePlanted(
-        body,
-        humanTrunkPoseFooting(body, entry),
-      );
-    const planted: IAutoMovieMotionHumanPosture = plants(entry);
+    const planted: IAutoMovieMotionHumanPosture = humanTrunkPosePlanted(
+      body,
+      entry,
+      humanTrunkPoseFooting(body, entry),
+      ["left", "right"],
+    );
     const read: ReturnType<typeof prepareHumanTrunkResolve> =
       prepareHumanTrunkResolve(body, HumanBoneGroups.SHOULDERS);
     const wristFromPalm: IAutoMovieVector3 = humanPlacedWrist(

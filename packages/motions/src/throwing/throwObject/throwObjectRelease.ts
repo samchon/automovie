@@ -11,19 +11,19 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { throwObjectForm } from "./throwObjectForm";
 import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * The throw's trunk and its release place, read by `throwObject`.
  *
  * The trunk is a twist shared by the chest and the spine with a forward
- * inclination added through the spine and the chest alone (`humanTrunkIncline`
+ * inclination added through the spine and the chest alone (`humanTrunkPoseIncline`
  * with no pelvis share), so a throw performed over a carrier never claims the
  * pelvis. At release the trunk is square to the line and inclined by the
  * style's `throwObjectForm.TILT`, so the release is read from the throwing
@@ -50,7 +50,7 @@ export namespace throwObjectRelease {
     twist: number,
     tilt: number,
   ): IAutoMovieMotionHumanPosture["joints"] {
-    return humanTrunkIncline(
+    return humanTrunkPoseIncline(
       {
         ...joints,
         chest: [0, 0, HUMAN_TRUNK_POSE_CHEST * twist],

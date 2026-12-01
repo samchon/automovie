@@ -4,10 +4,10 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
 } from "@automovie/interface";
 
-import { humanTrunkPelvisPitch } from "../internal/HumanTrunk";
 import type { walkStation } from "./walkStation";
 import { walkReachTurn } from "./walkReach";
 import { humanTrunkPosePivot } from "../internal/HumanTrunkPose";
+import { humanTrunkPosePelvisPitch } from "../internal/HumanTrunkPose";
 
 /*
  * Prepare the displayed root's horizontal path for speed matching.
@@ -30,7 +30,7 @@ export function walkHorizontalRoot(
     return humanTrunkPosePivot(
       body,
       { root: steps.root(t), yaw, pitch: 0, roll: 0, joints: {}, limbs: {} },
-      { pitch: humanTrunkPelvisPitch(gait.lean * steps.amount(t)), roll: 0 },
+      { pitch: humanTrunkPosePelvisPitch(gait.lean * steps.amount(t)), roll: 0 },
     ).root;
   };
 }

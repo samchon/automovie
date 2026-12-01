@@ -18,7 +18,6 @@ import type {
 
 import { humanArmTargetFromWrist } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -30,6 +29,7 @@ import { HumanSittingVolleyData } from "./HumanSittingVolleyData";
 import { humanSittingVolleyPhases } from "./humanSittingVolleyPhases";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * Shift a court-supported seat by pressing on one stationary palm, then release
@@ -166,7 +166,7 @@ function planHumanSittingVolley(
         position: moved,
       },
     );
-    const incline: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
+    const incline: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
       bodyPose.joints,
       HumanSittingVolleyData.LEAN * (reaching + 0.4 * platform),
     );

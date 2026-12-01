@@ -19,12 +19,12 @@ import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHum
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HumanBalance";
-import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import type { prepareGroundedBalance } from "./prepareGroundedBalance";
 import { rangeSteppingFootPitch } from "../../compose/locomotion/rangeSteppingFoot";
 import { walkLegDorsal } from "../../compose/locomotion/walkLeg";
 import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * A brace's posture without its arms at a second (`brace.plan`): the root, lean
@@ -65,7 +65,7 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
   ): IAutoMovieMotionHumanPosture {
     const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / SET);
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(start, goal, s);
-    const tilt: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
+    const tilt: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
       relaxed,
       lean * s * bearing,
     );

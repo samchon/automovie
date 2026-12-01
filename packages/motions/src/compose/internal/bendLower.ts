@@ -21,11 +21,12 @@ import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { humanTrunkIncline, humanTrunkPelvisLimit } from "./HumanTrunk";
 import { HUMAN_TRUNK_POSE_RHYTHM } from "./HumanTrunkPose";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { humanTrunkPoseIncline } from "./HumanTrunkPose";
+import { humanTrunkPosePelvisLimit } from "./HumanTrunkPose";
 
 /*
  * A standing body lowered toward a low target by a strategy, and the trunk
@@ -352,10 +353,10 @@ function current(
   // The pelvis tilts by what the hips leave it over the ankles as the legs
   // will hold them: a lifted heel raises its ankle and folds the thigh
   // further, so the limit is read after the lift.
-  const tilt: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
+  const tilt: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
     posture.joints,
     pitch,
-    humanTrunkPelvisLimit(body, level, posture.yaw, {
+    humanTrunkPosePelvisLimit(body, level, posture.yaw, {
       left: limbs.leftLeg!.point,
       right: limbs.rightLeg!.point,
     }),

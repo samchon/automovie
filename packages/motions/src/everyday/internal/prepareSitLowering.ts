@@ -8,10 +8,11 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { humanTrunkIncline, humanTrunkPelvisLimit } from "../../compose/internal/HumanTrunk";
 import { seated } from "./seated";
 import { seatedLumbarTransfer } from "./seatedLumbarTransfer";
 import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPosePelvisLimit } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * Prepare a sit's descent: the seat socket travels back on the caller's
@@ -97,10 +98,10 @@ export function prepareSitLowering(
         was[2] + a[2] * settle,
       ];
     }
-    const tilt: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
+    const tilt: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
       joints,
       pitch,
-      humanTrunkPelvisLimit(
+      humanTrunkPosePelvisLimit(
         body,
         seated.root(body, socket, { yaw, pitch: 0, roll: 0 }),
         yaw,

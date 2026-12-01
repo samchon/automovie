@@ -11,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTrunkIncline } from "../internal/HumanTrunk";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareWalkSwingSeams } from "./prepareWalkSwingSeams";
@@ -23,6 +22,7 @@ import { humanTrunkPosePivot } from "../internal/HumanTrunkPose";
 import { readUpright } from "./standUpright";
 import { standRelaxed } from "./standRelaxed";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanTrunkPoseIncline } from "../internal/HumanTrunkPose";
 
 /*
  * Prepare one stepping take's standing alignment and assemble its posture
@@ -96,7 +96,7 @@ export function walkPosture(
 
     // The inclination grows and fades with the gait, leaving and joining
     // upright standing while its pelvis share turns about the fixed hips.
-    const inclined: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
+    const inclined: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
       upright.joints,
       gait.lean * amount,
     );

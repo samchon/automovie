@@ -39,6 +39,7 @@ import {
   HUMAN_TRUNK_POSE_CROUCH_ANKLE,
   prepareHumanTrunkPoseCrouch,
 } from "../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseCrouched } from "../compose/internal/HumanTrunkPose";
 
 /**
  * Lowers the head under an overhead edge (a lintel, a car's roof rail, a low
@@ -428,10 +429,14 @@ function ducked(
     duck.share,
   );
   if (duck.drop === 0) return bow;
-  return prepareHumanTrunkPoseCrouch(
-    { body, standing: bow, depth: duck.drop, pitch: 0 },
-    null,
-  )(bow, 1);
+  return humanTrunkPoseCrouched(
+    prepareHumanTrunkPoseCrouch(
+      { body, standing: bow, depth: duck.drop, pitch: 0 },
+      null,
+    ),
+    bow,
+    1,
+  );
 }
 
 /*

@@ -27,7 +27,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import { HUMAN_TRUNK_POSE_RHYTHM } from "../../compose/internal/HumanTrunkPose";
 import { BEND_LOWER_REACH } from "../../compose/internal/bendLower";
 import { pickUpPostureShoulder } from "../../handling/internal/pickUpPostureShoulder";
@@ -37,6 +36,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { wardrobeHands } from "./wardrobeHands";
+import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * Keep the seat and other foot fixed while the working foot passes into or out
@@ -219,7 +219,7 @@ export function wardrobeFootPassage(
   ): IAutoMovieMotionHumanPosture {
     const leaned: IAutoMovieMotionHumanPosture = {
       ...start,
-      joints: humanTrunkIncline(start.joints, pitch * share, 0).joints,
+      joints: humanTrunkPoseIncline(start.joints, pitch * share, 0).joints,
     };
     return {
       ...leaned,

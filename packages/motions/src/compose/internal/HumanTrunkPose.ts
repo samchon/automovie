@@ -40,7 +40,7 @@ import { minimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanLegGoal, prepareHumanLegGoal } from "./AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "./AutoMovieMotionHumanLeg";
 import { placeHumanRoot } from "./AutoMovieMotionHumanRoot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
@@ -54,6 +54,7 @@ import type { HumanTrunkPoseKneeAtShare } from "./HumanTrunkPoseKneeAtShare";
 import type { IHumanTrunkPoseHanging } from "./IHumanTrunkPoseHanging";
 import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
 import type { IHumanTrunkPoseSpinal } from "./IHumanTrunkPoseSpinal";
+import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
 
 /*
  * The trunk's one solver: every pose operation that leans, turns, sinks, bows
@@ -924,44 +925,6 @@ export function humanTrunkPosePlanted(
 }
 
 /*
- * Prepare fixed foot placements for repeated actual planted postures.
- * Parameter body: The unchanged body supplying rest knee/toe geometry.
- * Parameter feet: The unchanged ankle/rotation placements, borrowed for this
- * reader.
- * Parameter legs: The unchanged ordered legs to plant, both by default; duplicate
- * visits remain duplicate goal writes.
- * Returns: A fresh posture/limb map at each current root/yaw, with original
- * borrowed foot fields and fresh knee/contact values.
- */
-export function prepareHumanTrunkPosePlanted(
-  body: IAutoMovieMotionHumanBody,
-  feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
-  legs: readonly AutoMovieHumanSide[] = ["left", "right"],
-): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
-  const goals: Partial<
-    Record<
-      AutoMovieHumanSide,
-      ReturnType<typeof prepareHumanLegGoal>
-    >
-  > = {};
-  for (const side of legs)
-    if (goals[side] === undefined)
-      goals[side] = prepareHumanLegGoal(
-        body,
-        side,
-        feet[side],
-        true,
-      );
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture => {
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    for (const side of legs) limbs[`${side}Leg`] = goals[side]!(posture);
-    return { ...posture, limbs };
-  };
-}
-
-/*
  * A posture sunk into its knees: the hips lowered and moved back along the
  * heading, and the trunk inclined forward over them by the lumbopelvic rhythm
  * (`incline`), the pelvis taking no more than the planted legs' hip flexion
@@ -1103,11 +1066,7 @@ export function humanTrunkPoseCrouch(
 export function prepareHumanTrunkPoseCrouch(
   props: IHumanTrunkPoseShape,
   window?: IAutoMovieMotionHumanBalance.Window,
-): (
-  posture: IAutoMovieMotionHumanPosture,
-  share: number,
-  weight?: number,
-) => IAutoMovieMotionHumanPosture {
+): IHumanTrunkPoseCrouchFit {
   if (window === undefined)
     HumanPhysics.fixed(
       props,
@@ -1115,51 +1074,64 @@ export function prepareHumanTrunkPoseCrouch(
     );
   if (props.depth < 0 || props.pitch < 0)
     throw new Error("A crouch's depth and pitch are not negative");
-  const displacement: number = props.back ?? 0;
-  const legs: readonly AutoMovieHumanSide[] = props.legs ?? ["left", "right"];
-  const feet: Record<
-    AutoMovieHumanSide,
-    IAutoMovieMotionHumanFoot.IPlacement
-  > = humanTrunkPoseFooting(props.body, props.standing);
-  const planting: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture = prepareHumanTrunkPosePlanted(
-    props.body,
-    feet,
-    legs,
-  );
-
-  // The legs are planted before the hips sink, so `sunk` reads the thighs
-  // the pelvis's share is limited by, and the knees bend as the root goes
-  // down.
-  function low(
-    posture: IAutoMovieMotionHumanPosture,
-    share: number,
-    back: number,
-  ): IAutoMovieMotionHumanPosture {
-    return planting(
-      humanTrunkPoseSunk(
-        props.body,
-        planting(posture),
-        props.depth * share,
-        props.pitch * share,
-        back + displacement * share,
-      ),
-    );
-  }
+  const fit: IHumanTrunkPoseCrouchFit = {
+    body: props.body,
+    feet: humanTrunkPoseFooting(props.body, props.standing),
+    legs: props.legs ?? ["left", "right"],
+    depth: props.depth,
+    pitch: props.pitch,
+    displacement: props.back ?? 0,
+    back: 0,
+  };
   // Optional balance adds one prepared correction to the geometric path.
-  const back: number =
-    window === undefined || window === null
-      ? 0
-      : humanBalanceShift(
+  return window === undefined || window === null
+    ? fit
+    : {
+        ...fit,
+        back: humanBalanceShift(
           props.body,
-          (b: number): IAutoMovieMotionHumanPosture =>
-            low(props.standing, 1, b),
-        );
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-    share: number,
-    weight: number = 0,
-  ): IAutoMovieMotionHumanPosture =>
-    low(posture, share, back * share * weight);
+          (back: number): IAutoMovieMotionHumanPosture =>
+            crouched(fit, props.standing, 1, back),
+        ),
+      };
+}
+
+/*
+ * A posture lowered by a share of a fitted crouch, its balance correction
+ * weighed.
+ */
+export function humanTrunkPoseCrouched(
+  fit: IHumanTrunkPoseCrouchFit,
+  posture: IAutoMovieMotionHumanPosture,
+  share: number,
+  weight: number = 0,
+): IAutoMovieMotionHumanPosture {
+  return crouched(fit, posture, share, fit.back * share * weight);
+}
+
+/*
+ * The legs are planted before the hips sink, so `humanTrunkPoseSunk` reads the
+ * thighs the pelvis's share is limited by, and the knees bend as the root goes
+ * down.
+ */
+function crouched(
+  fit: IHumanTrunkPoseCrouchFit,
+  posture: IAutoMovieMotionHumanPosture,
+  share: number,
+  back: number,
+): IAutoMovieMotionHumanPosture {
+  return humanTrunkPosePlanted(
+    fit.body,
+    humanTrunkPoseSunk(
+      fit.body,
+      humanTrunkPosePlanted(fit.body, posture, fit.feet, fit.legs),
+      fit.depth * share,
+      fit.pitch * share,
+      back + fit.displacement * share,
+    ),
+    fit.feet,
+    fit.legs,
+  );
 }
 
 /*
@@ -1622,7 +1594,7 @@ export function humanTrunkPoseHingeWithin(
   field: string,
 ): number {
   const hip: IAxis = axis(body, posture);
-  const range: number = (Math.PI / 180) * hinge(body, posture);
+  const range: number = (Math.PI / 180) * humanTrunkPoseHingeRoom(body, posture);
   let low: number = 0;
   let high: number = range;
   for (const w of wrists) {
@@ -1802,22 +1774,7 @@ export function humanTrunkPoseHingeNearest(
     ) *
       180) /
     Math.PI;
-  return Math.min(hinge(body, posture), Math.max(0, centre));
-}
-
-/*
- * The hip flexion a posture's planted legs leave a forward hinge, degrees:
- * `pelvisLimit` over the leg goals' ankles less the pelvis's own pitch;
- * `HIP_FLEXION` when the posture holds no leg goals.
- * Parameter body: The body.
- * Parameter posture: The posture.
- * Returns: Degrees, at least 0.
- */
-export function humanTrunkPoseHingeRoom(
-  body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-): number {
-  return hinge(body, posture);
+  return Math.min(humanTrunkPoseHingeRoom(body, posture), Math.max(0, centre));
 }
 
 /*
@@ -2048,7 +2005,7 @@ const OFFSET_RADIANS: number = (1e-3 * Math.PI) / 180;
  * leg goals' ankles, less the pelvis's own pitch; the whole margin of the
  * hip's range when the posture holds no leg goals.
  */
-function hinge(
+export function humanTrunkPoseHingeRoom(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
 ): number {

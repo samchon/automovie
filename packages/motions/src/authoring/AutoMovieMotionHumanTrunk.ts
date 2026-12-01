@@ -88,6 +88,8 @@ import {
 } from "../compose/internal/motionHumanChain";
 import type { HumanReachTrajectoryRead } from "../compose/internal/HumanReachTrajectoryRead";
 import { humanReachTrajectoryArm } from "../compose/internal/motionHumanReachTrajectory";
+import { humanTrunkPoseCrouched } from "../compose/internal/HumanTrunkPose";
+import type { IHumanTrunkPoseCrouchFit } from "../compose/internal/IHumanTrunkPoseCrouchFit";
 
 /**
  * Moves the body above the legs: a lean, a turn about the vertical, a crouch
@@ -775,7 +777,7 @@ export namespace AutoMovieMotionHumanTrunk {
       if (angles === undefined) {
         // No balance shift is added: a law asks
         // `AutoMovieMotionHumanBalance.keep` for one.
-        const lower: ReturnType<typeof prepareHumanTrunkPoseCrouch> =
+        const lower: IHumanTrunkPoseCrouchFit =
           prepareHumanTrunkPoseCrouch(
             {
               body: context.body,
@@ -791,7 +793,7 @@ export namespace AutoMovieMotionHumanTrunk {
           posture: IAutoMovieMotionHumanPosture,
           seconds: number,
         ): IAutoMovieMotionHumanPosture =>
-          lower(posture, AutoMovieEngineMotionStack.weight(influence, seconds));
+          humanTrunkPoseCrouched(lower, posture, AutoMovieEngineMotionStack.weight(influence, seconds));
       }
       const atShare: HumanTrunkPoseKneeAtShare = humanTrunkPoseKneeLegs({
         body: context.body,

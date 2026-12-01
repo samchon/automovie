@@ -6,11 +6,11 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
 import { HumanMount } from "./HumanMount";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
+import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * The trajectory's reader.
@@ -89,7 +89,7 @@ export function HumanMountOnFrame(
       ] ?? [0, 0, 0];
       joints[`${side}UpperArm`] = [arm[0], arm[1] + open, arm[2]];
     }
-    const tilt: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
+    const tilt: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
       joints,
       lean,
     );

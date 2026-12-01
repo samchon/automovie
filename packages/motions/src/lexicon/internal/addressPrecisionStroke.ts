@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanPlacedJoint, humanPlacedShoulders } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * Address a ball below the standing hand's reach: hinge the trunk forward at
@@ -64,7 +64,7 @@ export function addressPrecisionStroke(
     posture: IAutoMovieMotionHumanPosture,
     angle: number,
   ): IAutoMovieMotionHumanPosture {
-    const bent: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
+    const bent: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
       posture.joints,
       angle,
       pelvisLimit,

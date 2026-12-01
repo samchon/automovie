@@ -3,8 +3,8 @@ import {
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   AutoMovieMotionHumanActionKey,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanActionContext,
@@ -16,9 +16,9 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
-  IAutoMovieResolvedBone,
   IAutoMoviePoseResolution,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
@@ -37,7 +37,6 @@ import { diveLift } from "./diveLift";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { floorEntryBothFeet } from "../../compose/floor/floorEntry";
-import { prepareHumanTrunkPosePlanted } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * A fall onto the floor on purpose from a stance: a goalkeeper's dive to the
@@ -49,7 +48,7 @@ import { prepareHumanTrunkPosePlanted } from "../../compose/internal/HumanTrunkP
  * its lateral axis, leaning back), and placed with its root on a path:
  *
  * - `dive`: a crouch with the feet planted and the knees bending under the
- *   lowered root (`prepareHumanTrunkPosePlanted`), then a flight
+ *   lowered root (`humanTrunkPosePlanted`), then a flight
  *   whose hips move `REACH` statures to the side on a parabola `APEX` statures
  *   above the line from take-off to landing, the body turning a quarter about
  *   its forward axis on the way while its joints extend from the crouch's
@@ -287,15 +286,13 @@ export namespace dive {
     // Take-off: crouched on the feet, a third of the way into the shape. The
     // root goes down with the legs planted on the entry's feet, so the knees
     // bend under it instead of the straight legs sinking into the floor.
-    const plant: ReturnType<typeof prepareHumanTrunkPosePlanted> =
-      prepareHumanTrunkPosePlanted(
-        body,
-        {
-          left: { ankle: feet.left.ankle, rotation: feet.left.rotation },
-          right: { ankle: feet.right.ankle, rotation: feet.right.rotation },
-        },
-        ["left", "right"],
-      );
+    const plant: Record<
+      AutoMovieHumanSide,
+      IAutoMovieMotionHumanFoot.IPlacement
+    > = {
+      left: { ankle: feet.left.ankle, rotation: feet.left.rotation },
+      right: { ankle: feet.right.ankle, rotation: feet.right.rotation },
+    };
     const crouchedOn: (
       share: number,
       on?: Feet,

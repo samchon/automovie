@@ -15,18 +15,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { pickUpPosture } from "./pickUpPosture";
 import { pickUpPostureShoulder } from "./pickUpPostureShoulder";
+import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * A seated body leaned forward until the arm reaches a grip: the trunk inclines
  * about the seat, the pelvis and the spine sharing the lean
- * (`humanTrunkIncline`), the seat socket kept on the seat and the feet where
+ * (`humanTrunkPoseIncline`), the seat socket kept on the seat and the feet where
  * they rest, as a seated person reaches past the arm by leaning
  * (`SEATED_LEAN`), up to the seated reach (`SEATED_REACH`). The least lean that
  * brings the shoulder within the reach is taken.
@@ -76,7 +76,7 @@ export function pickUpPostureLeaned(
   ): IAutoMovieMotionHumanPosture {
     if (pitch <= 0) return posture;
     const socket: IAutoMovieVector3 = seated.socket(context.body, posture);
-    const tilt: ILeanedLeanBodyTilt = humanTrunkIncline(posture.joints, pitch);
+    const tilt: ILeanedLeanBodyTilt = humanTrunkPoseIncline(posture.joints, pitch);
     const heading: Pick<IAutoMovieMotionHumanPosture, LeanedLeanBodyHeading> = {
       yaw: posture.yaw,
       pitch: posture.pitch + tilt.pitch,

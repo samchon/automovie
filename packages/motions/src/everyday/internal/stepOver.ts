@@ -21,7 +21,6 @@ import { walkFootStance } from "../../compose/locomotion/walkFootStance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import { stepOverPath } from "./stepOverPath";
 import { stepOverSwing } from "./stepOverSwing";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
@@ -33,6 +32,7 @@ import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPostu
 import { humanTrunkPosePivot } from "../../compose/internal/HumanTrunkPose";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
+import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * Stepping over a low obstacle placed in the scene, a kerb or a hurdle
@@ -231,7 +231,7 @@ export namespace stepOver {
       };
     }
 
-    const inclined: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
+    const inclined: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
       readUpright(body).joints,
       walk.LEAN,
     );

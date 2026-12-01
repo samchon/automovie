@@ -30,7 +30,6 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
-import { humanStageCapBeneath } from "../../compose/internal/motionHumanStageCap";
 
 /*
  * The entities an action context sees, as the engine's frame reader takes them
@@ -179,8 +178,6 @@ export namespace humanFrameScope {
    * and sites at film seconds, read as the performance shows them. Both an
    * action's context and the performance's own planning of entities that
    * read a performer read performers through it, so a site is framed alike.
-   * A modifier that reads them sees their stages before its own
-   * (`motionHumanStageCap`).
    * Parameter entity: The performer's subject.
    * Parameter performer: The performer's reader.
    * Returns: The entity reader.
@@ -193,9 +190,7 @@ export namespace humanFrameScope {
       film: number,
       names: ReadonlySet<AutoMovieHumanoidBone>,
     ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-      return humanStageCapBeneath(() =>
-        performer.bones(film, new Set(names)),
-      );
+      return performer.bones(film, new Set(names));
     }
     function bone(
       film: number,
@@ -207,7 +202,7 @@ export namespace humanFrameScope {
       entity,
       root: (film: number): IAutoMovieRigidTransform => {
         const root: IAutoMovieMotionHumanActionContext.IRoot =
-          humanStageCapBeneath(() => performer.root(film));
+          performer.root(film);
         return {
           position: root.position,
           rotation: AutoMovieEngineQuaternion.fromAxisAngle(
@@ -291,9 +286,7 @@ function placedBody(
     throw new Error(`The context has no performer ${entity} to place`);
   return {
     body: reader.body,
-    bones: humanStageCapBeneath(() =>
-      reader.bones(context.start + props.seconds - (props.delay ?? 0)),
-    ),
+    bones: reader.bones(context.start + props.seconds - (props.delay ?? 0)),
   };
 }
 

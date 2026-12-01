@@ -20,8 +20,6 @@ import type { HumanWeaponRecord } from "./HumanWeaponRecord";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { HumanWeaponTrajectory } from "./HumanWeaponTrajectory";
-import type { IHumanWeaponAxis } from "./IHumanWeaponAxis";
-import { humanWeaponSampleSample, readHumanWeaponSample } from "./HumanWeaponSample";
 import type { IHumanWeaponTableRead } from "./HumanWeaponTable";
 
 /*
@@ -253,19 +251,6 @@ export function humanWeaponCapsules(chain: IHumanWeaponChain): IAutoMovieMotionW
       chain: { ends, index: i },
     }),
   );
-}
-
-/*
- * Read both ends of one weapon in one synchronous sample.
- * Parameter weapon: The original plan weapon, before consumer adapters wrap it.
- * Parameter seconds: The exact film second requested by the consumer.
- * Returns: Its centre and optional capsule end.
- */
-export function readHumanWeapon(
-  weapon: IAutoMovieMotionWeaponPath,
-  seconds: number,
-): IHumanWeaponAxis {
-  return readHumanWeaponSample(weapon, seconds);
 }
 
 /*

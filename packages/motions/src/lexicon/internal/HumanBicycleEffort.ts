@@ -23,7 +23,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { hipJoints } from "../../posture/internal/hipJoints";
@@ -35,6 +34,7 @@ import { HumanMountRider } from "./HumanMountRider";
 import { HumanRide } from "./HumanRide";
 import type { WorkingSeatRidePlan } from "./WorkingSeatRidePlan";
 import { humanBicycleEffortTimeline } from "./humanBicycleEffortTimeline";
+import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * Rise from the saddle while both feet follow their pedals and both hands
@@ -238,7 +238,7 @@ function planHumanBicycleEffort(
           (at - lower) / (seatOn - lower),
         ));
     const height: number = share * lift;
-    const incline: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
+    const incline: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
       seated.joints,
       HumanBicycleEffortData.INCLINE * share,
       0,

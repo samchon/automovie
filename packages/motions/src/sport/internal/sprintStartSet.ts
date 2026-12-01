@@ -16,7 +16,6 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { humanTrunkIncline, humanTrunkPelvisLimit } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -26,6 +25,8 @@ import { sprintStartBlocks } from "./sprintStartBlocks";
 import { sprintStartSetChain } from "./sprintStartSetChain";
 import { sprintStartSetFit } from "./sprintStartSetFit";
 import { sprintStartSetHands } from "./sprintStartSetHands";
+import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPosePelvisLimit } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * The set position's hips, pitch and feet for a body in front of a line.
@@ -187,7 +188,7 @@ export function sprintStartSet(
 
   // The trunk inclined by a total tilt shared by the lumbopelvic rhythm,
   // the pelvis taking no more than the planted legs' hip range leaves it
-  // and the spine the rest (`humanTrunkIncline`), its root placed so the
+  // and the spine the rest (`humanTrunkPoseIncline`), its root placed so the
   // shoulders stand at `shoulders`.
   function posed(
     q: number,
@@ -195,7 +196,7 @@ export function sprintStartSet(
     feet: ISolved["feet"],
   ): IStance {
     function at(limit: number): IStance {
-      const tilt: IPosedAtTilt = humanTrunkIncline(entry.joints, q, limit);
+      const tilt: IPosedAtTilt = humanTrunkPoseIncline(entry.joints, q, limit);
       const turned: IAutoMovieMotionHumanPosture = {
         ...entry,
         root: { x: 0, y: 0, z: 0 },
@@ -241,7 +242,7 @@ export function sprintStartSet(
     }
     const free: IStance = at(Infinity);
     return at(
-      humanTrunkPelvisLimit(
+      humanTrunkPosePelvisLimit(
         body,
         AutoMovieEngineVector3.subtract(free.hips, body.rest.get("hips")!),
         entry.yaw,

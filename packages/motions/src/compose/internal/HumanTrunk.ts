@@ -1,6 +1,5 @@
 import { AutoMovieEngineTransform, AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaces,
@@ -20,11 +19,6 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
 import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
-import {
-  humanTrunkPoseIncline,
-  humanTrunkPosePelvisLimit,
-  humanTrunkPosePelvisPitch,
-} from "./HumanTrunkPose";
 
 /*
  * The trunk and head of a posture placed in the world without solving its
@@ -106,39 +100,6 @@ export function prepareHumanTrunkResolve(
       readHumanPoseResolution(resolution),
     );
   };
-}
-
-/*
- * `humanTrunkPoseIncline`.
- */
-export function humanTrunkIncline(
-  joints: IAutoMovieMotionHumanPosture["joints"],
-  inclination: number,
-  pelvisLimit: number = Infinity,
-): IAutoMovieMotionHumanTrunk.IInclineResult {
-  return humanTrunkPoseIncline(joints, inclination, pelvisLimit);
-}
-
-/*
- * `humanTrunkPosePelvisPitch`.
- */
-export function humanTrunkPelvisPitch(
-  inclination: number,
-  pelvisLimit: number = Infinity,
-): number {
-  return humanTrunkPosePelvisPitch(inclination, pelvisLimit);
-}
-
-/*
- * `humanTrunkPosePelvisLimit`.
- */
-export function humanTrunkPelvisLimit(
-  body: Parameters<typeof humanTrunkPosePelvisLimit>[0],
-  root: IAutoMovieVector3,
-  yaw: number,
-  ankles: Record<AutoMovieHumanSide, IAutoMovieVector3>,
-): number {
-  return humanTrunkPosePelvisLimit(body, root, yaw, ankles);
 }
 
 /*

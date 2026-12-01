@@ -30,7 +30,6 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import { motionManner } from "../../compose/internal/motionManner";
 import { StandData } from "../../compose/locomotion/StandData";
-import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../everyday/internal/seated";
 import { walk } from "../../compose/locomotion/walk";
@@ -58,6 +57,7 @@ import { standRoot } from "../../compose/locomotion/standRoot";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
+import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * Getting off a high seat onto the floor: what `rise` plans where a foot is off
@@ -243,7 +243,7 @@ export namespace HumanMountOff {
       carriedSeat === undefined
         ? undefined
         : HumanMountOffSupports.departure(carriedSeat, leanAt - seatOff);
-    const peak: IPlanFrameAtTilt = humanTrunkIncline(relaxed, HumanMount.LEAN);
+    const peak: IPlanFrameAtTilt = humanTrunkPoseIncline(relaxed, HumanMount.LEAN);
     const trunk =
       carriedSeat === undefined
         ? []
@@ -331,7 +331,7 @@ export namespace HumanMountOff {
               AutoMovieEngineMotionSampling.minimumJerkShare(
                 (t - leanAt) / (0.6 * duration),
               ));
-      const tilt: IPlanFrameAtTilt = humanTrunkIncline(relaxed, lean);
+      const tilt: IPlanFrameAtTilt = humanTrunkPoseIncline(relaxed, lean);
       return {
         root: seated.root(body, socket, { yaw, pitch: tilt.pitch, roll: 0 }),
         yaw,

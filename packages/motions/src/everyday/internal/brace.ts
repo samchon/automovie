@@ -24,7 +24,6 @@ import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayb
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { humanTrunkIncline } from "../../compose/internal/HumanTrunk";
 import { braceArms } from "./braceArms";
 import { braceBody } from "./braceBody";
 import { gestureHands } from "./gestureHands";
@@ -33,6 +32,7 @@ import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * Bracing for an expected impact, push or a falling body: the stance widens and
@@ -291,7 +291,7 @@ export namespace brace {
     const goal: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
       const resolution: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution();
-      const tilt: ReturnType<typeof humanTrunkIncline> = humanTrunkIncline(
+      const tilt: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
         relaxed,
         lean * bearing,
       );

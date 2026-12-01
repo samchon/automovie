@@ -26,7 +26,6 @@ import { standFeet } from "../../compose/locomotion/standFeet";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import { motionManner } from "../../compose/internal/motionManner";
 import { StandData } from "../../compose/locomotion/StandData";
-import { humanTrunkPelvisPitch } from "../../compose/internal/HumanTrunk";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../everyday/internal/seated";
 import { sitCarried } from "../../everyday/internal/sitCarried";
@@ -50,6 +49,7 @@ import { prepareMountTransfer } from "./prepareMountTransfer";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
+import { humanTrunkPosePelvisPitch } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * Plan getting onto a seat.
@@ -78,7 +78,7 @@ export function HumanMountOnPlan(
     return {
       root: context.entry.posture.root,
       yaw: yaw1,
-      pitch: humanTrunkPelvisPitch(final.pitch) + (seat.pitch ?? 0),
+      pitch: humanTrunkPosePelvisPitch(final.pitch) + (seat.pitch ?? 0),
       roll: seat.roll ?? 0,
       joints:
         final.joints.hips === undefined ? {} : { hips: final.joints.hips },
